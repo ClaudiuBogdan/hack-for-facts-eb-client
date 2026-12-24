@@ -11,6 +11,7 @@ import { HubLoadError, HubPending } from '@/features/statistics/components/hub/h
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { ProcurementBuyerGrain, ProcurementBuyerSearch } from '@/schemas/procurement-buyer'
 import { useProcurementBuyer, useProcurementBuyerDirectCategories, useProcurementBuyerRecords } from '../../hooks/use-procurement-buyer'
@@ -376,6 +377,7 @@ function BuyerBody({
 
 /** A period with no record — often the year in progress, early on: said once, with the way to the newest year that has them. */
 function EmptyYearBand({ profile }: { readonly profile: BuyerProfile }) {
+  const language = useLinkLanguage()
   const anyYear = hasAnyRecord(profile)
   const other = newestYearWithRecords(periodYear(profile.period), profile.directYears, profile.awardYears)
   const cui = profile.identity.cui
@@ -402,7 +404,7 @@ function EmptyYearBand({ profile }: { readonly profile: BuyerProfile }) {
               </>
             )}{' '}
             {other ? (
-              <Link to="/procurement/institutions/$cui" params={{ cui }} search={{ year: other }} className="font-medium text-foreground underline underline-offset-4">
+              <Link to="/procurement/institutions/$cui" params={{ cui }} search={{ year: other, ...language }} className="font-medium text-foreground underline underline-offset-4">
                 <Trans>Vezi {other}</Trans>
               </Link>
             ) : (
@@ -416,7 +418,7 @@ function EmptyYearBand({ profile }: { readonly profile: BuyerProfile }) {
             {isCaWinnerCode(cui) ? (
               <>
                 {' '}
-                <Link to="/procurement/suppliers/$cui" params={{ cui }} className="font-medium text-foreground underline underline-offset-4">
+                <Link to="/procurement/suppliers/$cui" params={{ cui }} search={language} className="font-medium text-foreground underline underline-offset-4">
                   <Trans>Vezi-l ca furnizor</Trans>
                 </Link>
               </>

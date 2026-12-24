@@ -7,6 +7,7 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage, type LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { linkYearOf, shownDayOf, type DirectPurchase, type DpOther, type DpOutcome, type DpParty } from '../../lib/direct-purchase-model'
 import { afterText, daysBetween, leiExact, outcomeLabel, refusalText, titleOf, titleRestText, whenText } from '../../lib/direct-purchase-text'
@@ -34,12 +35,24 @@ function headingSize(title: string): keyof typeof HEADING {
 const NAME_LINK = 'font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground'
 
 /** A party's name as a link to its procurement page; plain text when SEAP gave no CUI, or the supplier is not linked (`DpParty.unlinked`). */
-export function PartyName({ party, role, year, className }: { readonly party: DpParty; readonly role: 'authority' | 'supplier'; readonly year: number | undefined; readonly className?: string }) {
+export function PartyName({
+  party,
+  role,
+  year,
+  language,
+  className,
+}: {
+  readonly party: DpParty
+  readonly role: 'authority' | 'supplier'
+  readonly year: number | undefined
+  readonly language?: LinkLanguage
+  readonly className?: string
+}) {
   // D6: a supplier the release does not name is said as what it is, never by a name from anywhere else.
   if (party.withheld) return <span className={className}>{supplierNameText({ kind: party.withheld })}</span>
   // Root, 24 November 2026 (PROC-KR9T): a masked or code-only supplier, or one with no party id, is plain text — its pages name a sole trader in full.
   if (!party.cui || (role === 'supplier' && party.unlinked)) return <span className={className}>{party.name}</span>
-  const search = year === undefined ? {} : { year }
+  const search = { ...(year === undefined ? {} : { year }), ...language }
   return role === 'authority' ? (
     <Link to="/procurement/institutions/$cui" params={{ cui: party.cui }} search={search} className={cn(NAME_LINK, className)}>
       {party.name}
@@ -129,10 +142,11 @@ function moneyText(purchase: DirectPurchase): string {
  * did not happen; for a record whose end SEAP does not say, that it does not.
  */
 function HeadSentence({ purchase }: { readonly purchase: DirectPurchase }) {
+  const language = useLinkLanguage()
   const year = linkYearOf(purchase)
   const when = whenText(shownDayOf(purchase))
-  const authority = <PartyName party={purchase.authority} role="authority" year={year} />
-  const supplier = <PartyName party={purchase.supplier} role="supplier" year={year} />
+  const authority = <PartyName party={purchase.authority} role="authority" year={year} language={language} />
+  const supplier = <PartyName party={purchase.supplier} role="supplier" year={year} language={language} />
   const money = <strong className="font-semibold text-foreground">{moneyText(purchase)}</strong>
   const refusal = refusalText(purchase.outcome)
   if (refusal) {
@@ -169,12 +183,13 @@ function HeadSentence({ purchase }: { readonly purchase: DirectPurchase }) {
  * date: a count of days from the attempt's end would read as from its request.
  */
 function RedoLine({ purchase, redo }: { readonly purchase: DirectPurchase; readonly redo: DpOther }) {
+  const language = useLinkLanguage()
   const day = shownDayOf(purchase)
   const when = day && redo.date && daysBetween(day, redo.date) === 0 ? afterText(0) : whenText(redo.date)
   const value = redo.value !== null ? leiExact(redo.value) : null
   return (
     <p className="mt-4 max-w-[60ch] border-l-2 border-emerald-700/60 pl-3 text-sm leading-relaxed text-foreground dark:border-emerald-300/60">
-      <Link to="/procurement/direct-acquisitions/$id" params={{ id: redo.id }} className="font-medium underline underline-offset-4">
+      <Link to="/procurement/direct-acquisitions/$id" params={{ id: redo.id }} search={language} className="font-medium underline underline-offset-4">
         {value ? <Trans>Refăcută {when}: aceeași achiziție, de la aceeași firmă, finalizată cu {value}.</Trans> : <Trans>Refăcută {when}: aceeași achiziție, de la aceeași firmă, finalizată.</Trans>}
       </Link>
     </p>

@@ -3,12 +3,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { fetchAnafPage, mapAnafPage } from '../../api/anaf-secondary'
-import { AnafSecondaryBand } from './anaf-secondary'
+import { AnafBranchNote, AnafSecondaryBand } from './anaf-secondary'
+
+/** The language of the page's address: Romanian unless a test says otherwise. */
+const address = vi.hoisted(() => ({ locale: 'ro' }))
 
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
-  Link: ({ children, params }: { readonly children: ReactNode; readonly params: { readonly cui: string } }) => <a href={`/companies/${params.cui}`}>{children}</a>,
+  Link: ({ children, params, search, hash }: { readonly children: ReactNode; readonly params: { readonly cui: string }; readonly search?: unknown; readonly hash?: string }) => (
+    <a href={`/companies/${params.cui}`} data-search={JSON.stringify(search ?? {})} data-hash={hash}>{children}</a>
+  ),
   useNavigate: () => vi.fn(),
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: address.locale } }]),
 }))
 vi.mock('../../api/anaf-secondary', async (original) => ({
   ...(await original<typeof import('../../api/anaf-secondary')>()),
@@ -76,5 +82,38 @@ describe('ANAF branch list', () => {
     const status = screen.getByText('Înregistrările 1–20 din 45, din listele:').parentElement
     expect(status).toHaveTextContent(/1 (iulie|July) 2024 · Contribuabili mari/u)
     expect(status).toHaveTextContent(/1 (ianuarie|January) 2023 · Contribuabili mijlocii/u)
+  })
+})
+
+describe('the ways to another fiscal code, in the page’s language', () => {
+  beforeEach(() => {
+    address.locale = 'ro'
+  })
+
+  /** Every link to a company's page, with the search and the hash it writes. */
+  const companyLinks = (container: HTMLElement) =>
+    [...container.querySelectorAll('a[href^="/companies/"]')].map((link) => ({ href: link.getAttribute('href'), search: link.getAttribute('data-search'), hash: link.getAttribute('data-hash') }))
+
+  // The language alone: neither the list's edition nor the band's hash belongs to another code's page.
+  it.each([
+    ['ro', '{}'],
+    ['en', '{"lang":"en"}'],
+  ])('%s: the parent, a single branch, several and a page of many', (locale, search) => {
+    address.locale = locale
+    const many = page(0)
+    const to = (code: string) => ({ href: `/companies/${code}`, search, hash: null })
+    const codes = many.branches.map((link) => link.branchCui)
+
+    const parent = render(<AnafBranchNote evidence={{ page: { ...many, parents: many.branches.slice(0, 1) }, historical: false }} />)
+    expect(companyLinks(parent.container)).toEqual([to(cui)])
+
+    const single = show({ ...many, branches: many.branches.slice(0, 1), total: 1, next: null })
+    expect(companyLinks(single.container)).toEqual([to(codes[0])])
+
+    const several = show({ ...many, branches: many.branches.slice(0, 3), total: 3, next: null })
+    expect(companyLinks(several.container)).toEqual(codes.slice(0, 3).map(to))
+
+    const paged = show(many)
+    expect(companyLinks(paged.container)).toEqual(codes.map(to))
   })
 })

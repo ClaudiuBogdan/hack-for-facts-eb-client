@@ -7,6 +7,7 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { supplierRecordsSearch } from '@/features/procurement/lib/home-links'
 import { DIRECT_COMPARABLE_FROM } from '@/features/procurement/lib/home-model'
 import { HUB_BESIDE_TITLE_CLASS, HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
+import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { CompanyPaymentGrain } from '@/schemas/private-company'
 import { useSeapCutoff } from '../../hooks/use-seap-cutoff'
@@ -70,6 +71,7 @@ export function CompanyMoneyBand({
   procurement,
   onGrain,
   onRetryMoney,
+  language,
 }: {
   readonly model: CompanyProfileModel
   /** The band's caption, when the page numbers its bands; none, and no offset beside the title for it. */
@@ -78,6 +80,8 @@ export function CompanyMoneyBand({
   readonly onGrain: (grain: CompanyPaymentGrain) => void
   /** Reads the public money again, where the page reads it apart from the profile and that read failed. */
   readonly onRetryMoney?: () => void
+  /** Kept by the links to the supplier's and the institutions' procurement pages. */
+  readonly language?: LinkLanguage
 }) {
   const title = <Trans>Contracte, achiziții și PNRR</Trans>
   const { money } = model
@@ -120,7 +124,7 @@ export function CompanyMoneyBand({
     return (
       <ProfileBand id="bani-publici" titleId={TITLE_ID}>
         <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} />
-        <SeapDetail model={model} procurement={procurement} onGrain={onGrain} />
+        <SeapDetail model={model} procurement={procurement} onGrain={onGrain} language={language} />
       </ProfileBand>
     )
   }
@@ -144,7 +148,7 @@ export function CompanyMoneyBand({
           </div>
         ) : null}
       </div>
-      {expectsSeap ? <SeapDetail model={model} procurement={procurement} onGrain={onGrain} /> : null}
+      {expectsSeap ? <SeapDetail model={model} procurement={procurement} onGrain={onGrain} language={language} /> : null}
     </ProfileBand>
   )
 }
@@ -293,10 +297,12 @@ function SeapDetail({
   model,
   procurement,
   onGrain,
+  language,
 }: {
   readonly model: CompanyProfileModel
   readonly procurement: ProcurementState
   readonly onGrain: (grain: CompanyPaymentGrain) => void
+  readonly language: LinkLanguage
 }) {
   if (procurement.status === 'pending') {
     return (
@@ -347,7 +353,7 @@ function SeapDetail({
   if (grain === 'contracte') {
     const contracts = read.contracts.status === 'ready' ? read.contracts.value : null
     if (!contracts) return null
-    return <ContractsDetail contracts={contracts} cui={cui} toggle={toggle} />
+    return <ContractsDetail contracts={contracts} cui={cui} toggle={toggle} language={language} />
   }
   if (read.directAcquisitions.status !== 'ready') return null
   const direct = read.directAcquisitions.value
@@ -360,7 +366,7 @@ function SeapDetail({
           </p>
           <div className="w-full sm:w-fit">{toggle}</div>
         </div>
-        <PayerList direct={direct} className="mt-4" />
+        <PayerList direct={direct} language={language} className="mt-4" />
         <CoverageNote direct={direct} className="mt-3" />
       </div>
       <div className="min-w-0 lg:col-span-5">
@@ -371,8 +377,8 @@ function SeapDetail({
         <p className="mt-10 text-xs text-muted-foreground">
           <Trans>Cele mai recente</Trans>
         </p>
-        <RecentRecords records={direct.recent} className="mt-4" />
-        {cui ? <ProcurementLinks cui={cui} grain={grain} className="mt-3" /> : null}
+        <RecentRecords records={direct.recent} language={language} className="mt-4" />
+        {cui ? <ProcurementLinks cui={cui} grain={grain} language={language} className="mt-3" /> : null}
       </div>
     </div>
   )
@@ -384,7 +390,17 @@ function SeapDetail({
  * No ranking of buyers or categories is served for a winner: the winner's
  * own list carries them.
  */
-function ContractsDetail({ contracts, cui, toggle }: { readonly contracts: CompanyContractsRead; readonly cui: string | null; readonly toggle: ReactNode }) {
+function ContractsDetail({
+  contracts,
+  cui,
+  toggle,
+  language,
+}: {
+  readonly contracts: CompanyContractsRead
+  readonly cui: string | null
+  readonly toggle: ReactNode
+  readonly language: LinkLanguage
+}) {
   const from = contracts.floor.slice(0, 4)
   const awards = plural(contracts.count, { one: '# contract atribuit', few: '# contracte atribuite', other: '# de contracte atribuite' })
   const parts = [
@@ -411,7 +427,7 @@ function ContractsDetail({ contracts, cui, toggle }: { readonly contracts: Compa
           <Trans>Cele mai recente</Trans>
         </p>
         <RecentRecords records={contracts.recent} className="mt-4" />
-        {cui ? <ProcurementLinks cui={cui} grain="contracte" className="mt-3" /> : null}
+        {cui ? <ProcurementLinks cui={cui} grain="contracte" language={language} className="mt-3" /> : null}
       </div>
     </div>
   )
@@ -425,7 +441,17 @@ const OUT_LINK_CLASS = 'inline-flex min-h-9 items-center text-sm font-medium tex
  * the year that page compares from, said in the link — and the firm as the
  * state's supplier.
  */
-function ProcurementLinks({ cui, grain, className }: { readonly cui: string; readonly grain: CompanyPaymentGrain; readonly className?: string }) {
+function ProcurementLinks({
+  cui,
+  grain,
+  language,
+  className,
+}: {
+  readonly cui: string
+  readonly grain: CompanyPaymentGrain
+  readonly language: LinkLanguage
+  readonly className?: string
+}) {
   const from = DIRECT_COMPARABLE_FROM
   return (
     <div className={cn('flex flex-col items-start', className)}>
@@ -438,7 +464,7 @@ function ProcurementLinks({ cui, grain, className }: { readonly cui: string; rea
           <Trans>Achizițiile directe ale firmei din {from} →</Trans>
         </Link>
       )}
-      <Link to="/procurement/suppliers/$cui" params={{ cui }} className={OUT_LINK_CLASS}>
+      <Link to="/procurement/suppliers/$cui" params={{ cui }} search={language} className={OUT_LINK_CLASS}>
         <Trans>Firma ca furnizor al statului →</Trans>
       </Link>
     </div>
@@ -481,7 +507,17 @@ function CoverageNote({ direct, className }: { readonly direct: CompanyDirectRea
  * of it is published, else by the number of records — the bars follow the
  * same measure, so a row with no published amount is never drawn as nothing.
  */
-function PayerList({ direct, limit = 8, className }: { readonly direct: CompanyDirectRead; readonly limit?: number; readonly className?: string }) {
+function PayerList({
+  direct,
+  limit = 8,
+  language,
+  className,
+}: {
+  readonly direct: CompanyDirectRead
+  readonly limit?: number
+  readonly language: LinkLanguage
+  readonly className?: string
+}) {
   const grain: CompanyPaymentGrain = 'achizitii-directe'
   const rows = direct.topAuthorities.slice(0, limit)
   if (rows.length === 0) return null
@@ -513,7 +549,7 @@ function PayerList({ direct, limit = 8, className }: { readonly direct: CompanyD
         return (
           <li key={row.cui ?? `unnamed-${position}`}>
             {row.cui ? (
-              <Link to="/procurement/institutions/$cui" params={{ cui: row.cui }} className={cn(rowClass, ROW_LINK_CLASS)}>
+              <Link to="/procurement/institutions/$cui" params={{ cui: row.cui }} search={language} className={cn(rowClass, ROW_LINK_CLASS)}>
                 {content}
               </Link>
             ) : (
@@ -548,20 +584,31 @@ function CategoryList({ direct, className }: { readonly direct: CompanyDirectRea
   )
 }
 
-function recordLink(record: ProcurementRecordRow) {
+/** A record's page; a direct purchase's keeps the page's language, a contract award's address stays bare. */
+function recordLink(record: ProcurementRecordRow, language: LinkLanguage) {
   return record.grain === 'contract'
     ? ({ to: '/procurement/contract-awards/$id', params: { id: record.id } } as const)
-    : ({ to: '/procurement/direct-acquisitions/$id', params: { id: record.id } } as const)
+    : ({ to: '/procurement/direct-acquisitions/$id', params: { id: record.id }, search: language } as const)
 }
 
-function RecentRecords({ records, limit = 5, className }: { readonly records: readonly ProcurementRecordRow[]; readonly limit?: number; readonly className?: string }) {
+function RecentRecords({
+  records,
+  limit = 5,
+  language,
+  className,
+}: {
+  readonly records: readonly ProcurementRecordRow[]
+  readonly limit?: number
+  readonly language?: LinkLanguage
+  readonly className?: string
+}) {
   const shown = records.slice(0, limit)
   if (shown.length === 0) return null
   return (
     <ol className={cn('divide-y divide-border/70 border-y border-border/70', className)}>
       {shown.map((record) => (
         <li key={`${record.grain}-${record.id}`}>
-          <Link {...recordLink(record)} className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-3', ROW_LINK_CLASS)}>
+          <Link {...recordLink(record, language)} className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-3', ROW_LINK_CLASS)}>
             <span className="min-w-0">
               <MonoLabel className="block text-muted-foreground">
                 {dateText(record.date)} · {record.grain === 'direct_acquisition' ? t`achiziție directă` : record.framework ? t`acord-cadru` : t`contract atribuit`}

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
+import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { institutionLinkOf, linkedSupplierCode, supplierRowName } from '../../lib/buyer-links'
 import type { BuyerProfile, SupplierRanking } from '../../lib/buyer-model'
 import { contractsCount, countText, directPurchasesCount, moneyText, percentText } from '../../lib/home-format'
@@ -35,6 +36,7 @@ export function SupplierRankRows({
   ranking,
   grain,
   limit = SUPPLIERS_SHOWN,
+  language,
   className,
 }: {
   readonly profile: BuyerProfile
@@ -42,6 +44,7 @@ export function SupplierRankRows({
   readonly grain: HomeGrain
   /** Firms shown; the entity page's summary shows fewer. */
   readonly limit?: number
+  readonly language?: LinkLanguage
   readonly className?: string
 }) {
   // The limit counts firms: a reserved group is never cut by it (the contract-award lists' rule, 28 November 2026).
@@ -65,7 +68,7 @@ export function SupplierRankRows({
         return {
           key: row.cui,
           label: code ? (
-            <Link to="/procurement/suppliers/$cui" params={{ cui: code }} search={periodLinkSearch(profile.period)} preload={false} className={NAME_LINK}>
+            <Link to="/procurement/suppliers/$cui" params={{ cui: code }} search={{ ...periodLinkSearch(profile.period), ...language }} preload={false} className={NAME_LINK}>
               {name}
             </Link>
           ) : (
