@@ -6,7 +6,7 @@ import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 /**
  * What the server sends a crawler (GSC-001): the site's real route tree, each route's own `beforeLoad`, loader and
  * `head`, and the real catalogues. A page kept in search names itself and its own address, in the language of the
- * address; one kept out says so and names no address.
+ * address; one kept out says so and names no address; an address that only leads elsewhere is a permanent redirect.
  */
 
 vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus: vi.fn(), getRequestUrl: () => new URL('https://transparenta.eu/') }))
@@ -150,11 +150,61 @@ describe('a page kept out of search says what kind of page it is', () => {
   )
 })
 
-/** The section and its views are not records. */
-describe('the PNRR section stays in search', () => {
-  it.each(['/pnrr', '/pnrr/proiecte', '/pnrr/organizatii', '/pnrr/judete', '/pnrr/surse', '/pnrr/verificare'])('%s', async (path) => {
-    const { robots, title } = await serverAnswer(path)
-    expect(title).toHaveLength(1)
-    expect(String(robots)).not.toContain('noindex')
+/** The PNRR addresses that only ever opened a view of the dashboard. */
+const PNRR_VIEWS = [
+  ['/pnrr/judete', 'map'],
+  ['/pnrr/judete/127', 'map'],
+  ['/pnrr/organizatii', 'beneficiaries'],
+  ['/pnrr/proiecte', 'projects'],
+  ['/pnrr/surse', 'overview'],
+  ['/pnrr/verificare', 'anomalies'],
+] as const
+
+/** Queries the old list pages refused: once the server answers, a search that throws is a 500. */
+const BAD_QUERIES = [
+  '?role=x',
+  `?q=${'x'.repeat(201)}`,
+  '?q=a&q=b',
+  '?role=applicant&role=winner',
+  '?role=%5B%22x%22%5D',
+  '?first=x&from=2026-07-27&to=2026-07-26',
+  '?from=2026-02-30',
+  '?beneficiaryCui=x&countySiruta=x',
+  '?beneficiaryCui=11054529&beneficiaryCui=4270740',
+  // An object that cannot be written as text.
+  '?beneficiaryCui=%7B%22toString%22%3A1%7D',
+]
+
+describe('an address that only opens a view of the PNRR dashboard', () => {
+  it.each(PNRR_VIEWS)('%s is a permanent redirect to the view %s', async (path, view) => {
+    expect(await serverAnswer(path)).toEqual({ status: 301, location: `/pnrr?view=${view}` })
+  })
+
+  it.each(PNRR_VIEWS)('%s keeps the language of the address, and nothing else of it', async (path, view) => {
+    expect(await serverAnswer(`${path}?lang=en&utm_source=x`)).toEqual({ status: 301, location: `/pnrr?view=${view}&lang=en` })
+    expect(await serverAnswer(`${path}?lang=en&lang=ro`)).toEqual({ status: 301, location: `/pnrr?view=${view}` })
+  })
+
+  it.each(PNRR_VIEWS)('%s with a query it cannot read is the redirect, never an error', async (path, view) => {
+    for (const query of BAD_QUERIES) expect(await serverAnswer(`${path}${query}`), query).toEqual({ status: 301, location: `/pnrr?view=${view}` })
+  })
+
+  it('/pnrr/proiecte keeps the one filter the dashboard shares, a CUI', async () => {
+    // As the router writes a text made of digits.
+    const location = '/pnrr?view=projects&beneficiaryCui=%2211054529%22'
+    expect(await serverAnswer('/pnrr/proiecte?beneficiaryCui=11054529')).toEqual({ status: 301, location })
+    expect(await serverAnswer('/pnrr/proiecte?beneficiaryCui=RO11054529&status=x')).toEqual({ status: 301, location })
+    // Thirteen digits are no CUI.
+    expect(await serverAnswer('/pnrr/proiecte?beneficiaryCui=1111111111111')).toEqual({ status: 301, location: '/pnrr?view=projects' })
+  })
+
+  it.each(['/pnrr', ...PNRR_VIEWS.map(([, view]) => `/pnrr?view=${view}`)])('%s, the section, stays in search', async (path) => {
+    expect(await serverAnswer(path)).toMatchObject({ status: 200, robots: ['index,follow'], canonical: ['https://transparenta.eu/pnrr'] })
+  })
+
+  it('a county that is no SIRUTA code is a 404 under the site’s own head', async () => {
+    const answer = await serverAnswer('/pnrr/judete/nu-e-siruta')
+    expect(answer).toMatchObject({ status: 404, title: ['Transparenta.eu'], canonical: [] })
+    expect(answer.html).not.toContain('nu-e-siruta')
   })
 })
