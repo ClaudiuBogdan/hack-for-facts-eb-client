@@ -102,7 +102,7 @@ const actHit = (actId: string, displayCitation: string, actType: string, issuerS
 })
 
 /** The one sentence above a list that shows statuses (`list-data-limit.tsx`). */
-const LIST_LIMIT = /^Abrogările și modificările publicate după May 19, 2026 pot lipsi, deci starea unor acte poate fi veche\.$/
+const LIST_LIMIT = /^Modificările și unele abrogări publicate după May 19, 2026 pot lipsi, deci starea unor acte poate fi veche\.$/
 
 describe('LegislationActFinder', () => {
   beforeEach(() => {

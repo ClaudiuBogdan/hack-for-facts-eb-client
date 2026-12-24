@@ -7,6 +7,7 @@ import { hasSummaryContent } from '../lib/act-facts'
 import { repealSaid } from '../lib/act-repeal'
 import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { isWithheld } from '../lib/act-withheld'
+import { isUnknownStatus } from '../lib/legal-vocabulary'
 import { isLegalMockEnabled } from '../lib/mock-mode'
 import { ActAccordionItem } from './act-accordion'
 
@@ -50,6 +51,11 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
   const repealed = repealSaid(act.repeal, act.status) === 'happened'
   const repealingLaw = act.repeal?.by?.name
   const clause = reviewedRepealOf(act.actId)?.clause
+  // Where the status comes from (owner, 24 December 2026): read in the texts, the Portal's own mark for any other repealed
+  // act (the server keeps no repeal that only a link states), or derived. An act with no known status shows none to explain.
+  const signal = act.statusEvidence?.signal
+  const readInTexts = signal === 'held_text' || signal === 'reviewed_text'
+  const hasNoStatus = act.status === null || isUnknownStatus(act.status)
 
   const notes: ReadonlyArray<{
     key: string
@@ -88,6 +94,25 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
               <Trans>
                 Abrogarea este citită direct în textul care o dispune, nu dedusă din
                 legăturile dintre acte.
+              </Trans>
+            ) : hasNoStatus ? (
+              <Trans>
+                Pagina nu ține cont de deciziile Curții Constituționale. Un articol declarat
+                neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică
+                separat deciziile Curții.
+              </Trans>
+            ) : readInTexts ? (
+              <Trans>
+                Statutul afișat este citit în textele actelor care privesc acest act, nu dedus
+                din legăturile dintre acte. Poate lipsi totuși o abrogare pe care nu o
+                cunoaștem. Statutul nu ține cont de deciziile Curții Constituționale. Un articol
+                declarat neconstituțional poate apărea în continuare ca fiind în vigoare.
+                Verifică separat deciziile Curții.
+              </Trans>
+            ) : act.status === 'abrogat' ? (
+              <Trans>
+                Abrogarea este preluată din mențiunea Portalului Legislativ pentru acest act, nu
+                citită în textul care o dispune.
               </Trans>
             ) : (
               <Trans>

@@ -15,7 +15,7 @@ afterEach(() => {
 
 it('names the day after which repeals and amendments may be missing', () => {
   render(<ListDataLimit />)
-  expect(screen.getByText('Abrogările și modificările publicate după May 19, 2026 pot lipsi, deci starea unor acte poate fi veche.')).toBeInTheDocument()
+  expect(screen.getByText('Modificările și unele abrogări publicate după May 19, 2026 pot lipsi, deci starea unor acte poate fi veche.')).toBeInTheDocument()
 })
 
 it('says nothing once the date is removed', () => {

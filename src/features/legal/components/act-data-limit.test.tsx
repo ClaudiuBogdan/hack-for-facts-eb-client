@@ -18,7 +18,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 // The test catalogues hold the Romanian sources and the active locale is English: the dates are English ones.
-const PAGE_LIMIT = 'Abrogările și modificările publicate după May 19, 2026 pot lipsi de pe această pagină.'
+const PAGE_LIMIT = 'Modificările și unele abrogări publicate după May 19, 2026 pot lipsi de pe această pagină.'
 const TEXT_LIMIT = 'Pot exista modificări sau abrogări publicate după May 19, 2026 care nu apar aici.'
 
 const shown = legalActDetailFixture.canonical as unknown as ShownVersion
