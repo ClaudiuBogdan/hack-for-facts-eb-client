@@ -185,6 +185,8 @@ export interface DirectPurchase {
    * description, the lines' names. The page names only those withheld.
    */
   readonly withheldText: DpWithheldText
+  /** True only when the API itself clears the purchase for search engines; anything else, absent included, is not cleared (`purchase-search-eligibility.ts`). */
+  readonly searchCleared?: boolean
 }
 
 export interface DpWithheldText {
@@ -215,6 +217,8 @@ export interface DpOther {
   readonly inLei?: boolean
   /** False when the title shown is the category's, standing in for a withheld or missing one: it identifies nothing. Absent: the title's own. */
   readonly titlePublic?: boolean
+  /** True only when the API itself clears this record for search engines, as `DirectPurchase.searchCleared`. */
+  readonly searchCleared?: boolean
 }
 
 /**
@@ -241,6 +245,8 @@ export interface DpContext {
   readonly seller: { readonly count: number; readonly value: number | null; readonly clients: number; readonly more: boolean; readonly rank: number | null } | null
   /** The records around this one between the same two, newest first, this one included; empty when not read. */
   readonly others: readonly DpOther[]
+  /** The records around were read in the purchase's own release and supplier-privacy publication, their search decisions asked: said even when there are none (`purchase-search-eligibility.ts`). Absent: not known. */
+  readonly searchSnapshot?: true
   /** A read failed: the rest stands, said. */
   readonly partial: boolean
 }
