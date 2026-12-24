@@ -62,6 +62,15 @@ describe('voteShareModel: what was voted on, and the count', () => {
     expect(counts(model(rejection, 'en'))).toEqual(['200 for rejecting it', '30 against'])
   })
 
+  it('is about the text that was adopted, which may have been filed under another title', () => {
+    const [title, as] = ['Propunere legislativă pentru abrogarea art. 5 din Legea nr.1/2020', 'adoptat de Camera Deputatilor titlu: PL pentru modificarea Legii nr.1/2020 rezultat vot pentru=200, contra=30']
+    const subject = (changes: Parameters<typeof invented>[0]) => model(invented({ title, ...changes }))?.subjects[0]?.replace(/\u00a0/gu, ' ')
+    expect(subject({ steps: [step('adopted', { description: as })] })).toBe('Modificarea Legii 1/2020')
+    // A vote to reject is on the bill as it was filed, and the other chamber's title is another text.
+    expect(subject({ pro: 200, role: 'final_rejection', steps: [step('rejected', { description: as.replace('adoptat', 'respins') })] })).toBe('Abrogarea art. 5 din Legea 1/2020')
+    expect(subject({ steps: [step('adopted'), step('adopted', { chamberCode: 'SE', description: as })] })).toBe('Abrogarea art. 5 din Legea 1/2020')
+  })
+
   it('takes the title of the record the page shows, where both chambers keep one', () => {
     const link = (billKey: string, title: string): Link => ({ billKey, role: 'final_adoption', resolutionStatus: 'linked', bill: { title, lawCharacter: null, dossierBillKeys: ['7', 'senat:7-2026'], canonicalBillKey: '7', events: [step('adopted')] } })
     const both = [link('senat:7-2026', 'Proiect de Lege privind finanțarea exemplelor vechi'), link('7', 'Proiect de Lege privind finanțarea exemplelor')]

@@ -5,8 +5,8 @@ import { fetchParliamentBillShare } from '@/features/parliament/api/parliament-s
 import type { ParliamentBillShare } from '@/features/parliament/api/graphql/parliament-share-queries'
 import { foldText } from '@/features/parliament/lib/text-fold'
 import type { BillShareModel, BillStep } from '../templates/bill'
-import { decisionsOf, handedToSenate, titleStance, wasAdoptedOtherwise, wasChallenged, wasReported, wentOtherwise, type ChamberCode, type Decision, type Stance } from './bill-steps'
-import { billSubjects } from './bill-subject'
+import { handedToSenate, lastRound, titleStance, wasChallenged, wasReported, type ChamberCode, type Decision, type Stance } from './bill-steps'
+import { billSubjects, subjectsAsAdopted } from './bill-subject'
 import { SHORT_MONTHS } from './words'
 
 const TEXT = {
@@ -19,9 +19,13 @@ const TEXT = {
     status: { law: 'A devenit lege', promulgation: 'La promulgare', refusedForGood: 'Respins definitiv', refused: 'Respins', withdrawn: 'Retras', sent: 'Trimis la Senat', shelved: 'Clasat' },
     end: { withdrawn: 'retras', shelved: 'clasat' },
     waits: { committee: () => 'în comisii', report: (day: string | null) => (day ? `raport depus, ${day}` : 'raport depus'), agenda: (day: string | null) => (day ? `pe ordinea de zi din ${day}` : 'pe ordinea de zi') },
-    decided: { adopted: 'adoptat', rejected: 'respins', tacit: 'tacit' },
-    otherForm: 'adoptat altfel', tacitOtherForm: 'adoptat altfel, tacit',
-    lastStep: (day: string) => `ultima mișcare: ${day}`,
+    decided: { adopted: 'adoptat', rejected: 'respins', tacit: 'fără vot' },
+    wanted: { approves: 'aprobare', rejects: 'respingere' },
+    lastStep: 'ultima mișcare',
+    /** Of a record read a while ago: the day it was read, before what it says. */
+    asOf: (day: string, says?: string) => `la ${day}${says ? `: ${says}` : ''}`,
+    hereOn: (day: string) => `aici la ${day}`,
+    hereIn: (month: string) => `aici în ${month}`,
     since: (month: string) => `aici din ${month}`,
     until: (month: string) => `până în ${month}`,
     here: 'acum aici', next: 'urmează', notYet: 'încă nu', no: 'nu',
@@ -35,9 +39,12 @@ const TEXT = {
     status: { law: 'Became law', promulgation: 'Awaiting promulgation', refusedForGood: 'Rejected for good', refused: 'Rejected', withdrawn: 'Withdrawn', sent: 'Sent to the Senate', shelved: 'Shelved' },
     end: { withdrawn: 'withdrawn', shelved: 'shelved' },
     waits: { committee: () => 'in committee', report: (day: string | null) => (day ? `report filed, ${day}` : 'report filed'), agenda: (day: string | null) => (day ? `on the agenda of ${day}` : 'on the agenda') },
-    decided: { adopted: 'adopted', rejected: 'rejected', tacit: 'tacitly' },
-    otherForm: 'differently', tacitOtherForm: 'differently, tacitly',
-    lastStep: (day: string) => `latest step: ${day}`,
+    decided: { adopted: 'adopted', rejected: 'rejected', tacit: 'no vote' },
+    wanted: { approves: 'approval', rejects: 'rejection' },
+    lastStep: 'latest step',
+    asOf: (day: string, says?: string) => `as of ${day}${says ? `: ${says}` : ''}`,
+    hereOn: (day: string) => `here on ${day}`,
+    hereIn: (month: string) => `here in ${month}`,
     since: (month: string) => `since ${month}`,
     until: (month: string) => `until ${month}`,
     here: 'now here', next: 'next', notYet: 'not yet', no: 'no',
@@ -75,6 +82,18 @@ function statusDay(statusText: string | null | undefined): string | null {
 const monthOf = (day: string, locale: ShareImageLocale) => `${SHORT_MONTHS[locale][Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`
 const dayOf = (day: string, locale: ShareImageLocale) => `${Number(day.slice(8, 10))} ${monthOf(day, locale)}`
 
+/** The day the record was read at the source, when that was more than thirty days ago: what a bill on its way is, it is as of that day. */
+function readOn({ sourceUpdatedAt }: ParliamentBillShare, now: Date): string | null {
+  const day = sourceUpdatedAt?.slice(0, 10)
+  return day && Date.parse(now.toISOString().slice(0, 10)) - Date.parse(day) > 30 * 86_400_000 ? day : null
+}
+
+/** Whether a final vote on the bill is later than its newest step. The votes are read daily, a bill's record now and then: what it says is no longer so. */
+function votedSince({ events, voteLinks }: ParliamentBillShare): boolean {
+  const last = (events ?? []).reduce((latest, { eventDate }) => (eventDate && eventDate > latest ? eventDate : latest), '')
+  return (voteLinks ?? []).some(({ role, vote }) => (role === 'final_adoption' || role === 'final_rejection') && (vote?.voteDate ?? '').slice(0, 10) > last)
+}
+
 /** The day of the last step when that was more than twelve months ago: such a bill is where it was, and nothing is news of it. */
 function stillSince(bill: ParliamentBillShare, now: Date): string | null {
   const today = now.toISOString().slice(0, 10)
@@ -82,15 +101,16 @@ function stillSince(bill: ParliamentBillShare, now: Date): string | null {
   return last && last < `${Number(today.slice(0, 4)) - 1}${today.slice(4)}` ? last : null
 }
 
-/** A decision, or of a new law only that the chamber adopted it: the source writes the last step days after the law's number. */
-type Decided = Omit<Decision, 'day'> & { readonly day: string | null }
+/** One chamber's last decision, and for an ordinance what the text it adopted says of it, where the steps tell. */
+type Told = Decision & { readonly chamber: ChamberCode; readonly says: Stance | null }
 type Story = {
-  /** What the first chamber decided before the second one did, and what the second decided last. */
-  readonly before: Decision | null
-  readonly last: Decided | null
+  /** The chamber that decided first and the one that decided after it: for a bill that came back, in the last round. */
+  readonly before: Told | null
+  readonly last: Told | null
   /** For a bill on an ordinance: what its text says of it now; the first chamber may have adopted another text. */
   readonly stance?: Stance
-  readonly otherForm: boolean
+  /** The title an adoption gives; the bill may have been filed under another. */
+  readonly title?: string | null
 }
 
 /** Whether a bill that became law went to its second chamber after the first one decided, and no step of that chamber says how it decided: it adopted it. */
@@ -101,34 +121,37 @@ function becameLawAfter(bill: ParliamentBillShare, day: string, second: ChamberC
 }
 
 /**
- * What the two chambers decided, in the order it happened; null when the steps contradict one another, run backwards, or do not say whether
- * the text approves or rejects the ordinance it is about.
+ * What the two chambers decided last, in the order it happened; null when the steps contradict one another, or do not say whether the text
+ * approves or rejects the ordinance it is about.
  */
 function storyOf(bill: ParliamentBillShare, title: string, first: ChamberCode, second: ChamberCode): Story | null {
-  const [ofFirst, ofSecond] = [decisionsOf(bill.events ?? [], first), decisionsOf(bill.events ?? [], second)]
-  if (ofFirst === 'unclear' || ofSecond === 'unclear') return null
-  const decisive = ofSecond[ofSecond.length - 1] ?? null
-  // A law that came back is decided on again: the first chamber's word is the one the second had before it.
-  const before = [...ofFirst].reverse().find(({ day }) => !decisive || day <= decisive.day) ?? null
-  if ((before && wentOtherwise(bill.events ?? [], first, before)) || (decisive && wentOtherwise(bill.events ?? [], second, decisive))) return null
-  const last: Decided | null = decisive ?? (before && becameLawAfter(bill, before.day, second) ? { kind: 'adopted', day: null, stance: null, tacit: false } : null)
+  const steps = bill.events ?? []
+  const round = lastRound(steps, first, second)
+  if (round === 'unclear') return null
+  // The source writes the last step days after the law's number: until then all it says is that the chamber adopted it.
+  const adopted: Decision = { kind: 'adopted', day: null, stance: null, tacit: false, rows: [] }
+  const decisive = round.second ?? (round.first?.day && becameLawAfter(bill, round.first.day, second) ? adopted : null)
+  const ordered = [round.first && { ...round.first, chamber: first }, decisive && { ...decisive, chamber: second }] as const
+  const [before, last] = round.turned ? [ordered[1], ordered[0]] : ordered
   const titled = titleStance(title)
-  if (!titled) return { before, last, otherForm: false }
-  const lastDay = (bill.events ?? []).reduce((latest, { eventDate }) => (eventDate && eventDate > latest ? eventDate : latest), '')
+  if (!titled) return { before: before && { ...before, says: null }, last: last && { ...last, says: null }, title: round.title }
+  const lastDay = steps.reduce((latest, { eventDate }) => (eventDate && eventDate > latest ? eventDate : latest), '')
   // By the passing of the term the text stays as it came: from the title, or from the first chamber. Silent steps leave the word to the committees.
-  const said = (decision: Decided | null, chamber: ChamberCode, asItCame: Stance | null): Stance | null => {
+  const said = (decision: (Decision & { readonly chamber: ChamberCode }) | null, asItCame: Stance | null): Stance | null => {
     if (decision?.kind !== 'adopted') return null
     if (decision.stance === 'as it came') return asItCame
-    return decision.stance ?? (chamber === 'CD' && asItCame === 'approves' && titled === 'approves' && wasReported(bill.events ?? [], decision.day ?? lastDay) ? 'approves' : null)
+    return decision.stance ?? (decision.chamber === 'CD' && asItCame === 'approves' && titled === 'approves' && wasReported(steps, decision.day ?? lastDay) ? 'approves' : null)
   }
-  const ofBefore = said(before, first, titled)
+  const ofBefore = said(before, titled)
+  const told = { before: before && { ...before, says: ofBefore }, last: last && { ...last, says: said(last, ofBefore ?? (before ? null : titled)) } }
   const standing = last ?? before
-  if (standing?.kind !== 'adopted') return ofBefore === null || ofBefore === titled ? { before, last, stance: titled, otherForm: false } : null
-  const stance = last ? said(last, second, ofBefore ?? (before ? null : titled)) : ofBefore
-  if (!stance || (last && wasAdoptedOtherwise(bill.events ?? [], last.day ?? lastDay, stance))) return null
-  const adoptedBefore = last !== null && before?.kind === 'adopted'
-  if (adoptedBefore && ofBefore === null && stance !== titled) return null
-  return { before, last, stance, otherForm: adoptedBefore && ofBefore !== null && ofBefore !== stance }
+  // The deciding chamber's last word is missing: only where every text before it, and the title, says the same.
+  if (standing?.kind === 'unknown') return round.voices.length === 1 && round.voices[0] === titled ? { ...told, stance: titled } : null
+  if (standing?.kind !== 'adopted') return ofBefore === null || ofBefore === titled ? { ...told, stance: titled } : null
+  const stance = last ? told.last!.says : ofBefore
+  if (!stance) return null
+  // What the first one adopted is not said, and may have been the other text: its name alone.
+  return last && before?.kind === 'adopted' && ofBefore === null && stance !== titled ? { ...told, before: { ...told.before!, kind: 'unknown' }, stance } : { ...told, stance }
 }
 
 /** The one chamber that decides last; null for a bill both chambers decide on together, which has no such way. */
@@ -144,33 +167,44 @@ export function billShareModel({ bill, locale, now = new Date() }: { readonly bi
   const title = bill.title?.trim()
   const status = statusOf(bill)
   const second = decidingChamber(bill.decisionChamber)
-  if (!title || !status || !second) return null
+  if (!title || !status || !second || votedSince(bill)) return null
   const first: ChamberCode = second === 'CD' ? 'SE' : 'CD'
   const story = storyOf(bill, title, first, second)
-  const subjects = story && billSubjects(title, story.stance)
-  if (!story || !subjects || subjects.length === 0) return null
-  const { before, last, otherForm } = story
+  if (!story) return null
+  const { before, last, stance } = story
+  // A law is what was adopted, which may have been filed under another title.
+  const passed = status === 'law' || status === 'promulgation'
+  const subjects = passed && !stance ? subjectsAsAdopted(title, story.title ?? null) : billSubjects(title, stance)
+  if (subjects.length === 0) return null
 
-  const step = (chamber: ChamberCode, state: BillStep['state'], words: string | null): BillStep => ({ name: text.chambers[chamber].name, state, words })
-  /** A chamber that decided: in what month, and whether by a vote or by letting its term pass. */
-  const decided = (chamber: ChamberCode, { kind, day, tacit }: Decided) =>
-    step(chamber, kind === 'rejected' ? 'refused' : 'done', [text.decided[tacit ? 'tacit' : kind], ...(day ? [monthOf(day, locale)] : [])].join(', '))
+  const step = (chamber: ChamberCode, state: BillStep['state'], words: string | null, short?: string): BillStep => ({ name: text.chambers[chamber].name, state, words, ...(short ? { short } : {}) })
+  // Two chambers that adopted opposite texts on an ordinance: what each of them wanted.
+  const apart = before?.says && last?.says && before.says !== last.says
+  /** A chamber that decided: how and in what month, or that it let its term pass; its name alone where the steps do not say. */
+  const decided = ({ chamber, kind, day, tacit, says }: Told) => {
+    if (kind === 'unknown') return step(chamber, passed ? 'done' : 'left', null)
+    const when = day ? [monthOf(day, locale)] : []
+    if (kind === 'rejected') return step(chamber, 'refused', [text.decided.rejected, ...when].join(', '))
+    if (!apart || !says) return step(chamber, 'done', [text.decided[tacit ? 'tacit' : 'adopted'], ...when].join(', '))
+    const wanted = text.wanted[says]
+    return step(chamber, 'done', [wanted, ...(tacit ? [text.decided.tacit] : when)].join(', '), !tacit && day ? `${wanted}, ${day.slice(0, 4)}` : undefined)
+  }
   const law = (state: BillStep['state'], words: string): BillStep => ({ name: text.law, state, words })
   const plx = bill.plxNumber && bill.plxYear ? `PL-x ${bill.plxNumber}/${bill.plxYear}` : bill.senateNumber && bill.senateYear ? `${bill.senateNumber}/${bill.senateYear}` : null
   const kind = foldText(title).startsWith('propunere') ? text.proposal : text.bill
   const card = (words: string, line: string | null, path: readonly BillStep[]): BillShareModel => ({ source: 'cdep.ro, senat.ro', who: plx ? `${kind}, ${plx}` : kind, subjects, status: words, line, path })
 
-  if (status === 'law' || status === 'promulgation') {
-    // Only a way the steps tell whole, and in the order it happened.
-    if (!before || last?.kind !== 'adopted') return null
-    const chambers = [otherForm ? step(first, 'done', before.tacit ? text.tacitOtherForm : text.otherForm) : decided(first, before), decided(second, last)]
-    if (status === 'promulgation') return wasChallenged(bill.events ?? [], last.day ?? '') ? null : card(text.status.promulgation, null, [...chambers, law('here', text.notYet)])
-    if ((last.day ?? before.day).slice(0, 4) > String(bill.finalLawYear)) return null
+  const old = readOn(bill, now)
+  if (passed) {
+    // Only a way the steps tell whole.
+    if (!before || !last || last.kind === 'rejected') return null
+    if (status === 'promulgation') return wasChallenged(bill.events ?? [], last.day ?? '') ? null : card(text.status.promulgation, old && text.asOf(dayOf(old, locale)), [decided(before), decided(last), law('here', text.notYet)])
+    if ((last.day ?? before.day ?? '').slice(0, 4) > String(bill.finalLawYear)) return null
     const number = `${bill.finalLawNumber}/${bill.finalLawYear}`
-    return card(text.status.law, text.lawNumber(number), [...chambers, law('done', number)])
+    return card(text.status.law, text.lawNumber(number), [decided(before), decided(last), law('done', number)])
   }
   if (status === 'refused' || status === 'refusedForGood') {
-    return before && last?.kind === 'rejected' ? card(text.status[status], null, [decided(first, before), decided(second, last), law('ahead', text.no)]) : null
+    return before && last?.kind === 'rejected' ? card(text.status[status], null, [decided(before), decided(last), law('ahead', text.no)]) : null
   }
   // In progress, or ended on its way: with the first chamber until that one has decided. A law that came back has another way.
   if (last || wasChallenged(bill.events ?? [])) return null
@@ -189,12 +223,15 @@ export function billShareModel({ bill, locale, now = new Date() }: { readonly bi
   const still = isOver ? null : stillSince(bill, now)
   // Since the chamber received it, after the first one decided.
   const since = still && received.map(({ eventDate }) => eventDate ?? '').filter((day) => day && day >= (before?.day ?? '')).sort()[0]
-  const here = step(at, 'here', isOver ? text.end[status] : since ? text.since(monthOf(since, locale)) : text.here)
-  const path = before ? [decided(first, before), here] : [here, step(second, 'ahead', isOver ? null : text.next)]
+  const here = isOver || since || !old
+    ? step(at, 'here', isOver ? text.end[status] : since ? text.since(monthOf(since, locale)) : text.here)
+    : step(at, 'here', text.hereOn(dayOf(old, locale)), text.hereIn(monthOf(old, locale)))
+  const path = before ? [decided(before), here] : [here, step(second, 'ahead', isOver ? null : text.next)]
   const day = statusDay(bill.statusText)
-  return isOver
-    ? card(text.status[status], null, [...path, law('ahead', text.no)])
-    : card(text.chambers[at].at, still ? text.lastStep(dayOf(still, locale)) : text.waits[status](day && dayOf(day, locale)), [...path, law('ahead', text.notYet)])
+  if (isOver) return card(text.status[status], null, [...path, law('ahead', text.no)])
+  // One day a line: the record's own is before that of the report or of the agenda.
+  const waits = still ? `${text.lastStep}${old ? '' : ':'} ${dayOf(still, locale)}` : text.waits[status](old ? null : day && dayOf(day, locale))
+  return card(text.chambers[at].at, old ? text.asOf(dayOf(old, locale), waits) : waits, [...path, law('ahead', text.notYet)])
 }
 
 export async function loadBillShare({ params, locale, signal }: {

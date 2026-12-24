@@ -8,8 +8,8 @@ import { getFinalBillVoteVerdict, isFinalBillVote } from '@/features/parliament/
 import { roleContradictsSubject } from '@/features/parliament/components/bill-vote-role-badge'
 import type { VoteShareModel } from '../templates/vote'
 import { foldText } from '@/features/parliament/lib/text-fold'
-import { stanceOf, titleStance, wasReported, type Stance } from './bill-steps'
-import { billSubjects } from './bill-subject'
+import { adoptedTitle, stanceOf, titleStance, wasReported, type Stance } from './bill-steps'
+import { billSubjects, subjectsAsAdopted } from './bill-subject'
 
 type Chamber = 'camera' | 'senat'
 const CHAMBERS: Readonly<Record<string, Chamber>> = { camera_deputatilor: 'camera', senat: 'senat' }
@@ -86,7 +86,8 @@ const dayOf = (day: string, locale: ShareImageLocale, month: 'long' | 'short') =
  */
 function subjectsOf({ title, motion }: { readonly title: string; readonly motion: Motion }, own: readonly BillShareStep[], reported: (title: Stance) => boolean): readonly string[] {
   const titled = titleStance(title)
-  if (!titled) return billSubjects(title)
+  // What was adopted may have been filed under another title.
+  if (!titled) return subjectsAsAdopted(title, adoptedTitle(own.filter(({ stepKind }) => stepKind === 'adopted')))
   const said = stanceOf(own)
   const known = said === 'approves' || said === 'rejects' ? said : said === null && own.length > 0 && reported(titled) ? 'approves' : null
   const stance: Stance | null = motion === 'final_adoption' ? known : known === null || known === titled ? titled : null

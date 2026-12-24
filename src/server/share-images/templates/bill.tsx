@@ -20,7 +20,7 @@ export type BillShareModel = {
  * `done`: adopted there; `refused`: rejected there; `here`: where the bill is now, or where it ended; `ahead`: not reached; `left` and `sent`: the
  * chamber that handed the bill on, and the one it was handed to.
  */
-export type BillStep = { readonly name: string; readonly state: 'done' | 'refused' | 'here' | 'ahead' | 'left' | 'sent'; readonly words: string | null }
+export type BillStep = { readonly name: string; readonly state: 'done' | 'refused' | 'here' | 'ahead' | 'left' | 'sent'; readonly words: string | null; /** The same in fewer words, where they do not fit. */ readonly short?: string }
 
 /** Tones of one colour: a refusal is no worse a thing than an adoption. */
 const FILL = { done: '#8f73ff', refused: '#4a28bd', here: '#4a28bd', sent: '#4a28bd', left: '#2f1390', ahead: '#2f1390', strip: '#210b6e', gap: '#210b6e' } as const
@@ -67,12 +67,10 @@ export function renderBillShare({ data, locale, assets }: { readonly data: BillS
       <Lines x={AXIS} y={y.subject} text={subject} weight={800} />
       <Lines x={AXIS - status.size * 0.04} y={at} text={status} weight={900} />
       {data.line ? (
-        <Line x={AXIS} y={at + status.size * 1.12} size={32}>
-          {data.line}
-        </Line>
+        <Lines x={AXIS} y={at + status.size * 1.12} text={fitted({ text: data.line, weight: 700, width: MEASURE, lines: 1, max: 32, min: 28 })} />
       ) : null}
-      {data.path.flatMap(({ name, state, words }, index) => {
-        const said = words ? fitted({ text: words, weight: 700, width: ROOM[index]!, lines: 1, max: 30, min: 28 }) : null
+      {data.path.flatMap(({ name, state, words, short }, index) => {
+        const said = words ? firstWhole(short ? [words, short] : [words], { weight: 700, width: ROOM[index]!, lines: 1, max: 30, min: 28 }) : null
         const top = said ? TOP + 24 : TOP + 42
         return [
           <Line key={name} x={WORDS_AT[index]!} y={top} size={36} weight={800} soft={state === 'ahead'}>

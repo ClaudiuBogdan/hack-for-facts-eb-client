@@ -16,6 +16,8 @@ describe('billSubjects: what a bill is about, in the words of its title', () => 
   it('mends what the source mistypes in an act\'s name and in its quotes', () => {
     expect(fullest('Proiect de Lege pentru completarea art.6 din Ordonanţa de urgenţă Guvernului nr.84/2003')).toBe('Completarea art. 6 din OUG 84/2003')
     expect(fullest('Proiect de Lege privind instituirea zilei de 26 septembrie ca ,,Ziua Exemplelor"')).toBe('Instituirea zilei de 26 septembrie ca „Ziua Exemplelor”')
+    expect(fullest('Lege pentru completarea Legii exemplelor naţionalenr.1/2011')).toBe('Completarea Legii exemplelor naționale nr. 1/2011')
+    for (const number of ['nr. 134/ 2010', 'nr.134 /2010', 'nr. 134 / 2010']) expect(fullest(`Lege pentru completarea Legii ${number} privind exemplele`), number).toBe('Completarea Legii 134/2010 privind exemplele')
   })
 
   it('says each time a little less: the articles, the completing, the number of a law with a name', () => {

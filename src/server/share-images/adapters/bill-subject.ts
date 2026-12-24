@@ -1,3 +1,4 @@
+import { foldText } from '@/features/parliament/lib/text-fold'
 // What a bill is about, short enough for a card: the bill's own title without the words every title begins with. Each step only
 // leaves out what a reader does not need to know what is voted; none says anything the title does not.
 
@@ -9,6 +10,8 @@ function tidy(title: string): string {
     .normalize('NFC')
     .replace(/[şŞţŢãÃ]/gu, (letter) => CEDILLA[letter]!)
     .replace(/\s+/gu, ' ')
+    .replace(/(?<=\p{Ll})(?=nr\.\s?\d)/gu, ' ')
+    .replace(/(?<=\d)\s?\/\s?(?=\d{4}\b)/gu, '/')
     .replace(/\b(nr|art|alin|lit|pct)\.\s*(?=[\dIVX(a-z])/giu, '$1. ')
     .replace(/,,(?=\p{L})/gu, '„')
     .replace(/„([^„”"]*)"/gu, '„$1”')
@@ -88,6 +91,20 @@ const BEGINNINGS = new Set(
   Amnistia Grațierea Transportul Transporturile Învățământul Unele Măsuri Măsurile`.split(/\s+/u),
 )
 
+/** The small figure of „art. 29¹", which the source prints beside the large one: „art. 29 1", „alin.(2 1 )". */
+export const SMALL_FIGURE = /\d\s\d+\s?\)|\b(?:art|alin|pct|lit|articol\w*|alineat\w*)[.\s]*\(?\d+\s\d/iu
+
+/** „Modificarea și completarea unor acte normative": which ones, the bill's own title may say. */
+const NAMELESS = /^\p{L}+(?: și \p{L}+)? unor acte normative$/u
+/** The subject by the title of the text that was adopted, where the record gives one and it begins as a title does; else by the bill's own. */
+export function subjectsAsAdopted(title: string, adopted: string | null): readonly string[] {
+  const letters = (text: string) => foldText(text).replace(/[^a-z0-9]/gu, '')
+  const subjects = adopted ? billSubjects(adopted) : []
+  // The same words, but for their marks: the bill's own are the more careful.
+  if (letters(subjects[0] ?? '') === letters(billSubjects(title)[0] ?? '')) return billSubjects(title)
+  return subjects[0] && !NAMELESS.test(subjects[0].replace(/\u00a0/gu, ' ')) && BEGINNINGS.has(subjects[0].split(/[\s,]/u)[0]!) ? subjects : billSubjects(title)
+}
+
 /**
  * The subject in several lengths, the fullest first; the card takes the first that fits. Each leaves out one thing more: the articles
  * a bill touches, that it also completes what it changes, the number of a law that has a name, and at last one thought after another from
@@ -112,5 +129,6 @@ export function billSubjects(title: string, stance?: 'approves' | 'rejects'): re
   const lengths = steps.reduce<string[]>((all, step) => [...all, step(all[all.length - 1]!)], [whole])
   const plain = lengths[lengths.length - 1]!
   const cuts = [...plain.matchAll(ADDED)].reverse().flatMap(({ index }) => (index >= 30 && !EMPTY.test(plain.slice(0, index)) ? [`${plain.slice(0, index)}…`] : []))
-  return [...new Set([...lengths, ...cuts].map(joined))].map(kept)
+  // Rather no article than one whose number nobody can read.
+  return [...new Set([...lengths, ...cuts].map(joined))].map(kept).filter((subject) => !SMALL_FIGURE.test(subject))
 }

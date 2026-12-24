@@ -19,8 +19,9 @@ export const PARLIAMENT_VOTE_SHARE_QUERY = /* GraphQL */ `
 export const PARLIAMENT_BILL_SHARE_QUERY = /* GraphQL */ `
   query ParliamentBillShare($billKey: ID!) {
     parliamentBill(billKey: $billKey) {
-      billKey title plxNumber plxYear senateNumber senateYear statusText finalLawNumber finalLawYear decisionChamber dossierBillKeys
+      billKey title plxNumber plxYear senateNumber senateYear statusText finalLawNumber finalLawYear decisionChamber dossierBillKeys sourceUpdatedAt
       events { eventDate chamberCode stepKind description }
+      voteLinks { role vote { voteDate } }
     }
   }
 `
@@ -67,7 +68,10 @@ export const parliamentBillShareSchema = z.object({
   finalLawYear: number,
   decisionChamber: text,
   dossierBillKeys: z.array(z.string()).nullish(),
+  /** When the record was read at the source; the votes are read daily. */
+  sourceUpdatedAt: text,
   events: z.array(billStepSchema).nullish(),
+  voteLinks: z.array(z.object({ role: text, vote: z.object({ voteDate: text }).nullish() })).nullish(),
 })
 /** A bill as its share picture reads it. */
 export type ParliamentBillShare = z.infer<typeof parliamentBillShareSchema>
