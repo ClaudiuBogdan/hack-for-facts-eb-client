@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronRight, Layers } from 'lucide-react'
 import { Trans } from '@lingui/react/macro'
+import { keepLanguage } from '@/lib/keep-language'
 import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
 import { TextHighlight } from './TextHighlight'
 
@@ -120,6 +121,7 @@ function ClassificationRow({ type, item, searchTerm }: { readonly type: Classifi
   return (
     <Link
       to={`/classifications/${type}/${item.code}` as string}
+      search={keepLanguage as never}
       className="group block w-full text-left transition-colors hover:bg-muted bg-transparent"
     >
       <div className="flex items-center gap-4 px-4 py-3">

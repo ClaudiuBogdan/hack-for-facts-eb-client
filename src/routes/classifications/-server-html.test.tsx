@@ -35,13 +35,13 @@ const ROUTES = {
 } as const
 
 /** The page at its address, in a router of its own. */
-async function pageAt(type: ClassificationType, code: string | undefined, queryClient: QueryClient) {
+async function pageAt(type: ClassificationType, code: string | undefined, queryClient: QueryClient, search = '') {
   const root = createRootRoute()
   const page = () => <ClassificationExplorer type={type} selectedCode={code} />
   const paths = ['functional', 'economic'].flatMap((kind) => ['', '/$code'].map((rest) => `/classifications/${kind}${rest}`))
   const router = createRouter({
     routeTree: root.addChildren(paths.map((path) => createRoute({ getParentRoute: () => root, path, component: page }))),
-    history: createMemoryHistory({ initialEntries: [`/classifications/${type}${code ? `/${code}` : ''}`] }),
+    history: createMemoryHistory({ initialEntries: [`/classifications/${type}${code ? `/${code}` : ''}${search}`] }),
   })
   await router.load()
   return (
@@ -57,7 +57,7 @@ async function serve(type: ClassificationType, code?: string, { search = {} }: {
   const { Route } = await (code ? ROUTES[type].code() : ROUTES[type].list())
   await (Route.options as unknown as { loader: Loader }).loader({ params: { code: code ?? '' }, context: { locale: 'ro', queryClient }, location: { search } })
   const html = renderToString(await pageAt(type, code, queryClient))
-  return { html, state: JSON.parse(JSON.stringify(dehydrate(queryClient))) as unknown }
+  return { html, queryClient, state: JSON.parse(JSON.stringify(dehydrate(queryClient))) as unknown }
 }
 function read(html: string) {
   const view = document.createElement('div')
@@ -124,6 +124,8 @@ describe('a classification page in the server\'s HTML', () => {
     const page = read((await serve('functional', '65.02.99')).html)
     expect(page.headings).toEqual(['65.02.99 Alte servicii'])
     expect(page.links).toEqual(expect.arrayContaining(['/classifications/functional/65', '/classifications/functional/65.02']))
+    expect(page.text).toContain('Învățământ')
+    expect(page.text).not.toMatch(/Invatamant|Missing/u)
   })
 
   it('a code the list files under another chapter names that chapter above it', async () => {
@@ -136,6 +138,15 @@ describe('a classification page in the server\'s HTML', () => {
     const page = read((await serve('functional')).html)
     expect(page.headings).toEqual(['Classifications'])
     expect(page.links.filter((href) => /^\/classifications\/functional\/\d+$/u.test(href ?? ''))).toHaveLength(68)
+  })
+
+  it('an English page leads to the English pages of its codes', async () => {
+    for (const code of ['65.02', undefined]) {
+      const html = renderToString(await pageAt('functional', code, (await serve('functional', code)).queryClient, '?lang=en'))
+      const codes = read(html).links.filter((href) => href?.startsWith('/classifications/'))
+      expect(codes.length).toBeGreaterThan(3)
+      expect(codes.filter((href) => !href?.endsWith('?lang=en'))).toEqual([])
+    }
   })
 
   it('hides nothing until the scripts run', async () => {
@@ -154,6 +165,13 @@ describe('a classification page in the server\'s HTML', () => {
     vi.resetModules()
     api.functional.mockRejectedValue(new Error('down'))
     await expect(serve('functional', '999')).resolves.toBeDefined()
+  })
+
+  it('a text the server could not read is the browser\'s to ask for, not a page without one', async () => {
+    const folder = vi.spyOn(process, 'cwd').mockReturnValue('/nowhere')
+    const { state } = await serve('functional', '65').finally(() => folder.mockRestore())
+    expect(JSON.stringify(state)).not.toContain('classification-description')
+    expect(JSON.stringify((await serve('functional', '65')).state)).toContain('classification-description')
   })
 
   it('reads nothing for a search or the tree, which the browser draws from its lists', async () => {

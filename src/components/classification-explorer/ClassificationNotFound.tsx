@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Trans } from '@lingui/react/macro'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { keepLanguage } from '@/lib/keep-language'
 import type { ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationNotFoundProps = {
@@ -15,6 +16,7 @@ export function ClassificationNotFound({ type, code: selectedCode }: Classificat
   const handleBack = () => {
     navigate({
       to: type === 'functional' ? '/classifications/functional' : '/classifications/economic',
+      search: keepLanguage as never,
     })
   }
 

@@ -25,10 +25,10 @@ export function keepServedClassificationCode({
   readonly queryClient: QueryClient
   readonly type: ClassificationType
   readonly locale: 'en' | 'ro'
-  readonly page: { readonly hierarchy: ServedClassificationCode; readonly description: string | null }
+  readonly page: { readonly hierarchy: ServedClassificationCode; readonly description: string | null | undefined }
 }): void {
   const { code } = hierarchy.node
   queryClient.setQueryData(servedClassificationCodeKey(type, code), hierarchy)
-  // The text under the key its own hook reads; null says that there is none.
-  queryClient.setQueryData(classificationDescriptionKey(locale, type, code), description)
+  // The text under the key its own hook reads: null says that there is none, `undefined` that it was not read.
+  if (description !== undefined) queryClient.setQueryData(classificationDescriptionKey(locale, type, code), description)
 }

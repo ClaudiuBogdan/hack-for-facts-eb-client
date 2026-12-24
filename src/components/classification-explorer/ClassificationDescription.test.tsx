@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, createTestQueryClient } from '@/test/test-utils'
+import { render, screen, createTestQueryClient, waitFor } from '@/test/test-utils'
 import { ClassificationDescription } from './ClassificationDescription'
 import { loadClassificationDescription } from '@/lib/description-loader'
 
@@ -42,6 +42,16 @@ describe('ClassificationDescription', () => {
 
     expect(childLink).toHaveAttribute('href', '/classifications/functional/03.01')
     expect(siblingLink).toHaveAttribute('href', '/classifications/functional/04')
+  })
+
+  it('writes nothing for a code without a text', async () => {
+    vi.mocked(loadClassificationDescription).mockResolvedValue(null)
+
+    const { container } = render(<ClassificationDescription type="functional" code="65.06" />, {
+      queryClient: createTestQueryClient(),
+    })
+
+    await waitFor(() => expect(container.textContent).toBe(''))
   })
 
   it('keeps a link to a law whose address ends in a number', async () => {

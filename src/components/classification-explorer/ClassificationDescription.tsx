@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Trans } from '@lingui/react/macro'
+import { keepLanguage } from '@/lib/keep-language'
 import type { ClassificationType } from '@/types/classification-explorer'
 import { Link } from '@tanstack/react-router'
 import ReactMarkdown, { type Components } from 'react-markdown'
@@ -17,13 +18,13 @@ type ClassificationDescriptionProps = {
 }
 
 export function ClassificationDescription({ type, code }: ClassificationDescriptionProps) {
-  const { data, isLoading, isError } = useClassificationDescription(type, code)
+  const { data, isLoading } = useClassificationDescription(type, code)
   // One link component per list: a new one on every render would replace each link of the text.
   const components = useMemo((): Components => ({
     a: ({ href, children }) => {
       const internalHref = resolveClassificationHref(href, type)
       if (internalHref) {
-        return <Link to={internalHref as string}>{children}</Link>
+        return <Link to={internalHref as string} search={keepLanguage as never}>{children}</Link>
       }
 
       if (!isSafeExternalHref(href)) {
@@ -43,22 +44,8 @@ export function ClassificationDescription({ type, code }: ClassificationDescript
     </p>
   )
 
-  if (isError) {
-    return (
-      <p className="text-sm text-muted-foreground italic">
-        <Trans>Missing description</Trans>
-      </p>
-    )
-  }
-
-  const text = data || ''
-  if (text.trim().length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground italic">
-        <Trans>Missing description</Trans>
-      </p>
-    )
-  }
+  // A code without a text is its number, its name and its place among the codes.
+  if (!data || data.trim().length === 0) return null
 
   return (
     <div className="prose prose-sm max-w-none dark:prose-invert">
@@ -67,7 +54,7 @@ export function ClassificationDescription({ type, code }: ClassificationDescript
         disallowedElements={DISALLOWED_ELEMENTS}
         components={components}
       >
-        {text}
+        {data}
       </ReactMarkdown>
     </div>
   )

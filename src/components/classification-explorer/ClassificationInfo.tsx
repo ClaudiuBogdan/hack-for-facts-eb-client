@@ -4,6 +4,7 @@ import { Card, CardHeader, CardContent } from '@/components/ui/card'
 import { ClassificationActions } from './ClassificationActions'
 import { ClassificationDescription } from './ClassificationDescription'
 import { useClassificationDescription } from './useClassificationDescription'
+import { keepLanguage } from '@/lib/keep-language'
 import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationInfoProps = {
@@ -35,6 +36,7 @@ export function ClassificationInfo({ type, node, parent }: ClassificationInfoPro
               <Link
                 to={routes.detail}
                 params={{ code: node.parent }}
+                search={keepLanguage as never}
                 className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
               >
                 <span className="font-medium"><Trans>Parent</Trans>:</span>
@@ -49,6 +51,7 @@ export function ClassificationInfo({ type, node, parent }: ClassificationInfoPro
             ) : (
               <Link
                 to={routes.list}
+                search={keepLanguage as never}
                 className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
               >
                 <span className="font-medium"><Trans>All Classifications</Trans></span>

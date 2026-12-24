@@ -27,11 +27,11 @@ describe('what the server reads for a classification page', () => {
     vi.clearAllMocks()
   })
 
-  it('a chapter: its name as the page writes it, its children, the other chapters and what the page says about it', async () => {
+  it('a chapter: its name as the list of the site writes it, its children, the other chapters and what the page says about it', async () => {
     const { readClassificationCodePage } = await freshServer()
     const read = await readClassificationCodePage('functional', '65', 'ro')
     if (read.status !== 'found') throw new Error(read.status)
-    expect(read.hierarchy.node).toEqual({ code: '65', name: 'Invatamant' })
+    expect(read.hierarchy.node).toEqual({ code: '65', name: 'Învățământ' })
     expect(read.hierarchy.parents).toEqual([])
     expect(codes(read.hierarchy.children)).toContain('65.02')
     expect(codes(read.hierarchy.siblings)).toContain('68')
@@ -67,6 +67,21 @@ describe('what the server reads for a classification page', () => {
     if (read.status !== 'found') throw new Error(read.status)
     expect(read.hierarchy.node.name).toMatch(/^[A-Z][a-z]+ /u)
     expect(read.description).toBeNull()
+    // A code only the API holds has its Romanian name on the English page too.
+    expect(await readClassificationCodePage('functional', '65.02.99', 'en')).toMatchObject({ hierarchy: { node: { name: 'Alte servicii' } } })
+  })
+
+  it('says that a code has no text only where the texts can be read; else the browser asks for the file', async () => {
+    const { readClassificationCodePage } = await freshServer()
+    expect(await readClassificationCodePage('functional', '65.02', 'ro')).toMatchObject({ status: 'found', description: null })
+    const folder = vi.spyOn(process, 'cwd').mockReturnValue('/nowhere')
+    try {
+      const read = await readClassificationCodePage('functional', '65', 'ro')
+      expect(read).toMatchObject({ status: 'found' })
+      expect(read).toHaveProperty('description', undefined)
+    } finally {
+      folder.mockRestore()
+    }
   })
 
   it('a code neither list holds is missing; so is a text that is no code', async () => {
@@ -92,12 +107,12 @@ describe('what the server reads for a classification page', () => {
     api.functional.mockReturnValue(new Promise((resolve) => (answer = resolve)))
     const { readClassificationCodePage, API_LIST_WAIT_MS } = await freshServer()
     expect(API_LIST_WAIT_MS).toBeLessThanOrEqual(1_000)
-    const first = readClassificationCodePage('functional', '65', 'ro')
+    const first = readClassificationCodePage('functional', '65.02.99', 'ro')
     await vi.advanceTimersByTimeAsync(API_LIST_WAIT_MS)
     vi.useRealTimers()
-    expect(await first).toMatchObject({ status: 'found', hierarchy: { node: { name: 'Învățământ' } } })
-    answer([{ code: '65', name: 'Invatamant' }])
-    expect(await readClassificationCodePage('functional', '65', 'ro')).toMatchObject({ status: 'found', hierarchy: { node: { name: 'Invatamant' } } })
+    expect(await first).toEqual({ status: 'unknown' })
+    answer([{ code: '65.02.99', name: 'Alte servicii' }])
+    expect(await readClassificationCodePage('functional', '65.02.99', 'ro')).toMatchObject({ status: 'found', hierarchy: { node: { name: 'Alte servicii' } } })
     expect(api.functional).toHaveBeenCalledTimes(1)
   })
 
@@ -113,7 +128,7 @@ describe('what the server reads for a classification page', () => {
   it('a list page: the chapters, by code', async () => {
     const { readClassificationChapters } = await freshServer()
     const chapters = await readClassificationChapters('economic', 'ro')
-    expect(chapters.find((node) => node.code === '10')).toEqual({ code: '10', name: 'TITLUL I CHELTUIELI DE PERSONAL' })
+    expect(chapters.find((node) => node.code === '10')).toEqual({ code: '10', name: 'Cheltuieli de personal' })
     expect(codes(chapters)).toContain('90')
     expect(codes(chapters)).not.toContain('91')
     expect(codes(chapters).every((code) => !code.includes('.'))).toBe(true)

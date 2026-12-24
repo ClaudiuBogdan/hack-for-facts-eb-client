@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Layers } from 'lucide-react'
 import { Trans } from '@lingui/react/macro'
+import { keepLanguage } from '@/lib/keep-language'
 import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationChildrenProps = {
@@ -33,6 +34,7 @@ export function ClassificationChildren({
               <Link
                 key={child.code}
                 to={`${basePath}/${child.code}` as string}
+                search={keepLanguage as never}
                 className="group block"
               >
                 <div className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40">

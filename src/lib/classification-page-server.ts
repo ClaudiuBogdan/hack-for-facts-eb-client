@@ -8,14 +8,14 @@ import type { SeoLocale } from './page-head'
 import { createKeptSideRead } from './ssr/kept-side-read'
 
 /**
- * What the server's render of a classification page draws: the same names and codes as the page itself, which writes
- * the API's list over the site's own (`mergeClassifications`). Read on the server only.
+ * What the server's render of a classification page draws: the same names and codes as the page itself, which adds
+ * the API's codes to the site's own list (`mergeClassifications`). Read on the server only.
  */
 
 type ApiList = readonly Pick<FlatClassification, 'code' | 'name'>[]
 
 export type ClassificationCodePage =
-  | { readonly status: 'found'; readonly hierarchy: ServedClassificationCode; readonly description: string | null }
+  | { readonly status: 'found'; readonly hierarchy: ServedClassificationCode; readonly description: string | null | undefined }
   /** Neither list holds the code. */
   | { readonly status: 'missing' }
   /** The site's own list does not hold the code and the API's was not read: the browser asks again. */
@@ -47,15 +47,22 @@ async function readTree(type: ClassificationType, locale: SeoLocale) {
 
 const entry = ({ code, name }: ClassificationEntry): ClassificationEntry => ({ code, name })
 
-/** The page's own text on a code, from the site's public files (`.output/public` of a built server, `public` of a checkout). */
+/**
+ * The page's own text on a code, from the site's public files (`.output/public` of a built server, `public` of a
+ * checkout). Null for a code without one, said only where the texts are there to look through: `undefined` leaves the
+ * question to the browser, which asks for the file.
+ */
 const readDescription = createIsomorphicFn()
-  .client(async (_type: ClassificationType, _code: string, _locale: SeoLocale): Promise<string | null> => null)
-  .server(async (type: ClassificationType, code: string, locale: SeoLocale): Promise<string | null> => {
-    const [{ readFile }, { resolve }] = await Promise.all([import('node:fs/promises'), import('node:path')])
-    const name = `assets/text/${locale}/${type}/${code}.md`
-    return readFile(resolve('.output/public', name), 'utf8')
-      .catch(() => readFile(resolve('public', name), 'utf8'))
-      .catch(() => null)
+  .client(async (_type: ClassificationType, _code: string, _locale: SeoLocale): Promise<string | null | undefined> => undefined)
+  .server(async (type: ClassificationType, code: string, locale: SeoLocale): Promise<string | null | undefined> => {
+    const [{ readFile, stat }, { resolve }] = await Promise.all([import('node:fs/promises'), import('node:path')])
+    const texts = (root: string) => resolve(root, 'assets/text')
+    for (const root of ['.output/public', 'public']) {
+      const text = await readFile(resolve(texts(root), locale, type, `${code}.md`), 'utf8').catch(() => undefined)
+      if (text !== undefined) return text
+      if (await stat(texts(root)).catch(() => undefined)) return null
+    }
+    return undefined
   })
 
 /** One code's page. The code comes from the address: a file is read only for a code a list holds. */

@@ -11,6 +11,7 @@ import type {
 } from '@/types/classification-explorer'
 import { classificationTree } from '#classification-trees'
 import { getUserLocale } from '@/lib/utils'
+import { foldForSearch } from './classification-search-fold'
 
 type RawClassificationNode = {
   code?: string
@@ -169,19 +170,16 @@ export function getAllClassifications(type: ClassificationType, locale: 'en' | '
 }
 
 /**
- * The site's own list with the API's: the API's name for a code both hold, and the codes only the API holds. The page
- * and the server's render share it, so that both draw the same names.
+ * The site's own list, in the language of the page, and the codes only the API holds, under the names it gives them (in
+ * Romanian; the API writes many without diacritics, so it renames no code of the list). The page and the server's render
+ * share it, so that both draw the same names.
  */
 export function mergeClassifications(
   own: readonly FlatClassification[],
   added: readonly Pick<FlatClassification, 'code' | 'name'>[]
 ): readonly FlatClassification[] {
-  const merged = new Map(own.map((classification) => [classification.code, classification]))
-  for (const { code, name } of added) {
-    const known = merged.get(code)
-    merged.set(code, { code, name, description: known?.description, parent: known?.parent })
-  }
-  return Array.from(merged.values())
+  const known = new Set(own.map(({ code }) => code))
+  return [...own, ...added.filter(({ code }) => !known.has(code)).map(({ code, name }) => ({ code, name }))]
 }
 
 /**
@@ -349,12 +347,12 @@ export function filterClassifications(
 ): readonly FlatClassification[] {
   if (!searchTerm.trim()) return classifications
 
-  const lowerSearch = searchTerm.toLowerCase().trim()
+  const lowerSearch = foldForSearch(searchTerm.trim())
 
   return classifications.filter(
     (c) =>
       c.code.toLowerCase().includes(lowerSearch) ||
-      c.name.toLowerCase().includes(lowerSearch)
+      foldForSearch(c.name).includes(lowerSearch)
   )
 }
 
@@ -392,14 +390,14 @@ export function codeMatchesSearch(
 ): boolean {
   if (!searchTerm.trim()) return true
 
-  const lowerSearch = searchTerm.toLowerCase().trim()
+  const lowerSearch = foldForSearch(searchTerm.trim())
 
   // Check if code itself matches
   const node = allClassifications.find((c) => c.code === code)
   if (node) {
     if (
       node.code.toLowerCase().includes(lowerSearch) ||
-      node.name.toLowerCase().includes(lowerSearch)
+      foldForSearch(node.name).includes(lowerSearch)
     ) {
       return true
     }
@@ -410,6 +408,6 @@ export function codeMatchesSearch(
     (c) =>
       isDescendantOf(c.code, code) &&
       (c.code.toLowerCase().includes(lowerSearch) ||
-        c.name.toLowerCase().includes(lowerSearch))
+        foldForSearch(c.name).includes(lowerSearch))
   )
 }

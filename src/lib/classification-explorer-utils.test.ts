@@ -262,6 +262,22 @@ describe('classification-explorer-utils', () => {
     })
   })
 
+  describe('a search without diacritics', () => {
+    const listed: FlatClassification[] = [
+      { code: '65', name: 'Învățământ' },
+      { code: '66', name: 'Sănătate' },
+    ]
+
+    it('finds the names written with them, and the other way round', () => {
+      expect(filterClassifications(listed, 'invatamant').map(({ code }) => code)).toEqual(['65'])
+      expect(filterClassifications(listed, 'SANATATE').map(({ code }) => code)).toEqual(['66'])
+      expect(filterClassifications([{ code: '66', name: 'Sanatate' }], 'sănătate')).toHaveLength(1)
+      // The old cedilla letters, as some of the lists still write them.
+      expect(filterClassifications([{ code: '56.45', name: 'Transferuri destinate cofinanţării' }], 'cofinanțării')).toHaveLength(1)
+      expect(codeMatchesSearch('65', listed, 'invatamant')).toBe(true)
+    })
+  })
+
   describe('a code the list files under another chapter', () => {
     // The economic list keeps 91.01 under 90: there is no chapter 91.
     const listed: FlatClassification[] = [
@@ -289,7 +305,7 @@ describe('classification-explorer-utils', () => {
   })
 
   describe('mergeClassifications', () => {
-    it('takes the added list\'s names and codes, and keeps the place the first list gives a code', () => {
+    it('keeps the first list\'s names and places, and takes from the added one only the codes it lacks', () => {
       const merged = mergeClassifications(
         [{ code: '91.01', name: 'Reserves', parent: '90' }],
         [
@@ -298,8 +314,8 @@ describe('classification-explorer-utils', () => {
         ],
       )
       expect(merged).toEqual([
-        { code: '91.01', name: 'Rezerve', parent: '90', description: undefined },
-        { code: '65.02.03', name: 'Invatamant primar', parent: undefined, description: undefined },
+        { code: '91.01', name: 'Reserves', parent: '90' },
+        { code: '65.02.03', name: 'Invatamant primar' },
       ])
     })
   })

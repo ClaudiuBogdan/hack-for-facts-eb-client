@@ -16,6 +16,7 @@ import { useClassificationHierarchy } from './hooks/useClassificationHierarchy'
 import { useClassificationSearch } from './hooks/useClassificationSearch'
 import { useClassificationTree, useSearchExpansion } from './hooks/useClassificationTree'
 import { useServedClassificationChapters, useServedClassificationCode } from './hooks/useServedClassification'
+import { keepLanguage } from '@/lib/keep-language'
 import type { ClassificationNode, ClassificationType, FlatClassification } from '@/types/classification-explorer'
 
 type ClassificationExplorerProps = {
@@ -90,6 +91,7 @@ export function ClassificationExplorer({
     if (newType === type) return
     navigate({
       to: getClassificationRoute(newType),
+      search: keepLanguage,
     } as Record<string, unknown>)
   }
 
@@ -98,6 +100,7 @@ export function ClassificationExplorer({
     navigate({
       to: getClassificationDetailRoute(type, code),
       params: { code },
+      search: keepLanguage as never,
     })
   }
 
