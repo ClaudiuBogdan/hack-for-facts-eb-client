@@ -11,7 +11,7 @@ import { readRequestOrigin } from '@/lib/ssr/page-response'
  */
 export const Route = createFileRoute('/classifications/economic/$code')({
   loader: async ({ params, context }) => {
-    if (!shouldBlockLoaderForSsr()) return { facts: undefined }
+    if (!shouldBlockLoaderForSsr()) return { facts: undefined, unlisted: undefined }
     const [{ classificationPageFacts }, { readClassificationCodePage }, siteUrl] = await Promise.all([
       import('@/lib/classification-page-facts'),
       import('@/lib/classification-page-server'),
@@ -22,10 +22,12 @@ export const Route = createFileRoute('/classifications/economic/$code')({
     const page = await readClassificationCodePage('economic', params.code, context.locale)
     if (page.status === 'missing') throw notFound()
     if (page.status === 'found') keepServedClassificationCode({ queryClient: context.queryClient, type: 'economic', locale: context.locale, page })
-    return { facts: classificationPageFacts('economic', params.code, context.locale), siteUrl }
+    const facts = classificationPageFacts('economic', params.code, context.locale)
+    if (facts || page.status !== 'found') return { facts, siteUrl }
+    return { facts, siteUrl, unlisted: { kind: 'economic' as const, code: page.hierarchy.node.code, name: page.hierarchy.node.name } }
   },
   head: ({ loaderData, match }) =>
-    buildClassificationCodeHead({ facts: loaderData?.facts, siteUrl: loaderData?.siteUrl ?? getSiteUrl(), locale: match.context.locale }),
+    buildClassificationCodeHead({ facts: loaderData?.facts, unlisted: loaderData?.unlisted, siteUrl: loaderData?.siteUrl ?? getSiteUrl(), locale: match.context.locale }),
   staticData: {
     title: 'Economic Classification',
   },

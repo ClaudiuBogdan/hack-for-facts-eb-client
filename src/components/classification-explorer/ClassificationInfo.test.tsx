@@ -184,12 +184,12 @@ describe('ClassificationInfo', () => {
       expect(screen.getByText('Education')).toBeInTheDocument()
     })
 
-    it('shows "Missing title" when no name', () => {
+    it('shows the number alone when no name', () => {
       const node = createNode('51', '')
       mockDescriptionData.data = ''
       render(<ClassificationInfo type="functional" node={node} />)
 
-      expect(screen.getByText('Missing title')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).toBe('51')
     })
 
     it('makes the code and its name the page heading', () => {

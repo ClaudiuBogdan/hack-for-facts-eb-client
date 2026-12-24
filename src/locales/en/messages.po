@@ -43968,8 +43968,8 @@ msgstr "Missing required siruta_code and group CSV headers."
 #: src/components/classification-explorer/ClassificationGrid.tsx:99
 #: src/components/classification-explorer/ClassificationInfo.tsx:66
 #: src/components/classification-explorer/ClassificationSiblings.tsx:51
-msgid "Missing title"
-msgstr "Missing title"
+#~ msgid "Missing title"
+#~ msgstr "Missing title"
 
 #: src/components/entities/views/ins-stats-view.tsx:1244
 msgid "Mixed"

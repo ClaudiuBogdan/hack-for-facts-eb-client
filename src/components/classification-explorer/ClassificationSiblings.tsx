@@ -50,7 +50,7 @@ export function ClassificationSiblings({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium leading-snug break-words">
-                      {sibling.name || <span className="italic text-muted-foreground/60"><Trans>Missing title</Trans></span>}
+                      {sibling.name}
                     </p>
                   </div>
                   <div className="shrink-0">

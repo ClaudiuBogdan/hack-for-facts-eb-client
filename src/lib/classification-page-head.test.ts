@@ -48,6 +48,17 @@ describe('classification heads (GSC-001 A1)', () => {
     expect(buildClassificationCodeHead({ facts: undefined, siteUrl: SITE, locale: 'ro' })).toEqual({})
   })
 
+  it('names a code the site\'s list does not hold by its number, with the name the API gives it if any, still out of the index', () => {
+    const unnamed = buildClassificationCodeHead({ facts: null, unlisted: { kind: 'functional', code: '20.04', name: '' }, siteUrl: SITE, locale: 'ro' })
+    expect(titleOf(unnamed)).toBe('20.04 — Clasificația funcțională — Transparenta.eu')
+    const named = buildClassificationCodeHead({ facts: null, unlisted: { kind: 'economic', code: '10.01.01', name: 'Salarii de baza' }, siteUrl: SITE, locale: 'en' })
+    expect(titleOf(named)).toMatch(/^10\.01\.01 Salarii de baza — /u)
+    for (const head of [unnamed, named]) {
+      expect(robotsOf(head)).toBe('noindex,follow')
+      expect(canonicalOf(head)).toEqual([])
+    }
+  })
+
   it('indexes the list under its own address, and keeps a search of it out', () => {
     const list = buildClassificationIndexHead({ kind: 'economic', siteUrl: SITE, locale: 'ro', search: {} })
     expect(canonicalOf(list)).toEqual(['https://transparenta.eu/classifications/economic'])

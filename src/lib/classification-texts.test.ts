@@ -66,8 +66,8 @@ describe('the texts of the classification pages', () => {
     expect(swapped.map(({ kind, code, heading }) => `${kind} ${code}: ${heading}`)).toEqual([])
   })
 
-  it('give no search engine for a source', () => {
-    const searches = texts.filter(({ body }) => /\]\(https?:\/\/[^)\s]*(?:google|bing|duckduckgo)\.[^)\s]*\/search/u.test(body))
+  it('give no search for a source, neither its link nor its name', () => {
+    const searches = texts.filter(({ body }) => /\]\(https?:\/\/[^)\s]*(?:google|bing|duckduckgo)\.[^)\s]*\/search|google|link de căutare|căutare pe (?:portal|legislatie)/iu.test(body))
     expect(searches.map(({ kind, code }) => `${kind} ${code}`)).toEqual([])
   })
 })

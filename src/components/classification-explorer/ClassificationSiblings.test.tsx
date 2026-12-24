@@ -131,12 +131,12 @@ describe('ClassificationSiblings', () => {
       expect(screen.getByText('Secondary Education')).toBeInTheDocument()
     })
 
-    it('renders "Missing title" for siblings without name', () => {
+    it('renders the number alone for siblings without name', () => {
       render(
         <ClassificationSiblings type="functional" siblings={siblingWithoutName} />
       )
 
-      expect(screen.getByText('Missing title')).toBeInTheDocument()
+      expect(screen.getByRole('link').textContent?.trim()).toMatch(/^[\d.]+$/u)
     })
 
     it('renders chevron icons', () => {

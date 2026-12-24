@@ -132,11 +132,7 @@ function ClassificationRow({ type, item, searchTerm }: { readonly type: Classifi
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium leading-snug break-words">
-            {item.name ? (
-              <TextHighlight text={item.name} search={searchTerm} />
-            ) : (
-              <span className="italic text-muted-foreground/60"><Trans>Missing title</Trans></span>
-            )}
+            <TextHighlight text={item.name} search={searchTerm} />
           </p>
         </div>
         <div className="shrink-0">

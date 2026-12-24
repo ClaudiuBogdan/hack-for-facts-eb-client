@@ -43964,8 +43964,8 @@ msgstr "Lipsesc antetele CSV obligatorii siruta_code și group."
 #: src/components/classification-explorer/ClassificationGrid.tsx:99
 #: src/components/classification-explorer/ClassificationInfo.tsx:66
 #: src/components/classification-explorer/ClassificationSiblings.tsx:51
-msgid "Missing title"
-msgstr "Titlu lipsă"
+#~ msgid "Missing title"
+#~ msgstr "Titlu lipsă"
 
 #: src/components/entities/views/ins-stats-view.tsx:1244
 msgid "Mixed"

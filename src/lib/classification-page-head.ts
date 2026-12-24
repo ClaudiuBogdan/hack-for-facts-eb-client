@@ -29,18 +29,40 @@ const KIND: Readonly<Record<ClassificationKind, { readonly label: MessageDescrip
   },
 }
 
+/** A code the site's own list does not hold and the page shows: the API's, or a level above one of its codes. */
+export type UnlistedClassificationCode = {
+  readonly kind: ClassificationKind
+  readonly code: string
+  /** Empty where no list names the code: its number stands alone. */
+  readonly name: string
+}
+
 /**
  * A code's head: its own title and canonical (`70.00` names `70`). Without facts from the server (a client navigation)
- * it adds nothing; for a code the static lists do not hold, `noindex,follow`.
+ * it adds nothing; a code the static lists do not hold is `noindex,follow`, under its number and the name it has.
  */
 export function buildClassificationCodeHead(input: {
   readonly facts: ClassificationPageFacts | null | undefined
+  readonly unlisted?: UnlistedClassificationCode
   readonly siteUrl: string
   readonly locale: SeoLocale
 }): RouteHead {
-  const { facts, siteUrl, locale } = input
+  const { facts, unlisted, siteUrl, locale } = input
   if (facts === undefined) return {}
-  if (facts === null) return { meta: [{ name: 'robots', content: 'noindex,follow' }] }
+  if (facts === null) {
+    if (!unlisted) return { meta: [{ name: 'robots', content: 'noindex,follow' }] }
+    const address = `/classifications/${unlisted.kind}/${encodeURIComponent(unlisted.code)}`
+    const words = translatorFor(locale, address)
+    const { label, about } = KIND[unlisted.kind]
+    return buildRouteHead({
+      siteUrl,
+      path: address,
+      locale,
+      title: `${[unlisted.code, unlisted.name].filter(Boolean).join(' ')} — ${words._(label)}${SITE_SUFFIX}`,
+      description: words._(about),
+      indexable: false,
+    })
+  }
   const path = `/classifications/${facts.kind}/${encodeURIComponent(facts.code)}`
   const translator = translatorFor(locale, path)
   const kind = translator._(KIND[facts.kind].label)

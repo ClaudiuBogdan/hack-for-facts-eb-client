@@ -65,9 +65,7 @@ export function ClassificationInfo({ type, node, parent }: ClassificationInfoPro
         {!hasOwnHeading && (
           <h1 className="flex items-baseline gap-3">
             <span className="font-mono text-2xl font-bold text-foreground">{node.code}</span>{' '}
-            <span className="font-semibold tracking-tight text-2xl leading-tight">
-              {node.name || <span className="italic text-muted-foreground/60"><Trans>Missing title</Trans></span>}
-            </span>
+            {node.name ? <span className="font-semibold tracking-tight text-2xl leading-tight">{node.name}</span> : null}
           </h1>
         )}
         <ClassificationDescription type={type} code={node.code} />

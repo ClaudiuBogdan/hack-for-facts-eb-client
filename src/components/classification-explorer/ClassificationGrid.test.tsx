@@ -149,10 +149,10 @@ describe('ClassificationGrid', () => {
       expect(screen.getByText('53')).toBeInTheDocument()
     })
 
-    it('shows "Missing title" for items without name', () => {
+    it('shows the number alone for items without name', () => {
       render(<ClassificationGrid items={itemWithoutName} type="functional" />)
 
-      expect(screen.getByText('Missing title')).toBeInTheDocument()
+      expect(screen.getByRole('link').textContent?.trim()).toBe('99')
     })
 
     it('renders chevron icons', () => {

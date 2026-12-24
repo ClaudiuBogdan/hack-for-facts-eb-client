@@ -45,7 +45,7 @@ export function ClassificationChildren({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium leading-snug break-words">
-                      {child.name || <span className="italic text-muted-foreground/60"><Trans>Missing title</Trans></span>}
+                      {child.name}
                     </p>
                   </div>
                   <div className="shrink-0">

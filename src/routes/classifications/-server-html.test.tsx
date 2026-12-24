@@ -55,9 +55,9 @@ async function pageAt(type: ClassificationType, code: string | undefined, queryC
 async function serve(type: ClassificationType, code?: string, { search = {} }: { readonly search?: object } = {}) {
   const queryClient = new QueryClient()
   const { Route } = await (code ? ROUTES[type].code() : ROUTES[type].list())
-  await (Route.options as unknown as { loader: Loader }).loader({ params: { code: code ?? '' }, context: { locale: 'ro', queryClient }, location: { search } })
+  const loaded = await (Route.options as unknown as { loader: Loader }).loader({ params: { code: code ?? '' }, context: { locale: 'ro', queryClient }, location: { search } })
   const html = renderToString(await pageAt(type, code, queryClient))
-  return { html, queryClient, state: JSON.parse(JSON.stringify(dehydrate(queryClient))) as unknown }
+  return { html, loaded, queryClient, state: JSON.parse(JSON.stringify(dehydrate(queryClient))) as unknown }
 }
 function read(html: string) {
   const view = document.createElement('div')
@@ -132,6 +132,20 @@ describe('a classification page in the server\'s HTML', () => {
     const page = read((await serve('economic', '91.01')).html)
     expect(page.links).toContain('/classifications/economic/90')
     expect(page.links).not.toContain('/classifications/economic/91')
+  })
+
+  it('a code no list names shows its number alone, in the heading, the lists and the tab', async () => {
+    // The API lists 72.09.01 only: 72.09 is a level the page makes up for it.
+    api.functional.mockResolvedValue([{ code: '72.09.01', name: 'Alte servicii' }])
+    const { html, loaded } = await serve('functional', '72.09')
+    expect(read(html).headings).toEqual(['72.09'])
+    expect(read(html).text).not.toMatch(/Missing|Titlu lipsă/u)
+    const { Route } = await ROUTES.functional.code()
+    const head = (Route.options as unknown as { head: (input: object) => { meta?: readonly { title?: string }[] } }).head({ loaderData: loaded, match: { context: { locale: 'ro' } } })
+    expect(head.meta?.find((tag) => tag.title)?.title).toBe('72.09 — Clasificația funcțională — Transparenta.eu')
+    const chapter = document.createElement('div')
+    chapter.innerHTML = (await serve('functional', '72')).html
+    expect(chapter.querySelector('a[href="/classifications/functional/72.09"]')?.textContent?.trim()).toBe('72.09')
   })
 
   it('a list page: every chapter as a link', async () => {
