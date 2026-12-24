@@ -1,5 +1,6 @@
 import { getSiteUrl } from '@/config/env'
 import { serializeForInlineScript } from '@/lib/inline-script-json'
+import { breadcrumbList } from '@/lib/page-head'
 import {
   buildCampaignBudgetPath,
   buildCampaignCalendarPath,
@@ -117,6 +118,15 @@ const CAMPAIGN_COPY: Record<
   },
 }
 
+/** A lesson's own words, for a page of the challenges: a module's, or a step's with the module above it. */
+export type CampaignLessonFacts = {
+  readonly title: LocalizedText
+  readonly description: LocalizedText
+  readonly module?: LocalizedText
+}
+
+const CAMPAIGN_NAME: LocalizedText = { ro: 'Cu ochii pe bugetele locale', en: 'Eyes on Local Budgets' }
+
 function withSiteName(title: string): string {
   return `${title} | Transparenta.eu`
 }
@@ -192,9 +202,11 @@ export function buildCampaignSeoMetadata(params: {
   readonly moduleSlug?: string
   readonly challengeSlug?: string
   readonly stepSlug?: string
+  readonly lesson?: CampaignLessonFacts
+  readonly siteUrl?: string
 }): CampaignSeoMetadata {
   const campaign = getCampaignDefinition()
-  const siteUrl = getSiteUrl()
+  const siteUrl = params.siteUrl ?? getSiteUrl()
   const path = resolvePagePath({
     pageKind: params.pageKind,
     entityCui: params.entityCui,
@@ -204,12 +216,17 @@ export function buildCampaignSeoMetadata(params: {
   })
 
   const copy = CAMPAIGN_COPY[params.pageKind]
-  const pageTitle = campaign.seo?.title
-    ? getCampaignText(campaign.seo.title, params.locale)
-    : copy.title[params.locale]
-  const pageDescription = campaign.seo?.description
-    ? getCampaignText(campaign.seo.description, params.locale)
-    : copy.description[params.locale]
+  const { lesson } = params
+  const pageTitle = lesson
+    ? `${lesson.title[params.locale]} — ${CAMPAIGN_NAME[params.locale]}`
+    : campaign.seo?.title
+      ? getCampaignText(campaign.seo.title, params.locale)
+      : copy.title[params.locale]
+  const pageDescription = lesson
+    ? lesson.description[params.locale]
+    : campaign.seo?.description
+      ? getCampaignText(campaign.seo.description, params.locale)
+      : copy.description[params.locale]
 
   const canonicalUrl = buildUrl({
     siteUrl,
@@ -263,8 +280,21 @@ export function buildCampaignRouteHead(params: {
   readonly moduleSlug?: string
   readonly challengeSlug?: string
   readonly stepSlug?: string
+  /** Absent where the loader read no lesson: the head then says what the section is. */
+  readonly lesson?: CampaignLessonFacts
+  /** The site's address, from the root's context. */
+  readonly siteUrl?: string
 }) {
   const metadata = buildCampaignSeoMetadata(params)
+  const { lesson, locale, entityCui, moduleSlug } = params
+  // A step stands under its module. The lessons' list above the modules is kept out of search, so it is no level.
+  const trail =
+    lesson?.module && entityCui && moduleSlug
+      ? [breadcrumbList([
+          { name: lesson.module[locale], url: buildUrl({ siteUrl: params.siteUrl ?? getSiteUrl(), path: buildCampaignProvocariModulePath(entityCui, moduleSlug), locale }) },
+          { name: lesson.title[locale], url: metadata.canonicalUrl },
+        ])]
+      : []
   const ogLocale = params.locale === 'en' ? 'en_US' : 'ro_RO'
 
   return {
@@ -294,7 +324,7 @@ export function buildCampaignRouteHead(params: {
       { rel: 'alternate', hrefLang: 'en', href: metadata.alternateUrls.en },
       { rel: 'alternate', hrefLang: 'x-default', href: metadata.alternateUrls.xDefault },
     ],
-    scripts: metadata.jsonLd.map((item) => ({
+    scripts: [...metadata.jsonLd, ...trail].map((item) => ({
       type: 'application/ld+json',
       children: serializeForInlineScript(item),
     })),
