@@ -8,7 +8,7 @@ import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-c
 import { createLogger } from '@/lib/logger'
 import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import { parseStatisticsTerritoryHubSearch } from '@/schemas/statistics-search'
 import type { StatisticsTerritoryHubResult } from '@/schemas/statistics'
 
@@ -19,7 +19,6 @@ const SIRUTA_SHAPE = /^\d{1,6}$/
 export type StatisticsTerritoryLoaderData = RecordUnread & {
   /** Present on the server render only; the page's own query supplies it in the browser. */
   readonly hub?: StatisticsTerritoryHubResult
-  readonly siteUrl?: string
   /** The read threw: the page renders its retry, and that render is not cached. */
   readonly failed: boolean
 }
@@ -61,7 +60,7 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
       return { failed: true, ...(await markRecordUnread()) }
     }
     if (hub === null) throw notFound()
-    return { hub, siteUrl: await readRequestOrigin(), failed: false }
+    return { hub, failed: false }
   },
   // A render after a failed read is served once, and the next request reads
   // again — as on the hub.
@@ -79,7 +78,7 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
   head: ({ loaderData, match }) => {
     const data = loaderData as StatisticsTerritoryLoaderData | undefined
     if (!data || data.recordUnread) return {}
-    const { hub, siteUrl } = data
+    const { hub } = data
     if (!hub?.identity.name) {
       // A client-side navigation, where the place is still in flight — a
       // placeholder the page corrects once its query lands.
@@ -88,7 +87,7 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
     const place = comparisonPlaceName(hub.identity.name)
     const where = hub.identity.countyName ? `${place.name}, ${hub.identity.countyName}` : place.name
     return buildRouteHead({
-      siteUrl: siteUrl ?? match.context.siteUrl ?? getSiteUrl(),
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       path: `/ins/teritorii/${encodeURIComponent(hub.identity.siruta)}`,
       locale: match.context.locale,
       // Without the county's and the country's references it is still this place: only a period leaves the index.

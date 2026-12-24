@@ -16,10 +16,6 @@ vi.mock('@tanstack/react-router', () => ({
 const { fetchLegalActDetail, fetchLegalActAccess } = vi.hoisted(() => ({ fetchLegalActDetail: vi.fn(), fetchLegalActAccess: vi.fn() }))
 vi.mock('@/features/legal/api/legal-act-api', () => ({ fetchLegalActDetail }))
 vi.mock('@/features/legal/api/legal-act-access-api', () => ({ fetchLegalActAccess }))
-vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
-  readRequestOrigin: async () => 'https://transparenta.eu',
-}))
 vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => false }))
 // The deadline modules, as a chunk that fails to load: recorded, then refused.
 const loaded = vi.hoisted(() => [] as string[])
@@ -54,7 +50,6 @@ describe('the act loader in the browser', () => {
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
-      siteUrl: 'https://transparenta.eu',
     })
     expect(loaded).toEqual([])
   })

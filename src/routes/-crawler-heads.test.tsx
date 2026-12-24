@@ -11,7 +11,10 @@ import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
  */
 
 /** Where the request came in, and the site's configured address: none, unless a test sets it. */
-const site = vi.hoisted(() => ({ request: 'https://transparenta.eu/', env: { VITE_APP_ENVIRONMENT: 'test', VITE_API_URL: 'http://localhost:3000', NODE_ENV: 'test' } as Record<string, string> }))
+const site = vi.hoisted(() => ({
+  request: 'https://transparenta.eu/',
+  env: { VITE_APP_ENVIRONMENT: 'test', VITE_API_URL: 'http://localhost:3000', NODE_ENV: 'test' } as Record<string, string>,
+}))
 vi.mock('@tanstack/react-start/server', () => ({
   setResponseStatus: vi.fn(),
   getRequest: () => new Request(site.request),
@@ -414,8 +417,8 @@ type Sample = {
   /** In Romanian. */
   readonly crumbs?: string
 }
-const parliament = (id: string, facts: Record<string, unknown>) => ({ loader: `/parlament/${id}`, data: { status: 'found', siteUrl: SITE, facts } })
-const CITY_HALL = { entityPageBootstrap: { loaderPayload: { requestSiteUrl: SITE, entitySeoSnapshot: { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ', filterContext: { year: 2025, currency: 'RON' } } } } }
+const parliament = (id: string, facts: Record<string, unknown>) => ({ loader: `/parlament/${id}`, data: { status: 'found', facts } })
+const CITY_HALL = { entityPageBootstrap: { loaderPayload: { entitySeoSnapshot: { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ', filterContext: { year: 2025, currency: 'RON' } } } } }
 const LESSON = { title: { ro: 'Ce este bugetul local?', en: 'What Is the Local Budget?' }, description: { ro: 'Despre buget.', en: 'About the budget.' } }
 const ELECTION = { key: 'ro:local:2024', family: 'local', year: 2024, occurrences: [{ occurrenceKey: 'x', ballotDate: '2024-06-09', kind: 'general' }] }
 const SEO_LAW = {
@@ -431,7 +434,7 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/$lang/learning/$pathId/': { href: '/ro/learning/budget-basics' },
   '/$lang/learning/$pathId/$moduleId/$lessonId': {
     href: '/ro/learning/local-budgets-guide/revenue-sources/types-of-revenue',
-    data: (lang: string) => ({ siteUrl: SITE, facts: { kind: 'lesson', lang, title: 'Tipuri de venituri', moduleTitle: 'Surse', pathTitle: 'Ghid', homePathTitle: 'Ghid', description: 'x', home: { pathId: 'local-budgets-guide', moduleId: 'revenue-sources', lessonId: 'types-of-revenue' }, languages: ['ro', 'en'] } }),
+    data: (lang: string) => ({ facts: { kind: 'lesson', lang, title: 'Tipuri de venituri', moduleTitle: 'Surse', pathTitle: 'Ghid', homePathTitle: 'Ghid', description: 'x', home: { pathId: 'local-budgets-guide', moduleId: 'revenue-sources', lessonId: 'types-of-revenue' }, languages: ['ro', 'en'] } }),
     crumbs: 'Ghid > Tipuri de venituri',
   },
   '/achizitii/achizitii-directe/$id': { href: '/achizitii/achizitii-directe/1' },
@@ -456,13 +459,13 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
     },
     crumbs: 'Acasă > Alegeri > Alegeri locale 2024 > Cluj-Napoca (Cluj) · Primar',
   },
-  '/alegeri/loc/$siruta': { href: '/alegeri/loc/54975', data: { siruta: '54975', origin: SITE, identity: { name: 'MUNICIPIUL CLUJ-NAPOCA', countyCode: 'CJ', shape: 'uat' } }, crumbs: 'Acasă > Alegeri > Municipiul Cluj-Napoca' },
+  '/alegeri/loc/$siruta': { href: '/alegeri/loc/54975', data: { siruta: '54975', identity: { name: 'MUNICIPIUL CLUJ-NAPOCA', countyCode: 'CJ', shape: 'uat' } }, crumbs: 'Acasă > Alegeri > Municipiul Cluj-Napoca' },
   '/alerts/$alertId/': { href: '/alerts/1' },
   '/certificates/$id': { href: '/certificates/1' },
   '/charts/$chartId/': { href: '/charts/1' },
   '/classifications/economic/$code': { href: '/classifications/economic/10.01', crumbs: 'Toate clasificările > 10 - Cheltuieli de personal > 10.01 - Cheltuieli salariale in bani' },
   '/classifications/functional/$code': { href: '/classifications/functional/65.02', crumbs: 'Toate clasificările > 65 - Învățământ > 65.02 - Servicii publice descentralizate' },
-  '/companies/$cui': { href: '/companies/1590082', data: { cui: '1590082', siteUrl: SITE, seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true } }, crumbs: 'Acasă > Firme > Exemplu SA' },
+  '/companies/$cui': { href: '/companies/1590082', data: { cui: '1590082', seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true } }, crumbs: 'Acasă > Firme > Exemplu SA' },
   '/development/$': { href: '/development/x' },
   '/entities/$cui': {
     href: '/entities/4305857',
@@ -472,12 +475,12 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/entities/group/$cuis': { href: '/entities/group/4267117-4305857' },
   '/ins/seturi/$cod': {
     href: '/ins/seturi/POP107D',
-    data: { siteUrl: SITE, scopeKey: 'x', failed: false, tier0: { dataset: { code: 'POP107D', name_ro: 'Populația după domiciliu', name_en: 'Population by domicile', definition_ro: 'Persoanele cu domiciliul în țară.' } } },
+    data: { scopeKey: 'x', failed: false, tier0: { dataset: { code: 'POP107D', name_ro: 'Populația după domiciliu', name_en: 'Population by domicile', definition_ro: 'Persoanele cu domiciliul în țară.' } } },
     crumbs: 'Statistici INS > Seturi de date INS > Populația după domiciliu',
   },
   '/ins/teritorii/$siruta': {
     href: '/ins/teritorii/54975',
-    data: { siteUrl: SITE, failed: false, hub: { identity: { siruta: '54975', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'Cluj' } } },
+    data: { failed: false, hub: { identity: { siruta: '54975', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'Cluj' } } },
     crumbs: 'Statistici INS > Cluj-Napoca',
   },
   '/intreprinderi-publice/$cui': { href: '/intreprinderi-publice/1590082' },
@@ -487,12 +490,12 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/justice/cases/$code/$': { href: '/justice/cases/JudecatoriaBUFTEA/1/94/2024' },
   '/justice/courts/$code': { href: '/justice/courts/JudecatoriaBUFTEA', crumbs: 'Justiție > Judecătoria Buftea' },
   '/justitie/$': { href: '/justitie/x' },
-  '/legislation/acts/$actId': { href: '/legislation/acts/105735', data: { act: {}, siteUrl: SITE, seo: SEO_LAW }, crumbs: 'Acasă > Legislație > Decizia nr. 12/2020' },
+  '/legislation/acts/$actId': { href: '/legislation/acts/105735', data: { act: {}, seo: SEO_LAW }, crumbs: 'Acasă > Legislație > Decizia nr. 12/2020' },
   '/legislation/acts/$actId_/text': { href: '/legislation/acts/105735/text' },
   '/maps/datasets/$datasetId': { href: '/maps/datasets/1' },
   '/maps/datasets/public/$publicId': { href: '/maps/datasets/public/1' },
   '/maps/editor/$mapId': { href: '/maps/editor/1' },
-  '/maps/public/$mapId': { href: '/maps/public/73dyMJXG1FLg', data: { requestSiteUrl: SITE, head: { title: 'Harta mea', description: 'O hartă.' } } },
+  '/maps/public/$mapId': { href: '/maps/public/73dyMJXG1FLg', data: { head: { title: 'Harta mea', description: 'O hartă.' } } },
   '/ngos/$cui': { href: '/ngos/30339344', data: { organization: FUNKY, statementsRead: { status: 'failed' } }, crumbs: 'ONG-uri > Funky Citizens' },
   '/ngos/registry/$number': { href: '/ngos/registry/1471-A-2012', data: { read: { status: 'resolved', organization: { ...FUNKY, cui: null } } }, crumbs: 'ONG-uri > Funky Citizens' },
   '/ong_/$': { href: '/ong/x' },
@@ -556,9 +559,9 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/procurement/contract-awards/winners/$cui': { href: '/procurement/contract-awards/winners/1590082' },
   '/procurement/contracts/$id': { href: '/procurement/contracts/1' },
   '/procurement/direct-acquisitions/$id': { href: '/procurement/direct-acquisitions/137738531', data: { purchase: { title: 'Flori', authority: { name: 'Comuna Exemplu' } } }, crumbs: 'Achiziții publice > Flori' },
-  '/procurement/institutions/$cui': { href: '/procurement/institutions/4305857', data: { siteUrl: SITE, profile: { identity: { name: 'Comuna Exemplu' }, awards: { count: null }, directYears: [], awardYears: [] } }, crumbs: 'Achiziții publice > Comuna Exemplu' },
+  '/procurement/institutions/$cui': { href: '/procurement/institutions/4305857', data: { profile: { identity: { name: 'Comuna Exemplu' }, awards: { count: null }, directYears: [], awardYears: [] } }, crumbs: 'Achiziții publice > Comuna Exemplu' },
   '/procurement/procedures/$id': { href: '/procurement/procedures/1' },
-  '/procurement/suppliers/$cui': { href: '/procurement/suppliers/1590082', data: { siteUrl: SITE, awarded: true, profile: { name: 'Exemplu SA', directYears: [], years: [] } }, crumbs: 'Achiziții publice > Exemplu SA' },
+  '/procurement/suppliers/$cui': { href: '/procurement/suppliers/1590082', data: { awarded: true, profile: { name: 'Exemplu SA', directYears: [], years: [] } }, crumbs: 'Achiziții publice > Exemplu SA' },
   '/public-enterprises/$cui': { href: '/public-enterprises/1590082', data: { cui: '1590082', complete: true, seo: { cui: '1590082', name: 'Exemplu SA', authority: null, authoritySource: null, historical: false } }, crumbs: 'Întreprinderi publice > Exemplu SA' },
   '/public-enterprises/authorities/$cui': { href: '/public-enterprises/authorities/4305857', data: { seo: { cui: '4305857', name: 'Primăria Exemplu', listed: 1, announcedOnly: 0, year: 2025 } }, crumbs: 'Întreprinderi publice > Primăria Exemplu' },
   '/share/$code': { href: '/share/x' },
@@ -584,6 +587,10 @@ const PAGES = ROUTES.filter((route) => {
   // A pathless layout (`/parlament/_lists`) is no part of an address.
   return { id: id.replace('/_lists', ''), sample: SAMPLES[id.replace('/_lists', '')] ?? (fullPath.includes('$') ? undefined : { href: fullPath }) }
 })
+const CONFIGURED = 'https://configured.example'
+/** Every address a head writes. The 2027 proposal is in search on the site's own host only: elsewhere it names its address alone. */
+const addressesOf = (id: string, { canonical, pair, markdown, crumbs }: Awaited<ReturnType<typeof serverAnswer>>) =>
+  JSON.stringify(id === '/national-budget/2027/proiect' ? { canonical } : { canonical, pair, markdown, crumbs })
 /** The routes of the pages a search engine may keep: what a breadcrumb may name. */
 const inSearch = new Set<string>()
 /** Each page a breadcrumb named, and the page that named it. */
@@ -608,6 +615,10 @@ describe('every route of the site', () => {
       }
       if (page.location !== undefined) return
       expect(page.status, address).toBe(200)
+      // One address for every head, wherever the request came in: the configured one.
+      site.env.VITE_SITE_URL = CONFIGURED
+      expect(addressesOf(id, await serverAnswer(address)), address).toBe(addressesOf(id, page).split(SITE).join(CONFIGURED))
+      delete site.env.VITE_SITE_URL
       if (page.robots?.some((robots) => robots.includes('noindex'))) {
         expect(page.crumbs, `${address} is kept out of search: no breadcrumb`).toEqual([])
         if (locale === 'ro') expect(crumbs, `${address} is kept out of search`).toBeUndefined()

@@ -272,7 +272,7 @@ export const FILTERED_VIEW: MessageDescriptor = msg`Selecție`
 
 /** What a record route's loader hands its head and headers (`ParliamentRecordLoad`, read structurally here). */
 export type ParliamentRecordHeadLoad =
-  | { readonly status: 'found'; readonly facts: ParliamentRecordFacts; readonly siteUrl?: string }
+  | { readonly status: 'found'; readonly facts: ParliamentRecordFacts }
   | { readonly status: 'unlisted' | 'degraded' | 'client' }
 
 const UNLISTED_HEAD = { meta: [{ name: 'robots', content: 'noindex,follow' }] }
@@ -283,11 +283,11 @@ const UNLISTED_HEAD = { meta: [{ name: 'robots', content: 'noindex,follow' }] }
  * turn); nothing for a degraded shell or a client navigation still reading, so the site's generic tags stay and no
  * canonical points anywhere.
  */
-export function parliamentRecordRouteHead(input: { readonly load: unknown; readonly locale: SeoLocale; readonly view?: MessageDescriptor | null }) {
+export function parliamentRecordRouteHead(input: { readonly load: unknown; readonly siteUrl: string | undefined; readonly locale: SeoLocale; readonly view?: MessageDescriptor | null }) {
   const load = input.load as ParliamentRecordHeadLoad | undefined
   if (load?.status === 'unlisted') return UNLISTED_HEAD
   if (load?.status !== 'found') return {}
-  return buildParliamentRecordHead({ facts: load.facts, siteUrl: load.siteUrl ?? getSiteUrl(), locale: input.locale, view: input.view })
+  return buildParliamentRecordHead({ facts: load.facts, siteUrl: input.siteUrl ?? getSiteUrl(), locale: input.locale, view: input.view })
 }
 
 /**

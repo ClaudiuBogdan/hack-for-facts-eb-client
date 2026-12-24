@@ -22,5 +22,5 @@ export const Route = createFileRoute('/parlament/stenograme/sedinte/$sessionKey'
   },
   headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
   head: ({ loaderData, match }) =>
-    parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: match.search.vorbitori?.length ? FILTERED_VIEW : null }),
+    parliamentRecordRouteHead({ load: loaderData, siteUrl: match.context.siteUrl, locale: match.context.locale, view: match.search.vorbitori?.length ? FILTERED_VIEW : null }),
 })

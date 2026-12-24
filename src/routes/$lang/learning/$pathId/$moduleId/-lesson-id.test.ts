@@ -21,7 +21,6 @@ vi.mock('@/features/learning/utils/module-content-resource', () => ({
 // The lesson's head facts (GSC-001 A2): what the loader hands the head.
 const LESSON_FACTS = { kind: 'lesson', lang: 'ro', title: 'Lecția A' }
 vi.mock('@/features/learning/seo/learning-page-facts', () => ({ learningPageFacts: () => LESSON_FACTS }))
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: async () => 'https://transparenta.eu' }))
 
 describe('learning lesson route loader', () => {
   beforeEach(() => {
@@ -64,7 +63,7 @@ describe('learning lesson route loader', () => {
           lessonId: 'lesson-a',
         },
       }),
-    ).resolves.toEqual({ facts: LESSON_FACTS, siteUrl: 'https://transparenta.eu' })
+    ).resolves.toEqual({ facts: LESSON_FACTS })
 
     expect(getLearningPathByIdMock).toHaveBeenCalledWith('path-a')
     expect(preloadModuleContentMock).toHaveBeenCalledWith({

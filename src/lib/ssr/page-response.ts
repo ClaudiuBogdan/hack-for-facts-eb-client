@@ -9,8 +9,8 @@ import { env } from '@/config/env'
 export const DEGRADED_RESPONSE_STATUS = 503
 export const DEGRADED_RETRY_AFTER_SECONDS = 5
 
-/** The request's origin on the server, the page's on the client. */
-export const readRequestOrigin = createIsomorphicFn()
+/** The request's origin on the server, the page's on the client: a head names the site by `readSiteUrl` instead. */
+const readRequestOrigin = createIsomorphicFn()
   .client(() => {
     if (typeof window === 'undefined') {
       return undefined
