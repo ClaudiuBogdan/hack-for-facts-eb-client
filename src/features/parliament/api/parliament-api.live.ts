@@ -513,6 +513,7 @@ async function fetchCurrentMembersForComposition(): Promise<ParliamentMember[]> 
 export async function fetchParliamentVotesLive(
   search: ParliamentVotesSearch = {},
   after?: string,
+  signal: AbortSignal | undefined = serverReadSignal(),
 ): Promise<ParliamentVotesList> {
   const filter = buildVotesFilter(search)
   const pageSize = search.pageSize ?? DEFAULT_VOTES_PAGE_SIZE
@@ -523,7 +524,7 @@ export async function fetchParliamentVotesLive(
     // they must be re-sent unchanged on every page — a cursor minted under one
     // ordering is refused under another rather than paging the wrong way.
     { filter, ...toVoteSortArgs(search.ordine), first: pageSize, ...(after ? { after } : {}) },
-    { operationName: 'parliamentVotes', auth: after ? 'gated' : 'none', signal: serverReadSignal() },
+    { operationName: 'parliamentVotes', auth: after ? 'gated' : 'none', signal },
   )
   const parsed = parliamentVotesResponseSchema.parse(data)
   const votes = parsed.parliamentVotes.edges.map((e) => mapVoteListItem(e.node))

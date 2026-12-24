@@ -201,10 +201,11 @@ export async function fetchParliamentVoteKindCounts(
 export async function fetchParliamentVotes(
   search: ParliamentVotesSearch = {},
   after?: string,
+  signal?: AbortSignal,
 ): Promise<ParliamentVotesList> {
   return isParliamentMockEnabled()
     ? (await loadParliamentMocks()).fetchParliamentVotesMock(search, after)
-    : fetchParliamentVotesLive(search, after)
+    : fetchParliamentVotesLive(search, after, signal)
 }
 
 export async function fetchParliamentBills(
