@@ -7,7 +7,6 @@ import type { NgoOrganization, NgoStatement } from './api'
 import { keyFigures, latestStatement, needsReview, placeOf } from './model'
 import { categoryLabel, isMasked, organizationName, purposeText } from './words'
 
-const SHARE_IMAGE_PATH = '/assets/images/share-image.png'
 /** Where a search engine cuts a description. */
 const DESCRIPTION_LENGTH = 160
 
@@ -36,7 +35,6 @@ export function buildNgoProfileHead(
   const romanianUrl = `${siteUrl}${path}`
   const englishUrl = `${siteUrl}${path}?lang=en`
   const canonical = english ? englishUrl : romanianUrl
-  const image = `${siteUrl}${SHARE_IMAGE_PATH}`
 
   const translate = (descriptor: MessageDescriptor) => translator._(descriptor)
   const name = organizationName(organization, translate)
@@ -88,11 +86,9 @@ export function buildNgoProfileHead(
       { property: 'og:description', content: description },
       { property: 'og:url', content: canonical },
       { property: 'og:locale', content: english ? 'en_US' : 'ro_RO' },
-      { property: 'og:image', content: image },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: title },
       { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: image },
     ],
     links: [
       { rel: 'canonical', href: canonical },

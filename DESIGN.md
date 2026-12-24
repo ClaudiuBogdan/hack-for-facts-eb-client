@@ -1121,6 +1121,19 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-23 — A share card is one strong flat ground, a few bold words and one
+  large simple drawing.** The picture a shared link shows (Open Graph): the words
+  start on one axis (x = 300, inside the centre square some apps crop to), in
+  Inter up to Black; the ground names the domain (money blue, statistics sky,
+  Parliament violet, law purple, one more tone for each other section); drawings
+  are flat, in the ground's one lighter tone, white only for a real place; the
+  brand stands at the foot. A main section's card carries its name, one line in
+  plain words and one sign, whole and without values. This look is for the pictures
+  only; the pages keep the neutral-navy system. Code: `src/server/share-images/templates/kit/`,
+  `src/lib/share-cards.ts`; `yarn share:cards` draws the ready-made files.
+  *Why:* the owner compared five directions and wanted a card that is bold but
+  clean, understood at once in a chat at 300 px; the white panel with small
+  figures (3 December) was not. Cards not yet redrawn keep the old theme.
 - **2026-12-08 — The study article takes the „Sinteză" design; the rail stays
   on the sub-pages only.** The article is a cover (very large title beside the
   study's own picture), one sticky reading bar (contents popover, reading

@@ -135,10 +135,8 @@ export function buildPnrrLiveRouteHead({
       { property: "og:url", content: canonical },
       { property: "og:locale", content: PNRR_OG_LOCALE[locale] },
       ...imageMeta,
-      {
-        name: "twitter:card",
-        content: image ? "summary_large_image" : "summary",
-      },
+      // Without a card of its own the page shows the site's (`__root.tsx`), as large.
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
     ],

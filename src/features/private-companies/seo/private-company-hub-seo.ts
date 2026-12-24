@@ -6,7 +6,6 @@ import { formatHubNumber } from '../lib/hub-format'
 import type { CompanyHubSnapshot } from '../lib/hub-snapshot-types'
 
 const HUB_PATH = '/companies'
-const SHARE_IMAGE_PATH = '/assets/images/share-image.png'
 
 /** The few snapshot figures the head quotes: small enough for the route's loader to hand over. */
 export type CompanyHubSeoFigures = {
@@ -53,7 +52,6 @@ export function buildCompanyHubHead(figures: CompanyHubSeoFigures | undefined, s
   const canonical = english ? englishUrl : romanianUrl
   const title = `${t`Firmele din România`} — Transparenta.eu`
   const description = figures ? describe(figures) : t`Cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.`
-  const image = `${siteUrl}${SHARE_IMAGE_PATH}`
 
   const dataset = {
     '@context': 'https://schema.org',
@@ -89,13 +87,9 @@ export function buildCompanyHubHead(figures: CompanyHubSeoFigures | undefined, s
       { property: 'og:description', content: description },
       { property: 'og:url', content: canonical },
       { property: 'og:locale', content: english ? 'en_US' : 'ro_RO' },
-      { property: 'og:image', content: image },
-      { property: 'og:image:width', content: '1200' },
-      { property: 'og:image:height', content: '630' },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: title },
       { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: image },
     ],
     links: [
       { rel: 'canonical', href: canonical },
