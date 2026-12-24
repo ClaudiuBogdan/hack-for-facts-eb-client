@@ -1,5 +1,6 @@
 import { Plural, Trans } from '@lingui/react/macro'
 import { Link } from '@tanstack/react-router'
+import { NO_CODE } from '@/lib/classification-tree-types'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import type { ClassificationEntry, ClassificationHierarchy, ClassificationType } from '@/types/classification-explorer'
 import { useClassificationData } from './hooks/useClassificationData'
@@ -33,7 +34,7 @@ export function ClassificationShortText({ type, code, hierarchy, isOnItsPage = f
         <span className="font-mono font-bold">{code}</span>
         {name ? <> {name}</> : null}
       </Heading>
-      {name ? (
+      {name && code !== NO_CODE ? (
         <>
           <p>
             <ItsList type={type} code={code} />

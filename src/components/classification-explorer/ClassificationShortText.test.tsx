@@ -82,6 +82,11 @@ describe('what the official lists say of a code', () => {
     expect((await textOf('functional', '72.09')).said).toEqual(['72.09'])
   })
 
+  it('00 has its name alone: it says that a sum has no code, and is none itself', () => {
+    const tree = buildClassificationTree(getAllClassifications('economic', 'ro'))
+    expect(read(render(<ClassificationShortText type="economic" code="00" hierarchy={classificationHierarchy({ tree, code: '00' })} isOnItsPage />).container).said).toEqual(['00 Fără clasificație economică'])
+  })
+
   it('a name does not repeat its number', async () => {
     expect((await textOf('economic', '70')).said[0]).toBe('70 cheltuieli de capital (70=71+72+75)')
   })

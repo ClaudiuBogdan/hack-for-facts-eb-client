@@ -3,6 +3,16 @@
         "description": "TOTAL EXPENDITURES",
         "children": [
             {
+                "description": "No economic classification",
+                "code": "00",
+                "children": [
+                    {
+                        "description": "No economic classification",
+                        "code": "00.00"
+                    }
+                ]
+            },
+            {
                 "description": "Personnel expenses",
                 "code": "10",
                 "children": [

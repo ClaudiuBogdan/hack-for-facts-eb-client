@@ -2,7 +2,7 @@ import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { translatorFor } from '@/lib/i18n'
 import type { ClassificationPageFacts } from './classification-page-facts'
-import type { ClassificationKind } from './classification-tree-types'
+import { NO_CODE, type ClassificationKind } from './classification-tree-types'
 import { buildRouteHead, type SeoLocale } from './page-head'
 
 /**
@@ -75,7 +75,7 @@ export function buildClassificationCodeHead(input: {
     title: `${facts.code} ${named} — ${kind}${SITE_SUFFIX}`,
     // A functional code may be a receipt as well as a spending: the wording claims neither (review).
     description: translator._(msg`Codul ${facts.code} din ${kind}: ${named}. Denumirea oficială și locul lui în clasificație: din ce face parte și ce cuprinde.`),
-    indexable: true,
+    indexable: facts.code !== NO_CODE,
     languageAlternates: facts.inBothLanguages,
     breadcrumb: {
       above: [

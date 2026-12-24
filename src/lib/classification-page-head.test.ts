@@ -79,10 +79,21 @@ describe('classification heads, review fixes', () => {
   })
 
   it('offers an English page only for a code the English list holds', () => {
-    const facts = classificationPageFacts('economic', '00', 'ro')
-    expect(facts?.inBothLanguages).toBe(false)
-    const head = buildClassificationCodeHead({ facts, siteUrl: SITE, locale: 'ro' })
+    // Both lists hold the same codes since 24 December 2026; a code of one alone is offered in that language.
+    const facts = classificationPageFacts('economic', '10', 'ro')
+    const head = buildClassificationCodeHead({ facts: facts && { ...facts, inBothLanguages: false }, siteUrl: SITE, locale: 'ro' })
     expect((head.links ?? []).some((link) => link.hrefLang === 'en')).toBe(false)
     expect(classificationPageFacts('economic', '10', 'ro')?.inBothLanguages).toBe(true)
+  })
+
+  it('keeps 00 out of the index in both languages: it is no code of the list but the absence of one', () => {
+    for (const [locale, name] of [['ro', 'Fără clasificație economică'], ['en', 'No economic classification']] as const) {
+      for (const code of ['00', '00.00']) {
+        const facts = classificationPageFacts('economic', code, locale)
+        expect(facts).toMatchObject({ code: '00', name, inBothLanguages: true })
+        expect(robotsOf(buildClassificationCodeHead({ facts, siteUrl: SITE, locale }))).toBe('noindex,follow')
+      }
+    }
+    expect(robotsOf(buildClassificationCodeHead({ facts: classificationPageFacts('economic', '10', 'en'), siteUrl: SITE, locale: 'en' }))).toBe('index,follow')
   })
 })
