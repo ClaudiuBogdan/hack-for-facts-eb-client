@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { at, AXIS, CARD_HEIGHT, CARD_WIDTH, fitted, Frame, GROUNDS, Line, measure, MONEY_STEPS, px, py, roomFor, SOFT } from './kit'
-import { layOut, type LaidOut } from '../../render'
+import { at, AXIS, CARD_HEIGHT, CARD_WIDTH, figureSet, fitted, Frame, GROUNDS, Line, measure, MEASURE, MONEY_STEPS, px, py, roomFor, SOFT } from './kit'
+import { drawCard, layOut, type LaidOut } from '../../render'
 
 /** The boxes the renderer itself gives the words, with the real font. */
 async function boxes(children: Parameters<typeof Frame>[0]['children']): Promise<LaidOut[]> {
@@ -17,6 +17,17 @@ describe('the card kit', () => {
         expect(Math.abs((line?.width ?? 0) - measure(text, size, weight)), `${text} at ${size}`).toBeLessThan(2)
       }
     }
+  })
+
+  it('leaves the same room between words after every figure', async () => {
+    // The renderer lays words out by plain widths and draws them kerned: a 7 stands close to the point after it, and the rest would stand as a gap.
+    const after = async (figure: string) => {
+      const { pixels } = await drawCard(<Frame ground="money"><Line x={20} y={20} size={34}>{`${figure} 888`}</Line></Frame>)
+      const inked = Array.from({ length: 700 }, (_, x) => Array.from({ length: 40 }, (_, y) => pixels[((y + 20) * CARD_WIDTH + x) * 4]!).some((red) => red > 140))
+      return Math.max(...inked.map((ink) => (ink ? '#' : ' ')).join('').trim().split(/#+/u).map(({ length }) => length))
+    }
+    const plain = await after('888.888')
+    for (const figure of ['157.270', '77.777', '7,8']) expect(Math.abs((await after(figure)) - plain), figure).toBeLessThanOrEqual(2)
   })
 
   it('sets words at the largest size that fits, in lines as even as they can be', () => {
@@ -92,5 +103,11 @@ describe('the card kit', () => {
     }
     expect(at(12.345, 1e9)).toBe('12.3 690')
     expect(AXIS).toBe(300)
+  })
+
+  it('sets a figure and its unit within the width at every size: small letters stand wider apart', () => {
+    for (const [figure, unit] of [['10,44', 'milioane de metri cubi pe zi'], ['1.077.986', 'de tone'], ['519', 'milioane de metri pătrați'], ['1', 'x']] as const) {
+      for (const max of [84, 118, 146, 210]) expect(figureSet({ figure, unit, max }).wide, `${figure} ${unit} ${max}`).toBeLessThanOrEqual(MEASURE)
+    }
   })
 })

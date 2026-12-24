@@ -39,7 +39,12 @@ export type WordBox = LaidOut & { readonly size: number; readonly line: number; 
 /** The boxes that hold words, as the renderer laid them out. */
 export async function wordBoxes(element: ReactElement): Promise<WordBox[]> {
   const boxes: LaidOut[] = []
-  await layOut(element, (box) => boxes.push(box))
+  await layOut(element, (box) => {
+    const last = boxes[boxes.length - 1]
+    // A line may be drawn in parts: it is one box of words.
+    if (last?.textContent && box.type === 'span' && last.type === 'span' && last.top === box.top && last.height === box.height) boxes[boxes.length - 1] = { ...last, width: box.left + box.width - last.left, textContent: `${last.textContent} ${box.textContent}` }
+    else boxes.push(box)
+  })
   return Promise.all(
     boxes.filter((box) => box.textContent).map(async (box) => {
       const size = box.height / 1.1

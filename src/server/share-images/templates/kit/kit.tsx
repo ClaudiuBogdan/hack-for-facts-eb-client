@@ -163,8 +163,18 @@ export function fitted({ text, max, min, ...room }: Room & { readonly text: stri
 export const SOFT = 0.82
 
 type LineProps = { readonly x: number; readonly y: number; readonly size: number; readonly weight?: Weight; readonly right?: boolean; readonly soft?: boolean; readonly children: string }
+/**
+ * „7." and „7,": the renderer draws the point closer to the 7 than it lays it out, by this share of the size, and what that saves would stand as a
+ * gap after the word. The next word is moved up by it.
+ */
+const SAVED = 0.09
+const AFTER_SAVED = /(?<=7[.,]\S*)\s(?=\S)/u
+const spacesOf = (parts: readonly string[], size: number, weight: Weight) =>
+  parts.map((_, index) => (index === 0 ? 0 : measure(' ', size, weight) - SAVED * size * (parts[index - 1]!.split(/\s/u).pop()!.match(/7[.,]/gu)?.length ?? 0)))
 /** One line of words: `x` is its left end, or its right end with `right`; `y` its top; `soft` for words that stand back. */
 export function Line({ x, y, size, weight = 700, right = false, soft = false, children }: LineProps): ReactElement {
+  const parts = children.split(AFTER_SAVED)
+  const spaces = spacesOf(parts, size, weight)
   return (
     <div
       style={{
@@ -180,7 +190,7 @@ export function Line({ x, y, size, weight = 700, right = false, soft = false, ch
         ...(soft ? { opacity: SOFT } : {}),
       }}
     >
-      {children}
+      {parts.length === 1 ? children : parts.map((part, index) => <span key={index} style={{ marginLeft: spaces[index] }}>{part}</span>)}
     </div>
   )
 }
@@ -268,7 +278,9 @@ const UNIT = { size: 0.36, gap: 0.11 } as const
 /** The size, at most `max`, at which a figure and its unit take `width` or less, and the width they take. */
 export function figureSet({ figure, unit, max, width = MEASURE }: { readonly figure: string; readonly unit: string; readonly max: number; readonly width?: number }): { readonly size: number; readonly wide: number } {
   const wide = (size: number) => measure(figure, size, 900) + (unit ? UNIT.gap * size + measure(unit, size * UNIT.size, 800) : 0)
-  const size = Math.min(max, Math.floor((max * width) / wide(max)))
+  // Small letters stand wider apart: what fits by proportion may be a little too wide.
+  let size = Math.min(max, Math.floor((max * width) / wide(max)))
+  while (size > 1 && wide(size) > width) size -= 1
   return { size, wide: wide(size) }
 }
 

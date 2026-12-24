@@ -1,6 +1,6 @@
-// The INS dataset image's data adapter (spec 2026-12-06): the route loader's own reads, then the page's own view of
-// the address (`insShareView`), worded in the image's language. Null where there is no such set, or the page refuses the
-// address: the engine then serves the section card. A read that fails is no answer, and fails here too.
+// The INS set image's data adapter (spec 2026-12-06): the route loader's own reads, then the page's own view of the address
+// (`insShareView`), and of it the one figure a card can say (`insSetCard`). Null where there is no such set, the page refuses the
+// address, or no one figure stands for it: the engine then serves the section's card. A read that fails is no answer, and fails here too.
 import { fetchDatasetTier0 } from '@/features/statistics/api/dataset-detail-api'
 import { getDatasetDataStatus } from '@/features/statistics/lib/dataset-status'
 import { resolveDatasetSeries } from '@/features/statistics/lib/detail-series-resolution'
@@ -9,8 +9,9 @@ import { insShareView } from '@/features/statistics/lib/ins-share-view'
 import { detailBootstrapEntity } from '@/features/statistics/lib/source-selection'
 import { dynamicActivate } from '@/lib/i18n'
 import { parseStatisticsDatasetDetailSearch } from '@/schemas/statistics-search'
-import type { InsDatasetShareData } from '../templates/ins-dataset'
+import { holdsWhole, type InsDatasetShareData } from '../templates/ins-dataset'
 import type { ShareImageLocale } from '../types'
+import { insSetCard } from './ins-set-card'
 
 export type InsDatasetShareParams = {
   readonly code: string
@@ -29,6 +30,9 @@ export async function loadInsDatasetShare({ params, locale, signal }: { readonly
     : await resolveDatasetSeries({ code: params.code, search: deps, dataset: tier0.dataset, latest: tier0.latest, signal })
   await dynamicActivate(locale)
   const view = insShareView({ dataset: tier0.dataset, latest: tier0.latest, resolved, search, locale })
-  if (!view) return null
-  return { view, current: params.v !== null && params.v === view.updated }
+  if (!view || view.state.kind !== 'series') return null
+  const newest = view.state.latest.period
+  const sample = resolved?.series?.observations.find((row) => row.time_period.iso_period === newest) ?? null
+  const card = insSetCard({ view, dataset: tier0.dataset, sample, search: params.search, locale })
+  return card && holdsWhole(card) ? { card, current: params.v !== null && params.v === view.updated } : null
 }

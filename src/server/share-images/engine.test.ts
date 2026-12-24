@@ -46,14 +46,14 @@ describe('privacy before rasterisation', () => {
       company: { source: 'ANAF', name: withheld, figure: '1', unit: 'lei', line: 'Test', columns: [] },
       'legal-act': { section: 'Legislație', period: '2020', source: 'Test', kind: 'Lege', status: null, citation: 'Legea nr. 2/2020', subject: withheld, summary: null, cited: null, facts: [] },
       map: { title: withheld, image: null },
-      'ins-dataset': { current: true, view: { code: 'POP107D', title: withheld, officialName: 'Test', place: 'România', siruta: null, filters: [], selection: [], unitName: null, unitWord: '', cadence: 'ANNUAL', updated: '2026-04-02', state: { kind: 'card', reason: 'Test' } } },
+      'ins-dataset': { current: true, card: { source: 'Test', who: 'Test', title: withheld, figure: '1', unit: '', when: 'Test', against: null, notes: [], columns: [], first: null } },
     }
     const pool = new ShareWorkerPool()
     for (const id of Object.keys(templates) as (keyof typeof templates)[]) {
       expect(await pool.run({ id, locale: 'ro', data: models[id] }, AbortSignal.timeout(2000))).toBeNull()
     }
     // The same INS card with a plain title draws in the worker: the null above is the guard, not a missing template.
-    const insCard = { ...models['ins-dataset'], view: { ...(models['ins-dataset'] as { view: object }).view, title: 'Test' } }
+    const insCard = { ...models['ins-dataset'], card: { ...(models['ins-dataset'] as { card: object }).card, title: 'Test' } }
     expect(signature(await pool.run({ id: 'ins-dataset', locale: 'ro', data: insCard as RenderMessage['data'] }, AbortSignal.timeout(2000)))).toEqual([137, 80, 78, 71])
     expect(signature(await pool.run(message, AbortSignal.timeout(2000)))).toEqual([137, 80, 78, 71])
   })

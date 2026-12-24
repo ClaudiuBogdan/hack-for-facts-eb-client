@@ -201,7 +201,7 @@ describe('/ins/seturi/$cod loader', () => {
     const loaderData = { tier0: detailTier0({ dataset }), scopeKey: 'k', failed: false }
     const match = { context: { locale: 'ro', siteUrl: DEV_ORIGIN }, search: { utm_source: 'x', din: 2000, teritoriu: 'siruta:65342' } }
     const meta = route.head({ match, loaderData }).meta
-    const image = `${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?teritoriu=siruta%3A65342&din=2000&v=2026-04-02&iv=1`
+    const image = `${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?teritoriu=siruta%3A65342&din=2000&v=2026-04-02&iv=2`
     expect(meta).toContainEqual({ property: 'og:image', content: image })
     expect(meta).toContainEqual({ name: 'twitter:image', content: image })
     expect(meta).toContainEqual({ property: 'og:image:width', content: '1200' })
@@ -213,8 +213,8 @@ describe('/ins/seturi/$cod loader', () => {
     const route = await importRoute()
     const loaderData = { tier0: detailTier0(), scopeKey: 'k', failed: false }
     const image = (match: HeadMatch) => route.head({ match, loaderData }).meta.find((tag) => tag.property === 'og:image')?.content
-    expect(image({ context: { locale: 'en', siteUrl: DEV_ORIGIN }, search: {} })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?iv=1`)
-    expect(image({ context: { locale: 'en', siteUrl: DEV_ORIGIN }, search: { lang: 'en' } })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?lang=en&iv=1`)
+    expect(image({ context: { locale: 'en', siteUrl: DEV_ORIGIN }, search: {} })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?iv=2`)
+    expect(image({ context: { locale: 'en', siteUrl: DEV_ORIGIN }, search: { lang: 'en' } })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?lang=en&iv=2`)
   })
 
   it('keeps the generic image for a failed read or an address the image could not read', async () => {
