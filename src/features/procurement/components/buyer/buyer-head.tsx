@@ -8,6 +8,7 @@ import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/comp
 import { CopyCui } from '@/features/private-companies/components/profile/company-profile-head'
 import { nameLength } from '@/features/private-companies/lib/company-profile-text'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { awardYears, institutionLinkOf } from '../../lib/buyer-links'
 import { hasAnyRecord, type BuyerProfile } from '../../lib/buyer-model'
@@ -117,6 +118,7 @@ function headFactsOf(profile: BuyerProfile): readonly HeadFact[] {
 }
 
 export function BuyerHead({ profile, choice, onChoice }: { readonly profile: BuyerProfile; readonly choice: PeriodChoice; readonly onChoice: (choice: PeriodChoice) => void }) {
+  const language = useLinkLanguage()
   const { identity } = profile
   const cui = identity.cui
   const records = hasAnyRecord(profile)
@@ -140,7 +142,7 @@ export function BuyerHead({ profile, choice, onChoice }: { readonly profile: Buy
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
             {identity.hasBudget ? (
-              <Link to="/entities/$cui" params={{ cui }} className={OUT_LINK}>
+              <Link to="/entities/$cui" params={{ cui }} search={language} className={OUT_LINK}>
                 <Trans>Bugetul instituției</Trans>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
