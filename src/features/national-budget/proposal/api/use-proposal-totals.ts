@@ -1,18 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
 import type { BudgetApprovedTotalCell } from '@/schemas/national-budget-api'
 import { fetchApprovedTotals, NationalBudgetApiError } from '../../analytics/api/national-budget-api'
-import { editionId, snapshot } from './api-2027.json'
+import { env } from '@/config/env'
+import { budgetEdition } from './edition-2027'
 import { institutions, total } from './proposal'
+
+const { editionId, snapshot } = budgetEdition(env.VITE_API_URL)
 
 // This edition is immutable. A newer catalog can include other years or the enacted law.
 // Never splice a different edition, credit type or partial response into the published flow.
-export function reconcileTotals(cells: readonly BudgetApprovedTotalCell[]) {
+export function reconcileTotals(cells: readonly BudgetApprovedTotalCell[], expectedEdition = editionId) {
   const values = new Map<string | null, number>()
   for (const cell of cells) {
     const code = cell.authorityCode
     const key = code === null ? 'EXPENDITURE_5001_STATE_BUDGET' : 'AUTHORITY_EXPENDITURE_5001'
     if (
-      cell.edition.id !== editionId ||
+      cell.edition.id !== expectedEdition ||
       cell.edition.budgetYear !== 2027 ||
       cell.measureYear !== 2027 ||
       cell.measure !== 'APPROVED' ||

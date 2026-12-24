@@ -19,6 +19,8 @@ The server and chart use [the API extract](api/api-2027.json) for the 2027 state
 
 Run `node --import tsx scripts/refresh-budget-2027.ts` from the client root to check the extract against the existing API. Use `--write` to refresh it after reviewing a catalog change. The script reads annual state budget credits, converts thousands of lei to lei, and checks all 208 amounts and their source documents against the reviewed edition. The two missing pairs stay blank. A different edition requires a new review. Comparison columns, consolidated figures and source links still come from the frozen files below.
 
+Dev has a separate ID and catalog token for the same annexes. Run `VITE_API_URL=https://dev-api.transparenta.eu node --import tsx scripts/refresh-budget-2027.ts` to verify its source files and amounts against the production extract. Dev cannot overwrite the extract.
+
 ## Frozen edition
 
 [Snapshot](api/budget.json) `ro-bs-2027-asumare-20261223-r1` uses the 23 December proposal, SHA-256 `47401a31251fc9c41fc23ba57145c6468d5eab9f8e9da1bb92beba9673230fa4`. Match institution and function codes to `experimental/romania-budget-2027/editions/2026-12-23-asumare/output/reper.csv` in the data repository. The 2026 estimate and consolidated figures come from the original filing and report. The initial 2026 budget and its 2027 forecast remain unchanged. The updated state total follows the annexes, including the lower amount in Annex 3/65/02, title 61, compared with article 40(1).

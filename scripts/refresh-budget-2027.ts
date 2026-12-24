@@ -5,10 +5,14 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { APPROVED_RECORDS_QUERY } from '../src/features/national-budget/analytics/api/national-budget-queries'
 import { budgetApprovedRecordConnectionSchema } from '../src/schemas/national-budget-api'
 import reviewed from '../src/features/national-budget/proposal/api/budget.json'
+import { budgetEdition } from '../src/features/national-budget/proposal/api/edition-2027'
 
-const editionId = '2027:project_2027_assumed_20261223_pdf_v1'
 const output = new URL('../src/features/national-budget/proposal/api/api-2027.json', import.meta.url)
 const endpoint = new URL('/api/v1/graphql', process.env.VITE_API_URL || 'https://api.transparenta.eu')
+const { editionId, snapshot: pinned } = budgetEdition(endpoint.origin)
+const dev = endpoint.origin === 'https://dev-api.transparenta.eu'
+assert(!dev || !process.argv.includes('--write'), 'Dev can only verify the production extract')
+
 async function read(query: string, variables = {}) {
   const res = await fetch(endpoint, {
     method: 'POST',
@@ -79,6 +83,9 @@ for (const r of state.functions) take('/' + r.code, r.valuesRon.draft27, r.filed
 for (const r of state.crosswalk) take(r.authority + '/' + r.function, r.valuesRon.draft27, r.filed2027)
 assert.equal(cells.size, 0)
 const bytes = JSON.stringify({ editionId, snapshot, amounts }, null, 2) + '\n'
-if (process.argv.includes('--write')) await writeFile(output, bytes)
+if (dev) {
+  assert.equal(snapshot, pinned)
+  assert.deepEqual(amounts, JSON.parse(await readFile(output, 'utf8')).amounts)
+} else if (process.argv.includes('--write')) await writeFile(output, bytes)
 else assert.equal(await readFile(output, 'utf8'), bytes)
 console.log('Verified 208 amounts and two missing pairs against the reviewed edition', snapshot)

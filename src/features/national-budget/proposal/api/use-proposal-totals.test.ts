@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BudgetApprovedTotalCell } from '@/schemas/national-budget-api'
+import { budgetEdition } from './edition-2027'
 import { amounts, editionId } from './api-2027.json'
 import { institutions, total } from './proposal'
 import { reconcileTotals } from './use-proposal-totals'
@@ -28,6 +29,18 @@ const rows = institutions.map(line => cell(line.code, line.valuesRon.draft27))
 const national = cell(null, total.draft27)
 
 describe('2027 budget API', () => {
+  it('only accepts the matching environment’s edition, even with identical amounts', () => {
+    const dev = budgetEdition('https://dev-api.transparenta.eu/')
+    const prod = budgetEdition('https://api.transparenta.eu')
+    expect(prod.editionId).toBe(editionId)
+    expect(dev.editionId).not.toBe(editionId)
+    expect(budgetEdition('https://dev-api.transparenta.eu.example.org')).toEqual(prod)
+    const isolated = [national, ...rows].map(row => ({ ...row, edition: { ...row.edition, id: dev.editionId } }))
+    expect(reconcileTotals(isolated, dev.editionId)).toEqual({ institutions, total })
+    expect(() => reconcileTotals(isolated, prod.editionId)).toThrow()
+    expect(() => reconcileTotals([national, ...rows], dev.editionId)).toThrow()
+  })
+
   it('pins all the allocations to their reviewed PDF figures, including absences', () => {
     const { functions, authorities, crosswalk, expenditureRon } = reviewed.stateBudget
     expect(amounts).toEqual({
@@ -39,7 +52,7 @@ describe('2027 budget API', () => {
   })
 
   it('matches on institution code, independent of order', () => {
-    expect(reconcileTotals([...rows, national].reverse())).toEqual({ institutions, total })
+    expect(reconcileTotals([...rows, national].reverse(), editionId)).toEqual({ institutions, total })
   })
 
   it('rejects partial, duplicate and compensating changes even when the national total matches', () => {
