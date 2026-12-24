@@ -110,6 +110,16 @@ describe('a vote’s ballots are read in full without a session', () => {
     expect(getBearer).not.toHaveBeenCalled()
   })
 
+  it('reads from the bill\u2019s own steps whether the vote adopted it, and keeps only the answer', async () => {
+    expect(await fetchParliamentVoteDetailLive('camera', VOTE_KEY)).toMatchObject({ recordedAsAdopted: false })
+    const events = [{ eventDate: '2025-06-18', chamberCode: 'CD', stepKind: 'adopted', description: 'adoptat de Camera Deputatilor', voteIdv: null, links: [] }]
+    const bill = { billKey: '1', title: 'Proiect de lege', plxNumber: null, plxYear: null, senateNumber: null, senateYear: null, dossierBillKeys: ['1'], events }
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ data: { parliamentVote: { ...voteDetail('200'), voteLinks: [{ billKey: '1', role: 'final_adoption', resolutionStatus: 'linked', bill }] } } }))
+    const detail = await fetchParliamentVoteDetailLive('camera', VOTE_KEY)
+    expect(detail).toMatchObject({ recordedAsAdopted: true })
+    expect(JSON.stringify(detail)).not.toContain('adoptat de Camera')
+  })
+
   it('still reads a later page of the vote list and of a member’s votes as the signed-in visitor', async () => {
     await fetchParliamentVotesLive({}, 'votes-cursor')
     await fetchParliamentMemberVotingHistoryLive('2:2024:1', 'member-cursor')

@@ -1,17 +1,16 @@
 import { z } from 'zod'
+import { VOTE_STEP_FIELDS, voteStepSchema } from './parliament-queries'
 
 /**
  * The reads of the share pictures of a vote and of a bill: one request each, without the ballots, the documents and the initiators the
  * pages also read. The steps of a bill hold the chambers' own words on what was decided, and on which text.
  */
-const STEP_FIELDS = 'eventDate chamberCode stepKind description voteIdv links { targetKey }'
-
 export const PARLIAMENT_VOTE_SHARE_QUERY = /* GraphQL */ `
   query ParliamentVoteShare($voteKey: ID!) {
     parliamentVote(voteKey: $voteKey) {
       voteKey chamber voteDate voteSubject outcome
       tally { pentru impotriva abtinere nuAVotat }
-      voteLinks { billKey role resolutionStatus bill { title lawCharacter dossierBillKeys canonicalBillKey events { ${STEP_FIELDS} } } }
+      voteLinks { billKey role resolutionStatus bill { title lawCharacter dossierBillKeys canonicalBillKey events { ${VOTE_STEP_FIELDS} } } }
     }
   }
 `
@@ -32,8 +31,6 @@ const count = z.number().nullish()
 
 const billStepSchema = z.object({ eventDate: text, chamberCode: text, stepKind: text, description: text })
 export type BillShareStep = z.infer<typeof billStepSchema>
-
-const voteStepSchema = billStepSchema.extend({ voteIdv: number, links: z.array(z.object({ targetKey: text })).nullish() })
 
 export const parliamentVoteShareSchema = z.object({
   voteKey: z.string(),
