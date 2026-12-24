@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { getSiteUrl } from '@/config/env'
 import { isSiruta } from '@/features/elections/place/lib/cui-map'
-import type { PlaceIdentity, PlaceTurnout } from '@/features/elections/place/lib/place'
+import type { PlaceIdentity, PlaceLead, PlaceTurnout } from '@/features/elections/place/lib/place'
 import { placeHead } from '@/features/elections/place/lib/place-head'
 import { electionsNoStoreHeaders } from '@/features/elections/lib/elections-head'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
@@ -13,6 +13,8 @@ export interface ElectionsPlaceLoaderData extends RecordUnread {
   /** Present on a server render whose read succeeded; the page's own queries read it otherwise. */
   readonly identity?: PlaceIdentity
   readonly turnouts?: Readonly<Record<string, PlaceTurnout | null>>
+  /** Each ballot the server read in time, with its first place or null: the page's links and first lines. */
+  readonly leads?: Readonly<Record<string, PlaceLead | null>>
 }
 
 /**
@@ -36,7 +38,7 @@ export const Route = createFileRoute('/alegeri/loc/$siruta')({
     const read = await readPlaceForSsr(siruta, abortController.signal)
     if (read.identity === null) throw notFound()
     if (!read.identity) return { siruta, ...(await markRecordUnread()) }
-    return { siruta, identity: read.identity, ...(read.turnouts ? { turnouts: read.turnouts } : {}) }
+    return { siruta, identity: read.identity, ...(read.turnouts ? { turnouts: read.turnouts } : {}), ...(read.leads ? { leads: read.leads } : {}) }
   },
   headers: electionsNoStoreHeaders,
   // In the request's own language. A 404 has no loader data, and its head names nothing.

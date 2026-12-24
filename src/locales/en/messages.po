@@ -912,6 +912,7 @@ msgstr "{0, plural, one {# final vote} other {# final votes}}"
 
 #. placeholder {0}: day.total
 #. placeholder {0}: row.votes
+#: src/features/elections/place/components/place-page.tsx:197
 #: src/features/elections/results/lib/contender-words.ts:8
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:273
 msgid "{0, plural, one {# vot} few {# voturi} other {# de voturi}}"
@@ -4035,6 +4036,14 @@ msgstr "{covered} of {universeText} have data"
 #: src/features/ngos/registry/counts.ts:403
 msgid "{cuiShare}; CIF legat de platformă"
 msgstr "{cuiShare}; CIF linked by the platform"
+
+#: src/features/elections/place/components/place-page.tsx:200
+msgid "{date}: {name} a primit cele mai multe voturi aici, {much}."
+msgstr "{date}: {name} received the most votes here, {much}."
+
+#: src/features/elections/place/components/place-page.tsx:198
+msgid "{date}: lista {name} a primit cele mai multe voturi aici, {much}."
+msgstr "{date}: the {name} list received the most votes here, {much}."
 
 #: src/features/ngos/registry/counts.ts:393
 #~ msgid "{cuiShare}; din registru sau legat de platformă"
@@ -68069,6 +68078,10 @@ msgstr "Round {0}"
 #: src/features/elections/front-door/components/front-door-bands.tsx:160
 msgid "Turul {number} · {date}"
 msgstr "Round {number} · {date}"
+
+#: src/features/elections/place/components/place-page.tsx:199
+msgid "Turul {round}, {date}: {name} a primit cele mai multe voturi aici, {much}."
+msgstr "Round {round}, {date}: {name} received the most votes here, {much}."
 
 #: src/features/elections/analytics/components/harta-view.tsx:434
 #: src/features/elections/analytics/components/harta-view.tsx:453

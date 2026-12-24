@@ -254,6 +254,53 @@ export function placeBallotsOf(raw: PlaceTalliesResponse): Readonly<Record<strin
   return Object.fromEntries(Object.entries(raw).map(([key, result]) => [key, result ? ballotOf(result, !PERSON_RACES.test(key)) : null]))
 }
 
+type CountedBallot = { readonly election: PlaceElection; readonly ballot: PlaceBallot | null | undefined; readonly turnout: PlaceTurnout | null | undefined }
+
+/**
+ * The first place of a ballot, of the votes cast here. Only where the server computed the race, with no tie, over a
+ * complete list of contestants, and the ballot was not annulled: an annulled one keeps its votes, and a race left
+ * uncomputed counts voters who are not the same or has a known defect. A referendum has answers, not a first place.
+ */
+export function firstOf({ election, ballot, turnout }: CountedBallot): Contender | undefined {
+  if (!ballot || ballot.incomplete || election.office.startsWith('referendum:')) return undefined
+  return !turnout?.annulled && turnout?.race && !turnout.race.tied ? ballot.contenders[0] : undefined
+}
+
+/** A first place as the server's page gets it. */
+export type PlaceLead = Pick<Contender, 'name' | 'votes' | 'share' | 'line'>
+
+/**
+ * What the server's page says of the ballots before the browser has read them: each ballot there are votes for, with its
+ * first place or `null` where none is named. No other contestant goes out with the page.
+ */
+export function placeLeadsOf({
+  elections,
+  ballots,
+  turnouts,
+}: {
+  readonly elections: readonly PlaceElection[]
+  readonly ballots: Readonly<Record<string, PlaceBallot | null>>
+  readonly turnouts: Readonly<Record<string, PlaceTurnout | null>>
+}): Readonly<Record<string, PlaceLead | null>> {
+  return Object.fromEntries(
+    elections.flatMap((election) => {
+      const ballot = ballots[election.key]
+      if (!ballot) return []
+      const first = firstOf({ election, ballot, turnout: turnouts[election.key] })
+      return [[election.key, first ? { name: first.name, votes: first.votes, share: first.share, line: first.line } : null]]
+    }),
+  )
+}
+
+/** Whether the ballot is for one seat, a person's; the others are for lists. */
+export const isPersonRace = (key: string) => PERSON_RACES.test(key)
+
+/** The round a presidential ballot was, where there were two. */
+export function presidentialRound(key: string): 1 | 2 | undefined {
+  if (!/^p\d{4}[ab]$/u.test(key)) return undefined
+  return key.endsWith('a') ? 1 : 2
+}
+
 /**
  * A contender's share in another ballot (the county's, the country's, an earlier election's): the same party's own
  * row, or the same independent; never an alliance's or a list's row standing in for a party, either way.

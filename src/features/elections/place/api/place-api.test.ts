@@ -29,6 +29,17 @@ describe('place reads', () => {
     expect(asked).toContain('r2024c')
   })
 
+  it('asks of every ballot whether it was annulled, within the same limits: an annulled one keeps its votes and its race', async () => {
+    graphqlQuery.mockReset().mockImplementation(async (query: string) => {
+      const fields = query.slice(query.indexOf('{')).replace(/\([^)]*\)/gu, '').replace(/\w+: /gu, '').match(/\w+/gu)?.length ?? 0
+      expect(fields).toBeLessThanOrEqual(500)
+      const aliases = [...query.matchAll(/(\w+): electionResult\(([^)]*)\) \{([^\n]*)/gu)]
+      for (const [, key, args, asked] of aliases) if (args?.includes('contestKey')) expect(asked, key).toContain('contest { status }')
+      return Object.fromEntries(aliases.map(([, key]) => [key, key === 'p2024' ? { turnout: [], participation: null, race: { tied: false }, contest: { status: 'annulled' } } : null]))
+    })
+    expect((await fetchPlaceTurnouts(place)).p2024).toMatchObject({ annulled: true, race: null })
+  })
+
   it('replays the exact base turnout and each browser batch for the Cluj place page', async () => {
     const cluj = { siruta: '54975', name: 'Cluj-Napoca', countyCode: 'CJ', countyName: 'Cluj', shape: 'locality' } as const
     graphqlQuery.mockReset().mockImplementation(async (query: string, vars: Record<string, string>, { operationName }: { operationName: string }) => {

@@ -3,7 +3,7 @@ import { MAYOR_YEARS } from '../../lib/mayor-ballots'
 import { useReferendumValidity } from '../../analytics/hooks/use-elections-analytics'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { ArrowLeft, Building2, Flag, Landmark, Star, Users, Vote } from 'lucide-react'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
@@ -27,7 +27,7 @@ import { NOTE_COUNT, distinctNotes } from '../../analytics/lib/turnout'
 import { BandPending, ShareBars, type ShareRow } from '../../front-door/components/front-door-parts'
 import { usePlaceBallots, usePlaceIdentity, usePlaceTurnouts } from '../hooks/use-place'
 import { placeDocumentTitle } from '../lib/place-head'
-import { COMPARISONS, EARLIER_EUROPEAN, EARLIER_PRESIDENT, placeBatchOf, placeElections, shareIn, type PlaceBallot, type PlaceElection, type PlaceIdentity, type PlaceTurnout } from '../lib/place'
+import { COMPARISONS, EARLIER_EUROPEAN, EARLIER_PRESIDENT, firstOf, isPersonRace, placeBatchOf, placeElections, presidentialRound, shareIn, type PlaceBallot, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
 
 /**
  * `/alegeri/loc/<SIRUTA>`, one locality's elections (owner, 30 November 2026; design: `docs/design/elections/pages.md`,
@@ -36,12 +36,14 @@ import { COMPARISONS, EARLIER_EUROPEAN, EARLIER_PRESIDENT, placeBatchOf, placeEl
  * name, a party candidate by the printed name alongside the party when available. The head follows companies' profile
  * head and the entity-header rule (the whole name, never clamped); the bar is the hubs' icon bar.
  *
- * The server renders the place and, for a current place, its original turnout. The browser reads the ballots,
- * the remaining turnout and any identity the server could not resolve before its deadline.
+ * The server renders the place and, for a current place, its original turnout and each ballot's first place with the
+ * link to its page. The browser reads the ballots, the remaining turnout and any identity the server could not resolve
+ * before its deadline.
  */
 
 type Turnouts = Readonly<Record<string, PlaceTurnout | null>>
 type Ballots = Readonly<Record<string, PlaceBallot | null>>
+type Leads = Readonly<Record<string, PlaceLead | null>>
 
 function sections(place: PlaceIdentity): readonly HomeSection[] {
   return [
@@ -82,6 +84,7 @@ function Ballot({
   person = false,
   top = 6,
   before,
+  lead,
   children,
 }: {
   readonly place: PlaceIdentity
@@ -95,6 +98,8 @@ function Ballot({
   readonly top?: number
   /** The same place at an earlier election, for the short mark. */
   readonly before?: { readonly key: string; readonly year: string }
+  /** What the server read of the ballot, until the browser has it: its first place, or null for a ballot without one. */
+  readonly lead?: PlaceLead | null
 }) {
   const format = useAnalyticsFormat()
   if (!election) return null
@@ -115,9 +120,8 @@ function Ballot({
     suspect: contender.suspect,
     ...(!person && earlier ? { before: shareIn(earlier, contender) } : {}),
   }))
-  // A first place only where the server computed the race, with no tie, over a complete list of contestants.
-  const ranked = !turnout?.annulled && ballot !== null && ballot !== undefined && !ballot.incomplete && turnout?.race !== null && turnout?.race !== undefined && !turnout.race.tied
-  const first = ranked ? ballot.contenders[0] : undefined
+  const first = firstOf({ election, ballot, turnout })
+  const said = ballot ? first : lead
   const comparison = COMPARISONS[election.key]
   const inCounty = first && comparison?.county ? shareIn(ballots.data?.[comparison.county], first) : undefined
   const inNation = first && comparison ? shareIn(ballots.data?.[comparison.nation], first) : undefined
@@ -127,6 +131,7 @@ function Ballot({
         <h3 className="font-medium text-foreground">{title}</h3>
         {figure ? <span className="shrink-0 text-muted-foreground">{figure}</span> : null}
       </div>
+      {said ? <p className="mb-3 text-sm text-foreground" data-testid="loc-primul">{firstLine({ format, election, first: said })}</p> : null}
       {ballot?.question ? <p className="mb-3 text-sm">{ballot.question}</p> : null}
       {ballot && shared && !referendum ? (
         <ShareBars rows={rows} pct={(share) => format.pct(share)} wide {...(before ? { beforeYear: before.year } : {})} />
@@ -166,7 +171,7 @@ function Ballot({
         </p>
       ) : null}
       {children}
-      {ballot && election.contest ? (
+      {(ballot || lead !== undefined) && election.contest ? (
         <Link
           to="/alegeri/contest/$contestKey"
           params={{ contestKey: election.contest }}
@@ -178,6 +183,21 @@ function Ballot({
       ) : null}
     </section>
   )
+}
+
+/**
+ * Who received the most votes here, on which day and in which round. Of this place's votes, whatever the contest is for;
+ * never that anybody won: the first of a first round goes to a second, and a council's first list has no majority by it.
+ */
+function firstLine({ format, election, first }: { readonly format: ReturnType<typeof useAnalyticsFormat>; readonly election: PlaceElection; readonly first: PlaceLead }) {
+  const date = formatIsoDate(format.locale, election.occurrence.slice(-10))
+  const round = presidentialRound(election.key)
+  const { name } = first
+  // A share the source leaves out is not computed: the votes stand in its place.
+  const much = first.share !== null ? format.pct(first.share) : plural(first.votes, { one: '# vot', few: '# voturi', other: '# de voturi' })
+  if (!isPersonRace(election.key) && first.line !== 'ind') return t`${date}: lista ${name} a primit cele mai multe voturi aici, ${much}.`
+  if (round !== undefined) return t`Turul ${round}, ${date}: ${name} a primit cele mai multe voturi aici, ${much}.`
+  return t`${date}: ${name} a primit cele mai multe voturi aici, ${much}.`
 }
 
 function juneTurnout(turnouts: Turnouts) {
@@ -249,11 +269,12 @@ function referendumTitle(election: PlaceElection, locale: string) {
   return election.contest?.endsWith(':national') ? t`Referendum național · ${date} · întrebarea ${number}` : t`Referendum local · ${date} · întrebarea ${number}`
 }
 
-function PlaceReferendums({ place, elections, ballots, turnouts }: {
+function PlaceReferendums({ place, elections, ballots, turnouts, leads }: {
   readonly place: PlaceIdentity
   readonly elections: readonly PlaceElection[]
   readonly ballots: BallotsState
   readonly turnouts: Turnouts | undefined
+  readonly leads: Leads | undefined
 }) {
   const { locale } = useAnalyticsFormat()
   const validity = useReferendumValidity()
@@ -263,7 +284,7 @@ function PlaceReferendums({ place, elections, ballots, turnouts }: {
       <HubSectionHead titleId="loc-referendumuri" title={t`Referendumuri`} />
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
         {questions.map(election => (
-          <Ballot key={election.key} place={place} election={election} title={referendumTitle(election, locale)} ballots={ballots} turnouts={turnouts}>
+          <Ballot key={election.key} place={place} election={election} title={referendumTitle(election, locale)} ballots={ballots} turnouts={turnouts} lead={leads?.[election.key]}>
             <p className="mt-2"><ValidityMark state={validity} validity={validity.of(election.occurrence)} /></p>
           </Ballot>
         ))}
@@ -371,10 +392,12 @@ export function PlacePage({
   siruta,
   initialIdentity,
   initialTurnouts,
+  leads,
 }: {
   readonly siruta: string
   readonly initialIdentity?: PlaceIdentity
   readonly initialTurnouts?: Turnouts
+  readonly leads?: Leads
 }) {
   const format = useAnalyticsFormat()
   const identity = usePlaceIdentity(siruta, initialIdentity)
@@ -403,7 +426,7 @@ export function PlacePage({
   }
   const elections = new Map(placeElections(place).map((election) => [election.key, election]))
   const ballot = (key: string, title: string, options: Partial<Parameters<typeof Ballot>[0]> = {}) => (
-    <Ballot key={key} place={place} election={elections.get(key)} title={title} ballots={ballots[placeBatchOf(key)]} turnouts={turnouts} {...options} />
+    <Ballot key={key} place={place} election={elections.get(key)} title={title} ballots={ballots[placeBatchOf(key)]} turnouts={turnouts} lead={leads?.[key]} {...options} />
   )
   const name = formatEntityDisplayName(place.name, format.locale)
   return (
@@ -480,7 +503,7 @@ export function PlacePage({
         </div>
       </HomeBand>
 
-      <PlaceReferendums place={place} elections={[...elections.values()]} ballots={ballots.referendums} turnouts={turnouts} />
+      <PlaceReferendums place={place} elections={[...elections.values()]} ballots={ballots.referendums} turnouts={turnouts} leads={leads} />
       <TurnoutBand place={place} turnouts={turnouts} errors={[
         ...(turnoutRead.isError ? [{ label: t`Nu am putut citi prezența.`, retry: () => void turnoutRead.refetch() }] : []),
         ...(ballots.earlier.failed ? [{ label: t`Nu am putut citi prezența la prezidențialele și europarlamentarele anterioare.`, retry: ballots.earlier.retry }] : []),

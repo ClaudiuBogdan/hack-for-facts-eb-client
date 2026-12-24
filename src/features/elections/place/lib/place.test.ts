@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PlaceTalliesResponse } from '@/schemas/elections-results'
 import { sirutaOfCui } from './cui-map'
-import { COMPARISONS, identityContestKey, identityOf, isSiruta, placeBallotsOf, placeElections, placeQuery, placeTurnoutsOf, placeVariables, shareIn, type PlaceIdentity } from './place'
+import { COMPARISONS, firstOf, identityContestKey, identityOf, isSiruta, placeBallotsOf, placeElections, placeLeadsOf, placeQuery, placeTurnoutsOf, placeVariables, shareIn, type PlaceIdentity } from './place'
 
 const place = (siruta: string, countyCode: string, name: string) =>
   identityOf({ placeKey: `uat:${siruta}`, placeType: 'uat', name, countyCode, countyName: null, sirutaCode: siruta }, siruta) as PlaceIdentity
@@ -207,4 +207,41 @@ it.each([
 it('retains the annulment and drops the race for the earlier count', () => {
   const count = { contest: { status: 'annulled' }, turnout: [], participation: null, race: { tied: false } }
   expect(placeTurnoutsOf({ mayor2024FirstDay: count }).mayor2024FirstDay).toMatchObject({ annulled: true, race: null })
+})
+
+describe('the first place of a ballot', () => {
+  const cluj = place('54975', 'CJ', 'CLUJ-NAPOCA')
+  const election = (key: string) => placeElections(cluj).find((entry) => entry.key === key)!
+  const counted = { participation: null, turnout: [] }
+  const person = (label: string, value: number, percent: string | null, extra: Partial<Tally> = {}) => vote('PARTIDUL NAȚIONAL LIBERAL', value, percent, 'party', { candidate: { label }, ...extra })
+  /** What the page may say of one ballot: its first place, or nothing. */
+  const first = (key: string, tallies: Tally[], result: { readonly race: { readonly tied: boolean } | null; readonly contest?: { readonly status: string } }) =>
+    firstOf({ election: election(key), ballot: placeBallotsOf({ [key]: { tallies } })[key], turnout: placeTurnoutsOf({ [key]: { ...counted, ...result } })[key] })
+
+  it('is the largest of a counted race, under the name the page prints', () => {
+    expect(first('mayor2024', [person('ION AL DOILEA', 5, '40'), person('ANA EXEMPLU', 7, '60')], { race: { tied: false } })).toMatchObject({ name: 'Ana Exemplu · PNL', votes: 7, share: 0.6 })
+  })
+
+  it.each([
+    ['an annulled ballot, which keeps its votes', 'p2024', {}, { race: { tied: false }, contest: { status: 'annulled' } }],
+    ['a list of contestants the source cannot complete', 'mayor2016', { issues: ['INCOMPLETE_BALLOT_ROSTER'] }, { race: { tied: false } }],
+    ['a race the server does not compute', 'mayor2020', {}, { race: null }],
+    ['a tie', 'mayor2020', {}, { race: { tied: true } }],
+    ['a referendum', 'r2019a', {}, { race: { tied: false } }],
+  ] as const)('is not named for %s', (_why, key, extra, result) => {
+    expect(first(key, [person('ANA EXEMPLU', 7, '60', extra as Partial<Tally>), person('ION AL DOILEA', 5, '40', extra as Partial<Tally>)], result)).toBeUndefined()
+  })
+
+  it('has no share where the source gives none, and an independent under the ballot\'s own label', () => {
+    expect(first('mayor2024', [vote('ANA EXEMPLU', 7, null, 'independent')], { race: { tied: false } })).toMatchObject({ name: 'Ana Exemplu', votes: 7, share: null })
+  })
+
+  it('goes out alone: a ballot without one keeps its link, and no other contestant is in what the page gets', () => {
+    const elections = placeElections(cluj)
+    const ballots = placeBallotsOf({ mayor2024: { tallies: [person('ANA EXEMPLU', 7, '60'), person('ION AL DOILEA', 5, '40')] }, mayor2020: { tallies: [person('ION AL DOILEA', 5, '40')] }, mayor2012: null })
+    const turnouts = placeTurnoutsOf({ mayor2024: { ...counted, race: { tied: false } }, mayor2020: { ...counted, race: null } })
+    const leads = placeLeadsOf({ elections, ballots, turnouts })
+    expect(leads).toEqual({ mayor2024: { name: 'Ana Exemplu · PNL', votes: 7, share: 0.6, line: 'pnl' }, mayor2020: null })
+    expect(JSON.stringify(leads)).not.toContain('Doilea')
+  })
 })
