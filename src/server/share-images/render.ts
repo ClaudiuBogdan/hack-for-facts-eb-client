@@ -1,9 +1,8 @@
 import { Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
+import type Satori from 'satori'
 import type { Font } from 'satori'
 import { Resvg } from '@resvg/resvg-js'
 import { readPublicAsset } from './assets'
-
-let fonts: Promise<Font[]> | undefined
 
 function loadFonts(): Promise<Font[]> {
   const weights = [[400, 'Regular'], [500, 'Medium'], [600, 'SemiBold'], [700, 'Bold'], [800, 'ExtraBold']] as const
@@ -11,6 +10,16 @@ function loadFonts(): Promise<Font[]> {
     name: 'Inter', weight, style: 'normal' as const,
     data: await readPublicAsset(`fonts/Inter/static/Inter_18pt-${face}.ttf`),
   })))
+}
+
+let tools: Promise<{ readonly fonts: Font[]; readonly satori: typeof Satori }> | undefined
+
+/** The fonts and the layout engine, loaded once. A load that fails is tried again by the next call. */
+export function loadDrawingTools() {
+  tools ??= Promise.all([loadFonts(), import('satori')])
+    .then(([fonts, { default: satori }]) => ({ fonts, satori }))
+    .catch(error => { tools = undefined; throw error })
+  return tools
 }
 
 /** Resolve the same pure tree we will draw, including text manufactured by nested components. */
@@ -45,9 +54,8 @@ export function checkedTree(element: ReactElement): ReactNode {
 
 export async function drawPng(element: ReactElement): Promise<Uint8Array<ArrayBuffer>> {
   const tree = checkedTree(element)
-  fonts ??= loadFonts().catch(error => { fonts = undefined; throw error })
-  const { default: satori } = await import('satori')
-  const svg = await satori(tree, { width: 1200, height: 630, fonts: await fonts })
+  const { fonts, satori } = await loadDrawingTools()
+  const svg = await satori(tree, { width: 1200, height: 630, fonts })
   const raster = new Resvg(svg, { font: { loadSystemFonts: false } }).render()
   return Uint8Array.from(raster.asPng())
 }

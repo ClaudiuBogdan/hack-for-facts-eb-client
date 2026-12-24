@@ -159,7 +159,7 @@ describe('loadCompanyShare: the page\'s read, gated on every request', () => {
     expect(read).toHaveBeenCalledWith('22202108', SIGNAL)
   })
 
-  it('serves the static image when the read is from a superseded publication (the reader answers null)', async () => {
+  it('serves the section card for a company the API does not have (the reader answers null)', async () => {
     expect(await loadCompanyShare({ params: { cui: '22202108' }, locale: 'ro', signal: SIGNAL }, async () => null)).toBeNull()
   })
 

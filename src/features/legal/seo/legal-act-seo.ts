@@ -64,8 +64,22 @@ type Translate = (descriptor: MessageDescriptor) => string
 /** The page's type label for the act; „Act normativ" for an act served without one. */
 const typeLabelOf = (seo: Pick<LegalActSeoSnapshot, 'actType'>): string => legalActTypeLabel(seo.actType === '' ? 'unknown' : seo.actType)
 
-/** The act's name in the head: its public citation, else its type and year („Decret din 2019"). */
+/**
+ * The act's name in the head: the everyday name of a code the hub lists, its citation beside it („Codul fiscal (Legea nr.
+ * 227/2015)"); the Constitution's alone, for the layer cites it as „Doc nr. 47355". Any other act: `citedName`.
+ */
 function nameOf(seo: LegalActSeoSnapshot, textOpen: boolean, translate: Translate): string {
+  const cited = citedName(seo, textOpen, translate)
+  if (seo.knownAs === null) return cited
+  const known = translate(seo.knownAs)
+  return cited.startsWith('Doc ') ? known : `${known} (${cited})`
+}
+
+/** The served subject, where the name does not already say it: none beside a code's everyday name. */
+const subjectBesideName = (seo: LegalActSeoSnapshot): string | null => (seo.knownAs === null ? seo.subject : null)
+
+/** The act's public citation, else its type and year („Decret din 2019"). */
+function citedName(seo: LegalActSeoSnapshot, textOpen: boolean, translate: Translate): string {
   const citation = publicCitation(seo, textOpen)
   if (citation !== null) return citation
   const type = typeLabelOf(seo)
@@ -82,10 +96,25 @@ const foldWord = (text: string): string => (text.trim().split(/\s/u)[0] ?? '').n
 /** A status the page states as a status: an unknown one (null, „necunoscut") says nothing. */
 const knownStatus = (status: LegalActStatus | null): LegalActStatus | null => (status === null || status === 'necunoscut' ? null : status)
 
+/** Nine served subjects in ten have up to 334 characters and stay whole in the JSON-LD name; the longest has 2,410. */
+const LEGISLATION_NAME_MAX_LENGTH = 400
+
+/** Cut at a word, and never after an abbreviation whose number the cut took („… a Guvernului nr…", „… (art…"). */
+const cutSubject = (text: string, maxLength?: number): string => clampDescription(text, maxLength).replace(/(?:[ (]+(?:nr|art|alin|lit|pct|poz|str)\.?)+…$/iu, '…')
+
+/** An act that does not apply, or only in part: what a searcher must read before its subject. */
+const NOT_IN_FORCE: ReadonlySet<LegalActStatus | null> = new Set(['abrogat', 'abrogat-partial', 'iesit-din-vigoare', 'suspendat'])
+
+/** A sentence's one full stop: none after a cut, none beside the stop of an abbreviation („… S.A."). */
+const stopped = (text: string): string => (/[.…]$/u.test(text) ? text : `${text}.`)
+
 /**
  * At most 160 characters, from what the head prints: the act's name with its type and issuer, the status, the entry
  * into force, the gazette issue. Too long: the issue goes first, then the entry into force, then the issuer; a part is
- * never cut. With `textOpen` (an act known to be open, §3), the AI description the page shows under „Pe scurt",
+ * never cut. An OPEN act's subject comes first: when no fact fits beside it, the act's name and the subject's first words
+ * stand alone, cut at a word (half the subjects run past 168 characters; what a law is about tells a searcher more than
+ * its dates). An act that applies no longer keeps its status beside the cut subject: that word is never dropped for want
+ * of room. The English page keeps its facts instead: the subject is served in Romanian only. With `textOpen` (an act known to be open, §3), the AI description the page shows under „Pe scurt",
  * clamped at a word.
  */
 export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: LegalActSeoSnapshot; readonly locale: SeoLocale; readonly textOpen: boolean }): string {
@@ -94,10 +123,11 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
   const translate: Translate = (descriptor) => translator._(descriptor)
 
   const name = nameOf(seo, textOpen, translate)
+  const subject = subjectBesideName(seo)
   const label = typeLabelOf(seo)
   // „Legea nr. 2/2020 — Lege" says it twice; „OUG nr. 41/2026 — Ordonanță de urgență" spells out what the citation
   // abbreviates. The type is named only when the name's first word does not already start like it.
-  const type = seo.actType !== '' && !foldWord(name).startsWith(foldWord(label).slice(0, 4)) ? label : null
+  const type = seo.actType !== '' && seo.knownAs === null && !foldWord(name).startsWith(foldWord(label).slice(0, 4)) ? label : null
   const issuer = issuerOf(seo)
   const status = knownStatus(seo.status)
   const statusWord = status === null ? null : legalStatusLabel(status).toLocaleLowerCase(locale === 'en' ? 'en-GB' : 'ro-RO')
@@ -107,8 +137,8 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
 
   const identity = (withIssuer: boolean, withSubject = false) => {
     const kind = [type, withIssuer ? issuer : null].filter((part): part is string => part !== null).join(', ')
-    const named = withSubject && seo.subject !== null ? `${name} ${seo.subject}` : name
-    return kind === '' ? `${named}.` : `${named} — ${kind}.`
+    const named = withSubject && subject !== null ? `${name} ${subject}` : name
+    return stopped(kind === '' ? named : `${named} — ${kind}`)
   }
   // The status and the date after which it may be out of date are one part: never one without the other.
   const changesLimit = LEGAL_CHANGES_KNOWN_UNTIL === null ? null : formatLegalDate(LEGAL_CHANGES_KNOWN_UNTIL, locale)
@@ -123,9 +153,17 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
     issueNumber === null ? null : issueDay === null ? translate(msg`Publicat în Monitorul Oficial nr. ${issueNumber}.`) : translate(msg`Publicat în Monitorul Oficial nr. ${issueNumber} din ${issueDay}.`)
   const join = (...parts: ReadonlyArray<string | null>) => parts.filter((part): part is string => part !== null).join(' ')
 
+  const endedPart = NOT_IN_FORCE.has(status) ? statusPart : null
+  const cutToRoom = () => {
+    const text = cutSubject(`${name} ${subject}`, DESCRIPTION_MAX_LENGTH - 1 - (endedPart === null ? 0 : endedPart.length + 1))
+    return join(stopped(text), endedPart)
+  }
+
   const candidates = [
-    // An OPEN act's served subject says what the act is about: first, when the sentence still fits.
-    ...(seo.subject !== null ? [join(identity(true, true), statusPart, inForcePart, issuePart), join(identity(true, true), statusPart), join(identity(false, true))] : []),
+    // An OPEN act's served subject says what the act is about: first, and cut at a word when no sentence with it fits.
+    ...(subject !== null
+      ? [join(identity(true, true), statusPart, inForcePart, issuePart), join(identity(true, true), statusPart), join(identity(false, true), endedPart), ...(locale === 'ro' ? [cutToRoom()] : [])]
+      : []),
     join(identity(true), statusPart, inForcePart, issuePart),
     join(identity(true), statusPart, inForcePart),
     join(identity(true), statusPart),
@@ -183,10 +221,10 @@ export function buildLegalActRouteHead({
   const name = nameOf(seo, textOpen, translate)
   // An OPEN act's served subject completes its name („Legea nr. 286/2009 privind Codul penal"); in the title, cut at a
   // word so the title stays readable.
-  const fullName = seo.subject !== null ? `${name} ${seo.subject}` : name
+  const subject = subjectBesideName(seo)
   // The subject gets what is left of about 110 characters after the name and the site's name (review round 1).
   const subjectRoom = Math.max(24, 110 - name.length - SITE_NAME.length - 4)
-  const title = `${seo.subject !== null ? `${name} ${clampDescription(seo.subject, subjectRoom)}` : name} — ${SITE_NAME}`
+  const title = `${subject !== null ? `${name} ${cutSubject(subject, subjectRoom)}` : name} — ${SITE_NAME}`
   const description = describeLegalAct({ seo, locale, textOpen })
   // A person-marked act, or one whose signal could not be read (legislation-plan.md §12): the full closed head, with
   // no canonical, alternates, JSON-LD or social tags of its own; the site's static image stays.
@@ -198,6 +236,12 @@ export function buildLegalActRouteHead({
   // Only one issuer the page names: never „Mai mulți emitenți" or „Act internațional" as an organisation.
   const issuer = seo.issuerNamed ? issuerOf(seo) : null
   const legalForce = legalForceOf(seo.status)
+
+  // The law itself is one node, the same on both pages: named as it is cited, with its subject; a code's everyday name
+  // stands beside it. The Constitution's citation is a document number, so its everyday name is its name.
+  const cited = citedName(seo, textOpen, translate)
+  const knownAs = seo.knownAs === null ? null : translate(seo.knownAs)
+  const actName = knownAs !== null && name === knownAs ? knownAs : cutSubject(seo.subject !== null ? `${cited} ${seo.subject}` : cited, LEGISLATION_NAME_MAX_LENGTH)
 
   const jsonLd = indexable
     ? [
@@ -225,7 +269,8 @@ export function buildLegalActRouteHead({
             {
               '@type': 'Legislation',
               '@id': actNodeId,
-              name: fullName,
+              name: actName,
+              ...(knownAs !== null && knownAs !== actName ? { alternateName: knownAs } : {}),
               // The law's own language: its text is Romanian whatever the page's language.
               inLanguage: 'ro',
               legislationJurisdiction: { '@type': 'Country', name: 'România' },

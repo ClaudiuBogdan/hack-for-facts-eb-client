@@ -150,7 +150,7 @@ describe('the share picture in the server’s head', () => {
 
   const LAW = {
     actId: '105735', citation: 'Decizia nr. 12/2020', actType: 'decizie', actYear: 2020, issuerSlug: null, issuerNamed: false, status: null, entryIntoForce: null,
-    publication: null, portalUrl: null, aiDescription: null, subject: null,
+    publication: null, portalUrl: null, aiDescription: null, knownAs: null, subject: null,
   }
 
   it('a law marked for a person shows the legislation card; any other law keeps its own', async () => {
