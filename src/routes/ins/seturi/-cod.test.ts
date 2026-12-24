@@ -57,6 +57,8 @@ type LoaderData = {
 
 /** The match context a Romanian request carries: the locale the root resolved for it. */
 const DEV_ORIGIN = 'https://dev-chronos.transparenta.eu'
+/** The page for agents, named in the head as in the `Link` header. */
+const markdownTwin = (href: string) => ({ rel: 'alternate', type: 'text/markdown', href })
 const ROMANIAN = { context: { locale: 'ro' }, search: {} } as const
 type HeadMatch = { readonly context: { readonly locale: string }; readonly search: Record<string, unknown> }
 
@@ -132,7 +134,7 @@ describe('/ins/seturi/$cod loader', () => {
     const data = await route.loader(input())
     expect(data).toEqual({ scopeKey: expect.any(String), siteUrl: DEV_ORIGIN, failed: false, headDataset: tier0.dataset })
     const head = route.head({ match: ROMANIAN, loaderData: data })
-    expect(head.links).toEqual(indexedLinks(`${DEV_ORIGIN}/ins/seturi/POP107D`))
+    expect(head.links).toEqual([...indexedLinks(`${DEV_ORIGIN}/ins/seturi/POP107D`), markdownTwin(`${DEV_ORIGIN}/ins/seturi/POP107D.md`)])
     expect(head.meta[0]).toEqual({
       title: 'Populația după domiciliu (POP107D) — Transparenta.eu',
     })
@@ -160,7 +162,7 @@ describe('/ins/seturi/$cod loader', () => {
     const loaderData = { tier0: detailTier0({ dataset }), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
     const match = { context: { locale: 'en' }, search: { lang: 'en' } }
     const head = route.head({ match, loaderData })
-    expect(head.links?.map((link) => link.hrefLang)).toEqual([undefined, 'ro', 'en', 'x-default'])
+    expect(head.links?.map((link) => link.hrefLang)).toEqual([undefined, 'ro', 'en', 'x-default', undefined])
     const script = head.scripts?.[0]
     expect(script?.type).toBe('application/ld+json')
     expect(script?.children).not.toContain('</script>')
@@ -184,7 +186,10 @@ describe('/ins/seturi/$cod loader', () => {
     const route = await importRoute()
     const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
     const match = { context: { locale: 'en' }, search: { lang: 'en', utm_source: 'example' } }
-    expect(route.head({ match, loaderData }).links).toEqual(indexedLinks(`${DEV_ORIGIN}/ins/seturi/POP107D`, 'en'))
+    expect(route.head({ match, loaderData }).links).toEqual([
+      ...indexedLinks(`${DEV_ORIGIN}/ins/seturi/POP107D`, 'en'),
+      markdownTwin(`${DEV_ORIGIN}/ins/seturi/POP107D.md?lang=en`),
+    ])
     const selected = route.head({ match: { ...match, search: { ...match.search, din: 2020 } }, loaderData })
     expect(selected.links).toEqual([])
     expect(selected.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })

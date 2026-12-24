@@ -228,6 +228,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
       title,
       description,
       indexable,
+      markdownAlternate: true,
       ...(imageUrl ? { image: { url: imageUrl, alt: title, width: 1200, height: 630 } } : {}),
       breadcrumb: { above: [{ name: t`Statistici INS`, path: '/ins' }, { name: t`Seturi de date INS`, path: '/ins/seturi' }], name },
       jsonLd:
