@@ -33,7 +33,7 @@ describe('renderVoteShare', () => {
     expect((await drawCard(element)).png.length).toBeLessThan(120_000)
   })
 
-  it('says how the hall voted in one place, the larger count first, and no outcome the page does not state', async () => {
+  it('says how the hall voted in one place, the larger count first, and an outcome only where the page states it', async () => {
     expect(await wordsOf(card(modelOf('faraRezultat')))).toEqual([
       'Vot final în Camera Deputaților, 28 oct. 2026',
       'Modificarea Legii privind prelucrarea', 'datelor cu caracter personal', 'și protecția vieții private în sectorul', 'comunicațiilor electronice',
@@ -41,7 +41,18 @@ describe('renderVoteShare', () => {
     ])
     const rejected = await wordsOf(card(modelOf('respinsLaVot')))
     expect(rejected).toEqual(expect.arrayContaining(['Respins', '72', 'împotrivă', '45 pentru, 1 abținere']))
-    for (const id of DRAWN) expect((await wordsOf(card(modelOf(id)))).join(' '), id).not.toMatch(/adoptat/iu)
+    expect(await wordsOf(card(modelOf('adoptat')))).toEqual(expect.arrayContaining(['Adoptat', '209', 'pentru', '84 abțineri, 1 fără vot']))
+    expect((await wordsOf(card(modelOf('faraRezultat')))).join(' ')).not.toMatch(/adoptat|respins/iu)
+  })
+
+  it('keeps the four lines of a long subject under an outcome, smaller, before it takes a shorter wording', async () => {
+    const [long, short] = ['Aprobarea OUG 9/2018 privind abrogarea unor prevederi din Legea 222/2017 pentru realizarea unor exemple de capabilități', 'Aprobarea OUG 9/2018']
+    const said = async (outcome: string | null, ...subjects: string[]) => (await wordsOf(card({ ...EXAMPLE, outcome, subjects }))).join(' ')
+    for (const outcome of [null, 'Adoptat', 'Respins']) expect(await said(outcome, long, short)).toContain(long)
+    expect(await said('Adoptat', `${long} și de alte exemple lungi, care nu mai încap în patru rânduri`, short)).not.toContain(long)
+    const boxes = await wordBoxes(card({ ...EXAMPLE, outcome: 'Adoptat', subjects: [long] }))
+    expectClean(boxes, long)
+    expectReadable(boxes, long)
   })
 
   it('leaves out a count of zero, unless there is no other', async () => {

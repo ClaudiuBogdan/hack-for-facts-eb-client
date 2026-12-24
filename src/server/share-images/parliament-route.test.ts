@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { handleBillShareImageRequest, handleVoteShareImageRequest } from './parliament-route'
 import { shareImages } from './service'
 import type { BillShareModel } from './templates/bill'
@@ -30,7 +31,7 @@ describe('the pictures of a vote and of a bill', () => {
 
   it('read the record in the language of the address, and are kept for a day, a bill for an hour', async () => {
     const [vote, bill] = [vi.fn(async () => VOTE), vi.fn(async () => BILL)]
-    const drawn = await handleVoteShareImageRequest(new Request(`https://example.test/x/share-image.png?lang=en&iv=1`), 'senat', `senat:${GUID}`, vote)
+    const drawn = await handleVoteShareImageRequest(new Request(`https://example.test/x/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS.vote}`), 'senat', `senat:${GUID}`, vote)
     expect([drawn.status, drawn.headers.get('cdn-cache-control')]).toEqual([200, expect.stringContaining('max-age=86400')])
     expect(vote).toHaveBeenCalledWith({ params: { chamber: 'senat', voteId: `senat:${GUID}` }, locale: 'en', signal: expect.anything() })
     const way = await handleBillShareImageRequest(new Request('https://example.test/x/share-image.png'), 'senat:442-2025', bill)

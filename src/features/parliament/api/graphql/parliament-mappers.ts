@@ -1160,6 +1160,8 @@ export function isFinalBillVote(vote: { readonly linkRole?: string }): boolean {
  * The missing fact — the chamber's own printed result line, which includes the
  * "lege organica" qualifier — exists on the source page and was never extracted;
  * when it is, this can assert positives again (user decision, 2026-07-29).
+ * Until then „Adoptat" is said only where the steps of the bill's own record say
+ * it of this vote and the count agrees: `isRecordedAsAdopted`.
  *
  * Chamber-scoped by nature: a Romanian bill is voted finally in EACH chamber, so
  * this is "what this chamber decided", not "the bill's fate". Callers must name

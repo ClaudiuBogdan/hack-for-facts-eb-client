@@ -88,7 +88,10 @@ export function renderVoteShare({ data, locale, assets }: { readonly data: VoteS
   const { x, y: at, size, side, words } = on ?? abovePart(blocks, look.top, !data.outcome)
   const top = on ? look.top : THIN
   const who = firstWhole([data.who, data.shortWho], { weight: 700, width: MEASURE, lines: 1, max: 32, min: 28 })
-  const subject = firstWhole(data.subjects, { weight: 800, width: MEASURE, lines: data.outcome ? 3 : 4, max: 46, min: 34 })
+  // Under an outcome a subject has three lines; one that needs a fourth has the same height in smaller type.
+  const subjectIn = (lines: number, max: number) => firstWhole(data.subjects, { weight: 800, width: MEASURE, lines, max, min: 34 })
+  const large = subjectIn(data.outcome ? 3 : 4, 46)
+  const subject = data.outcome && large.lines.join(' ') !== data.subjects[0] ? subjectIn(4, 40) : large
   const y = { who: 30, subject: 76 }
   const under = y.subject + subject.lines.length * subject.size * 1.12
   const outcome = data.outcome ? fitted({ text: data.outcome, weight: 900, width: MEASURE, lines: 1, max: 124, min: 60 }) : null

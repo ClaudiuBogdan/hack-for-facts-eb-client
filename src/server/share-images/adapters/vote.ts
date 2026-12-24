@@ -4,21 +4,20 @@
 import type { ShareImageLocale } from '../types'
 import { fetchParliamentVoteShare } from '@/features/parliament/api/parliament-share-api'
 import type { BillShareStep, ParliamentVoteShare } from '@/features/parliament/api/graphql/parliament-share-queries'
-import { getFinalBillVoteVerdict, isFinalBillVote } from '@/features/parliament/api/graphql/parliament-mappers'
-import { roleContradictsSubject } from '@/features/parliament/components/bill-vote-role-badge'
+import { getFinalBillVoteVerdict } from '@/features/parliament/api/graphql/parliament-mappers'
+import { decisionsOf, finalVoteOn, isRecordedAsAdopted, printsAnother, type FinalMotion } from '@/features/parliament/lib/final-vote-record'
 import type { VoteShareModel } from '../templates/vote'
-import { foldText } from '@/features/parliament/lib/text-fold'
 import { adoptedTitle, stanceOf, titleStance, wasReported, type Stance } from './bill-steps'
 import { billSubjects, subjectsAsAdopted } from './bill-subject'
 
 type Chamber = 'camera' | 'senat'
 const CHAMBERS: Readonly<Record<string, Chamber>> = { camera_deputatilor: 'camera', senat: 'senat' }
-const STEP_CHAMBERS: Readonly<Record<string, Chamber>> = { CD: 'camera', SE: 'senat' }
 const SOURCE = { camera: 'cdep.ro', senat: 'senat.ro' } as const
 
 const TEXT = {
   ro: {
     who: (chamber: Chamber, day: string) => `Vot final în ${chamber === 'camera' ? 'Camera Deputaților' : 'Senat'}, ${day}`,
+    adopted: 'Adoptat',
     rejected: 'Respins',
     for: { final_adoption: 'pentru', final_rejection: 'pentru respingere' },
     against: 'împotrivă',
@@ -27,6 +26,7 @@ const TEXT = {
   },
   en: {
     who: (chamber: Chamber, day: string) => `Final vote, ${chamber === 'camera' ? 'Chamber of Deputies' : 'Senate'}, ${day}`,
+    adopted: 'Adopted',
     rejected: 'Rejected',
     for: { final_adoption: 'for', final_rejection: 'for rejecting it' },
     against: 'against',
@@ -45,38 +45,6 @@ const SEATS = [
   { from: '2004-12-13', camera: 332, senat: 137 },
 ] as const
 
-/** The decisions the bill's own record holds of this vote: the steps that name it, or that stand on its day in its chamber or in no named one. */
-function ownDecisions(vote: ParliamentVoteShare, chamber: Chamber) {
-  const steps = (vote.voteLinks ?? []).flatMap(({ bill }) => bill?.events ?? []).filter(({ stepKind }) => stepKind === 'adopted' || stepKind === 'rejected')
-  const own = steps.filter(({ eventDate, chamberCode, voteIdv, links }) =>
-    links?.some(({ targetKey }) => targetKey === vote.voteKey) || (voteIdv != null && `cdep:${voteIdv}` === vote.voteKey) || (eventDate === vote.voteDate && STEP_CHAMBERS[chamberCode ?? ''] === chamber))
-  return own.length > 0 ? [...own, ...steps.filter(({ eventDate, chamberCode }) => eventDate === vote.voteDate && !chamberCode)] : []
-}
-
-/** „pentru=277, contra=2" as the chambers print a count into a step. */
-const PRINTED = /pentru\)?\s*:?\s*(?:pentru)?=\s*(\d+)[,;\s]*(?:si\s*)?contra\s*=\s*(\d+)/gu
-/** Whether the record prints a count for this vote, and none of the printed ones is the one served. */
-function printsAnother(steps: readonly BillShareStep[], pro: number, against: number): boolean {
-  const printed = steps.flatMap(({ description }) => [...foldText(description ?? '').matchAll(PRINTED)].map(([, a, b]) => `${a} ${b}`))
-  return printed.length > 0 && !printed.includes(`${pro} ${against}`)
-}
-
-type Motion = 'final_adoption' | 'final_rejection'
-
-/** The one bill the vote closes a chamber's work on, and what was put to the vote; null for any other vote. Its two chambers' records are one bill. */
-function finalVoteOn(vote: ParliamentVoteShare): { readonly title: string; readonly motion: Motion; readonly isConstitutional: boolean } | null {
-  const links = vote.voteLinks ?? []
-  const linkRole = links[0]?.role ?? undefined
-  if (!linkRole || !isFinalBillVote({ linkRole }) || links.some(({ role, resolutionStatus }) => role !== linkRole || resolutionStatus !== 'linked')) return null
-  if (roleContradictsSubject(linkRole, vote.voteSubject ?? undefined)) return null
-  const keys = links.map(({ billKey }) => billKey)
-  const dossier = links[0]?.bill?.dossierBillKeys ?? []
-  if (keys.some((key) => !key || (keys.length > 1 && !dossier.includes(key)))) return null
-  const title = (links.find(({ billKey, bill }) => bill?.title && (bill.canonicalBillKey ?? billKey) === billKey) ?? links[0])?.bill?.title?.trim()
-  const isConstitutional = links.some(({ bill }) => bill?.lawCharacter === 'constitutional') || /revizuirea? (?:a )?constitutiei/u.test(foldText(title ?? ''))
-  return title ? { title, motion: linkRole as Motion, isConstitutional } : null
-}
-
 const dayOf = (day: string, locale: ShareImageLocale, month: 'long' | 'short') =>
   new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 
@@ -84,7 +52,7 @@ const dayOf = (day: string, locale: ShareImageLocale, month: 'long' | 'short') =
  * What was voted on. A vote to adopt a bill on an ordinance was on the text as it stood that day, which approves the ordinance or rejects it: only
  * the record says which, or where nothing before the vote rejects it the Chamber's committees (`wasReported`). None when neither does.
  */
-function subjectsOf({ title, motion }: { readonly title: string; readonly motion: Motion }, own: readonly BillShareStep[], reported: (title: Stance) => boolean): readonly string[] {
+function subjectsOf({ title, motion }: { readonly title: string; readonly motion: FinalMotion }, own: readonly BillShareStep[], reported: (title: Stance) => boolean): readonly string[] {
   const titled = titleStance(title)
   // What was adopted may have been filed under another title.
   if (!titled) return subjectsAsAdopted(title, adoptedTitle(own.filter(({ stepKind }) => stepKind === 'adopted')))
@@ -103,7 +71,7 @@ export function voteShareModel({ vote, locale }: { readonly vote: ParliamentVote
   if (!chamber || !day || !on || pentru == null || impotriva == null || pentru === impotriva) return null
   const carried = pentru > impotriva
   const decided = carried === (on.motion === 'final_adoption') ? 'adopted' : 'rejected'
-  const own = ownDecisions(vote, chamber)
+  const own = decisionsOf(vote)
   const recorded = new Set(own.map(({ stepKind }) => stepKind))
   if (recorded.size > 0 ? recorded.size > 1 || !recorded.has(decided) : carried) {
     // Without a record a count proves nothing below half of all seats, which many laws need, and nothing of a change of the Constitution.
@@ -124,7 +92,7 @@ export function voteShareModel({ vote, locale }: { readonly vote: ParliamentVote
     who: text.who(chamber, dayOf(day, locale, 'long')),
     shortWho: text.who(chamber, dayOf(day, locale, 'short')),
     subjects,
-    outcome: verdict === 'respins' ? text.rejected : null,
+    outcome: verdict === 'respins' ? text.rejected : isRecordedAsAdopted(vote) ? text.adopted : null,
     parts: [
       { id: 'for', count: pentru, label: text.for[on.motion] },
       ...(abstained > 0 ? [{ id: 'abstained' as const, count: abstained, label: text.abstained(abstained) }] : []),

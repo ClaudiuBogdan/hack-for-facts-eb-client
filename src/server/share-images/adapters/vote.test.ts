@@ -36,7 +36,7 @@ describe('voteShareModel: what was voted on, and the count', () => {
       who: 'Vot final în Camera Deputaților, 26 noiembrie 2025',
       shortWho: 'Vot final în Camera Deputaților, 26 nov. 2025',
       subjects: expect.arrayContaining([expect.stringMatching(/^Aprobarea OUG\s43\/2024/u)]),
-      outcome: null,
+      outcome: 'Adoptat',
       parts: [
         { id: 'for', count: 209, label: 'pentru' },
         { id: 'abstained', count: 84, label: 'abțineri' },
@@ -48,11 +48,14 @@ describe('voteShareModel: what was voted on, and the count', () => {
     expect(counts(model(vote('respinsPrinRaport'), 'en'))).toEqual(['84 for', '19 abstained', '5 against'])
   })
 
-  it('states an outcome only where the page does: a motion below a simple majority', () => {
+  it('states an outcome only where the page does: a motion below a simple majority, or one the chamber\'s own record calls adopted', () => {
     expect(model(vote('respinsLaVot'))?.outcome).toBe('Respins')
     expect(counts(model(vote('respinsLaVot')))).toEqual(['45 pentru', '1 abținere', '72 împotrivă'])
     expect(model(vote('respinsLaVot'), 'en')?.outcome).toBe('Rejected')
-    expect(model(vote('respinsPrinRaport'))?.outcome).toBeNull()
+    expect(model(vote('respinsPrinRaport'))?.outcome).toBe('Adoptat')
+    expect(model(vote('respinsPrinRaport'), 'en')?.outcome).toBe('Adopted')
+    // Without a step of its own the count speaks, however large.
+    expect(model(invented({ steps: [] }))).toMatchObject({ outcome: null })
   })
 
   it('says of a motion to reject that its votes are for the rejection', () => {

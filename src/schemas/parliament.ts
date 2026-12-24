@@ -525,6 +525,8 @@ export const ParliamentVoteDetailSchema = ParliamentVoteSummarySchema.extend({
    */
   resolutionStatus: z.string().optional(),
   resolutionMethod: z.string().optional(),
+  /** The chamber's own record of the bill says that this vote adopted it, and the count agrees (`isRecordedAsAdopted`). */
+  recordedAsAdopted: z.boolean().optional(),
   groupBreakdown: z.array(ParliamentGroupVoteBreakdownSchema),
   memberVotes: z.array(ParliamentMemberVoteRecordSchema),
 });

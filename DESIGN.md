@@ -1142,9 +1142,12 @@ Append-only. Newest first. Each entry: date · decision · why.
   bar as wide as the hall, those for at the left and those against at the right, in
   tones of one colour; the larger side carries every count in words („205 pentru", „29
   împotrivă, 1 abținere"), so a crop to the centre square loses none, and a zero is left
-  out where there are others. An outcome stands over it only where the page states one
-  („Respins"). Without the chamber's record more than half of all seats must be for; a
-  change of the Constitution always needs the record. The bill: where it is now or how
+  out where there are others. An outcome stands over it only where the page states one:
+  „Respins" by the count, „Adoptat" where the chamber's own record of the bill says it
+  of this vote and the count agrees, by one rule for page and card
+  (`features/parliament/lib/final-vote-record.ts`). Without the chamber's record more
+  than half of all seats must be for; a change of the Constitution always needs the
+  record. The bill: where it is now or how
   it ended, and three steps, the first chamber, the deciding one, the law, in the order
   they happened; the step it is at has a dashed frame, as an unfinished year has. A law
   that came back, asked by the President or challenged at the Constitutional Court, has
