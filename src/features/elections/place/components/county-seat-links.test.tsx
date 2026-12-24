@@ -23,7 +23,7 @@ const seat = (places: readonly Element[], name: string) => places.find((link) =>
 /** The way from the elections hub and from a local election to a locality's page, in the server's HTML. */
 describe.each([
   ['the front door', StartBand],
-  ['a local election', PlaceSearchBand],
+  ['a general local election', () => <PlaceSearchBand withSeats />],
 ])('%s', (_page, Band) => {
   it('links each county seat to its page', async () => {
     const { view, places } = await serve(Band)
