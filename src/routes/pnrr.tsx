@@ -3,7 +3,7 @@ import {
   createNoStoreHeaders,
   createPublicPageCacheHeaders,
 } from '@/lib/http-cache'
-import { parsePnrrSearch, type PnrrSearchState } from '@/schemas/pnrr'
+import { parsePnrrPageSearch, type PnrrSearchState } from '@/schemas/pnrr'
 import { DEFAULT_LOCALE, normalizeLocale, translatorFor } from '@/lib/i18n'
 import type { PnrrDashboardRouteLoaderData } from '@/features/pnrr/lib/pnrr-dashboard-route-loader'
 import { normalizePnrrSeoSnapshotSearch } from '@/features/pnrr/seo/pnrr-seo'
@@ -24,7 +24,7 @@ type PnrrRouteLoaderDeps = {
  */
 export const Route = createFileRoute('/pnrr')({
   ssr: true,
-  validateSearch: parsePnrrSearch,
+  validateSearch: parsePnrrPageSearch,
   headers: ({ loaderData }) => {
     const data = loaderData as PnrrRouteLoaderData | undefined
 

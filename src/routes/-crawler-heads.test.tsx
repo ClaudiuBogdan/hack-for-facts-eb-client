@@ -360,6 +360,15 @@ describe('an address that only opens a view of the PNRR dashboard', () => {
     expect(await serverAnswer(path)).toMatchObject({ status: 200, robots: ['index,follow'], canonical: [`${SITE}/pnrr`] })
   })
 
+  it('/pnrr with a value it cannot read leads to the section without it, never to an error', async () => {
+    expect(await serverAnswer('/pnrr?view=bogus')).toEqual({ status: 307, location: '/pnrr' })
+    expect(await serverAnswer('/pnrr?view=bogus&search=drum&lang=en')).toEqual({ status: 307, location: '/pnrr?search=drum&lang=en' })
+    for (const query of ['?view=bogus', '?view=projects&view=map', '?page=x&sortBy=x&fundingSources=x', ...BAD_QUERIES]) {
+      const answer = await serverAnswer(`/pnrr${query}`)
+      expect(answer.location === undefined ? answer : await serverAnswer(answer.location!), query).toMatchObject({ status: 200, robots: ['index,follow'], canonical: [`${SITE}/pnrr`] })
+    }
+  })
+
   it('a county that is no SIRUTA code is a 404 under the site’s own head', async () => {
     const answer = await serverAnswer('/pnrr/judete/nu-e-siruta')
     expect(answer).toMatchObject({ status: 404, title: ['Transparenta.eu'], canonical: [] })
