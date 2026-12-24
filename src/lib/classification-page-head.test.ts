@@ -72,6 +72,8 @@ describe('classification heads, review fixes', () => {
     const revenue = buildClassificationCodeHead({ facts: classificationPageFacts('functional', '01', 'ro'), siteUrl: SITE, locale: 'ro' })
     const description = revenue.meta?.find((tag) => tag.name === 'description')?.content ?? ''
     expect(description).not.toMatch(/cheltuie/u)
+    // What the page has, and no sums, which it does not show.
+    expect(description).toMatch(/^Codul \S+ din Clasificația funcțională: .+\. Denumirea oficială și locul lui în clasificație: din ce face parte și ce cuprinde\.$/u)
     const list = buildClassificationIndexHead({ kind: 'functional', siteUrl: SITE, locale: 'ro', search: {} })
     expect(list.meta?.find((tag) => tag.name === 'description')?.content).not.toMatch(/^Pentru ce cheltuie/u)
   })

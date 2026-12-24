@@ -19566,8 +19566,8 @@ msgstr "Code"
 
 #. placeholder {0}: facts.code
 #: src/lib/classification-page-head.ts:55
-msgid "Codul {0} din {kind}: {named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el."
-msgstr "Code {0} of the {kind}: {named}. What it covers, where it sits and what sums public budgets record under it."
+msgid "Codul {0} din {kind}: {named}. Denumirea oficială și locul lui în clasificație: din ce face parte și ce cuprinde."
+msgstr "Code {0} of the {kind}: {named}. Its official name and its place in the classification: what it belongs to and what it contains."
 
 #: src/features/private-companies/components/profile/company-profile-head.tsx:226
 msgid "codul {code}"

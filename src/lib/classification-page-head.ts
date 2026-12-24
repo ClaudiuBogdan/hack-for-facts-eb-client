@@ -74,7 +74,7 @@ export function buildClassificationCodeHead(input: {
     locale,
     title: `${facts.code} ${named} — ${kind}${SITE_SUFFIX}`,
     // A functional code may be a receipt as well as a spending: the wording claims neither (review).
-    description: translator._(msg`Codul ${facts.code} din ${kind}: ${named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el.`),
+    description: translator._(msg`Codul ${facts.code} din ${kind}: ${named}. Denumirea oficială și locul lui în clasificație: din ce face parte și ce cuprinde.`),
     indexable: true,
     languageAlternates: facts.inBothLanguages,
     breadcrumb: {
