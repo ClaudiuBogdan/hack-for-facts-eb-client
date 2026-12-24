@@ -13,11 +13,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Trans } from '@lingui/react/macro';
 import { Link } from '@tanstack/react-router';
 import { t } from '@lingui/core/macro';
-import { getSiteUrl } from '@/config/env';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { AlertTriangle, Plus } from 'lucide-react';
+import { NOINDEX_FOLLOW_HEAD } from '@/lib/page-head';
 
 export const Route = createFileRoute('/settings/notifications')({
+  // A visitor's own page: a search engine has nothing to keep of it (GSC-001).
+  head: () => NOINDEX_FOLLOW_HEAD,
   component: NotificationsSettingsPage,
 });
 
@@ -102,22 +104,6 @@ function NotificationsSettingsPage() {
       />
     </div>
   );
-}
-
-function buildNotificationsHead() {
-  const site = getSiteUrl()
-  const canonical = `${site}/settings/notifications`
-  const title = 'Entity Notification Settings'
-  return {
-    meta: [
-      { title },
-      { name: 'canonical', content: canonical },
-    ],
-  }
-}
-
-export function head() {
-  return buildNotificationsHead()
 }
 
 function LoadingState() {
