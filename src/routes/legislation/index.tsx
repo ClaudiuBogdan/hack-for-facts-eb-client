@@ -60,5 +60,5 @@ export const Route = createFileRoute('/legislation/')({
   // reader's language from their cookie, and the CDN does not key on `Vary: Cookie`. The server's own memo of
   // the aggregate answers keeps the render fast.
   headers: () => ({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' }),
-  head: ({ match }) => buildLegislationSectionHead({ section: 'hub', locale: match.context.locale, search: match.search as Record<string, unknown> }),
+  head: ({ match }) => buildLegislationSectionHead({ section: 'hub', locale: match.context.locale, siteUrl: match.context.siteUrl, search: match.search as Record<string, unknown> }),
 })

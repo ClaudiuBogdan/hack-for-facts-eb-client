@@ -45,6 +45,35 @@ describe('buildRouteHead', () => {
     expect(head.links.map((link) => link.hrefLang).filter(Boolean)).toEqual(['ro', 'en', 'x-default'])
   })
 
+  it('says where an indexed page stands: the pages above it, then itself, each in the page’s language', () => {
+    const breadcrumb = { above: [{ name: 'Home', path: '/' }, { name: 'Elections', path: '/alegeri' }], name: 'Cluj-Napoca' }
+    const trailOf = (head: ReturnType<typeof buildRouteHead>) => head.scripts.map((script) => JSON.parse(script.children) as unknown)
+    const place = { ...BASE, path: '/alegeri/loc/54975', breadcrumb }
+
+    expect(trailOf(buildRouteHead({ ...place, locale: 'en', indexable: true }))).toEqual([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://transparenta.eu/?lang=en' },
+          { '@type': 'ListItem', position: 2, name: 'Elections', item: 'https://transparenta.eu/alegeri?lang=en' },
+          { '@type': 'ListItem', position: 3, name: 'Cluj-Napoca', item: 'https://transparenta.eu/alegeri/loc/54975?lang=en' },
+        ],
+      },
+    ])
+    expect(trailOf(buildRouteHead({ ...place, locale: 'ro', indexable: false }))).toEqual([])
+
+    // Where the language is in the path, a level's path carries it.
+    const lesson = buildRouteHead({
+      ...BASE,
+      locale: 'en',
+      indexable: true,
+      languagePaths: { ro: '/ro/learning/a/b', en: '/en/learning/a/b' },
+      breadcrumb: { above: [{ name: 'A', path: '/en/learning/a' }], name: 'B' },
+    })
+    expect(trailOf(lesson)).toMatchObject([{ itemListElement: [{ item: 'https://transparenta.eu/en/learning/a' }, { item: 'https://transparenta.eu/en/learning/a/b' }] }])
+  })
+
   it('names nothing for a page kept out of the index', () => {
     const head = buildRouteHead({ ...BASE, locale: 'en', indexable: false })
 
