@@ -39,6 +39,7 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapChar123fileChar125RouteImport } from './routes/sitemap-{$file}'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StudiiRouteRouteImport } from './routes/studii/route'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TestErrorRouteImport } from './routes/test-error'
 import { Route as LangLearningRouteRouteImport } from './routes/$lang/learning/route'
 import { Route as AchizitiiIndexRouteImport } from './routes/achizitii/index'
@@ -106,6 +107,7 @@ import { Route as ProvocareNotificariRouteImport } from './routes/provocare_.not
 import { Route as ProvocareTermeniSiConditiiRouteImport } from './routes/provocare_.termeni-si-conditii'
 import { Route as PublicEnterprisesIndexRouteImport } from './routes/public-enterprises/index'
 import { Route as PublicEnterprisesCuiRouteImport } from './routes/public-enterprises/$cui'
+import { Route as ResearchEmployeesDataRouteImport } from './routes/research/employees-data'
 import { Route as SettingsNotificationsRouteImport } from './routes/settings/notifications'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as ShareCodeRouteImport } from './routes/share.$code'
@@ -233,10 +235,6 @@ import { Route as PrimarieCuiBugetProvocariIndexRouteImport } from './routes/pri
 import { Route as PrimarieCuiBugetProvocariModuleSlugIndexRouteImport } from './routes/primarie/$cui/buget/provocari/$moduleSlug/index'
 import { Route as PrimarieCuiBugetProvocariModuleSlugChallengeSlugStepSlugRouteImport } from './routes/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug'
 
-const TermsLazyRouteImport = createFileRoute('/terms')()
-const ResearchEmployeesDataLazyRouteImport = createFileRoute(
-  '/research/employees-data',
-)()
 const AlertsAlertIdIndexLazyRouteImport = createFileRoute('/alerts/$alertId/')()
 const ChartsChartIdIndexLazyRouteImport = createFileRoute('/charts/$chartId/')()
 
@@ -387,7 +385,7 @@ const StudiiRouteRoute = StudiiRouteRouteImport.update({
   path: '/studii',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TermsLazyRoute = TermsLazyRouteImport.update({
+const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => rootRouteImport,
@@ -789,14 +787,13 @@ const PublicEnterprisesCuiRoute = PublicEnterprisesCuiRouteImport.update({
 } as any).lazy(() =>
   import('./routes/public-enterprises/$cui.lazy').then((d) => d.Route),
 )
-const ResearchEmployeesDataLazyRoute =
-  ResearchEmployeesDataLazyRouteImport.update({
-    id: '/research/employees-data',
-    path: '/research/employees-data',
-    getParentRoute: () => rootRouteImport,
-  } as any).lazy(() =>
-    import('./routes/research/employees-data.lazy').then((d) => d.Route),
-  )
+const ResearchEmployeesDataRoute = ResearchEmployeesDataRouteImport.update({
+  id: '/research/employees-data',
+  path: '/research/employees-data',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() =>
+  import('./routes/research/employees-data.lazy').then((d) => d.Route),
+)
 const SettingsNotificationsRoute = SettingsNotificationsRouteImport.update({
   id: '/settings/notifications',
   path: '/settings/notifications',
@@ -1805,8 +1802,8 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRouteWithChildren
   '/sitemap-{$file}': typeof SitemapChar123fileChar125Route
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/test-error': typeof TestErrorRoute
-  '/terms': typeof TermsLazyRoute
   '/$lang/learning': typeof LangLearningRouteRouteWithChildren
   '/alerts/$alertId': typeof AlertsAlertIdRouteRouteWithChildren
   '/charts/$chartId': typeof ChartsChartIdRouteRouteWithChildren
@@ -1856,6 +1853,7 @@ export interface FileRoutesByFullPath {
   '/provocare/notificari': typeof ProvocareNotificariRoute
   '/provocare/termeni-si-conditii': typeof ProvocareTermeniSiConditiiRoute
   '/public-enterprises/$cui': typeof PublicEnterprisesCuiRoute
+  '/research/employees-data': typeof ResearchEmployeesDataRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/share/$code': typeof ShareCodeRoute
@@ -1863,7 +1861,6 @@ export interface FileRoutesByFullPath {
   '/sign-up/$': typeof SignUpSplatRoute
   '/studies/$': typeof StudiesSplatRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
-  '/research/employees-data': typeof ResearchEmployeesDataLazyRoute
   '/achizitii/': typeof AchizitiiIndexRoute
   '/alegeri/': typeof AlegeriIndexRoute
   '/charts/': typeof ChartsIndexRoute
@@ -2023,8 +2020,8 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRouteWithChildren
   '/sitemap-{$file}': typeof SitemapChar123fileChar125Route
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/test-error': typeof TestErrorRoute
-  '/terms': typeof TermsLazyRoute
   '/parlament': typeof ParlamentIndexRoute
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
@@ -2069,6 +2066,7 @@ export interface FileRoutesByTo {
   '/provocare/notificari': typeof ProvocareNotificariRoute
   '/provocare/termeni-si-conditii': typeof ProvocareTermeniSiConditiiRoute
   '/public-enterprises/$cui': typeof PublicEnterprisesCuiRoute
+  '/research/employees-data': typeof ResearchEmployeesDataRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/share/$code': typeof ShareCodeRoute
@@ -2076,7 +2074,6 @@ export interface FileRoutesByTo {
   '/sign-up/$': typeof SignUpSplatRoute
   '/studies/$': typeof StudiesSplatRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
-  '/research/employees-data': typeof ResearchEmployeesDataLazyRoute
   '/achizitii': typeof AchizitiiIndexRoute
   '/alegeri': typeof AlegeriIndexRoute
   '/charts': typeof ChartsIndexRoute
@@ -2240,8 +2237,8 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRouteWithChildren
   '/sitemap-{$file}': typeof SitemapChar123fileChar125Route
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/test-error': typeof TestErrorRoute
-  '/terms': typeof TermsLazyRoute
   '/$lang/learning': typeof LangLearningRouteRouteWithChildren
   '/alerts/$alertId': typeof AlertsAlertIdRouteRouteWithChildren
   '/charts/$chartId': typeof ChartsChartIdRouteRouteWithChildren
@@ -2291,6 +2288,7 @@ export interface FileRoutesById {
   '/provocare_/notificari': typeof ProvocareNotificariRoute
   '/provocare_/termeni-si-conditii': typeof ProvocareTermeniSiConditiiRoute
   '/public-enterprises/$cui': typeof PublicEnterprisesCuiRoute
+  '/research/employees-data': typeof ResearchEmployeesDataRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/share/$code': typeof ShareCodeRoute
@@ -2298,7 +2296,6 @@ export interface FileRoutesById {
   '/sign-up/$': typeof SignUpSplatRoute
   '/studies/$': typeof StudiesSplatRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
-  '/research/employees-data': typeof ResearchEmployeesDataLazyRoute
   '/achizitii/': typeof AchizitiiIndexRoute
   '/alegeri/': typeof AlegeriIndexRoute
   '/charts/': typeof ChartsIndexRoute
@@ -2469,8 +2466,8 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sitemap-{$file}'
     | '/sitemap.xml'
-    | '/test-error'
     | '/terms'
+    | '/test-error'
     | '/$lang/learning'
     | '/alerts/$alertId'
     | '/charts/$chartId'
@@ -2520,6 +2517,7 @@ export interface FileRouteTypes {
     | '/provocare/notificari'
     | '/provocare/termeni-si-conditii'
     | '/public-enterprises/$cui'
+    | '/research/employees-data'
     | '/settings/notifications'
     | '/settings/profile'
     | '/share/$code'
@@ -2527,7 +2525,6 @@ export interface FileRouteTypes {
     | '/sign-up/$'
     | '/studies/$'
     | '/unsubscribe/$token'
-    | '/research/employees-data'
     | '/achizitii/'
     | '/alegeri/'
     | '/charts/'
@@ -2687,8 +2684,8 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sitemap-{$file}'
     | '/sitemap.xml'
-    | '/test-error'
     | '/terms'
+    | '/test-error'
     | '/parlament'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
@@ -2733,6 +2730,7 @@ export interface FileRouteTypes {
     | '/provocare/notificari'
     | '/provocare/termeni-si-conditii'
     | '/public-enterprises/$cui'
+    | '/research/employees-data'
     | '/settings/notifications'
     | '/settings/profile'
     | '/share/$code'
@@ -2740,7 +2738,6 @@ export interface FileRouteTypes {
     | '/sign-up/$'
     | '/studies/$'
     | '/unsubscribe/$token'
-    | '/research/employees-data'
     | '/achizitii'
     | '/alegeri'
     | '/charts'
@@ -2903,8 +2900,8 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sitemap-{$file}'
     | '/sitemap.xml'
-    | '/test-error'
     | '/terms'
+    | '/test-error'
     | '/$lang/learning'
     | '/alerts/$alertId'
     | '/charts/$chartId'
@@ -2954,6 +2951,7 @@ export interface FileRouteTypes {
     | '/provocare_/notificari'
     | '/provocare_/termeni-si-conditii'
     | '/public-enterprises/$cui'
+    | '/research/employees-data'
     | '/settings/notifications'
     | '/settings/profile'
     | '/share/$code'
@@ -2961,7 +2959,6 @@ export interface FileRouteTypes {
     | '/sign-up/$'
     | '/studies/$'
     | '/unsubscribe/$token'
-    | '/research/employees-data'
     | '/achizitii/'
     | '/alegeri/'
     | '/charts/'
@@ -3131,8 +3128,8 @@ export interface RootRouteChildren {
   SignUpRoute: typeof SignUpRouteWithChildren
   SitemapChar123fileChar125Route: typeof SitemapChar123fileChar125Route
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
   TestErrorRoute: typeof TestErrorRoute
-  TermsLazyRoute: typeof TermsLazyRoute
   LangLearningRouteRoute: typeof LangLearningRouteRouteWithChildren
   AlertsAlertIdRouteRoute: typeof AlertsAlertIdRouteRouteWithChildren
   ChartsChartIdRouteRoute: typeof ChartsChartIdRouteRouteWithChildren
@@ -3167,12 +3164,12 @@ export interface RootRouteChildren {
   ProvocareNotificariRoute: typeof ProvocareNotificariRoute
   ProvocareTermeniSiConditiiRoute: typeof ProvocareTermeniSiConditiiRoute
   PublicEnterprisesCuiRoute: typeof PublicEnterprisesCuiRoute
+  ResearchEmployeesDataRoute: typeof ResearchEmployeesDataRoute
   SettingsNotificationsRoute: typeof SettingsNotificationsRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   ShareCodeRoute: typeof ShareCodeRoute
   StudiesSplatRoute: typeof StudiesSplatRoute
   UnsubscribeTokenRoute: typeof UnsubscribeTokenRoute
-  ResearchEmployeesDataLazyRoute: typeof ResearchEmployeesDataLazyRoute
   ChartsIndexRoute: typeof ChartsIndexRoute
   CompaniesIndexRoute: typeof CompaniesIndexRoute
   InsIndexRoute: typeof InsIndexRoute
@@ -3428,7 +3425,7 @@ declare module '@tanstack/react-router' {
       id: '/terms'
       path: '/terms'
       fullPath: '/terms'
-      preLoaderRoute: typeof TermsLazyRouteImport
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/test-error': {
@@ -3904,7 +3901,7 @@ declare module '@tanstack/react-router' {
       id: '/research/employees-data'
       path: '/research/employees-data'
       fullPath: '/research/employees-data'
-      preLoaderRoute: typeof ResearchEmployeesDataLazyRouteImport
+      preLoaderRoute: typeof ResearchEmployeesDataRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/notifications': {
@@ -5357,8 +5354,8 @@ const rootRouteChildren: RootRouteChildren = {
   SignUpRoute: SignUpRouteWithChildren,
   SitemapChar123fileChar125Route: SitemapChar123fileChar125Route,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
   TestErrorRoute: TestErrorRoute,
-  TermsLazyRoute: TermsLazyRoute,
   LangLearningRouteRoute: LangLearningRouteRouteWithChildren,
   AlertsAlertIdRouteRoute: AlertsAlertIdRouteRouteWithChildren,
   ChartsChartIdRouteRoute: ChartsChartIdRouteRouteWithChildren,
@@ -5394,12 +5391,12 @@ const rootRouteChildren: RootRouteChildren = {
   ProvocareNotificariRoute: ProvocareNotificariRoute,
   ProvocareTermeniSiConditiiRoute: ProvocareTermeniSiConditiiRoute,
   PublicEnterprisesCuiRoute: PublicEnterprisesCuiRoute,
+  ResearchEmployeesDataRoute: ResearchEmployeesDataRoute,
   SettingsNotificationsRoute: SettingsNotificationsRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   ShareCodeRoute: ShareCodeRoute,
   StudiesSplatRoute: StudiesSplatRoute,
   UnsubscribeTokenRoute: UnsubscribeTokenRoute,
-  ResearchEmployeesDataLazyRoute: ResearchEmployeesDataLazyRoute,
   ChartsIndexRoute: ChartsIndexRoute,
   CompaniesIndexRoute: CompaniesIndexRoute,
   InsIndexRoute: InsIndexRoute,

@@ -110,11 +110,77 @@ async function serverAnswer(href: string) {
   }
 }
 
+const SITE = 'https://transparenta.eu'
+
+/** `address`: `own` is one address per language; `romanian` is one address, for a page written in Romanian only. */
+const INDEXED = [
+  {
+    path: '/privacy',
+    address: 'own',
+    ro: ['Politica de confidențialitate', 'Ce date personale prelucrează Transparenta.eu, în ce scop, cât timp le păstrează, cui le transmite și ce drepturi aveți.'],
+    en: ['Privacy policy', 'What personal data Transparenta.eu processes, why, how long it keeps the data, who receives it and what rights you have.'],
+  },
+  {
+    path: '/cookie-policy',
+    address: 'own',
+    ro: ['Politica privind cookie-urile', 'Ce cookie-uri și ce date păstrate în browser folosește Transparenta.eu: care sunt necesare, care sunt opționale și cum vă schimbați alegerea.'],
+    en: ['Cookie policy', 'The cookies and the browser storage Transparenta.eu uses: which are necessary, which are optional and how to change your choice.'],
+  },
+  {
+    path: '/terms',
+    address: 'own',
+    ro: ['Termeni de utilizare', 'Regulile de folosire a platformei Transparenta.eu: conturi, forum, funcții cu AI, citarea sursei și preluarea datelor.'],
+    en: ['Terms of use', 'The rules for using Transparenta.eu: accounts, the forum, AI features, crediting the source and reusing the data.'],
+  },
+  {
+    path: '/achizitii/metodologie',
+    address: 'romanian',
+    ro: ['Cum citim banii din achizițiile publice', 'Valoare atribuită, valoare estimată, plafon de acord-cadru, contracte subsecvente, acte adiționale: ce arată fiecare sumă și de ce nu se adună.'],
+    en: ['How we read the money in public procurement', 'Awarded value, estimate, framework ceiling, call-off contracts, amendments: what each amount shows and why they are not added up. In Romanian.'],
+  },
+  {
+    path: '/research/employees-data',
+    address: 'romanian',
+    ro: ['Personalul din primării și consilii județene', 'Tabel cu posturile ocupate, plafonul legal, angajații la 1.000 de locuitori și cheltuielile din 2024 pentru fiecare primărie și consiliu județean.'],
+    en: ['Staff in town halls and county councils', 'Table of filled posts, legal limits, staff per 1,000 residents and 2024 spending for each town hall and county council. In Romanian.'],
+  },
+] as const
+
+describe('a page kept in search names itself and its own address', () => {
+  it.each(INDEXED.flatMap((page) => (['ro', 'en'] as const).map((locale) => ({ ...page, locale, href: locale === 'en' ? `${page.path}?lang=en` : page.path }))))(
+    '$href',
+    async (page) => {
+      const { path, href, address } = page
+      const [title, description] = page[page.locale]
+      expect(description.length).toBeLessThanOrEqual(160)
+      expect(await serverAnswer(href)).toMatchObject({
+        status: 200,
+        title: [`${title} — Transparenta.eu`],
+        description: [description],
+        ogTitle: [`${title} — Transparenta.eu`],
+        robots: ['index,follow'],
+        canonical: [`${SITE}${address === 'own' ? href : path}`],
+      })
+    },
+  )
+
+  it('no other search parameter enters the address', async () => {
+    expect(await serverAnswer('/research/employees-data?view=table')).toMatchObject({ canonical: [`${SITE}/research/employees-data`] })
+    expect(await serverAnswer('/terms?utm_source=x&lang=en')).toMatchObject({ canonical: [`${SITE}/terms?lang=en`] })
+  })
+})
+
 /**
- * The PNRR records: the head says what kind of page it is, for every record alike. The server answers these pages before it reads
- * anything, so it cannot tell what kind of record a page is about. Every record page is kept out of search until it can.
+ * A chat behind a sign-in, and the PNRR records: the head says what kind of page it is, for every record alike. The server
+ * answers the record pages before it reads anything, so it cannot tell what kind of record a page is about. Every record
+ * page is kept out of search until it can.
  */
 const NOT_INDEXED = [
+  {
+    path: '/agent',
+    ro: ['Agentul Transparenta', 'Autentifică-te pentru a discuta cu agentul despre datele publice din România.'],
+    en: ['Transparenta Agent', 'Sign in to chat with the agent about Romanian public data.'],
+  },
   {
     path: '/pnrr/organizatii/4270740',
     key: '4270740',
@@ -145,7 +211,7 @@ describe('a page kept out of search says what kind of page it is', () => {
         canonical: [],
         languages: [],
       })
-      expect(answer.html).not.toContain(page.key)
+      if ('key' in page) expect(answer.html).not.toContain(page.key)
     },
   )
 })
