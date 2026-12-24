@@ -12,6 +12,7 @@ import { convertPnrrValue, formatPnrrCurrency } from '../lib/formatting'
 import { formatPnrrSourceDate } from '../lib/pnrr-release-context'
 import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
+import { isSamePublication } from '../lib/same-publication'
 
 export type PnrrOverviewMetricStats = Pick<
   PnrrAggregates,
@@ -193,7 +194,7 @@ export function PnrrOverviewDetails({
     stats
   const comparison =
     !filtered &&
-    release?.releaseId === decemberComparison.release &&
+    isSamePublication(release?.releaseId, decemberComparison.release) &&
     projectCount ===
       decemberComparison.previous -
         decemberComparison.absent +

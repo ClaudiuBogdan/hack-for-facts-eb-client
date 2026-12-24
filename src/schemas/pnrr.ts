@@ -168,7 +168,9 @@ export type PnrrProjectRecord = {
   readonly beneficiaryGroupKey?: string
   readonly beneficiaryNormalizedGroupKey?: string
   readonly engagementId: string | null
+  /** Empty where the API sends no title; `titleWithheld` then tells whether it withholds one. */
   readonly title: string
+  readonly titleWithheld?: true
   readonly beneficiary: string
   readonly cui: string | null
   readonly county: string
