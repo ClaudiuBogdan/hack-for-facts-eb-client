@@ -1113,6 +1113,11 @@ under `src/development/prototypes/companies/` (`profile-head`,
   The selection the analysis groups by is said in one quiet line only where
   it differs („În analiza bilanțurilor e grupată la: …"). The owner found two
   activities side by side confusing. Root was told (a naming choice).
+- **Without a tax answer, one sentence** (December 2026): where a whole
+  answer has no tax record (`fiscal` null), the registry band says „Nu afișăm
+  date fiscale ANAF pentru acest cod." in place of the VAT and
+  inactive-taxpayer lines, and the page shows no ANAF code, date, presumed
+  main activity or history of it. A failed read is never this sentence.
 - **„Ce face firma", designed**: the presumed activity's name large, one
   description that says what it is („Activitate principală (presupusă după
   ANAF). Codul CAEN din datele fiscale ANAF, potrivit cu activitățile din

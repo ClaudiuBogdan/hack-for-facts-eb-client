@@ -265,6 +265,43 @@ describe('CompanyProfilePage under the ONRC registry contract', () => {
     expect(await screen.findByTestId('company-registry-diff')).toHaveTextContent(/^Față de ediția din .+, s-au schimbat înscrierile pentru: /u)
   })
 
+  const NO_TAX_DATA = 'Nu afișăm date fiscale ANAF pentru acest cod.'
+
+  it('shows one sentence without a tax answer, in place of the tax lines', async () => {
+    const fiscal = { vatPayer: null, inactive: null, recorded: false, asOfDate: null, fiscalCaen: null }
+    for (const financials of [[], [financialYear(2024, { turnover: 1_000_000, sourceSystem: 'anaf' })]]) {
+      const view = render(page(companyProfile({ fiscal, financials })))
+      await screen.findByRole('heading', { level: 1, name: '66 Jack SRL' })
+      expect(registryFact('Date fiscale (ANAF)')).toBe(NO_TAX_DATA)
+      expect(screen.queryByText('TVA (ANAF)')).toBeNull()
+      expect(screen.queryByText('Lista contribuabililor inactivi (ANAF)')).toBeNull()
+      view.unmount()
+    }
+  })
+
+  it('shows no presumed main activity without a tax answer, and reads no history of it', async () => {
+    const { ACTIVITY_SELECTIONS, activitySelectionFixture } = await import('../../mocks/fixtures/activity-selection')
+    registry.history.mockReset()
+    const fiscal = { vatPayer: null, inactive: null, recorded: false, asOfDate: null, fiscalCaen: null }
+    const activitySelection = activitySelectionFixture({ ...ACTIVITY_SELECTIONS.onrcMultipleDiffers, anafCode: null, anafCodeForm: 'absent', anafCodeUsable: false, anafStatusDate: null, agreement: 'anaf_missing' })
+    render(page(companyProfile({ fiscal, activitySelection, sources: [{ id: 'onrc', snapshotDate: '2026-07-08' }] })))
+    await screen.findByRole('heading', { level: 1, name: '66 Jack SRL' })
+    fireEvent.click(screen.getByRole('button', { name: 'De ce nu e selectată niciuna' }))
+    expect(await screen.findByTestId('company-activity-selection-dates')).toHaveTextContent(/^ediția ONRC publicată pe [^·]+$/u)
+    expect(screen.queryByTestId('company-main-activity')).toBeNull()
+    const said = (document.body.textContent ?? '').split(NO_TAX_DATA)
+    expect(said).toHaveLength(3)
+    expect(said.join('').replace(/Date fiscale \(ANAF\)/gu, '')).not.toMatch(/ANAF/u)
+    expect(registry.history).not.toHaveBeenCalled()
+  })
+
+  it('keeps the tax lines of a served record, an unknown value as a dash', async () => {
+    render(page(companyProfile({ fiscal: { vatPayer: null, inactive: null, recorded: true, asOfDate: null, fiscalCaen: null } })))
+    await screen.findByRole('heading', { level: 1, name: '66 Jack SRL' })
+    expect([registryFact('TVA (ANAF)'), registryFact('Lista contribuabililor inactivi (ANAF)')]).toEqual(['—', '—'])
+    expect(document.body.textContent).not.toContain(NO_TAX_DATA)
+  })
+
   it('gives the date ONRC recorded, at day precision — never a founding year or an age', async () => {
     render(page(companyProfile()))
     await screen.findByRole('heading', { level: 1, name: '66 Jack SRL' })

@@ -214,7 +214,7 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
 
   const sources = [
     `- ${t._(msg`Registrul comerțului (ONRC).`)}`,
-    `- ${t._(msg`Datele fiscale publice ale ANAF.`)}`,
+    ...(profile.fiscal.recorded ? [`- ${t._(msg`Datele fiscale publice ale ANAF.`)}`] : []),
     ...model.statementSources.map((source) =>
       source.publisher
         ? `- ${t._(msg`Situațiile financiare ${source.first}–${source.last}, publicate de ${PUBLISHERS[source.publisher] ?? source.publisher}.`)}`

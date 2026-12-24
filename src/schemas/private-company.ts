@@ -369,8 +369,8 @@ export const privateCompanyPublicMoneySchema = z.object({
 export const privateCompanyFiscalSchema = z.object({
   vatPayer: z.boolean().nullable(),
   inactive: z.boolean().nullable(),
-  /** ANAF itself answered for the company: a fiscal record or an ANAF-published statement. */
-  anafFound: z.boolean(),
+  /** The API served a tax record for the company; false only where a whole answer holds none. */
+  recorded: z.boolean(),
   /** ANAF's state date for the fiscal record; null when unknown, never another source's date. */
   asOfDate: z.string().nullable(),
   fiscalCaen: z

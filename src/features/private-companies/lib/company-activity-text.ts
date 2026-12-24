@@ -10,6 +10,7 @@ import type { CompanyAnafCaenForm, PrivateCompanyActivitySelection } from '@/sch
 import type { CompanyCaenClassState } from '@/schemas/private-company-registry'
 import { caenText } from './company-analytics-text'
 import { dateText } from './company-profile-format'
+import { noTaxDataText } from './company-registry-text'
 
 /**
  * The words for the derived activity selection, on the profile, the
@@ -137,7 +138,7 @@ function agreementText(selection: PrivateCompanyActivitySelection): string | nul
     case 'no_class_key':
       return null
     case 'anaf_missing':
-      return t`ANAF nu are un cod CAEN fiscal pentru firmă.`
+      return selection.anafCodeForm === 'absent' ? noTaxDataText() : t`ANAF nu are un cod CAEN fiscal pentru firmă.`
     case 'anaf_placeholder':
       return t`Codul CAEN fiscal ANAF ${code} este un cod substitut și nu e folosit la selecție.`
     case 'anaf_not_usable':
@@ -204,13 +205,14 @@ function countsText(selection: PrivateCompanyActivitySelection): string {
 }
 
 export function activitySelectionTexts(selection: PrivateCompanyActivitySelection): ActivitySelectionTexts {
-  const anaf = selection.anafStatusDate ? t`ANAF, situația la ${dateText(selection.anafStatusDate)}` : t`ANAF: fără dată de stare`
+  const anaf =
+    selection.anafCodeForm === 'absent' ? null : selection.anafStatusDate ? t`ANAF, situația la ${dateText(selection.anafStatusDate)}` : t`ANAF: fără dată de stare`
   return {
     // The code and its source are said once, under the title.
     kicker: t`Activitate selectată (derivată)`,
     basis: basisText(selection),
     agreement: anafText(selection),
-    dates: `${editionDateText(selection)} · ${anaf}`,
+    dates: [editionDateText(selection), anaf].filter(Boolean).join(' · '),
     coverage: coverageText(selection),
     counts: countsText(selection),
   }

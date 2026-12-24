@@ -7,7 +7,7 @@ import type { CompanyProcurementRead } from '../../lib/company-procurement-read'
 import { dateText } from '../../lib/company-profile-format'
 import { caenEdition, type CompanyProfileModel } from '../../lib/company-profile-model'
 import { sizeClassLabel, statusText } from '../../lib/company-profile-text'
-import { basisText, cuiStateText, registrySourceLine } from '../../lib/company-registry-text'
+import { basisText, cuiStateText, noTaxDataText, registrySourceLine } from '../../lib/company-registry-text'
 import { CopyCui } from './company-profile-head'
 import { ProfileBand } from './company-profile-band'
 import { CompanyRegistryEvidenceList } from './company-registry-evidence'
@@ -102,11 +102,15 @@ function RegistryFacts({ model }: { readonly model: CompanyProfileModel }) {
     ...(inEdition ? [{ term: t`Stare în registru`, detail: qualified(statusText(model), evidence?.statusCode) }] : []),
     ...(inEdition ? [{ term: t`Sediu, după înscrieri`, detail: qualified(place.label ?? '—', evidence?.countyCode) }] : []),
     ...(mainActivity ? [{ term: t`Cod CAEN fiscal (ANAF)`, detail: mainActivityDetail(mainActivity, model.selection !== null) }] : []),
-    { term: t`TVA (ANAF)`, detail: fiscal.vatPayer ? t`Plătitoare` : fiscal.vatPayer === false ? t`Neplătitoare` : '—' },
-    {
-      term: t`Lista contribuabililor inactivi (ANAF)`,
-      detail: !fiscal.anafFound ? t`Nu apare în datele ANAF` : fiscal.inactive === null ? '—' : fiscal.inactive ? t`Declarată inactivă fiscal` : t`Nu figurează pe listă`,
-    },
+    ...(fiscal.recorded
+      ? [
+          { term: t`TVA (ANAF)`, detail: fiscal.vatPayer ? t`Plătitoare` : fiscal.vatPayer === false ? t`Neplătitoare` : '—' },
+          {
+            term: t`Lista contribuabililor inactivi (ANAF)`,
+            detail: fiscal.inactive === null ? '—' : fiscal.inactive ? t`Declarată inactivă fiscal` : t`Nu figurează pe listă`,
+          },
+        ]
+      : [{ term: t`Date fiscale (ANAF)`, detail: noTaxDataText() }]),
     ...(model.sizeClass && model.latest ? [{ term: t`Mărime după salariați`, detail: sizeClassLabel(model.sizeClass, model.latest.fiscalYear) }] : []),
   ]
   return (

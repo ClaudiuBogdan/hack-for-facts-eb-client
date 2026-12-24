@@ -155,6 +155,13 @@ describe('renderCompanyMarkdown', () => {
     expect(status).toMatch(/^\p{Lu}/u)
   })
 
+  it('names ANAF’s tax data as a source only with a tax answer', () => {
+    const SOURCE = '- Datele fiscale publice ale ANAF.'
+    const without = companyProfile({ fiscal: { vatPayer: null, inactive: null, recorded: false, asOfDate: null, fiscalCaen: null } })
+    expect(markdown).toContain(SOURCE)
+    expect(render(undefined, loaderData(without))).not.toContain(SOURCE)
+  })
+
   it('names ANAF’s fiscal CAEN code as the page does, never a declared main activity', () => {
     expect(markdown).toMatch(/^Cod CAEN fiscal ANAF: 5610/mu)
     expect(markdown).not.toMatch(/activitat\p{L}* principal/iu)

@@ -23882,6 +23882,10 @@ msgstr "Date disponibile"
 msgid "date estimate"
 msgstr "date estimate"
 
+#: src/features/private-companies/components/profile/company-registry-band.tsx:113
+msgid "Date fiscale (ANAF)"
+msgstr "Date fiscale (ANAF)"
+
 #: src/features/procurement/components/profile/profile-time-charts.tsx:419
 msgid "date incomplete"
 msgstr "date incomplete"
@@ -47326,6 +47330,10 @@ msgstr "Nu a votat"
 msgid "Nu acum — rămâne doar esențialul, întrebăm data viitoare"
 msgstr "Nu acum — rămâne doar esențialul, întrebăm data viitoare"
 
+#: src/features/private-companies/lib/company-registry-text.ts:36
+msgid "Nu afișăm date fiscale ANAF pentru acest cod."
+msgstr "Nu afișăm date fiscale ANAF pentru acest cod."
+
 #: src/features/legal/components/reader/legal-reader-page.tsx:885
 msgid "Nu afișăm o formă consolidată fără mențiunea Portalului Legislativ și data ei, care lipsesc încă pentru această versiune."
 msgstr "Nu afișăm o formă consolidată fără mențiunea Portalului Legislativ și data ei, care lipsesc încă pentru această versiune."
@@ -47836,8 +47844,8 @@ msgid "nu apare în date"
 msgstr "nu apare în date"
 
 #: src/features/private-companies/components/profile/company-registry-band.tsx:108
-msgid "Nu apare în datele ANAF"
-msgstr "Nu apare în datele ANAF"
+#~ msgid "Nu apare în datele ANAF"
+#~ msgstr "Nu apare în datele ANAF"
 
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:260
 msgid "nu apare în listă"

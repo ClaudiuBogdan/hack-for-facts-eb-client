@@ -50,7 +50,7 @@ export const danteInternationalProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: true,
     inactive: false,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '4791', rev: null },
   },
@@ -143,7 +143,7 @@ export const anafNotFoundProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: null,
     inactive: null,
-    anafFound: false,
+    recorded: false,
     asOfDate: null,
     fiscalCaen: null,
   },
@@ -189,7 +189,7 @@ export const sparseBilantProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: true,
     inactive: false,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '2120', rev: null },
   },
@@ -270,7 +270,7 @@ export const struckOffProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: false,
     inactive: true,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '4711', rev: null },
   },
@@ -316,7 +316,7 @@ export const insolventProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: true,
     inactive: false,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '4120', rev: null },
   },
@@ -366,7 +366,7 @@ export const pfaProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: false,
     inactive: false,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '6201', rev: null },
   },
@@ -409,7 +409,7 @@ export const bankruptProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: true,
     inactive: true,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '4941', rev: null },
   },

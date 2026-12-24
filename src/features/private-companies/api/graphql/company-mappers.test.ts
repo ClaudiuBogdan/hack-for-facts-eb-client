@@ -209,14 +209,17 @@ describe('mapCompanyProfile', () => {
     expect(() => privateCompanyProfileSchema.parse(profile)).not.toThrow()
   })
 
-  it('finds ANAF only on ANAF’s own evidence: an MFP-only history is not ANAF data (CD-12)', () => {
-    const mfpOnly = mapCompanyProfile(withYears([statement(2011, { sourceSystem: 'mfp' })]))!
-    expect(mfpOnly.fiscal.anafFound).toBe(false)
-    // A statement of unknown publisher says nothing about ANAF either.
-    expect(mapCompanyProfile(withYears([statement(2011)]))!.fiscal.anafFound).toBe(false)
-    // An ANAF-published statement, or ANAF's fiscal record, is ANAF data.
-    expect(mapCompanyProfile(withYears([statement(2021, { sourceSystem: 'anaf' })]))!.fiscal.anafFound).toBe(true)
-    expect(mapCompanyProfile(withYears([], { asOf: { onrc: '2026-07-08', anaf: '2026-06-15' } }))!.fiscal.anafFound).toBe(true)
+  it('has a tax record only where the API served one: a statement ANAF published is none', () => {
+    const answer = (company: Partial<NonNullable<CompanyProfileResponse['company']>>) => mapCompanyProfile(withYears([statement(2021, { sourceSystem: 'anaf' })], company))!.fiscal
+    expect(answer({ fiscal: null }).recorded).toBe(false)
+    // A record whose every value is unknown is still a record.
+    expect(answer({ fiscal: { vatPayer: null, declaredFiscallyInactive: null, mainCaenCode: null, mainCaenRev: null, asOf: null } }).recorded).toBe(true)
+    expect(answer({ fiscal: { vatPayer: false, declaredFiscallyInactive: false, mainCaenCode: null, mainCaenRev: null, asOf: '2026-06-15' } }).recorded).toBe(true)
+  })
+
+  it('reads no missing record into an answer without the field: the read fails', () => {
+    const { fiscal: _left, ...company } = dedemanResponse.company!
+    expect(companyProfileResponseSchema.safeParse({ ...dedemanResponse, company }).success).toBe(false)
   })
 
   it('synthesizes onrc + anaf sources from asOf without fabricating URLs', () => {
@@ -243,17 +246,6 @@ describe('mapCompanyProfile', () => {
     expect(mapCompanyProfile(parsed)).toBeNull()
   })
 
-  it('derives anafFound=false when no ANAF signal at all', () => {
-    const noAnaf: CompanyProfileResponse = {
-      company: {
-        ...dedemanResponse.company!,
-        fiscal: null,
-        asOf: { onrc: '2026-05-17', anaf: null },
-      },
-      companyFinancials: { years: [], trajectory: null },
-    }
-    expect(mapCompanyProfile(noAnaf)!.fiscal.anafFound).toBe(false)
-  })
 })
 
 describe('mapCompanyProfile — the pinned ONRC edition (API19)', () => {

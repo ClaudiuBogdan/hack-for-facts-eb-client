@@ -225,7 +225,7 @@ type PrivateCompanyProfile = {
   fiscal: {
     vatPayer: boolean | null
     inactive: boolean | null
-    anafFound: boolean
+    recorded: boolean
     asOfDate: string
   }
   financials: ReadonlyArray<{
