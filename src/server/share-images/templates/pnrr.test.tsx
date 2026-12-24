@@ -11,9 +11,9 @@ const modelOf = (options: Parameters<typeof pnrrFixtureFacts>[0] = {}, locale: S
 const card = (data: PnrrShareModel, locale: ShareImageLocale = 'ro') => renderPnrrShare({ data, locale, assets: ASSETS })
 
 describe('the PNRR card: how much of the plan\'s money has come', () => {
-  it('the plan\'s total and what Romania has received of it, on the day of MIPE\'s totals', async () => {
-    expect(await wordsOf(card(modelOf()!))).toEqual(['Bani de la UE pentru România', 'PNRR', '20,1', 'miliarde de euro', 'alocate României', '13,3', 'miliarde de euro', 'primite până la 15 oct. 2026', '6,8', 'neprimite', 'Transparenta.eu', 'Sursa: MIPE'])
-    expect(await wordsOf(card(modelOf({}, 'en')!, 'en'))).toEqual(['Recovery plan: EU money for Romania', 'PNRR', '20.1', 'billion euros', 'allocated to Romania', '13.3', 'billion euros', 'received by 15 Oct 2026', '6.8', 'not received', 'Transparenta.eu', 'Source: MIPE'])
+  it('the plan\'s total and what Romania has received of it, on the day of the ministry\'s totals', async () => {
+    expect(await wordsOf(card(modelOf()!))).toEqual(['Planul de redresare: bani de la UE', 'PNRR', '20,1', 'miliarde de euro', 'alocate României', '13,3', 'miliarde de euro', 'primite până la 15 oct. 2026', '6,8', 'neprimite', 'Transparenta.eu', 'Sursa: mipe.gov.ro'])
+    expect(await wordsOf(card(modelOf({}, 'en')!, 'en'))).toEqual(['Recovery plan: money from the EU', 'PNRR', '20.1', 'billion euros', 'allocated to Romania', '13.3', 'billion euros', 'received by 15 Oct 2026', '6.8', 'not received', 'Transparenta.eu', 'Source: mipe.gov.ro'])
   })
 
   it('fills the bar as far as the money has come', async () => {
@@ -68,7 +68,7 @@ describe('the PNRR card: how much of the plan\'s money has come', () => {
       expect([model.received, model.missing], String(received)).toEqual([null, null])
       const boxes = await wordBoxes(card(model))
       expectClean(boxes, String(received))
-      expect(boxes.map(({ textContent }) => textContent)).toEqual(['Bani de la UE pentru România', 'PNRR', '20,1', 'miliarde de euro', 'alocate României', 'Transparenta.eu', 'Sursa: MIPE'])
+      expect(boxes.map(({ textContent }) => textContent)).toEqual(['Planul de redresare: bani de la UE', 'PNRR', '20,1', 'miliarde de euro', 'alocate României', 'Transparenta.eu', 'Sursa: mipe.gov.ro'])
     }
   })
 

@@ -34,7 +34,8 @@ export type PnrrShareImageFacts = {
 
 const TEXT = {
   ro: {
-    who: 'Bani de la UE pentru România',
+    // Nobody spells the four letters out: here they are, in the words people use.
+    who: 'Planul de redresare: bani de la UE',
     euro: 'euro',
     allocated: 'alocate României',
     listed: 'finanțare UE în proiectele listate',
@@ -42,7 +43,7 @@ const TEXT = {
     missing: 'neprimite',
   },
   en: {
-    who: 'Recovery plan: EU money for Romania',
+    who: 'Recovery plan: money from the EU',
     euro: 'euros',
     allocated: 'allocated to Romania',
     listed: 'EU funding in the listed projects',
@@ -84,7 +85,8 @@ export function pnrrShareModel({ facts, locale }: { readonly facts: PnrrShareIma
   const { meta, overview } = facts.overview
   const { officialAllocatedTotalEur: allocated, officialReceivedTotalEur: received } = meta
   const text = TEXT[locale]
-  const said = { source: 'MIPE', who: text.who, name: 'PNRR' } as const
+  // The ministry's short name says little and its full one has no room: its address.
+  const said = { source: 'mipe.gov.ro', who: text.who, name: 'PNRR' } as const
   const inEuros = (amount: number) => {
     const { figure, unit } = figureWords(amount, locale, 'EUR')
     return { figure, unit: unit.replace(/EUR$/u, text.euro) }

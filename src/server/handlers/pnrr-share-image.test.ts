@@ -150,7 +150,7 @@ describe('handlePnrrShareImageRequest', () => {
     expect(second.status).toBe(200)
     expect(first.headers.get('cache-control')).toContain('max-age=3600')
     expect(render).toHaveBeenCalledTimes(1)
-    expect(render.mock.calls[0]?.[0].data).toMatchObject({ who: 'Bani de la UE pentru România' })
+    expect(render.mock.calls[0]?.[0].data).toMatchObject({ who: 'Planul de redresare: bani de la UE' })
   })
 
   it('does not put the new release under an older share URL', async () => {
@@ -219,8 +219,8 @@ it('uses Romanian despite an English cookie and Accept-Language, and English onl
     expect(bytes.equals(Buffer.from(await explicitRo.arrayBuffer()))).toBe(true)
     expect(bytes.equals(Buffer.from(await explicitEn.arrayBuffer()))).toBe(false)
     expect(draw.mock.calls.map(([job]) => job.locale)).toEqual(['ro', 'en'])
-    expect(draw.mock.calls[0][0].data).toMatchObject({ who: 'Bani de la UE pentru România' })
-    expect(draw.mock.calls[1][0].data).toMatchObject({ who: 'Recovery plan: EU money for Romania' })
+    expect(draw.mock.calls[0][0].data).toMatchObject({ who: 'Planul de redresare: bani de la UE' })
+    expect(draw.mock.calls[1][0].data).toMatchObject({ who: 'Recovery plan: money from the EU' })
   } finally {
     draw.mockRestore()
   }

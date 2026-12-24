@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { isNotFound, isRedirect } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ParliamentBillDetail, ParliamentMember, ParliamentStenogramTranscript } from '@/schemas/parliament'
+import type { ParliamentBillDetail, ParliamentVoteDetail, ParliamentMember, ParliamentStenogramTranscript } from '@/schemas/parliament'
 import { ParliamentStenogramFailureError } from '../lib/parliament-stenogram-error'
 
 const state = vi.hoisted(() => ({ server: true, deadlineMs: 0 }))
@@ -215,4 +215,16 @@ it('keeps joint assembly identity in agenda and vote facts', async () => {
   expect(agendaFacts({ agenda: { title: 'Ordinea de zi pentru ședința comună', chamber: 'camera_deputatilor', agendaKey: 'a' } } as Parameters<typeof agendaFacts>[0])).toMatchObject({ chamber: 'comun' })
   expect(voteFacts({ voteId: 'v', chamber: 'comun', tally: { pentru: 1, impotriva: 1 }, outcome: 'egalitate' } as Parameters<typeof voteFacts>[0]))
     .toMatchObject({ chamber: 'comun', path: '/parlament/voturi/camera/v', outcome: 'egalitate' })
+})
+
+describe('a vote with a picture of its own', () => {
+  it('is the final vote on a bill, in one chamber', async () => {
+    const { voteFacts } = await import('./parliament-record-loader')
+    const facts = (chamber: string, roles: readonly string[]) =>
+      voteFacts({ voteId: 'cdep:1', chamber, title: 'Vot', heldAt: '2026-10-21', outcome: 'adoptat', tally: { pentru: 2, impotriva: 1 }, billLinks: roles.map((role) => ({ billId: '1', role })) } as unknown as ParliamentVoteDetail)
+    expect(facts('camera', ['final_adoption', 'final_adoption'])).toMatchObject({ final: true })
+    expect(facts('senat', ['final_rejection'])).toMatchObject({ final: true })
+    for (const roles of [[], ['amendment'], ['final_adoption', 'amendment']]) expect(facts('camera', roles)).toMatchObject({ final: false })
+    expect(facts('comun', ['final_adoption'])).toMatchObject({ final: false })
+  })
 })
