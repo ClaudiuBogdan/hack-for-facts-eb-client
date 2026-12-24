@@ -345,6 +345,9 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     else if (!hasFigures || notAdjustedYear !== null) lines.push(unitLine(inflationAdjusted), '')
   }
 
+  // A chapter the site's list names has a page of its own; one it does not goes by its number, as its name does.
+  const codeLink = ({ code, name }: { readonly code: string; readonly name: string }) =>
+    name === code ? code : `[${code}](${siteUrl}/classifications/functional/${encodeURIComponent(code)}${locale === 'en' ? '?lang=en' : ''})`
   const extras = input.extras
   if (extras?.chapters && (extras.chapters.status === 'unavailable' || extras.chapters.items.length > 0)) {
     lines.push(`## ${t._(msg`Cheltuieli pe capitole funcționale`)}`, '')
@@ -357,7 +360,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
         ...(total > shown ? [t._(msg`Primele ${shown} din ${total} capitole, după sumă.`), ''] : []),
         `| ${t._(msg`Capitol`)} | ${t._(msg`Cod`)} | ${labels.expenses} |`,
         '|---|---|---:|',
-        ...extras.chapters.items.map((chapter) => `| ${mdText(chapter.name)} | ${chapter.code} | ${cell(money(chapter.amount))} |`),
+        ...extras.chapters.items.map((chapter) => `| ${mdText(chapter.name)} | ${codeLink(chapter)} | ${cell(money(chapter.amount))} |`),
         '',
       )
     }
