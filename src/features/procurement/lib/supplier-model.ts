@@ -68,6 +68,12 @@ export interface ProcedureMix {
   readonly total: number
 }
 
+/** Whose page it is, when the profile itself could not be read: the firm's name, and whether it sold directly (else its contract awards decide its robots line). */
+export interface SupplierNamed {
+  readonly name: string
+  readonly soldDirectly: boolean
+}
+
 export interface SupplierProfile {
   readonly cui: string
   /** What the page describes: the last twelve months through SEAP's cutoff, or a calendar year. */
@@ -80,6 +86,8 @@ export interface SupplierProfile {
   readonly registry: PrivateCompanyProfile | null
   /** The registry could not be read: the page says nothing of what the firm is, rather than calling it foreign. */
   readonly registryFailed: boolean
+  /** The firm goes by its CUI because a read that could name it failed (the registry's, or the labels'), not because nothing names it. */
+  readonly nameUnread?: true
   /**
    * The period's direct purchases, and the institutions they came from. Over
    * the last twelve months the API counts those only through its ranking,

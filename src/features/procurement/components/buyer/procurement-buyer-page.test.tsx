@@ -734,6 +734,23 @@ describe('ProcurementBuyerPage', () => {
     expect(lastSearch()).toEqual({ year: 2019 })
   })
 
+  it('reads a partial seed again on mount, and a whole one not', async () => {
+    profileRead.mockClear()
+    const whole = render(page())
+    await act(async () => {})
+    expect(profileRead).not.toHaveBeenCalled()
+    whole.unmount()
+    render(page({}, { choice: 2025, profile: buyerProfile({ partial: true }), records: buyerRecords() }))
+    await waitFor(() => expect(profileRead).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps the name the server read in the tab while the browser reads the figures', async () => {
+    document.title = 'Comuna Surduc — Achiziții publice — Transparenta.eu'
+    render(page({}, { choice: 2025, name: 'Comuna Surduc' }))
+    await act(async () => {})
+    expect(document.title).toContain('Comuna Surduc')
+  })
+
   it('shows the way back, the year and the CUI while the profile is on its way', () => {
     render(page({}, { choice: 2023 }))
     expect(screen.getByRole('link', { name: /Achiziții publice/ })).toHaveAttribute('href', '/procurement')

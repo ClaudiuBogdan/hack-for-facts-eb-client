@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { registryNumberFromPath, registryNumberToPath } from '@/features/ngos/lib/ngo-address'
 import { buildNgoProfileHead } from '@/features/ngos/organization/head'
+import { markRecordUnread } from '@/lib/ssr/page-response'
 import { parseNgoProfileSearch } from '@/schemas/ngos'
 
 /**
@@ -10,7 +11,9 @@ import { parseNgoProfileSearch } from '@/schemas/ngos'
  * platform admits a CUI for answers with a 301 to `/ngos/$cui`; one without
  * is drawn here and indexed. A number the registry gives to several
  * organisations lists them, unindexed, for the reader to choose; one the
- * current export does not hold is not found.
+ * current export does not hold is not found. On the server a read past the
+ * deadline of a company's page is a 503 the browser reads again
+ * (`markRecordUnread`).
  */
 export const Route = createFileRoute('/ngos/registry/$number')({
   validateSearch: parseNgoProfileSearch,
@@ -19,8 +22,13 @@ export const Route = createFileRoute('/ngos/registry/$number')({
     const registryNumber = registryNumberFromPath(params.number)
     if (!registryNumber) throw notFound()
     // The registry read and its schemas load with the loader, not in every page's code.
-    const { fetchNgoRegistryProfile } = await import('@/features/ngos/organization/api')
-    const read = await fetchNgoRegistryProfile(registryNumber, { signal: abortController.signal })
+    const [{ fetchNgoRegistryProfile }, { createEntityPageSsrDeadline, settleWithinDeadline }] = await Promise.all([
+      import('@/features/ngos/organization/api'),
+      import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
+    ])
+    const outcome = await settleWithinDeadline(fetchNgoRegistryProfile(registryNumber, { signal: abortController.signal }), createEntityPageSsrDeadline())
+    if (outcome.status === 'timed-out') return markRecordUnread()
+    const read = outcome.value
     if (!read) throw notFound()
     if (read.status === 'resolved' && read.organization.cui) {
       throw redirect({ to: '/ngos/$cui', params: { cui: read.organization.cui }, search: deps.search, replace: true, statusCode: 301 })
@@ -33,7 +41,7 @@ export const Route = createFileRoute('/ngos/registry/$number')({
     return { registryNumber, read }
   },
   head: ({ loaderData, match }) => {
-    if (!loaderData) return {}
+    if (!loaderData || 'recordUnread' in loaderData) return {}
     if (loaderData.read.status === 'resolved') return buildNgoProfileHead({ organization: loaderData.read.organization, statements: [] }, match.context.locale)
     // A choice between organisations is no page of its own for a search engine.
     return { meta: [{ title: `${loaderData.registryNumber} — Transparenta.eu` }, { name: 'robots', content: 'noindex,follow' }] }

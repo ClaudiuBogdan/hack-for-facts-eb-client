@@ -4,10 +4,11 @@ import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import { parseJusticeCourtSearch } from '@/schemas/justice-search'
 import type { JusticeCourtServerRead } from '@/features/justice/api/justice-ssr'
 import { JUSTICE_CASE_YEARS, JUSTICE_REFERENCE_YEAR } from '@/features/justice/lib/hub-years'
-import { courtName } from '@/features/justice/lib/judicial-labels'
+import { courtName, isNamedCourt } from '@/features/justice/lib/judicial-labels'
 import { justiceKeys } from '@/features/justice/lib/justice-keys'
 import { buildCourtDocumentTitle } from '@/features/justice/lib/justice-page-titles'
 import { courtPath, isCourtCode } from '@/features/justice/lib/justice-paths'
@@ -36,7 +37,7 @@ export const Route = createFileRoute('/justice/courts/$code')({
   loaderDeps: ({ search }) => ({
     year: search.an !== undefined && JUSTICE_CASE_YEARS.includes(search.an) ? search.an : JUSTICE_REFERENCE_YEAR,
   }),
-  loader: async ({ context, params, deps }): Promise<JusticeCourtServerRead> => {
+  loader: async ({ context, params, deps }): Promise<JusticeCourtServerRead & RecordUnread> => {
     if (!shouldBlockLoaderForSsr()) {
       const hooks = await import('@/features/justice/hooks/use-justice-court')
       void context.queryClient.prefetchQuery(hooks.justiceCourtQueryOptions(params.code, deps.year)).catch(() => undefined)
@@ -47,6 +48,8 @@ export const Route = createFileRoute('/justice/courts/$code')({
     const { readCourtForSsr } = await import('@/features/justice/api/justice-ssr')
     const read = await readCourtForSsr(params.code, deps.year)
     if (read.court === null) throw notFound()
+    // The site itself names the courts of its list; one added since, only the API can name.
+    if (!read.court && !isNamedCourt(params.code)) return { ...read, ...(await markRecordUnread()) }
     return read
   },
   // A render with a failed or partial read is served once and read again, never cached for everyone.
@@ -61,6 +64,7 @@ export const Route = createFileRoute('/justice/courts/$code')({
         }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
+    if (loaderData?.recordUnread) return {}
     const translator = translatorFor(match.context.locale, match.pathname)
     const canonical = `${getSiteUrl()}${courtPath(params.code)}`
     const year = loaderData?.year ?? JUSTICE_REFERENCE_YEAR

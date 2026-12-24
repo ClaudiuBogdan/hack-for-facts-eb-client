@@ -43,6 +43,21 @@ test.describe('Territory hub', () => {
     await setupMocks(mockApi)
   })
 
+  test('fills in and names the tab after a 503, when the server could not read the place (GSC-001)', async ({ page }) => {
+    // CI runs these specs with an API the server cannot reach; a run whose server reads the fixtures gets a 200.
+    test.skip(!process.env.INTERNAL_API_URL, 'Needs a server that cannot reach the API (ci.yml, isolated INS tests)')
+    const response = await page.goto(ROUTE)
+    expect(response?.status()).toBe(503)
+    expect(response?.headers()).toMatchObject({ 'retry-after': '5', 'cache-control': 'no-store' })
+    // What a crawler keeps: the site's own title, no address, no robots line.
+    const html = (await response?.text()) ?? ''
+    expect(html).toContain('<title>Transparenta.eu</title>')
+    expect(html).not.toMatch(/rel="canonical"|name="robots"/u)
+    // What a reader gets: the browser reads the place, and the page and its tab name it.
+    await expect(page.getByRole('heading', { level: 1, name: 'Cluj-Napoca' })).toBeVisible({ timeout: 15000 })
+    await expect(page).toHaveTitle('Cluj-Napoca · Statistici INS — Transparenta.eu')
+  })
+
   test('renders identity, breadcrumb, tiles, benchmarks, and exact coverage', async ({
     page,
   }) => {

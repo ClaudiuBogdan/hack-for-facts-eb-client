@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { companyProfile } from '@/features/private-companies/lib/company-profile.fixture'
+import { withDeadline } from '@/lib/ssr/deadline-signal'
 import { homeYear } from '../lib/home-model'
 import { periodOf } from '../lib/profile-period'
 
@@ -337,11 +338,104 @@ describe('fetchProcurementSupplier', () => {
     expect(await fetchProcurementSupplier('103029862', LATEST)).toMatchObject({ partial: true, registry: null, registryFailed: true })
   })
 
+  it('says the name was not read when the registry has no record and the labels fail, or the other way round', async () => {
+    answer({ failing: ['ProcurementSupplierNames'] })
+    fetchPrivateCompanyProfile.mockResolvedValue(null)
+    expect(await fetchProcurementSupplier('103029862', LATEST)).toMatchObject({ name: '103029862', nameUnread: true })
+    answer({ analysis: { ProcurementSupplierNames: { labels: [] } } })
+    fetchPrivateCompanyProfile.mockRejectedValue(new Error('registry down'))
+    expect(await fetchProcurementSupplier('103029862', LATEST)).toMatchObject({ name: '103029862', nameUnread: true })
+    // Both answered: nothing names it.
+    fetchPrivateCompanyProfile.mockResolvedValue(null)
+    expect((await fetchProcurementSupplier('103029862', LATEST)).nameUnread).toBeUndefined()
+  })
+
   it('goes partial, not failing, when a follow-up fails; fails when a first read does', async () => {
     answer({ failing: ['ProcurementSupplierNames'] })
     expect((await fetchProcurementSupplier('103029862', LATEST)).partial).toBe(true)
     answer({ failing: ['ProcurementSupplierFigures'] })
     await expect(fetchProcurementSupplier('103029862', LATEST)).rejects.toThrow('ProcurementSupplierFigures failed')
+  })
+
+  describe('on the server, where a page has a limit', () => {
+    const realWindow = globalThis.window
+    // The cutoff is kept between reads, and one test leaves it unanswered.
+    const forgetCutoff = async () => (await import('./procurement-cutoff')).forgetProcurementCutoff(LATEST)
+    beforeEach(async () => {
+      await forgetCutoff()
+      Reflect.deleteProperty(globalThis, 'window')
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    })
+    afterEach(async () => {
+      await forgetCutoff()
+      Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
+    })
+    const SOLD: Record<string, Raw> = {
+      ProcurementSupplierKeys: { directClients: [{ rankedBy: 'value', buckets: [top('4540313', '1', '491597', '0.1')] }] },
+      ProcurementSupplierFigures: {
+        direct: { blocks: [{ recordCount: '7', withValueCount: '7', valueAwardedSum: '700', meta: { canonicalScope: 'supplierCui=103029862' } }] },
+        directMonthsCount: series(months(LATEST, '1')),
+        spanClients: [{ rankedBy: 'value', buckets: [top('4540313', '1', '491597', '0.1')] }],
+      },
+      ProcurementSupplierNames: { labels: [{ cui: '103029862', canonicalName: 'HYDROSTROY SPINE', status: 'named' }] },
+    }
+    const page = () => withDeadline(undefined, 6_000)
+    /** The API with one read that never answers until it is stopped. */
+    const lateFor = (operationName: string) => {
+      const answered = graphqlQuery.getMockImplementation()!
+      graphqlQuery.mockImplementation((query: string, variables: Raw, options: { readonly operationName: string; readonly signal?: AbortSignal }) =>
+        options.operationName === operationName
+          ? new Promise((_resolve, reject) => options.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true }))
+          : answered(query, variables, options),
+      )
+    }
+
+    it.each(['ProcurementCutoff', 'ProcurementSupplierNames', 'ProcurementSupplierWeights', 'ProcurementSupplierSpanYears'])('a late %s costs the page its answer, not the page', async (operationName) => {
+      answer({ analysis: SOLD })
+      lateFor(operationName)
+      const reading = fetchProcurementSupplier('103029862', LATEST, page())
+      await vi.advanceTimersByTimeAsync(3_000)
+      const profile = await reading
+      expect(profile).toMatchObject({ name: 'Hydrostroy AD', partial: true, direct: { count: 7 } })
+      expect(profile).not.toHaveProperty('nameUnread')
+    })
+
+    it('a late company registry leaves the firm its label, which may take as long as the page itself', async () => {
+      answer({ analysis: SOLD })
+      fetchPrivateCompanyProfile.mockImplementation(() => new Promise(() => undefined))
+      const answered = graphqlQuery.getMockImplementation()!
+      graphqlQuery.mockImplementation(async (query: string, variables: Raw, options: { readonly operationName: string }) => {
+        if (options.operationName === 'ProcurementSupplierNames') await new Promise((resolve) => setTimeout(resolve, 3_000))
+        return answered(query, variables, options)
+      })
+      const reading = fetchProcurementSupplier('103029862', LATEST, page())
+      await vi.advanceTimersByTimeAsync(5_900)
+      expect(await reading).toMatchObject({ name: 'Hydrostroy Spine', registryFailed: true, partial: true })
+    })
+
+    /** The firm's name as handed over by a profile that fails. */
+    const namedWithout = async (operationName: string, analysis: Record<string, Raw>) => {
+      answer({ analysis, failing: [operationName] })
+      let who: Promise<unknown> = Promise.resolve('never handed over')
+      await expect(fetchProcurementSupplier('103029862', LATEST, page(), (reading) => (who = reading))).rejects.toThrow(`${operationName} failed`)
+      return who
+    }
+
+    it.each(['ProcurementSupplierKeys', 'ProcurementSupplierFigures', 'ProcurementSupplierCategories'])('says who the firm is, and that it sold directly, when %s cannot be read', async (operationName) => {
+      await expect(namedWithout(operationName, SOLD)).resolves.toEqual({ name: 'Hydrostroy AD', soldDirectly: true })
+      fetchPrivateCompanyProfile.mockResolvedValue(null)
+      await expect(namedWithout(operationName, SOLD)).resolves.toEqual({ name: 'Hydrostroy Spine', soldDirectly: true })
+    })
+
+    it('says a firm with no direct purchase sold none, so its awards are asked about', async () => {
+      await expect(namedWithout('ProcurementSupplierCategories', {})).resolves.toEqual({ name: 'Hydrostroy AD', soldDirectly: false })
+    })
+
+    it('gives no name when the figures’ echo says another code, or when they are unread and no client is listed (PROC-DG0B)', async () => {
+      const echoed = { ProcurementSupplierFigures: { direct: { blocks: [{ recordCount: '0', withValueCount: '0', valueAwardedSum: null, meta: { canonicalScope: 'supplierCui=withheld' } }] } } }
+      await expect(namedWithout('ProcurementSupplierCategories', echoed)).resolves.toBeNull()
+      await expect(namedWithout('ProcurementSupplierFigures', {})).resolves.toBeNull()
+    })
   })
 
   it('reads the year in progress through the cutoff', async () => {

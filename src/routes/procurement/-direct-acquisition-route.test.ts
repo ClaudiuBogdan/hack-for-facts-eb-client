@@ -18,6 +18,9 @@ vi.mock('@/features/procurement/api/procurement-direct-purchase-ssr', () => ({
   readProcurementDirectPurchaseForSsr: (...args: unknown[]) => readForSsr(...args),
   resolveLegacyLinkForSsr: (...args: unknown[]) => resolveForSsr(...args),
 }))
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 // The head speaks the request's language through a translator; the real one needs the app's i18n set up.
 // A description is the message as interpolated (the test setup's `msg` is the message itself), so a name it carries shows;
@@ -84,10 +87,12 @@ describe('/procurement/direct-acquisitions/$id', () => {
     expect(readForSsr).not.toHaveBeenCalled()
   })
 
-  it('a link it could not resolve serves nothing the next read could contradict: no read, no kept render', async () => {
+  it('a link it could not resolve serves nothing the next read could contradict: no read, a 503 without a head', async () => {
     resolveForSsr.mockResolvedValue({ kind: 'failed' })
     const data = await asServerRender(() => route.loader({ context: { queryClient: queryClient() }, params: { id: '10120196' } }))
-    expect(data).toEqual({ id: '10120196' })
+    expect(data).toEqual({ id: '10120196', recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    expect(route.head({ params: { id: '10120196' }, loaderData: data, match: { context: { locale: 'ro', queryClient: queryClient() } } })).toEqual({})
     expect(readForSsr).not.toHaveBeenCalled()
     expect(route.headers({ loaderData: data })).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
   })

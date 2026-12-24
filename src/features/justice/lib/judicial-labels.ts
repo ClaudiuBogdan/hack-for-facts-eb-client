@@ -16,6 +16,11 @@ export function courtName(institutionCode: string): string {
   return COURT_NAMES[institutionCode] ?? institutionCode
 }
 
+/** Whether the site's own list names the court, whatever the API answers. */
+export function isNamedCourt(institutionCode: string): boolean {
+  return COURT_NAMES[institutionCode] !== undefined
+}
+
 export function courtLevelLabel(level: JudicialCourtLevel): string {
   switch (level) {
     case 'judecatorie':

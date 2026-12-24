@@ -116,7 +116,8 @@ const PAGES = ([
   ['/privacy', 'general'],
   ['/national-budget/analytics', 'general'],
   ['/pnrr/proiecte', 'general'],
-  ['/pnrr', 'general'],
+  // A release the source holds back has no card; one not read in time leaves the page its own (below).
+  ['/pnrr', 'general', { seeded: true, head: { releaseId: 'pnrr-release-v1:exemplu', releaseState: 'abstained', mipeProjectsAsOf: null, ordsPaymentsCaptureAsOf: null, reportedProjectCount: null } }],
 ] as readonly (readonly [href: string, card: ShareCardId, loaderData?: unknown])[]).map(([href, card, loaderData]) => ({ href, card, loaderData }))
 
 describe('the share picture in the server’s head', () => {
@@ -171,6 +172,11 @@ describe('the share picture in the server’s head', () => {
     expect(budget.alt).toHaveLength(1)
     expect(budget.alt[0]).not.toContain(SHARE_CARDS.general.en[0])
     expect(budget.twitterAlt).toEqual(budget.alt)
+
+    // Its release not read in time: the card reads it when it is fetched.
+    const pnrr = await shareTags('/pnrr?lang=en', { seeded: false, head: null })
+    expect(pnrr.image).toEqual([`https://transparenta.eu/pnrr/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS.pnrr}`])
+    expect(pnrr.twitterImage).toEqual(pnrr.image)
 
     const company = await shareTags('/companies/1590082', { cui: '1590082', siteUrl: 'https://transparenta.eu', seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true } })
     expect(company.image).toEqual([`https://transparenta.eu/companies/1590082/share-image.png?iv=${SHARE_IMAGE_VERSIONS.company}`])

@@ -5,6 +5,7 @@ import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementDirectPurchaseInitialData } from '@/features/procurement/components/direct-purchase/procurement-direct-purchase-page'
 import type { DirectPurchase } from '@/features/procurement/lib/direct-purchase-model'
 import { procurementDirectPurchaseKeys } from '@/features/procurement/lib/direct-purchase-keys'
@@ -29,7 +30,7 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
   ssr: true,
   // D6: a page left keeps no loader data in the router (root, 19 November 2026): its seed may name a supplier a publish withholds.
   ...DA_ROUTE_CACHE,
-  loader: async ({ context, params }): Promise<ProcurementDirectPurchaseInitialData> => {
+  loader: async ({ context, params }): Promise<ProcurementDirectPurchaseInitialData & RecordUnread> => {
     if (!shouldBlockLoaderForSsr()) {
       const hooks = await import('@/features/procurement/hooks/use-procurement-direct-purchase')
       void context.queryClient.prefetchQuery(hooks.procurementDirectPurchaseQueryOptions(params.id)).catch(() => undefined)
@@ -42,12 +43,13 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
     const link = await resolveLegacyLinkForSsr(params.id)
     if (link.kind === 'release') throw redirect({ to: '/procurement/direct-acquisitions/$id', params: { id: link.id }, replace: true, statusCode: 302 })
     // Unresolved: nothing is served that the next read could contradict — the browser reads it, and the render is not kept.
-    if (link.kind === 'failed') return { id: params.id }
+    if (link.kind === 'failed') return { id: params.id, ...(await markRecordUnread()) }
     const { seededUnder } = await import('@/features/procurement/api/procurement-da-release-status')
     const read = await seededUnder(() => readProcurementDirectPurchaseForSsr(params.id))
     if (read.purchase === null) throw notFound()
-    // A release id while the release is off: not available yet — no 404, and (no purchase) not kept.
-    return read
+    // A release id while the release is off: not available yet — no 404, and a 503, as a failed or late read is: nothing
+    // names the purchase (`markRecordUnread`).
+    return read.purchase ? read : { ...read, ...(await markRecordUnread()) }
   },
   // A render with a failed or partial read is served once and read again, never cached for everyone; a purchase with no context to read (`null`) is whole without one.
   headers: ({ loaderData }) =>
@@ -62,6 +64,7 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
         }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
+    if (loaderData?.recordUnread) return {}
     const translator = translatorFor(match.context.locale, match.pathname)
     const canonical = `${getSiteUrl()}/procurement/direct-acquisitions/${params.id}`
     // After a client-side navigation the loader returns no purchase: the query cache may hold it.

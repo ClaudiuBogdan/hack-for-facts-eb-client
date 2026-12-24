@@ -18,7 +18,10 @@ vi.mock('@/features/statistics/hooks/use-statistics', () => ({
   prefetchStatisticsTerritoryHub: prefetchMock,
 }))
 const readRequestOriginMock = vi.fn<() => string | undefined>()
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: readRequestOriginMock }))
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
+vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()), readRequestOrigin: readRequestOriginMock }))
 
 vi.mock('@/lib/http-cache', () => ({
   createNoStoreHeaders: () => ({ 'Cache-Control': 'no-store' }),
@@ -109,11 +112,13 @@ describe('/ins/teritorii/$siruta loader', () => {
     expect(fetchStatisticsTerritoryHubMock).toHaveBeenCalledTimes(1)
   })
 
-  it('serves a failed read uncached', async () => {
+  it('answers a failed read with a 503 without a head, and serves a partial one uncached', async () => {
     fetchStatisticsTerritoryHubMock.mockRejectedValue(new Error('upstream down'))
     const route = await importRoute()
     const data = await asServerRender(() => route.loader(input()))
-    expect(data).toEqual({ failed: true })
+    expect(data).toEqual({ failed: true, recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    expect(route.head({ loaderData: data, match: ROMANIAN })).toEqual({})
     expect(route.headers({ loaderData: data })).toEqual({ 'Cache-Control': 'no-store' })
     expect(route.headers({ loaderData: { failed: false } })).toEqual({ 'Cache-Control': 'no-store' })
     // The county and national references failing is a failed read too.
@@ -151,7 +156,8 @@ describe('/ins/teritorii/$siruta loader', () => {
     const historical = route.head({ match: { ...match, search: { period: '2024' } }, loaderData })
     expect(historical.links).toBeUndefined()
     expect(historical.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
-    expect(route.head({ match, loaderData: { ...loaderData, hub: { ...hub, benchmarksUnavailable: true } } }).links).toBeUndefined()
+    // The county's and the country's references unread, the place is still named: it stays in the index, served once.
+    expect(route.head({ match, loaderData: { ...loaderData, hub: { ...hub, benchmarksUnavailable: true } } })).toEqual(route.head({ match, loaderData }))
     expect(route.head({ match })).toEqual({})
   })
 })

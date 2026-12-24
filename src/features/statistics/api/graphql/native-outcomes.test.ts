@@ -328,7 +328,7 @@ describe('native outcome consumers', () => {
       })
     await expect(
       fetchStatisticsTerritoryHubLive('54975', controller.signal),
-    ).rejects.toThrow('Aborted')
+    ).rejects.toMatchObject({ name: 'AbortError' })
   })
 })
 

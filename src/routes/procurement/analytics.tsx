@@ -5,6 +5,7 @@ import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementAnalyticsServerRead } from '@/features/procurement/api/procurement-analytics-ssr'
 import { isExplorerSearch } from '@/features/procurement/lib/legacy-links'
 import { categoryLandingOf, landingDescription, landingName, landingTitle, pageTitle } from '@/features/procurement/lib/analytics-head'
@@ -58,10 +59,14 @@ export const Route = createFileRoute('/procurement/analytics')({
     }
   },
   loaderDeps: ({ search }) => ({ search }),
-  loader: async ({ deps }): Promise<ProcurementAnalyticsServerRead> => {
+  loader: async ({ deps }): Promise<ProcurementAnalyticsServerRead & RecordUnread> => {
     if (!shouldBlockLoaderForSsr()) return { seed: [], complete: true }
     const { readProcurementAnalyticsForSsr } = await import('@/features/procurement/api/procurement-analytics-ssr')
-    return readProcurementAnalyticsForSsr(deps.search)
+    const read = await readProcurementAnalyticsForSsr(deps.search)
+    // A category's landing whose name was not read: named by its code, and left out of the index, it would be another page.
+    const landing = categoryLandingOf(analyticsSearchOf(deps.search as Record<string, unknown>))
+    const unread = landing !== null && read.landingName === undefined && landingName(landing.code, 'ro', null) === null
+    return { ...read, ...(unread ? await markRecordUnread() : {}) }
   },
   // A render with a failed read is served once and read again, never cached for everyone. The document follows the locale and theme cookies.
   headers: ({ loaderData }) =>
@@ -78,6 +83,7 @@ export const Route = createFileRoute('/procurement/analytics')({
   // code that names no category among them — is a reader's own, answered but not indexed (design.md §19). No canonical or
   // og:url elsewhere for those: with noindex it would contradict it, and a shared question's preview would be the bare page's.
   head: ({ match, loaderData }) => {
+    if (loaderData?.recordUnread) return {}
     const locale = match.context.locale
     const translator = translatorFor(locale, match.pathname)
     const search = analyticsSearchOf(match.search as Record<string, unknown>)

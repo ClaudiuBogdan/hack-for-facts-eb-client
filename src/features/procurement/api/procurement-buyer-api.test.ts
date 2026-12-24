@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { periodOf, type Cutoff } from '../lib/profile-period'
 import { daRowName, daSupplierName } from '../lib/buyer-model'
 import type { GraphQLErrorEntry } from '@/lib/graphql/graphql-client'
+import { withDeadline } from '@/lib/ssr/deadline-signal'
 
 const graphqlQuery = vi.fn()
 // The switches as reads: legacy (release off, D6 off) unless a test says otherwise.
@@ -487,6 +488,22 @@ describe('fetchProcurementBuyer', () => {
     expect(profile.directSuppliers?.rows[0]?.displayName).toBe('Upper Level SRL')
   })
 
+  it.each([
+    ['the budget platform fails and the label names nothing', true, false, true],
+    ['the label’s read fails and the budget platform has no record', false, true, true],
+    ['both answer that nothing names it', false, false, undefined],
+  ])('says the name was not read when %s', async (_when, identityFails, labelFails, nameUnread) => {
+    const { entity: _entity, ...raw } = otopeni()
+    graphqlQuery.mockImplementation((_query: string, _variables: unknown, options: { readonly operationName: string }) => {
+      if (options.operationName === 'ProcurementBuyerIdentity') return identityFails ? Promise.reject(new Error('budget database down')) : Promise.resolve({ entity: null })
+      if (options.operationName === 'ProcurementBuyerExtras') return labelFails ? Promise.reject(new Error('down')) : Promise.resolve({ ...extras(), labels: [{ cui: '4364446', canonicalName: null, status: 'placeholder' }] })
+      return Promise.resolve(raw)
+    })
+    const profile = await fetchProcurementBuyer('4364446', 2025)
+    expect(profile.identity.name).toBe('4364446')
+    expect(profile.nameUnread).toBe(nameUnread)
+  })
+
   it('reads the year in progress through the cutoff month, compared with nothing, its county likewise', async () => {
     cutoffRead.mockResolvedValue({ direct: '2026-06', contract: '2026-05' })
     answer(otopeni(), () => Promise.resolve(extras()))
@@ -553,6 +570,79 @@ describe('fetchProcurementBuyer', () => {
     expect(await fetchProcurementBuyer('4364446', 'recent')).toMatchObject({ period: { kind: 'year', year: 2025 }, partial: true })
     // Its population is the last complete year's, read before the cutoff lands.
     expect(callOf('ProcurementBuyerIdentity')?.[1]).toEqual({ entityCui: '4364446', populationYear: 2025 })
+  })
+
+  describe('on the server, where a page has a limit', () => {
+    const realWindow = globalThis.window
+    beforeEach(() => {
+      Reflect.deleteProperty(globalThis, 'window')
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-09-27T10:00:00Z'))
+    })
+    afterEach(() => {
+      Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
+    })
+    /** The API with one read that never answers until it is stopped. */
+    const lateFor = (operationName: string) => {
+      const answered = graphqlQuery.getMockImplementation()!
+      graphqlQuery.mockImplementation((query: string, variables: unknown, options: { readonly operationName: string; readonly signal?: AbortSignal }) =>
+        options.operationName === operationName
+          ? new Promise((_resolve, reject) => options.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true }))
+          : answered(query, variables, options),
+      )
+    }
+
+    it.each([
+      ['ProcurementBuyerIdentity', 'Orasul Otopeni'],
+      ['ProcurementBuyerExtras', 'Orașul Otopeni'],
+    ])('a late %s costs the page its answer, not the page', async (operationName, name) => {
+      answer(otopeni(), () => Promise.resolve(extras()))
+      lateFor(operationName)
+      const reading = fetchProcurementBuyer('4364446', 2025, withDeadline(undefined, 6_000))
+      await vi.advanceTimersByTimeAsync(3_000)
+      const profile = await reading
+      expect(profile).toMatchObject({ identity: { name }, partial: true, direct: { count: 293 } })
+      expect(profile).not.toHaveProperty('nameUnread')
+    })
+
+    it('a late cutoff costs the page its last twelve months, not the time its other reads need', async () => {
+      answer(otopeni(), () => Promise.resolve(extras()))
+      cutoffRead.mockImplementation(() => new Promise(() => undefined))
+      const reading = fetchProcurementBuyer('4364446', 'recent', withDeadline(undefined, 6_000))
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(await reading).toMatchObject({ identity: { name: 'Orașul Otopeni' }, period: { kind: 'year', year: 2025 }, partial: true })
+    })
+
+    it('waits as long as the page itself for the label, when it alone can name the buyer', async () => {
+      const { entity: _entity, ...raw } = otopeni()
+      answer(raw, () => new Promise((resolve) => setTimeout(() => resolve(extras()), 5_000)))
+      const reading = fetchProcurementBuyer('4364446', 2025, withDeadline(undefined, 6_000))
+      await vi.advanceTimersByTimeAsync(5_100)
+      expect((await reading).identity.name).toBe('Orasul Otopeni')
+    })
+
+    it.each(['ProcurementBuyerKeys', 'ProcurementBuyerFigures', 'ProcurementBuyerCategories', 'ProcurementBuyerFrameworks'])(
+      'says who the buyer is when %s cannot be read, by its budget record alone: a label is no sign of a buyer',
+      async (operationName) => {
+        for (const [raw, name] of [[otopeni(), 'Orașul Otopeni'], [{ ...otopeni(), entity: null }, null]] as const) {
+          answer(raw, () => Promise.resolve(extras()))
+          const answered = graphqlQuery.getMockImplementation()!
+          graphqlQuery.mockImplementation((query: string, variables: unknown, options: { readonly operationName: string }) =>
+            options.operationName === operationName ? Promise.reject(new Error('down')) : answered(query, variables, options),
+          )
+          let who: Promise<string | null> = Promise.resolve(null)
+          await expect(fetchProcurementBuyer('4364446', 2025, withDeadline(undefined, 6_000), (reading) => (who = reading))).rejects.toThrow('down')
+          await expect(who).resolves.toBe(name)
+        }
+      },
+    )
+
+    it('says nobody named the buyer when nothing did', async () => {
+      answer({ ...otopeni(), entity: null }, () => Promise.resolve({ ...extras(), labels: [] }))
+      let who: Promise<string | null> = Promise.resolve('x')
+      await fetchProcurementBuyer('4364446', 2025, undefined, (reading) => (who = reading))
+      await expect(who).resolves.toBeNull()
+    })
   })
 
   it('reads the follow-up once more, then shows CUIs rather than failing the page', async () => {

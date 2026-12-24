@@ -51,15 +51,14 @@ export const Route = createFileRoute('/parlament/')({
     return { ...(await hub.seedParliamentHubForSsr(context.queryClient, windowStart)), windowStart, ...origin }
   },
   // Indexed under its own address; a filter or a later page is crawled, not indexed (owner, 7 Dec 2026,
-  // gsc-duplicates-20261207). A render with a failed read keeps the page's own title and words but names no
-  // canonical: it is served once, uncached (below), and says `noindex` until a whole render replaces it.
+  // gsc-duplicates-20261207). A render with a failed read says the same, and is served once, uncached (below): a
+  // `noindex` seen at that moment would take the page out of the index.
   head: ({ loaderData, match }) =>
     buildParliamentListHead({
       page: 'hub',
       siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
       locale: match.context.locale,
       search: match.search,
-      degraded: loaderData?.complete === false,
     }),
   // A render with a failed read is not worth caching for everyone: it is
   // served once and the next request reads again.

@@ -16,6 +16,9 @@ vi.mock('@/features/elections/hooks/use-elections-catalog', () => ({
   electionResultQueryOptions: resultOptions,
   electionEventQueryOptions: eventOptions,
 }))
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
 vi.mock('@/config/env', () => ({ getSiteUrl: () => 'https://transparenta.eu' }))
 vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: (descriptor: unknown) => String(descriptor) }) }))
 
@@ -91,10 +94,13 @@ describe('/alegeri/contest/$contestKey', () => {
     await expect(asServerRender(() => route.loader(input('missing')))).rejects.toBe(notFoundError)
   })
 
-  it('keeps a place without figures as null, and leaves failed reads to the page', async () => {
+  it('keeps a place without figures as null, and answers a failed contest read with a 503 the page reads again', async () => {
     readContestForSsr.mockResolvedValueOnce({ contest: CONTEST, result: null }).mockResolvedValueOnce({})
     await expect(asServerRender(() => route.loader(input(KEY)))).resolves.toEqual({ contestKey: KEY, contest: CONTEST, result: null })
-    await expect(asServerRender(() => route.loader(input(KEY)))).resolves.toEqual({ contestKey: KEY })
+    const unread = await asServerRender(() => route.loader(input(KEY)))
+    expect(unread).toEqual({ contestKey: KEY, recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    expect(route.head({ params: { contestKey: KEY }, loaderData: unread, match: { context: { locale: 'ro', queryClient: queryClient() } } })).toEqual({})
   })
 
   it('answers a key the API could never hold with a 404, reading nothing', async () => {

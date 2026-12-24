@@ -11,6 +11,7 @@ import { fetchApi } from '@/lib/api/request-credentials'
 import { getApiBaseUrl } from '@/config/env'
 import { isGraphQLInvalidInput } from '@/lib/graphql/graphql-client'
 import { createLogger } from '@/lib/logger'
+import { sideRead } from '@/lib/ssr/side-read'
 import type { InsPeriodicity, NativeInsUatDatasetGroup } from '@/schemas/ins'
 import type {
   DatasetRequestPayload,
@@ -77,21 +78,20 @@ export async function fetchStatisticsTerritoryHubLive(
     liveCountyCode: territoryRow?.countyCode ?? null,
   })
 
-  // POST 2 is enrichment: its failure degrades to tiles without references
-  // and a note that says so, never a blank hub.
-  let context: Awaited<ReturnType<typeof fetchStatisticsTerritoryHubContext>> | null = null
-  try {
-    context = await fetchStatisticsTerritoryHubContext({
-      countyCode: territoryRow?.countyCode ?? null,
-      benchmarkCodes: TERRITORY_HEADLINE_CODES,
-      signal,
-    })
-  } catch (error) {
-    if (signal?.aborted) throw error
-    logger.warn('Hub references (county and national benchmarks) unavailable', {
-      siruta: normalizedSiruta,
-      error,
-    })
+  // POST 2 is enrichment: its failure, or its being late on the server,
+  // degrades to tiles without references and a note that says so, never a
+  // blank hub.
+  const context = await sideRead(
+    (limit) =>
+      fetchStatisticsTerritoryHubContext({
+        countyCode: territoryRow?.countyCode ?? null,
+        benchmarkCodes: TERRITORY_HEADLINE_CODES,
+        signal: limit,
+      }),
+    signal,
+  )
+  if (context === undefined) {
+    logger.warn('Hub references (county and national benchmarks) unavailable', { siruta: normalizedSiruta })
   }
 
   const benchmarks: Record<string, StatisticsTileBenchmark> = {}
@@ -111,7 +111,7 @@ export async function fetchStatisticsTerritoryHubLive(
     tiles: buildIndicatorTiles(groups),
     latestDataPeriod: resolveHubLatestPeriod(groups),
     benchmarks,
-    benchmarksUnavailable: context === null,
+    benchmarksUnavailable: context === undefined,
   }
 }
 

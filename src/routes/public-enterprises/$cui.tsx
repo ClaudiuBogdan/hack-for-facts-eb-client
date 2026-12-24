@@ -6,9 +6,10 @@ import { PublicEnterpriseRouteNotFound } from '@/features/public-enterprises/com
 import { buildPublicEnterpriseHead, neutralEnterpriseTitle, type PublicEnterpriseSeo } from '@/features/public-enterprises/lib/enterprise-head'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import { parsePublicEnterpriseCuiParam } from '@/features/public-enterprises/lib/enterprise-cui'
 
-export type PublicEnterpriseRouteLoaderData = PublicEnterpriseServerRead & {
+export type PublicEnterpriseRouteLoaderData = PublicEnterpriseServerRead & RecordUnread & {
   readonly cui: string
   /** Every read answered in full: the render may be cached for everyone. */
   readonly complete: boolean
@@ -55,11 +56,15 @@ export const Route = createFileRoute('/public-enterprises/$cui')({
     const read = await readPublicEnterpriseForSsr(params.cui)
     if (read.enterprise && !read.enterprise.profile) throw notFound()
     const { publicEnterpriseSeo } = await import('@/features/public-enterprises/lib/enterprise-seo')
+    const seo = read.enterprise && publicEnterpriseSeo(read.enterprise, read.company)
+    // Named by its company record, else by the list's: with neither, unread when the company's read failed.
+    const unread = !seo || (seo.name === null && read.company === undefined)
     return {
       cui: params.cui,
       complete: isCompleteServerRead(read),
       ...read,
-      ...(read.enterprise ? { seo: publicEnterpriseSeo(read.enterprise, read.company) } : {}),
+      ...(seo ? { seo } : {}),
+      ...(unread ? await markRecordUnread() : {}),
     }
   },
   // A render with a failed or partial read is served once and read again,
@@ -70,9 +75,10 @@ export const Route = createFileRoute('/public-enterprises/$cui')({
         createPublicPageCacheHeaders({ ...DA_DISCLOSURE_CACHE, vary: ['Accept-Encoding', 'Cookie'] })
       : // The layout's cache headers merge key by key: a CDN directive of its own would outlive this one.
         { ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' },
-  // Without the enterprise read (a client navigation, or a server read that failed and goes out `no-store`), a neutral title
-  // and no index: a crawler must not keep a page drawn from nothing.
+  // Without the enterprise read, a client navigation gets a neutral title. A server read that failed or came late is a 503
+  // with no head of its own: a crawler must not keep a page drawn from nothing, nor drop the good one.
   head: ({ params, loaderData, match }) => {
+    if (loaderData?.recordUnread) return {}
     if (loaderData?.seo) return buildPublicEnterpriseHead(loaderData.seo, match.context.locale)
     const cui = parsePublicEnterpriseCuiParam(params.cui)
     return { meta: [{ title: cui ? neutralEnterpriseTitle(cui) : 'Transparenta.eu' }, { name: 'robots', content: 'noindex' }] }

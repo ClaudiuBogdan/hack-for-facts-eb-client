@@ -16,6 +16,9 @@ vi.mock('@/features/public-enterprises/api/public-enterprise-ssr', async (import
   ...(await importOriginal<typeof import('@/features/public-enterprises/api/public-enterprise-ssr')>()),
   readPublicEnterpriseForSsr: readForSsrMock,
 }))
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
 // Stubbed rather than partially mocked: `@/config/env` validates `import.meta.env` at import time.
 vi.mock('@/config/env', () => ({
   env: { VITE_CLERK_PUBLISHABLE_KEY: 'pk_test' },
@@ -96,11 +99,27 @@ describe('/public-enterprises/$cui', () => {
     await expect(asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '14399840' } }))).rejects.toThrow('not-found')
   })
 
-  it('serves the page when only the enterprise read failed, for the browser to read it', async () => {
+  it('answers a 503 when only the enterprise read failed, for the browser to read it', async () => {
     readForSsrMock.mockResolvedValue({ company: null })
     const route = await importRoute()
     const data = await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '789401' } }))
-    expect(data).toEqual({ cui: '789401', complete: false, company: null })
+    expect(data).toEqual({ cui: '789401', complete: false, company: null, recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    expect(route.head({ params: { cui: '789401' }, loaderData: data, match: { context: { locale: 'ro' } } })).toEqual({})
+  })
+
+  it('answers a 503 when the company read that names the enterprise failed, and a page of its own when nothing names it', async () => {
+    const route = await importRoute()
+    const load = () => asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '789401' } }))
+    const unnamed = enterpriseReadFixture()
+    const enterprise = { ...unnamed, profile: { ...unnamed.profile!, organization: null } }
+    readForSsrMock.mockResolvedValue({ enterprise })
+    expect(await load()).toMatchObject({ recordUnread: true })
+    readForSsrMock.mockResolvedValue({ enterprise, company: null })
+    expect(await load()).not.toHaveProperty('recordUnread')
+    // Named by its own profile, whatever else failed.
+    readForSsrMock.mockResolvedValue({ enterprise: unnamed })
+    expect(await load()).not.toHaveProperty('recordUnread')
   })
 
   it('starts the three reads and returns at once on a client-side navigation', async () => {

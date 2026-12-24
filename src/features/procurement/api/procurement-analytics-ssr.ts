@@ -3,6 +3,7 @@ import { env } from '@/config/env'
 import { newestKey } from '@/lib/disclosure-key'
 import { createInFlightCap, perPodInFlight } from '@/lib/ssr/in-flight-cap'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
+import { SIDE_READ_DEADLINE_MS } from '@/lib/ssr/side-read'
 import { createServerMemo } from '@/lib/ssr/server-memo'
 import type { AnalyticsSeed } from '../hooks/use-procurement-analytics'
 import { procurementAnalyticsKeys } from '../lib/analytics-keys'
@@ -48,6 +49,10 @@ import { canReadLaterPagesNow } from '@/components/auth/use-paging-gate'
  * it again in the browser. The records are the exception — a wide list is
  * often slower than the budget, so a render without them may still be kept,
  * and every browser reads them under the painted page.
+ *
+ * A category names the page and only the API knows its name: with one in the
+ * address, everything else (the cutoff and the answer) has the shorter limit
+ * of a read the page can do without, and the name has the whole budget.
  */
 
 // Short: a slow read is better read in the browser, under the painted page, than held against the whole document.
@@ -65,8 +70,11 @@ export interface ProcurementAnalyticsServerRead {
   readonly complete: boolean
   /** The year the cutoff's key was read under, so the browser plans the same keys around a new year. */
   readonly latest?: number
-  /** A category landing's name in both languages, for the route's title (`analytics-head.ts`): the API's, for a level under a division. */
-  readonly landingName?: { readonly ro: string | null; readonly en: string | null }
+  /**
+   * A category landing's name in both languages, for the route's title (`analytics-head.ts`): the API's, for a level under a
+   * division. `null`: the API names no such category. Absent: not asked, or the read failed.
+   */
+  readonly landingName?: { readonly ro: string | null; readonly en: string | null } | null
 }
 
 /**
@@ -97,8 +105,11 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
   const addressed = recordsViewOf(strings, query)
   const view = canReadLaterPagesNow() ? addressed : { ...addressed, page: 1 }
   const latest = homeYear()
+  const category = query.filters.cpv?.values[0] ?? null
+  const within = (ms: number) => withDeadline(undefined, ms) ?? new AbortController().signal
+  const answerBudget = () => within(category ? SIDE_READ_DEADLINE_MS : SSR_BUDGET_MS)
   // The shared cutoff read keeps itself (`procurement-cutoff.ts`): its build keys the question. Within the render's budget.
-  const cutoffBudget = withDeadline(undefined, SSR_BUDGET_MS) ?? new AbortController().signal
+  const cutoffBudget = answerBudget()
   // When the publication was read, with the cutoff: an open tab's fail-closed clock starts from it (§24.4).
   const disclosureReadAt = Date.now()
   const pinned = await untilAborted(readAnalyticsCutoff(latest), cutoffBudget).catch(() => null)
@@ -108,8 +119,9 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
     render().then((read) => (disclosureUnknown ? { ...read, complete: false } : read))
   // The publication the seeds were read under, read with the cutoff before them: the browser drops seeds of another (D6).
   const read = await keep(hashKey([urlSearchOf(query), query.dupa.axis === 'inregistrari' ? recordsViewSearch(view, query) : null, pinned?.build ?? null, pinned?.disclosure ?? null]), async () => {
-    const budget = withDeadline(undefined, SSR_BUDGET_MS) ?? new AbortController().signal
-    const seeded = async <T>(read: PlannedRead<T>) => ({ key: read.key, data: await read.read(budget) })
+    const budget = answerBudget()
+    const namesBudget = within(SSR_BUDGET_MS)
+    const seeded = async <T>(read: PlannedRead<T>, signal = budget) => ({ key: read.key, data: await read.read(signal) })
     const cutoffKey = procurementAnalyticsKeys.cutoff(latest)
     const [cutoff, counties, divisions] = await Promise.allSettled([
       pinned ? Promise.resolve<AnalyticsCutoff>(pinned) : Promise.reject(new Error('cutoff not read within the render budget')),
@@ -117,10 +129,24 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
       reference('cpv-divisions', () => readCpvDivisions(budget)),
     ])
     const seed: { key: readonly unknown[]; data: unknown }[] = []
+    // The names of what the answer holds: the filters' own, and the ranked keys once the ranking is in. The category's
+    // name, whatever address asked: the memo keeps one read per question, and the landing's own address shares it with
+    // addresses that are not landings (`?cpv=X&dupa=<its default>`).
+    const readNames = async (ranking?: Ranking, seen?: string | null): Promise<{ readonly read: boolean; readonly landingName?: ProcurementAnalyticsServerRead['landingName'] }> => {
+      const names = planNames(nameKeys(query, [ranking], pinned?.disclosure ?? null), seen)
+      if (!names.enabled) return { read: true }
+      const [read] = await Promise.allSettled([seeded(names, namesBudget)])
+      if (read.status !== 'fulfilled') return { read: false }
+      seed.push(read.value)
+      return { read: true, ...(category ? { landingName: (read.value.data as Names).cpv.get(cpvKey(category)) ?? null } : {}) }
+    }
     if (counties.status === 'fulfilled') seed.push({ key: procurementAnalyticsKeys.counties(), data: counties.value })
     if (divisions.status === 'fulfilled') seed.push({ key: procurementAnalyticsKeys.cpvDivisions(), data: divisions.value })
-    // Without the cutoff no read knows its months or its build: the page reads them all in the browser.
-    if (cutoff.status !== 'fulfilled') return { seed, complete: false, latest }
+    // Without the cutoff no read knows its months or its build: the page reads them all in the browser, under its category's name.
+    if (cutoff.status !== 'fulfilled') {
+      const { landingName } = category ? await readNames() : {}
+      return { seed, complete: false, latest, ...(landingName === undefined ? {} : { landingName }) }
+    }
     seed.push({ key: cutoffKey, data: cutoff.value })
     const plan = planAnswer(query, cutoff.value, { topN: 25, years: true })
     const answer: PlannedRead<unknown>[] = [plan.figures, plan.concentration, plan.ranking, plan.series, plan.years].filter((read) => read.enabled)
@@ -175,22 +201,11 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
       else complete = false
     }
     for (const read of listed) if (read.status === 'fulfilled') seed.push(read.value)
-    // The names of what the answer holds: the filters' own, and the ranked keys once the ranking is in.
     const rankingIndex = answer.indexOf(plan.ranking)
     const rankingRead = rankingIndex >= 0 ? settled[rankingIndex] : undefined
     const ranking = rankingRead?.status === 'fulfilled' ? (rankingRead.value.data as Ranking) : undefined
-    const names = planNames(nameKeys(query, [ranking], pinned?.disclosure ?? null), rankingSeen)
-    // The category's name, whatever address asked: the memo keeps one read per question, and the
-    // landing's own address shares it with addresses that are not landings (`?cpv=X&dupa=<its default>`).
-    const category = query.filters.cpv?.values[0] ?? null
-    let landingName: ProcurementAnalyticsServerRead['landingName']
-    if (names.enabled) {
-      const [read] = await Promise.allSettled([seeded(names)])
-      if (read.status === 'fulfilled') {
-        seed.push(read.value)
-        if (category) landingName = (read.value.data as Names).cpv.get(cpvKey(category))
-      } else complete = false
-    }
+    const { read: named, landingName } = await readNames(ranking, rankingSeen)
+    if (!named) complete = false
     // The counts: a failed one is the browser's to read, and the render is not kept without it.
     const counted = await counting
     for (const read of counted) {
@@ -200,7 +215,7 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
     // A read refused for its build: a publication since the cutoff was read. The next render reads a fresh one.
     const refused = [...settled, ...listed, ...counted].some((read) => read.status === 'rejected' && isStaleBuild(read.reason))
     if (refused) forgetProcurementCutoff(latest)
-    return { seed, complete: complete && !refused, latest, ...(landingName ? { landingName } : {}) }
+    return { seed, complete: complete && !refused, latest, ...(landingName === undefined ? {} : { landingName }) }
   })
   return { ...read, disclosure: pinned?.disclosure ?? null, disclosureReadAt }
 }
