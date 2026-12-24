@@ -73,6 +73,8 @@ surface. The switch is one constant, `LEGAL_ACT_TEXT_OPEN` (`src/features/legal/
   and the image name it by type and year („Regulament din 2019"). The page's own h1 is unchanged.
 - **Description:** a factual sentence from what the head prints: the citation, the type and issuer, the status, „în
   vigoare din", the gazette issue; at most 160 characters, shortened by dropping parts, never cut mid-word.
+  - A served subject comes before the facts. On the Romanian page one that leaves no room for them stands alone, cut at
+    a word; an act that applies no longer keeps its status beside it (23 December 2026).
   - Today's AI text leaves the description, because it is the same text on every act, individual ones included.
   - With `LEGAL_ACT_TEXT_OPEN`, the AI `description` comes back, clamped at a word.
 - **Canonical, hreflang ro/en/x-default, `og:*` and `twitter:*` of the page, `og:locale`.**
@@ -266,8 +268,8 @@ with the LLM text to how to use the site and so on."
   - Every other reason (OPEN, INDIVIDUAL, COURT, WEAK, UNPLACED, OTHER_GROUP, NOT_PLACED, LEGACY_SOURCE) stays
     indexed. A test pins the list.
   - The **subject** comes only for OPEN acts, from the API field, without invisible characters, never with a run of
-    11+ digits. It goes in the title (cut to about 110 characters), the JSON-LD name, the description when it fits,
-    and the share card (layout A).
+    11+ digits. It goes in the title (cut to about 110 characters), the JSON-LD name (cut past 400 characters),
+    the description (cut to its room on the Romanian page) and the share card (layout A).
   - The AI summary and the text stay off (`LEGAL_ACT_TEXT_OPEN`).
 - The share image is rechecked on every request: no edge copy, a memory copy keyed by the drawn data. Image version 2.
 - **Release order:** an API without the fields answers the read with a validation error, which reads as closed. So a
