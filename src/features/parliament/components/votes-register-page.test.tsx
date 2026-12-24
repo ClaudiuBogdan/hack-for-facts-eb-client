@@ -296,6 +296,29 @@ describe('VotesRegisterPage', () => {
       expect(typeof address.to).toBe('string')
     })
 
+    it('a group picked in one chamber brings the last twelve months with it, and the reader can take them off', () => {
+      const { unmount } = renderPage({ chamber: 'senat' })
+      fireEvent.click(screen.getByRole('button', { name: /^Filtre/u }))
+      fireEvent.click(screen.getByRole('button', { name: 'PSD' }))
+      const address = lastAddress({ chamber: 'senat' })
+      expect(address).toEqual({ chamber: 'senat', grupVot: 'PSD', from: expect.any(String), to: expect.any(String) })
+      unmount()
+
+      renderPage(address)
+      fireEvent.click(document.querySelector('[data-votes-active] button[aria-label^="Scoate filtrul"]') as HTMLElement)
+      const everyYear = lastAddress(address)
+      expect(everyYear).toEqual({ chamber: 'senat', grupVot: 'PSD' })
+      renderPage(everyYear)
+      expect(votesBrowseMock).toHaveBeenLastCalledWith({ chamber: 'senat', grupVot: 'PSD', pageSize: 50 })
+    })
+
+    it('a shared address over every chamber keeps its twelve months when one chamber is chosen', () => {
+      renderPage({ grupVot: 'PSD' })
+      expect(document.querySelector('[data-votes-implied-period]')).not.toBeNull()
+      fireEvent.click(within(document.querySelector('[data-votes-chamber]') as HTMLElement).getByRole('button', { name: /Senat/u }))
+      expect(lastAddress({ grupVot: 'PSD' })).toEqual({ grupVot: 'PSD', chamber: 'senat', from: expect.any(String), to: expect.any(String) })
+    })
+
     it('offers the groups, never the unaffiliated members as one', () => {
       renderPage()
       fireEvent.click(screen.getByRole('button', { name: /^Filtre/u }))
