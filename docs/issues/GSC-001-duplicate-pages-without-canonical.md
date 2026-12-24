@@ -133,7 +133,9 @@ Not checked live: `/studii/**` and `/investitii-publice/**` answer 404 on prod (
 - The guard: `src/routes/-crawler-heads.test.tsx` reads every route of the site as a crawler does. A page that may be in
   search has one title and one description of its own, one canonical, the pair of languages and, for a record, a breadcrumb
   whose levels are themselves in search. A page without one of them stands in a short list with its reason; a new route
-  fails until it has them. The built-server check asks the same of real records with the API up and down.
+  fails until it has them. Two lists say which pages must be in search and which only lead elsewhere: a `noindex` or a
+  redirect by mistake, in one language too, fails. The built-server check reads real records with the API up and down:
+  their status, title, canonical and robots line, not their pair or breadcrumb.
 
 ## To do
 
@@ -141,12 +143,12 @@ The owner asked (8 December 2026) for every other issue found to be listed here,
 
 | # | What | Where | Note |
 |---|---|---|---|
-| T1 | A4: the PNRR project and organisation pages in the index, under titles of their own | `src/routes/pnrr_.organizatii_.$cui.tsx`, `src/routes/pnrr_.proiecte_.$projectKey.tsx` | The server answers these pages before it reads anything, so it cannot tell what kind of record a page is about: `noindex,follow` until it can (PNRR-001). An invalid organisation code answers 200 on the server too, `noindex`; its 404 is drawn in the browser. |
+| T1 | A4: the PNRR project and organisation pages in the index, under titles of their own | `src/routes/pnrr_.organizatii_.$cui.tsx`, `src/routes/pnrr_.proiecte_.$projectKey.tsx` | Kept out of search until the server reads the record (PNRR-001). An invalid organisation code answers 200 on the server too, `noindex`; its 404 is drawn in the browser. |
 | T2 | Fixed on `feat/seo-pairs-20261224` (see A7) | | |
 | T3 | Classification pages' body draws only in the browser: the raw HTML has the head and the "work in progress" notice, no code text, no H1 | `ClassificationExplorer` (useQuery + browser lists) | Titles and canonicals now tell codes apart; server-render the code's name and chapter at least. |
 | T4 | Learning lessons and path outlines render a pending shell in the raw HTML though the loader read the MDX | `$lessonId.lazy.tsx`, the path page | Render the public text on the server; defer only progress-dependent controls. |
 | T5 | Learning pages have no way in for a crawler: the hub is not indexed and there are no sitemap entries | learning hub, `child-sitemaps.ts` | A public path list for guests, or sitemap entries for paths and lessons. |
-| T6 | Fixed on `feat/seo-pairs-20261224`: the root gives every head the site's address (`match.context.siteUrl`: the configured one, else the request's own), so the browser names the same canonical as the server on a host without `VITE_SITE_URL` | `src/routes/__root.tsx` | |
+| T6 | Fixed on `feat/seo-pairs-20261224`: the root gives every head the site's address (`match.context.siteUrl`, from `readSiteUrl`: the configured one, else the request's own, always https on the site's own host), so the browser names the same canonical as the server on a host without `VITE_SITE_URL`. No loader reads the address of the request | `src/routes/__root.tsx`, `src/lib/ssr/page-response.ts` | |
 | T7 | A Parliament sitemap type (bills, votes, members, sittings) | server list + `child-sitemaps.ts` | Needs an API list and a privacy review (G6). |
 | T8 | A chart opened straight from a link is not added to Saved charts | `src/routes/charts/$chartId/route.tsx` | `onEnter` does not run on the first client load (pre-existing). |
 | T9 | Deferred review minors: a joint-sitting (`comun`) vote's description names the Camera Deputaților; an unknown Parliament group id answers 200 `noindex` like a group of another term; the cookie settings' way back drops a `#fragment` | Parliament heads, cookie link | Small. |
@@ -158,6 +160,10 @@ The owner asked (8 December 2026) for every other issue found to be listed here,
 | T15 | Contract awards or the direct-purchase release switched off on purpose cannot be told from a gap while a new release is published: both are `SERVICE_UNAVAILABLE`, `procurementDaRelease.enabled` is false in both, and the API keeps the reason (`not_enabled`, `no_data`, `not_readable`, `not_deployed`, `republished`) in its log. So the pages are a 503 in both cases, right for a gap and wrong for a switch left off. In production all switches are on and none is planned off | API: `ca-records-schema.ts`, `da-release-schema.ts`; client: `contract-awards/$id.tsx`, `direct-acquisitions/$id.tsx`, `suppliers/$cui.tsx` | The API would have to say `extensions.reason: "not_enabled"` on the error, and give `procurementDaRelease` a field that tells switched off from not readable. Then: off is a 200, `noindex`, no-store, under a plain title without the code. Never by the wording of a message: a wrong `noindex` in a gap costs more than a 503. |
 | T16 | Fixed on `feat/seo-pairs-20261224`: `/budget-explorer` with a choice of its own (`?view=…`, `?primary=…`) is `noindex,follow` under a title of its own; the bare address leads to `/national-budget` | `src/routes/budget-explorer.tsx` | |
 | T17 | The civic lessons (`/primarie/$cui/buget/calendar`, `/provocari/<module>`, `/provocari/<module>/<challenge>/<step>`) are `noindex,follow` (`feat/seo-pairs-20261224`): each city hall has the same 22 pages with one text. A city hall that does not exist is a 404 | `buildCampaignSeoMetadata`, `src/routes/primarie/$cui/buget/route.tsx` | What brings them back: one address for each lesson, without a city hall, which the pages of a city hall name as their canonical. |
+| T18 | `/charts/new?lang=en` opens the new chart without `lang=en`, so in Romanian | `src/routes/charts/new.tsx` | Carry the language into the redirect. |
+| T19 | A city hall that does not exist (`/primarie/999999999/buget`) is a 404 from the server; once the page's code runs, the browser's tab takes the title of the page asked for, under the not-found text | `src/routes/primarie/$cui/buget/route.tsx` | Only the server has the table of city halls. The status and the text stay right. |
+| T20 | After a click inside the site some record pages (an INS set) have no structured data and no canonical until they are loaded from the server: their loader reads nothing in the browser | the record routes' loaders | Nothing for a crawler, which asks the server. |
+| T21 | A court case's page is `noindex` and still names its own address, from `getSiteUrl()`: on a host without `VITE_SITE_URL` the browser adds a second canonical beside the server's | `src/routes/justice/cases/$code/$.tsx` | Name none, as `buildRouteHead` does for a page kept out of search. |
 
 ## Test notes
 
@@ -168,4 +174,4 @@ The owner asked (8 December 2026) for every other issue found to be listed here,
 
 ## Follow-ups
 
-- See "To do" above (T1–T17).
+- See "To do" above (T1–T21).

@@ -238,8 +238,7 @@ describe('a page kept in search names itself and its own address', () => {
 
 /**
  * A chat behind a sign-in, a filtered view of a tool, and the PNRR records: the head says what kind of page it is, for
- * every record alike. The server answers the record pages before it reads anything, so it cannot tell what kind of record a
- * page is about. Every record page is kept out of search until it can.
+ * every record alike. Those are kept out of search until the server reads the record (PNRR-001).
  */
 const NOT_INDEXED = [
   {
