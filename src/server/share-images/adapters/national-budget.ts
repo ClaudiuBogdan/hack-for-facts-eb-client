@@ -138,7 +138,7 @@ async function readYearLines(
 }
 
 /**
- * The figures of the year the page would show for `asked`, or null when a
+ * The figures of the year the page would show for `asked`; fails when a
  * read fails or passes the deadline. The year is one the page offers
  * (`viewOfYear`: anything else is the default year); a full year the
  * bulletins don't finish opens the default year instead, as on the page.
@@ -165,7 +165,7 @@ export async function readNationalBudgetShareFacts(
     logger.warn('National budget share image read failed', {
       error: error instanceof Error ? error.message : String(error),
     })
-    return null
+    throw error
   }
 }
 

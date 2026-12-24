@@ -3,7 +3,9 @@ import type { loadMapShare } from './adapters/map'
 import { renderEntityShare } from './templates/entity'
 import { renderNationalBudgetBalance, type NationalBudgetShareData } from './templates/national-budget'
 import { renderPnrrShare } from './templates/pnrr'
+import type { ShareCardId } from '../../lib/share-cards'
 import { SHARE_IMAGE_VERSIONS } from '../../lib/share-image-version'
+import type { ShareImageFallback } from './types'
 import { renderCompanyShare } from './templates/company'
 import type { loadEntityCard } from './adapters/entity'
 import type { loadNationalBudgetCard } from './adapters/national-budget'
@@ -14,39 +16,42 @@ import type { loadLegalActShare } from './adapters/legal-act'
 import { renderInsDatasetShare, type InsDatasetShareData } from './templates/ins-dataset'
 import type { loadInsDatasetShare } from './adapters/ins-dataset'
 
+/** The ready-made card of the section a kind of page stands in (`yarn share:cards`): what is shown when it has none to give. */
+const sectionCard = (card: ShareCardId): ShareImageFallback => ({ ro: `assets/images/share/${card}-ro.png`, en: `assets/images/share/${card}-en.png` })
+
 /** One shared contract per family. API code loads only when that family's request is admitted. */
 export const templates = {
   map: {
-    id: 'map', version: SHARE_IMAGE_VERSIONS.map, render: renderMapShare,
+    id: 'map', version: SHARE_IMAGE_VERSIONS.map, render: renderMapShare, fallback: sectionCard('general'),
     load: async (input: Parameters<typeof loadMapShare>[0]) => (await import('./adapters/map')).loadMapShare(input),
   },
   // The open company page's read and gate, rechecked on every request (adapters/company.ts).
   company: {
-    id: 'company', version: SHARE_IMAGE_VERSIONS.company, render: renderCompanyShare,
+    id: 'company', version: SHARE_IMAGE_VERSIONS.company, render: renderCompanyShare, fallback: sectionCard('companies'),
     load: async (input: Parameters<typeof loadCompanyShare>[0]) => (await import('./adapters/company')).loadCompanyShare(input),
   },
   entity: {
-    id: 'entity', version: SHARE_IMAGE_VERSIONS.entity, render: renderEntityShare,
+    id: 'entity', version: SHARE_IMAGE_VERSIONS.entity, render: renderEntityShare, fallback: sectionCard('institutions'),
     load: async (input: Parameters<typeof loadEntityCard>[0]) => (await import('./adapters/entity')).loadEntityCard(input),
   },
   'national-budget': {
-    id: 'national-budget', version: SHARE_IMAGE_VERSIONS['national-budget'], render: renderNationalBudgetBalance,
+    id: 'national-budget', version: SHARE_IMAGE_VERSIONS['national-budget'], render: renderNationalBudgetBalance, fallback: sectionCard('general'),
     load: async (input: Parameters<typeof loadNationalBudgetCard>[0]) => (await import('./adapters/national-budget')).loadNationalBudgetCard(input),
     // Drawn without its lines or GDP share (a read failed or ran out of time): served uncached, read again next time.
     complete: (data: NationalBudgetShareData) => data.complete,
   },
   pnrr: {
-    id: 'pnrr', version: SHARE_IMAGE_VERSIONS.pnrr, render: renderPnrrShare,
+    id: 'pnrr', version: SHARE_IMAGE_VERSIONS.pnrr, render: renderPnrrShare, fallback: sectionCard('general'),
     load: async (input: Parameters<typeof loadPnrrCard>[0]) => (await import('./adapters/pnrr')).loadPnrrCard(input),
   },
   // The act page's own read; the act's texts only for an act known to be open (adapters/legal-act.ts).
   'legal-act': {
-    id: 'legal-act', version: SHARE_IMAGE_VERSIONS['legal-act'], render: renderLegalActShare,
+    id: 'legal-act', version: SHARE_IMAGE_VERSIONS['legal-act'], render: renderLegalActShare, fallback: sectionCard('legislation'),
     load: async (input: Parameters<typeof loadLegalActShare>[0]) => (await import('./adapters/legal-act')).loadLegalActShare(input),
   },
   // The page's own reads and view of the address (adapters/ins-dataset.ts); kept only for the set's current source update.
   'ins-dataset': {
-    id: 'ins-dataset', version: SHARE_IMAGE_VERSIONS['ins-dataset'], render: renderInsDatasetShare,
+    id: 'ins-dataset', version: SHARE_IMAGE_VERSIONS['ins-dataset'], render: renderInsDatasetShare, fallback: sectionCard('ins'),
     load: async (input: Parameters<typeof loadInsDatasetShare>[0]) => (await import('./adapters/ins-dataset')).loadInsDatasetShare(input),
     complete: (data: InsDatasetShareData) => data.current,
   },

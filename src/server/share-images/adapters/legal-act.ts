@@ -2,7 +2,7 @@
 // status, type and issuer, the citation, the head's facts — in the image's language. An OPEN act's served subject
 // (§12); the AI summary only with the text switch (`LEGAL_ACT_TEXT_OPEN`, still off).
 import { fetchLegalActDetail } from '@/features/legal/api/legal-act-api'
-import { fetchLegalActAccess } from '@/features/legal/api/legal-act-access-api'
+import { readLegalActAccess } from '@/features/legal/api/legal-act-access-api'
 import { legalActAccess } from '@/features/legal/seo/legal-act-access'
 import { LEGAL_CHANGES_KNOWN_UNTIL } from '@/features/legal/lib/act-data-limit'
 import { cleanSummaryText, headPublication } from '@/features/legal/lib/act-facts'
@@ -107,15 +107,15 @@ export function legalActShareModel({ act, locale, textOpen, subject }: {
   }
 }
 
-/** The page's reads; nothing to draw (the static image) for an act the API does not have, or one closed to indexing. */
+/** The page's reads; nothing to draw (the section card) for an act the API does not have, or one closed to indexing. */
 export async function loadLegalActShare({ params, locale, signal }: {
   readonly params: { readonly actId: string }
   readonly locale: ShareImageLocale
   readonly signal: AbortSignal
 }): Promise<LegalActShareModel | null> {
-  const [act, read] = await Promise.all([fetchLegalActDetail(params.actId, signal), fetchLegalActAccess(params.actId, signal)])
-  // A person-marked act, or one whose signal could not be read, has no card of its own (the static image), as its
-  // page has no head of its own (legislation-plan.md §12).
+  const [act, read] = await Promise.all([fetchLegalActDetail(params.actId, signal), readLegalActAccess(params.actId, signal)])
+  // A person-marked act, or one without a signal, has no card of its own (the section card), as its page has no head of
+  // its own (legislation-plan.md §12). A signal that could not be read has failed above: no card either.
   const access = legalActAccess(read)
   if (act === null || !access.indexable) return null
   // The page's labels (type, issuer, status) read the request's Lingui state: this request's, in the image's language.

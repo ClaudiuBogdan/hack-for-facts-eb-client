@@ -1999,6 +1999,7 @@ msgid "PNRR - National Recovery and Resilience Plan | Transparenta.eu"
 msgstr "PNRR - Planul Național de Redresare și Reziliență | Transparenta.eu"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:2224
+#: src/routes/pnrr_.organizatii_.$cui.tsx:30
 msgid "PNRR beneficiary"
 msgstr "Beneficiar PNRR"
 
@@ -2032,6 +2033,7 @@ msgstr "Organizații PNRR"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:135
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1711
+#: src/routes/pnrr_.proiecte_.$projectKey.tsx:23
 msgid "PNRR project"
 msgstr "Proiect PNRR"
 
@@ -2897,6 +2899,10 @@ msgstr "Proiectul are o problemă în datele publicate, cum ar fi rânduri posib
 msgid "The project matches at least one risk rule, such as high value with low progress, a financial-technical gap, or reported financial progress over 100%. It is a signal for verification, not a verdict."
 msgstr "Proiectul corespunde cel puțin unei reguli de risc, cum ar fi valoare mare cu progres scăzut, decalaj financiar-tehnic sau progres financiar raportat peste 100%. Este un semnal pentru verificare, nu un verdict."
 
+#: src/routes/pnrr_.organizatii_.$cui.tsx:31
+msgid "The projects of one beneficiary of the National Recovery and Resilience Plan (PNRR), as reported by MIPE."
+msgstr "Proiectele unui beneficiar din Planul Național de Redresare și Reziliență (PNRR), așa cum le raportează MIPE."
+
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:297
 msgid "The public / private or non-public classification is an operational rule of the dashboard. It helps analysis, but special cases may require manual verification."
 msgstr "Clasificarea public / privat sau non-public este o regulă operațională a dashboardului. Ea ajută analiza, dar cazurile speciale pot necesita verificare manuală."
@@ -2916,6 +2922,10 @@ msgstr "Măsura selectată aparține altei componente. Elimină unul dintre filt
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:3141
 msgid "The two source-reported dates are internally inconsistent."
 msgstr "Cele două date raportate de sursă sunt incompatibile."
+
+#: src/routes/pnrr_.proiecte_.$projectKey.tsx:24
+msgid "The value, stage and dates of a project in the National Recovery and Resilience Plan (PNRR), as reported by MIPE."
+msgstr "Valoarea, stadiul și datele unui proiect din Planul Național de Redresare și Reziliență (PNRR), așa cum le raportează MIPE."
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:202
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:506

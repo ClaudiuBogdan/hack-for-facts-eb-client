@@ -8,11 +8,13 @@ import { shareImages, staticImage } from './service'
 type CompanyLoad = ShareTemplate<{ cui: string }, ProfileShareModel>['load']
 
 export async function handleCompanyShareImageRequest(request: Request, cui: string, load: CompanyLoad = templates.company.load) {
-  if (!isShareCui(cui)) return staticImage(request)
+  if (!isShareCui(cui)) return staticImage(request, templates.company)
   const locale = imageLocale(new URL(request.url).searchParams)
   return shareImages.serve({
-    // No copy anywhere: no edge cache and no memory copy, so a closed profile never outlives its gate.
-    request, params: { cui }, locale, seconds: 0, memorySeconds: 0, validateBeforeHit: true,
+    // The read and the gate run on every request; no edge cache. A drawn picture is kept in memory, keyed by the data it
+    // shows, and only a request that passed the gate gets it: a closed profile, or a failed read, never does. Never served
+    // after 24 hours (personal-data, 23 December 2026).
+    request, params: { cui }, locale, seconds: 0, memorySeconds: 86400, validateBeforeHit: true,
     template: { ...templates.company, load },
   })
 }

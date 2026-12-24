@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { legalActDetailFixture, legalActDetailRichFixture } from '@/features/legal/mocks/fixtures/legal-act-detail'
 import type { LegalActDetail } from '@/schemas/legal'
 
-const { fetchLegalActDetail, fetchLegalActAccess, dynamicActivate } = vi.hoisted(() => ({ fetchLegalActDetail: vi.fn(), fetchLegalActAccess: vi.fn(), dynamicActivate: vi.fn(async () => undefined) }))
+const { fetchLegalActDetail, readLegalActAccess, dynamicActivate } = vi.hoisted(() => ({ fetchLegalActDetail: vi.fn(), readLegalActAccess: vi.fn(), dynamicActivate: vi.fn(async () => undefined) }))
 vi.mock('@/features/legal/api/legal-act-api', () => ({ fetchLegalActDetail }))
-vi.mock('@/features/legal/api/legal-act-access-api', () => ({ fetchLegalActAccess }))
+vi.mock('@/features/legal/api/legal-act-access-api', () => ({ readLegalActAccess }))
 vi.mock('@/lib/i18n', () => ({ dynamicActivate }))
 /** The date after which repeals and amendments may be missing; null when the data is current. */
 const limit = vi.hoisted(() => ({ value: null as string | null }))
@@ -111,38 +111,47 @@ describe('loadLegalActShare', () => {
 
   it('reads the act as the page does, in the image\'s language, with an OPEN act\'s served subject', async () => {
     fetchLegalActDetail.mockResolvedValueOnce(ACT)
-    fetchLegalActAccess.mockResolvedValueOnce({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind Codul penal' })
+    readLegalActAccess.mockResolvedValueOnce({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind Codul penal' })
     const model = await loadLegalActShare({ params: { actId: '103524' }, locale: 'en', signal })
     expect(fetchLegalActDetail).toHaveBeenCalledWith('103524', signal)
-    expect(fetchLegalActAccess).toHaveBeenCalledWith('103524', signal)
+    expect(readLegalActAccess).toHaveBeenCalledWith('103524', signal)
     expect(dynamicActivate).toHaveBeenCalledWith('en', { pathname: '/legislation/acts/103524' })
     expect(model?.citation).toBe('Legea nr. 2/2020')
     expect(model?.subject).toBe('privind Codul penal')
     expect(model?.summary).toBeNull()
   })
 
-  it('draws a category-closed act with no subject, and none for a person-marked act or an unreadable signal (the static image)', async () => {
+  it('draws a category-closed act with no subject, and none for a person-marked act or one without a signal (the section card)', async () => {
     fetchLegalActDetail.mockResolvedValueOnce(ACT)
-    fetchLegalActAccess.mockResolvedValueOnce({ indexing: 'CLOSED', indexingReason: 'INDIVIDUAL', subject: 'privind ceva' })
+    readLegalActAccess.mockResolvedValueOnce({ indexing: 'CLOSED', indexingReason: 'INDIVIDUAL', subject: 'privind ceva' })
     await expect(loadLegalActShare({ params: { actId: '103524' }, locale: 'ro', signal })).resolves.toMatchObject({ subject: null })
     fetchLegalActDetail.mockResolvedValueOnce(ACT)
-    fetchLegalActAccess.mockResolvedValueOnce({ indexing: 'CLOSED', indexingReason: 'PERSON_MARKER', subject: null })
+    readLegalActAccess.mockResolvedValueOnce({ indexing: 'CLOSED', indexingReason: 'PERSON_MARKER', subject: null })
     await expect(loadLegalActShare({ params: { actId: '103524' }, locale: 'ro', signal })).resolves.toBeNull()
     fetchLegalActDetail.mockResolvedValueOnce(ACT)
-    fetchLegalActAccess.mockResolvedValueOnce(null)
+    readLegalActAccess.mockResolvedValueOnce(null)
     await expect(loadLegalActShare({ params: { actId: '103524' }, locale: 'ro', signal })).resolves.toBeNull()
   })
 
-  it('draws nothing for an act the API does not have (the static image)', async () => {
+  it('fails when the act or its signal cannot be read: no answer about the act, and never its own card', async () => {
+    fetchLegalActDetail.mockResolvedValueOnce(ACT)
+    readLegalActAccess.mockRejectedValueOnce(new Error('GraphQL errors: indexing could not be read'))
+    await expect(loadLegalActShare({ params: { actId: '103524' }, locale: 'ro', signal })).rejects.toThrow('could not be read')
+    fetchLegalActDetail.mockRejectedValueOnce(new Error('API down'))
+    readLegalActAccess.mockResolvedValueOnce({ indexing: 'OPEN', indexingReason: 'OPEN', subject: null })
+    await expect(loadLegalActShare({ params: { actId: '103524' }, locale: 'ro', signal })).rejects.toThrow('API down')
+  })
+
+  it('draws nothing for an act the API does not have (the section card)', async () => {
     fetchLegalActDetail.mockResolvedValueOnce(null)
-    fetchLegalActAccess.mockResolvedValueOnce(null)
+    readLegalActAccess.mockResolvedValueOnce(null)
     await expect(loadLegalActShare({ params: { actId: '999999999' }, locale: 'ro', signal })).resolves.toBeNull()
   })
 
   it('names an act served without a citation by its type and year', async () => {
     const empty: LegalActDetail = { ...ACT, displayCitation: '' }
     fetchLegalActDetail.mockResolvedValueOnce(empty)
-    fetchLegalActAccess.mockResolvedValueOnce({ indexing: 'CLOSED', indexingReason: 'INDIVIDUAL', subject: null })
+    readLegalActAccess.mockResolvedValueOnce({ indexing: 'CLOSED', indexingReason: 'INDIVIDUAL', subject: null })
     await expect(loadLegalActShare({ params: { actId: '103524' }, locale: 'ro', signal })).resolves.toMatchObject({ citation: 'Lege din 2020' })
   })
 })

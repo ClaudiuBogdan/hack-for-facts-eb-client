@@ -48,7 +48,35 @@ function serverResponse(message: unknown): ServerResponse | undefined {
   }
 }
 
-export default definePlugin(() => {
+/**
+ * A share picture answered „too busy" on purpose: the only 503 of these addresses (share-images/service.ts; a fault there
+ * is a 500). A crawler's burst makes hundreds of them; they are counted in one line of their own, so that a real fault
+ * stays visible among the 5xx lines. Told by address and status: Node keeps no headers passed to `writeHead`.
+ */
+function isBusySharePicture(url: string | undefined, response: ServerResponse): boolean {
+  return (
+    response.statusCode === 503 &&
+    /\/share-image(?:\.png)?$/u.test(url?.split("?", 1)[0] ?? "")
+  );
+}
+
+/** Counts, and writes the count at most once in `everyMs`; nothing while there is nothing to count. */
+function busyCounter(everyMs: number) {
+  let count = 0;
+  return () => {
+    count += 1;
+    if (count > 1) return;
+    setTimeout(() => {
+      process.stderr.write(
+        `{"event":"transparenta.share.busy","count":${count}}\n`,
+      );
+      count = 0;
+    }, everyMs).unref();
+  };
+}
+
+const install = (_nitro?: unknown, { busyEveryMs = 10_000 } = {}) => {
+  const countBusy = busyCounter(busyEveryMs);
   const accessEnabled =
     process.env.TRANSPARENTA_API_ACCESS_LOG === "production";
   const starts = new WeakMap<ServerResponse, number>();
@@ -63,7 +91,15 @@ export default definePlugin(() => {
   subscribe("http.server.response.finish", (message) => {
     const response = serverResponse(message);
     if (response === undefined) return;
-    if (response.statusCode >= 500 && response.statusCode <= 599) {
+    const url =
+      message !== null &&
+      typeof message === "object" &&
+      "request" in message &&
+      message.request instanceof IncomingMessage
+        ? message.request.url
+        : undefined;
+    if (isBusySharePicture(url, response)) countBusy();
+    else if (response.statusCode >= 500 && response.statusCode <= 599) {
       process.stderr.write('{"event":"transparenta.http.5xx"}\n');
     }
     const started = starts.get(response);
@@ -101,4 +137,7 @@ export default definePlugin(() => {
       }) + "\n",
     );
   });
-});
+};
+
+export default definePlugin((nitro) => install(nitro));
+export { install as installHttpLogging };
