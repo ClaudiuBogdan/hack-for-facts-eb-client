@@ -81,14 +81,14 @@ describe('campaign-seo', () => {
     expect(metadata.canonicalUrl).toContain('/primarie')
   })
 
-  it('builds indexable calendar metadata with correct canonical path', () => {
+  it('keeps the calendar of a city hall out of search, under its own address', () => {
     const metadata = buildCampaignSeoMetadata({
       pageKind: 'calendar',
       locale: 'ro',
       entityCui: '4305857',
     })
 
-    expect(metadata.robots).toBe('index,follow')
+    expect(metadata.robots).toBe('noindex,follow')
     expect(metadata.canonicalUrl).toContain('/primarie/4305857/buget/calendar')
     expect(metadata.canonicalUrl).not.toContain('?lang=en')
   })

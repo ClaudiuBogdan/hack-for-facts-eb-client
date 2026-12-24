@@ -1,6 +1,5 @@
 import { getSiteUrl } from '@/config/env'
 import { serializeForInlineScript } from '@/lib/inline-script-json'
-import { breadcrumbList } from '@/lib/page-head'
 import {
   buildCampaignBudgetPath,
   buildCampaignCalendarPath,
@@ -118,11 +117,10 @@ const CAMPAIGN_COPY: Record<
   },
 }
 
-/** A lesson's own words, for a page of the challenges: a module's, or a step's with the module above it. */
+/** A lesson's own words, for a page of the challenges: a module's or a step's. */
 export type CampaignLessonFacts = {
   readonly title: LocalizedText
   readonly description: LocalizedText
-  readonly module?: LocalizedText
 }
 
 const CAMPAIGN_NAME: LocalizedText = { ro: 'Cu ochii pe bugetele locale', en: 'Eyes on Local Budgets' }
@@ -259,14 +257,8 @@ export function buildCampaignSeoMetadata(params: {
     title: withSiteName(pageTitle),
     description: pageDescription,
     canonicalUrl,
-    robots:
-      params.pageKind === 'hub' ||
-      params.pageKind === 'primarie' ||
-      params.pageKind === 'resources' ||
-      params.pageKind === 'principal-selector' ||
-      params.pageKind === 'principal-map'
-        ? 'noindex,follow'
-        : 'index,follow',
+    // Every other page has an address for each city hall and one text for all of them (GSC-001 T17).
+    robots: params.pageKind === 'landing' ? 'index,follow' : 'noindex,follow',
     alternateUrls,
     image,
     jsonLd,
@@ -286,15 +278,6 @@ export function buildCampaignRouteHead(params: {
   readonly siteUrl?: string
 }) {
   const metadata = buildCampaignSeoMetadata(params)
-  const { lesson, locale, entityCui, moduleSlug } = params
-  // A step stands under its module. The lessons' list above the modules is kept out of search, so it is no level.
-  const trail =
-    lesson?.module && entityCui && moduleSlug
-      ? [breadcrumbList([
-          { name: lesson.module[locale], url: buildUrl({ siteUrl: params.siteUrl ?? getSiteUrl(), path: buildCampaignProvocariModulePath(entityCui, moduleSlug), locale }) },
-          { name: lesson.title[locale], url: metadata.canonicalUrl },
-        ])]
-      : []
   const ogLocale = params.locale === 'en' ? 'en_US' : 'ro_RO'
 
   return {
@@ -324,7 +307,7 @@ export function buildCampaignRouteHead(params: {
       { rel: 'alternate', hrefLang: 'en', href: metadata.alternateUrls.en },
       { rel: 'alternate', hrefLang: 'x-default', href: metadata.alternateUrls.xDefault },
     ],
-    scripts: [...metadata.jsonLd, ...trail].map((item) => ({
+    scripts: metadata.jsonLd.map((item) => ({
       type: 'application/ld+json',
       children: serializeForInlineScript(item),
     })),

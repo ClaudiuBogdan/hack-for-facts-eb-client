@@ -254,6 +254,19 @@ describe('a page kept out of search says what kind of page it is', () => {
   )
 })
 
+describe('the campaign’s pages of a city hall', () => {
+  const hall = '/primarie/4305857/buget'
+
+  it('a module and a step are named by their own title, and kept out of search as the hub is', async () => {
+    expect(await serverAnswer(`${hall}/provocari/budget-basics`)).toMatchObject({ status: 200, title: ['Bazele bugetului local — Cu ochii pe bugetele locale | Transparenta.eu'], robots: ['noindex,follow'], crumbs: [] })
+    expect(await serverAnswer(`${hall}/provocari/budget-basics?lang=en`)).toMatchObject({ title: ['Budget Basics — Eyes on Local Budgets | Transparenta.eu'], robots: ['noindex,follow'] })
+    const { href, data } = SAMPLES['/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug']!
+    read = { loader: '/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug', data }
+    expect(await serverAnswer(href)).toMatchObject({ status: 200, title: ['Ce este bugetul local? — Cu ochii pe bugetele locale | Transparenta.eu'], robots: ['noindex,follow'] })
+    expect(await serverAnswer(`${hall}/calendar`)).toMatchObject({ status: 200, robots: ['noindex,follow'] })
+  })
+})
+
 /** The PNRR addresses that only ever opened a view of the dashboard. */
 const PNRR_VIEWS = [
   ['/pnrr/judete', 'map'],
@@ -352,8 +365,6 @@ const NO_PAIR: Readonly<Record<string, string>> = {
 const NO_CRUMBS: Readonly<Record<string, string>> = {
   '/maps/public/$mapId': 'no page above it is in search',
   '/$lang/learning/$pathId/': 'the hub above it is kept out of search',
-  '/primarie/$cui/buget/calendar': 'the challenges above it are kept out of search',
-  '/primarie/$cui/buget/provocari/$moduleSlug/': 'the challenges above it are kept out of search',
 }
 
 /** The page another page names as its canonical. */
@@ -369,6 +380,7 @@ type Sample = {
 }
 const parliament = (id: string, facts: Record<string, unknown>) => ({ loader: `/parlament/${id}`, data: { status: 'found', siteUrl: SITE, facts } })
 const CITY_HALL = { entityPageBootstrap: { loaderPayload: { requestSiteUrl: SITE, entitySeoSnapshot: { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ', filterContext: { year: 2025, currency: 'RON' } } } } }
+const LESSON = { title: { ro: 'Ce este bugetul local?', en: 'What Is the Local Budget?' }, description: { ro: 'Despre buget.', en: 'About the budget.' } }
 const ELECTION = { key: 'ro:local:2024', family: 'local', year: 2024, occurrences: [{ occurrenceKey: 'x', ballotDate: '2024-06-09', kind: 'general' }] }
 const SEO_LAW = {
   actId: '105735', citation: 'Decizia nr. 12/2020', actType: 'decizie', actYear: 2020, issuerSlug: null, issuerNamed: false, status: null, entryIntoForce: null,
@@ -497,8 +509,7 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/primarie/$cui/buget/provocari/$moduleSlug/': { href: '/primarie/4305857/buget/provocari/budget-basics' },
   '/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug': {
     href: '/primarie/4305857/buget/provocari/budget-basics/understand-budget/01-what-is-the-local-budget',
-    data: { lesson: { title: { ro: 'Ce este bugetul local?', en: 'What Is the Local Budget?' }, description: { ro: 'x', en: 'x' }, module: { ro: 'Bazele bugetului local', en: 'Budget Basics' } } },
-    crumbs: 'Bazele bugetului local > Ce este bugetul local?',
+    data: { lesson: LESSON },
   },
   '/procurement/categories/$code': { href: '/procurement/categories/45' },
   '/procurement/contract-awards/$id': {

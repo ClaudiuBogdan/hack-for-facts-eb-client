@@ -46,7 +46,7 @@ export const Route = createFileRoute(
     })
 
     // The lesson is for the head alone.
-    return { ...deps, lesson: { title: step.title, description: challenge.description, module: module.title } }
+    return { ...deps, lesson: { title: step.title, description: challenge.description } }
   },
   headers: () =>
     createPublicPageCacheHeaders({
