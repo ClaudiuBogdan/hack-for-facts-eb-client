@@ -685,7 +685,7 @@ msgid "{0, plural, one {# contract atribuit în {period}} few {# contracte atrib
 msgstr "{0, plural, one {# contract awarded in {period}} other {# contracts awarded in {period}}}"
 
 #. placeholder {0}: contracts.count
-#: src/features/private-companies/components/profile/company-money-band.tsx:389
+#: src/features/private-companies/lib/company-profile-text.ts:512
 msgid "{0, plural, one {# contract atribuit} few {# contracte atribuite} other {# de contracte atribuite}}"
 msgstr "{0, plural, one {# awarded contract} other {# awarded contracts}}"
 
@@ -1547,8 +1547,8 @@ msgstr "{0} received the most votes: {much}."
 
 #. placeholder {0}: whole(direct.stats.count)
 #: src/features/private-companies/agent/company-markdown.ts:254
-msgid "{0} achiziții directe."
-msgstr "{0} direct purchases."
+#~ msgid "{0} achiziții directe."
+#~ msgstr "{0} direct purchases."
 
 #. placeholder {0}: fmt(s.withText)
 #: src/features/legal/components/analytics/legislation-analysis.tsx:173
@@ -1713,8 +1713,8 @@ msgstr "{0} spent. Its money:"
 #. placeholder {0}: whole(contracts.count)
 #. placeholder {1}: contracts.dataAsOf
 #: src/features/private-companies/agent/company-markdown.ts:243
-msgid "{0} contracte atribuite, publicate până la {1}; cele mai noi:"
-msgstr "{0} contract awards, published up to {1}; the newest:"
+#~ msgid "{0} contracte atribuite, publicate până la {1}; cele mai noi:"
+#~ msgstr "{0} contract awards, published up to {1}; the newest:"
 
 #. placeholder {0}: region.countyCount
 #. placeholder {1}: region.uatCount
@@ -17529,8 +17529,9 @@ msgstr "Best-matching sittings first"
 
 #: src/features/parliament/components/votes-register-filters.tsx:42
 #: src/features/parliament/lib/bills-list-labels.ts:49
-#: src/features/private-companies/components/profile/company-money-band.tsx:372
-#: src/features/private-companies/components/profile/company-money-band.tsx:411
+#: src/features/private-companies/agent/company-markdown.ts:256
+#: src/features/private-companies/components/profile/company-money-band.tsx:374
+#: src/features/private-companies/components/profile/company-money-band.tsx:406
 msgid "Cele mai recente"
 msgstr "Most recent"
 
@@ -18712,6 +18713,10 @@ msgstr "Who buys the most in Cluj county?"
 msgid "Cine cumpără de la firmă"
 msgstr "Who buys from the firm"
 
+#: src/features/private-companies/agent/company-markdown.ts:187
+msgid "Cine cumpără de la firmă (SEAP)"
+msgstr "Who buys from the company (SEAP)"
+
 #: src/features/procurement/lib/analytics-questions.ts:92
 msgid "Cine cumpără laptopuri?"
 msgstr "Who buys laptops?"
@@ -18770,8 +18775,8 @@ msgstr "Who controls it"
 #~ msgstr "Who pays"
 
 #: src/features/private-companies/agent/company-markdown.ts:172
-msgid "Cine plătește firma (SEAP)"
-msgstr "Who pays the company (SEAP)"
+#~ msgid "Cine plătește firma (SEAP)"
+#~ msgstr "Who pays the company (SEAP)"
 
 #: src/features/procurement/components/analytics/analytics-filters.tsx:475
 #: src/features/procurement/components/home/procurement-home-page.tsx:120
@@ -23210,6 +23215,10 @@ msgstr "Buyer:"
 #~ msgid "Cumpărători"
 #~ msgstr "Cumpărători"
 
+#: src/features/private-companies/agent/company-markdown.ts:189
+msgid "Cumpărătorii din SEAP nu au putut fi citiți acum; pagina îi arată."
+msgstr "The SEAP buyers could not be read just now; the page shows them."
+
 #: src/features/ngos/organization/components/public-money-band.tsx:199
 msgid "Cumpărătorii principali, după numărul de achiziții"
 msgstr "Main buyers, by number of purchases"
@@ -23972,7 +23981,7 @@ msgstr "Data to {0}"
 #~ msgstr "data to {0} (ÎCCJ archive: {1})"
 
 #. placeholder {0}: dateText(contracts.dataAsOf.slice(0, 10))
-#: src/features/private-companies/components/profile/company-money-band.tsx:393
+#: src/features/private-companies/lib/company-profile-text.ts:516
 msgid "Date până la {0}."
 msgstr "Data up to {0}."
 
@@ -26357,7 +26366,7 @@ msgstr "from {from}–{to}"
 msgid "Din {from}, prin <0>{name}</0>."
 msgstr "Since {from}, by <0>{name}</0>."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:391
+#: src/features/private-companies/lib/company-profile-text.ts:514
 msgid "Din {from}, SEAP numește firma câștigătoare în {awards}."
 msgstr "Since {from}, SEAP names the company as the winner of {awards}."
 
@@ -37548,7 +37557,7 @@ msgstr "Înregistrările fără furnizor identificat nu intră în calculul conc
 msgid "înregistrările firmei în SEAP din {seapFrom}"
 msgstr "the company’s SEAP records since {seapFrom}"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:470
+#: src/features/private-companies/lib/company-profile-text.ts:523
 msgid "Înregistrările firmei în SEAP, {window}."
 msgstr "The company’s SEAP records, {window}."
 
@@ -40959,6 +40968,10 @@ msgstr "missing from the statement"
 msgid "Listă"
 msgstr "List"
 
+#: src/features/private-companies/agent/company-markdown.ts:285
+msgid "Lista achizițiilor directe nu are înregistrări publicate pentru acest CUI."
+msgstr "The list of direct purchases has no published records for this CUI."
+
 #: src/features/procurement/components/buyer/buyer-awards-band.tsx:283
 #: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:155
 msgid "Lista ajunge până la al 10.000-lea contract: alege un an ca s-o restrângi."
@@ -41041,6 +41054,10 @@ msgstr "List of committees on senat.ro"
 msgid "Lista completă a ce se scrie în browserul tău, cu durata fiecărei chei, este în politica de cookie-uri."
 msgstr "The full list of what is written to your browser, with the lifetime of each key, is in the cookie policy."
 
+#: src/features/private-companies/agent/company-markdown.ts:268
+msgid "Lista contractelor atribuite nu are înregistrări publicate pentru acest CUI."
+msgstr "The list of contract awards has no published records for this CUI."
+
 #: src/features/procurement/components/home/home-chart-bands.tsx:345
 #: src/features/procurement/components/home/home-context-bands.tsx:271
 msgid "Lista contractelor atribuite nu e disponibilă acum."
@@ -41057,6 +41074,11 @@ msgstr "List of inactive taxpayers (ANAF)"
 #: src/features/elections/front-door/components/front-door-map.tsx:51
 msgid "Lista cu cele mai multe voturi în fiecare județ, la europarlamentarele din 9 iunie 2024. Fără voturile din străinătate."
 msgstr "The list with the most votes in each county at the European election of 9 June 2024. Votes cast abroad are not included."
+
+#. placeholder {0}: whole(stats.withValue)
+#: src/features/private-companies/agent/company-markdown.ts:291
+msgid "Lista cuprinde {listed}, iar în sume intră {0}; restul: refuzate, expirate sau fără valoare confirmată."
+msgstr "The list holds {listed}, of which {0} count towards the sums; the rest: refused, expired or without a confirmed value."
 
 #: src/features/parliament/components/parliament-members-list-rows.tsx:218
 msgid "Lista cuprinde mandate, nu locuri: un parlamentar care a fost înlocuit rămâne în listă, cu mențiunea „Mandat încheiat”, iar voturile lui rămân ale lui. De aceea lista are mai multe rânduri decât locuri."
@@ -52840,8 +52862,8 @@ msgid "plătitor de TVA: {0}"
 msgstr "VAT payer: {0}"
 
 #: src/features/private-companies/agent/company-markdown.ts:174
-msgid "Plătitorii din SEAP nu au putut fi citiți acum; pagina îi arată."
-msgstr "The SEAP payers could not be read just now; the page shows them."
+#~ msgid "Plătitorii din SEAP nu au putut fi citiți acum; pagina îi arată."
+#~ msgstr "The SEAP payers could not be read just now; the page shows them."
 
 #: src/features/campaigns/buget/components/CampaignNotificationPreferencesPage.tsx:492
 msgid "Please try again to load your campaign notification preferences."
@@ -59800,8 +59822,8 @@ msgid "SEAP nu leagă încă de anunț niciun contract."
 msgstr "SEAP links no contract to the notice yet."
 
 #: src/features/private-companies/agent/company-markdown.ts:240
-msgid "SEAP nu listează contracte atribuite acestei firme."
-msgstr "SEAP lists no contract awards for this company."
+#~ msgid "SEAP nu listează contracte atribuite acestei firme."
+#~ msgstr "SEAP lists no contract awards for this company."
 
 #: src/features/procurement/lib/procedure-text.ts:62
 #~ msgid "SEAP nu publică ce s-a întâmplat cu ea."
@@ -66452,7 +66474,7 @@ msgstr "All elections in {place}"
 #~ msgid "Toate au fost negociate fără anunț public."
 #~ msgstr "All were negotiated without a public notice."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:392
+#: src/features/private-companies/lib/company-profile-text.ts:515
 msgid "Toate au valoarea publicată."
 msgstr "All have a published value."
 
@@ -67231,6 +67253,10 @@ msgstr "Total: add all matching values (best for additive breakdowns)."
 #: src/features/national-budget/analytics/components/analytics-budgets.tsx:175
 msgid "Totalul"
 msgstr "Total"
+
+#: src/features/private-companies/agent/company-markdown.ts:196
+msgid "Totalul de la „Bani publici” ({records}) e numărat separat și nu se adună cu lista."
+msgstr "The total under “Public money” ({records}) is counted separately and is not to be added to the list."
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:562
 msgid "Totalul e cifra de afaceri pe {year} din analiza bilanțurilor, ediția {releaseId}: firmele dintr-o ediție a registrului, cu valorile admise după verificare. De aceea diferă de cifra de afaceri de sus, care adună toate bilanțurile pe {year} citite de la ANAF."
@@ -69802,7 +69828,7 @@ msgid "Valoarea e publicată pentru {0} din {1}, deci sumele sunt o limită de j
 msgstr "The value is published for {0} of {1}, so the totals are a lower bound."
 
 #. placeholder {0}: count(contracts.withValue)
-#: src/features/private-companies/components/profile/company-money-band.tsx:392
+#: src/features/private-companies/lib/company-profile-text.ts:515
 msgid "Valoarea e publicată pentru {0} din {awards}."
 msgstr "A value is published for {0} of {awards}."
 
@@ -69994,6 +70020,10 @@ msgstr "The notice's values exclude VAT."
 #: src/features/procurement/components/home/home-chart-bands.tsx:187
 msgid "Valorile contractelor sunt cele atribuite, nu plăți."
 msgstr "Contract values are the awarded ones, not payments."
+
+#: src/features/private-companies/agent/company-markdown.ts:182
+msgid "Valorile din SEAP sunt cele atribuite, nu ce s-a plătit efectiv."
+msgstr "SEAP values are the amounts awarded, not what was actually paid."
 
 #: src/features/public-enterprises/lib/enterprise-text.ts:279
 msgid "Valorile din SEAP sunt cele atribuite, nu plățile efective."

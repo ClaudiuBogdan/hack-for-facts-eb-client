@@ -118,8 +118,8 @@ export function htmlVariesOnAccept(request: Request, env: Readonly<Record<string
   return getPublicHtmlCacheMode(request, env.CLOUDFLARE_PUBLIC_HTML) === undefined
 }
 
-/** The site's guide for agents, named on every page and markdown answer. */
-export const DESCRIBEDBY_LINK = '</llms.txt>; rel="describedby"; type="text/markdown"'
+/** The site's guide for agents, named on every page and markdown answer, by the type a `.txt` file is served as. */
+export const DESCRIBEDBY_LINK = '</llms.txt>; rel="describedby"; type="text/plain"'
 
 type HeadEntry = Readonly<Record<string, string | undefined>>
 type MatchLike = {

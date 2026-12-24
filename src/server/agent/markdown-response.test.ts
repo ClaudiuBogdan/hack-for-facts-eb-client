@@ -52,7 +52,7 @@ describe('respondWithMarkdown', () => {
     expect(response?.headers.get('content-signal')).toBe(CONTENT_SIGNAL)
     expect(response?.headers.get('cache-control')).toBe('private, no-store')
     expect(response?.headers.get('cdn-cache-control')).toBe('no-store')
-    expect(response?.headers.get('link')).toBe('<https://transparenta.eu/entities/4267117>; rel="canonical", </llms.txt>; rel="describedby"; type="text/markdown"')
+    expect(response?.headers.get('link')).toBe('<https://transparenta.eu/entities/4267117>; rel="canonical", </llms.txt>; rel="describedby"; type="text/plain"')
     expect(response?.headers.get('x-robots-tag')).toBeNull()
     expect(response?.headers.get('x-markdown-tokens')).toBe('5')
     expect(await response?.text()).toBe('# Municipiul Bucuresti\n')
@@ -184,7 +184,7 @@ describe('respondWithMarkdown', () => {
     })
 
     expect(await missing?.text()).toContain('https://transparenta.eu/llms.txt')
-    expect(missing?.headers.get('link')).toBe('</llms.txt>; rel="describedby"; type="text/markdown"')
+    expect(missing?.headers.get('link')).toBe('</llms.txt>; rel="describedby"; type="text/plain"')
   })
 
   it('answers a missing page with a markdown 404', async () => {

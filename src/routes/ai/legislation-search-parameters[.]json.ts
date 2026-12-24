@@ -29,7 +29,7 @@ async function respond(): Promise<Response> {
     properties: { ...properties, lang: { type: 'string', enum: ['ro', 'en'], description: 'The page’s language; Romanian when absent. The acts themselves stay in Romanian.' } },
     title: 'Legislation search parameters (/legislation/search)',
     description:
-      'Query parameters accepted by https://transparenta.eu/legislation/search, generated from the route schema. All are optional; with none, the page is the empty finder. Any parameter other than lang makes the page a view-state variant (noindex). Results are read in the browser; the page’s WebMCP tools search_legislation and get_legislation_results set and read them (https://transparenta.eu/api-guide.md#legislation). An act is at /legislation/acts/{actId}.',
+      'Query parameters accepted by https://transparenta.eu/legislation/search, generated from the route schema. All are optional; with none, the page is the empty finder. Any parameter other than lang makes the page a view-state variant (noindex). Results are read in the browser, where the page’s WebMCP tools search_legislation and get_legislation_results set and read them (https://transparenta.eu/api-guide.md#browser-tools). An act is at /legislation/acts/{actId}.',
   }
   return new Response(JSON.stringify(body, null, 2), {
     headers: {
