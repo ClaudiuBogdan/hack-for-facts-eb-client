@@ -19126,7 +19126,7 @@ msgstr "Classification"
 msgid "Classification Details"
 msgstr "Classification Details"
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:147
+#: src/components/classification-explorer/ClassificationNotFound.tsx:29
 msgid "Classification Not Found"
 msgstr "Classification Not Found"
 
@@ -34015,7 +34015,7 @@ msgstr "Go to homepage"
 msgid "Go to Main Categories"
 msgstr "Go to Main Categories"
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:157
+#: src/components/classification-explorer/ClassificationNotFound.tsx:39
 msgid "Go to Main List"
 msgstr "Go to Main List"
 
@@ -65121,7 +65121,7 @@ msgstr "The change could not be saved in this browser."
 msgid "The chart shows the latest periods. Earlier observations remain in the table and export."
 msgstr "The chart shows the latest periods. Earlier observations remain in the table and export."
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:150
+#: src/components/classification-explorer/ClassificationNotFound.tsx:32
 msgid "The classification code \"{selectedCode}\" could not be found."
 msgstr "The classification code \"{selectedCode}\" could not be found."
 

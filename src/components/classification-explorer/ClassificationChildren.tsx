@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Layers } from 'lucide-react'
 import { Trans } from '@lingui/react/macro'
-import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
+import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationChildrenProps = {
   readonly type: ClassificationType
-  readonly children: readonly ClassificationNode[]
+  readonly children: readonly ClassificationEntry[]
 }
 
 export function ClassificationChildren({

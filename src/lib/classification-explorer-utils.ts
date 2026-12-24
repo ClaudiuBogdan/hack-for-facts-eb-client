@@ -4,6 +4,7 @@
 
 import type {
   ClassificationType,
+  ClassificationHierarchy,
   ClassificationLevel,
   ClassificationNode,
   FlatClassification,
@@ -93,11 +94,28 @@ export function getCodePath(code: string): readonly string[] {
 }
 
 /**
+ * The code above each code of a list: the one the list files it under (91.01 is under 90), else the one its number
+ * gives.
+ */
+function parentLookup(classifications: readonly FlatClassification[]): (code: string) => string | null {
+  const filed = new Map(classifications.map(({ code, parent }) => [code, parent]))
+  return (code) => filed.get(code) ?? getParentCode(code)
+}
+
+/** The codes above one code, from the chapter down. */
+function ancestorsOf(code: string, parentOf: (code: string) => string | null): readonly string[] {
+  const above: string[] = []
+  for (let next = parentOf(code); next !== null; next = parentOf(next)) above.unshift(next)
+  return above
+}
+
+/**
  * Flatten raw classification tree to list of codes with descriptions
  */
 function flattenClassifications(
   nodes: readonly RawClassificationNode[],
-  result: FlatClassification[] = []
+  result: FlatClassification[] = [],
+  parent?: string
 ): FlatClassification[] {
   for (const node of nodes) {
     if (node.code) {
@@ -105,10 +123,11 @@ function flattenClassifications(
         code: node.code,
         name: node.description,
         description: undefined, // Can be populated later with MDX content
+        parent,
       })
     }
     if (node.children) {
-      flattenClassifications(node.children, result)
+      flattenClassifications(node.children, result, node.code ?? parent)
     }
   }
   return result
@@ -140,14 +159,29 @@ function getEconomicClassifications(locale: 'en' | 'ro'): readonly FlatClassific
 }
 
 /**
- * Get all classifications for a given type and current locale
+ * Get all classifications for a given type, in the current locale unless one is given
  */
-export function getAllClassifications(type: ClassificationType): readonly FlatClassification[] {
-  const locale = getUserLocale()
+export function getAllClassifications(type: ClassificationType, locale: 'en' | 'ro' = getUserLocale()): readonly FlatClassification[] {
   if (type === 'functional') {
     return getFunctionalClassifications(locale)
   }
   return getEconomicClassifications(locale)
+}
+
+/**
+ * The site's own list with the API's: the API's name for a code both hold, and the codes only the API holds. The page
+ * and the server's render share it, so that both draw the same names.
+ */
+export function mergeClassifications(
+  own: readonly FlatClassification[],
+  added: readonly Pick<FlatClassification, 'code' | 'name'>[]
+): readonly FlatClassification[] {
+  const merged = new Map(own.map((classification) => [classification.code, classification]))
+  for (const { code, name } of added) {
+    const known = merged.get(code)
+    merged.set(code, { code, name, description: known?.description, parent: known?.parent })
+  }
+  return Array.from(merged.values())
 }
 
 /**
@@ -159,11 +193,12 @@ export function buildClassificationTree(
 ): readonly ClassificationNode[] {
   // Create a map for quick lookup
   const nodeMap = new Map<string, ClassificationNode>()
+  const parentOf = parentLookup(classifications)
 
   // First pass: ensure all nodes and their ancestors exist
   for (const classification of classifications) {
     // Ensure all ancestors exist
-    const ancestors = getAncestorCodes(classification.code)
+    const ancestors = ancestorsOf(classification.code, parentOf)
     for (const ancestorCode of ancestors) {
       if (!nodeMap.has(ancestorCode)) {
         // Create synthetic parent node with placeholder name
@@ -172,7 +207,7 @@ export function buildClassificationTree(
           name: '', // Empty name for synthetic nodes - will display only code
           description: undefined,
           level: getClassificationLevel(ancestorCode),
-          parent: getParentCode(ancestorCode) || undefined,
+          parent: parentOf(ancestorCode) ?? undefined,
           children: [],
           hasChildren: false,
         })
@@ -186,7 +221,7 @@ export function buildClassificationTree(
         name: classification.name || '',
         description: classification.description,
         level: getClassificationLevel(classification.code),
-        parent: getParentCode(classification.code) || undefined,
+        parent: parentOf(classification.code) ?? undefined,
         children: [],
         hasChildren: false,
       })
@@ -203,11 +238,18 @@ export function buildClassificationTree(
 
   // Second pass: build parent-child relationships by finding children for each node
   const allNodes = Array.from(nodeMap.values())
+  const childrenByParent = new Map<string, ClassificationNode[]>()
+  for (const node of allNodes) {
+    if (!node.parent) continue
+    const children = childrenByParent.get(node.parent)
+    if (children) children.push(node)
+    else childrenByParent.set(node.parent, [node])
+  }
 
   for (const node of allNodes) {
-    const children = allNodes.filter(n => n.parent === node.code)
+    const children = childrenByParent.get(node.code)
 
-    if (children.length > 0) {
+    if (children) {
       // Update node with its children
       nodeMap.set(node.code, {
         ...node,
@@ -260,6 +302,28 @@ export function findNodeByCode(
 }
 
 /**
+ * One code's place in the tree: the codes above it, under it and beside it. Null for a code the tree does not hold.
+ */
+export function classificationHierarchy({
+  tree,
+  code,
+}: {
+  readonly tree: readonly ClassificationNode[]
+  readonly code: string
+}): ClassificationHierarchy | null {
+  const node = findNodeByCode(tree, code)
+  if (!node) return null
+  const parents: ClassificationNode[] = []
+  for (let above = node.parent; above; above = parents[0]?.parent) {
+    const parent = findNodeByCode(tree, above)
+    if (!parent) break
+    parents.unshift(parent)
+  }
+  const beside = parents.length > 0 ? parents[parents.length - 1]!.children : tree
+  return { node, parents, children: node.children, siblings: beside.filter((sibling) => sibling.code !== code) }
+}
+
+/**
  * Get all nodes in a tree as a flat list
  */
 export function flattenTree(tree: readonly ClassificationNode[]): readonly ClassificationNode[] {
@@ -304,13 +368,13 @@ export function getSearchMatchesWithAncestors(
 ): Set<string> {
   const matches = filterClassifications(classifications, searchTerm)
   const codesSet = new Set<string>()
+  const parentOf = parentLookup(classifications)
 
   for (const match of matches) {
     // Add the match itself
     codesSet.add(match.code)
     // Add all ancestors
-    const ancestors = getAncestorCodes(match.code)
-    for (const ancestor of ancestors) {
+    for (const ancestor of ancestorsOf(match.code, parentOf)) {
       codesSet.add(ancestor)
     }
   }

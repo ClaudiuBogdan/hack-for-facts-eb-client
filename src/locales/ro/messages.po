@@ -19126,7 +19126,7 @@ msgstr "Clasificare"
 msgid "Classification Details"
 msgstr "Detalii clasificare"
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:147
+#: src/components/classification-explorer/ClassificationNotFound.tsx:29
 msgid "Classification Not Found"
 msgstr "Clasificarea nu a fost găsită"
 
@@ -34015,7 +34015,7 @@ msgstr "Mergi la pagina principală"
 msgid "Go to Main Categories"
 msgstr "Mergi la categoria principală"
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:157
+#: src/components/classification-explorer/ClassificationNotFound.tsx:39
 msgid "Go to Main List"
 msgstr "Mergi la lista principală"
 
@@ -65117,7 +65117,7 @@ msgstr "Modificarea nu a putut fi salvată în acest browser."
 msgid "The chart shows the latest periods. Earlier observations remain in the table and export."
 msgstr "Graficul afișează cele mai recente perioade. Observațiile anterioare rămân în tabel și în export."
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:150
+#: src/components/classification-explorer/ClassificationNotFound.tsx:32
 msgid "The classification code \"{selectedCode}\" could not be found."
 msgstr "Codul de clasificare „{selectedCode}” nu a putut fi găsit."
 

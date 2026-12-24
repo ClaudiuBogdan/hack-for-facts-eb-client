@@ -1,6 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, notFound } from '@tanstack/react-router'
 import { getSiteUrl } from '@/config/env'
 import { buildClassificationCodeHead } from '@/lib/classification-page-head'
+import { keepServedClassificationCode } from '@/lib/classification-served'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { readRequestOrigin } from '@/lib/ssr/page-response'
 
@@ -11,12 +12,16 @@ import { readRequestOrigin } from '@/lib/ssr/page-response'
 export const Route = createFileRoute('/classifications/functional/$code')({
   loader: async ({ params, context }) => {
     if (!shouldBlockLoaderForSsr()) return { facts: undefined }
-    const [{ classificationPageFacts }, siteUrl] = await Promise.all([
+    const [{ classificationPageFacts }, { readClassificationCodePage }, siteUrl] = await Promise.all([
       import('@/lib/classification-page-facts'),
+      import('@/lib/classification-page-server'),
       Promise.resolve()
         .then(() => readRequestOrigin())
         .catch(() => undefined),
     ])
+    const page = await readClassificationCodePage('functional', params.code, context.locale)
+    if (page.status === 'missing') throw notFound()
+    if (page.status === 'found') keepServedClassificationCode({ queryClient: context.queryClient, type: 'functional', locale: context.locale, page })
     return { facts: classificationPageFacts('functional', params.code, context.locale), siteUrl }
   },
   head: ({ loaderData, match }) =>

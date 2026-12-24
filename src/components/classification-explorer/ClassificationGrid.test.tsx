@@ -8,11 +8,11 @@
  * - Mock react-virtual
  * - Test empty state
  * - Test item rendering
- * - Test click handling
+ * - Test the links of the rows
  */
 
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@/test/test-utils'
+import { render, screen } from '@/test/test-utils'
 import { ClassificationGrid } from './ClassificationGrid'
 import type { ClassificationNode } from '@/types/classification-explorer'
 
@@ -28,6 +28,15 @@ vi.mock('@lingui/react/macro', () => ({
 vi.mock('@lingui/core/macro', () => ({
   t: (strings: TemplateStringsArray) => strings[0],
   msg: (strings: TemplateStringsArray) => strings[0],
+}))
+
+// Mock TanStack Router
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to, className }: { children: React.ReactNode; to: string; className?: string }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
 }))
 
 // Mock lucide-react icons
@@ -86,13 +95,13 @@ const itemWithoutName = [createItem('99', '')]
 describe('ClassificationGrid', () => {
   describe('empty state', () => {
     it('shows empty message when no items', () => {
-      render(<ClassificationGrid items={[]} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={[]} type="functional" />)
 
       expect(screen.getByText('No classifications found')).toBeInTheDocument()
     })
 
     it('shows layers icon in empty state', () => {
-      render(<ClassificationGrid items={[]} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={[]} type="functional" />)
 
       expect(screen.getByTestId('layers-icon')).toBeInTheDocument()
     })
@@ -100,19 +109,19 @@ describe('ClassificationGrid', () => {
 
   describe('stats bar', () => {
     it('shows item count', () => {
-      render(<ClassificationGrid items={multipleItems} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={multipleItems} type="functional" />)
 
       expect(screen.getByText('3')).toBeInTheDocument()
     })
 
     it('shows "classifications" label', () => {
-      render(<ClassificationGrid items={singleItem} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={singleItem} type="functional" />)
 
       expect(screen.getByText('classifications')).toBeInTheDocument()
     })
 
     it('shows layers icon in stats bar', () => {
-      render(<ClassificationGrid items={singleItem} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={singleItem} type="functional" />)
 
       // There should be a layers icon in the stats bar
       expect(screen.getByTestId('layers-icon')).toBeInTheDocument()
@@ -121,19 +130,19 @@ describe('ClassificationGrid', () => {
 
   describe('item rendering', () => {
     it('renders item code', () => {
-      render(<ClassificationGrid items={singleItem} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={singleItem} type="functional" />)
 
       expect(screen.getByText('51')).toBeInTheDocument()
     })
 
     it('renders item name', () => {
-      render(<ClassificationGrid items={singleItem} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={singleItem} type="functional" />)
 
       expect(screen.getByText('Education')).toBeInTheDocument()
     })
 
     it('renders multiple items', () => {
-      render(<ClassificationGrid items={multipleItems} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={multipleItems} type="functional" />)
 
       expect(screen.getByText('51')).toBeInTheDocument()
       expect(screen.getByText('52')).toBeInTheDocument()
@@ -141,44 +150,36 @@ describe('ClassificationGrid', () => {
     })
 
     it('shows "Missing title" for items without name', () => {
-      render(<ClassificationGrid items={itemWithoutName} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={itemWithoutName} type="functional" />)
 
       expect(screen.getByText('Missing title')).toBeInTheDocument()
     })
 
     it('renders chevron icons', () => {
-      render(<ClassificationGrid items={multipleItems} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={multipleItems} type="functional" />)
 
       const chevrons = screen.getAllByTestId('chevron-right')
       expect(chevrons).toHaveLength(3)
     })
   })
 
-  describe('click handling', () => {
-    it('calls onSelect with code when item clicked', () => {
-      const onSelect = vi.fn()
-      render(<ClassificationGrid items={singleItem} onSelect={onSelect} />)
+  describe('links', () => {
+    it('makes each row a link to its code, in the list it belongs to', () => {
+      const { rerender } = render(<ClassificationGrid items={multipleItems} type="functional" />)
+      expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+        '/classifications/functional/51',
+        '/classifications/functional/52',
+        '/classifications/functional/53',
+      ])
 
-      const button = screen.getByRole('button')
-      fireEvent.click(button)
-
-      expect(onSelect).toHaveBeenCalledWith('51')
-    })
-
-    it('calls onSelect with correct code for each item', () => {
-      const onSelect = vi.fn()
-      render(<ClassificationGrid items={multipleItems} onSelect={onSelect} />)
-
-      const buttons = screen.getAllByRole('button')
-      fireEvent.click(buttons[1])
-
-      expect(onSelect).toHaveBeenCalledWith('52')
+      rerender(<ClassificationGrid items={singleItem} type="economic" />)
+      expect(screen.getByRole('link')).toHaveAttribute('href', '/classifications/economic/51')
     })
   })
 
   describe('search term', () => {
     it('renders without search term', () => {
-      render(<ClassificationGrid items={singleItem} onSelect={vi.fn()} />)
+      render(<ClassificationGrid items={singleItem} type="functional" />)
 
       expect(screen.getByText('Education')).toBeInTheDocument()
     })
@@ -187,7 +188,7 @@ describe('ClassificationGrid', () => {
       render(
         <ClassificationGrid
           items={singleItem}
-          onSelect={vi.fn()}
+          type="functional"
           searchTerm="edu"
         />
       )
@@ -198,14 +199,21 @@ describe('ClassificationGrid', () => {
   })
 
   describe('virtualization', () => {
-    it('renders items in virtualized container', () => {
-      const { container } = render(
-        <ClassificationGrid items={multipleItems} onSelect={vi.fn()} />
-      )
+    const manyItems = Array.from({ length: 101 }, (_, index) => createItem(String(index + 100), `Item ${index}`))
 
-      // Check for the virtualization container
-      const virtualContainer = container.querySelector('[style*="contain"]')
-      expect(virtualContainer).toBeInTheDocument()
+    it('renders a long list in the virtualized container', () => {
+      const { container } = render(<ClassificationGrid items={manyItems} type="functional" />)
+
+      expect(container.querySelector('[style*="contain"]')).toBeInTheDocument()
+      expect(container.querySelectorAll('[data-index]')).toHaveLength(101)
+    })
+
+    it('renders a list of chapters whole, in a box of the same size', () => {
+      const { container } = render(<ClassificationGrid items={multipleItems} type="functional" />)
+
+      expect(container.querySelector('[style*="contain"]')).toBeInTheDocument()
+      expect(container.querySelectorAll('[data-index]')).toHaveLength(0)
+      expect(screen.getAllByRole('link')).toHaveLength(3)
     })
   })
 })

@@ -8,12 +8,12 @@ import {
   BreadcrumbSeparator,
   BreadcrumbPage,
 } from '@/components/ui/breadcrumb'
-import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
+import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationBreadcrumbProps = {
   readonly type: ClassificationType
-  readonly parents: readonly ClassificationNode[]
-  readonly current: ClassificationNode
+  readonly parents: readonly ClassificationEntry[]
+  readonly current: ClassificationEntry
 }
 
 function getClassificationRoutes(type: ClassificationType) {

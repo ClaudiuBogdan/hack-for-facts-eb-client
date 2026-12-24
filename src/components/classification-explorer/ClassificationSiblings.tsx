@@ -3,11 +3,11 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import { Trans } from '@lingui/react/macro'
 import { Button } from '@/components/ui/button'
-import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
+import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationSiblingsProps = {
   readonly type: ClassificationType
-  readonly siblings: readonly ClassificationNode[]
+  readonly siblings: readonly ClassificationEntry[]
 }
 
 const INITIAL_DISPLAY_COUNT = 5

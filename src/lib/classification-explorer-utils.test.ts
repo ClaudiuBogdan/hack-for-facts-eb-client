@@ -46,6 +46,9 @@ import {
   filterClassifications,
   getSearchMatchesWithAncestors,
   codeMatchesSearch,
+  buildClassificationTree,
+  classificationHierarchy,
+  mergeClassifications,
 } from './classification-explorer-utils'
 import type { FlatClassification } from '@/types/classification-explorer'
 
@@ -256,6 +259,74 @@ describe('classification-explorer-utils', () => {
     it('returns empty set for no matches', () => {
       const result = getSearchMatchesWithAncestors(classifications, 'xyz')
       expect(result.size).toBe(0)
+    })
+  })
+
+  describe('a code the list files under another chapter', () => {
+    // The economic list keeps 91.01 under 90: there is no chapter 91.
+    const listed: FlatClassification[] = [
+      { code: '90', name: 'Reserves, surplus/deficit' },
+      { code: '91.01', name: 'Reserves', parent: '90' },
+      { code: '92.01', name: 'Surplus', parent: '90' },
+    ]
+
+    it('is a child of the chapter the list gives it, and no chapter is made up from its number', () => {
+      const tree = buildClassificationTree(listed)
+      expect(tree.map((node) => node.code)).toEqual(['90'])
+      expect(tree[0]!.children.map((node) => node.code)).toEqual(['91.01', '92.01'])
+    })
+
+    it('has that chapter as its path and the chapter\'s other codes beside it', () => {
+      const hierarchy = classificationHierarchy({ tree: buildClassificationTree(listed), code: '91.01' })
+      expect(hierarchy?.parents.map((node) => node.code)).toEqual(['90'])
+      expect(hierarchy?.siblings.map((node) => node.code)).toEqual(['92.01'])
+    })
+
+    it('opens that chapter for a search that finds it', () => {
+      expect([...getSearchMatchesWithAncestors(listed, 'surplus')]).toEqual(expect.arrayContaining(['92.01', '90']))
+      expect(getSearchMatchesWithAncestors(listed, '92.01').has('92')).toBe(false)
+    })
+  })
+
+  describe('mergeClassifications', () => {
+    it('takes the added list\'s names and codes, and keeps the place the first list gives a code', () => {
+      const merged = mergeClassifications(
+        [{ code: '91.01', name: 'Reserves', parent: '90' }],
+        [
+          { code: '91.01', name: 'Rezerve' },
+          { code: '65.02.03', name: 'Invatamant primar' },
+        ],
+      )
+      expect(merged).toEqual([
+        { code: '91.01', name: 'Rezerve', parent: '90', description: undefined },
+        { code: '65.02.03', name: 'Invatamant primar', parent: undefined, description: undefined },
+      ])
+    })
+  })
+
+  describe('classificationHierarchy', () => {
+    const tree = buildClassificationTree([
+      { code: '65', name: 'Education' },
+      { code: '65.02.03', name: 'Primary' },
+      { code: '65.02.04', name: 'Secondary' },
+      { code: '68', name: 'Social Protection' },
+    ])
+
+    it('gives a chapter its children and the other chapters', () => {
+      const hierarchy = classificationHierarchy({ tree, code: '65' })
+      expect(hierarchy?.parents).toEqual([])
+      expect(hierarchy?.children.map((node) => node.code)).toEqual(['65.02'])
+      expect(hierarchy?.siblings.map((node) => node.code)).toEqual(['68'])
+    })
+
+    it('names the path from the chapter down, through a level no list names', () => {
+      const hierarchy = classificationHierarchy({ tree, code: '65.02.03' })
+      expect(hierarchy?.parents.map((node) => [node.code, node.name])).toEqual([['65', 'Education'], ['65.02', '']])
+      expect(hierarchy?.siblings.map((node) => node.code)).toEqual(['65.02.04'])
+    })
+
+    it('is null for a code the tree does not hold', () => {
+      expect(classificationHierarchy({ tree, code: '99' })).toBeNull()
     })
   })
 

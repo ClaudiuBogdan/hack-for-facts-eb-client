@@ -1,0 +1,74 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createKeptSideRead } from './kept-side-read'
+
+const MINUTE = 60_000
+
+describe('a side read kept in the server process', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  it('reads once for every render inside its window, and at the same time', async () => {
+    const read = vi.fn(async () => 'answer')
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, waitMs: 500 })
+    expect(await Promise.all([keep('a', read), keep('a', read)])).toEqual(['answer', 'answer'])
+    await vi.advanceTimersByTimeAsync(9 * MINUTE)
+    expect(await keep('a', read)).toBe('answer')
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('past the window answers at once from the kept read, and reads again behind it', async () => {
+    let turn = 0
+    const read = vi.fn(async () => `answer ${++turn}`)
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, waitMs: 500 })
+    await keep('a', read)
+    await vi.advanceTimersByTimeAsync(11 * MINUTE)
+    expect(await keep('a', read)).toBe('answer 1')
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    await keep('a', read)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await keep('a', read)).toBe('answer 2')
+  })
+
+  it('a render waits for a late read no longer than its limit, and the next one finds the answer', async () => {
+    const read = vi.fn(() => new Promise<string>((resolve) => setTimeout(() => resolve('late'), 2_000)))
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, waitMs: 500 })
+    const first = keep('a', read)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(await first).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1_500)
+    expect(await keep('a', read)).toBe('late')
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('a failed read is not asked again for a minute, and no later render waits for the next try', async () => {
+    const read = vi.fn<() => Promise<string>>().mockRejectedValueOnce(new Error('down')).mockResolvedValue('back')
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, waitMs: 500 })
+    expect(await keep('a', read)).toBeUndefined()
+    expect(await keep('a', read)).toBeUndefined()
+    expect(read).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(MINUTE + 1)
+    expect(await keep('a', read)).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await keep('a', read)).toBe('back')
+  })
+
+  it('an answer that is not whole counts as a failed read', async () => {
+    const read = vi.fn(async (): Promise<readonly string[]> => [])
+    const keep = createKeptSideRead<readonly string[]>({ keepMs: 10 * MINUTE, waitMs: 500, isWhole: (list) => list.length > 0 })
+    expect(await keep('a', read)).toBeUndefined()
+    expect(await keep('a', read)).toBeUndefined()
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives each read a limit of its own, and never a reader\'s signal', async () => {
+    const signals: (AbortSignal | undefined)[] = []
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, waitMs: 500 })
+    void keep('a', (signal) => {
+      signals.push(signal)
+      return new Promise(() => undefined)
+    })
+    expect(signals[0]?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(signals[0]?.aborted).toBe(true)
+  })
+})

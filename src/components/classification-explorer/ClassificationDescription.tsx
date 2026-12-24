@@ -1,7 +1,8 @@
+import { useMemo } from 'react'
 import { Trans } from '@lingui/react/macro'
 import type { ClassificationType } from '@/types/classification-explorer'
 import { Link } from '@tanstack/react-router'
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {
   DISALLOWED_ELEMENTS,
@@ -17,6 +18,24 @@ type ClassificationDescriptionProps = {
 
 export function ClassificationDescription({ type, code }: ClassificationDescriptionProps) {
   const { data, isLoading, isError } = useClassificationDescription(type, code)
+  // One link component per list: a new one on every render would replace each link of the text.
+  const components = useMemo((): Components => ({
+    a: ({ href, children }) => {
+      const internalHref = resolveClassificationHref(href, type)
+      if (internalHref) {
+        return <Link to={internalHref as string}>{children}</Link>
+      }
+
+      if (!isSafeExternalHref(href)) {
+        return <span>{children}</span>
+      }
+      return (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {children}
+        </a>
+      )
+    },
+  }), [type])
 
   if (isLoading) return (
     <p className="text-sm text-muted-foreground italic">
@@ -46,23 +65,7 @@ export function ClassificationDescription({ type, code }: ClassificationDescript
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         disallowedElements={DISALLOWED_ELEMENTS}
-        components={{
-          a: ({ href, children }) => {
-            const internalHref = resolveClassificationHref(href, type)
-            if (internalHref) {
-              return <Link to={internalHref as string}>{children}</Link>
-            }
-
-            if (!isSafeExternalHref(href)) {
-              return <span>{children}</span>
-            }
-            return (
-              <a href={href} target="_blank" rel="noopener noreferrer">
-                {children}
-              </a>
-            )
-          },
-        }}
+        components={components}
       >
         {text}
       </ReactMarkdown>

@@ -28,14 +28,17 @@ export type ClassificationNode = {
   readonly hasChildren: boolean
 }
 
+/** What a page writes about a code: the code, its name and, for a sub-code, the code above it. */
+export type ClassificationEntry = Pick<ClassificationNode, 'code' | 'name' | 'parent'>
+
 /**
  * Complete hierarchy information for a classification node
  */
 export type ClassificationHierarchy = {
-  readonly node: ClassificationNode
-  readonly parents: readonly ClassificationNode[]
-  readonly children: readonly ClassificationNode[]
-  readonly siblings: readonly ClassificationNode[]
+  readonly node: ClassificationEntry
+  readonly parents: readonly ClassificationEntry[]
+  readonly children: readonly ClassificationEntry[]
+  readonly siblings: readonly ClassificationEntry[]
 }
 
 /**
@@ -45,6 +48,8 @@ export type FlatClassification = {
   readonly code: string
   readonly name: string
   readonly description?: string
+  /** The code the list files this one under; a code without it is placed by its number. */
+  readonly parent?: string
 }
 
 /**

@@ -1,15 +1,16 @@
 import { Trans } from '@lingui/react/macro'
 import { Link } from '@tanstack/react-router'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { Card, CardHeader, CardContent } from '@/components/ui/card'
 import { ClassificationActions } from './ClassificationActions'
 import { ClassificationDescription } from './ClassificationDescription'
 import { useClassificationDescription } from './useClassificationDescription'
-import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
-import { useClassificationData } from './hooks/useClassificationData'
+import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationInfoProps = {
   readonly type: ClassificationType
-  readonly node: ClassificationNode
+  readonly node: ClassificationEntry
+  /** The code above this one, for its name. */
+  readonly parent?: ClassificationEntry
 }
 
 function getClassificationRoutes(type: ClassificationType) {
@@ -18,14 +19,13 @@ function getClassificationRoutes(type: ClassificationType) {
     : { list: '/classifications/economic' as const, detail: '/classifications/economic/$code' as const }
 }
 
-export function ClassificationInfo({ type, node }: ClassificationInfoProps) {
-  const { getByCode } = useClassificationData(type)
-  const parentInfo = node.parent ? getByCode(node.parent) : undefined
+export function ClassificationInfo({ type, node, parent }: ClassificationInfoProps) {
   const routes = getClassificationRoutes(type)
   
-  const { data: descriptionData, isLoading: isDescriptionLoading } = useClassificationDescription(type, node.code)
-  const hasDescription = !isDescriptionLoading && descriptionData && descriptionData.trim().length > 0
-  
+  const { data: descriptionData } = useClassificationDescription(type, node.code)
+  // The text opens with a heading of its own; without one the code and its name are the page's heading.
+  const hasOwnHeading = /^# +\S/mu.test(descriptionData ?? '')
+
   return (
     <Card>
       <CardHeader>
@@ -39,10 +39,10 @@ export function ClassificationInfo({ type, node }: ClassificationInfoProps) {
               >
                 <span className="font-medium"><Trans>Parent</Trans>:</span>
                 <span className="font-mono font-bold">{node.parent}</span>
-                {parentInfo?.name && (
+                {parent?.name && (
                   <>
                     <span>-</span>
-                    <span className="font-medium">{parentInfo.name}</span>
+                    <span className="font-medium">{parent.name}</span>
                   </>
                 )}
               </Link>
@@ -59,13 +59,13 @@ export function ClassificationInfo({ type, node }: ClassificationInfoProps) {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {!hasDescription && (
-          <div className="flex items-baseline gap-3">
-            <span className="font-mono text-2xl font-bold text-foreground">{node.code}</span>
-            <CardTitle className="text-2xl leading-tight">
+        {!hasOwnHeading && (
+          <h1 className="flex items-baseline gap-3">
+            <span className="font-mono text-2xl font-bold text-foreground">{node.code}</span>{' '}
+            <span className="font-semibold tracking-tight text-2xl leading-tight">
               {node.name || <span className="italic text-muted-foreground/60"><Trans>Missing title</Trans></span>}
-            </CardTitle>
-          </div>
+            </span>
+          </h1>
         )}
         <ClassificationDescription type={type} code={node.code} />
       </CardContent>

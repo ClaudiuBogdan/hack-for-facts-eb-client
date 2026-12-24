@@ -54,18 +54,13 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 // Mock hooks
-const mockGetByCode = vi.fn()
-
-vi.mock('./hooks/useClassificationData', () => ({
-  useClassificationData: () => ({
-    getByCode: mockGetByCode,
-  }),
-}))
-
 const mockDescriptionData = { data: '', isLoading: false }
 
-vi.mock('./ClassificationDescription', () => ({
+vi.mock('./useClassificationDescription', () => ({
   useClassificationDescription: () => mockDescriptionData,
+}))
+
+vi.mock('./ClassificationDescription', () => ({
   ClassificationDescription: ({ type, code }: { type: string; code: string }) => (
     <div data-testid="description" data-type={type} data-code={code} />
   ),
@@ -103,7 +98,6 @@ const createNode = (
 describe('ClassificationInfo', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockGetByCode.mockReturnValue(undefined)
     mockDescriptionData.data = ''
     mockDescriptionData.isLoading = false
   })
@@ -166,8 +160,7 @@ describe('ClassificationInfo', () => {
 
     it('shows parent name when available', () => {
       const node = createNode('51.01', 'Primary Education', '51')
-      mockGetByCode.mockReturnValue({ code: '51', name: 'Education' })
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" node={node} parent={{ code: '51', name: 'Education' }} />)
 
       expect(screen.getByText('Education')).toBeInTheDocument()
     })
@@ -199,15 +192,27 @@ describe('ClassificationInfo', () => {
       expect(screen.getByText('Missing title')).toBeInTheDocument()
     })
 
-    it('hides title section when description exists', () => {
+    it('makes the code and its name the page heading', () => {
+      mockDescriptionData.data = ''
+      render(<ClassificationInfo type="functional" node={createNode('51', 'Education')} />)
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('51 Education')
+    })
+
+    it('hides title section when the description opens with its own heading', () => {
       const node = createNode('51', 'Education')
-      mockDescriptionData.data = 'This is a description'
+      mockDescriptionData.data = '# Chapter 51\n\nThis is a description'
       render(<ClassificationInfo type="functional" node={node} />)
 
-      // The code "51" should not appear in title section (but may appear in parent link)
-      const headings = screen.queryAllByText('Education')
-      // Should not have the heading-style title
-      expect(headings.length).toBeLessThanOrEqual(1)
+      expect(screen.queryByText('Education')).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    })
+
+    it('keeps the title above a description without a heading of its own', () => {
+      mockDescriptionData.data = '## Definition\n\nThis is a description'
+      render(<ClassificationInfo type="functional" node={createNode('51', 'Education')} />)
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('51 Education')
     })
   })
 

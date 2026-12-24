@@ -7,6 +7,7 @@ import type {
 import {
   getAllClassifications,
   buildClassificationTree,
+  mergeClassifications,
 } from '@/lib/classification-explorer-utils'
 import { getAllFunctionalClassifications, getAllEconomicClassifications } from '@/lib/api/labels'
 
@@ -27,26 +28,10 @@ export function useClassificationData(type: ClassificationType) {
   const staticClassifications = useMemo(() => getAllClassifications(type), [type])
 
   // Merge API and static classifications
-  const flatClassifications = useMemo(() => {
-    const mergedMap = new Map<string, FlatClassification>()
-
-    // First, add all static classifications
-    for (const classification of staticClassifications) {
-      mergedMap.set(classification.code, classification)
-    }
-
-    // Then, merge in API classifications (update existing or add new)
-    for (const apiClass of apiClassifications) {
-      const existing = mergedMap.get(apiClass.code)
-      mergedMap.set(apiClass.code, {
-        code: apiClass.code,
-        name: apiClass.name,
-        description: existing?.description, // Keep description from static data if exists
-      })
-    }
-
-    return Array.from(mergedMap.values())
-  }, [staticClassifications, apiClassifications])
+  const flatClassifications = useMemo(
+    () => mergeClassifications(staticClassifications, apiClassifications),
+    [staticClassifications, apiClassifications]
+  )
 
   // Build tree structure
   const treeData = useMemo(
