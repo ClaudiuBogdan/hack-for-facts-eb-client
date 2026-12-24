@@ -188,6 +188,12 @@ describe('/procurement/direct-acquisitions/$id', () => {
       search.open = false
     })
 
+    it('says so on a 503 too, and nothing else: the site’s own head stands', () => {
+      const loaderData = { id: '10120196', recordUnread: true }
+      expect(route.head({ params: { id: '10120196' }, loaderData, match: { context: { locale: 'ro', queryClient: queryClient() } } })).toEqual({ meta: [{ name: 'robots', content: 'noindex,follow' }] })
+      expect(route.headers({ loaderData })).toMatchObject({ 'X-Robots-Tag': 'noindex, follow', 'CDN-Cache-Control': 'no-store' })
+    })
+
     it('is so today', async () => {
       const actual = await vi.importActual<typeof import('@/features/procurement/lib/purchase-records-search')>('@/features/procurement/lib/purchase-records-search')
       expect(actual.PURCHASE_RECORDS_IN_SEARCH).toBe(false)

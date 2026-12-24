@@ -94,7 +94,7 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
   }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
-    if (loaderData?.recordUnread) return {}
+    if (loaderData?.recordUnread) return PURCHASE_RECORDS_IN_SEARCH ? {} : { meta: [{ name: 'robots', content: 'noindex,follow' }] }
     const translator = translatorFor(match.context.locale, match.pathname)
     const path = `/procurement/direct-acquisitions/${params.id}`
     const urlIn = (locale: SeoLocale) => localizedPageUrl({ siteUrl: loaderData?.siteUrl ?? getSiteUrl(), path, locale })
