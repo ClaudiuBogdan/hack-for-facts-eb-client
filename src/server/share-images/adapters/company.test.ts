@@ -55,7 +55,7 @@ describe('companyShareModel: what the open company page shows, in the request\'s
       shortWho: 'Gherla, județul Cluj',
       name: 'Fabrica de Test SA',
       figure: '26',
-      unit: 'miliarde de lei',
+      unit: 'de miliarde de lei',
       line: 'vânzări (cifra de afaceri) în 2025',
       columns: [2021, 2022, 2023, 2024, 2025].map((year, index) => ({ label: String(year), value: (22 + index) * 1e9, amount: `${22 + index},0\u00a0mld.${index === 0 ? '\u00a0lei' : ''}` })),
     })

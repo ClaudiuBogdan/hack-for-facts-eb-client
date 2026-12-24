@@ -6,6 +6,8 @@ import { firstWhole } from './kit/words'
 /** The vote card's words and numbers, finished (`adapters/vote.ts`). */
 export type VoteShareModel = {
   readonly source: string
+  /** The other chamber's site, where only its record says what the vote decided. */
+  readonly otherSource?: string
   /** What vote it is, in which chamber and on what day; `shortWho` with a short month. */
   readonly who: string
   readonly shortWho: string
@@ -113,7 +115,7 @@ export function renderVoteShare({ data, locale, assets }: { readonly data: VoteS
       {side ? <Figure x={x} y={at} figure={String(side.count)} unit={side.label} size={size} /> : null}
       <Lines x={x} y={at + size * 1.12} text={words} />
       <Brand logo={assets.logo} />
-      <Source locale={locale} name={data.source} />
+      <Source locale={locale} name={data.source} other={data.otherSource} />
     </Frame>
   )
 }

@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { columnsOf } from './words'
+import { columnsOf, figureWords } from './words'
 
 const row = (...values: readonly (number | null)[]) => columnsOf(values.map((value, index) => ({ label: String(2021 + index), value })), 'ro', 'RON').map(({ amount }) => amount.replace(/\u00a0/gu, ' '))
+
+describe('figureWords: the large figure and the words beside it', () => {
+  const words = (value: number, locale: 'ro' | 'en' = 'ro', currency: 'RON' | 'EUR' = 'RON') => Object.values(figureWords(value, locale, currency)).join(' ')
+
+  it('puts „de” before millions and billions after a whole number that takes it, and after no other', () => {
+    expect([152e6, 100e6, 20e6, 687e9, 124.4e6].map((value) => words(value))).toEqual(['152 de milioane de lei', '100 de milioane de lei', '20 de milioane de lei', '687 de miliarde de lei', '124 de milioane de lei'])
+    expect([1e6, 2e6, 19e6, 101e6, 119e6, 24.1e6, 20.5e6, 2.29e9].map((value) => words(value))).toEqual(['1 milion de lei', '2 milioane de lei', '19 milioane de lei', '101 milioane de lei', '119 milioane de lei', '24,1 milioane de lei', '20,5 milioane de lei', '2,29 miliarde de lei'])
+    expect(words(152e6, 'ro', 'EUR')).toBe('152 de milioane de EUR')
+    expect(words(152e6, 'en')).toBe('152 million RON')
+    expect(words(-152e6)).toBe('−152 de milioane de lei')
+  })
+})
 
 describe('the amounts of one row of columns', () => {
   it('stand all in the unit of the largest, with its decimals', () => {

@@ -58,6 +58,20 @@ describe('voteShareModel: what was voted on, and the count', () => {
     expect(model(invented({ steps: [] }))).toMatchObject({ outcome: null })
   })
 
+  it('names both sites where only the other chamber\'s record says what the vote decided, and only beside that word', () => {
+    const own = step('adopted', { chamberCode: 'SE', sourceBillKey: 'senat:1-2026' })
+    const other = step('adopted', { chamberCode: 'SE', sourceBillKey: '1' })
+    const senate = (changes: Parameters<typeof invented>[0]) => model(parliamentVoteShareSchema.parse(invented({ voteKey: 'senat:1', chamber: 'senat', pro: 80, against: 20, ...changes })))
+    expect(senate({ steps: [own, other] })).toMatchObject({ outcome: 'Adoptat', source: 'senat.ro' })
+    expect(senate({ steps: [own, other] })).not.toHaveProperty('otherSource')
+    expect(senate({ steps: [other] })).toMatchObject({ outcome: 'Adoptat', source: 'senat.ro', otherSource: 'cdep.ro' })
+    expect(model(invented({ steps: [step('adopted', { sourceBillKey: 'senat:1-2026' })] }))).toMatchObject({ outcome: 'Adoptat', source: 'cdep.ro', otherSource: 'senat.ro' })
+    // The count alone is the chamber's own.
+    const rejects = senate({ title: 'Proiect de Lege pentru respingerea Ordonanţei de urgenţă a Guvernului nr.1/2026', steps: [{ ...other, description: 'proiectul de lege pentru respingerea ordonantei adoptat de Senat' }] })
+    expect(rejects).toMatchObject({ outcome: null, source: 'senat.ro' })
+    expect(rejects).not.toHaveProperty('otherSource')
+  })
+
   it('says of a motion to reject that its votes are for the rejection', () => {
     const rejection = invented({ role: 'final_rejection', voteSubject: 'Vot final respingere', steps: [step('rejected')] })
     expect(model(rejection)?.outcome).toBeNull()
@@ -102,6 +116,19 @@ describe('voteShareModel: an ordinance', () => {
     expect(model(invented({ title, steps: [FAVOURABLE] }))).toBeNull()
     expect(model(invented({ title: title.replace('aprobarea', 'respingerea'), steps: [step('adopted'), FAVOURABLE] }))).toBeNull()
     expect(model(invented({ title, chamber: 'senat', pro: 90, steps: [step('adopted', { chamberCode: 'SE' }), step('report_received', { ...FAVOURABLE, chamberCode: null })] }))).toBeNull()
+  })
+
+  it('has no „Adoptat" beside „Respingerea", nor where only the committees say what was adopted: the count alone', () => {
+    const outcome = (description: string, of = title) => model(invented({ title: of, steps: [step('adopted', { description }), step('report_received', { eventDate: '2026-02-20', description: 'primire raport favorabil aprobarii Ordonantei de urgenta' })] }))
+    expect(outcome('proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor')).toMatchObject({ outcome: 'Adoptat' })
+    const rejecting = title.replace('aprobarea', 'respingerea')
+    for (const of of [title, rejecting]) {
+      const card = outcome('proiectul de lege pentru respingerea ordonantei de urgenta adoptat de Camera Deputatilor', of)
+      expect(card).toMatchObject({ outcome: null })
+      expect(card?.subjects[0]).toMatch(/^Respingerea/u)
+      expect(counts(card)).toEqual(['200 pentru', '30 împotrivă'])
+    }
+    expect(outcome('adoptat de Camera Deputatilor')).toMatchObject({ outcome: null, subjects: [expect.stringMatching(/^Aprobarea/u)] })
   })
 
   it('is approved or rejected by the text voted on, whatever the title says', () => {

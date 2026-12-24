@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { ParliamentVoteDetail } from '@/schemas/parliament'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { formatVoteDivisionMeta, getRecordedAdoptionSentence, getRecordTitle, getVoteOutcomeSentence } from '../lib/formatting'
+import { formatVoteDivisionMeta, getRecordTitle, getVoteOutcomeSentence } from '../lib/formatting'
 import { cn } from '@/lib/utils'
 import {
   getVoteDetailHeroColor,
@@ -69,8 +69,8 @@ export function VoteDetailHero({ detail }: Props) {
               <p className="mt-1 text-sm text-white/90">{t`Împotrivă`}</p>
             </div>
           </div>
-          {/* What the chamber's own record says the vote decided; else only what the counts say. */}
-          <p className="mt-4 text-sm italic text-white/90">{detail.recordedAsAdopted ? getRecordedAdoptionSentence(detail.chamber) : getVoteOutcomeSentence(detail.outcome)}</p>
+          {/* From the outcome, in the page's language: `outcomeLabel` is the mapper's Romanian copy of the same words. */}
+          <p className="mt-4 text-sm italic text-white/90">{getVoteOutcomeSentence(detail.outcome)}</p>
         </div>
       </div>
     </section>

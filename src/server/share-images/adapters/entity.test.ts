@@ -69,7 +69,7 @@ describe('the card\'s figure and line: the page\'s selected view, nothing more',
     }
     expect(written(2_286_856_114)).toBe('2,29 miliarde de lei')
     expect(written(10_881_847_114)).toBe('10,9 miliarde de lei')
-    expect(written(538_771_069)).toBe('539 milioane de lei')
+    expect(written(538_771_069)).toBe('539 de milioane de lei')
     expect(written(12_114_830)).toBe('12,1 milioane de lei')
     expect(written(2_304_000)).toBe('2,3 milioane de lei')
     expect(written(77_257.07)).toBe('77.257 lei')
@@ -84,7 +84,7 @@ describe('the card\'s figure and line: the page\'s selected view, nothing more',
     expect(written(2_286_856_114, 'en')).toBe('2.29 billion RON')
     expect(written(12_114_830, 'en')).toBe('12.1 million RON')
     expect(written(7214.6, 'en')).toBe('7,215 RON')
-    expect(written(470_000_000, 'ro', 'EUR')).toBe('470 milioane de EUR')
+    expect(written(470_000_000, 'ro', 'EUR')).toBe('470 de milioane de EUR')
   })
 
   it('labels the euro views by their currency', () => {
@@ -370,7 +370,7 @@ describe('the columns: the periods up to the page\'s own', () => {
     expect(both(6_045_100_000, 13_800_000_000)).toEqual(['6,05', 'miliarde de lei', '6,05 mld.'])
     expect(both(9_080_000, 10_900_000)).toEqual(['9,08', 'milioane de lei', '9,08 mil.'])
     // In another unit it is the amount above, rounded once more.
-    expect(both(984_600_000, 3_850_000_000)).toEqual(['985', 'milioane de lei', '0,99 mld.'])
+    expect(both(984_600_000, 3_850_000_000)).toEqual(['985', 'de milioane de lei', '0,99 mld.'])
   })
 
   it('begins with the first year that has figures and keeps a later gap', () => {

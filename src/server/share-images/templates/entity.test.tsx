@@ -52,7 +52,7 @@ describe('the card of a real institution', () => {
 
   it('a hospital: where it is, and its years as columns, the currency said once', async () => {
     expect((await wordsOf(card(modelOf('spital-cluj-2026')))).slice(0, -2)).toEqual([
-      'Cluj-Napoca', 'Spitalul Clinic Judetean', 'de Urgenta Cluj', '832', 'milioane de lei', 'cheltuiți în ianuarie–noiembrie 2026',
+      'Cluj-Napoca', 'Spitalul Clinic Judetean', 'de Urgenta Cluj', '832', 'de milioane de lei', 'cheltuiți în ianuarie–noiembrie 2026',
       '2022', '2023', '2024', '2025', 'ian.–nov. 2026', '570 mil. lei', '634 mil.', '781 mil.', '916 mil.', '832 mil.',
     ])
   })

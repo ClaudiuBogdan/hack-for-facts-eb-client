@@ -6,9 +6,10 @@ import type { InsShareView } from '@/features/statistics/lib/ins-share-view'
 import type { InsShareViewSearch } from '@/features/statistics/lib/ins-share-address'
 import type { ShareImageLocale } from '../types'
 import type { InsSetCard } from '../templates/ins-dataset'
+import { isPeriodStale } from '@/features/statistics/lib/period'
 import { comparableFrom } from './ins-set-changes'
 import { insSetTitle } from './ins-set-titles'
-import { MONTHS, SHORT_MONTHS } from './words'
+import { linked, MONTHS, SHORT_MONTHS } from './words'
 
 const NB = '\u00a0'
 type Unit = { readonly times: number; readonly ro: string; readonly en: string; readonly money?: true }
@@ -32,8 +33,8 @@ const folded = (text: string | null | undefined) => (text ?? '').normalize('NFD'
 const isWhole = (name: string | null | undefined) => /^total(?: economie| persoane|,? ?din care:?)?$/u.test(folded(name))
 
 const TEXT = {
-  ro: { country: 'România', county: (name: string) => (name === 'București' ? name : `Județul ${name}`), in: 'în', against: 'față de', same: 'la fel ca', near: 'aproape cât', sample: 'estimare dintr-o anchetă statistică', current: 'în prețurile fiecărui an', last: 'cel mai nou an publicat în acest set', million: ['milion', 'milioane', 'mil.'], billion: ['miliard', 'miliarde', 'mld.'], quarter: (n: string) => `trimestrul ${['I', 'II', 'III', 'IV'][Number(n) - 1]}`, shortQuarter: (n: string) => `trim. ${['I', 'II', 'III', 'IV'][Number(n) - 1]}` },
-  en: { country: 'Romania', county: (name: string) => (name === 'București' ? 'Bucharest' : `${name} County`), in: 'in', against: 'compared with', same: 'the same as', near: 'nearly the same as', sample: 'an estimate from a sample survey', current: 'in the prices of each year', last: 'the latest year published in this set', million: ['million', 'million', 'm'], billion: ['billion', 'billion', 'bn'], quarter: (n: string) => `quarter ${n} of`, shortQuarter: (n: string) => `Q${n}` },
+  ro: { country: 'România', county: (name: string) => (name === 'București' ? name : `Județul ${name}`), in: 'în', against: 'față de', same: 'la fel ca', near: 'aproape cât', sample: 'estimare dintr-o anchetă statistică', current: 'în prețurile fiecărui an', last: { year: 'cel mai nou an publicat în acest set', quarter: 'cel mai nou trimestru publicat în acest set', month: 'cea mai nouă lună publicată în acest set' }, million: ['milion', 'milioane', 'mil.'], billion: ['miliard', 'miliarde', 'mld.'], quarter: (n: string) => `trimestrul ${['I', 'II', 'III', 'IV'][Number(n) - 1]}`, shortQuarter: (n: string) => `trim. ${['I', 'II', 'III', 'IV'][Number(n) - 1]}` },
+  en: { country: 'Romania', county: (name: string) => (name === 'București' ? 'Bucharest' : `${name} County`), in: 'in', against: 'compared with', same: 'the same as', near: 'nearly the same as', sample: 'an estimate from a sample survey', current: 'in the prices of each year', last: { year: 'the latest year published in this set', quarter: 'the latest quarter published in this set', month: 'the latest month published in this set' }, million: ['million', 'million', 'm'], billion: ['billion', 'billion', 'bn'], quarter: (n: string) => `quarter ${n} of`, shortQuarter: (n: string) => `Q${n}` },
 } as const
 
 const periodOf = (iso: string) => /^(\d{4})(?:-(?:Q([1-4])|(\d{2})))?$/u.exec(iso)
@@ -60,9 +61,6 @@ function writer(locale: ShareImageLocale, { times }: Unit, largest: number) {
     return { figure: number(rounded / (size === 'billion' ? 1e9 : 1e6), { maximumFractionDigits: digits }), size }
   }
 }
-/** „145.725 de persoane", „5.119 persoane": what follows a number that ends in 20 to 99 or 00 takes „de". */
-const linked = (figure: string, words: string) => (!words || words === '%' || /^la\s/u.test(words) || figure.includes(',') || (Number(figure.replace(/\D/gu, '')) % 100 >= 1 && Number(figure.replace(/\D/gu, '')) % 100 <= 19) || figure === '0' ? words : `de ${words}`)
-
 /** The axes the address itself pins, by their code. */
 const pinnedBy = (search: InsShareViewSearch) => new Set((Array.isArray(search.clasificari) ? search.clasificari : []).map((pin) => String(pin).split(':')[0]))
 
@@ -109,7 +107,8 @@ export function insSetCard({ view, dataset, sample, search, locale }: {
   const words = (value: number) => {
     const { figure, size } = write(value, digits)
     const count = size && text[size][figure === '1' ? 0 : 1]
-    return { figure, unit: count ? `${count}${counted ? `${locale === 'ro' ? ' de' : ''} ${counted}` : ''}` : locale === 'ro' ? linked(figure, counted) : counted }
+    if (locale === 'en') return { figure, unit: [count, counted].filter(Boolean).join(' ') }
+    return { figure, unit: count ? `${linked(figure, count)}${counted ? ` de ${counted}` : ''}` : linked(figure, counted) }
   }
   const brief = (value: number) => {
     const { figure, size } = write(value, digits)
@@ -119,9 +118,11 @@ export function insSetCard({ view, dataset, sample, search, locale }: {
   const place = sample.dimensions && (sample.dimensions as { readonly geography?: { readonly resolvedTerritory?: { readonly level?: string } | null } }).geography?.resolvedTerritory?.level
   const where = view.place === 'România' || view.place === 'Romania' ? text.country : place === 'NUTS3' ? text.county(view.place) : view.place
   const [figure, says] = [words(state.latest.value), `${text.in} ${periodWords(last, locale)}`]
-  const synced = Number((dataset.last_sync_at ?? '').slice(0, 4))
-  const isLast = search.pana === undefined && last.length === 4 && synced - lastYear >= 3
-  const columns = known.slice(-SHOWN[last.length === 4 ? 'year' : last.includes('Q') ? 'quarter' : 'month'])
+  const cadence = last.length === 4 ? 'year' : last.includes('Q') ? 'quarter' : 'month'
+  const read = new Date(dataset.last_sync_at ?? NaN)
+  // An old quarter or month by the page's own measure; a year from the third after it.
+  const isLast = search.pana === undefined && (cadence === 'year' ? read.getUTCFullYear() - lastYear >= 3 : isPeriodStale({ latestPeriod: last, referenceDate: read }))
+  const columns = known.slice(-SHOWN[cadence])
   return {
     source: `INS, ${dataset.code}`,
     who: [where, ...members.map(({ name }) => name!)].join(' · '),
@@ -130,7 +131,7 @@ export function insSetCard({ view, dataset, sample, search, locale }: {
     unit: unit[locale] === '%' ? '' : figure.unit,
     when: says,
     against: before ? `${before.value === state.latest.value ? text.same : alike(digits) ? text.near : `${text.against} ${brief(before.value)}`} ${text.in} ${periodWords(before.period, locale)}` : null,
-    notes: [...(named.note ? [named.note] : []), ...(isSample(dataset) ? [text.sample] : []), ...(isLast ? [text.last] : []), ...(unit.money && before ? [text.current] : [])].slice(0, 2),
+    notes: [...(named.note ? [named.note] : []), ...(isSample(dataset) ? [text.sample] : []), ...(isLast ? [text.last[cadence]] : []), ...(unit.money && before ? [text.current] : [])],
     columns: columns.length < 2 ? [] : spread(columns.map(({ period, value }) => ({ period, value }))).map(({ period, value }) => ({ label: periodWords(period, locale, true), value })),
     first: columns.length < 2 ? null : brief(columns[0]!.value),
   }

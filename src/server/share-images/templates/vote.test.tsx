@@ -45,6 +45,15 @@ describe('renderVoteShare', () => {
     expect((await wordsOf(card(modelOf('faraRezultat')))).join(' ')).not.toMatch(/adoptat|respins/iu)
   })
 
+  it.each([['ro', 'Surse: senat.ro, cdep.ro'], ['en', 'Sources: senat.ro, cdep.ro']] as const)('names two sources in the plural (%s), clear of the brand and of the centre square', async (locale, foot) => {
+    const boxes = await wordBoxes(card({ ...EXAMPLE, outcome: 'Adoptat', source: 'senat.ro', otherSource: 'cdep.ro' }, locale))
+    expectClean(boxes, foot)
+    expectReadable(boxes, foot)
+    const [brand, sources] = ['Transparenta.eu', foot].map((words) => boxes.find(({ textContent }) => textContent === words)!)
+    expect(sources!.left).toBeGreaterThanOrEqual(915)
+    expect(sources!.left - (brand!.left + brand!.width)).toBeGreaterThan(60)
+  })
+
   it('keeps the four lines of a long subject under an outcome, smaller, before it takes a shorter wording', async () => {
     const [long, short] = ['Aprobarea OUG 9/2018 privind abrogarea unor prevederi din Legea 222/2017 pentru realizarea unor exemple de capabilități', 'Aprobarea OUG 9/2018']
     const said = async (outcome: string | null, ...subjects: string[]) => (await wordsOf(card({ ...EXAMPLE, outcome, subjects }))).join(' ')

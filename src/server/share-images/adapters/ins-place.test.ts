@@ -83,7 +83,7 @@ describe('loadInsPlaceShare', () => {
   it('reads three sets of the place in one request', async () => {
     expect(await load()).toEqual({ card: cardOf(CLUJ), complete: true })
     expect(graphqlQuery).toHaveBeenCalledOnce()
-    expect(graphqlQuery).toHaveBeenCalledWith(expect.stringContaining('query InsPlaceShare'), { siruta: '54975', codes: ['POP107D', 'FOM104D', 'LOC101B'] }, { auth: 'none', signal: expect.any(AbortSignal) })
+    expect(graphqlQuery).toHaveBeenCalledWith(expect.stringMatching(/query InsPlaceShare[^]*insLatestDatasetValues\(entity: \{ sirutaCode: \$siruta, territoryLevel: LAU \}/u), { siruta: '54975', codes: ['POP107D', 'FOM104D', 'LOC101B'] }, { auth: 'none', signal: expect.any(AbortSignal) })
   })
 
   it('marks a card drawn without the shapes: it is not kept', async () => {

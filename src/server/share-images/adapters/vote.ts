@@ -5,9 +5,10 @@ import type { ShareImageLocale } from '../types'
 import { fetchParliamentVoteShare } from '@/features/parliament/api/parliament-share-api'
 import type { BillShareStep, ParliamentVoteShare } from '@/features/parliament/api/graphql/parliament-share-queries'
 import { getFinalBillVoteVerdict } from '@/features/parliament/api/graphql/parliament-mappers'
-import { decisionsOf, finalVoteOn, isRecordedAsAdopted, printsAnother, type FinalMotion } from '@/features/parliament/lib/final-vote-record'
+import { adoptionRecordOf, decisionsOf, finalVoteOn, isRecordedAsAdopted, printsAnother, type FinalMotion } from '@/features/parliament/lib/final-vote-record'
 import type { VoteShareModel } from '../templates/vote'
-import { adoptedTitle, stanceOf, titleStance, wasReported, type Stance } from './bill-steps'
+import { stanceOf, titleStance, type Stance } from '@/features/parliament/lib/ordinance-stance'
+import { adoptedTitle, wasReported } from './bill-steps'
 import { billSubjects, subjectsAsAdopted } from './bill-subject'
 
 type Chamber = 'camera' | 'senat'
@@ -85,14 +86,20 @@ export function voteShareModel({ vote, locale }: { readonly vote: ParliamentVote
   const subjects = subjectsOf(on, own, (titled) => chamber === 'camera' && titled === 'approves' && before !== 'rejects' && before !== 'unclear' && wasReported(steps, day))
   if (subjects.length === 0) return null
   const text = TEXT[locale]
+  // „Respingerea OUG 25/2017” over a large „Adoptat” is right, and read at a glance as the opposite: the count alone.
+  const isAdopted = isRecordedAsAdopted(vote) && !subjects[0]!.startsWith('Respingerea')
   const verdict = getFinalBillVoteVerdict({ linkRole: on.motion, outcome: vote.outcome === 'adoptat' || vote.outcome === 'respins' ? vote.outcome : 'necunoscut', voteSubject: vote.voteSubject ?? undefined })
+  const outcome = verdict === 'respins' ? text.rejected : isAdopted ? text.adopted : null
+  // The count is the voting chamber's own; what it decided may stand only in the other's record.
+  const recordedOn = outcome === text.adopted ? adoptionRecordOf(vote) : null
   const [abstained, absent] = [vote.tally.abtinere ?? 0, vote.tally.nuAVotat ?? 0]
   return {
     source: SOURCE[chamber],
+    ...(recordedOn && recordedOn !== SOURCE[chamber] ? { otherSource: recordedOn } : {}),
     who: text.who(chamber, dayOf(day, locale, 'long')),
     shortWho: text.who(chamber, dayOf(day, locale, 'short')),
     subjects,
-    outcome: verdict === 'respins' ? text.rejected : isRecordedAsAdopted(vote) ? text.adopted : null,
+    outcome,
     parts: [
       { id: 'for', count: pentru, label: text.for[on.motion] },
       ...(abstained > 0 ? [{ id: 'abstained' as const, count: abstained, label: text.abstained(abstained) }] : []),

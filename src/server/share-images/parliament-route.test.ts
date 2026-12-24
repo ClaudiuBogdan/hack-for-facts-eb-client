@@ -29,15 +29,14 @@ describe('the pictures of a vote and of a bill', () => {
     expect([serve, vote, bill].map((call) => call.mock.calls.length)).toEqual([0, 0, 0])
   })
 
-  it('read the record in the language of the address, and are kept for a day, a bill for an hour', async () => {
+  it('read the record in the language of the address, and are kept for an hour, an old one for one more: a bill moves on, and its steps say what a vote decided', async () => {
     const [vote, bill] = [vi.fn(async () => VOTE), vi.fn(async () => BILL)]
     const drawn = await handleVoteShareImageRequest(new Request(`https://example.test/x/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS.vote}`), 'senat', `senat:${GUID}`, vote)
-    expect([drawn.status, drawn.headers.get('cdn-cache-control')]).toEqual([200, expect.stringContaining('max-age=86400')])
     expect(vote).toHaveBeenCalledWith({ params: { chamber: 'senat', voteId: `senat:${GUID}` }, locale: 'en', signal: expect.anything() })
     const way = await handleBillShareImageRequest(new Request('https://example.test/x/share-image.png'), 'senat:442-2025', bill)
-    // A vote does not change; an old picture of a bill is served for an hour more, never for a day.
-    expect(drawn.headers.get('cache-control')).toContain('stale-while-revalidate=86400')
-    expect([way.status, way.headers.get('cdn-cache-control'), way.headers.get('cache-control')]).toEqual([200, 'max-age=3600, stale-while-revalidate=3600', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=3600'])
+    for (const response of [drawn, way]) {
+      expect([response.status, response.headers.get('cdn-cache-control'), response.headers.get('cache-control')]).toEqual([200, 'max-age=3600, stale-while-revalidate=3600', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=3600'])
+    }
     expect(bill).toHaveBeenCalledWith({ params: { billId: 'senat:442-2025' }, locale: 'ro', signal: expect.anything() })
     for (const response of [drawn, way]) expect((await bytesOf(response)).equals(await sectionCard())).toBe(false)
   })

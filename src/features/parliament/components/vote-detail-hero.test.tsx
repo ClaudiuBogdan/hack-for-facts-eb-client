@@ -53,18 +53,6 @@ describe('VoteDetailHero — which division is this?', () => {
     expect(screen.getByText(/Divizare 9/)).toBeInTheDocument()
   })
 
-  it('says „Adoptat" only where the chamber\u2019s own record says it, with that record as its source', () => {
-    const passed = { outcome: 'adoptat', tally: { pentru: 90, impotriva: 9, abtinere: 1 } } as const
-    const { rerender } = render(<VoteDetailHero detail={detail({ ...passed, recordedAsAdopted: true })} />)
-    expect(screen.getByText('Adoptat, potrivit fișei proiectului pe senat.ro')).toBeInTheDocument()
-    expect(screen.queryByText(/Mai multe voturi/)).not.toBeInTheDocument()
-    rerender(<VoteDetailHero detail={detail({ ...passed, chamber: 'camera', recordedAsAdopted: true })} />)
-    expect(screen.getByText('Adoptat, potrivit fișei proiectului pe cdep.ro')).toBeInTheDocument()
-    rerender(<VoteDetailHero detail={detail({ ...passed, recordedAsAdopted: false })} />)
-    expect(screen.getByText(/Mai multe voturi „pentru” decât/)).toBeInTheDocument()
-    expect(screen.queryByText(/Adoptat/)).not.toBeInTheDocument()
-  })
-
   it('rides at the top of the page while the division scrolls — on DESKTOP', () => {
     // The title and the two tallies have to stay readable next to whichever
     // group the reader has scrolled down to.

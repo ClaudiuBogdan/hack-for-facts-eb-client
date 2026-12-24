@@ -265,9 +265,13 @@ export function Brand({ logo, x, y = 562, size = 30 }: { readonly logo: string; 
   )
 }
 
-/** Who publishes the card's figure, at the right of the brand's line. A card without a figure names no source. */
-export function Source({ locale, name }: { readonly locale: ShareImageLocale; readonly name: string }): ReactElement {
-  const words = fitted({ text: `${locale === 'ro' ? 'Sursa' : 'Source'}: ${name}`, weight: 600, width: 370, lines: 1, max: 24, min: 20 })
+/**
+ * Who publishes the card's figure, at the right of the brand's line. A card without a figure names no source. `other`: a second one, for the
+ * words over the figure; the two together stay out of the centre square.
+ */
+export function Source({ locale, name, other }: { readonly locale: ShareImageLocale; readonly name: string; readonly other?: string }): ReactElement {
+  const [one, several] = locale === 'ro' ? ['Sursa', 'Surse'] : ['Source', 'Sources']
+  const words = fitted({ text: other ? `${several}: ${name}, ${other}` : `${one}: ${name}`, weight: 600, width: other ? RIGHT - 915 : 370, lines: 1, max: 24, min: 20 })
   return (
     <Line x={RIGHT} y={571} size={words.size} weight={600} right>
       {words.lines[0]!}

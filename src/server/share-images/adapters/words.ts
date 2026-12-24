@@ -19,6 +19,15 @@ const SIZES = {
   en: { million: { one: 'million', many: 'million', short: 'm' }, billion: { one: 'billion', many: 'billion', short: 'bn' } },
 } as const
 
+/**
+ * What is counted, after its number: in Romanian a whole one that ends in 20 to 99 or 00 takes „de" („145.725 de persoane", „152 de milioane",
+ * „119 milioane"), one with decimals never („24,1 milioane"). One rule for every card. `words` as they are for a percent and „la 1.000 de locuitori".
+ */
+export function linked(figure: string, words: string): string {
+  const last = Number(figure.replace(/\D/gu, '')) % 100
+  return !words || words === '%' || /^la\s/u.test(words) || figure.includes(',') || figure === '0' || (last >= 1 && last <= 19) ? words : `de ${words}`
+}
+
 type Amount = { readonly figure: string; readonly size: { readonly one: string; readonly many: string; readonly short: string } | null; readonly currency: string }
 
 /**
@@ -36,10 +45,12 @@ function cardAmount(value: number, locale: ShareImageLocale, currency: ShareCurr
   return { figure: write(rounded / (size === 'billion' ? 1e9 : 1e6), { maximumSignificantDigits: 3 }), size: SIZES[locale][size], currency: word }
 }
 
-/** The large figure and the words beside it: „2,29" „miliarde de lei", „77.257" „lei". */
+/** The large figure and the words beside it: „2,29" „miliarde de lei", „152" „de milioane de lei", „77.257" „lei". */
 export function figureWords(value: number, locale: ShareImageLocale, currency: ShareCurrency): { readonly figure: string; readonly unit: string } {
   const { figure, size, currency: word } = cardAmount(value, locale, currency)
-  return { figure, unit: size ? `${figure === '1' ? size.one : size.many}${locale === 'ro' ? ' de' : ''} ${word}` : word }
+  if (!size) return { figure, unit: word }
+  const count = figure === '1' ? size.one : size.many
+  return { figure, unit: locale === 'ro' ? `${linked(figure, count)} de ${word}` : `${count} ${word}` }
 }
 
 const SCALES = [{ size: 'billion', of: 1e9 }, { size: 'million', of: 1e6 }, { size: null, of: 1 }] as const

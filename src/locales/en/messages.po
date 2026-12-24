@@ -9377,10 +9377,6 @@ msgstr "admitted"
 msgid "Adnotare fără titlu"
 msgstr "Untitled annotation"
 
-#: src/features/parliament/lib/formatting.ts:207
-msgid "Adoptat, potrivit fișei proiectului pe {site}"
-msgstr "Adopted, per the bill's record on {site}"
-
 #: src/components/errors/not-found-page.tsx:40
 msgid "Adresa <0/> nu duce la nicio pagină. Poate s-a mutat, sau adresa are o greșeală."
 msgstr "The address <0/> doesn't lead to any page. It may have moved, or the address has a typo."
