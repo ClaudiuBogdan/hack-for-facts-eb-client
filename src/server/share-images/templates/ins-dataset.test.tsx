@@ -29,7 +29,7 @@ describe('renderInsDatasetShare', () => {
 
   it('says one figure in full: whose, what, how much, when, and against what', async () => {
     expect(plain(await wordsOf(element(cardOf('births'))))).toEqual(['România', 'Născuți vii', '145.725', 'în 2025, față de 157.270 în 2024', '2012', '201.104', '2025', 'Transparenta.eu', 'Sursa: INS, POP201E'])
-    expect(plain(await wordsOf(element(cardOf('internet'))))).toEqual(['România', 'Persoane de 16-74', 'ani, care au accesat', 'vreodată Internetul', '13,5', 'milioane', 'în 2025', 'estimare dintr-o anchetă statistică', 'Transparenta.eu', 'Sursa: INS, TIC108E'])
+    expect(plain(await wordsOf(element(cardOf('internet'))))).toEqual(['România', 'Persoane de 16-74 ani,', 'care au accesat', 'vreodată Internetul', '13,5', 'milioane', 'în 2025', 'estimare dintr-o anchetă statistică', 'Transparenta.eu', 'Sursa: INS, TIC108E'])
   })
 
   it('writes the figure larger and in the middle where there is nothing to draw', async () => {

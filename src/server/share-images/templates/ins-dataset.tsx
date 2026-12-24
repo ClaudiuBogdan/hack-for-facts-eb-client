@@ -25,7 +25,7 @@ export type InsDatasetShareData = { readonly card: InsSetCard; readonly current:
 
 const WHO = { max: 34, min: 26 } as const
 /** A title in two lines while they stay large, else in three or four. A set whose title takes more has the section's card. */
-function titleOf(text: string): Fitted {
+export function titleOf(text: string): Fitted {
   const sets = [{ lines: 2, max: 60, min: 44 }, { lines: 3, max: 44, min: 36 }, { lines: 4, max: 36, min: 30 }].map((set) => fitted({ text, weight: 800, width: MEASURE, ...set }))
   return sets.find(({ lines }) => lines.join(' ') === text) ?? sets[sets.length - 1]!
 }

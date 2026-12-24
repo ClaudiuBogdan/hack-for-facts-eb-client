@@ -89,10 +89,14 @@ export type Weight = keyof typeof WIDTHS
 const track = (size: number) => (size >= 60 ? -0.03 : size >= 36 ? -0.018 : 0)
 const WIDEST = CHARS.indexOf('W')
 
+/** A 1 that stands alone („1 Decembrie", „la 1 ianuarie") and the letter after it are two strokes side by side: they need this much more air, as a share of the size. */
+const AFTER_ONE = 0.1
+const LONE_ONE = /(?<!\S)1(?=\s\S)/gu
+
 /** The width of a line in px, from the font's own advance widths. */
 export function measure(text: string, size: number, weight: Weight): number {
   const widths = WIDTHS[weight]
-  return [...text].reduce((sum, char) => sum + ((widths[CHARS.indexOf(char)] ?? widths[WIDEST]!) / 1000 + track(size)) * size, 0)
+  return (text.match(LONE_ONE)?.length ?? 0) * AFTER_ONE * size + [...text].reduce((sum, char) => sum + ((widths[CHARS.indexOf(char)] ?? widths[WIDEST]!) / 1000 + track(size)) * size, 0)
 }
 
 export type Fitted = { readonly size: number; readonly lines: readonly string[] }
@@ -164,16 +168,22 @@ export const SOFT = 0.82
 
 type LineProps = { readonly x: number; readonly y: number; readonly size: number; readonly weight?: Weight; readonly right?: boolean; readonly soft?: boolean; readonly children: string }
 /**
- * „7." and „7,": the renderer draws the point closer to the 7 than it lays it out, by this share of the size, and what that saves would stand as a
- * gap after the word. The next word is moved up by it.
+ * „7." and „.1", with a comma as well: the renderer draws the two closer than it lays them out, by this share of the size, and what that saves
+ * would stand as a gap after the word. The next word is moved up by it.
  */
 const SAVED = 0.09
-const AFTER_SAVED = /(?<=7[.,]\S*)\s(?=\S)/u
+export const savedIn = (word: string, size: number) => SAVED * size * ((word.match(/7[.,]/gu)?.length ?? 0) + (word.match(/[.,]1/gu)?.length ?? 0))
+const OWN_SPACE = /(?<=(?:7[.,]|[.,]1)\S*|(?<!\S)1)\s(?=\S)/u
+/** The space before each part, by the word it follows. */
 const spacesOf = (parts: readonly string[], size: number, weight: Weight) =>
-  parts.map((_, index) => (index === 0 ? 0 : measure(' ', size, weight) - SAVED * size * (parts[index - 1]!.split(/\s/u).pop()!.match(/7[.,]/gu)?.length ?? 0)))
+  parts.map((_, index) => {
+    if (index === 0) return 0
+    const word = parts[index - 1]!.split(/\s/u).pop()!
+    return measure(' ', size, weight) + (word === '1' ? AFTER_ONE * size : -savedIn(word, size))
+  })
 /** One line of words: `x` is its left end, or its right end with `right`; `y` its top; `soft` for words that stand back. */
 export function Line({ x, y, size, weight = 700, right = false, soft = false, children }: LineProps): ReactElement {
-  const parts = children.split(AFTER_SAVED)
+  const parts = children.split(OWN_SPACE)
   const spaces = spacesOf(parts, size, weight)
   return (
     <div
@@ -294,7 +304,7 @@ export function Figure({ x, y, figure, unit, size }: { readonly x: number; reado
         {figure}
       </Line>
       {/* Both stand on one line. */}
-      <Line x={left + measure(figure, size, 900) + UNIT.gap * size} y={y + BASE * size * (1 - UNIT.size)} size={size * UNIT.size} weight={800}>
+      <Line x={left + measure(figure, size, 900) - savedIn(figure, size) + UNIT.gap * size} y={y + BASE * size * (1 - UNIT.size)} size={size * UNIT.size} weight={800}>
         {unit}
       </Line>
     </>

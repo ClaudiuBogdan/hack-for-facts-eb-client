@@ -19,8 +19,8 @@ export type InsPlaceCard = {
 /** `complete`: false when the country's shapes could not be read; such a card is not kept. */
 export type InsPlaceShareData = { readonly card: InsPlaceCard; readonly complete: boolean }
 
-/** The light band at the foot, with the two smaller figures side by side, each `room` wide. */
-const BAND = { top: 414, step: MEASURE / 2, room: MEASURE / 2 - 20 } as const
+/** The light band at the foot, with the two smaller figures side by side, each `room` wide; `words`: the size at which the longest line under one takes it. */
+const BAND = { top: 414, step: MEASURE / 2, room: MEASURE / 2 - 20, words: 25 } as const
 /** Where the place stands: right of the words, as far as they reach. */
 const SLOT = { x0: 900, x1: 1160, y0: 44, y1: BAND.top - 26 } as const
 const NEXT_TO_WORDS = 24
@@ -33,9 +33,8 @@ export function renderInsPlaceShare({ data: { card }, locale, assets }: { readon
   const { who, name, siruta, people, others } = card
   const words = stated({ source: 'INS', who, name, figure: people.figure, unit: people.unit, line: people.when, notes: [people.note] }, true)
   const land = placeOnMap(assets.places, { level: 'locality', code: siruta }, { ...SLOT, x0: Math.max(SLOT.x0, words.reach + NEXT_TO_WORDS) })
-  // Both in the size that the longer one allows.
-  const sizeOf = (texts: readonly string[], weight: 700 | 900, max: number, min: number) => Math.min(...texts.map((text) => fitted({ text, weight, width: BAND.room, lines: 1, max, min }).size))
-  const [large, small] = [sizeOf(others.map(({ figure }) => figure), 900, 60, 44), sizeOf(others.flatMap(({ unit, when }) => [unit, when]), 700, 28, 24)]
+  // Both figures in the size that the longer one allows.
+  const large = Math.min(...others.map(({ figure }) => fitted({ text: figure, weight: 900, width: BAND.room, lines: 1, max: 60, min: 44 }).size))
   return (
     <Frame
       ground="statistics"
@@ -65,7 +64,7 @@ export function renderInsPlaceShare({ data: { card }, locale, assets }: { readon
         </Line>
       ))}
       {others.map(({ unit, when }, index) => (
-        <Lines key={when} x={AXIS + index * BAND.step} y={BAND.top + 2 + underFigure(large, small)} text={{ size: small, lines: [unit, when] }} />
+        <Lines key={when} x={AXIS + index * BAND.step} y={BAND.top + 2 + underFigure(large, BAND.words)} text={{ size: BAND.words, lines: [unit, when] }} />
       ))}
       <Brand logo={assets.logo} />
       <Source locale={locale} name="INS" />

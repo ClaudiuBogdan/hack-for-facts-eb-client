@@ -1130,21 +1130,22 @@ Append-only. Newest first. Each entry: date · decision · why.
   says, none is set against another, and no place is compared with one. Code:
   `src/server/share-images/{adapters,templates}/ins-place.*`.
   *Why:* a shared place says where and how large it is, before anybody opens the page.
-- **2026-12-24 — An INS set's share card says one figure that needs no explanation; every
-  other set keeps the section's card.** The titles are written by hand, for the sets that
-  the site's own pages lead to and some more (178): INS's own name up to its breakdowns,
-  with the letters it leaves out; a set INS renames loses its card until somebody reads
-  the new name. One figure for the whole, or for the part the address names, never one
-  the page had to pick; what it was a year before, and one slim column a year from edge
-  to edge, all from zero. The drawing begins where the figures are of one kind: after the
-  last change of rule INS's notes tell of, and for money after the old leu. Without two
-  such years there is no drawing, and the figure is larger. A note in INS's sense stands
-  under a figure that is read as another one without it („inclusiv cei plecați din țară",
+- **2026-12-24 — An INS set's share card says one figure that needs no explanation;
+  every other set keeps the section's card.** The titles are written by hand, for the
+  sets that the site's own pages lead to and some more (178): INS's own name up to its
+  breakdowns, with the letters it leaves out, but for a word that is untrue of the
+  country; a set INS renames loses its card until somebody reads the new name. One
+  figure for the whole, or for the part the address names, never one the page had to
+  pick; what it was a year before, and one slim column a year from edge to edge, all
+  from zero. The drawing begins where the figures are of one kind: after the last change
+  of rule INS's notes tell of, and for money after the old leu. Without two such years
+  there is no drawing, and the figure is larger. A note in INS's sense stands under a
+  figure that is read as another one without it („inclusiv cei plecați din țară",
   „estimare dintr-o anchetă statistică", „în prețurile fiecărui an"). Code:
   `src/server/share-images/adapters/{ins-dataset,ins-set-*}.ts`,
   `templates/{ins-dataset,kit/series}.tsx`.
-  *Why:* INS's names are long and its sets have up to eight axes: a card made from any of
-  them by rule named a part as the whole, or drew a new way of counting as a fall.
+  *Why:* INS's names are long and its sets have up to eight axes: a card made from any
+  of them by rule named a part as the whole, or drew a new way of counting as a fall.
 - **2026-12-24 — The national budget, the PNRR and a company have a share card each,
   for one question a reader would ask.** Budget: „of 100 lei, how many go on what?" The
   parts are the page's own whole lei, and the bar takes the height of the figure; the

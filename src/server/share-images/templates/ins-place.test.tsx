@@ -16,12 +16,14 @@ const ENGLISH: InsPlaceCard = {
   who: 'Municipality', name: 'Bucharest', siruta: '179132', people: { figure: '2,108,049', unit: 'people', when: 'by permanent residence, 1 January 2026', note: 'including those who left the country' },
   others: [{ figure: '1,053,348', unit: 'employees work here', when: 'on average in 2024' }, { figure: '1,080,126', unit: 'homes', when: 'at the end of 2025' }],
 }
+/** Its number has „7." and „.1", which are drawn closer than they are laid out. */
+const ROSIORI = of('Municipiu · județul Teleorman', 'Roșiori de Vede', '151870', ['27.158', '6.665', '13.730'])
 /** An invented name and invented figures, on no map. */
 const EXAMPLE = of('Comună · județul Exemplu', 'Exemplu', '0', ['1.234', '120', '1.200'])
 const element = (card: InsPlaceCard, locale: 'ro' | 'en' = 'ro', assets = ASSETS) => renderInsPlaceShare({ data: { card, complete: true }, locale, assets })
 
 describe('renderInsPlaceShare', () => {
-  it.each([['the capital', BUCHAREST], ['the capital in English', ENGLISH], ['the longest name', DROBETA], ['an example', EXAMPLE]] as const)('%s: its words are whole, inside the card and off one another; under 120 kB', async (what, card) => {
+  it.each([['the capital', BUCHAREST], ['the capital in English', ENGLISH], ['the longest name', DROBETA], ['a number drawn narrower', ROSIORI], ['an example', EXAMPLE]] as const)('%s: its words are whole, inside the card and off one another; under 120 kB', async (what, card) => {
     const boxes = await wordBoxes(element(card))
     expectClean(boxes, what)
     expectReadable(boxes, what, 24)
@@ -41,6 +43,19 @@ describe('renderInsPlaceShare', () => {
     expect(drawing({ ...DROBETA, siruta: '0' })).toBe(false)
     expect(drawing(DROBETA, { ...ASSETS, places: NO_PLACES })).toBe(false)
     expectClean(await wordBoxes(element(DROBETA, 'ro', { ...ASSETS, places: NO_PLACES })), 'without shapes')
+  })
+
+  it('sets the words under the smaller figures in one size on every card, well off the mark at the foot', async () => {
+    const short = { ...EXAMPLE, others: [{ figure: '5', unit: 'salariați lucrează aici', when: 'în medie, în 2024' }, { figure: '111', unit: 'locuințe', when: 'la sfârșitul lui 2025' }] } as const satisfies InsPlaceCard
+    for (const card of [BUCHAREST, ENGLISH, short]) {
+      const boxes = await wordBoxes(element(card))
+      const under = boxes.filter(({ textContent }) => card.others.some(({ unit, when }) => [unit, when].includes(textContent!.replace(/\u00a0/gu, ' '))))
+      expect(under).toHaveLength(4)
+      expect(new Set(under.map(({ height }) => height)).size).toBe(1)
+      expect(Math.round(under[0]!.size)).toBe(25)
+      const mark = boxes.find(({ textContent }) => textContent === 'Transparenta.eu')!
+      expect(mark.ink.top - Math.max(...under.map(({ ink }) => ink.bottom)), card.name).toBeGreaterThanOrEqual(20)
+    }
   })
 
   it('draws it right of its name and its large figure, however long they are', async () => {

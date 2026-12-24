@@ -1,5 +1,6 @@
+import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
-import { at, AXIS, CARD_HEIGHT, CARD_WIDTH, figureSet, fitted, Frame, GROUNDS, Line, measure, MEASURE, MONEY_STEPS, px, py, roomFor, SOFT } from './kit'
+import { at, AXIS, CARD_HEIGHT, CARD_WIDTH, Figure, figureSet, fitted, Frame, GROUNDS, Line, measure, MEASURE, MONEY_STEPS, px, py, roomFor, SOFT } from './kit'
 import { drawCard, layOut, type LaidOut } from '../../render'
 
 /** The boxes the renderer itself gives the words, with the real font. */
@@ -19,15 +20,35 @@ describe('the card kit', () => {
     }
   })
 
+  /** The columns of the card in which a line has ink, and the widest gap between two of them. */
+  const drawn = async (text: string, size: number, weight: 700 | 900 = 700) => inkOf(<Line x={20} y={20} size={size} weight={weight}>{text}</Line>, size)
+  const inkOf = async (line: ReactElement, size: number) => {
+    const { pixels } = await drawCard(<Frame ground="money">{line}</Frame>)
+    const inked = Array.from({ length: 700 }, (_, x) => Array.from({ length: Math.round(size * 1.1) }, (_, y) => pixels[((y + 20) * CARD_WIDTH + x) * 4]!).some((red) => red > 140))
+    const row = inked.map((ink) => (ink ? '#' : ' ')).join('')
+    return { gap: Math.max(...row.trim().split(/#+/u).map(({ length }) => length)), end: row.trimEnd().length - 20 }
+  }
+
   it('leaves the same room between words after every figure', async () => {
     // The renderer lays words out by plain widths and draws them kerned: a 7 stands close to the point after it, and the rest would stand as a gap.
-    const after = async (figure: string) => {
-      const { pixels } = await drawCard(<Frame ground="money"><Line x={20} y={20} size={34}>{`${figure} 888`}</Line></Frame>)
-      const inked = Array.from({ length: 700 }, (_, x) => Array.from({ length: 40 }, (_, y) => pixels[((y + 20) * CARD_WIDTH + x) * 4]!).some((red) => red > 140))
-      return Math.max(...inked.map((ink) => (ink ? '#' : ' ')).join('').trim().split(/#+/u).map(({ length }) => length))
+    const plain = (await drawn('888.888 888', 34)).gap
+    for (const figure of ['157.270', '77.777', '7,8', '88.188', '888,1']) expect(Math.abs((await drawn(`${figure} 888`, 34)).gap - plain), figure).toBeLessThanOrEqual(2)
+    // The unit beside a large figure as well.
+    const beside = async (figure: string) => (await inkOf(<Figure x={20} y={20} figure={figure} unit="lei" size={118} />, 118)).gap
+    for (const figure of ['88.887,8', '87.887,8', '88.188,8', '74.138']) expect(Math.abs((await beside(figure)) - (await beside('88.888,8'))), figure).toBeLessThanOrEqual(118 * 0.07)
+  })
+
+  it('leaves more air after a 1 that stands alone, for it and the next letter are two strokes side by side, and counts it', async () => {
+    for (const [size, weight] of [[28, 700], [36, 700], [94, 900]] as const) {
+      const [one, eight] = [await drawn('1 Decembrie', size, weight), await drawn('8 Decembrie', size, weight)]
+      expect((one.gap - eight.gap) / size, `${size}`).toBeGreaterThan(0.07)
+      expect(one.gap / size, `${size}`).toBeLessThan(0.45)
+      expect(Math.abs(measure('1 Decembrie', size, weight) - one.end), `${size}`).toBeLessThanOrEqual(size * 0.08)
     }
-    const plain = await after('888.888')
-    for (const figure of ['157.270', '77.777', '7,8']) expect(Math.abs((await after(figure)) - plain), figure).toBeLessThanOrEqual(2)
+    // Within a sentence, and after a space that does not break; not after a number that ends in 1.
+    expect(measure('la 1 ianuarie', 36, 700)).toBeGreaterThan(measure('la', 36, 700) + measure(' ', 36, 700) * 2 + measure('1', 36, 700) + measure('ianuarie', 36, 700) + 2)
+    expect(measure('1\u00a0milion', 36, 700)).toBe(measure('1 milion', 36, 700))
+    expect(measure('21 milioane', 36, 700)).toBeCloseTo(measure('21', 36, 700) + measure(' ', 36, 700) + measure('milioane', 36, 700), 5)
   })
 
   it('sets words at the largest size that fits, in lines as even as they can be', () => {

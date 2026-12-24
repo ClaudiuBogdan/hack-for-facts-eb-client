@@ -1,11 +1,11 @@
 /**
  * The INS sets that have a card of their own, by hand: those whose one figure for the whole says something without an explanation. The
  * Romanian title is INS's own name up to its breakdowns, with the letters INS leaves out; `insSetTitle` holds the two against each other,
- * so that a set INS renames loses its card until somebody reads the new name. A set that is not here has the section's card: an index, a
+ * so that a set INS renames loses its card until somebody reads the new name (`OFFICIAL` where the title is another). A set that is not here has the section's card: an index, a
  * ratio with a unit of its own, a name that leaves out what the figure counts („Efectivul salariaților", of industry alone). `note`: a line under
  * the figure, in INS's own sense, for a set that is read as another one without it.
  */
-const TITLES: Readonly<Record<string, readonly [ro: string, en: string, note?: Readonly<Record<'ro' | 'en', string>>]>> = {
+export const INS_SET_TITLES: Readonly<Record<string, readonly [ro: string, en: string, note?: Readonly<Record<'ro' | 'en', string>>]>> = {
   ACC101B: ['Accidente colective de muncă', 'Collective accidents at work'],
   ACC101C: ['Accidente colective de muncă', 'Collective accidents at work'],
   ACC102A: ['Accidentați în muncă', 'People injured at work'],
@@ -48,11 +48,11 @@ const TITLES: Readonly<Record<string, readonly [ro: string, en: string, note?: R
   BUF115J: ['Cheltuielile medii lunare pe o gospodărie pentru plata serviciilor', 'Average monthly household expenditure on services'],
   CAV103J: ['Ponderea persoanelor de 16 ani și peste a căror activitate zilnică a fost afectată de o problemă de sănătate pe perioada de cel puțin 6 luni', 'Share of people aged 16 and over whose daily activity was affected by a health problem for at least 6 months'],
   CDP102I: ['Salariații din activitatea de cercetare - dezvoltare', 'Employees in research and development'],
-  CON103H: ['Produsul intern brut (PIB) regional pe locuitor', 'Regional gross domestic product per inhabitant'],
+  CON103H: ['PIB pe locuitor', 'GDP per person'],
   COV102I: ['Gospodării cu asigurare facultativă a automobilului', 'Households with optional car insurance'],
   COV104A: ['Suprafața medie locuibilă pe o persoană', 'Average living floor per person'],
   COV106M: ['Ponderea persoanelor de 7 ani și peste care au efectuat cel puțin o călătorie în ultimele 12 luni', 'Share of people aged 7 and over who made at least one trip in the last 12 months'],
-  COV107C: ['Numărul persoanelor de 7 ani și peste din mediul urban care utilizează mijloace de transport în comun', 'People aged 7 and over in urban areas who use public transport'],
+  COV107C: ['Numărul persoanelor de 7\u00a0ani și peste din mediul urban care utilizează mijloace de transport în comun', 'People aged 7 and over in urban areas who use public transport'],
   COV107I: ['Persoane de 7 ani și peste, care au fost victime ale delictelor în ultimele 12 luni', 'People aged 7 and over who were victims of offences in the last 12 months'],
   CSP102B: ['Sportivi legitimați', 'Registered athletes'],
   CSP105B: ['Arbitri sportivi', 'Sports referees'],
@@ -139,13 +139,13 @@ const TITLES: Readonly<Record<string, readonly [ro: string, en: string, note?: R
   SCL106C: ['Laboratoare școlare', 'School laboratories'],
   SCL108B: ['Ateliere școlare', 'School workshops'],
   SCL109D: ['Absolvenți', 'Graduates of all levels of education'],
-  SCL112B: ['PC-uri/echipamente IT', 'PCs and IT equipment', { ro: 'în unitățile de învățământ', en: 'in schools and universities' }],
+  SCL112B: ['PC-uri și echipamente IT', 'PCs and IT equipment', { ro: 'în unitățile de învățământ', en: 'in schools and universities' }],
   SOM101E: ['Șomeri înregistrați la sfârșitul lunii', 'Registered unemployed at the end of the month'],
   SOM101F: ['Ponderea șomerilor înregistrați la sfârșitul lunii în totalul resurselor de muncă', 'Registered unemployed at the end of the month as a share of labour resources'],
   SOM103A: ['Rata șomajului', 'Unemployment rate', { ro: 'șomerii înregistrați la agențiile de ocupare', en: 'people registered with the employment agencies' }],
   SOM103B: ['Rata șomajului înregistrat la sfârșitul lunii', 'Registered unemployment rate at the end of the month'],
   SOM106A: ['Cheltuielile publice pe piața muncii', 'Public expenditure on the labour market'],
-  TBO0251: ['Valoarea producției ramurii agricole', 'Value of agricultural output'],
+  TBO0251: ['Valoarea producției ramurii agricole', 'Value of farm output'],
   TFJ4111: ['Populația în vârstă de 30-34 ani cu nivel superior de instruire', 'People aged 30 to 34 with higher education'],
   TGA0526: ['Numărul victimelor violenței domestice', 'Victims of domestic violence'],
   TGR0641: ['Populația conectată la sistemul public de alimentare cu apă, în mediul rural', 'Rural population connected to the public water supply'],
@@ -154,7 +154,7 @@ const TITLES: Readonly<Record<string, readonly [ro: string, en: string, note?: R
   TIC101A: ['Ponderea gospodăriilor care au acces la un computer acasă', 'Share of households with a computer at home'],
   TIC102C: ['Ponderea gospodăriilor care au acces la Internet acasă', 'Share of households with Internet at home'],
   TIC105A: ['Persoane de 16-74 ani care au folosit vreodată computerul', 'People aged 16 to 74 who ever used a computer'],
-  TIC108E: ['Persoane de 16-74 ani, care au accesat vreodată Internetul', 'People aged 16 to 74 who ever used the Internet'],
+  TIC108E: ['Persoane de 16-74\u00a0ani, care au accesat vreodată Internetul', 'People aged 16 to 74 who ever used the Internet'],
   TIP0821: ['Procentul din PIB alocat pentru investiții în IMM-uri', 'Share of GDP invested in small and medium-sized enterprises'],
   TJD0832: ['Câștig salarial nominal mediu net lunar pe activitate de cercetare-dezvoltare în întreprinderi', 'Average net nominal monthly earnings in business research and development'],
   TJM0852: ['Volumul creditării activităților economice de către instituțiile financiare interne', 'Lending to economic activities by domestic financial institutions'],
@@ -186,15 +186,20 @@ const TITLES: Readonly<Record<string, readonly [ro: string, en: string, note?: R
   ZDJ1211: ['Soldul balanței comerciale', 'Trade balance'],
 }
 
+/** How INS's name begins where the title is another: a word of it is untrue of the whole country, or stands badly on a card. */
+const OFFICIAL: Readonly<Record<string, string>> = {
+  CON103H: 'Produsul intern brut (PIB) regional pe locuitor',
+  SCL112B: 'PC-uri/echipamente IT',
+}
+
 /** What INS writes before some names: the survey, or the place of the set in a list of goals. */
 const OPENING = /^(AMIGO\s*-\s*|AIG\s+|ABF\s+|(Tinta|Orizont)\s+\d+\s*-\s*(Economic|Social|Mediu)\s*-\s*|(Economic|Social|Mediu)\s*-\s*)/u
 const wordsOf = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z0-9]+/u).filter(Boolean)
 
 /** The card's title of a set and its note, in the image's language; null for a set that is not in the list, or whose name INS has changed. */
 export function insSetTitle(code: string, officialName: string | null | undefined, locale: 'ro' | 'en'): { readonly title: string; readonly note: string | null } | null {
-  const titles = Object.prototype.hasOwnProperty.call(TITLES, code) ? TITLES[code] : undefined
+  const titles = Object.prototype.hasOwnProperty.call(INS_SET_TITLES, code) ? INS_SET_TITLES[code] : undefined
   if (!titles || !officialName) return null
   const official = wordsOf(officialName.trim().replace(OPENING, ''))
-  return wordsOf(titles[0]).every((word, index) => word === official[index]) ? { title: titles[locale === 'ro' ? 0 : 1], note: titles[2]?.[locale] ?? null } : null
+  return wordsOf(OFFICIAL[code] ?? titles[0]).every((word, index) => word === official[index]) ? { title: titles[locale === 'ro' ? 0 : 1], note: titles[2]?.[locale] ?? null } : null
 }
-export const insSetCodes = (): readonly string[] => Object.keys(TITLES)

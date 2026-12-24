@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { dynamicActivate } from '@/lib/i18n'
 import { insSetCardOf, insSetRead, type InsSetRead, type InsSetReadId } from '../templates/ins-set-reads.fixture'
 import { comparableFrom } from './ins-set-changes'
-import { insSetCodes, insSetTitle } from './ins-set-titles'
+import { titleOf } from '../templates/ins-dataset'
+import { INS_SET_TITLES, insSetTitle } from './ins-set-titles'
 
 const card = (id: InsSetReadId, changes: (read: InsSetRead) => Partial<InsSetRead> = () => ({}), locale: 'ro' | 'en' = 'ro') => {
   const read = insSetRead(id)
@@ -96,9 +97,24 @@ describe('the titles written by hand', () => {
     expect(insSetTitle('toString', 'x', 'ro')).toBeNull()
   })
 
-  it('are one of a kind by code, and short enough for the card', () => {
-    const codes = insSetCodes()
-    expect(new Set(codes).size).toBe(codes.length)
+  it('leave out a word of INS\'s name that is untrue of the country, and still follow a change of that name', () => {
+    const [name, renamed] = ['Produsul intern brut (PIB) regional pe locuitor - preturi curente', 'Produsul intern brut (PIB) pe locuitor - preturi curente']
+    expect(insSetTitle('CON103H', name, 'ro')?.title).toBe('PIB pe locuitor')
+    expect(insSetTitle('CON103H', name, 'en')?.title).toBe('GDP per person')
+    expect(insSetTitle('CON103H', renamed, 'ro')).toBeNull()
+    expect(insSetTitle('SCL112B', 'PC-uri/echipamente IT pe niveluri de educatie, judete si localitati', 'ro')?.title).toBe('PC-uri și echipamente IT')
+  })
+
+  it('stand by their codes, each whole on the card, without a short word alone on the last line or a number parted from its years', () => {
+    const codes = Object.keys(INS_SET_TITLES)
     expect([...codes].sort()).toEqual(codes)
+    for (const [code, [ro, en]] of Object.entries(INS_SET_TITLES)) {
+      for (const title of [ro, en]) {
+        const { lines } = titleOf(title)
+        expect(lines.join(' '), code).toBe(title)
+        if (lines.length > 1) expect(lines[lines.length - 1]!.length, `${code}: ${lines.join(' / ')}`).toBeGreaterThan(6)
+        expect(lines.join(' / '), code).not.toMatch(/\d \/ ani\b/u)
+      }
+    }
   })
 })
