@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { t } from "@lingui/core/macro";
-import { insPageMeta } from "@/features/statistics/lib/ins-head";
+import { getSiteUrl } from "@/config/env";
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from "@/lib/http-cache";
-import { localizedPageUrl } from "@/lib/page-head";
+import { buildRouteHead } from "@/lib/page-head";
 import { readRequestOrigin } from "@/lib/ssr/page-response";
 import { shouldBlockLoaderForSsr } from "@/lib/ssr/loader-blocking";
 import { parseStatisticsHubSearch } from "@/schemas/statistics-search";
@@ -75,13 +75,13 @@ export const Route = createFileRoute("/ins/")({
         }),
   // Indexed under its own address in the request's language, whatever its maps show: a map's series or county is a
   // view of the same page (GSC-001 T2).
-  head: ({ loaderData, match }) => {
-    const meta = insPageMeta({
+  head: ({ loaderData, match }) =>
+    buildRouteHead({
+      siteUrl: loaderData?.siteUrl ?? match.context.siteUrl ?? getSiteUrl(),
+      path: "/ins",
+      locale: match.context.locale,
+      indexable: true,
       title: `${t`Statistici INS`} — Transparenta.eu`,
       description: t`Statistica oficială a României, pe înțelesul tuturor: salarii, inflație, șomaj și populație, pentru țară, județe și fiecare localitate, din datele INS.`,
-    });
-    if (!loaderData?.siteUrl) return { meta };
-    const href = localizedPageUrl({ siteUrl: loaderData.siteUrl, path: "/ins", locale: match.context.locale });
-    return { meta, links: [{ rel: "canonical", href }] };
-  },
+    }),
 });

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { indexedLinks } from '@/test/route-head'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const fetchDatasetPageMock = vi.fn()
@@ -135,9 +136,9 @@ describe('/ins/seturi loader', () => {
 
   it('names the whole catalog’s first page as the canonical, in the request’s language (GSC-001 T2)', async () => {
     const route = await importRoute()
-    expect(route.head(headInput()).links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/ins/seturi' }])
-    expect(route.head(headInput('en', { lang: 'en' })).links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/ins/seturi?lang=en' }])
-    expect(route.head(headInput()).meta.some((tag) => tag.name === 'robots')).toBe(false)
+    expect(route.head(headInput()).links).toEqual(indexedLinks('https://transparenta.eu/ins/seturi'))
+    expect(route.head(headInput('en', { lang: 'en' })).links).toEqual(indexedLinks('https://transparenta.eu/ins/seturi', 'en'))
+    expect(route.head(headInput()).meta).toContainEqual({ name: 'robots', content: 'index,follow' })
   })
 
   it('keeps a search, a filter or a later page out of the index, naming no canonical', async () => {
@@ -145,7 +146,7 @@ describe('/ins/seturi loader', () => {
     for (const search of [{ q: 'somaj' }, { context: '1508' }, { frecventa: ['ANNUAL'] }, { uat: true }, { pagina: 2 }]) {
       const head = route.head(headInput('ro', search))
       expect(head.meta, JSON.stringify(search)).toContainEqual({ name: 'robots', content: 'noindex,follow' })
-      expect(head.links, JSON.stringify(search)).toBeUndefined()
+      expect(head.links, JSON.stringify(search)).toEqual([])
     }
   })
 })

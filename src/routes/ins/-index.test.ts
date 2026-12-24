@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { hubData } from '@/features/statistics/test/hub-fixtures'
+import { indexedLinks } from '@/test/route-head'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const fetchStatisticsHubMock = vi.fn()
@@ -25,7 +26,7 @@ vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: async () => ORIGI
 const ORIGIN = 'https://transparenta.eu'
 
 type LoaderData = { readonly hub?: { readonly failures: readonly unknown[] }; readonly siteUrl?: string }
-type HeadInput = { readonly loaderData?: LoaderData; readonly match: { readonly context: { readonly locale: 'ro' | 'en' }; readonly search: Record<string, unknown> } }
+type HeadInput = { readonly loaderData?: LoaderData; readonly match: { readonly context: { readonly locale: 'ro' | 'en'; readonly siteUrl?: string }; readonly search: Record<string, unknown> } }
 type Head = { readonly meta: ReadonlyArray<Record<string, unknown>>; readonly links?: ReadonlyArray<Record<string, unknown>> }
 type LoaderInput = {
   readonly context: { readonly queryClient: { readonly prefetchQuery: typeof prefetchQueryMock } }
@@ -125,12 +126,12 @@ describe('/ins loader', () => {
 
   it('names its own address as the canonical, in the request’s language, whatever its maps show (GSC-001 T2)', async () => {
     const route = await importRoute()
-    expect(route.head(headInput()).links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/ins' }])
-    expect(route.head(headInput('en')).links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/ins?lang=en' }])
-    expect(route.head(headInput('ro', { indicator: 'somaj', judet: 'CJ' })).links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/ins' }])
-    expect(route.head(headInput('ro', { indicator: 'somaj' })).meta.some((tag) => tag.name === 'robots')).toBe(false)
-    // No origin read: no canonical rather than one the browser would name differently.
-    expect(route.head({ loaderData: {}, match: { context: { locale: 'ro' }, search: {} } }).links).toBeUndefined()
+    expect(route.head(headInput()).links).toEqual(indexedLinks('https://transparenta.eu/ins'))
+    expect(route.head(headInput('en')).links).toEqual(indexedLinks('https://transparenta.eu/ins', 'en'))
+    expect(route.head(headInput('ro', { indicator: 'somaj', judet: 'CJ' })).links).toEqual(indexedLinks('https://transparenta.eu/ins'))
+    expect(route.head(headInput('ro', { indicator: 'somaj' })).meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+    // No origin read by its loader: the root's, the same on the server and in the browser.
+    expect(route.head({ loaderData: {}, match: { context: { locale: 'ro', siteUrl: 'https://transparenta.eu' }, search: {} } }).links).toEqual(indexedLinks('https://transparenta.eu/ins'))
   })
 
   it('serves a render with a failed section uncached', async () => {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { territoryHubFixture } from '@/features/statistics/test/territory-hub-fixtures'
+import { indexedLinks } from '@/test/route-head'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const notFoundError = new Error('not-found')
@@ -133,7 +134,7 @@ describe('/ins/teritorii/$siruta loader', () => {
     const route = await importRoute()
     const loaderData = { hub: territoryHubFixture('54975'), siteUrl: DEV_ORIGIN, failed: false }
     const { links, meta } = route.head({ loaderData, match: ROMANIAN })
-    expect(links).toEqual([{ rel: 'canonical', href: `${DEV_ORIGIN}/ins/teritorii/54975` }])
+    expect(links).toEqual(indexedLinks(`${DEV_ORIGIN}/ins/teritorii/54975`))
     expect(meta[0]).toEqual({ title: 'Cluj-Napoca · Statistici INS — Transparenta.eu' })
     // The card a shared link unfurls into names the place too, not the site.
     expect(meta).toContainEqual({ property: 'og:title', content: 'Cluj-Napoca · Statistici INS — Transparenta.eu' })
@@ -150,11 +151,9 @@ describe('/ins/teritorii/$siruta loader', () => {
     const hub = territoryHubFixture('54975')
     const loaderData = { hub, siteUrl: DEV_ORIGIN, failed: false }
     const match = { context: { locale: 'en' }, search: { lang: 'en', period: 'latest' } }
-    expect(route.head({ match, loaderData }).links).toEqual([
-      { rel: 'canonical', href: `${DEV_ORIGIN}/ins/teritorii/54975?lang=en` },
-    ])
+    expect(route.head({ match, loaderData }).links).toEqual(indexedLinks(`${DEV_ORIGIN}/ins/teritorii/54975`, 'en'))
     const historical = route.head({ match: { ...match, search: { period: '2024' } }, loaderData })
-    expect(historical.links).toBeUndefined()
+    expect(historical.links).toEqual([])
     expect(historical.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     // The county's and the country's references unread, the place is still named: it stays in the index, served once.
     expect(route.head({ match, loaderData: { ...loaderData, hub: { ...hub, benchmarksUnavailable: true } } })).toEqual(route.head({ match, loaderData }))

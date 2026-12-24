@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
-import { insPageMeta } from '@/features/statistics/lib/ins-head'
+import { getSiteUrl } from '@/config/env'
 import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createLogger } from '@/lib/logger'
-import { localizedPageUrl } from '@/lib/page-head'
+import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { parseStatisticsDatasetExplorerSearch } from '@/schemas/statistics-search'
@@ -62,15 +62,13 @@ export const Route = createFileRoute('/ins/seturi/')({
   },
   // The whole catalog's first page is indexed under its own address, in the request's language; a search, a filter
   // or a later page is crawled, not indexed, and names no canonical (GSC-001 T2).
-  head: ({ loaderData, match }) => {
-    const meta = insPageMeta({
+  head: ({ loaderData, match }) =>
+    buildRouteHead({
+      siteUrl: loaderData?.siteUrl ?? match.context.siteUrl ?? getSiteUrl(),
+      path: '/ins/seturi',
+      locale: match.context.locale,
+      indexable: Object.values(parseStatisticsDatasetExplorerSearch(match.search)).every((value) => value === undefined),
       title: `${t`Seturi de date INS`} — Transparenta.eu`,
       description: t`Catalogul INS Tempo, pe domenii, periodicitate și acoperire teritorială. Fiecare set deschide seria lui.`,
-    })
-    const filtered = Object.values(parseStatisticsDatasetExplorerSearch(match.search)).some((value) => value !== undefined)
-    if (filtered) return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
-    if (!loaderData?.siteUrl) return { meta }
-    const href = localizedPageUrl({ siteUrl: loaderData.siteUrl, path: '/ins/seturi', locale: match.context.locale })
-    return { meta, links: [{ rel: 'canonical', href }] }
-  },
+    }),
 })

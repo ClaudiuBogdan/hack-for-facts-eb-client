@@ -1,11 +1,12 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
+import { getSiteUrl } from '@/config/env'
 import { comparisonPlaceName } from '@/features/statistics/lib/comparison-format'
 import { insPageMeta } from '@/features/statistics/lib/ins-head'
 import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { createLogger } from '@/lib/logger'
-import { localizedPageUrl } from '@/lib/page-head'
+import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
 import { parseStatisticsTerritoryHubSearch } from '@/schemas/statistics-search'
@@ -86,18 +87,15 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
     }
     const place = comparisonPlaceName(hub.identity.name)
     const where = hub.identity.countyName ? `${place.name}, ${hub.identity.countyName}` : place.name
-    const meta = insPageMeta({
+    return buildRouteHead({
+      siteUrl: siteUrl ?? match.context.siteUrl ?? getSiteUrl(),
+      path: `/ins/teritorii/${encodeURIComponent(hub.identity.siruta)}`,
+      locale: match.context.locale,
+      // Without the county's and the country's references it is still this place: only a period leaves the index.
+      indexable: parseStatisticsTerritoryHubSearch(match.search).period === undefined,
       title: `${place.name} · ${t`Statistici INS`} — Transparenta.eu`,
       description: t`Indicatorii INS Tempo pentru ${where}: populație, salariați, șomaj, locuințe și seriile lor istorice, lângă județ și țară.`,
+      breadcrumb: { above: [{ name: t`Statistici INS`, path: '/ins' }], name: place.name },
     })
-    const hasPeriod = parseStatisticsTerritoryHubSearch(match.search).period !== undefined
-    // Without the county's and the country's references it is still this place: only a period leaves the index.
-    if (hasPeriod) {
-      return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
-    }
-    if (!siteUrl) return { meta }
-    const path = `/ins/teritorii/${encodeURIComponent(hub.identity.siruta)}`
-    const href = localizedPageUrl({ siteUrl, path, locale: match.context.locale })
-    return { meta, links: [{ rel: 'canonical', href }] }
   },
 })
