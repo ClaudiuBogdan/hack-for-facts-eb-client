@@ -119,6 +119,7 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
       title,
       description,
       indexable: true,
+      breadcrumb: { above: [{ name: translator._(msg`Achiziții publice`), path: '/procurement' }], name: name ?? `CUI ${params.cui}` },
     })
   },
 })

@@ -4,6 +4,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementDirectPurchaseInitialData } from '@/features/procurement/components/direct-purchase/procurement-direct-purchase-page'
@@ -66,7 +67,6 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
   head: ({ params, loaderData, match }) => {
     if (loaderData?.recordUnread) return {}
     const translator = translatorFor(match.context.locale, match.pathname)
-    const canonical = `${getSiteUrl()}/procurement/direct-acquisitions/${params.id}`
     // After a client-side navigation the loader returns no purchase: the query cache may hold it.
     const purchase = loaderData?.purchase ?? match.context.queryClient.getQueryData<DirectPurchase | null>(procurementDirectPurchaseKeys.purchase(params.id)) ?? null
     const title = buildDirectPurchaseDocumentTitle(translator, { id: params.id, title: purchase?.title, authorityName: purchase?.authority.name })
@@ -77,17 +77,14 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
       what && buyer
         ? translator._(msg`${what}: achiziția directă a instituției ${buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.`)
         : translator._(msg`O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.`)
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: canonical },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: [{ rel: 'canonical', href: canonical }],
-    }
+    return buildRouteHead({
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
+      path: `/procurement/direct-acquisitions/${params.id}`,
+      locale: match.context.locale,
+      title,
+      description,
+      indexable: true,
+      breadcrumb: { above: [{ name: translator._(msg`Achiziții publice`), path: '/procurement' }], name: what ?? translator._(msg`Achiziție directă`) },
+    })
   },
 })
