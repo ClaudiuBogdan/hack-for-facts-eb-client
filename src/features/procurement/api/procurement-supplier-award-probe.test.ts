@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SupplierAwardsAnswer } from './procurement-supplier-awards'
 
 vi.mock('./procurement-supplier-awards', () => ({ fetchSupplierHasAwards: vi.fn() }))
@@ -32,12 +32,18 @@ function deferredRead() {
 const yes = (dataAsOf: string | null = S1): SupplierAwardsAnswer => ({ awarded: true, dataAsOf })
 const no = (dataAsOf: string | null = S1): SupplierAwardsAnswer => ({ awarded: false, dataAsOf })
 
-function setup({ inFlight = 2 }: { readonly inFlight?: number } = {}) {
+const WAIT = 1_000
+
+function setup({ inFlight = 2, maxWaiting = 2 }: { readonly inFlight?: number; readonly maxWaiting?: number } = {}) {
   let clock = 0
   const { read, settle } = deferredRead()
-  const probe = createAwardProbe({ read, ttlMs: HOUR, inFlight, maxEntries: 10, now: () => clock })
+  const probe = createAwardProbe({ read, ttlMs: HOUR, inFlight, maxWaiting, waitMs: WAIT, maxEntries: 10, now: () => clock })
   return { probe, read, settle, advance: (ms: number) => (clock += ms) }
 }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('createAwardProbe', () => {
   it('keeps an answer per code under the hour, and shares one read among concurrent renders of a code', async () => {
@@ -114,22 +120,138 @@ describe('createAwardProbe', () => {
     expect(read).toHaveBeenCalledTimes(2)
   })
 
-  it('starts no read past the cap: it fails at once as busy, unkept, and the code is asked once a slot frees', async () => {
-    const { probe, read, settle } = setup()
+  it('never runs more reads than the cap: a code past it waits its turn, first come first served', async () => {
+    const { probe, read, settle } = setup({ inFlight: 1 })
     const a = probe('1001')
     const b = probe('1002')
-    await expect(probe('1003')).rejects.toBeInstanceOf(AwardProbeBusyError)
-    // A code already in flight is shared, not refused: it takes no slot of its own.
+    const c = probe('1003')
+    // A code already in flight is shared: it takes no place of its own.
     const sharedA = probe('1001')
+    await Promise.resolve()
+    expect(read.mock.calls).toEqual([['1001']])
     await settle('1001', yes())
     await expect(a).resolves.toBe(true)
     await expect(sharedA).resolves.toBe(true)
-    const c = probe('1003')
+    expect(read.mock.calls).toEqual([['1001'], ['1002']])
     await settle('1002', no())
-    await settle('1003', yes())
     await expect(b).resolves.toBe(false)
+    expect(read.mock.calls).toEqual([['1001'], ['1002'], ['1003']])
+    await settle('1003', yes())
     await expect(c).resolves.toBe(true)
+  })
+
+  it('shares one place in the line among the askers of a code', async () => {
+    const { probe, read, settle } = setup({ inFlight: 1, maxWaiting: 1 })
+    const a = probe('1001')
+    const b = probe('1002')
+    const alsoB = probe('1002')
+    await settle('1001', yes())
+    await a
+    await settle('1002', yes())
+    await expect(b).resolves.toBe(true)
+    await expect(alsoB).resolves.toBe(true)
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('refuses at once, as busy, a code that finds the line full, and takes it once a place is free', async () => {
+    const { probe, read, settle } = setup({ inFlight: 1, maxWaiting: 1 })
+    const a = probe('1001')
+    const b = probe('1002')
+    await expect(probe('1003')).rejects.toBeInstanceOf(AwardProbeBusyError)
+    await settle('1001', yes())
+    await a
+    const c = probe('1003')
+    await settle('1002', yes())
+    await b
+    await settle('1003', no())
+    await expect(c).resolves.toBe(false)
     expect(read).toHaveBeenCalledTimes(3)
+  })
+
+  it('refuses, as busy, a code whose turn did not come in time: it is not read, and its place is free', async () => {
+    vi.useFakeTimers()
+    const { probe, read, settle } = setup({ inFlight: 1, maxWaiting: 1 })
+    const a = probe('1001')
+    const late = expect(probe('1002')).rejects.toBeInstanceOf(AwardProbeBusyError)
+    await vi.advanceTimersByTimeAsync(WAIT)
+    await late
+    const c = probe('1003')
+    await settle('1001', yes())
+    // Only the wait has a limit: a read under way is waited for, however long the wait before it.
+    await expect(a).resolves.toBe(true)
+    await vi.advanceTimersByTimeAsync(WAIT)
+    await settle('1003', yes())
+    await expect(c).resolves.toBe(true)
+    expect(read.mock.calls).toEqual([['1001'], ['1003']])
+  })
+
+  it('frees the place of a reader who left the line, unless another waits for the same code', async () => {
+    const { probe, read, settle } = setup({ inFlight: 1, maxWaiting: 1 })
+    const a = probe('1001')
+    const reader = new AbortController()
+    const other = new AbortController()
+    const left = probe('1002', reader.signal)
+    const stays = probe('1002', other.signal)
+    reader.abort(new Error('left'))
+    await expect(left).rejects.toThrow('left')
+    // The other still waits: the line is full.
+    await expect(probe('1003')).rejects.toBeInstanceOf(AwardProbeBusyError)
+    other.abort(new Error('left too'))
+    await expect(stays).rejects.toThrow('left too')
+    const c = probe('1003')
+    await settle('1001', yes())
+    await a
+    await settle('1003', yes())
+    await expect(c).resolves.toBe(true)
+    expect(read.mock.calls).toEqual([['1001'], ['1003']])
+  })
+
+  it('finishes and keeps a read whose reader left while it ran, and takes no place for one who already left', async () => {
+    const { probe, read, settle } = setup({ inFlight: 1 })
+    const reader = new AbortController()
+    const left = probe('1001', reader.signal)
+    await Promise.resolve()
+    reader.abort(new Error('left'))
+    await expect(left).rejects.toThrow('left')
+    await expect(probe('1002', reader.signal)).rejects.toThrow('left')
+    await settle('1001', yes())
+    await vi.waitFor(async () => expect(await probe('1001')).toBe(true))
+    expect(read.mock.calls).toEqual([['1001']])
+  })
+
+  it('drops a code forgotten while it waited: no read for those who asked before, and its place is free', async () => {
+    const { probe, read, settle } = setup({ inFlight: 1, maxWaiting: 1 })
+    const a = probe('1001')
+    const waiting = probe('1002')
+    const joined = probe('1002')
+    // The code was found withheld: an answer about it, even a fresh one, is not for a render from before.
+    probe.forget('1002')
+    await expect(waiting).rejects.toBeInstanceOf(AwardProbeDroppedError)
+    await expect(joined).rejects.toBeInstanceOf(AwardProbeDroppedError)
+    const c = probe('1003')
+    await settle('1001', yes())
+    await a
+    await settle('1003', yes())
+    await expect(c).resolves.toBe(true)
+    expect(read.mock.calls).toEqual([['1001'], ['1003']])
+    // Asked again later, it is read afresh.
+    const again = probe('1002')
+    await settle('1002', no())
+    await expect(again).resolves.toBe(false)
+  })
+
+  it('keeps an answer for an hour from its read, not from the start of its wait', async () => {
+    const { probe, read, settle, advance } = setup({ inFlight: 1 })
+    const a = probe('1001')
+    const b = probe('1002')
+    advance(HOUR / 2)
+    await settle('1001', yes())
+    await a
+    await settle('1002', yes())
+    await b
+    advance(HOUR / 2)
+    await expect(probe('1002')).resolves.toBe(true)
+    expect(read).toHaveBeenCalledTimes(2)
   })
 
   it('forgets a code’s kept answer on request: the next ask reads again, and other codes keep theirs', async () => {
@@ -164,12 +286,12 @@ describe('createAwardProbe', () => {
     expect(read).toHaveBeenCalledTimes(2)
   })
 
-  it('frees the slot of a read that failed', async () => {
+  it('frees the slot of a read that failed, for the next in line', async () => {
     const { probe, read, settle } = setup({ inFlight: 1 })
     const a = probe('1001')
+    const b = probe('1002')
     await settle('1001', new Error('down'))
     await expect(a).rejects.toThrow('down')
-    const b = probe('1002')
     await settle('1002', yes())
     await expect(b).resolves.toBe(true)
     expect(read).toHaveBeenCalledTimes(2)
