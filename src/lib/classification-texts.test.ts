@@ -70,4 +70,17 @@ describe('the texts of the classification pages', () => {
     const searches = texts.filter(({ body }) => /\]\(https?:\/\/[^)\s]*(?:google|bing|duckduckgo)\.[^)\s]*\/search|google|link de căutare|căutare pe (?:portal|legislatie)/iu.test(body))
     expect(searches.map(({ kind, code }) => `${kind} ${code}`)).toEqual([])
   })
+
+  it('speak to a reader of the page, not to whoever asked for the text, and never deny their own code', () => {
+    const asides = [
+      /din (?:cerere|întrebare)|cererea inițială|as requested|your (?:question|request)/iu,
+      /nu (?:este|apare|face parte|se regăsește|există)[^.\n]{0,80} (?:în|din) (?:\*\*)?(?:clasificați|structura oficial|versiunea originală|documentele publice)[^.\n]{0,40}(?:oficial|original)/iu,
+      /nu (?:este|a fost|a putut fi|au fost) identificat|nu (?:am|a fost|au fost) găsit/iu,
+      /codul [\d.]+ (?:\*\*)?nu(?:\*\*)? desemnează|confuzie terminologică|probabil asociat/iu,
+      /Cercetarea (?:nu a|a (?:relevat|revelat|evidențiat)|indică)|inițial presupus/iu,
+      /(?:verificarea|validarea|confirmarea)(?: exactă| definitivă)? a (?:existenței|denumirii)|(?:verificarea|confirmarea) existenței (?:sale|și)/iu,
+    ]
+    const speaking = texts.flatMap(({ kind, code, body }) => asides.flatMap((aside) => (aside.exec(body) ? [`${kind} ${code}: ${aside.exec(body)?.[0]}`] : [])))
+    expect(speaking).toEqual([])
+  })
 })
