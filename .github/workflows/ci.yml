@@ -87,7 +87,9 @@ jobs:
   # Integration gates dev deployment; keep this sharded to stay under job timeouts.
   integration-tests:
     name: Integration Tests (${{ matrix.shard }}/${{ matrix.total_shards }})
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && !inputs.staging_sentry_digest
+    # Not on Dependabot's own branch: its ten jobs take half of our runners, and
+    # an update gets them on the push to dev.
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && !inputs.staging_sentry_digest && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     # The slow specs stand side by side in the list: with four shards the slowest took 22 minutes, and eight would not
     # part them. With ten, the slowest should take about 15, setup included (times of 23 December 2026).

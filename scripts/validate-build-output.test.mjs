@@ -12,10 +12,13 @@ const script = join(dirname(fileURLToPath(import.meta.url)), "validate-build-out
 const SHEET = "/*! tailwindcss v4.3.3 | MIT License */\n@layer base{a>b{color:red}}.x{background:url(/assets/x.woff2)}";
 const OTHER = "/*! tailwindcss v4.3.3 | other */\n.y{color:blue}";
 
+// The table of server functions as the framework writes it into the server bundle.
+const table = (entries) => `var manifest = {${entries}};\nasync function getServerFnById(id, access) {\n\treturn manifest[id];\n}\nexport { getServerFnById };\n`;
+
 function validate(files) {
   const dir = mkdtempSync(join(tmpdir(), "validate-build-"));
   try {
-    const all = { "server/index.mjs": "export default 1;\n", "public/assets/entry.js": "export const a = 1;\n", ...files };
+    const all = { "server/index.mjs": "export default 1;\n", "public/assets/entry.js": "export const a = 1;\n", "server/_ssr/ssr.mjs": table(""), ...files };
     for (const [path, contents] of Object.entries(all)) {
       mkdirSync(dirname(join(dir, path)), { recursive: true });
       writeFileSync(join(dir, path), contents);
@@ -78,4 +81,17 @@ test("checks every inlined sheet for leaks, not only the first", () => {
   });
   assert.ok(!result.ok);
   assert.match(result.output, /worker\.js: browser JavaScript carries the inlined stylesheet/);
+});
+
+test("fails when the table of server functions has an entry", () => {
+  const entry = `\n\t"a1": { functionName: "save_createServerFn_handler", importer: () => import("./save.mjs") }\n`;
+  const result = validate({ "server/_ssr/router.mjs": literal(SHEET), "public/assets/index-a.css": SHEET, "server/_ssr/ssr.mjs": table(entry) });
+  assert.ok(!result.ok);
+  assert.match(result.output, /table of server functions is not empty/);
+});
+
+test("fails when it finds no table of server functions", () => {
+  const result = validate({ "server/_ssr/router.mjs": literal(SHEET), "public/assets/index-a.css": SHEET, "server/_ssr/ssr.mjs": "export default 1;\n" });
+  assert.ok(!result.ok);
+  assert.match(result.output, /holds no table of server functions/);
 });
