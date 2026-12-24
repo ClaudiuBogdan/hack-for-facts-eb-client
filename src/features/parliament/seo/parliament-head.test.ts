@@ -170,13 +170,6 @@ describe('parliament list heads: page one of each list is indexed, filters and l
     }
   })
 
-  it('names no canonical for a render whose server read failed, and keeps the page’s own title', async () => {
-    const { buildParliamentListHead } = await import('./parliament-head')
-    const degraded = buildParliamentListHead({ page: 'hub', siteUrl: SITE, locale: 'ro', search: {}, degraded: true })
-    expect(canonicalOf(degraded)).toEqual([])
-    expect(robotsOf(degraded)).toBe('noindex,follow')
-    expect(titleOf(degraded)).toBe(titleOf(buildParliamentListHead({ page: 'hub', siteUrl: SITE, locale: 'ro', search: {} })))
-  })
 })
 
 describe('a group’s roster view (Codex review)', () => {

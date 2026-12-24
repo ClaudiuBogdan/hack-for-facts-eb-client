@@ -7,6 +7,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage, type LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { contextGapOf, isPurchase, linkYearOf, purchasesSince, shareOf, type DirectPurchase, type DpContext, type DpYear } from '../../lib/direct-purchase-model'
 import { aboutText, contextYearText, dayShort, directSalesCount, leiExact, leiShort, ordinalText, purchasesCount, shareText } from '../../lib/direct-purchase-text'
@@ -176,6 +177,7 @@ function PairYear({ context }: { readonly context: DpContext }) {
  * order — shown, never judged. This one is marked by a bar, not linked.
  */
 function RecordsAround({ purchase, context, className }: { readonly purchase: DirectPurchase; readonly context: DpContext; readonly className?: string }) {
+  const language = useLinkLanguage()
   const { authority, supplier } = purchase
   const { records } = context
   // The list leaves the cancelled out: the link shows when the pair has more purchases than this page lists.
@@ -206,7 +208,7 @@ function RecordsAround({ purchase, context, className }: { readonly purchase: Di
               {isThis ? (
                 <div className={row}>{body}</div>
               ) : (
-                <Link to="/procurement/direct-acquisitions/$id" params={{ id: other.id }} className={cn(row, 'transition-colors hover:text-primary')}>
+                <Link to="/procurement/direct-acquisitions/$id" params={{ id: other.id }} search={language} className={cn(row, 'transition-colors hover:text-primary')}>
                   {body}
                 </Link>
               )}
@@ -248,10 +250,10 @@ function partyYearText(role: 'authority' | 'supplier', context: DpContext, yearT
 const SUPPLIER_OWN_PAGE_ROUTES = { company: '/companies/$cui', institution: '/entities/$cui', ngo: '/ngos/$cui' } as const
 
 /** The way to the page the site has about the supplier; none while that is not known, or when it has none. */
-function SupplierOwnPageLink({ cui, page }: { readonly cui: string; readonly page: SupplierOwnPage | undefined }) {
+function SupplierOwnPageLink({ cui, page, language }: { readonly cui: string; readonly page: SupplierOwnPage | undefined; readonly language: LinkLanguage }) {
   if (!page || page === 'none') return null
   return (
-    <Link to={SUPPLIER_OWN_PAGE_ROUTES[page]} params={{ cui }} className={OUT_LINK}>
+    <Link to={SUPPLIER_OWN_PAGE_ROUTES[page]} params={{ cui }} search={language} className={OUT_LINK}>
       {page === 'company' ? t`Firma` : page === 'institution' ? t`Instituția` : t`Organizația`}
       <ArrowUpRight className="size-3.5" aria-hidden="true" />
     </Link>
@@ -270,17 +272,18 @@ function PartyBlock({
   readonly role: 'authority' | 'supplier'
   readonly supplierOwnPage?: SupplierOwnPage
 }) {
+  const language = useLinkLanguage()
   const year = linkYearOf(purchase)
   const party = role === 'authority' ? purchase.authority : purchase.supplier
   const yearText = context ? contextYearText(context) : null
   const yearLine = context && yearText ? partyYearText(role, context, yearText) : null
   const about = role === 'authority' ? aboutText(party.identity) : null
-  const search = year === undefined ? {} : { year }
+  const search = { ...(year === undefined ? {} : { year }), ...language }
   return (
     <div className="border-t pt-4">
       <MonoLabel className="block text-muted-foreground">{role === 'authority' ? t`Instituția` : supplierOwnPage === 'company' ? t`Firma` : t`Furnizorul`}</MonoLabel>
       <p className="mt-3 text-base font-semibold leading-snug">
-        <PartyName party={party} role={role} year={year} />
+        <PartyName party={party} role={role} year={year} language={language} />
       </p>
       {about ? <p className="mt-1 text-sm text-muted-foreground">{about}</p> : null}
       {party.cui ? <p className="mt-1 font-mono text-xs tabular-nums text-muted-foreground">CUI {party.cui}</p> : null}
@@ -295,7 +298,7 @@ function PartyBlock({
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
               {party.hasBudget ? (
-                <Link to="/entities/$cui" params={{ cui: party.cui }} className={OUT_LINK}>
+                <Link to="/entities/$cui" params={{ cui: party.cui }} search={language} className={OUT_LINK}>
                   <Trans>Bugetul</Trans>
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </Link>
@@ -307,7 +310,7 @@ function PartyBlock({
                 <Trans>Vânzările firmei</Trans>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
-              <SupplierOwnPageLink cui={party.cui} page={supplierOwnPage} />
+              <SupplierOwnPageLink cui={party.cui} page={supplierOwnPage} language={language} />
             </>
           )}
         </div>
@@ -318,9 +321,10 @@ function PartyBlock({
 
 /** The band's opening: the label, the title, and whose purchases it holds. */
 function ContextIntro({ purchase }: { readonly purchase: DirectPurchase }) {
+  const language = useLinkLanguage()
   const year = linkYearOf(purchase)
-  const authority = <PartyName party={purchase.authority} role="authority" year={year} />
-  const supplier = <PartyName party={purchase.supplier} role="supplier" year={year} />
+  const authority = <PartyName party={purchase.authority} role="authority" year={year} language={language} />
+  const supplier = <PartyName party={purchase.supplier} role="supplier" year={year} language={language} />
   return (
     <div>
       <MonoLabel className={LABEL}>{t`Context`}</MonoLabel>

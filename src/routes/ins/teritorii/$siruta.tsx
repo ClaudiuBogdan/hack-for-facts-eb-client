@@ -7,7 +7,7 @@ import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-c
 import { createLogger } from '@/lib/logger'
 import { localizedPageUrl } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
 import { parseStatisticsTerritoryHubSearch } from '@/schemas/statistics-search'
 import type { StatisticsTerritoryHubResult } from '@/schemas/statistics'
 
@@ -15,7 +15,7 @@ const logger = createLogger('ins-territory-route')
 
 const SIRUTA_SHAPE = /^\d{1,6}$/
 
-export type StatisticsTerritoryLoaderData = {
+export type StatisticsTerritoryLoaderData = RecordUnread & {
   /** Present on the server render only; the page's own query supplies it in the browser. */
   readonly hub?: StatisticsTerritoryHubResult
   readonly siteUrl?: string
@@ -57,7 +57,7 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
     } catch (error) {
       if (isAbortError(error)) throw error
       if (!isGraphQLTimeout(error)) logger.error('Territory loader failed', { siruta, error })
-      return { failed: true }
+      return { failed: true, ...(await markRecordUnread()) }
     }
     if (hub === null) throw notFound()
     return { hub, siteUrl: await readRequestOrigin(), failed: false }
@@ -77,7 +77,7 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
         }),
   head: ({ loaderData, match }) => {
     const data = loaderData as StatisticsTerritoryLoaderData | undefined
-    if (!data) return {}
+    if (!data || data.recordUnread) return {}
     const { hub, siteUrl } = data
     if (!hub?.identity.name) {
       // A client-side navigation, where the place is still in flight — a
@@ -91,7 +91,8 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
       description: t`Indicatorii INS Tempo pentru ${where}: populație, salariați, șomaj, locuințe și seriile lor istorice, lângă județ și țară.`,
     })
     const hasPeriod = parseStatisticsTerritoryHubSearch(match.search).period !== undefined
-    if (data.failed || hub.benchmarksUnavailable || hasPeriod) {
+    // Without the county's and the country's references it is still this place: only a period leaves the index.
+    if (hasPeriod) {
       return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
     }
     if (!siteUrl) return { meta }

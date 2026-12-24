@@ -5,6 +5,7 @@ import { DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY } from '@/features/challenges/
 const deployment = vi.hoisted(() => ({ native: false }))
 vi.mock('@/lib/api/api-mode', () => ({ isRedesignOnlyApiDeployment: () => deployment.native }))
 const navigateMock = vi.fn()
+const invalidateMock = vi.fn()
 const setSelectedEntityMock = vi.fn()
 const challengeEntityAnalysisPagePropsMock = vi.fn()
 let mockedParams = { cui: '12345678' }
@@ -58,6 +59,7 @@ vi.mock('@tanstack/react-router', () => ({
     useLoaderData: () => mockedLoaderData,
   }),
   useNavigate: () => navigateMock,
+  useRouter: () => ({ invalidate: invalidateMock }),
   Link: ({ children, to, search, ...props }: any) => {
     const query = search ? new URLSearchParams(search).toString() : ''
     const href = typeof to === 'string'
@@ -264,9 +266,17 @@ describe('PrimarieEntityIndexRoutePage', () => {
       setSelectedEntity: setSelectedEntityMock,
     }
     navigateMock.mockReset()
+    invalidateMock.mockReset()
     setSelectedEntityMock.mockReset()
     challengeEntityAnalysisPagePropsMock.mockReset()
     window.history.replaceState({}, '', '/')
+  })
+
+  it('runs the loader again after a server render that could not wait for the institution', async () => {
+    mockedLoaderData = { ...(mockedLoaderData as object), recordUnread: true } as typeof mockedLoaderData
+    const { PrimarieEntityRoutePage } = await import('./index.lazy')
+    render(<PrimarieEntityRoutePage />)
+    expect(invalidateMock).toHaveBeenCalledExactlyOnceWith({ sync: true })
   })
 
   it('renders from the URL param even when campaign progress is unresolved', async () => {

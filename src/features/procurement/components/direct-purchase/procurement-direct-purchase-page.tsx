@@ -9,6 +9,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { useProcurementRecordAgentTools } from '../../agent/use-procurement-agent-tools'
 import { DaReleaseOffError } from '../../api/procurement-da-release-api'
 import { useProcurementDirectPurchase, useProcurementDirectPurchaseContext, useProcurementSupplierOwnPage } from '../../hooks/use-procurement-direct-purchase'
@@ -126,22 +127,26 @@ function DirectPurchaseSheet({
 
 /**
  * A legacy link whose read led to the release's purchase (direct acquisitions
- * release 1): the URL becomes the release's, the history entry replaced. The
- * purchase is not carried over: the release's page reads its own (D6, root
- * 19 November 2026 — a cache entry written here would outlive the page, kept
- * with the default lifetime the release's query cannot shorten).
+ * release 1): the URL becomes the release's, in the page's language, the
+ * history entry replaced. The purchase is not carried over: the release's
+ * page reads its own (D6, root 19 November 2026 — a cache entry written here
+ * would outlive the page, kept with the default lifetime the release's query
+ * cannot shorten).
  */
 function useReleaseUrl(id: string, purchase: DirectPurchase | null | undefined) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  // The language itself, not the hook's object: a new object each render would run the effect again.
+  const lang = useLinkLanguage()?.lang
   const target = purchase && purchase.money && purchase.id !== id ? purchase : null
   useEffect(() => {
     if (!target) return
-    void navigate({ to: '/procurement/direct-acquisitions/$id', params: { id: target.id }, replace: true }).then(() =>
+    const search = lang ? { lang } : undefined
+    void navigate({ to: '/procurement/direct-acquisitions/$id', params: { id: target.id }, search, replace: true }).then(() =>
       // The release purchase lives under its own id only: the legacy key never holds it.
       queryClient.removeQueries({ queryKey: procurementDirectPurchaseKeys.purchase(id), exact: true }),
     )
-  }, [target, id, navigate, queryClient])
+  }, [target, id, lang, navigate, queryClient])
 }
 
 /** A release id while the API does not serve the release: not available yet, which says nothing about whether it exists. */

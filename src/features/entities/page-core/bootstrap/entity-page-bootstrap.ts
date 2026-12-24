@@ -214,21 +214,17 @@ function resolveBlockingQueries(
   })
 }
 
-export async function runEntityPageBlockingBootstrap(
+/** What the cache holds of the entity, and the payload it makes. */
+function readBootstrapResult(
   input: EntityPageBootstrapInput,
-  dependencies: EntityPageBootstrapDependencies = {},
-): Promise<EntityPageBootstrapResult> {
+  dependencies: EntityPageBootstrapDependencies,
+): EntityPageBootstrapResult {
   const {
     createEntityDetailsQueryOptions = entityDetailsQueryOptions,
   } = dependencies
   const entityDetailsOptions = createEntityDetailsQueryOptions(
     input.exactQueryInputs.entityDetails,
   )
-
-  await Promise.all(
-    resolveBlockingQueries(input, dependencies).map((query) => query.ensure()),
-  )
-
   const entityDetails = input.queryClient.getQueryData<EntityDetailsData>(
     entityDetailsOptions.queryKey,
   )
@@ -242,6 +238,17 @@ export async function runEntityPageBlockingBootstrap(
       requestSiteUrl: input.requestSiteUrl,
     }),
   }
+}
+
+export async function runEntityPageBlockingBootstrap(
+  input: EntityPageBootstrapInput,
+  dependencies: EntityPageBootstrapDependencies = {},
+): Promise<EntityPageBootstrapResult> {
+  await Promise.all(
+    resolveBlockingQueries(input, dependencies).map((query) => query.ensure()),
+  )
+
+  return readBootstrapResult(input, dependencies)
 }
 
 /**
@@ -262,7 +269,9 @@ export async function abandonServerQuery(
 /**
  * The blocking bootstrap under the SSR deadline. When the deadline wins, the
  * in-flight blocking queries are abandoned so the server stops waiting on the
- * API and the client starts them afresh, and the caller serves the shell.
+ * API and the client starts them afresh, and the caller serves the shell —
+ * unless the entity itself has arrived: the page can then be named, and only
+ * the rest is left to the browser.
  * Without a deadline (the client, or `ENTITY_PAGE_SSR_DEADLINE_MS=0`) this is
  * exactly `runEntityPageBlockingBootstrap`.
  */
@@ -282,11 +291,15 @@ export async function runEntityPageBootstrapWithinDeadline(
     return { status: 'complete', result: outcome.value }
   }
 
+  const { queryClient } = bootstrapInput
   await Promise.all(
-    resolveBlockingQueries(bootstrapInput, dependencies).map((query) =>
-      abandonServerQuery(bootstrapInput.queryClient, query.queryKey),
-    ),
+    resolveBlockingQueries(bootstrapInput, dependencies)
+      .filter(({ queryKey }) => queryClient.getQueryState(queryKey)?.status !== 'success')
+      .map(({ queryKey }) => abandonServerQuery(queryClient, queryKey)),
   )
 
-  return { status: 'timed-out' }
+  const result = readBootstrapResult(bootstrapInput, dependencies)
+  return result.entityDetails === undefined
+    ? { status: 'timed-out' }
+    : { status: 'complete', result }
 }

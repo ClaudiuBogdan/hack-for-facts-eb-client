@@ -14,7 +14,7 @@ import { siteOrganizationId } from '@/lib/site-organization'
 import { buildRouteHead, localizedPageUrl } from '@/lib/page-head'
 import { shareImageLang } from '@/lib/share-image-version'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
 import type { InsDatasetDetails } from '@/schemas/ins'
 import { parseStatisticsDatasetDetailSearch } from '@/schemas/statistics-search'
 import type { StatisticsDatasetTier0 } from '@/schemas/statistics'
@@ -34,7 +34,7 @@ function loaderFailure(error: unknown, code: string, stage: 'tier0' | 'series'):
   if (!isGraphQLTimeout(error)) logger.error('Dataset detail loader failed', { code, stage, error })
 }
 
-export type StatisticsDatasetDetailLoaderData = {
+export type StatisticsDatasetDetailLoaderData = RecordUnread & {
   /** Present on the server render only; the page's own query supplies it in the browser. */
   readonly tier0?: StatisticsDatasetTier0
   /** Present on the server render of a dataset with data; absent for a catalog-only one. */
@@ -135,7 +135,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
       tier0 = await fetchDatasetTier0({ code, entity: detailBootstrapEntity(deps), signal })
     } catch (error) {
       loaderFailure(error, code, 'tier0')
-      return { scopeKey, failed: true }
+      return { scopeKey, failed: true, ...(await markRecordUnread()) }
     }
 
     if (!tier0.dataset) throw notFound()
@@ -158,7 +158,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
       return { tier0, series, scopeKey, siteUrl, failed: false }
     } catch (error) {
       loaderFailure(error, code, 'series')
-      return { tier0, scopeKey, failed: true }
+      return { tier0, scopeKey, siteUrl, failed: true }
     }
   },
   // A render after a failed read, or one with nothing to show for the
@@ -177,7 +177,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
         }),
   head: ({ loaderData, match }) => {
     const data = loaderData as StatisticsDatasetDetailLoaderData | undefined
-    if (!data) return {}
+    if (!data || data.recordUnread) return {}
     const dataset = data.tier0?.dataset ?? data.headDataset
     if (!dataset) {
       // Reached on a client-side navigation, where the dataset is still in
@@ -218,7 +218,8 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
     const hasSelection = Object.values(parseStatisticsDatasetDetailSearch(match.search)).some(
       (value) => value !== undefined,
     )
-    if (data.failed || hasSelection) return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
+    // A set whose series failed is still this set: it keeps its place in the index, and the render is served once.
+    if (hasSelection) return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
     // Said outright: the Markdown twin is indexable only when its head says so (markdown-response.ts), as /ngos does.
     const indexed = [...meta, { name: 'robots', content: 'index,follow' }]
     if (!data.siteUrl) return { meta: indexed }

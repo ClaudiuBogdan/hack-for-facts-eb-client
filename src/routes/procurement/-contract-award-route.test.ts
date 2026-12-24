@@ -17,6 +17,9 @@ const readForSsr = vi.fn()
 vi.mock('@/features/procurement/api/procurement-contract-award-ssr', () => ({
   readContractAwardForSsr: (...args: unknown[]) => readForSsr(...args),
 }))
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: (message: unknown) => String(message) }) }))
 
@@ -72,13 +75,17 @@ describe('contract-award route', () => {
     expect(readForSsr).not.toHaveBeenCalled()
   })
 
-  it('is a 404 for no such award only: an award before 2021 and the switch off are pages of their own', async () => {
+  it('is a 404 for no such award only: an award before 2021 is a page of its own, the switch off or a failed read a 503', async () => {
     readForSsr.mockResolvedValueOnce({ id: RECORD_ID, read: { kind: 'missing' } })
     await expect(asServerRender(() => route.loader({ context: { queryClient: queryClient() }, params: { id: RECORD_ID } }))).rejects.toBe(notFoundError)
     readForSsr.mockResolvedValueOnce({ id: RECORD_ID, read: { kind: 'outside' } })
     await expect(asServerRender(() => route.loader({ context: { queryClient: queryClient() }, params: { id: RECORD_ID } }))).resolves.toMatchObject({ read: { kind: 'outside' } })
     readForSsr.mockResolvedValueOnce({ id: RECORD_ID, off: true })
-    await expect(asServerRender(() => route.loader({ context: { queryClient: queryClient() }, params: { id: RECORD_ID } }))).resolves.toMatchObject({ off: true })
+    await expect(asServerRender(() => route.loader({ context: { queryClient: queryClient() }, params: { id: RECORD_ID } }))).resolves.toMatchObject({ off: true, recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    readForSsr.mockResolvedValueOnce({ id: RECORD_ID })
+    const unread = await asServerRender(() => route.loader({ context: { queryClient: queryClient() }, params: { id: RECORD_ID } }))
+    expect(route.head({ params: { id: RECORD_ID }, loaderData: unread, match: { context: { locale: 'ro', queryClient: queryClient() } } })).toEqual({})
   })
 
   it('keeps no render in any cache, and keeps an award not shown from search engines', () => {

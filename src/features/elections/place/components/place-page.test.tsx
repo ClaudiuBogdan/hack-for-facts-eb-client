@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { readPlaceForSsr } from '../api/place-api'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
+import { createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { PlacePage } from './place-page'
 import { event } from '../../test/catalog-fixtures'
 
@@ -213,4 +213,15 @@ it('marks an annulled mayor count on its card and in the headline, and never ran
   expect(await card.findByText('Scrutin anulat')).toBeVisible()
   expect(card.queryByText('Egalitate între primii doi.')).toBeNull()
   expect(await screen.findByText('Au votat la scrutinul anulat pentru primar')).toBeVisible()
+})
+
+it('names the tab once the browser has read a place the server could not (a 503 with the site’s own title)', async () => {
+  document.title = 'Transparenta.eu'
+  graphqlQuery.mockImplementation(async (query: string) =>
+    query.includes('ElectionsPlaceIdentity')
+      ? { electionContest: { jurisdiction: { placeKey: 'uat:119386', placeType: 'uat', sirutaCode: '119386', countyCode: 'MS', name: 'SÂNGER', countyName: 'MUREȘ' } } }
+      : Object.fromEntries(aliasesOf(query).map((key) => [key, null])),
+  )
+  render(<PlacePage siruta={identity.siruta} />, { queryClient: createTestQueryClient() })
+  await waitFor(() => expect(document.title).toBe('Sânger (Mureș) — Alegeri — Transparenta.eu'))
 })

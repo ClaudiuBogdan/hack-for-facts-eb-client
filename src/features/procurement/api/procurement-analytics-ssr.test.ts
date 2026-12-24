@@ -51,6 +51,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
         const meta = { buildId: api.cutoffBuild }
         return Promise.resolve({ nationalDirectMonths: [{ points: [], meta }], nationalAwardMonths: [{ points: [], meta }] })
       }
+      if (op === 'AnalyticsNames') return Promise.resolve({ labels: [], cpv: [{ cpvCode: '33600000', labelRo: 'Produse farmaceutice', labelEn: 'Pharmaceutical products' }] })
       if (variables?.build !== api.served) {
         return Promise.reject(new actual.GraphQLRequestError('stale', { graphQLErrors: [{ message: 'stale', extensions: { code: 'INVALID_INPUT', field: 'build' } }] }))
       }
@@ -110,6 +111,25 @@ describe('readProcurementAnalyticsForSsr', () => {
     const read = await readProcurementAnalyticsForSsr({ tip: 'directe', judet: 'AB', dupa: 'inregistrari' })
     expect(read.complete).toBe(false)
     expect(analysis()).toEqual([])
+  })
+
+  it('names a category whatever else is late or down: its answer, or the cutoff the answer hangs on', async () => {
+    const named = { ro: 'Produse farmaceutice', en: 'Pharmaceutical products' }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      api.rankingHold = new Promise(() => undefined)
+      const late = readProcurementAnalyticsForSsr({ cpv: '336', dupa: 'autoritate' })
+      await vi.advanceTimersByTimeAsync(2_600)
+      expect(await late).toMatchObject({ complete: false, landingName: named })
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(rankings()).toBe(1)
+    forgetProcurementCutoff(homeYear())
+    api.cutoffFails = true
+    api.calls = []
+    expect(await readProcurementAnalyticsForSsr({ cpv: '336' })).toMatchObject({ complete: false, landingName: named })
+    expect(analysis().map((call) => call.op)).toEqual(['AnalyticsNames'])
   })
 
   it('reads both contract tabs once and seeds their separate exact scopes', async () => {

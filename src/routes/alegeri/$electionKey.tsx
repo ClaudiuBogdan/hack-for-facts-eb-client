@@ -8,10 +8,11 @@ import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections
 import type { ElectionSeed } from '@/features/elections/results/lib/election-views'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ElectionContestPage, ElectionEvent } from '@/schemas/elections-catalog'
 import { isElectionRecordKey, parseElectionContestsSearch } from '@/schemas/elections-search'
 
-export interface ElectionEditionLoaderData {
+export interface ElectionEditionLoaderData extends RecordUnread {
   readonly electionKey: string
   /** Present on a server render whose read succeeded; the page's own query reads it otherwise. */
   readonly event?: ElectionEvent
@@ -26,7 +27,8 @@ export interface ElectionEditionLoaderData {
  * and a day's contests only where the page opens on them (a filtered address,
  * a referendum's questions, an election with nothing for the whole country).
  * On the server all of it shares one short deadline: an event the API does
- * not have is a 404, a failed read is the page's own retry, and a failed
+ * not have is a 404, a failed or late read a 503 whose page reads it again
+ * in the browser (`markRecordUnread`), and a failed
  * result or list leaves the event standing. In the browser the loader starts
  * the same reads and returns at once. A key the API could never hold is no
  * page.
@@ -53,9 +55,10 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
     const { readElectionEventForSsr } = await import('@/features/elections/api/elections-catalog-ssr')
     const read = await readElectionEventForSsr(electionKey, deps, abortController.signal, listSearch)
     if (read.event === null) throw notFound()
+    if (!read.event) return { electionKey, ...(await markRecordUnread()) }
     return {
       electionKey,
-      ...(read.event ? { event: read.event } : {}),
+      event: read.event,
       ...(read.seed ? { seed: read.seed } : {}),
       ...(read.contests
         ? {
@@ -71,6 +74,7 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
   headers: electionsNoStoreHeaders,
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
+    if (loaderData?.recordUnread) return {}
     const translator = translatorFor(match.context.locale, match.pathname)
     // After a client-side navigation the loader returns no event: the query cache may hold it.
     const event = loaderData?.event ?? match.context.queryClient.getQueryData<ElectionEvent | null>(electionsCatalogKeys.event(params.electionKey)) ?? null

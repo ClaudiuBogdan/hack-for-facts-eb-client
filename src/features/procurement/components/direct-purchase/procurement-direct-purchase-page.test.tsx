@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { daRecord, directPurchase, dpContext } from '../../lib/direct-purchase.fixture'
 import { NO_NAMES, type DirectPurchase, type DpContext } from '../../lib/direct-purchase-model'
@@ -19,7 +19,14 @@ import { ProcurementDirectPurchasePage } from './procurement-direct-purchase-pag
  * its own band — and each kind of record says what it is.
  */
 
+/** The language of the page's address: Romanian unless a test says otherwise. */
+const address = vi.hoisted(() => ({ locale: 'ro' }))
+afterEach(() => {
+  address.locale = 'ro'
+})
+
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: address.locale } }]),
   Link: ({ children, to, params, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: unknown }) => {
     let href = to
     for (const [key, value] of Object.entries(params ?? {})) href = href.replace(`$${key}`, value)
@@ -122,6 +129,93 @@ describe('a catalogue purchase', () => {
 
   it('names the other sources that publish the same purchase', () => {
     expect(html(directPurchase({}, {}, undefined, ['seap_da']), dpContext())).toContain('SEAP o publică și în raportul trimestrial al achizițiilor directe; Transparenta o numără o singură dată.')
+  })
+})
+
+describe('the ways to its two parties, in the page’s language', () => {
+  /** Every link to a party's page, once each, with the search it writes. */
+  function partyLinks(page: string): readonly string[] {
+    const holder = document.createElement('div')
+    holder.innerHTML = page
+    const links = [...holder.querySelectorAll('a')].map((link) => `${link.getAttribute('href')} ${link.getAttribute('data-search')}`)
+    return [...new Set(links)].filter((link) => /^\/(?:procurement\/(?:suppliers|institutions)|companies|entities|ngos)\//u.test(link)).sort()
+  }
+  const purchase = (): DirectPurchase => {
+    const read = directPurchase()
+    return { ...read, authority: { ...read.authority, hasBudget: true } }
+  }
+
+  it('keeps an English reader in English on each of them, with the record’s year and nothing else', () => {
+    address.locale = 'en'
+    expect(partyLinks(markup(purchase(), dpContext(), 'company'))).toEqual([
+      '/companies/9446547 {"lang":"en"}',
+      '/entities/361684 {"lang":"en"}',
+      '/procurement/institutions/361684 {"year":2026,"lang":"en"}',
+      '/procurement/suppliers/9446547 {"year":2026,"lang":"en"}',
+    ])
+  })
+
+  it('writes the bare addresses on a Romanian page', () => {
+    expect(partyLinks(markup(purchase(), dpContext(), 'company'))).toEqual([
+      '/companies/9446547 {}',
+      '/entities/361684 {}',
+      '/procurement/institutions/361684 {"year":2026}',
+      '/procurement/suppliers/9446547 {"year":2026}',
+    ])
+  })
+
+  it.each([
+    ['company', '/companies/9446547'],
+    ['institution', '/entities/9446547'],
+    ['ngo', '/ngos/9446547'],
+  ] as const)('leads to the supplier’s own page as %s in the page’s language', (kind, href) => {
+    const own = () => partyLinks(markup(purchase(), dpContext(), kind)).filter((link) => link.startsWith(href))
+    expect(own()).toEqual([`${href} {}`])
+    address.locale = 'en'
+    expect(own()).toEqual([`${href} {"lang":"en"}`])
+  })
+
+  /** Every link to another direct purchase: what it says, and the search it writes. */
+  function purchaseLinks(page: string) {
+    const holder = document.createElement('div')
+    holder.innerHTML = page
+    return [...holder.querySelectorAll('a[href^="/procurement/direct-acquisitions/"]')].map((link) => ({
+      href: link.getAttribute('href'),
+      search: link.getAttribute('data-search'),
+      text: link.textContent ?? '',
+    }))
+  }
+
+  it('leads to the other purchases between the two in the page’s language', () => {
+    const addresses = () => purchaseLinks(markup(directPurchase(), dpContext())).map(({ href, search }) => `${href} ${search}`)
+    expect(addresses()).toEqual(['/procurement/direct-acquisitions/9593263 {}', '/procurement/direct-acquisitions/9576816 {}'])
+    address.locale = 'en'
+    expect(addresses()).toEqual(['/procurement/direct-acquisitions/9593263 {"lang":"en"}', '/procurement/direct-acquisitions/9576816 {"lang":"en"}'])
+  })
+
+  it('and to a refused offer’s redo', () => {
+    const refused = directPurchase(
+      { id: 'r', status: 'cancelled', value: null, publicationDate: '2026-03-04', finalizationDate: '2026-03-05' },
+      { supplierRejectionReason: 'pret incorect', supplierDecisionDate: '2026-03-05T07:49:31Z', caDecisionDate: null },
+    )
+    const context = dpContext({ others: [{ id: 'd', code: null, title: refused.title, value: 20000, date: '2026-03-05', done: true }] })
+    const redo = () => purchaseLinks(markup(refused, context)).filter((link) => link.text.includes('Refăcută')).map(({ href, search }) => `${href} ${search}`)
+    expect(redo()).toEqual(['/procurement/direct-acquisitions/d {}'])
+    address.locale = 'en'
+    expect(redo()).toEqual(['/procurement/direct-acquisitions/d {"lang":"en"}'])
+  })
+
+  it('links no withheld, masked or unlisted supplier in English either (D6)', () => {
+    address.locale = 'en'
+    for (const supplier of [
+      { displayKind: 'natural_person', partyId: null, name: null, fiscalCode: null },
+      { displayKind: 'person_masked', partyId: 'p-m', name: 'Ion P*** PFA', fiscalCode: '30111222' },
+      { displayKind: 'code_only', partyId: null, name: null, fiscalCode: '30111223' },
+    ]) {
+      const links = partyLinks(markup(mapReleasePurchase(rawReleaseDetail({ supplier }), NO_NAMES), dpContext(), 'company'))
+      expect(links.some((link) => link.startsWith('/procurement/institutions/361684 '))).toBe(true)
+      expect(links.filter((link) => /suppliers|companies/u.test(link))).toEqual([])
+    }
   })
 })
 

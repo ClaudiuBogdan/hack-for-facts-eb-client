@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { NO_NAMES } from '../../lib/direct-purchase-model'
 import { procurementDirectPurchaseKeys } from '../../lib/direct-purchase-keys'
@@ -16,10 +16,17 @@ import { ProcurementDirectPurchasePage } from './procurement-direct-purchase-pag
  */
 
 const navigate = vi.fn((_options: unknown) => Promise.resolve())
+/** The language of the page's address: Romanian unless a test says otherwise. */
+const address = vi.hoisted(() => ({ locale: 'ro' }))
+beforeEach(() => {
+  address.locale = 'ro'
+  navigate.mockClear()
+})
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { readonly children: ReactNode }) => <a>{children}</a>,
   useRouter: () => ({ routesById: {}, state: { matches: [] } }),
   useNavigate: () => navigate,
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: address.locale } }]),
 }))
 vi.mock('../../api/procurement-direct-purchase-api', () => ({
   fetchDirectPurchase: vi.fn(() => new Promise(() => undefined)),
@@ -46,8 +53,24 @@ describe('a legacy link that leads to the release', () => {
     await waitFor(() => expect(client.getQueryData(procurementDirectPurchaseKeys.purchase(legacyId))).toBeUndefined())
   })
 
+  it('replaces it in English on an English page, once however often the page renders', async () => {
+    address.locale = 'en'
+    const client = createTestQueryClient()
+    const purchase = mapReleasePurchase(RELEASE_CASES.countedAsReported(), NO_NAMES)
+    // A legacy lookup can return a release id. The hook rejects mismatched SSR seeds.
+    client.setQueryData(procurementDirectPurchaseKeys.purchase('10120196'), purchase)
+    const page = () => (
+      <QueryClientProvider client={client}>
+        <ProcurementDirectPurchasePage id="10120196" />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(page())
+    rerender(page())
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenCalledWith({ to: '/procurement/direct-acquisitions/$id', params: { id: RELEASE_ID }, search: { lang: 'en' }, replace: true })
+  })
+
   it('a legacy purchase stays where it is', async () => {
-    navigate.mockClear()
     const client = createTestQueryClient()
     const purchase = { ...mapReleasePurchase(RELEASE_CASES.countedAsReported(), NO_NAMES), id: '10120196', money: null }
     render(

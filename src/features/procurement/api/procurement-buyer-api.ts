@@ -19,9 +19,10 @@ import {
   type RawBuyerSeries,
   type RawBuyerStats,
 } from './graphql/procurement-buyer-queries'
-import { readCutoffOutcome, readProcurementCutoff, untilAborted } from './procurement-cutoff'
+import { CUTOFF_UNREAD, readCutoffOutcome, readProcurementCutoff, untilAborted } from './procurement-cutoff'
 import { PARTY_YEARS_DEADLINE_MS, partyYearFields, partyYearsOf } from './procurement-party-years'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
+import { SIDE_READ_DEADLINE_MS, sideRead } from '@/lib/ssr/side-read'
 import {
   buyerName,
   tidyAddress,
@@ -314,6 +315,13 @@ function groupOf(alias: string): BuyerFieldGroup {
   return 'figures'
 }
 
+/** The buyer's name in the budget platform's record of it; null without one. */
+function recordedName(raw: RawBuyerProfile): string | null {
+  const entity = buyerEntitySchema.parse(raw.entity ?? null)
+  const own = entity?.organization?.name ?? entity?.reference?.name ?? ''
+  return buyerName(own, entity?.territory ?? null, entity?.reference?.isTerritorialExecutive ?? false) || null
+}
+
 /** The profile's three requests, merged and mapped with SEAP's cutoff; names, the matrix and the county share are the follow-up's; the direct purchases' categories are their own read. */
 export function mapBuyerProfile(
   raw: RawBuyerProfile,
@@ -353,7 +361,7 @@ export function mapBuyerProfile(
   const population = entity?.annualPopulation?.population ?? null
   const identity: BuyerIdentity = {
     cui,
-    name: buyerName(entity?.organization?.name ?? reference?.name ?? cui, territory, townHall),
+    name: recordedName(raw) ?? cui,
     entityType: reference?.entityType ?? null,
     isTownHall: townHall,
     place: territory,
@@ -524,23 +532,23 @@ async function readFrameworks(fields: readonly BuyerField[], signal?: AbortSigna
  * The budget platform's record of the buyer (type, place, population,
  * address, budget), in a request of its own: an error there must not take the
  * procurement page with it, so a failed read is no record — the page names
- * the buyer by its CUI and places it by its records' county. A reader who
- * left fails it.
+ * the buyer by its label or its CUI and places it by its records' county. A
+ * late one has failed too (`sideRead`): the label then names the buyer. A
+ * reader who left fails it.
  */
 async function readBuyerIdentity(cui: string, year: number, signal?: AbortSignal): Promise<{ readonly raw: RawBuyerProfile; readonly failed: boolean }> {
   // A CUI the platform cannot hold has no record: not a failure.
   if (!ENTITY_CUI.test(cui)) return { raw: {}, failed: false }
-  try {
-    const raw = await graphqlQuery<RawBuyerProfile>(
-      procurementBuyerQuery('ProcurementBuyerIdentity', [], true),
-      { entityCui: cui, populationYear: year },
-      { operationName: 'ProcurementBuyerIdentity', signal },
-    )
-    return { raw, failed: false }
-  } catch (error) {
-    if (signal?.aborted) throw error
-    return { raw: {}, failed: true }
-  }
+  const raw = await sideRead(
+    (limit) =>
+      graphqlQuery<RawBuyerProfile>(
+        procurementBuyerQuery('ProcurementBuyerIdentity', [], true),
+        { entityCui: cui, populationYear: year },
+        { operationName: 'ProcurementBuyerIdentity', signal: limit },
+      ),
+    signal,
+  )
+  return raw === undefined ? { raw: {}, failed: true } : { raw, failed: false }
 }
 
 /**
@@ -550,10 +558,15 @@ async function readBuyerIdentity(cui: string, year: number, signal?: AbortSignal
  * tree. A follow-up that fails twice leaves the page `partial` (CUIs, no
  * matrix, no county share) rather than failing it, as does a cutoff that
  * cannot be read; a reader who left fails it.
+ *
+ * `onNaming` is handed the buyer's name as it is read, apart from the
+ * profile: a server render whose keys, figures, categories or frameworks
+ * failed can still say whose page it is.
  */
-export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, signal?: AbortSignal): Promise<BuyerProfile> {
+export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, signal?: AbortSignal, onNaming?: (name: Promise<string | null>) => void): Promise<BuyerProfile> {
   const latest = homeYear()
-  const cutoffRead = untilAborted(readCutoffOutcome(latest), signal)
+  // Late on the server it has failed: the page describes the last complete year, and the shared read goes on for the next page.
+  const cutoffRead = sideRead(() => readCutoffOutcome(latest), signal).then((outcome) => outcome ?? CUTOFF_UNREAD)
   // Handled at once too: a complete year awaits it only with the rest, so a reader who leaves while the release status is read
   // would leave its rejection unhandled.
   cutoffRead.catch(() => undefined)
@@ -591,30 +604,40 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
 
   // D6: the follow-up sends the keys' codes (the suppliers ranked); none is sent once a newer publication has been seen
   // since they were read — taken when the keys arrive, not after the identity, which can come later.
-  const keysSeen = keysRead.then((raw) => ({ raw, seen: newestKey() }))
+  // Keys that could not be read fail the profile, and nothing is left to follow up.
+  const keysSeen = keysRead.catch(() => null).then((raw) => ({ raw, seen: newestKey() }))
   const extrasRead = Promise.all([keysSeen, identityRead]).then(async ([{ raw: keysRaw, seen: seenWithKeys }, identity]): Promise<BuyerExtras | null> => {
+    if (keysRaw === null) return null
+    const recorded = recordedName(identity.raw)
     const found = buyerKeysOf({ ...keysRaw, ...identity.raw })
     // The buyer's own label rides along: it names the page when the budget platform has no record of the buyer.
     // The registry names the buyer itself only (its identity's fallback): no supplier, on either grain.
     const keys = { ...found, cuis: [cui] }
     const extraFields = buyerExtrasFields(cui, latest, keys.spanSuppliers)
-    const readExtras = async () => {
+    const readExtras = async (limit: AbortSignal | undefined) => {
       const variables: Record<string, unknown> = Object.fromEntries(extraFields.map((field) => [field.alias, field.scope]))
       variables.cuis = keys.cuis
-      const raw = await graphqlQuery<RawBuyerProfile>(procurementBuyerExtrasQuery(extraFields), variables, { operationName: 'ProcurementBuyerExtras', signal, disclosureSeen: seenWithKeys })
+      const raw = await graphqlQuery<RawBuyerProfile>(procurementBuyerExtrasQuery(extraFields), variables, { operationName: 'ProcurementBuyerExtras', signal: limit, disclosureSeen: seenWithKeys })
       return mapBuyerExtras(raw, keys.cuis, keys.spanSuppliers, latest)
     }
-    try {
-      return await readExtras().catch((error: unknown) => {
-        // A reader who left gets no second read.
-        if (signal?.aborted) throw error
-        return readExtras()
-      })
-    } catch (error) {
-      if (signal?.aborted) throw error
-      return null
-    }
+    const read = await sideRead(
+      (limit) =>
+        readExtras(limit).catch((error: unknown) => {
+          // A reader who left, or a read past its limit, gets no second read.
+          if (limit?.aborted) throw error
+          return readExtras(limit)
+        }),
+      signal,
+      // Without a record the label is what names the page: it may take as long as the page itself.
+      { ms: recorded === null ? Infinity : SIDE_READ_DEADLINE_MS },
+    )
+    return read ?? null
   })
+  // Read by a server render whose profile failed, and by nobody else. The budget record alone: it says that the code is an
+  // institution's. A label says only how a code is called, buyer or not, and without the profile nothing says which.
+  const naming = identityRead.then((identity) => recordedName(identity.raw))
+  naming.catch(() => undefined)
+  onNaming?.(naming)
 
   const [keysRaw, figuresRaw, frameworksRaw, categoriesRaw, identity, extras, cutoff, firmsRaw] = await Promise.all([
     keysRead,
@@ -635,9 +658,10 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   // The reads made, never an answer's stray field: places and supplier figures follow what was asked.
   const placed = reads.places ? mapped : { ...mapped, supplierCounties: [], supplierPlaces: false }
   const profile = reads.figures ? placed : { ...placed, directSuppliers: null, directShares: null, direct: { ...placed.direct, suppliers: null } }
-  if (!extras) return { ...profile, firmsByYear, names: new Map(), supplierYears: [], countyShare: null, partial: true, namesUnread: true }
+  const unnamed = profile.identity.name === cui
+  if (!extras) return { ...profile, firmsByYear, names: new Map(), supplierYears: [], countyShare: null, partial: true, namesUnread: true, ...(unnamed ? { nameUnread: true as const } : {}) }
   // No budget record: the identity spine's label names the buyer, and only then its CUI.
-  const label = profile.identity.name === cui ? extras.names.get(cui) : undefined
+  const label = unnamed ? extras.names.get(cui) : undefined
   return {
     ...profile,
     firmsByYear,
@@ -649,6 +673,7 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
     // The switch state unread too: what it gates is said unavailable, and the profile is never kept that way.
     partial: identity.failed || cutoff.failed || fellBack || !reads.known || contractsUnread,
     namesUnread: false,
+    ...(unnamed && !label && identity.failed ? { nameUnread: true as const } : {}),
   }
 }
 

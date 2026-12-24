@@ -9,10 +9,13 @@ import {
   type ChallengeEntityAnalysisRouteSearch,
 } from '@/features/challenges/schemas/challenge-entity-analysis-route-search-schema'
 import {
+  abandonServerQuery,
   buildEntityPageLoaderPayload,
+  createEntityPageSsrDeadline,
   getEntityPageQueryPlan,
   readEntityPageRequestOrigin,
-  runEntityPageBlockingBootstrap,
+  runEntityPageBootstrapWithinDeadline,
+  settleWithinDeadline,
   type EntityPageBlockingQueryId,
   type EntityPageLoaderPayload,
 } from '@/features/entities/page-core'
@@ -28,6 +31,7 @@ import {
 import type { EntityDetailsData } from '@/lib/api/entities'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { droppedSearchKeys } from '@/lib/route-contract'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 
 type PrimarieRouteAdapterResult = ReturnType<typeof resolvePrimarieEntityRouteAdapter>
 
@@ -38,7 +42,7 @@ type EntityPageBootstrapPayload = {
   readonly loaderPayload: EntityPageLoaderPayload
 }
 
-type PrimarieLoaderData = {
+type PrimarieLoaderData = RecordUnread & {
   readonly entityPageBootstrap: EntityPageBootstrapPayload
   readonly initialSettings: ChallengeEntityInitialSettings
 }
@@ -137,6 +141,7 @@ export const Route = createFileRoute('/primarie/$cui/')({
     })
   },
   head: ({ params, match }: { params: { cui: string }; match: { loaderData?: Record<string, unknown>; search?: Record<string, unknown>; context?: { locale?: string } } }) => {
+    if (match.loaderData?.recordUnread) return {}
     const loaderPayload = resolvePrimarieHeadLoaderPayload(
       match.loaderData as PrimarieLoaderData | undefined,
     )
@@ -198,21 +203,38 @@ export const Route = createFileRoute('/primarie/$cui/')({
       primarieRoute,
       baseLoaderPayload,
     )
+    // The institution page's limit, on the server only: past it the shell goes out as a 503, and the browser runs this
+    // loader again (the lazy route).
+    const deadline = createEntityPageSsrDeadline()
+    const unread = async (): Promise<PrimarieLoaderData> => ({
+      entityPageBootstrap: initialEntityPageBootstrap,
+      initialSettings,
+      ...(await markRecordUnread()),
+    })
     // Not an institution (`null`): its own page or a 404, as on /entities. A failed read throws instead (the error page).
-    const leaveEntityPage = async (): Promise<never> => {
+    const leaveEntityPage = async (): Promise<PrimarieLoaderData> => {
       const { leaveForOwnPage } = await import('@/features/entities/lib/entity-own-page')
-      return leaveForOwnPage({ cui: params.cui, lang: validated.data?.lang, signal: abortController.signal })
+      const late = new AbortController()
+      const signal = AbortSignal.any([abortController.signal, late.signal])
+      await settleWithinDeadline(leaveForOwnPage({ cui: params.cui, lang: validated.data?.lang, signal }), deadline)
+      late.abort()
+      return unread()
     }
     if (isRedesignOnlyApiDeployment() && normalizedSearch.view === 'ins') {
       const { entityIdentityQueryOptions } = await import('@/lib/queries/entity-identity')
-      const identity = await queryClient.ensureQueryData(entityIdentityQueryOptions(params.cui, normalizedSearch.year))
-      if (identity === null) {
+      const identityOptions = entityIdentityQueryOptions(params.cui, normalizedSearch.year)
+      const identity = await settleWithinDeadline(queryClient.ensureQueryData(identityOptions), deadline)
+      if (identity.status === 'timed-out') {
+        await abandonServerQuery(queryClient, identityOptions.queryKey)
+        return unread()
+      }
+      if (identity.value === null) {
         return await leaveEntityPage()
       }
       return { entityPageBootstrap: initialEntityPageBootstrap, initialSettings } satisfies PrimarieLoaderData
     }
     const reportPeriod = exactQueryInputs.entityDetails.reportPeriod
-    const bootstrapResult = await runEntityPageBlockingBootstrap({
+    const bootstrapOutcome = await runEntityPageBootstrapWithinDeadline({
       queryClient,
       executionContext,
       exactQueryInputs,
@@ -221,7 +243,12 @@ export const Route = createFileRoute('/primarie/$cui/')({
         queryPlan: initialEntityPageBootstrap.queryPlan,
         view: normalizedSearch.view,
       }),
+      deadline,
     })
+    if (bootstrapOutcome.status === 'timed-out') {
+      return unread()
+    }
+    const bootstrapResult = bootstrapOutcome.result
     if (bootstrapResult.entityDetails === null) {
       return await leaveEntityPage()
     }

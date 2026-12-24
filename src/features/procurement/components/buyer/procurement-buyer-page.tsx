@@ -11,6 +11,7 @@ import { HubLoadError, HubPending } from '@/features/statistics/components/hub/h
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { ProcurementBuyerGrain, ProcurementBuyerSearch } from '@/schemas/procurement-buyer'
 import { useProcurementBuyer, useProcurementBuyerDirectCategories, useProcurementBuyerRecords } from '../../hooks/use-procurement-buyer'
@@ -62,6 +63,8 @@ export interface ProcurementBuyerInitialData {
   /** What the page describes — the last twelve months, or a year: the loader's, so the server and the browser agree. */
   readonly choice: PeriodChoice
   readonly profile?: BuyerProfile
+  /** The buyer's name, from a server render whose profile could not be read. */
+  readonly name?: string
   readonly records?: BuyerRecords
 }
 
@@ -183,12 +186,20 @@ export function ProcurementBuyerPage({ cui, search, initial }: { readonly cui: s
   useEffect(() => {
     if (fellBack && recordsQuery.dataUpdatedAt > profileQuery.dataUpdatedAt) void refetchProfile()
   }, [fellBack, recordsQuery.dataUpdatedAt, profileQuery.dataUpdatedAt, refetchProfile])
+  // A seed a late or failed read left partial is read again once, when the page mounts: the cache's seed rule
+  // (`DA_QUERY_CACHE`) spares a mount its read, which is right for a whole seed only.
+  const partialSeed = useRef(initial.profile?.partial === true)
+  useEffect(() => {
+    if (!partialSeed.current) return
+    partialSeed.current = false
+    void refetchProfile()
+  }, [refetchProfile])
   // A client-side navigation mounts on skeletons: the blocks arrive, and count up, with the read.
   useRevealOnView(rootRef, startArrivalEffects, profile !== undefined)
   // The count-up driver is module state: an unmount mid-flight would leave it ticking.
   useEffect(() => () => stopCounting(), [])
   // The route `head` names the buyer on the server path only; a client-side navigation lands with its CUI.
-  const named = profile && profile.identity.name !== cui ? profile.identity.name : null
+  const named = profile ? (profile.identity.name !== cui ? profile.identity.name : null) : (initial.name ?? null)
   const { i18n } = useLingui()
   useClientDocumentTitle(buildInstitutionDocumentTitle(i18n, { cui, authorityName: named }))
 
@@ -376,6 +387,7 @@ function BuyerBody({
 
 /** A period with no record — often the year in progress, early on: said once, with the way to the newest year that has them. */
 function EmptyYearBand({ profile }: { readonly profile: BuyerProfile }) {
+  const language = useLinkLanguage()
   const anyYear = hasAnyRecord(profile)
   const other = newestYearWithRecords(periodYear(profile.period), profile.directYears, profile.awardYears)
   const cui = profile.identity.cui
@@ -402,7 +414,7 @@ function EmptyYearBand({ profile }: { readonly profile: BuyerProfile }) {
               </>
             )}{' '}
             {other ? (
-              <Link to="/procurement/institutions/$cui" params={{ cui }} search={{ year: other }} className="font-medium text-foreground underline underline-offset-4">
+              <Link to="/procurement/institutions/$cui" params={{ cui }} search={{ year: other, ...language }} className="font-medium text-foreground underline underline-offset-4">
                 <Trans>Vezi {other}</Trans>
               </Link>
             ) : (
@@ -416,7 +428,7 @@ function EmptyYearBand({ profile }: { readonly profile: BuyerProfile }) {
             {isCaWinnerCode(cui) ? (
               <>
                 {' '}
-                <Link to="/procurement/suppliers/$cui" params={{ cui }} className="font-medium text-foreground underline underline-offset-4">
+                <Link to="/procurement/suppliers/$cui" params={{ cui }} search={language} className="font-medium text-foreground underline underline-offset-4">
                   <Trans>Vezi-l ca furnizor</Trans>
                 </Link>
               </>

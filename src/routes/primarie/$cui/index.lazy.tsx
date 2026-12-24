@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react'
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
+import type { RecordUnread } from '@/lib/ssr/page-response'
+import { useReadUnreadRecord } from '@/lib/ssr/use-unread-record'
 import { Button } from '@/components/ui/button'
 import { CampaignAccessShareCard } from '@/features/campaigns/buget/components/CampaignAccessShareCard'
 import {
@@ -39,7 +41,7 @@ export const Route = createLazyFileRoute('/primarie/$cui/')({
   component: PrimarieEntityRoutePage,
 })
 
-type PrimarieEntityRouteLoaderData = {
+type PrimarieEntityRouteLoaderData = RecordUnread & {
   readonly initialSettings?: ChallengeEntityInitialSettings
   readonly entityPageBootstrap?: {
     readonly loaderPayload?: Pick<
@@ -185,6 +187,8 @@ export function PrimarieEntityRoutePage() {
   const navigate = useNavigate({
     from: '/primarie/$cui',
   })
+  // Past the server's limit the page came without its institution: its queries read it, the loader names the tab.
+  useReadUnreadRecord(loaderData)
   const [pendingMapEntitySelection, setPendingMapEntitySelection] =
     useState<MapEntitySelection | null>(null)
   const [isConfirmingMapEntitySelection, setIsConfirmingMapEntitySelection] =

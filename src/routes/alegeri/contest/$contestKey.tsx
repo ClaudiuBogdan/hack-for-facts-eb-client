@@ -6,10 +6,11 @@ import { electionResultTarget, electionsCatalogKeys } from '@/features/elections
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ElectionContest, ElectionEvent, ElectionResult } from '@/schemas/elections-catalog'
 import { isElectionRecordKey, parseElectionScopeSearch } from '@/schemas/elections-search'
 
-export interface ElectionContestLoaderData {
+export interface ElectionContestLoaderData extends RecordUnread {
   readonly contestKey: string
   readonly scopeKey?: string
   /** Present on a server render whose read succeeded; the page's own query reads it otherwise. */
@@ -23,8 +24,8 @@ export interface ElectionContestLoaderData {
 /**
  * One contest and its figures. On the server the contest is read, then its
  * figures and its event side by side, all within one short deadline: a
- * contest the API does not have is a 404, a failed read is the page's own
- * retry. In the browser the loader starts the reads, the second pair once the
+ * contest the API does not have is a 404, a failed or late read a 503 whose
+ * page reads it again in the browser (`markRecordUnread`). In the browser the loader starts the reads, the second pair once the
  * contest is known, and returns at once. A key the API could never hold is no
  * page.
  */
@@ -55,10 +56,11 @@ export const Route = createFileRoute('/alegeri/contest/$contestKey')({
     const { readElectionContestForSsr } = await import('@/features/elections/api/elections-catalog-ssr')
     const read = scopeKey ? await readElectionContestForSsr(contestKey, abortController.signal, scopeKey) : await readElectionContestForSsr(contestKey, abortController.signal)
     if (read.contest === null) throw notFound()
+    if (!read.contest) return { contestKey, ...(scopeKey ? { scopeKey } : {}), ...(await markRecordUnread()) }
     return {
       contestKey,
       ...(scopeKey ? { scopeKey } : {}),
-      ...(read.contest ? { contest: read.contest } : {}),
+      contest: read.contest,
       ...(read.result !== undefined ? { result: read.result } : {}),
       // An event the API no longer has leaves the contest with its key only.
       ...(read.event ? { event: read.event } : {}),
@@ -67,6 +69,7 @@ export const Route = createFileRoute('/alegeri/contest/$contestKey')({
   headers: electionsNoStoreHeaders,
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
+    if (loaderData?.recordUnread) return {}
     const translator = translatorFor(match.context.locale, match.pathname)
     // After a client-side navigation the loader returns no contest: the query cache may hold it.
     const contest =

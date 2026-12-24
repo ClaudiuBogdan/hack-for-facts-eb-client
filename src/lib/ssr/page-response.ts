@@ -26,6 +26,15 @@ export const readRequestOrigin = createIsomorphicFn()
     return getRequestUrl().origin
   })
 
+/** The request's own signal on the server: aborted when the reader closes the connection before the answer. */
+export const readRequestSignal = createIsomorphicFn()
+  .client((): AbortSignal | undefined => undefined)
+  .server(async (): Promise<AbortSignal | undefined> => {
+    const { getRequest } = await import('@tanstack/react-start/server')
+
+    return getRequest().signal
+  })
+
 /**
  * Mark the response as served past the SSR deadline. Browsers render a 503
  * body like any other, so readers get the shell and the client recovery, while
@@ -36,8 +45,8 @@ export const readRequestOrigin = createIsomorphicFn()
  *
  * The status only reaches the HTML response through `src/server.ts`: the
  * stream renderer reads the router's status store, not the response's. The
- * matching `Retry-After` travels with the route's `headers`, the one channel
- * the renderer merges into the HTML response.
+ * matching `Retry-After` and `no-store` are the server entry's too: it puts
+ * `createDegradedHeaders()` on every page that goes out with this status.
  */
 export const markResponseDegraded = createIsomorphicFn()
   .client(() => undefined)
@@ -53,4 +62,20 @@ export function createDegradedHeaders(): Record<string, string> {
     'Cache-Control': 'no-store',
     'Retry-After': String(DEGRADED_RETRY_AFTER_SECONDS),
   }
+}
+
+/**
+ * A record page whose record the server could not read (failed, or late): the head cannot name it, so the render goes
+ * out as a 503 no cache keeps, under the site's generic head, never as a 200 named by its address (GSC-001). The page
+ * is served as always, and its own queries read the record in the browser.
+ *
+ * A loader adds `await markRecordUnread()` to its data, and its route's `head` answers `{}` for data so marked. On the
+ * server only: in the browser, a loader that returned before its read is no failed read. A page that shows its loader's
+ * record runs the loader again (`useReadUnreadRecord`).
+ */
+export type RecordUnread = { readonly recordUnread?: true }
+
+export async function markRecordUnread(): Promise<{ readonly recordUnread: true }> {
+  await markResponseDegraded()
+  return { recordUnread: true }
 }
