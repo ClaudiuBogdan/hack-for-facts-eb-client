@@ -57594,6 +57594,10 @@ msgstr "Reședință"
 msgid "Reședința de județ"
 msgstr "County seat"
 
+#: src/features/elections/place/components/county-seat-links.tsx:15
+msgid "Reședințele de județ"
+msgstr "County seats"
+
 #: src/components/charts/components/series-config/InsSeriesEditor.tsx:645
 msgid "Reselect dataset"
 msgstr "Reselect dataset"
