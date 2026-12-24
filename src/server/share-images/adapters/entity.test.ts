@@ -248,9 +248,22 @@ describe('who the card is about', () => {
     expect(office({ level: 'locality', kind: 'sector', name: 'SECTORUL 1', county_name: 'MUNICIPIUL BUCUREȘTI' }, {}, 'en')[0]).toBe('Bucharest, sector 1')
     expect(office({ level: 'county', kind: 'county', name: 'JUDETUL CLUJ', county_name: 'CLUJ' })[0]).toBe('Județul Cluj')
     expect(office({ level: 'county', kind: 'county', name: 'JUDETUL CLUJ', county_name: 'CLUJ' }, {}, 'en')[0]).toBe('Cluj County')
-    // A ministry belongs to the country, not to the sector its office stands in.
-    expect(office({ level: 'locality', kind: 'sector', name: 'SECTORUL 1', county_name: 'MUNICIPIUL BUCUREȘTI' }, { entity_type: 'central_authority' })[0]).toBeUndefined()
     expect(office(null)[0]).toBeUndefined()
+  })
+
+  it('says of a central institution what it is, and of a ministry whether the sum holds the institutions under it', () => {
+    // It belongs to the country, not to the sector its office stands in.
+    const SECTOR_1 = { level: 'locality', kind: 'sector', name: 'SECTORUL 1', county_name: 'MUNICIPIUL BUCUREȘTI' }
+    const central = (name: string, report: 'PRINCIPAL_AGGREGATED' | 'SECONDARY_AGGREGATED' | 'DETAILED' = 'PRINCIPAL_AGGREGATED', locale: 'ro' | 'en' = 'ro') =>
+      names({ ...OFFICE, name, uat: SECTOR_1, entity_type: 'central_authority', default_report_type: report } as Partial<EntityShareSnapshotData>, locale)[0]
+    expect(central('MINISTERUL SANATATII')).toBe('Minister, cu instituțiile subordonate')
+    expect(central('Ministerul Apararii Nationale', 'PRINCIPAL_AGGREGATED', 'en')).toBe('Ministry, with subordinate institutions')
+    expect(central('MINISTERUL SANATATII', 'DETAILED')).toBe('Minister')
+    expect(central('AGENTIA NATIONALA DE INTEGRITATE')).toBe('Agenție')
+    expect(central('AGENTIA NATIONALA DE ADMINISTRARE FISCALA', 'SECONDARY_AGGREGATED', 'en')).toBe('Agency')
+    // The prosecutors' offices are no ministry, and an account of the state's is no institution.
+    expect(central('MINISTERUL PUBLIC - PARCHETUL DE PE LANGA TRIBUNALUL MARAMURES', 'DETAILED')).toBe('Instituție publică')
+    expect(central('Ministerul Finantelor - actiuni generale')).toBeUndefined()
   })
 
   it('takes a town hall from the old answer without the flag, too', () => {

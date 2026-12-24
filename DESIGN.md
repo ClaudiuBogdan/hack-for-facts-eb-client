@@ -1121,6 +1121,15 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-24 — Above a share card's name stands what the name does not tell.** Over
+  „PNRR" that it is the recovery plan and the EU's money; its source is the ministry's
+  address, for the short name says little and the full one has no room. Over a ministry
+  that the sum holds the institutions under it, where its main report is shown; over any
+  other central institution what it is („Agenție", „Instituție publică"). An account of
+  the state's that the register lists among them has no such line. Code:
+  `src/server/share-images/adapters/{entity,pnrr}.ts`.
+  *Why:* a reader who knew nothing of the site could not tell what the four letters
+  were, nor whether the money was the ministry's own.
 - **2026-12-24 — A final vote's share card draws the hall, a bill's its way; and where
   the steps, the title and the count do not tell one story, the section's card comes.**
   Both open with what the bill is about, in the words of its own title without those
