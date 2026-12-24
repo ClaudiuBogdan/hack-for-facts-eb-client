@@ -7087,9 +7087,9 @@ seroval-plugins@^1.5.4:
   integrity sha512-CbR5DP5DPicpd9RwRUzka7hi4x1577eGFXJVBW409LXqqJNst99JSUTZ8CXcnskQX7laPOWpmzliq0gBZEGlrQ==
 
 seroval@^1.5.4:
-  version "1.6.0"
-  resolved "https://registry.yarnpkg.com/seroval/-/seroval-1.6.0.tgz#ee442ee43837b6fceee90c52d0dcb02a49e68bff"
-  integrity sha512-TBwwKfscTEgnBEWmYKKeCcmCGmrJi0LV6qNUY//WBA3MDesh/zfn+KOMq/ckpxM4gZ0ouAE706A1eenekM2sug==
+  version "1.9.5"
+  resolved "https://registry.yarnpkg.com/seroval/-/seroval-1.9.5.tgz#b17b16cfc20e9da9da31ae494406e68489e66d8c"
+  integrity sha512-oNr6ehlrUNc3AaxwYEiqWxolMnAXj4GZmQ6IlNrgfUmkMzJ6Bg2+RWcIPIfldhpYVOwkI61TJBujemAPfMsc7A==
 
 shebang-command@^2.0.0:
   version "2.0.0"
