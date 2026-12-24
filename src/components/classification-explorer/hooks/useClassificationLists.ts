@@ -27,8 +27,8 @@ async function loadStaticList(type: ClassificationType): Promise<readonly FlatCl
 }
 
 /**
- * The explorer's data: the site's own list with the API's over it, flat and as a tree. The same merge as
- * `useClassificationData`, without its suspension.
+ * The explorer's data: the site's own list, and the codes only the API holds (a name of the site's own wins), flat and as
+ * a tree. The same merge as `useClassificationData`, without its suspension.
  */
 export function useClassificationLists(type: ClassificationType) {
   // Fetch classifications from API
