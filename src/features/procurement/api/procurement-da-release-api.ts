@@ -1,9 +1,11 @@
 import { GraphQLRequestError, graphqlQuery } from '@/lib/graphql/graphql-client'
+import { newestKey } from '@/lib/disclosure-key'
+import { readPurchaseQuery } from './procurement-da-search-query'
 import { cpvKey, type DirectPurchase } from '../lib/direct-purchase-model'
 import { mapReleasePurchase } from '../lib/direct-purchase-release'
 import {
   PROCUREMENT_DA_LOOKUP_QUERY,
-  PROCUREMENT_DA_PURCHASE_QUERY,
+  purchaseQuery,
   procurementDaLookupSchema,
   procurementDaPurchaseSchema,
 } from './graphql/procurement-da-release-queries'
@@ -49,8 +51,10 @@ export class DaReleaseOffError extends Error {
 /** A release purchase with its lines and the buyer's and category's names; null when the release has no such purchase. */
 export async function fetchReleasePurchase(id: string, signal?: AbortSignal): Promise<DirectPurchase | null> {
   let detail
+  let requested
   try {
-    const raw = await graphqlQuery<unknown>(PROCUREMENT_DA_PURCHASE_QUERY, { purchaseId: id }, { operationName: 'ProcurementDaPurchase', signal })
+    const { raw, withIndexing } = await readPurchaseQuery(purchaseQuery, { purchaseId: id }, { operationName: 'ProcurementDaPurchase', signal })
+    requested = withIndexing
     detail = procurementDaPurchaseSchema.parse(raw).procurementDaPurchase
   } catch (error) {
     if (!signal?.aborted && hasCode(error, 'NOT_FOUND')) return null
@@ -62,7 +66,7 @@ export async function fetchReleasePurchase(id: string, signal?: AbortSignal): Pr
   const buyerCui = detail.purchase.buyer?.fiscalCode?.trim() || null
   const code = cpvKey(detail.purchase.categoryCode)
   const names = await readNames(buyerCui ? [buyerCui] : [], code ? [code] : [], buyerCui, signal)
-  return mapReleasePurchase(detail, names)
+  return mapReleasePurchase(detail, names, requested ? newestKey() : null)
 }
 
 /**

@@ -148,7 +148,7 @@ export function releaseTitleOf(raw: Pick<RawDaPurchase, 'title' | 'titleWithheld
 }
 
 /** The release's purchase as the page's sheet. `names`: the buyer's and the category's labels only — never the supplier's (D6). */
-export function mapReleasePurchase(raw: RawDaPurchaseDetail, names: DpNames): DirectPurchase {
+export function mapReleasePurchase(raw: RawDaPurchaseDetail, names: DpNames, publication?: string | null): DirectPurchase {
   const purchase = raw.purchase
   const outcome = releaseOutcomeOf(purchase.outcome)
   const money = releaseValueOf(purchase)
@@ -158,7 +158,14 @@ export function mapReleasePurchase(raw: RawDaPurchaseDetail, names: DpNames): Di
   const titleWithheld = Boolean(purchase.titleWithheld)
   // A withheld title: the category's label, as written, is the purchase's name.
   const title = titleWithheld ? (cpvWritten(purchase) ?? null) : tidyTitle(purchase.title)
+  const cleared =
+    publication && raw.dataAsOf === publication && raw.meta?.disclosureKey === publication && purchase.indexing === 'OPEN' &&
+    purchase.buyer?.displayKind === 'authority' && purchase.buyer.partyId?.trim() &&
+    purchase.supplier?.displayKind === 'company' && purchase.supplier.partyId?.trim() &&
+    purchase.titleWithheld === null && purchase.descriptionWithheld === null &&
+    raw.items.every((item) => item.nameWithheld === null && item.unitWithheld === null)
   return {
+    ...(cleared && purchase.indexingKey ? { searchClearedUnder: purchase.indexingKey } : {}),
     id: purchase.purchaseId,
     code: purchase.code,
     title,
