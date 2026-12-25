@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 import { AlertTriangle, Info } from 'lucide-react'
 import type { LegalActDetail } from '@/schemas/legal'
-import { hasSummaryContent } from '../lib/act-facts'
+import { hasSummaryContent, headPublication } from '../lib/act-facts'
 import { repealSaid } from '../lib/act-repeal'
 import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { isWithheld } from '../lib/act-withheld'
@@ -48,6 +48,8 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
   const withheld = isWithheld(act)
   const hasNoSummary = !withheld && (!act.summary || !hasSummaryContent(act.summary))
   const hasNoPublication = act.gazetteLink === null && act.gazettePublications.length === 0
+  // The head may still state an issue then: the one the Portal's own line names.
+  const statesPortalIssue = hasNoPublication && headPublication(act) !== null
   const repealed = repealSaid(act.repeal, act.status) === 'happened'
   const repealingLaw = act.repeal?.by?.name
   const clause = reviewedRepealOf(act.actId)?.clause
@@ -133,9 +135,15 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
             body: (
               // No corpus-wide match rate here: no query serves it, and a
               // dated measurement would outlive the corpus it measured.
-              <Trans>
-                Nu am putut confirma în ce număr din Monitorul Oficial a apărut acest act.
-              </Trans>
+              statesPortalIssue ? (
+                <Trans>
+                  Numărul din Monitorul Oficial de mai sus este cel indicat de Portalul Legislativ; arhiva noastră nu îl confirmă.
+                </Trans>
+              ) : (
+                <Trans>
+                  Nu am putut confirma în ce număr din Monitorul Oficial a apărut acest act.
+                </Trans>
+              )
             ),
           },
         ]
