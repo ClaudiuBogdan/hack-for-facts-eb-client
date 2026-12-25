@@ -525,6 +525,8 @@ export const ParliamentVoteDetailSchema = ParliamentVoteSummarySchema.extend({
    */
   resolutionStatus: z.string().optional(),
   resolutionMethod: z.string().optional(),
+  /** The site of the record that says that this vote adopted the bill, the count agreeing; null where none says it (`adoptionRecordOf`). */
+  adoptionRecord: z.enum(['cdep.ro', 'senat.ro']).nullish(),
   groupBreakdown: z.array(ParliamentGroupVoteBreakdownSchema),
   memberVotes: z.array(ParliamentMemberVoteRecordSchema),
 });

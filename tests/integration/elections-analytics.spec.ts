@@ -106,7 +106,7 @@ test.describe('Elections analysis — the server render', () => {
 
     // The address names a section: the page opens on it.
     await expect(page.locator('#mandate-judete h2')).toBeInViewport()
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow')
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow')
     expect(await serverCanonicals(page, `${ROUTE}?dupa=judete`)).toEqual([])
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
   })

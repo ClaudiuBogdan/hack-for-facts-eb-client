@@ -23,8 +23,8 @@ const RELEASE_ID = PNRR_FIXTURE_RELEASE_ID
 const makeRelease = pnrrFixtureRelease
 
 // The image's model carries no release id: releases with the same visible figures share one rendering (the engine
-// keys it by the model). A test that needs its own rendering gives its facts their own project count.
-const makeFacts = (releaseId = RELEASE_ID, projectCount?: number): PnrrShareImageFacts => pnrrFixtureFacts({ releaseId, ...(projectCount === undefined ? {} : { projectCount }) })
+// keys it by the model). A test that needs its own rendering gives its facts their own sum received.
+const makeFacts = (releaseId = RELEASE_ID, received?: number): PnrrShareImageFacts => pnrrFixtureFacts({ releaseId, ...(received === undefined ? {} : { received }) })
 
 // The image's model (pnrrShareModel) is tested in src/server/share-images/templates/pnrr.test.tsx.
 
@@ -81,7 +81,7 @@ describe('readPnrrShareImageFacts', () => {
     const facts = await readPnrrShareImageFacts(undefined, undefined, readOverview)
 
     expect(facts?.release.releaseId).toBe(RELEASE_ID)
-    expect(facts?.overview.overview.aggregates.projectCount).toBe(21710)
+    expect(facts?.overview.meta).toEqual({ officialAllocatedTotalEur: 20_110_000_000, officialReceivedTotalEur: 13_270_000_000 })
     expect(readOverview).toHaveBeenCalledWith(RELEASE_ID)
     expect(operations()).not.toContain('PnrrOverview')
     expect(fetchSpy).not.toHaveBeenCalled()
@@ -150,7 +150,7 @@ describe('handlePnrrShareImageRequest', () => {
     expect(second.status).toBe(200)
     expect(first.headers.get('cache-control')).toContain('max-age=3600')
     expect(render).toHaveBeenCalledTimes(1)
-    expect(render.mock.calls[0]?.[0].data).toMatchObject({ title: 'Planul Național de Redresare și Reziliență' })
+    expect(render.mock.calls[0]?.[0].data).toMatchObject({ who: 'Planul de redresare: bani de la UE' })
   })
 
   it('does not put the new release under an older share URL', async () => {
@@ -183,7 +183,7 @@ describe('handlePnrrShareImageRequest', () => {
     const response = await handlePnrrShareImageRequest(
       new Request('https://transparenta.eu/pnrr/share-image.png'),
       {
-        readFacts: async () => makeFacts('pnrr-release-v1:render-fails', 11111),
+        readFacts: async () => makeFacts('pnrr-release-v1:render-fails', 11.1e9),
       },
     )
 
@@ -206,7 +206,7 @@ describe('buildPnrrShareImageResponseHeaders', () => {
 })
 
 it('uses Romanian despite an English cookie and Accept-Language, and English only for lang=en', async () => {
-  const readFacts = async () => makeFacts('pnrr-release-v1:language-fixture', 22222)
+  const readFacts = async () => makeFacts('pnrr-release-v1:language-fixture', 12.2e9)
   const url = 'https://example.test/pnrr/share-image.png'
   const headers = { Cookie: 'user-locale=en', 'Accept-Language': 'en-GB,en;q=0.9' }
   const draw = vi.spyOn(ShareWorkerPool.prototype, 'run')
@@ -219,8 +219,8 @@ it('uses Romanian despite an English cookie and Accept-Language, and English onl
     expect(bytes.equals(Buffer.from(await explicitRo.arrayBuffer()))).toBe(true)
     expect(bytes.equals(Buffer.from(await explicitEn.arrayBuffer()))).toBe(false)
     expect(draw.mock.calls.map(([job]) => job.locale)).toEqual(['ro', 'en'])
-    expect(draw.mock.calls[0][0].data).toMatchObject({ title: 'Planul Național de Redresare și Reziliență' })
-    expect(draw.mock.calls[1][0].data).toMatchObject({ title: 'National Recovery and Resilience Plan' })
+    expect(draw.mock.calls[0][0].data).toMatchObject({ who: 'Planul de redresare: bani de la UE' })
+    expect(draw.mock.calls[1][0].data).toMatchObject({ who: 'Recovery plan: money from the EU' })
   } finally {
     draw.mockRestore()
   }

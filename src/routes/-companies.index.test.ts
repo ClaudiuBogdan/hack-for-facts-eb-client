@@ -29,7 +29,7 @@ type RouteOptions = {
   readonly beforeLoad: (input: { readonly location: { readonly search: Record<string, unknown> } }) => void
   readonly loader: () => Promise<{ readonly seo: unknown }>
   readonly headers: () => Record<string, string>
-  readonly head: (input: { readonly loaderData?: Awaited<ReturnType<RouteOptions['loader']>> }) => Head
+  readonly head: (input: { readonly loaderData?: Awaited<ReturnType<RouteOptions['loader']>>; readonly match: { readonly context: object } }) => Head
 }
 
 async function route(): Promise<RouteOptions> {
@@ -39,7 +39,7 @@ async function route(): Promise<RouteOptions> {
 
 async function head(): Promise<Head> {
   const options = await route()
-  return options.head({ loaderData: await options.loader() })
+  return options.head({ loaderData: await options.loader(), match: { context: {} } })
 }
 
 function metaOf(built: Head, key: string) {

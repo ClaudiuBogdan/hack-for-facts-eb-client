@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useLearningProgress } from '@/features/learning/hooks/use-learning-progress'
-import { LearningHubLoading } from '@/features/learning/components/loading/LearningHubLoading'
 import {
   getAllLessons,
   getLearningPathById,
@@ -29,13 +28,10 @@ export const Route = createLazyFileRoute('/$lang/learning/$pathId/')({
 function PathOverviewPage() {
   const { lang, pathId } = Route.useParams()
   const locale = lang as 'ro' | 'en'
-  const { isReady, progress } = useLearningProgress()
+  // Empty until the reader's own is known: the server's page is a guest's, and the progress is filled in where it stands.
+  const { progress } = useLearningProgress()
 
   const path = useMemo(() => getLearningPathById(pathId), [pathId])
-
-  if (!isReady) {
-    return <LearningHubLoading />
-  }
 
   if (!path) {
     return (

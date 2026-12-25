@@ -30,9 +30,10 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-const { BillVoteRoleBadge, getVoteTallySubjectNote, roleContradictsSubject } = await import(
+const { BillVoteRoleBadge, getVoteTallySubjectNote } = await import(
   './bill-vote-role-badge'
 )
+const { roleContradictsSubject } = await import('../lib/final-vote-record')
 const { VoteChamberVoteCard } = await import('./vote-chamber-vote-card')
 
 /**

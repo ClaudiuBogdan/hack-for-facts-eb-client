@@ -223,7 +223,7 @@ describe('/procurement/institutions/$cui', () => {
     const path = '/procurement/institutions/4291620'
     const english = route.head({
       params: { cui: '4291620' },
-      loaderData: { choice: 2025, profile: PROFILE, siteUrl: 'https://transparenta.eu', awarded: true },
+      loaderData: { choice: 2025, profile: PROFILE, awarded: true },
       match: { context: { ...context(), locale: 'en' } },
     })
     expect(english.links).toEqual([

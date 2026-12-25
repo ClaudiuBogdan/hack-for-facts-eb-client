@@ -20,6 +20,8 @@ export const Route = createFileRoute(
     if (!module) {
       throw notFound()
     }
+    // For the head alone: the module's own words.
+    return { lesson: { title: module.title, description: module.description } }
   },
   headers: () =>
     createPublicPageCacheHeaders({
@@ -27,13 +29,15 @@ export const Route = createFileRoute(
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,
     }),
-  head: ({ match }) => {
+  head: ({ match, loaderData }) => {
     const locale = resolveCampaignLocale(match.search as CampaignRouteSearch)
     return buildCampaignRouteHead({
       pageKind: 'challenges',
+      siteUrl: match.context.siteUrl,
       locale,
       entityCui: match.params.cui,
       moduleSlug: match.params.moduleSlug,
+      lesson: loaderData?.lesson,
     })
   },
 })

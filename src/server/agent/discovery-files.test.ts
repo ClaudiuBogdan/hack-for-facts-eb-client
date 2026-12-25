@@ -159,6 +159,18 @@ describe('llms.txt', () => {
     expect(read('src/routes/legislation/acts/$actId.tsx')).not.toMatch(/legal-render|fetchLegalRender|useLegalRender/u)
   })
 
+  it('is short enough to be read whole', () => {
+    expect([...LLMS].length).toBeLessThanOrEqual(8_000)
+  })
+
+  it.each([
+    ['llms.txt', LLMS],
+    ['api-guide.md', GUIDE],
+  ])('%s names the pages whose answer holds a budget code, the ballots of a place and a bill found by its number', (_file, text) => {
+    for (const address of ['/classifications/functional/{code}', '/classifications/economic/{code}', '/alegeri/loc/{siruta}']) expect(text).toContain(`\`${address}\``)
+    for (const example of ['/classifications/functional', '/classifications/economic', '/classifications/functional/65', '/alegeri/loc/54975', '/alegeri/contest/ro%3Alocal%3A2024%3A2024-06-09%3Amayor%3Auat%3A54975', '/parlament/proiecte?q=555%2F2025', '/parlament/voturi?q=555%2F2025']) expect(text).toContain(`](https://transparenta.eu${example})`)
+  })
+
   it('leaves the browser tools to one sentence: its readers fetch addresses', () => {
     expect(LLMS.match(/WebMCP/gu)).toHaveLength(1)
     expect(LLMS).toContain('https://transparenta.eu/api-guide.md#browser-tools')

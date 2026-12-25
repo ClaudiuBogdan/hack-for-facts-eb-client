@@ -168,7 +168,7 @@ function statsOf(raw: unknown): { readonly count: number; readonly value: number
 }
 
 type Settled<T> = { readonly ok: true; readonly value: T } | { readonly ok: false }
-type Around = { readonly records: DpContext['records']; readonly newer: readonly DpOther[]; readonly older: readonly DpOther[] }
+type Around = { readonly searchSnapshot?: true; readonly records: DpContext['records']; readonly newer: readonly DpOther[]; readonly older: readonly DpOther[] }
 
 /** A read that fails soft — a reader who left fails it. */
 async function soft<T>(read: Promise<T>, signal?: AbortSignal): Promise<Settled<T>> {
@@ -235,7 +235,7 @@ export async function fetchDirectPurchaseContext(input: DpContextInput, purchase
   // A release purchase's neighbours come from the release, dated by finalization as it dates them. A legacy purchase
   // (no release money) has none to read: nothing is asked, and no band is drawn.
   const aroundRead: Promise<Settled<Around>> | null = purchase.money
-    ? soft(fetchReleaseAround({ authorityCui: input.authorityCui, supplierCui: input.supplierCui, day: input.yearDay }, AROUND_PER_SIDE, signal, seen), signal)
+    ? soft(fetchReleaseAround({ dataAsOf: purchase.dataAsOf, authorityCui: input.authorityCui, supplierCui: input.supplierCui, day: input.yearDay }, AROUND_PER_SIDE, signal, seen), signal)
     : null
 
   // The year's reads: a complete year's at once, the year in progress's once its cutoff is known.
@@ -310,6 +310,7 @@ export async function fetchDirectPurchaseContext(input: DpContextInput, purchase
     through: period.through,
     years,
     last,
+    ...(around.ok && around.value.searchSnapshot ? { searchSnapshot: true as const } : {}),
     records: around.ok ? around.value.records : null,
     pair: buyerRaw.ok ? statsOf(buyerRaw.value.pairYear) : null,
     buyer,

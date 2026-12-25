@@ -117,6 +117,14 @@ const CAMPAIGN_COPY: Record<
   },
 }
 
+/** A lesson's own words, for a page of the challenges: a module's or a step's. */
+export type CampaignLessonFacts = {
+  readonly title: LocalizedText
+  readonly description: LocalizedText
+}
+
+const CAMPAIGN_NAME: LocalizedText = { ro: 'Cu ochii pe bugetele locale', en: 'Eyes on Local Budgets' }
+
 function withSiteName(title: string): string {
   return `${title} | Transparenta.eu`
 }
@@ -192,9 +200,11 @@ export function buildCampaignSeoMetadata(params: {
   readonly moduleSlug?: string
   readonly challengeSlug?: string
   readonly stepSlug?: string
+  readonly lesson?: CampaignLessonFacts
+  readonly siteUrl?: string
 }): CampaignSeoMetadata {
   const campaign = getCampaignDefinition()
-  const siteUrl = getSiteUrl()
+  const siteUrl = params.siteUrl ?? getSiteUrl()
   const path = resolvePagePath({
     pageKind: params.pageKind,
     entityCui: params.entityCui,
@@ -204,12 +214,17 @@ export function buildCampaignSeoMetadata(params: {
   })
 
   const copy = CAMPAIGN_COPY[params.pageKind]
-  const pageTitle = campaign.seo?.title
-    ? getCampaignText(campaign.seo.title, params.locale)
-    : copy.title[params.locale]
-  const pageDescription = campaign.seo?.description
-    ? getCampaignText(campaign.seo.description, params.locale)
-    : copy.description[params.locale]
+  const { lesson } = params
+  const pageTitle = lesson
+    ? `${lesson.title[params.locale]} — ${CAMPAIGN_NAME[params.locale]}`
+    : campaign.seo?.title
+      ? getCampaignText(campaign.seo.title, params.locale)
+      : copy.title[params.locale]
+  const pageDescription = lesson
+    ? lesson.description[params.locale]
+    : campaign.seo?.description
+      ? getCampaignText(campaign.seo.description, params.locale)
+      : copy.description[params.locale]
 
   const canonicalUrl = buildUrl({
     siteUrl,
@@ -242,14 +257,8 @@ export function buildCampaignSeoMetadata(params: {
     title: withSiteName(pageTitle),
     description: pageDescription,
     canonicalUrl,
-    robots:
-      params.pageKind === 'hub' ||
-      params.pageKind === 'primarie' ||
-      params.pageKind === 'resources' ||
-      params.pageKind === 'principal-selector' ||
-      params.pageKind === 'principal-map'
-        ? 'noindex,follow'
-        : 'index,follow',
+    // Every other page has an address for each city hall and one text for all of them (GSC-001 T17).
+    robots: params.pageKind === 'landing' ? 'index,follow' : 'noindex,follow',
     alternateUrls,
     image,
     jsonLd,
@@ -263,8 +272,13 @@ export function buildCampaignRouteHead(params: {
   readonly moduleSlug?: string
   readonly challengeSlug?: string
   readonly stepSlug?: string
+  /** Absent where the loader read no lesson: the head then says what the section is. */
+  readonly lesson?: CampaignLessonFacts
+  /** The site's address, from the root's context. */
+  readonly siteUrl?: string
 }) {
   const metadata = buildCampaignSeoMetadata(params)
+  const indexed = metadata.robots === 'index,follow'
   const ogLocale = params.locale === 'en' ? 'en_US' : 'ro_RO'
 
   return {
@@ -272,11 +286,10 @@ export function buildCampaignRouteHead(params: {
       { title: metadata.title },
       { name: 'description', content: metadata.description },
       { name: 'robots', content: metadata.robots },
-      { name: 'canonical', content: metadata.canonicalUrl },
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: metadata.title },
       { property: 'og:description', content: metadata.description },
-      { property: 'og:url', content: metadata.canonicalUrl },
+      ...(indexed ? [{ property: 'og:url', content: metadata.canonicalUrl }] : []),
       { property: 'og:locale', content: ogLocale },
       { property: 'og:image', content: metadata.image.url },
       { property: 'og:image:width', content: String(metadata.image.width) },
@@ -288,12 +301,15 @@ export function buildCampaignRouteHead(params: {
       { name: 'twitter:image', content: metadata.image.url },
       { name: 'twitter:image:alt', content: metadata.image.alt },
     ],
-    links: [
-      { rel: 'canonical', href: metadata.canonicalUrl },
-      { rel: 'alternate', hrefLang: 'ro', href: metadata.alternateUrls.ro },
-      { rel: 'alternate', hrefLang: 'en', href: metadata.alternateUrls.en },
-      { rel: 'alternate', hrefLang: 'x-default', href: metadata.alternateUrls.xDefault },
-    ],
+    // A page kept out of search names no address, as `buildRouteHead` has it.
+    links: indexed
+      ? [
+          { rel: 'canonical', href: metadata.canonicalUrl },
+          { rel: 'alternate', hrefLang: 'ro', href: metadata.alternateUrls.ro },
+          { rel: 'alternate', hrefLang: 'en', href: metadata.alternateUrls.en },
+          { rel: 'alternate', hrefLang: 'x-default', href: metadata.alternateUrls.xDefault },
+        ]
+      : [],
     scripts: metadata.jsonLd.map((item) => ({
       type: 'application/ld+json',
       children: serializeForInlineScript(item),

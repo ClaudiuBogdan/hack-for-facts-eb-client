@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 // `msg` is mocked to the interpolated Romanian source (`src/test/mocks/lingui-core-macro.ts`); the stand-in translator
 // marks English, as in the entity markdown's tests.
@@ -15,16 +15,8 @@ import { awardsLede, recordsWindow, statusText } from '../lib/company-profile-te
 import { buildCompanySeoSnapshot } from '../seo/company-seo-snapshot'
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from './company-markdown'
 
-// Whether single direct purchases are open to search (PROC-007): the other tests read the page as it is with them open.
-const search = vi.hoisted(() => ({ open: true }))
-vi.mock('@/features/procurement/lib/purchase-records-search', () => ({
-  get PURCHASE_RECORDS_IN_SEARCH() {
-    return search.open
-  },
-}))
-beforeEach(() => {
-  search.open = true
-})
+// Exercise the planned rollout even while the deployed switch remains off.
+vi.mock('@/features/procurement/lib/purchase-records-search', () => ({ PURCHASE_RECORDS_IN_SEARCH: true }))
 
 /**
  * `/companies/$cui` for agents (contract C8; companies-profile-plan §2): written from the loader's profile, no React
@@ -220,8 +212,7 @@ describe('the payers (markdown only, Q1)', () => {
   it.each([
     ['direct_acquisition', 'Achiziție directă', '/procurement/direct-acquisitions/12345'],
     ['contract', 'Obiectul înregistrării', '/procurement/contract-awards/12345'],
-  ] as const)('names a %s as its own page is named in search', (grain, named, path) => {
-    search.open = false
+  ] as const)('uses the public label for %s when individual pages can enter search', (grain, named, path) => {
     const row = { id: '12345', grain, date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A' }, title: 'Obiectul înregistrării', valueRon: 1_000, framework: false }
     const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
     const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
@@ -229,16 +220,24 @@ describe('the payers (markdown only, Q1)', () => {
     expect(line).toContain(`[${named}](${SITE}${path})`)
     // The day, the buyer and the value stand as before.
     expect(line).toMatch(/2025-03-01 \| PRIMARIA A \|/u)
-    if (grain === 'direct_acquisition') expect(line).not.toContain('Obiectul înregistrării')
+    if (grain === 'direct_acquisition') {
+      expect(line).not.toContain('Obiectul înregistrării')
+      const en = renderCompanyMarkdown({
+        loaderData: loaderData(), head: HEAD, locale: 'en', siteUrl: SITE, search: '', now: NOW,
+        extras: { payers: { status: 'ok', read, directWithheld: false } },
+      })
+      expect(en).not.toContain('Obiectul înregistrării')
+      expect(en).toContain(`[[en] Achiziție directă](${SITE}${path}?lang=en)`)
+    }
   })
 
   it('escapes a pipe in a table cell once, so the row keeps its columns (GFM reads `\\\\|` as a break)', () => {
-    const row = { id: '12345', grain: 'direct_acquisition', date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
+    const row = { id: '12345', grain: 'contract', date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
     const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
     const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
     const markdown = render({ payers: { status: 'ok', read, directWithheld: false } })
     const line = markdown.split('\n').find((text) => text.includes('etapa 2')) ?? ''
-    expect(line).toContain('](' + SITE + '/procurement/direct-acquisitions/12345)')
+    expect(line).toContain('](' + SITE + '/procurement/contract-awards/12345)')
     expect(line).toContain('Reparații \\| etapa 2')
     expect(line).toContain('PRIMARIA A \\| B')
     expect(markdown).not.toContain('\\\\|')

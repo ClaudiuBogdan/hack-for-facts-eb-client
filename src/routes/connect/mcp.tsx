@@ -2,7 +2,6 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead } from '@/lib/page-head'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { Trans } from '@lingui/react/macro'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -14,12 +13,11 @@ const vscodeConfig = JSON.stringify(
 )
 
 export const Route = createFileRoute('/connect/mcp')({
-  loader: async () => ({ siteUrl: await readRequestOrigin() }),
-  head: ({ loaderData, match }) => {
+  head: ({ match }) => {
     const locale = match.context.locale
     const t = translatorFor(locale, match.pathname)
     return buildRouteHead({
-      siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       path: '/connect/mcp',
       locale,
       indexable: true,

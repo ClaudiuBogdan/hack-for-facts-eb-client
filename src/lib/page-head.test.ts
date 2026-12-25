@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRouteHead, clampDescription, localizedPageUrl } from './page-head'
+import { buildRouteHead, clampDescription, DESCRIPTION_MAX_LENGTH, describeTitled, localizedPageUrl } from './page-head'
 
 const BASE = {
   siteUrl: 'https://transparenta.eu',
@@ -33,6 +33,23 @@ describe('clampDescription', () => {
   })
 })
 
+describe('describeTitled', () => {
+  const buyer = 'COMPANIA NAŢIONALĂ DE ADMINISTRARE A INFRASTRUCTURII RUTIERE S.A.'
+  const say = (title: string) => `${title}: contractul atribuit de ${buyer}, din SEAP — cui, cu cât și când.`
+  const sayShort = (title: string) => `${title}: contractul atribuit de ${buyer}, din SEAP.`
+
+  it('says the whole sentence where it fits', () => {
+    expect(describeTitled('Un drum', say, sayShort)).toBe(say('Un drum'))
+  })
+
+  it('cuts the title at a word, never what is said of it', () => {
+    const description = describeTitled('Proiectarea și execuția Autostrăzii Brașov – Târgu Mureș – Cluj – Oradea, Secțiunea 3B', say, sayShort)
+    expect(description).toMatch(/^Proiectarea și execuția [^…]+…: contractul atribuit de COMPANIA .+ S\.A\., din SEAP\.$/u)
+    expect(description.length).toBeLessThanOrEqual(DESCRIPTION_MAX_LENGTH)
+    expect(clampDescription(description)).toBe(description)
+  })
+})
+
 describe('buildRouteHead', () => {
   it('gives an indexed page robots, one canonical, og:url and the three language alternates', () => {
     const head = buildRouteHead({ ...BASE, locale: 'ro', indexable: true })
@@ -43,6 +60,35 @@ describe('buildRouteHead', () => {
     expect(head.meta).toContainEqual({ property: 'og:locale:alternate', content: 'en_US' })
     expect(head.links.filter((link) => link.rel === 'canonical')).toHaveLength(1)
     expect(head.links.map((link) => link.hrefLang).filter(Boolean)).toEqual(['ro', 'en', 'x-default'])
+  })
+
+  it('says where an indexed page stands: the pages above it, then itself, each in the page’s language', () => {
+    const breadcrumb = { above: [{ name: 'Home', path: '/' }, { name: 'Elections', path: '/alegeri' }], name: 'Cluj-Napoca' }
+    const trailOf = (head: ReturnType<typeof buildRouteHead>) => head.scripts.map((script) => JSON.parse(script.children) as unknown)
+    const place = { ...BASE, path: '/alegeri/loc/54975', breadcrumb }
+
+    expect(trailOf(buildRouteHead({ ...place, locale: 'en', indexable: true }))).toEqual([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://transparenta.eu/?lang=en' },
+          { '@type': 'ListItem', position: 2, name: 'Elections', item: 'https://transparenta.eu/alegeri?lang=en' },
+          { '@type': 'ListItem', position: 3, name: 'Cluj-Napoca', item: 'https://transparenta.eu/alegeri/loc/54975?lang=en' },
+        ],
+      },
+    ])
+    expect(trailOf(buildRouteHead({ ...place, locale: 'ro', indexable: false }))).toEqual([])
+
+    // Where the language is in the path, a level's path carries it.
+    const lesson = buildRouteHead({
+      ...BASE,
+      locale: 'en',
+      indexable: true,
+      languagePaths: { ro: '/ro/learning/a/b', en: '/en/learning/a/b' },
+      breadcrumb: { above: [{ name: 'A', path: '/en/learning/a' }], name: 'B' },
+    })
+    expect(trailOf(lesson)).toMatchObject([{ itemListElement: [{ item: 'https://transparenta.eu/en/learning/a' }, { item: 'https://transparenta.eu/en/learning/a/b' }] }])
   })
 
   it('names nothing for a page kept out of the index', () => {

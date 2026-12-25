@@ -1,4 +1,5 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
+import { env } from '@/config/env'
 
 /**
  * What a server-rendered page says about its own response, shared by every route that blocks on reads under the
@@ -8,11 +9,8 @@ import { createIsomorphicFn } from '@tanstack/react-start'
 export const DEGRADED_RESPONSE_STATUS = 503
 export const DEGRADED_RETRY_AFTER_SECONDS = 5
 
-/**
- * The request's origin on the server, the page's on the client: the `siteUrl` a head's canonical is built from, the
- * same on both sides (`getSiteUrl()`'s fallback differs between them when `VITE_SITE_URL` is unset).
- */
-export const readRequestOrigin = createIsomorphicFn()
+/** The request's origin on the server, the page's on the client: a head names the site by `readSiteUrl` instead. */
+const readRequestOrigin = createIsomorphicFn()
   .client(() => {
     if (typeof window === 'undefined') {
       return undefined
@@ -25,6 +23,19 @@ export const readRequestOrigin = createIsomorphicFn()
 
     return getRequestUrl().origin
   })
+
+const SITE_ORIGIN = 'https://transparenta.eu'
+
+/**
+ * The address a head names the site by, the same on the server and in the browser: the configured one, else the page's
+ * own. The site's own host is always https: a render Cloudflare may share is rebuilt from its address alone, without the
+ * header that says how the reader came (`src/server.ts`). The root reads it once, for every head (`match.context.siteUrl`).
+ */
+export async function readSiteUrl(): Promise<string | undefined> {
+  if (env.VITE_SITE_URL) return env.VITE_SITE_URL
+  const origin = await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined)
+  return origin === SITE_ORIGIN.replace('https:', 'http:') ? SITE_ORIGIN : origin
+}
 
 /** The request's own signal on the server: aborted when the reader closes the connection before the answer. */
 export const readRequestSignal = createIsomorphicFn()

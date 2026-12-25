@@ -135,6 +135,7 @@ import {
 import { serverReadSignal } from './server-read-deadline'
 import { resolveGroupColor } from '../lib/group-colors'
 import { isCurrentLegislature } from '../lib/group-roster'
+import { adoptionRecordOf } from '../lib/final-vote-record'
 import { toVoteSortArgs, type VotesListScope } from '../lib/votes-filter-state'
 
 const DEFAULT_MEMBERS_PAGE_SIZE = 20
@@ -513,6 +514,7 @@ async function fetchCurrentMembersForComposition(): Promise<ParliamentMember[]> 
 export async function fetchParliamentVotesLive(
   search: ParliamentVotesSearch = {},
   after?: string,
+  signal: AbortSignal | undefined = serverReadSignal(),
 ): Promise<ParliamentVotesList> {
   const filter = buildVotesFilter(search)
   const pageSize = search.pageSize ?? DEFAULT_VOTES_PAGE_SIZE
@@ -523,7 +525,7 @@ export async function fetchParliamentVotesLive(
     // they must be re-sent unchanged on every page — a cursor minted under one
     // ordering is refused under another rather than paging the wrong way.
     { filter, ...toVoteSortArgs(search.ordine), first: pageSize, ...(after ? { after } : {}) },
-    { operationName: 'parliamentVotes', auth: after ? 'gated' : 'none', signal: serverReadSignal() },
+    { operationName: 'parliamentVotes', auth: after ? 'gated' : 'none', signal },
   )
   const parsed = parliamentVotesResponseSchema.parse(data)
   const votes = parsed.parliamentVotes.edges.map((e) => mapVoteListItem(e.node))
@@ -607,10 +609,14 @@ export async function fetchParliamentVoteDetailLive(
   // `comun` (joint) votes collapse to `camera` in the UI — so the mapped
   // detail's chamber is authoritative; the route param is for routing only.
   void chamber
-  return mapVoteDetail({
-    ...vote,
-    ballots: { edges: allBallotEdges, pageInfo },
-  })
+  return {
+    ...mapVoteDetail({
+      ...vote,
+      ballots: { edges: allBallotEdges, pageInfo },
+    }),
+    // Only the answer: the steps it is read from stay here.
+    adoptionRecord: adoptionRecordOf(vote),
+  }
 }
 
 const MEMBER_VOTES_PAGE_SIZE = 50

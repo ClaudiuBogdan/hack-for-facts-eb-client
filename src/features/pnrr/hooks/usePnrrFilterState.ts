@@ -1,6 +1,6 @@
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { useCallback, useEffect } from 'react'
-import { cleanPnrrSearch, parsePnrrSearchString } from '@/schemas/pnrr'
+import { cleanPnrrSearch, parsePnrrPageSearch, parsePnrrSearchString } from '@/schemas/pnrr'
 import type { PnrrSearchState, PnrrView } from '@/schemas/pnrr'
 import type { Currency } from '@/schemas/charts'
 
@@ -103,7 +103,7 @@ export function usePnrrFilterState() {
     if (location.pathname !== '/pnrr') return
     if (!location.searchStr) return
 
-    const canonicalSearch = parsePnrrSearchString(location.searchStr)
+    const canonicalSearch = parsePnrrSearchString(location.searchStr, parsePnrrPageSearch)
     if (hasCanonicalSearchParams(location.searchStr, canonicalSearch)) return
 
     navigate({

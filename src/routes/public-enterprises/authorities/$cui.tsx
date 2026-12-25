@@ -63,7 +63,7 @@ export const Route = createFileRoute('/public-enterprises/authorities/$cui')({
       ? createPublicPageCacheHeaders({ browserMaxAgeSeconds: 0, sharedMaxAgeSeconds: 3600, staleWhileRevalidateSeconds: 86_400, vary: ['Accept-Encoding', 'Cookie'] })
       : { ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' },
   head: ({ params, loaderData, match }) => {
-    if (loaderData) return buildAuthorityPortfolioHead(loaderData.seo, match.context.locale)
+    if (loaderData) return buildAuthorityPortfolioHead(loaderData.seo, match.context.locale, match.context.siteUrl)
     const cui = parsePublicEnterpriseCuiParam(params.cui)
     return { meta: [{ title: cui ? neutralAuthorityTitle(cui) : 'Transparenta.eu' }, { name: 'robots', content: 'noindex' }] }
   },

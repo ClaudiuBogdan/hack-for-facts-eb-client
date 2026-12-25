@@ -1,10 +1,10 @@
 import { tidyTitle } from '../lib/home-model'
-import { graphqlQuery } from '@/lib/graphql/graphql-client'
+import { readPurchaseQuery } from './procurement-da-search-query'
 import { DIRECT_COMPARABLE_FROM } from '../lib/home-model'
 import { isPurchase, type DpOther } from '../lib/direct-purchase-model'
 import { releaseOutcomeOf, releaseTitleOf, releaseValueOf } from '../lib/direct-purchase-release'
 import { countedValueOf } from '../lib/direct-purchase-value'
-import { PROCUREMENT_DA_AROUND_QUERY, procurementDaAroundSchema, type RawDaAround, type RawDaAroundItem } from './graphql/procurement-da-release-queries'
+import { aroundQuery, procurementDaAroundSchema, type RawDaAround, type RawDaAroundItem } from './graphql/procurement-da-release-queries'
 
 /**
  * The purchases between a release purchase's buyer and supplier, from the
@@ -15,6 +15,7 @@ import { PROCUREMENT_DA_AROUND_QUERY, procurementDaAroundSchema, type RawDaAroun
  */
 
 export interface ReleaseAround {
+  readonly searchSnapshot?: true
   /** Purchases between the two since 2019; `estimated` when the list stops counting (10,000). */
   readonly records: { readonly count: number; readonly estimated: boolean }
   readonly newer: readonly DpOther[]
@@ -45,7 +46,7 @@ function oneSnapshot(raw: RawDaAround): boolean {
 }
 
 export async function fetchReleaseAround(
-  input: { readonly authorityCui: string; readonly supplierCui: string; readonly day: string },
+  input: { readonly dataAsOf?: string | null; readonly authorityCui: string; readonly supplierCui: string; readonly day: string },
   perSide: number,
   signal?: AbortSignal,
   /** D6: the newest disclosure key when the codes sent were read (`graphqlQuery`'s `disclosureSeen`). */
@@ -58,14 +59,25 @@ export async function fetchReleaseAround(
     older: { ...both, finalizationTo: input.day.slice(0, 10) },
     perSide,
   }
-  const read = async () => procurementDaAroundSchema.parse(await graphqlQuery<unknown>(PROCUREMENT_DA_AROUND_QUERY, variables, { operationName: 'ProcurementDaAround', signal, disclosureSeen }))
-  let raw = await read()
+  const read = async () => {
+    const { raw, withIndexing } = await readPurchaseQuery(aroundQuery, variables, { operationName: 'ProcurementDaAround', signal, disclosureSeen })
+    return { data: procurementDaAroundSchema.parse(raw), withIndexing }
+  }
+  let result = await read()
   // A nightly publish between the fields: read once more; two mixed reads fail, never a mixed list.
-  if (!oneSnapshot(raw)) raw = await read()
+  if (!oneSnapshot(result.data)) result = await read()
+  const raw = result.data
   if (!oneSnapshot(raw)) throw new Error('The release published while the purchases around were read.')
+  const current = result.withIndexing && disclosureSeen && raw.all.dataAsOf === disclosureSeen && raw.all.dataAsOf === input.dataAsOf &&
+    [raw.all, raw.newer, raw.older].every((page) => page.meta?.disclosureKey === disclosureSeen)
+  const other = (item: RawDaAroundItem) => ({
+    ...releaseOtherOf(item),
+    ...(current && item.indexing === 'OPEN' && item.titleWithheld === null && item.indexingKey ? { searchClearedUnder: item.indexingKey } : {}),
+  })
   return {
+    ...(current ? { searchSnapshot: true } : {}),
     records: { count: raw.all.total, estimated: raw.all.totalCapped },
-    newer: raw.newer.items.map(releaseOtherOf),
-    older: raw.older.items.map(releaseOtherOf),
+    newer: raw.newer.items.map(other),
+    older: raw.older.items.map(other),
   }
 }

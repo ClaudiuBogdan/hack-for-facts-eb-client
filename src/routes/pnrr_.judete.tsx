@@ -1,19 +1,9 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { pnrrViewRedirect } from "@/features/pnrr/lib/pnrr-view-redirect";
 
+/** The dashboard's map tab is the counties page. */
 export const Route = createFileRoute("/pnrr_/judete")({
-  ssr: false,
-  // The dashboard's map tab is the counties page.
-  beforeLoad: () => {
-    throw redirect({ to: "/pnrr", search: { view: "map" }, replace: true });
+  beforeLoad: ({ context }) => {
+    throw pnrrViewRedirect({ view: "map", locale: context.locale });
   },
-  head: () => ({
-    meta: [
-      { title: "Judete PNRR — Transparenta.eu" },
-      {
-        name: "description",
-        content:
-          "Date PNRR pe judete, separate dupa rolul geografic al fiecarei surse.",
-      },
-    ],
-  }),
 });

@@ -13,7 +13,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@/test/test-utils'
 import { ClassificationInfo } from './ClassificationInfo'
-import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
+import type { ClassificationEntry, ClassificationHierarchy, ClassificationNode, ClassificationType } from '@/types/classification-explorer'
 
 // ============================================================================
 // MOCKS
@@ -53,15 +53,6 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
-// Mock hooks
-const mockGetByCode = vi.fn()
-
-vi.mock('./hooks/useClassificationData', () => ({
-  useClassificationData: () => ({
-    getByCode: mockGetByCode,
-  }),
-}))
-
 vi.mock('./ClassificationShortText', () => ({
   ClassificationShortText: ({ type, code, isOnItsPage }: { type: string; code: string; isOnItsPage?: boolean }) => (
     <div data-testid="short-text" data-type={type} data-code={code} data-on-its-page={isOnItsPage} />
@@ -93,6 +84,13 @@ const createNode = (
     hasChildren: false,
   }) as unknown as ClassificationNode
 
+const placeOf = (node: ClassificationNode, parent?: ClassificationEntry): ClassificationHierarchy => ({
+  node,
+  parents: parent ? [parent] : [],
+  children: [],
+  siblings: [],
+})
+
 // ============================================================================
 // TESTS
 // ============================================================================
@@ -100,14 +98,13 @@ const createNode = (
 describe('ClassificationInfo', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockGetByCode.mockReturnValue(undefined)
   })
 
   describe('card structure', () => {
     it('renders in a card container', () => {
       const node = createNode('51', 'Education')
       const { container } = render(
-        <ClassificationInfo type="functional" node={node} />
+        <ClassificationInfo type="functional" hierarchy={placeOf(node)} />
       )
 
       expect(container.querySelector('[class*="rounded"]')).toBeInTheDocument()
@@ -115,14 +112,14 @@ describe('ClassificationInfo', () => {
 
     it('renders actions component', () => {
       const node = createNode('51', 'Education')
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node)} />)
 
       expect(screen.getByTestId('actions')).toBeInTheDocument()
     })
 
     it('renders what the lists say of the code, for its own page', () => {
       const node = createNode('51', 'Education')
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node)} />)
 
       expect(screen.getByTestId('short-text')).toHaveAttribute('data-on-its-page', 'true')
     })
@@ -131,14 +128,14 @@ describe('ClassificationInfo', () => {
   describe('parent link', () => {
     it('shows "All Classifications" link when no parent', () => {
       const node = createNode('51', 'Education')
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node)} />)
 
       expect(screen.getByText('All Classifications')).toBeInTheDocument()
     })
 
     it('creates correct link to all classifications', () => {
       const node = createNode('51', 'Education')
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node)} />)
 
       const link = screen.getByTestId('router-link')
       expect(link).toHaveAttribute('href', '/classifications/functional')
@@ -146,7 +143,7 @@ describe('ClassificationInfo', () => {
 
     it('shows "Parent" label when parent exists', () => {
       const node = createNode('51.01', 'Primary Education', '51')
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node)} />)
 
       // Parent and : are in the same span
       expect(screen.getByText(/Parent/)).toBeInTheDocument()
@@ -154,22 +151,21 @@ describe('ClassificationInfo', () => {
 
     it('shows parent code', () => {
       const node = createNode('51.01', 'Primary Education', '51')
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node)} />)
 
       expect(screen.getByText('51')).toBeInTheDocument()
     })
 
     it('shows parent name when available', () => {
       const node = createNode('51.01', 'Primary Education', '51')
-      mockGetByCode.mockReturnValue({ code: '51', name: 'Education' })
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node, { code: '51', name: 'Education' })} />)
 
       expect(screen.getByText('Education')).toBeInTheDocument()
     })
 
     it('creates correct link to parent', () => {
       const node = createNode('51.01', 'Primary Education', '51')
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node)} />)
 
       const link = screen.getByTestId('router-link')
       expect(link).toHaveAttribute('href', '/classifications/functional/51')
@@ -179,7 +175,7 @@ describe('ClassificationInfo', () => {
   describe('prop passing', () => {
     it('passes type to actions', () => {
       const node = createNode('51', 'Education')
-      render(<ClassificationInfo type="economic" node={node} />)
+      render(<ClassificationInfo type="economic" hierarchy={placeOf(node)} />)
 
       expect(screen.getByTestId('actions')).toHaveAttribute(
         'data-type',
@@ -189,14 +185,14 @@ describe('ClassificationInfo', () => {
 
     it('passes code to actions', () => {
       const node = createNode('51', 'Education')
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node)} />)
 
       expect(screen.getByTestId('actions')).toHaveAttribute('data-code', '51')
     })
 
     it('passes type to the short text', () => {
       const node = createNode('51', 'Education')
-      render(<ClassificationInfo type="economic" node={node} />)
+      render(<ClassificationInfo type="economic" hierarchy={placeOf(node)} />)
 
       expect(screen.getByTestId('short-text')).toHaveAttribute(
         'data-type',
@@ -206,7 +202,7 @@ describe('ClassificationInfo', () => {
 
     it('passes code to the short text', () => {
       const node = createNode('51', 'Education')
-      render(<ClassificationInfo type="functional" node={node} />)
+      render(<ClassificationInfo type="functional" hierarchy={placeOf(node)} />)
 
       expect(screen.getByTestId('short-text')).toHaveAttribute(
         'data-code',
@@ -221,7 +217,7 @@ describe('ClassificationInfo', () => {
     types.forEach((type) => {
       it(`creates correct base path for ${type} type`, () => {
         const node = createNode('51', 'Education')
-        render(<ClassificationInfo type={type} node={node} />)
+        render(<ClassificationInfo type={type} hierarchy={placeOf(node)} />)
 
         const link = screen.getByTestId('router-link')
         expect(link).toHaveAttribute('href', `/classifications/${type}`)
