@@ -1,4 +1,5 @@
 import { plural, t } from '@lingui/core/macro'
+import { floorDayText } from '@/features/procurement/lib/floor-day-text'
 import type {
   CompanyFinancialMeasure,
   CompanyPaymentGrain,
@@ -492,8 +493,59 @@ function periodText(firstYear: number | null, lastYear: number | null, undated: 
 
 /** The receipts' period. */
 export function moneyPeriod(model: CompanyProfileModel): string | null {
-  const { firstYear, lastYear, undated } = model.money
-  return periodText(firstYear, lastYear, undated.count > 0)
+  const { firstYear, lastYear, undated, directPurchases } = model.money
+  const period = periodText(firstYear, lastYear, undated.count > 0)
+  // Other money goes back further than the direct purchases in the same sum: their own first year is said.
+  return period !== null && directPurchases?.shown && firstYear !== null && firstYear < directPurchases.fromYear
+    ? t`${period}, achizițiile directe din ${directPurchases.fromYear}`
+    : period
+}
+
+/** The period the direct purchases in the sums are counted for, where the company has some; else null. */
+export function directPurchasesPeriod(model: CompanyProfileModel): string | null {
+  const { directPurchases } = model.money
+  if (!directPurchases?.shown) return null
+  return t`Achizițiile directe sunt numărate din ${directPurchases.fromYear} până la ${floorDayText(directPurchases.through)}; anii de dinainte nu intră în sume.`
+}
+
+/** No direct purchase is shown for the company: said as that — never "none", never zero. Null when the API states no period. */
+export function noDirectPurchasesText(model: CompanyProfileModel): string | null {
+  const { directPurchases } = model.money
+  return directPurchases && !directPurchases.shown ? t`Nu arătăm achiziții directe ale firmei din ${directPurchases.fromYear} încoace; anii de dinainte nu sunt incluși.` : null
+}
+
+/** Nothing of the company's public money is shown: one text for every such company. */
+export function noPublicMoneyText(model: CompanyProfileModel): string {
+  const { directPurchases } = model.money
+  return [
+    t`Nu arătăm contracte publice, plăți din PNRR sau achiziții directe ale firmei.`,
+    directPurchases ? t`Achizițiile directe sunt din ${directPurchases.fromYear} încoace; anii de dinainte nu sunt incluși.` : null,
+  ]
+    .filter((sentence): sentence is string => sentence !== null)
+    .join(' ')
+}
+
+/** The records of a direct-purchase list that are in no sum; null when all are, or when the source did not say. */
+export function recordsOutsideSumText(stats: Pick<ProcurementGrainStats, 'count' | 'withValue'>): string | null {
+  if (stats.count === null || stats.withValue === null || stats.withValue >= stats.count) return null
+  const outside = stats.count - stats.withValue
+  if (stats.withValue === 0) {
+    return plural(outside, {
+      one: 'O înregistrare nu intră în sumă: refuzată, expirată sau fără valoare confirmată.',
+      few: '# înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.',
+      other: '# de înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.',
+    })
+  }
+  return plural(outside, {
+    one: 'O altă înregistrare nu intră în sumă: refuzată, expirată sau fără valoare confirmată.',
+    few: 'Alte # înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.',
+    other: 'Alte # de înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.',
+  })
+}
+
+/** Records of a list as records: a refused or expired offer among them is no purchase. */
+export function recordsCount(value: number): string {
+  return plural(value, { one: '# înregistrare', few: '# înregistrări', other: '# de înregistrări' })
 }
 
 /** One instrument's own period, from the public money's rows by year. */
@@ -595,7 +647,7 @@ export function moneyLede(model: CompanyProfileModel): string | null {
           other: '# de înregistrări nu au valoare publicată, deci suma e o limită de jos.',
         })
       : null
-  return [base, awarded, mixed, lowerBound].filter((sentence): sentence is string => sentence !== null).join(' ')
+  return [base, directPurchasesPeriod(model), awarded, mixed, lowerBound].filter((sentence): sentence is string => sentence !== null).join(' ')
 }
 
 /** A year's records with no published amount, as a clause. */

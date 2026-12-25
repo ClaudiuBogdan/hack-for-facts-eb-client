@@ -347,6 +347,16 @@ describe('mapCompanyProfile — public money and trajectory', () => {
     expect(mapCompanyProfile(withMoney(null))!.publicMoney).toBeNull()
   })
 
+  it('keeps the period of the direct purchases beside no flow at all, never a zeroed sum', () => {
+    const covered = (state: 'COVERED' | 'NONE_SHOWN', publicMoney: Parameters<typeof withMoney>[0] = null) => {
+      const response = withMoney(publicMoney)
+      return mapCompanyProfile({ ...response, company: { ...response.company!, directPurchaseCoverage: { from: '2018-01-01', through: '2026-12-16', state } } })!.publicMoney
+    }
+    expect(covered('NONE_SHOWN')).toEqual({ totalRon: null, flowCount: 0, byFlowType: [], byYear: [], directPurchases: { from: '2018-01-01', through: '2026-12-16', shown: false } })
+    const some = covered('COVERED', { totalRon: '5', flowCount: 1, byFlowType: [{ flowType: 'direct_acquisition', totalRon: '5', count: 1 }], byYear: [] })
+    expect(some).toMatchObject({ byFlowType: [{ totalRon: 5 }], directPurchases: { shown: true } })
+  })
+
   it('passes the server trajectory through without re-deriving the net result', () => {
     const profile = mapCompanyProfile({
       ...dedemanResponse,

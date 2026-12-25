@@ -121,6 +121,7 @@ const ALWAYS_ASKED = [
   'company.registry.observationsTruncated',
   'company.caenActivities.source',
   'company.publicMoney.byYear.totalRon',
+  'company.directPurchaseCoverage.state',
   'companyFinancials.years.summary',
   'companyFinancials.years.reportingForm',
   'companyFinancials.years.source.url',
@@ -206,14 +207,17 @@ describe('the CompanyStatementFiles document (trim step 2a)', () => {
 /** The company page's documents: the same five shapes, without the public money (owner, 11 December 2026). */
 const WITHOUT_MONEY = { ...companyProfileDocuments(true, false), ...Object.fromEntries(Object.entries(companyProfileDocuments(false, false)).map(([shape, document]) => [`${shape} (no eligibility)`, document])) }
 
+/** The public money's fields: the sums and, beside them, the period of their direct purchases. */
+const isMoney = (path: string) => /^company\.(?:publicMoney|directPurchaseCoverage)/u.test(path)
+
 describe('the company page’s CompanyProfile documents, without the public money', () => {
   it.each(Object.entries(WITHOUT_MONEY))('%s asks no public money and otherwise exactly what the full document asks', (shape, document) => {
     const paths = pathsOf(selectionOf(document))
-    expect(paths.filter((path) => path.startsWith('company.publicMoney'))).toEqual([])
+    expect(paths.filter((path) => isMoney(path))).toEqual([])
     const full = shape.endsWith('(no eligibility)')
       ? companyProfileDocuments(false)[shape.replace(' (no eligibility)', '') as keyof ReturnType<typeof companyProfileDocuments>]
       : companyProfileDocuments(true)[shape as keyof ReturnType<typeof companyProfileDocuments>]
-    expect(paths).toEqual(pathsOf(selectionOf(full)).filter((path) => !path.startsWith('company.publicMoney')))
+    expect(paths).toEqual(pathsOf(selectionOf(full)).filter((path) => !isMoney(path)))
     expect(unselectedRequired(companyProfileResponseSchema, selectionOf(document), 'data')).toEqual([])
   })
 
@@ -232,10 +236,10 @@ describe('the CompanyPublicMoney document', () => {
   it('asks the company’s CUI and its public money, every key its raw schema requires, and nothing else', () => {
     const selection = selectionOf(COMPANY_PUBLIC_MONEY_QUERY)
     expect(unselectedRequired(companyPublicMoneyResponseSchema, selection, 'data')).toEqual([])
-    expect(pathsOf(selection).filter((path) => !path.startsWith('company.publicMoney'))).toEqual(['company', 'company.cui'])
+    expect(pathsOf(selection).filter((path) => !isMoney(path))).toEqual(['company', 'company.cui'])
     // Exactly what the full profile asks of it, so the two reads say the same.
-    expect(pathsOf(selection).filter((path) => path.startsWith('company.publicMoney'))).toEqual(
-      pathsOf(selectionOf(COMPANY_PROFILE_QUERY)).filter((path) => path.startsWith('company.publicMoney')),
+    expect(pathsOf(selection).filter((path) => isMoney(path))).toEqual(
+      pathsOf(selectionOf(COMPANY_PROFILE_QUERY)).filter((path) => isMoney(path)),
     )
   })
 

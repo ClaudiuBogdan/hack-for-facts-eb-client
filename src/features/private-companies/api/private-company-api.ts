@@ -25,7 +25,7 @@ export async function fetchPrivateCompanyProfile(
   return fetchPrivateCompanyProfileLive(cui, signal, options)
 }
 
-/** The company's public money alone, as the profile carries it: null for none, and for a CUI with no company. */
+/** The company's public money alone, as the profile carries it (`privateCompanyPublicMoneySchema`): null for a CUI with no company. */
 export async function fetchCompanyPublicMoney(cui: string, signal?: AbortSignal): Promise<PrivateCompanyPublicMoney | null> {
   if (isPrivateCompanyMockEnabled()) return fetchCompanyPublicMoneyMock(cui)
   return fetchCompanyPublicMoneyLive(cui, signal)

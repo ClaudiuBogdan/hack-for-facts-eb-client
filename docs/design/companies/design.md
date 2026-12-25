@@ -1113,6 +1113,16 @@ under `src/development/prototypes/companies/` (`profile-head`,
   The selection the analysis groups by is said in one quiet line only where
   it differs („În analiza bilanțurilor e grupată la: …"). The owner found two
   activities side by side confusing. Root was told (a naming choice).
+- **Direct purchases are counted from 2018** (December 2026): the sums of
+  „Contracte, achiziții și PNRR" take them from the reviewed release, and the
+  API states the period (`directPurchaseCoverage`). The sentence beside the sums
+  and the note under the figure say it; the table's earlier years read
+  „neincluse". The number beside a sum counts only the purchases in it; under
+  the buyers' list, whose rows count records, a line says how many are in no
+  sum („refuzate, expirate sau fără valoare confirmată"). With no list and no
+  sum: „Nu arătăm achiziții directe ale firmei din 2018 încoace; …"; with
+  nothing at all, one text for every company. Pending or failed reads say
+  neither.
 - **Without a tax answer, one sentence** (December 2026): where a whole
   answer has no tax record (`fiscal` null), the registry band says „Nu afișăm
   date fiscale ANAF pentru acest cod." in place of the VAT and

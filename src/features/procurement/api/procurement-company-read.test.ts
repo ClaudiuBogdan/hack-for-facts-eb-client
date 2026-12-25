@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { paymentGrainsOf, toCompanyProcurementRead } from '@/features/private-companies/lib/company-procurement-read'
+import { authorityRow, grainAnalytics } from '@/features/private-companies/lib/company-profile.fixture'
 
 const graphqlQuery = vi.fn()
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
@@ -19,9 +21,7 @@ const { noteKey, resetNewestKeyForTests } = await import('@/lib/disclosure-key')
  * own and failing on its own; no legacy read.
  */
 
-// An echo naming no supplier says nothing: the firm's answer as served.
 const ANALYTICS = { grain: 'direct_acquisition', topAuthorities: [], meta: { recordSeries: { canonicalScope: '' } } }
-const echoed = (canonicalScope: string) => ({ ...ANALYTICS, meta: { recordSeries: { canonicalScope } } })
 const purchase = (id: string, buyer: { fiscalCode: string | null; displayKind: string; name: string | null } | null) => ({
   purchaseId: id,
   code: 'DA37709621',
@@ -53,15 +53,20 @@ beforeEach(() => {
 })
 
 describe('fetchCompanyProcurement', () => {
-  it('flags the direct purchases withheld when the API answers the firm’s scope for another code (PROC-DG0B), and only then', async () => {
-    analytics.fetchProcurementSupplierDirectAnalytics.mockResolvedValue(echoed('grain=direct_acquisition&supplierCui=withheld'))
-    const hidden = await fetchCompanyProcurement('37443961')
-    expect(hidden.direct).toMatchObject({ status: 'ready', value: { withheld: true } })
-    // Its own code echoed, or an echo naming no supplier: the answer stands, not withheld.
-    for (const echo of ['grain=direct_acquisition&supplierCui=37443961', 'grain=direct_acquisition', '']) {
-      analytics.fetchProcurementSupplierDirectAnalytics.mockResolvedValue(echoed(echo))
-      const read = await fetchCompanyProcurement('37443961')
-      expect(read.direct.status === 'ready' && read.direct.value.withheld).toBeFalsy()
+  it('gives one answer for one set of figures, whatever scope the API echoes', async () => {
+    const figures = (records: number) => grainAnalytics('direct_acquisition', { records, authorities: records ? [authorityRow('4305849', 'MUNICIPIUL EXEMPLU', records, '300.14')] : [] })
+    for (const records of [2, 0]) {
+      const analysis = figures(records)
+      const answers = []
+      for (const canonicalScope of ['grain=direct_acquisition&supplierCui=37443961', 'grain=direct_acquisition&supplierCui=withheld', '']) {
+        analytics.fetchProcurementSupplierDirectAnalytics.mockResolvedValue({ ...analysis, meta: { ...analysis.meta, recordSeries: { ...analysis.meta.recordSeries, canonicalScope } } })
+        graphqlQuery.mockResolvedValue(records ? NEWEST : { newest: { ...NEWEST.newest, items: [] } })
+        const read = toCompanyProcurementRead(await fetchCompanyProcurement('37443961'))
+        answers.push({ read, grains: paymentGrainsOf(read) })
+      }
+      expect(answers[0]?.grains).toEqual(records ? ['achizitii-directe'] : [])
+      expect(answers[1]).toEqual(answers[0])
+      expect(answers[2]).toEqual(answers[0])
     }
   })
 
