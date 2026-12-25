@@ -6,7 +6,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { parseAppSearch } from '@/lib/router-search-codec'
 import { Analytics } from '@/lib/analytics'
 import { searchEntitiesLive } from '@/features/entity-search/api/entity-search-api.live'
-import { LAW_ROWS, searchLawsLive } from '@/features/landing/api/law-search'
+import { LAW_ROWS, lawSearchText, searchLawsLive } from '@/features/landing/api/law-search'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
 import { loadUatSearchDirectory } from '@/features/landing/lib/uat-search-directory-loader'
 import type { EntitySearchHit } from '@/schemas/entity-search'
@@ -24,8 +24,11 @@ export type SearchStatus =
   | { readonly kind: 'loading' }
   /** `partial`: the company part of this answer is not current, so companies may be missing. */
   | { readonly kind: 'results'; readonly results: readonly EntitySearchHit[]; readonly stale: boolean; readonly partial: boolean }
-  /** A current answer with nothing to show and no next page: the only "no results". */
-  | { readonly kind: 'empty'; readonly term: string }
+  /**
+   * A current answer with nothing to show and no next page: the only "no results". `lawsFollow`: the laws' own search
+   * found acts, shown under it (never under the *Legislație* chip, where the acts are the result).
+   */
+  | { readonly kind: 'empty'; readonly term: string; readonly lawsFollow?: true }
   /**
    * Nothing to show, and no claim either (shared-search contract r2 §3, r4):
    * the company part is not current, or the server has more candidates than
@@ -220,11 +223,12 @@ export function useSearchResults({
   // never mixed into their order. Optional: failed or late (`searchLawsLive` gives up), the field shows its own rows
   // and says nothing of it.
   const lawsOnly = filters.length === 1 && filters[0].id === 'legal_act'
-  const lawsWanted = enabled && isQueryable && (filters.length === 0 || lawsOnly) && entityTags.length === 0
+  const lawText = lawsOnly ? normalized : lawSearchText(normalized)
+  const lawsWanted = enabled && isQueryable && lawText !== '' && (filters.length === 0 || lawsOnly) && entityTags.length === 0
     && roles.length === 0 && !isUat && docTypes.length > 1 && docTypes.includes('legal_act')
   const { data: lawHits, isFetching: lawsFetching } = useQuery({
-    queryKey: ['landingSearchLaws', normalized],
-    queryFn: ({ signal }) => searchLawsLive(normalized, signal),
+    queryKey: ['landingSearchLaws', lawText],
+    queryFn: ({ signal }) => searchLawsLive(lawText, signal),
     enabled: lawsWanted,
     retry: false,
     staleTime: CURRENT_STALE_MS,
@@ -247,11 +251,11 @@ export function useSearchResults({
     if (isCurrent) {
       // With no row of its own, the field waits for the laws before it says that there is no result.
       if (isRankingUats || lawsLoading) return { kind: 'loading' }
-      if (data?.complete) return { kind: 'empty', term: trimmed }
+      if (data?.complete) return { kind: 'empty', term: trimmed, ...(laws.length > 0 && !lawsOnly ? { lawsFollow: true as const } : {}) }
       return { kind: 'incomplete', term: trimmed, reason: data?.current ? 'more' : 'not-current' }
     }
     return normalized === trimmed && isFetching ? { kind: 'loading' } : { kind: 'pending' }
-  }, [trimmed, normalized, error, isError, isFetching, results, isCurrent, isRankingUats, lawsLoading, filters, data])
+  }, [trimmed, normalized, error, isError, isFetching, results, isCurrent, isRankingUats, lawsLoading, laws, lawsOnly, filters, data])
 
   const suggestions = useMemo(
     () => (suggestionsEnabled ? suggestFilters(term, filters, tagFilters) : []),

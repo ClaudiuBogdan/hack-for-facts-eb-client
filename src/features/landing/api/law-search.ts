@@ -75,6 +75,17 @@ export function lawRow(act: RawLaw): EntitySearchHit {
   }
 }
 
+const COMPANY_FORM_BEFORE = /^(?:S\.\s?C\.\s*|S\s?C\.?\s+)/iu
+const COMPANY_FORM_AFTER = /[\s,]+(?:S\.?\s?R\.?\s?L\.?(?:-D\.?)?|S\.?\s?A\.?)$/iu
+
+/**
+ * The words to ask the laws for: without a company's legal form, which the laws' search matches on its own („SC Dedeman
+ * SRL" found every act that says „SRL"). The rules are the server's (`second-try.ts`). Empty: only a form was typed.
+ */
+export function lawSearchText(text: string): string {
+  return ` ${text.trim().replace(COMPANY_FORM_BEFORE, '')}`.replace(COMPANY_FORM_AFTER, '').trim()
+}
+
 /** The first acts the laws' search finds for the words, as rows. Fails when it is down or late; the caller shows no group then. */
 export async function searchLawsLive(q: string, signal: AbortSignal): Promise<readonly EntitySearchHit[]> {
   const data = await graphqlQuery<{ legalSearch: { acts: readonly { readonly act: RawLaw }[] } }>(

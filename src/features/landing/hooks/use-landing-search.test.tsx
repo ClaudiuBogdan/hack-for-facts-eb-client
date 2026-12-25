@@ -559,7 +559,8 @@ describe('acts of the laws’ own search', () => {
     await waitFor(() => expect(result.current.isCurrent).toBe(true))
     expect(result.current.status).toEqual({ kind: 'loading' })
     act(() => answer(LAWS))
-    await waitFor(() => expect(result.current.status).toEqual({ kind: 'empty', term: 'Dante' }))
+    // Nothing but laws: the answer says so, and the acts stand under it.
+    await waitFor(() => expect(result.current.status).toEqual({ kind: 'empty', term: 'Dante', lawsFollow: true }))
     expect(result.current.laws).toHaveLength(5)
   })
   it('shows the field’s own answer alone when the laws’ search fails', async () => {
@@ -600,6 +601,31 @@ describe('acts of the laws’ own search', () => {
     await search(result)
     await waitFor(() => expect(result.current.laws.map((hit) => hit.docKey)).toEqual(['1', '3', '4', '5', '6', '7']))
   })
+  it('says nothing is missing under the Legislație chip: there the acts are the result', async () => {
+    searchEntities.mockResolvedValue(response([]))
+    searchLaws.mockResolvedValue(LAWS)
+    const { result } = setup()
+    act(() => result.current.addFilter(getSearchFilter('legal_act')))
+    await search(result)
+    await waitFor(() => expect(result.current.laws).toHaveLength(7))
+    expect(result.current.status).toEqual({ kind: 'empty', term: 'Dante' })
+  })
+  it('asks the laws without a company form, which would match any act that names one, and not at all when nothing else is left', async () => {
+    const { result } = setup()
+    await search(result, 'SC Dante SRL')
+    expect(searchEntities).toHaveBeenCalledWith(expect.objectContaining({ q: 'SC Dante SRL' }), expect.any(AbortSignal))
+    expect(searchLaws.mock.calls.map(([q]) => q)).toEqual(['Dante'])
+    await search(result, 'SC SRL')
+    await waitFor(() => expect(searchEntities).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'SC SRL' }), expect.any(AbortSignal)))
+    expect(searchLaws).toHaveBeenCalledTimes(1)
+  })
+  it('asks the laws for the words as typed under the Legislație chip: a law about „SRL-D" is looked for by that name', async () => {
+    searchLaws.mockResolvedValue(LAWS)
+    const { result } = setup()
+    act(() => result.current.addFilter(getSearchFilter('legal_act')))
+    await search(result, 'SRL-D')
+    await waitFor(() => expect(searchLaws).toHaveBeenCalledWith('SRL-D', expect.any(AbortSignal)))
+  })
   it('counts its own rows at once, without waiting for the laws', async () => {
     searchLaws.mockReturnValue(new Promise(() => {}))
     const { result } = setup()
@@ -618,7 +644,9 @@ describe('acts of the laws’ own search', () => {
     await waitFor(() => expect(capture).toHaveBeenCalledWith('search', { query_len: 5, results_count: 5, has_results: true, filter_count: 0 }))
     expect(capture).toHaveBeenCalledTimes(1)
   })
-  it('tells a screen reader of the acts, and never "no result" above them', () => {
+  it('tells a screen reader of the acts, and that there is nothing else, as the page does', () => {
+    expect(announcement({ kind: 'empty', term: 'Dante', lawsFollow: true }, 0, 2)).toBe('Niciun rezultat pentru Dante în afara legislației. 2 acte din căutarea în legislație.')
+    // Under the Legislație chip the acts are the result.
     expect(announcement({ kind: 'empty', term: 'Dante' }, 0, 2)).toBe('2 acte din căutarea în legislație.')
     expect(announcement({ kind: 'results', results: [COMPANY], stale: false, partial: false }, 0, 1)).toBe('1 rezultat. Un act din căutarea în legislație.')
     expect(announcement({ kind: 'empty', term: 'Dante' })).toBe('Niciun rezultat.')

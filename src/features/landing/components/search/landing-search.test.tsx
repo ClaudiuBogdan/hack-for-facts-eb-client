@@ -130,13 +130,17 @@ describe('LandingSearch', () => {
       ])
     })
 
-    it('with no row of the field’s own, shows the acts without saying "no result", and Enter opens the first', async () => {
+    it('with no row of the field’s own, says so above the acts, and Enter opens the first (owner, 25 December 2026)', async () => {
       searchEntities.mockResolvedValue(response([]))
       searchLaws.mockResolvedValue([LAW])
       const { user } = setup()
       await typeAndWait(user, 'achizitii')
       expect(screen.getAllByRole('option')).toHaveLength(1)
-      expect(screen.queryByText(/Niciun rezultat pentru/i)).toBeNull()
+      const sentence = screen.getByText(/în afara legislației\.$/u, { selector: 'p' })
+      expect(sentence).toHaveTextContent(/^Niciun rezultat pentru achizitii în afara legislației\.$/u)
+      expect(sentence.compareDocumentPosition(screen.getByRole('option')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // Never the plain „no result": the law under it may be the one looked for.
+      expect(screen.queryByText(/Încearcă numele complet/u)).toBeNull()
       await user.keyboard('{Enter}')
       expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/legislation/acts/72159' }))
     })

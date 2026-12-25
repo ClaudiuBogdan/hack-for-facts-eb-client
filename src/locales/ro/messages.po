@@ -46479,6 +46479,16 @@ msgstr "Niciun rezultat"
 #~ msgid "Niciun rezultat pentru \"{query}\"."
 #~ msgstr ""
 
+#. placeholder {0}: status.term
+#: src/features/landing/components/search/search-parts.tsx:373
+msgid "Niciun rezultat pentru {0} în afara legislației."
+msgstr "Niciun rezultat pentru {0} în afara legislației."
+
+#. placeholder {0}: status.term
+#: src/features/landing/components/search/landing-search.tsx:780
+msgid "Niciun rezultat pentru <0>{0}</0> în afara legislației."
+msgstr "Niciun rezultat pentru <0>{0}</0> în afara legislației."
+
 #. placeholder {0}: withoutPersonalCodes(trimmed)
 #: src/features/entity-groups/components/institution-picker.tsx:395
 msgid "Niciun rezultat pentru <0>{0}</0>. <1>Încearcă numele complet sau CUI-ul.</1>"
