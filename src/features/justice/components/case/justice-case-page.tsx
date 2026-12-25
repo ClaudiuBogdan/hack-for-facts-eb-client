@@ -360,6 +360,9 @@ function RelatedBand({ sheet, index }: { readonly sheet: CaseSheet; readonly ind
               <Trans>Încă {linksCount(sheet.relatedUnlisted)} nelistate: fără dosar găsit la celălalt capăt, sau peste primele zece.</Trans>
             </p>
           ) : null}
+          <p className="mt-3 text-xs text-muted-foreground">
+            <Trans>Căutăm același număr de dosar doar între dosarele pe care le avem; pot lipsi dosare de la alte instanțe.</Trans>
+          </p>
         </div>
       </div>
     </HomeBand>

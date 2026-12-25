@@ -94,15 +94,20 @@ export const EVERY_FILTER_CLEARED: VotesPatch = {
 }
 
 /**
- * A change as the address takes it, with the server's two rules for a group's position applied in the same step: a
- * stance needs its group; and with every chamber listed a group is searched within a period, so an empty period is
- * filled with the last twelve months, in sight. A filter change starts the list over (`page` leaves the address).
+ * A change as the address takes it, with the rules for a group's position applied in the same step: a stance needs its
+ * group, and an empty period is filled with the last twelve months, in sight. Over every chamber the server asks for a
+ * period, so it is always there. In one chamber (owner, 24 Dec 2026: every year of a whole chamber takes seconds) it
+ * comes with the group, and the reader may take it off; every year then stays. `current` is the address itself, not
+ * what is read for it: a period the read implies counts as none. A filter change starts the list over (`page` leaves
+ * the address).
  */
 export function withGroupRules(current: ParliamentVotesSearch, changes: VotesPatch, today: Date): VotesPatch {
   const next = { ...current, ...changes }
   const out: { -readonly [K in keyof VotesPatch]: VotesPatch[K] } = { ...changes, page: undefined }
   if (!next.grupVot && next.alegere) out.alegere = undefined
-  if (next.grupVot && chamberOf(next) === undefined && !next.from && !next.to) {
+  const isDayGivenUp = Boolean(current.from) && current.from === current.to
+  const mayHaveNoPeriod = chamberOf(next) !== undefined && chamberOf(current) !== undefined && Boolean(current.grupVot) && !isDayGivenUp
+  if (next.grupVot && !mayHaveNoPeriod && !next.from && !next.to) {
     const window = rollingWindow({ months: 12, today })
     out.from = window.startIso
     out.to = window.endIso
