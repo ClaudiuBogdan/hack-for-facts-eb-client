@@ -4,6 +4,7 @@ import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
 import { serializeForInlineScript } from '@/lib/inline-script-json'
 import { breadcrumbList, localizedPageUrl } from '@/lib/page-head'
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 
 /**
  * `/public-enterprises/$cui`'s head, light enough for the route's eager file:
@@ -25,6 +26,8 @@ export type PublicEnterpriseSeo = {
   readonly authoritySource: 's1001' | 'json_apt' | null
   /** No list holds it any more. */
   readonly historical: boolean
+  /** It has a share picture of its own; else the page shows the section's (`enterpriseShare`). */
+  readonly pictured: boolean
 }
 
 /** The title while nothing is read yet: the CUI alone. */
@@ -37,9 +40,10 @@ export function neutralEnterpriseTitle(cui: string): string {
  * and a schema.org `Organization` with its tax id. An enterprise no list
  * holds any more is not indexed. Built in the request's language, not the
  * shared Lingui instance's, which may hold another request's by the time a
- * head runs.
+ * head runs; the share picture is in English only when the address says so
+ * (`shareImageLang`).
  */
-export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: string, siteUrl: string = getSiteUrl()) {
+export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: string, siteUrl: string = getSiteUrl(), imageLang?: 'en') {
   const english = locale === 'en'
   const translator = translatorFor(english ? 'en' : 'ro', publicEnterprisePath(seo.cui))
   const romanianUrl = `${siteUrl}${publicEnterprisePath(seo.cui)}`
@@ -62,6 +66,8 @@ export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: stri
     { name: translator._(msg`Întreprinderi publice`), url: localizedPageUrl({ siteUrl, path: '/public-enterprises', locale: english ? 'en' : 'ro' }) },
     { name, url: canonical },
   ])
+  const image = `${romanianUrl}/share-image.png?${imageLang ? `lang=${imageLang}&` : ''}iv=${SHARE_IMAGE_VERSIONS.enterprise}`
+  const alt = translator._(msg`${name}: vânzări (cifra de afaceri), an de an, și profitul sau pierderea`)
   return {
     meta: [
       { title },
@@ -76,6 +82,16 @@ export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: stri
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: title },
       { name: 'twitter:description', content: description },
+      ...(seo.pictured
+        ? [
+            { property: 'og:image', content: image },
+            { property: 'og:image:alt', content: alt },
+            { property: 'og:image:width', content: '1200' },
+            { property: 'og:image:height', content: '630' },
+            { name: 'twitter:image', content: image },
+            { name: 'twitter:image:alt', content: alt },
+          ]
+        : []),
     ],
     links: [
       { rel: 'canonical', href: canonical },

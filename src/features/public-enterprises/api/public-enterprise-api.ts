@@ -11,6 +11,7 @@ import {
   publicEnterpriseProfileSchema,
   type PublicEnterpriseAuthorityRead,
   type PublicEnterpriseIndicator,
+  type PublicEnterpriseProfile,
   type PublicEnterpriseRead,
 } from '@/schemas/public-enterprise-profile'
 
@@ -29,15 +30,18 @@ const MAX_INDICATOR_PAGES = 10
 
 const INDICATOR_FIELDS = 'year sourceSheet version indicatorKey kpiCode indicatorName measureUnit valueKind rawValue numericValue booleanValue'
 
-export const PUBLIC_ENTERPRISE_PROFILE_QUERY = `query PublicEnterpriseProfile($cui: CUI!) {
-  publicEnterprise(cui: $cui) {
+/** What the sources say of the enterprise itself, AMEPIP's indicators aside. */
+const PROFILE_FIELDS = `
     cui
     isCurrentMember
     currentFamilies
     organization { name }
     registryObservations { sourceFamily observedYear statusRaw sourceUrl }
     authorityEdges { sourceFamily authorityCui authorityName authorityLevel enterpriseStatusRaw }
-    sources { family laneStatus observedAt sourceLastModifiedAt sourceUrl }
+    sources { family laneStatus observedAt sourceLastModifiedAt sourceUrl }`
+
+export const PUBLIC_ENTERPRISE_PROFILE_QUERY = `query PublicEnterpriseProfile($cui: CUI!) {
+  publicEnterprise(cui: $cui) {${PROFILE_FIELDS}
     indicators(first: ${PAGE_SIZE}) { snapshotId pageInfo { hasNextPage endCursor } edges { node { ${INDICATOR_FIELDS} } } }
   }
 }`
@@ -132,6 +136,22 @@ async function readAuthorities(cuis: readonly string[], { signal }: Options): Pr
   } catch {
     throwIfCancelled(signal)
     return null
+  }
+}
+
+const PUBLIC_ENTERPRISE_SHARE_QUERY = `query PublicEnterpriseShare($cui: CUI!) {
+  publicEnterprise(cui: $cui) {${PROFILE_FIELDS}
+  }
+}`
+
+/** The enterprise's profile alone, for its share picture; null for a CUI that is none. */
+export async function fetchPublicEnterpriseProfile(cui: string, signal: AbortSignal): Promise<PublicEnterpriseProfile | null> {
+  try {
+    const answer = await graphqlQuery(PUBLIC_ENTERPRISE_SHARE_QUERY, { cui }, { operationName: 'PublicEnterpriseShare', auth: 'none', signal })
+    return z.object({ publicEnterprise: publicEnterpriseProfileSchema.nullable() }).parse(answer).publicEnterprise
+  } catch (error) {
+    if (isGraphQLInvalidInput(error)) return null
+    throw error
   }
 }
 

@@ -178,6 +178,7 @@ import { Route as ProcurementDirectAcquisitionsIdRouteImport } from './routes/pr
 import { Route as ProcurementInstitutionsCuiRouteImport } from './routes/procurement/institutions/$cui'
 import { Route as ProcurementProceduresIdRouteImport } from './routes/procurement/procedures/$id'
 import { Route as ProcurementSuppliersCuiRouteImport } from './routes/procurement/suppliers/$cui'
+import { Route as PublicEnterprisesCuiShareImageDotpngRouteImport } from './routes/public-enterprises/$cui_.share-image[.]png'
 import { Route as PublicEnterprisesAuthoritiesIndexRouteImport } from './routes/public-enterprises/authorities/index'
 import { Route as PublicEnterprisesAuthoritiesCuiRouteImport } from './routes/public-enterprises/authorities/$cui'
 import { Route as StudiiSlugIndexRouteImport } from './routes/studii/$slug/index'
@@ -1288,6 +1289,12 @@ const ProcurementSuppliersCuiRoute = ProcurementSuppliersCuiRouteImport.update({
 } as any).lazy(() =>
   import('./routes/procurement/suppliers/$cui.lazy').then((d) => d.Route),
 )
+const PublicEnterprisesCuiShareImageDotpngRoute =
+  PublicEnterprisesCuiShareImageDotpngRouteImport.update({
+    id: '/public-enterprises/$cui_/share-image.png',
+    path: '/public-enterprises/$cui/share-image.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PublicEnterprisesAuthoritiesIndexRoute =
   PublicEnterprisesAuthoritiesIndexRouteImport.update({
     id: '/public-enterprises/authorities/',
@@ -1948,6 +1955,7 @@ export interface FileRoutesByFullPath {
   '/procurement/institutions/$cui': typeof ProcurementInstitutionsCuiRoute
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
+  '/public-enterprises/$cui/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
@@ -2159,6 +2167,7 @@ export interface FileRoutesByTo {
   '/procurement/institutions/$cui': typeof ProcurementInstitutionsCuiRoute
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
+  '/public-enterprises/$cui/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
@@ -2389,6 +2398,7 @@ export interface FileRoutesById {
   '/procurement/institutions/$cui': typeof ProcurementInstitutionsCuiRoute
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
+  '/public-enterprises/$cui_/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
@@ -2621,6 +2631,7 @@ export interface FileRouteTypes {
     | '/procurement/institutions/$cui'
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
+    | '/public-enterprises/$cui/share-image.png'
     | '/public-enterprises/authorities/$cui'
     | '/studii/$slug/demografie'
     | '/studii/$slug/editii'
@@ -2832,6 +2843,7 @@ export interface FileRouteTypes {
     | '/procurement/institutions/$cui'
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
+    | '/public-enterprises/$cui/share-image.png'
     | '/public-enterprises/authorities/$cui'
     | '/studii/$slug/demografie'
     | '/studii/$slug/editii'
@@ -3061,6 +3073,7 @@ export interface FileRouteTypes {
     | '/procurement/institutions/$cui'
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
+    | '/public-enterprises/$cui_/share-image.png'
     | '/public-enterprises/authorities/$cui'
     | '/studii/$slug/demografie'
     | '/studii/$slug/editii'
@@ -3242,6 +3255,7 @@ export interface RootRouteChildren {
   PnrrJudeteCountySirutaRoute: typeof PnrrJudeteCountySirutaRoute
   PnrrOrganizatiiCuiRoute: typeof PnrrOrganizatiiCuiRoute
   PnrrProiecteProjectKeyRoute: typeof PnrrProiecteProjectKeyRoute
+  PublicEnterprisesCuiShareImageDotpngRoute: typeof PublicEnterprisesCuiShareImageDotpngRoute
   PublicEnterprisesAuthoritiesCuiRoute: typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   ClassificationsEconomicIndexRoute: typeof ClassificationsEconomicIndexRoute
   ClassificationsFunctionalIndexRoute: typeof ClassificationsFunctionalIndexRoute
@@ -4450,6 +4464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProcurementSuppliersCuiRouteImport
       parentRoute: typeof ProcurementRouteRoute
     }
+    '/public-enterprises/$cui_/share-image.png': {
+      id: '/public-enterprises/$cui_/share-image.png'
+      path: '/public-enterprises/$cui/share-image.png'
+      fullPath: '/public-enterprises/$cui/share-image.png'
+      preLoaderRoute: typeof PublicEnterprisesCuiShareImageDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/public-enterprises/authorities/': {
       id: '/public-enterprises/authorities/'
       path: '/public-enterprises/authorities'
@@ -5496,6 +5517,8 @@ const rootRouteChildren: RootRouteChildren = {
   PnrrJudeteCountySirutaRoute: PnrrJudeteCountySirutaRoute,
   PnrrOrganizatiiCuiRoute: PnrrOrganizatiiCuiRoute,
   PnrrProiecteProjectKeyRoute: PnrrProiecteProjectKeyRoute,
+  PublicEnterprisesCuiShareImageDotpngRoute:
+    PublicEnterprisesCuiShareImageDotpngRoute,
   PublicEnterprisesAuthoritiesCuiRoute:
     PublicEnterprisesAuthoritiesCuiRouteWithChildren,
   ClassificationsEconomicIndexRoute: ClassificationsEconomicIndexRoute,

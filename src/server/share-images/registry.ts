@@ -21,6 +21,8 @@ import { renderVoteShare } from './templates/vote'
 import type { loadVoteShare } from './adapters/vote'
 import { renderBillShare } from './templates/bill'
 import type { loadBillShare } from './adapters/bill'
+import { renderEnterpriseShare } from './templates/enterprise'
+import type { loadEnterpriseShare } from './adapters/enterprise'
 
 /** The ready-made card of the section a kind of page stands in (`yarn share:cards`): what is shown when it has none to give. */
 const sectionCard = (card: ShareCardId): ShareImageFallback => ({ ro: `assets/images/share/${card}-ro.png`, en: `assets/images/share/${card}-en.png` })
@@ -77,6 +79,11 @@ export const templates = {
   bill: {
     id: 'bill', version: SHARE_IMAGE_VERSIONS.bill, render: renderBillShare, fallback: sectionCard('parliament'),
     load: async (input: Parameters<typeof loadBillShare>[0]) => (await import('./adapters/bill')).loadBillShare(input),
+  },
+  // The company card's gate, and the enterprise in business by every source (adapters/enterprise.ts).
+  enterprise: {
+    id: 'enterprise', version: SHARE_IMAGE_VERSIONS.enterprise, render: renderEnterpriseShare, fallback: sectionCard('public-enterprises'),
+    load: async (input: Parameters<typeof loadEnterpriseShare>[0]) => (await import('./adapters/enterprise')).loadEnterpriseShare(input),
   },
 } as const
 
