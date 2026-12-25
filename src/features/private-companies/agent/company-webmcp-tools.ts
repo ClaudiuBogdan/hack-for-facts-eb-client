@@ -81,9 +81,6 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
   // The public money while its own read is pending or failed: said so, never an empty answer read as "none".
   const moneyUnread = (model: CompanyProfileModel) =>
     model.money.status === 'pending' ? { status: 'loading' as const } : model.money.status === 'failed' ? { status: 'unreadable' as const } : null
-  // The API's public money already drops a D6-withheld code's direct money (server `withSupplierDisclosure`); a code
-  // the page's SEAP read answers as withheld (PROC-DG0B) gets no direct-purchase figure here either, never "none".
-  const directShown = () => !(context.procurement.status === 'ready' && context.procurement.read.directWithheld)
   const at = (series: readonly { readonly year: number; readonly value: number | null }[], year: number) => series.find((point) => point.year === year)?.value ?? null
   // The net result as the evaluator admits it; a profit admitted where the result is held goes apart, as the page
   // names it: a profit is never called the net result.
@@ -96,7 +93,6 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     const model = readModel()
     if (!model) return { status: 'unavailable' }
     const { latest, money } = model
-    const direct = directShown()
     return {
       status: 'ready',
       company: {
@@ -122,8 +118,9 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
         : null,
       publicMoney: moneyUnread(model) ?? {
         receipts: money.flows
-          .filter((flow) => flow.receipt && (direct || flow.flowType !== 'direct_acquisition'))
+          .filter((flow) => flow.receipt)
           .map((flow) => ({ instrument: flow.flowType, total: flow.total, count: flow.count })),
+        directPurchasesPeriod: directPeriodOf(model, context.procurement),
         pnrrCommitments: commitmentsOf(model),
       },
       currency: 'RON',
@@ -158,7 +155,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     const { money } = model
     const procurement = context.procurement
     // No year with a direct purchase: no directPurchases field, never a row of zeros (CSEO-034).
-    const direct = directShown() && money.byYear.some((year) => year.direct !== 0)
+    const direct = money.byYear.some((year) => year.direct !== 0)
     const payers =
       procurement.status === 'pending'
         ? { status: 'loading' }
@@ -168,13 +165,14 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     return {
       status: 'ready',
       currency: 'RON',
-      // A year that held only direct purchases is no row while they are not shown: a row of zeros would still say something.
+      directPurchasesPeriod: directPeriodOf(model, context.procurement),
       byYear: money.byYear
         .filter((year) => direct || year.contracts !== 0 || year.other !== 0)
         .map((year) => ({
           year: year.year,
           contracts: year.contracts,
-          ...(direct ? { directPurchases: year.direct } : {}),
+          // Null before the period direct purchases are counted for: not included, never zero.
+          ...(direct ? { directPurchases: money.directPurchases && year.year < money.directPurchases.fromYear ? null : year.direct } : {}),
           other: year.other,
           partial: year.year === money.openYear,
         })),
@@ -250,8 +248,18 @@ function commitmentsOf(model: CompanyProfileModel): { readonly total: number | n
   return count > 0 ? { total: total > 0 ? total : null, count } : null
 }
 
+/** The period direct purchases are counted for, as the page says it: that none is shown only once its SEAP read lists none either. */
+function directPeriodOf(model: CompanyProfileModel, procurement: CompanyToolsProcurement) {
+  const { directPurchases } = model.money
+  if (!directPurchases) return null
+  const period = { from: directPurchases.fromYear, through: directPurchases.through, note: 'earlier years are not in the totals' }
+  return !directPurchases.shown && procurement.status === 'ready' && !paymentGrainsOf(procurement.read).includes('achizitii-directe')
+    ? { ...period, note: 'no direct purchases are shown for this company in this period; earlier years are not included' }
+    : period
+}
+
 /**
- * The buyers, as the page's SEAP part lists them; a withheld code (PROC-DG0B) gets no direct-purchase field at all. Each
+ * The buyers, as the page's SEAP part lists them: direct purchases only where the page has a tab for them. Each
  * record with its kind as the row labels it and the record page its row links to (webmcp-procurement-07).
  */
 function payersOf(read: CompanyProcurementRead, recordUrl: (row: ProcurementRecordRow) => string) {
@@ -271,7 +279,7 @@ function payersOf(read: CompanyProcurementRead, recordUrl: (row: ProcurementReco
       : read.contracts.value === null
         ? { status: 'none-listed' }
         : { status: 'ready', count: read.contracts.value.count, dataAsOf: read.contracts.value.dataAsOf, newest: read.contracts.value.recent.map(record) }
-  if (read.directWithheld) return { status: 'ready', contracts }
+  if (!paymentGrainsOf(read).includes('achizitii-directe')) return { status: 'ready', contracts }
   const direct = read.directAcquisitions
   const directPurchases =
     direct.status === 'failed'
@@ -279,6 +287,7 @@ function payersOf(read: CompanyProcurementRead, recordUrl: (row: ProcurementReco
       : {
           status: 'ready',
           count: direct.value.stats.count,
+          countInTotals: direct.value.stats.withValue,
           topBuyers: direct.value.topAuthorities.map((row) => ({ name: row.name, cui: row.cui, amountRon: row.amountRon, count: row.count })),
           newest: direct.value.recent.map(record),
         }

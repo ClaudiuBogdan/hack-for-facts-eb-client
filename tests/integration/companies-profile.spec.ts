@@ -169,10 +169,8 @@ test.describe('Company profile', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'A & B Ideatica S.R.L.' })).toBeVisible({ timeout: 30000 })
     // What the data holds — never a claim that the company filed no statement.
     await expect(page.getByText(/Nicio valoare din bilanțuri în datele de aici/)).toBeVisible()
-    // An absence in the records read here — never a verified zero of contracts or payments.
-    await expect(
-      page.getByText('Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR.', { exact: true }),
-    ).toBeVisible()
+    // What the page shows — never a verified zero of contracts or payments.
+    await expect(page.getByText(/^Nu arătăm contracte publice, plăți din PNRR sau achiziții directe ale firmei\./)).toBeVisible()
     await expect(page.getByText(/Niciun contract și nicio plată din bani publici/)).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toHaveCount(0)
   })

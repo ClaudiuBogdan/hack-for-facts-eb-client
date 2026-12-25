@@ -66,6 +66,7 @@ const MAIN_FLAG_FIELDS = ' isMainCaen matchesAssumedMainCode'
  * when it is asked — seconds on a company paid hundreds of thousands of times (11 December 2026: 1–2.5 s cold for
  * the field, about 0.2 s for the rest of the profile). The company page reads it on its own
  * (`COMPANY_PUBLIC_MONEY_QUERY`), never in the read its server render and header wait for (owner, 11 December 2026).
+ * `directPurchaseCoverage`, beside it: the period its direct purchases are counted for, and whether any is shown.
  */
 const PUBLIC_MONEY_FIELDS = /* GraphQL */ `
       publicMoney {
@@ -73,7 +74,8 @@ const PUBLIC_MONEY_FIELDS = /* GraphQL */ `
         flowCount
         byFlowType { flowType totalRon count }
         byYear { year flowType totalRon count }
-      }`
+      }
+      directPurchaseCoverage { from through state }`
 
 /**
  * The profile document in three shapes: `current` (the derived activity and
@@ -336,6 +338,7 @@ const rawCompanySchema = z.object({
     // `.parse()`, so an absent key on an older API would blank the whole
     // profile rather than hide one additive band.
     .nullish(),
+  directPurchaseCoverage: z.object({ from: z.iso.date(), through: z.iso.date(), state: z.enum(['COVERED', 'NONE_SHOWN']) }).nullish(),
   asOf: z.object({ onrc: z.string().nullable(), anaf: z.string().nullable() }),
 })
 
@@ -441,7 +444,7 @@ export const companyProfileResponseSchema = z.object({
 
 /** `COMPANY_PUBLIC_MONEY_QUERY`'s answer: null for a CUI the API knows no company under, as the profile's. */
 export const companyPublicMoneyResponseSchema = z.object({
-  company: rawCompanySchema.pick({ cui: true, publicMoney: true }).nullable(),
+  company: rawCompanySchema.pick({ cui: true, publicMoney: true, directPurchaseCoverage: true }).nullable(),
 })
 
 export type RawCompany = z.infer<typeof rawCompanySchema>

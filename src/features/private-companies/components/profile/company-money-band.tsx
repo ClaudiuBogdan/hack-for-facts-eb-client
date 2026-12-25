@@ -18,17 +18,20 @@ import type {
   ProcurementAuthorityRow,
   ProcurementRecordRow,
 } from '../../lib/company-procurement-read'
-import { count, dateText, moneyCell, moneyText, moneyTick, monthText, percent } from '../../lib/company-profile-format'
+import { dateText, moneyCell, moneyText, moneyTick, monthText, percent } from '../../lib/company-profile-format'
 import type { CompanyProfileModel } from '../../lib/company-profile-model'
 import {
   awardsLede,
   capitalised,
   flowCount,
   flowLabel,
-  grainCount,
   grainLabel,
   institutionName,
   moneyLede,
+  noDirectPurchasesText,
+  noPublicMoneyText,
+  recordsCount,
+  recordsOutsideSumText,
   recordsWindow,
   unvaluedNote,
 } from '../../lib/company-profile-text'
@@ -74,6 +77,7 @@ export function CompanyMoneyBand({
   onGrain,
   onRetryMoney,
   language,
+  contracts,
 }: {
   readonly model: CompanyProfileModel
   /** The band's caption, when the page numbers its bands; none, and no offset beside the title for it. */
@@ -84,6 +88,8 @@ export function CompanyMoneyBand({
   readonly onRetryMoney?: () => void
   /** Kept by the links to the supplier's and the institutions' procurement pages. */
   readonly language?: LinkLanguage
+  /** A part of its own at the band's end, read apart from the sums: they neither wait for it nor count it. */
+  readonly contracts?: ReactNode
 }) {
   const title = <Trans>Contracte, achiziții și PNRR</Trans>
   const { money } = model
@@ -101,23 +107,19 @@ export function CompanyMoneyBand({
             <HubPending rows={6} />
           </div>
         )}
+        {/* Not under sums still to come, which would push it down. */}
+        {money.status === 'failed' ? contracts : null}
       </ProfileBand>
     )
   }
   const seapGrains = procurement.status === 'ready' ? procurement.grains.length : 0
-  // Nothing is said absent until the SEAP read has answered that it has nothing too: pending or failed is not none.
+  // Nothing is said of it until the SEAP read has answered that it has nothing too: pending or failed is not none.
   if (money.receivedCount === 0 && money.commitments.count === 0 && procurement.status === 'ready' && seapGrains === 0) {
     return (
       <ProfileBand id="bani-publici" titleId={TITLE_ID}>
         <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} />
-        {procurement.read.directWithheld ? (
-          // A code the API withholds (PROC-DG0B, D6): its empty answer is no "none" — said as the supplier page says it.
-          <p className="mt-5 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-            <Trans>Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor.</Trans>
-          </p>
-        ) : (
-          <NoPublicMoney className="mt-5" />
-        )}
+        <p className="mt-5 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">{noPublicMoneyText(model)}</p>
+        {contracts}
       </ProfileBand>
     )
   }
@@ -127,11 +129,14 @@ export function CompanyMoneyBand({
       <ProfileBand id="bani-publici" titleId={TITLE_ID}>
         <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} />
         <SeapDetail model={model} procurement={procurement} onGrain={onGrain} language={language} />
+        {contracts}
       </ProfileBand>
     )
   }
   // The profile says whether SEAP has records; the slice says whose they are. Wait for it only when there are some.
   const expectsSeap = money.flows.some((flow) => SEAP_FLOWS.has(flow.flowType) && flow.count > 0) || seapGrains > 0
+  // Said once the SEAP read lists no direct purchase either: beside a list of them it would contradict it.
+  const noDirect = procurement.status === 'ready' && !procurement.grains.includes('achizitii-directe') ? noDirectPurchasesText(model) : null
   // A chart of years where nothing carries an amount would be an axis around zero.
   const charted = money.byYear.some((year) => year.contracts !== 0 || year.direct !== 0 || year.other !== 0)
   return (
@@ -140,6 +145,7 @@ export function CompanyMoneyBand({
         <div className="min-w-0 lg:col-span-5">
           <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} lede={moneyLede(model)} />
           <MoneyFlows model={model} className="mt-8" />
+          {noDirect ? <p className="mt-4 max-w-[60ch] text-xs text-muted-foreground">{noDirect}</p> : null}
         </div>
         {charted ? (
           <div className={cn('min-w-0 lg:col-span-7', index && HUB_BESIDE_TITLE_CLASS)} data-reveal>
@@ -151,16 +157,8 @@ export function CompanyMoneyBand({
         ) : null}
       </div>
       {expectsSeap ? <SeapDetail model={model} procurement={procurement} onGrain={onGrain} language={language} /> : null}
+      {contracts}
     </ProfileBand>
-  )
-}
-
-/** No record: the absence in the data, said with the sources it covers — never as a verified zero. */
-function NoPublicMoney({ className }: { readonly className?: string }) {
-  return (
-    <p className={cn('max-w-[60ch] text-sm leading-relaxed text-muted-foreground', className)}>
-      <Trans>Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR.</Trans>
-    </p>
   )
 }
 
@@ -208,7 +206,7 @@ function MoneyFlows({ model, className }: { readonly model: CompanyProfileModel;
 }
 
 function MoneyChart({ model, className }: { readonly model: CompanyProfileModel; readonly className?: string }) {
-  const { byYear, commitments, undated, openYear } = model.money
+  const { byYear, commitments, undated, openYear, directPurchases } = model.money
   // A year with no payment of a kind has no bar of that kind, not a zero one.
   const series: BarSeries[] = [
     {
@@ -227,7 +225,7 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
     },
     {
       key: 'other',
-      // PNRR payments and subcontracts, budget execution: named, not all called payments.
+      // PNRR payments and budget execution, named apart.
       label: t`PNRR și buget`,
       values: byYear.map((year) => year.other || null),
       fill: 'fill-violet-400 dark:fill-violet-300',
@@ -243,7 +241,11 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
         label={t`Înregistrări de bani publici pe an`}
         emptyLabel={(index) => {
           const year = byYear[index]
-          return year && year.unvalued > 0 ? capitalised(unvaluedNote(year.unvalued)) : t`Nicio înregistrare în acest an`
+          if (year && year.unvalued > 0) return capitalised(unvaluedNote(year.unvalued))
+          // Before the direct purchases' first year, an empty year says nothing of them.
+          return year && directPurchases && year.year < directPurchases.fromYear
+            ? t`Niciun contract sau plată; achizițiile directe sunt din ${directPurchases.fromYear}`
+            : t`Nicio înregistrare în acest an`
         }}
         note={(index) => {
           const year = byYear[index]
@@ -322,12 +324,10 @@ function SeapDetail({
   }
   const { read, grains, grain, retry } = procurement
   if (!grain) {
-    // Direct purchases the API withholds (PROC-DG0B) and no contract: nothing is said, never "nothing found".
-    if (read.directWithheld) return null
-    // Both parts answered, and neither has records for the company's code, though the profile counts some: said, not dropped.
+    // Both parts answered and neither lists records for the company's code, though the sums count contracts: said, not dropped.
     return (
       <p className="mt-14 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-        <Trans>Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa că cumpărătorii nu pot fi numiți aici.</Trans>
+        <Trans>Lista contractelor atribuite nu are înregistrări publicate pentru acest CUI.</Trans>
       </p>
     )
   }
@@ -369,17 +369,22 @@ function SeapDetail({
           <div className="w-full sm:w-fit">{toggle}</div>
         </div>
         <PayerList direct={direct} language={language} className="mt-4" />
-        <CoverageNote direct={direct} className="mt-3" />
+        <CoverageNote direct={direct} periodSaid={model.money.directPurchases?.shown === true} className="mt-3" />
       </div>
       <div className="min-w-0 lg:col-span-5">
         <p className="text-xs text-muted-foreground">
           <Trans>Pentru ce</Trans>
         </p>
         <CategoryList direct={direct} className="mt-5" />
-        <p className="mt-10 text-xs text-muted-foreground">
-          <Trans>Cele mai recente</Trans>
-        </p>
-        <RecentRecords records={direct.recent} language={language} className="mt-4" />
+        {/* Only purchases made are listed as newest: with none, no heading over nothing. */}
+        {direct.recent.length > 0 ? (
+          <>
+            <p className="mt-10 text-xs text-muted-foreground">
+              <Trans>Cele mai recente</Trans>
+            </p>
+            <RecentRecords records={direct.recent} language={language} className="mt-4" />
+          </>
+        ) : null}
         {cui ? <ProcurementLinks cui={cui} grain={grain} language={language} className="mt-3" /> : null}
       </div>
     </div>
@@ -469,27 +474,24 @@ function ProcurementLinks({
 /**
  * A line under a ranking: the months of the company's own records — not the
  * source's coverage, which follows them as the month SEAP's data runs to —
- * how much of it carries a published value when both counts are known, and
+ * how many of its records are in no sum when both counts are known, and
  * what the ranking is by when it cannot be money.
  */
-function CoverageNote({ direct, className }: { readonly direct: CompanyDirectRead; readonly className?: string }) {
-  const grain: CompanyPaymentGrain = 'achizitii-directe'
-  const through = useSeapCutoff().data?.direct ?? null
+function CoverageNote({ direct, periodSaid, className }: { readonly direct: CompanyDirectRead; readonly periodSaid: boolean; readonly className?: string }) {
+  const cutoff = useSeapCutoff().data?.direct ?? null
+  // Beside the sums the data's end is a day; the last complete month would read as another end.
+  const through = periodSaid ? null : cutoff
   const stats = direct.stats
   // The cutoff is SEAP's last month complete enough to read; a record in a thinner month after it would
   // put the company's newest month past „the data's end", so the date is said only when it is not.
   // The release's newest purchases count too: one listed after the cutoff month would sit beside an earlier „end".
   const newest = [stats.lastMonth, ...direct.recent.map((record) => record.date?.slice(0, 7) ?? null)].reduce<string | null>((latest, month) => (month !== null && (latest === null || month > latest) ? month : latest), null)
   const seapMonth = through && !(newest && newest > through) ? monthText(through) : null
-  const lowerBound =
-    stats.count !== null && stats.withValue !== null && stats.withValue < stats.count
-      ? t`Valoarea e publicată pentru ${count(stats.withValue)} din ${grainCount(grain, stats.count)}, deci sumele sunt o limită de jos.`
-      : null
-  const ranking = stats.authoritiesRankedBy === 'count' ? t`Ordonate după numărul de înregistrări: prea puține au valoare publicată.` : null
+  const ranking = stats.authoritiesRankedBy === 'count' ? t`Ordonate după numărul de înregistrări: prea puține intră în sumă.` : null
   const parts = [
     recordsWindow(stats),
     seapMonth ? t`Date SEAP până în ${seapMonth}.` : null,
-    lowerBound,
+    recordsOutsideSumText(stats),
     ranking,
   ].filter((part): part is string => part !== null)
   if (parts.length === 0) return null
@@ -512,7 +514,6 @@ function PayerList({
   readonly language: LinkLanguage
   readonly className?: string
 }) {
-  const grain: CompanyPaymentGrain = 'achizitii-directe'
   const rows = direct.topAuthorities.slice(0, limit)
   if (rows.length === 0) return null
   const byValue = direct.stats.authoritiesRankedBy === 'value'
@@ -532,7 +533,7 @@ function PayerList({
                   style={{ width: `${Math.max(0.8, (measure(row) / max) * 100).toFixed(1)}%` }}
                 />
               </span>
-              <span className="mt-1.5 block text-xs tabular-nums text-muted-foreground">{grainCount(grain, row.count)}</span>
+              <span className="mt-1.5 block text-xs tabular-nums text-muted-foreground">{recordsCount(row.count)}</span>
             </span>
             <span className="self-start text-right text-sm font-semibold tabular-nums text-foreground">
               {row.amountRon === null ? '—' : moneyCell(row.amountRon)}

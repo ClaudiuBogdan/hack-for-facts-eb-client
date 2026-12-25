@@ -50,7 +50,7 @@ export const danteInternationalProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: true,
     inactive: false,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '4791', rev: null },
   },
@@ -96,7 +96,7 @@ export const danteInternationalProfile: PrivateCompanyProfile = {
       // An obligation, not money received — must never read as a receipt.
       { flowType: 'pnrr_commitment', totalRon: 4_100_000, count: 3 },
       // An amount the server sent unreadably: unknown, never rendered as 0.
-      { flowType: 'pnrr_subcontract', totalRon: null, count: 35 },
+      { flowType: 'pnrr_payment', totalRon: null, count: 35 },
     ],
     // Exercises both coverage holes: a gap year inside the contract interval,
     // and direct-acquisition money the source never dated.
@@ -107,7 +107,7 @@ export const danteInternationalProfile: PrivateCompanyProfile = {
       { year: 2022, flowType: 'procurement_contract', totalRon: 5_000_000, count: 100 },
       { year: 2024, flowType: 'procurement_contract', totalRon: 3_766_606, count: 72 },
       { year: 2024, flowType: 'pnrr_commitment', totalRon: 4_100_000, count: 3 },
-      { year: 2025, flowType: 'pnrr_subcontract', totalRon: null, count: 35 },
+      { year: 2025, flowType: 'pnrr_payment', totalRon: null, count: 35 },
     ],
   },
   sources: [
@@ -143,7 +143,7 @@ export const anafNotFoundProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: null,
     inactive: null,
-    anafFound: false,
+    recorded: false,
     asOfDate: null,
     fiscalCaen: null,
   },
@@ -189,7 +189,7 @@ export const sparseBilantProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: true,
     inactive: false,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '2120', rev: null },
   },
@@ -270,7 +270,7 @@ export const struckOffProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: false,
     inactive: true,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '4711', rev: null },
   },
@@ -316,7 +316,7 @@ export const insolventProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: true,
     inactive: false,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '4120', rev: null },
   },
@@ -366,7 +366,7 @@ export const pfaProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: false,
     inactive: false,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '6201', rev: null },
   },
@@ -409,7 +409,7 @@ export const bankruptProfile: PrivateCompanyProfile = {
   fiscal: {
     vatPayer: true,
     inactive: true,
-    anafFound: true,
+    recorded: true,
     asOfDate: '2026-05-16',
     fiscalCaen: { code: '4941', rev: null },
   },

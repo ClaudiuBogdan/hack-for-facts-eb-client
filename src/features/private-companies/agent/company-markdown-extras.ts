@@ -7,7 +7,7 @@ import { hasCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoa
  * Who buys from the company, read on the server for a markdown request only (owner's Q1, 30 Nov 2026), never for a
  * browser's HTML. The page reads the same thing in the browser (`fetchCompanyProcurement`). Root's D6 conditions and
  * procurement-da-api's budget (30 Nov 2026):
- * - the API's answer as it is: a withheld code (PROC-DG0B) stays withheld, and nothing fills a gap from elsewhere;
+ * - the API's answer as it is: nothing fills a gap from elsewhere;
  * - one read in flight per pod, its own (not the award probe's): past it a read is not started;
  * - a deadline (4 s, until procurement-da-api's measurement sets it): past it the markdown says it could not read the
  *   payers, but the slot stays held until the read settles or `HOLD_MS` passes, since the database keeps working
@@ -52,8 +52,7 @@ export async function loadCompanyMarkdownExtras({
   if (!answered) moneyController.abort()
   const money: CompanyMoneyRead = answered ? { status: 'ready', data: answered.data } : { status: 'failed' }
   if (!slice) return { payers: { status: 'unreadable' }, money }
-  const payers = toCompanyProcurementRead(slice)
-  return { payers: { status: 'ok', read: payers, directWithheld: payers.directWithheld }, money }
+  return { payers: { status: 'ok', read: toCompanyProcurementRead(slice) }, money }
 }
 
 /** The read's own outcome, or, once `ms` pass first, its cancellation and a rejection that frees the slot holding it. */

@@ -340,7 +340,7 @@ describe('buildCompanyProfileModel', () => {
           { code: '4711', rev: 'rev1', label: 'Vechi', source: 'onrc', classState: 'class' },
           { code: '4711', rev: null, label: 'ANAF', source: 'anaf' },
         ],
-        fiscal: { vatPayer: true, inactive: false, anafFound: true, asOfDate: '2026-07-04', fiscalCaen: { code: '4711', rev: null } },
+        fiscal: { vatPayer: true, inactive: false, recorded: true, asOfDate: '2026-07-04', fiscalCaen: { code: '4711', rev: null } },
       }),
     )
     // Was: Rev.2 alone, the Rev.1 row dropped. Now both, the newest edition first; ANAF's row stays out.
@@ -377,7 +377,7 @@ describe('buildCompanyProfileModel', () => {
       buildCompanyProfileModel(
         companyProfile({
           caenActivities: activities,
-          fiscal: { vatPayer: null, inactive: null, anafFound: true, asOfDate: '2026-07-04', fiscalCaen: { code: '6210', rev } },
+          fiscal: { vatPayer: null, inactive: null, recorded: true, asOfDate: '2026-07-04', fiscalCaen: { code: '6210', rev } },
         }),
       ).mainActivity
 
@@ -497,7 +497,7 @@ describe('buildCompanyProfileModel', () => {
             onrc('0111', 'rev2', 'Cultivarea cerealelor (Rev.2)'),
             onrc('0111', null, 'Împrumutat', 'unknown_revision'),
           ],
-          fiscal: { vatPayer: null, inactive: null, anafFound: true, asOfDate: '2026-07-04', fiscalCaen: { code: '0111', rev: null } },
+          fiscal: { vatPayer: null, inactive: null, recorded: true, asOfDate: '2026-07-04', fiscalCaen: { code: '0111', rev: null } },
         }),
       ).mainActivity
       expect(main?.label).toBeNull()
@@ -615,7 +615,7 @@ describe('buildCompanyProfileModel', () => {
 
   it('keeps ANAF’s Rev.3 vehicle repair as ANAF’s code, with no retired snapshot grouping', () => {
     const model = buildCompanyProfileModel(
-      companyProfile({ fiscal: { vatPayer: null, inactive: null, anafFound: true, asOfDate: '2026-07-04', fiscalCaen: { code: '9531', rev: 'rev3' } } }),
+      companyProfile({ fiscal: { vatPayer: null, inactive: null, recorded: true, asOfDate: '2026-07-04', fiscalCaen: { code: '9531', rev: 'rev3' } } }),
     )
     expect(model.mainActivity).toEqual({ code: '9531', revision: 'rev3', label: null, registry: [] })
   })

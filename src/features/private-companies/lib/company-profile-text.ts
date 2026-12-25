@@ -1,4 +1,5 @@
 import { plural, t } from '@lingui/core/macro'
+import { floorDayText } from '@/features/procurement/lib/floor-day-text'
 import type {
   CompanyFinancialMeasure,
   CompanyPaymentGrain,
@@ -8,6 +9,7 @@ import type {
   PrivateCompanyPublicMoney,
   PrivateCompanyStatementPublisher,
 } from '@/schemas/private-company'
+import type { CompanyPnrrContract } from '../api/company-pnrr-contracts'
 import { caenDivisionLabel } from './caen-divisions'
 import type { ActivitySelector } from './company-analytics-url'
 import { legalFormIsFeminine } from './company-legal-forms'
@@ -441,8 +443,6 @@ export function flowLabel(flowType: string): string {
       return t`Achiziții directe`
     case 'pnrr_payment':
       return t`Plăți PNRR`
-    case 'pnrr_subcontract':
-      return t`Subcontracte PNRR`
     case 'budget_execution':
       return t`Plăți din execuția bugetară`
     case 'pnrr_commitment':
@@ -459,8 +459,6 @@ export function flowCount(flowType: string, value: number): string {
       return plural(value, { one: '# contract', few: '# contracte', other: '# de contracte' })
     case 'direct_acquisition':
       return plural(value, { one: '# achiziție directă', few: '# achiziții directe', other: '# de achiziții directe' })
-    case 'pnrr_subcontract':
-      return plural(value, { one: '# subcontract PNRR', few: '# subcontracte PNRR', other: '# de subcontracte PNRR' })
     case 'pnrr_commitment':
       return plural(value, { one: '# angajament PNRR', few: '# angajamente PNRR', other: '# de angajamente PNRR' })
     default:
@@ -492,8 +490,59 @@ function periodText(firstYear: number | null, lastYear: number | null, undated: 
 
 /** The receipts' period. */
 export function moneyPeriod(model: CompanyProfileModel): string | null {
-  const { firstYear, lastYear, undated } = model.money
-  return periodText(firstYear, lastYear, undated.count > 0)
+  const { firstYear, lastYear, undated, directPurchases } = model.money
+  const period = periodText(firstYear, lastYear, undated.count > 0)
+  // Other money goes back further than the direct purchases in the same sum: their own first year is said.
+  return period !== null && directPurchases?.shown && firstYear !== null && firstYear < directPurchases.fromYear
+    ? t`${period}, achizițiile directe din ${directPurchases.fromYear}`
+    : period
+}
+
+/** The period the direct purchases in the sums are counted for, where the company has some; else null. */
+export function directPurchasesPeriod(model: CompanyProfileModel): string | null {
+  const { directPurchases } = model.money
+  if (!directPurchases?.shown) return null
+  return t`Achizițiile directe sunt numărate din ${directPurchases.fromYear} până la ${floorDayText(directPurchases.through)}; anii de dinainte nu intră în sume.`
+}
+
+/** No direct purchase is shown for the company: said as that — never "none", never zero. Null when the API states no period. */
+export function noDirectPurchasesText(model: CompanyProfileModel): string | null {
+  const { directPurchases } = model.money
+  return directPurchases && !directPurchases.shown ? t`Nu arătăm achiziții directe ale firmei din ${directPurchases.fromYear} încoace; anii de dinainte nu sunt incluși.` : null
+}
+
+/** Nothing of the company's public money is shown: one text for every such company. */
+export function noPublicMoneyText(model: CompanyProfileModel): string {
+  const { directPurchases } = model.money
+  return [
+    t`Nu arătăm contracte publice, plăți din PNRR sau achiziții directe ale firmei.`,
+    directPurchases ? t`Achizițiile directe sunt din ${directPurchases.fromYear} încoace; anii de dinainte nu sunt incluși.` : null,
+  ]
+    .filter((sentence): sentence is string => sentence !== null)
+    .join(' ')
+}
+
+/** The records of a direct-purchase list that are in no sum; null when all are, or when the source did not say. */
+export function recordsOutsideSumText(stats: Pick<ProcurementGrainStats, 'count' | 'withValue'>): string | null {
+  if (stats.count === null || stats.withValue === null || stats.withValue >= stats.count) return null
+  const outside = stats.count - stats.withValue
+  if (stats.withValue === 0) {
+    return plural(outside, {
+      one: 'O înregistrare nu intră în sumă: refuzată, expirată sau fără valoare confirmată.',
+      few: '# înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.',
+      other: '# de înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.',
+    })
+  }
+  return plural(outside, {
+    one: 'O altă înregistrare nu intră în sumă: refuzată, expirată sau fără valoare confirmată.',
+    few: 'Alte # înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.',
+    other: 'Alte # de înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.',
+  })
+}
+
+/** Records of a list as records: a refused or expired offer among them is no purchase. */
+export function recordsCount(value: number): string {
+  return plural(value, { one: '# înregistrare', few: '# înregistrări', other: '# de înregistrări' })
 }
 
 /** One instrument's own period, from the public money's rows by year. */
@@ -524,7 +573,7 @@ export function recordsWindow(stats: Pick<ProcurementGrainStats, 'firstMonth' | 
 }
 
 /** The receipt instruments, in the order the public-money figure names them. */
-const SUMMED_FLOWS = ['procurement_contract', 'direct_acquisition', 'pnrr_payment', 'pnrr_subcontract', 'budget_execution'] as const
+const SUMMED_FLOWS = ['procurement_contract', 'direct_acquisition', 'pnrr_payment', 'budget_execution'] as const
 
 function summedFlowName(flowType: (typeof SUMMED_FLOWS)[number]): string {
   switch (flowType) {
@@ -534,8 +583,6 @@ function summedFlowName(flowType: (typeof SUMMED_FLOWS)[number]): string {
       return t`achiziții directe`
     case 'pnrr_payment':
       return t`plăți PNRR`
-    case 'pnrr_subcontract':
-      return t`subcontracte PNRR`
     case 'budget_execution':
       return t`plăți din buget`
   }
@@ -595,7 +642,7 @@ export function moneyLede(model: CompanyProfileModel): string | null {
           other: '# de înregistrări nu au valoare publicată, deci suma e o limită de jos.',
         })
       : null
-  return [base, awarded, mixed, lowerBound].filter((sentence): sentence is string => sentence !== null).join(' ')
+  return [base, directPurchasesPeriod(model), awarded, mixed, lowerBound].filter((sentence): sentence is string => sentence !== null).join(' ')
 }
 
 /** A year's records with no published amount, as a clause. */
@@ -605,6 +652,23 @@ export function unvaluedNote(records: number): string {
     few: '# înregistrări fără valoare publicată',
     other: '# de înregistrări fără valoare publicată',
   })
+}
+
+/** The company's part in a contract; null for a role the page does not know. */
+export function contractRoleText({ role, winnerCount, helperCount }: Pick<CompanyPnrrContract, 'role' | 'winnerCount' | 'helperCount'>): string | null {
+  switch (role) {
+    case 'winning_bidder':
+      if (winnerCount > 1) return t`una din ${winnerCount} firme câștigătoare`
+      return helperCount > 0 ? t`singur câștigător, cu subcontractori sau terți susținători` : t`singur câștigător`
+    case 'association_leader':
+      return winnerCount > 1 ? t`lider de asociere, una din ${winnerCount} firme` : t`lider de asociere`
+    case 'subcontractor':
+      return t`subcontractor`
+    case 'third_party_support':
+      return t`terț susținător`
+    default:
+      return null
+  }
 }
 
 // ──────────────────────────────────────── qualification ──

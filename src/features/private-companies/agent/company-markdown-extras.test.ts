@@ -69,12 +69,6 @@ describe('loadCompanyMarkdownExtras', () => {
     expect(signal?.aborted).toBe(true)
   })
 
-  it('passes a withheld direct part through as withheld', async () => {
-    fetchCompanyProcurement.mockResolvedValue({ ...SLICE, direct: { status: 'ready', value: { ...SLICE.direct.value, withheld: true } } })
-    const extras = await loadCompanyMarkdownExtras({ loaderData: OPEN })
-    expect(extras?.payers).toMatchObject({ status: 'ok', directWithheld: true })
-  })
-
   it('says unreadable past its deadline, and keeps the slot until the read settles', async () => {
     let settle!: (value: unknown) => void
     fetchCompanyProcurement.mockReturnValueOnce(new Promise((resolve) => (settle = resolve)))
@@ -88,14 +82,14 @@ describe('loadCompanyMarkdownExtras', () => {
 
     settle(SLICE)
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect((await loadCompanyMarkdownExtras({ loaderData: OPEN }))?.payers).toMatchObject({ status: 'ok', directWithheld: false })
+    expect((await loadCompanyMarkdownExtras({ loaderData: OPEN }))?.payers).toMatchObject({ status: 'ok' })
   })
 
   it('never retries a failed read: its failed parts are passed on, read once', async () => {
     // `fetchCompanyProcurement` answers a failed part as `failed`, never by rejecting (its `part()`).
     fetchCompanyProcurement.mockResolvedValue({ direct: { status: 'failed' }, contracts: { status: 'failed' } })
     const extras = await loadCompanyMarkdownExtras({ loaderData: OPEN })
-    expect(extras?.payers).toMatchObject({ status: 'ok', directWithheld: false, read: { directAcquisitions: { status: 'failed' }, contracts: { status: 'failed' } } })
+    expect(extras?.payers).toMatchObject({ status: 'ok', read: { directAcquisitions: { status: 'failed' }, contracts: { status: 'failed' } } })
     expect(fetchCompanyProcurement).toHaveBeenCalledTimes(1)
   })
 

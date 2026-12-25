@@ -104,7 +104,7 @@ export function companyProfile(overrides: Partial<PrivateCompanyProfile> = {}): 
       uatSirutaCode: '55384',
       statusCodes: ['1048'],
     }),
-    fiscal: { vatPayer: false, inactive: false, anafFound: true, asOfDate: '2026-07-04', fiscalCaen: { code: '5610', rev: null } },
+    fiscal: { vatPayer: false, inactive: false, recorded: true, asOfDate: '2026-07-04', fiscalCaen: { code: '5610', rev: null } },
     financials: [],
     financialTrajectory: null,
     publicMoney: null,
@@ -314,8 +314,6 @@ export function companyProcurement(
     readonly directAcquisition?: ProcurementGrainAnalytics
     readonly newest?: readonly CompanyDirectRow[]
     readonly direct?: 'failed'
-    /** The API answered the firm's direct purchases as withheld (PROC-DG0B): served, empty, flagged. */
-    readonly withheld?: true
     /** A winner answer (`rawWinnerAwards`), `missing`, or `failed`. */
     readonly contracts?: RawWinnerContractAwards | 'missing' | 'failed'
   } = {},
@@ -330,7 +328,6 @@ export function companyProcurement(
             value: {
               analytics: fields.directAcquisition ?? grainAnalytics('direct_acquisition'),
               newest: [...(fields.newest ?? [])],
-              ...(fields.withheld ? { withheld: true as const } : {}),
             },
           },
     contracts:

@@ -209,14 +209,17 @@ describe('mapCompanyProfile', () => {
     expect(() => privateCompanyProfileSchema.parse(profile)).not.toThrow()
   })
 
-  it('finds ANAF only on ANAF’s own evidence: an MFP-only history is not ANAF data (CD-12)', () => {
-    const mfpOnly = mapCompanyProfile(withYears([statement(2011, { sourceSystem: 'mfp' })]))!
-    expect(mfpOnly.fiscal.anafFound).toBe(false)
-    // A statement of unknown publisher says nothing about ANAF either.
-    expect(mapCompanyProfile(withYears([statement(2011)]))!.fiscal.anafFound).toBe(false)
-    // An ANAF-published statement, or ANAF's fiscal record, is ANAF data.
-    expect(mapCompanyProfile(withYears([statement(2021, { sourceSystem: 'anaf' })]))!.fiscal.anafFound).toBe(true)
-    expect(mapCompanyProfile(withYears([], { asOf: { onrc: '2026-07-08', anaf: '2026-06-15' } }))!.fiscal.anafFound).toBe(true)
+  it('has a tax record only where the API served one: a statement ANAF published is none', () => {
+    const answer = (company: Partial<NonNullable<CompanyProfileResponse['company']>>) => mapCompanyProfile(withYears([statement(2021, { sourceSystem: 'anaf' })], company))!.fiscal
+    expect(answer({ fiscal: null }).recorded).toBe(false)
+    // A record whose every value is unknown is still a record.
+    expect(answer({ fiscal: { vatPayer: null, declaredFiscallyInactive: null, mainCaenCode: null, mainCaenRev: null, asOf: null } }).recorded).toBe(true)
+    expect(answer({ fiscal: { vatPayer: false, declaredFiscallyInactive: false, mainCaenCode: null, mainCaenRev: null, asOf: '2026-06-15' } }).recorded).toBe(true)
+  })
+
+  it('reads no missing record into an answer without the field: the read fails', () => {
+    const { fiscal: _left, ...company } = dedemanResponse.company!
+    expect(companyProfileResponseSchema.safeParse({ ...dedemanResponse, company }).success).toBe(false)
   })
 
   it('synthesizes onrc + anaf sources from asOf without fabricating URLs', () => {
@@ -243,17 +246,6 @@ describe('mapCompanyProfile', () => {
     expect(mapCompanyProfile(parsed)).toBeNull()
   })
 
-  it('derives anafFound=false when no ANAF signal at all', () => {
-    const noAnaf: CompanyProfileResponse = {
-      company: {
-        ...dedemanResponse.company!,
-        fiscal: null,
-        asOf: { onrc: '2026-05-17', anaf: null },
-      },
-      companyFinancials: { years: [], trajectory: null },
-    }
-    expect(mapCompanyProfile(noAnaf)!.fiscal.anafFound).toBe(false)
-  })
 })
 
 describe('mapCompanyProfile — the pinned ONRC edition (API19)', () => {
@@ -326,7 +318,7 @@ describe('mapCompanyProfile — public money and trajectory', () => {
         totalRon: '100.00',
         flowCount: 5,
         // An empty string coerces to 0 in JS — the exact trap a `?? 0` hides.
-        byFlowType: [{ flowType: 'pnrr_subcontract', totalRon: '', count: 5 }],
+        byFlowType: [{ flowType: 'pnrr_payment', totalRon: '', count: 5 }],
         byYear: [],
       }),
     )
@@ -353,6 +345,16 @@ describe('mapCompanyProfile — public money and trajectory', () => {
 
   it('stays null when the company appears in no flow at all', () => {
     expect(mapCompanyProfile(withMoney(null))!.publicMoney).toBeNull()
+  })
+
+  it('keeps the period of the direct purchases beside no flow at all, never a zeroed sum', () => {
+    const covered = (state: 'COVERED' | 'NONE_SHOWN', publicMoney: Parameters<typeof withMoney>[0] = null) => {
+      const response = withMoney(publicMoney)
+      return mapCompanyProfile({ ...response, company: { ...response.company!, directPurchaseCoverage: { from: '2018-01-01', through: '2026-12-16', state } } })!.publicMoney
+    }
+    expect(covered('NONE_SHOWN')).toEqual({ totalRon: null, flowCount: 0, byFlowType: [], byYear: [], directPurchases: { from: '2018-01-01', through: '2026-12-16', shown: false } })
+    const some = covered('COVERED', { totalRon: '5', flowCount: 1, byFlowType: [{ flowType: 'direct_acquisition', totalRon: '5', count: 1 }], byYear: [] })
+    expect(some).toMatchObject({ byFlowType: [{ totalRon: 5 }], directPurchases: { shown: true } })
   })
 
   it('passes the server trajectory through without re-deriving the net result', () => {

@@ -29,7 +29,7 @@ vi.mock('../public-money', async (importOriginal) => {
       return (
         publicMoney.value ?? {
           pnrr: { status: 'ready', value: { total: 0, projects: [] } },
-          supplier: { status: 'ready', value: { window: { from: null, to: null }, directAcquisitions: { status: 'failed' }, directWithheld: true, contracts: { status: 'ready', value: null } } },
+          supplier: { status: 'ready', value: { window: { from: null, to: null }, directAcquisitions: { status: 'ready', value: { stats: { count: 0, withValue: 0, firstMonth: null, lastMonth: null, authoritiesRankedBy: 'value' }, topAuthorities: [], topCategories: [], recent: [] } }, contracts: { status: 'ready', value: null } } },
           buyer: { status: 'ready', value: { purchases: 0, counted: 0, countedValue: null, dataAsOf: '2026-12-01', years: null } },
         }
       )
