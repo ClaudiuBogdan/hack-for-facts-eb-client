@@ -11,8 +11,8 @@ import { justiceKeys } from '@/features/justice/lib/justice-keys'
 import { buildCaseDocumentTitle } from '@/features/justice/lib/justice-page-titles'
 import { casePath, isCaseNumber, isCourtCode, isTypedCaseNumber } from '@/features/justice/lib/justice-paths'
 
-/** The ÎCCJ's cases take the API 6–7 s to read (design.md §12.5, ask 15): past a render's deadline, so the browser reads them. */
-const SLOW_CASE_COURT = 'InaltaCurtedeCasatiesiJustitie'
+/** The ÎCCJ's cases are read in the browser (design.md §12.5, ask 15): the server render reads no sheet for them. */
+const BROWSER_READ_COURT = 'InaltaCurtedeCasatiesiJustitie'
 
 /**
  * One case, by its court and its number (`/justice/cases/TribunalulCLUJ/1234/117/2024`):
@@ -31,7 +31,7 @@ export const Route = createFileRoute('/justice/cases/$code/$')({
       const number = params._splat ?? ''
       if (!isCourtCode(params.code) || !isCaseNumber(number)) throw notFound()
       // The ÎCCJ's page renders before any read confirms the case, so its address holds only a number's exact shape.
-      if (params.code === SLOW_CASE_COURT && !isTypedCaseNumber(number)) throw notFound()
+      if (params.code === BROWSER_READ_COURT && !isTypedCaseNumber(number)) throw notFound()
       return { code: params.code, _splat: number }
     },
   },
@@ -43,7 +43,7 @@ export const Route = createFileRoute('/justice/cases/$code/$')({
       return { code: params.code, number }
     }
     const { caseSurelyAbsentForSsr, readCaseForSsr } = await import('@/features/justice/api/justice-ssr')
-    if (params.code === SLOW_CASE_COURT) {
+    if (params.code === BROWSER_READ_COURT) {
       // Its sheet is the browser's to read, but a number it lacks the API names at once: a 404, not a page that later says so.
       if (await caseSurelyAbsentForSsr(params.code, number)) throw notFound()
       return { code: params.code, number }

@@ -60,6 +60,30 @@ async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
   }
 }
 
+describe('a shared `?loc=` link', () => {
+  const redirected = async (search: Record<string, unknown>) => {
+    const { Route } = await import('./index')
+    try {
+      ;(Route as unknown as { beforeLoad: (input: { readonly location: { readonly search: Record<string, unknown> } }) => void }).beforeLoad({ location: { search } })
+    } catch (redirect) {
+      return redirect
+    }
+    return null
+  }
+
+  it('leads to the place\'s own page, in the language and at the period of the address', async () => {
+    expect(await redirected({ loc: 54975 })).toEqual({ to: '/ins/teritorii/$siruta', params: { siruta: '54975' }, search: {}, replace: true })
+    expect(await redirected({ loc: '54975', lang: 'en', period: '2024' })).toMatchObject({ search: { lang: 'en', period: '2024' } })
+    // The router reads a bare year as a number.
+    expect(await redirected({ loc: 54975, period: 2024 })).toMatchObject({ search: { period: 2024 } })
+  })
+
+  it('carries nothing the place page does not read', async () => {
+    expect(await redirected({ loc: '54975', lang: 'fr', period: 'latest', q: 'salarii' })).toMatchObject({ search: {} })
+    expect(await redirected({ lang: 'en' })).toBeNull()
+  })
+})
+
 describe('/ins loader', () => {
   beforeEach(() => {
     vi.resetModules()

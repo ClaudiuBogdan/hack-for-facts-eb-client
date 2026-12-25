@@ -5,6 +5,7 @@ import { deadline, settle } from '../../api/elections-catalog-ssr'
 import { isSingleSeatOffice } from '../../lib/ballot-candidate'
 import { createBoundedRead } from '@/lib/ssr/bounded-read'
 import { createKeptSideRead } from '@/lib/ssr/kept-side-read'
+import { sideRead } from '@/lib/ssr/side-read'
 import { CAPITAL, identityContestKey, identityOf, placeBallotsOf, placeBatchOf, placeElections, placeLeadsOf, placeQuery, placeTurnoutsOf, placeVariables, rowsShown, type PlaceBallot, type PlaceBatch, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
 
 /** Resolve a current place from its own mayor's contest, including the general mayor for the capital. */
@@ -119,7 +120,7 @@ async function fetchTopOfBallots(place: PlaceIdentity, batch: PlaceBatch, signal
 
 /**
  * The current identity read shares one deadline with either the base turnout or the historical lookup. The first places
- * are read beside the turnout and waited for a moment only (`createKeptSideRead`).
+ * are read beside the turnout and waited for a moment only (`createKeptSideRead`), and never past that deadline.
  */
 export async function readPlaceForSsr(siruta: string, signal: AbortSignal): Promise<PlaceServerRead> {
   const budget = deadline(signal)
@@ -132,7 +133,7 @@ export async function readPlaceForSsr(siruta: string, signal: AbortSignal): Prom
   }
   const [turnouts, ...families] = await Promise.all([
     settle('place-turnout', () => fetchPlaceTurnouts(identity, budget)),
-    ...BATCHES.map((batch) => readKeptBallots(`${siruta}:${batch}`, () => ballotsRead((limit) => fetchTopOfBallots(identity, batch, limit)))),
+    ...BATCHES.map((batch) => sideRead(() => readKeptBallots(`${siruta}:${batch}`, () => ballotsRead((limit) => fetchTopOfBallots(identity, batch, limit))), budget, { ms: Infinity })),
   ])
   const read = families.filter((family) => family !== undefined)
   if (read.length === 0) return { identity, ...(turnouts ? { turnouts } : {}) }

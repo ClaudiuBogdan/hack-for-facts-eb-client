@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeSingleTimePeriod } from '@/schemas/reporting'
@@ -99,16 +101,28 @@ describe('BudgetItemAnalyticsModal', () => {
     expect(screen.getByTestId('budget-item-analytics-content')).toHaveTextContent(
       'Salaries',
     )
+    // The window's name and description, as screen readers hear them: the page's language, Romanian by default.
     expect(
       screen.getByText(
-        'Analytics: Town Hall of Example · Education · Salary expenses in cash',
+        'Analiză: Town Hall of Example · Education · Salary expenses in cash',
       ),
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Analytics for Town Hall of Example · Education · Salary expenses in cash.',
+        'Analiză pentru Town Hall of Example · Education · Salary expenses in cash.',
       ),
     ).toBeInTheDocument()
+  })
+
+  it('names the window in both languages in the catalogue', () => {
+    const text = (locale: string, msgid: string) =>
+      new RegExp(`\\nmsgid "${msgid}"\\nmsgstr "([^"]*)"`, 'u').exec(
+        readFileSync(resolve(process.cwd(), `src/locales/${locale}/messages.po`), 'utf8'),
+      )?.[1]
+    expect(text('ro', 'Analiză: \\{resolvedTitle\\}')).toBe('Analiză: {resolvedTitle}')
+    expect(text('en', 'Analiză: \\{resolvedTitle\\}')).toBe('Analytics: {resolvedTitle}')
+    expect(text('ro', 'Analiză pentru \\{resolvedTitle\\}\\.')).toBe('Analiză pentru {resolvedTitle}.')
+    expect(text('en', 'Analiză pentru \\{resolvedTitle\\}\\.')).toBe('Analytics for {resolvedTitle}.')
   })
 
   it('keeps the wrapper closed when open is false', () => {

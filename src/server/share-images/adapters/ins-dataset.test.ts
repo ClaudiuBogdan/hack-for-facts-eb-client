@@ -42,6 +42,12 @@ it('has nothing to draw for an address that names a place INS does not know: the
   expect(await load()).toBeNull()
 })
 
+it('passes a refused place on to the series resolution, which then reads nothing', async () => {
+  fetchDatasetTier0.mockResolvedValueOnce({ dataset: { code: 'POP107D' }, latest: null, territoryRefused: true })
+  await load()
+  expect(resolveDatasetSeries).toHaveBeenCalledWith(expect.objectContaining({ territoryRefused: true }))
+})
+
 it('has nothing to draw for a set the API does not have, and for an address the page refuses', async () => {
   fetchDatasetTier0.mockResolvedValueOnce({ dataset: null, latest: null })
   await expect(load()).resolves.toBeNull()

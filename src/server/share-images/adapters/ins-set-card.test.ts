@@ -89,6 +89,11 @@ describe('insSetCard: one figure that needs no explanation', () => {
     expect(card('domicile', undefined, 'en')?.notes).toEqual(['including those who left the country'])
   })
 
+  it('gives a figure that is zero in every year without columns', () => {
+    expect(cardOf('births', [['2024', 0], ['2023', 0], ['2022', 0]])).toMatchObject({ figure: '0', columns: [], first: null })
+    expect(cardOf('births', [['2024', 0], ['2023', 4], ['2022', 0]])?.columns).toHaveLength(3)
+  })
+
   it('says all of it, where a set needs three notes', () => {
     const changes = { code: 'TIP0821', name_ro: 'Tinta 2 - Economic - PROCENTUL DIN PIB ALOCAT PENTRU INVESTITII IN IMM-URI', data_sources_ro: 'Ancheta structurala in intreprinderi', last_sync_at: '2026-09-06' }
     expect(cardOf('births', [['2023', 2.1], ['2022', 2]], changes)?.notes).toEqual(['fără agricultură și activități financiare', 'estimare dintr-o anchetă statistică', 'cel mai nou an publicat în acest set'])

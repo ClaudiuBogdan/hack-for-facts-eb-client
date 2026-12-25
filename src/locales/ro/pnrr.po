@@ -2000,7 +2000,7 @@ msgid "PNRR - National Recovery and Resilience Plan | Transparenta.eu"
 msgstr "PNRR - Planul Național de Redresare și Reziliență | Transparenta.eu"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:2236
-#: src/routes/pnrr_.organizatii_.$cui.tsx:30
+#: src/routes/pnrr_.organizatii_.$cui.tsx:31
 msgid "PNRR beneficiary"
 msgstr "Beneficiar PNRR"
 
@@ -2904,7 +2904,7 @@ msgstr "Proiectul are o problemă în datele publicate, cum ar fi rânduri posib
 msgid "The project matches at least one risk rule, such as high value with low progress, a financial-technical gap, or reported financial progress over 100%. It is a signal for verification, not a verdict."
 msgstr "Proiectul corespunde cel puțin unei reguli de risc, cum ar fi valoare mare cu progres scăzut, decalaj financiar-tehnic sau progres financiar raportat peste 100%. Este un semnal pentru verificare, nu un verdict."
 
-#: src/routes/pnrr_.organizatii_.$cui.tsx:31
+#: src/routes/pnrr_.organizatii_.$cui.tsx:32
 msgid "The projects of one beneficiary of the National Recovery and Resilience Plan (PNRR), as reported by MIPE."
 msgstr "Proiectele unui beneficiar din Planul Național de Redresare și Reziliență (PNRR), așa cum le raportează MIPE."
 
