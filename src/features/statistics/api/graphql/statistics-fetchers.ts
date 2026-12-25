@@ -6,7 +6,7 @@ import {
   fetchInsSourceInspection,
 } from './ins-source-fetcher'
 import { createLogger } from '@/lib/logger'
-import { graphqlQuery, isGraphQLInvalidInput } from '@/lib/graphql/graphql-client'
+import { graphqlQuery, isRefusedInput } from '@/lib/graphql/graphql-client'
 import { insSourceDescriptorSchema } from '@/lib/ins/source-contract'
 import { SERIES_MAX_ROWS } from '../../lib/dataset-selection'
 import type {
@@ -212,7 +212,7 @@ export async function fetchStatisticsDatasetTier0(params: {
     { auth: 'none', signal: params.signal },
   ).catch((error: unknown) => {
     // A place the API does not know is refused, the same way every time: an answer about the address, not a failed read.
-    if (isGraphQLInvalidInput(error)) return null
+    if (isRefusedInput(error) && error.graphQLErrors.every((entry) => entry.extensions?.field === 'entity')) return null
     throw error
   })
   // The set is then read without the place, so the page can name it and refuse the address.

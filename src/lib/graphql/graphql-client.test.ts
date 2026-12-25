@@ -178,7 +178,10 @@ describe('graphqlQuery', () => {
       // A code the read expects, beside one it does not, is still a failure.
       fetchMock.mockReset().mockResolvedValue(jsonResponse({ data: null, errors: [{ message: MARKER, extensions: { code: 'NOT_FOUND' } }, { message: MARKER, extensions: { code: 'OTHER' } }] }))
       await code(serverRead({ expectedErrorCodes: ['NOT_FOUND'] }))
-      expect(codes).toEqual(['graphql_timeout', 'graphql_network_error', 'graphql_invalid_response', 'graphql_invalid_response', 'graphql_response_error', 'graphql_response_error'])
+      // So is a refused input beside another error.
+      fetchMock.mockReset().mockResolvedValue(jsonResponse({ data: null, errors: [{ message: MARKER, extensions: { code: 'INVALID_INPUT' } }, { message: MARKER, extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }))
+      await code(serverRead())
+      expect(codes).toEqual(['graphql_timeout', 'graphql_network_error', 'graphql_invalid_response', 'graphql_invalid_response', 'graphql_response_error', 'graphql_response_error', 'graphql_response_error'])
     })
 
     it('writes nothing for an answer that is no failure: a refused input, a sign-in refusal, an expected code, a caller who left', async () => {

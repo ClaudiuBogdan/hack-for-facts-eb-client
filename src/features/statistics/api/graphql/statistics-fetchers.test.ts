@@ -48,6 +48,9 @@ describe('the dataset page’s first read', () => {
       new GraphQLRequestError('late', { timedOut: true }),
       new GraphQLRequestError('bad gateway', { status: 502 }),
       new GraphQLRequestError('other', { graphQLErrors: [{ message: 'other', path: ['latest'], extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }),
+      // A refusal beside a failure, and the refusal of something else than the place.
+      new GraphQLRequestError('both', { graphQLErrors: [...refused().graphQLErrors, { message: 'other', path: ['dataset'], extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }),
+      new GraphQLRequestError('code', { graphQLErrors: [{ message: 'refused', path: ['dataset'], extensions: { code: 'INVALID_INPUT', field: 'code' } }] }),
     ]
     for (const failure of failures) {
       request.mockRejectedValueOnce(failure)

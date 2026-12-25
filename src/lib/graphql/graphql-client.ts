@@ -97,6 +97,11 @@ export function isGraphQLInvalidInput(error: unknown): error is GraphQLRequestEr
   )
 }
 
+/** The API answered, and all it answered is that it refuses the input: no failed read. Beside another error it is one. */
+export function isRefusedInput(error: unknown): error is GraphQLRequestError {
+  return isGraphQLInvalidInput(error) && error.status === undefined && error.graphQLErrors.every((entry) => entry.extensions?.code === GRAPHQL_INVALID_INPUT_CODE)
+}
+
 /** Field errors that name the request, not the moment: the same request gets the same answer. */
 const DETERMINISTIC_FIELD_CODES: ReadonlySet<unknown> = new Set([GRAPHQL_INVALID_INPUT_CODE, 'NOT_FOUND', 'BAD_USER_INPUT'])
 
@@ -243,7 +248,7 @@ function isFailedRead(error: unknown, expected: readonly string[] | undefined): 
   if (!(error instanceof GraphQLRequestError) || isGraphQLAuthRequired(error)) return false
   const entries = error.graphQLErrors
   if (error.status !== undefined || entries.length === 0) return true
-  return !isGraphQLInvalidInput(error) && !onlyExpectedErrors(entries, expected)
+  return !isRefusedInput(error) && !onlyExpectedErrors(entries, expected)
 }
 
 async function readGraphQLResponse<T>(request: ApiRequest, query: string, options: GraphQLQueryOptions): Promise<T> {

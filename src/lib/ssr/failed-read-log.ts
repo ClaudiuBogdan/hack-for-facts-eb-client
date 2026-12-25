@@ -65,19 +65,25 @@ export function createBoundedLog({
   }
 }
 
-const serverLog = createBoundedLog({ write: (line) => process.stderr.write(`${line}\n`) })
+/** A line on the server's error output. A failed write never fails its caller, in a read or at a minute's end. */
+function writeServerLine(line: string): void {
+  try {
+    process.stderr.write(`${line}\n`)
+  } catch {
+    // A line is never worth a failed render.
+  }
+}
+
+const serverLog = createBoundedLog({ write: writeServerLine })
 
 /**
- * Notes a failed read of the API: on the server only, and only for an error the client classified itself
- * (`markSentryError`). A caller's abort carries no classification and writes nothing.
+ * Notes a failed read of the API: on the server only, where there is an error output to write to, and only for an
+ * error the client classified itself (`markSentryError`). A caller's abort carries no classification and writes
+ * nothing.
  */
 export function noteFailedServerRead(error: unknown, ms: number): void {
-  if (typeof window !== 'undefined') return
+  if (typeof window !== 'undefined' || typeof process === 'undefined' || typeof process.stderr?.write !== 'function') return
   const context = getSentryErrorContext(error)
   if (context === undefined) return
-  try {
-    serverLog(failedReadLine(context, ms))
-  } catch {
-    // Writing the line must never fail the read's own error handling.
-  }
+  serverLog(failedReadLine(context, ms))
 }

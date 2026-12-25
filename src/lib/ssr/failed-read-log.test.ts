@@ -89,4 +89,48 @@ describe('noteFailedServerRead', () => {
     onServer(() => noteFailedServerRead(new DOMException(MARKER, 'AbortError'), 812))
     expect(write).not.toHaveBeenCalled()
   })
+
+  describe('where the line cannot be written', () => {
+    const stderr = Object.getOwnPropertyDescriptor(process, 'stderr')
+    beforeEach(() => {
+      vi.useFakeTimers()
+      // A module of its own: the minute of the tests above is not this one's.
+      vi.resetModules()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      if (stderr) Object.defineProperty(process, 'stderr', stderr)
+    })
+
+    /** The module again, with a failure classified by the same copy of the classification it reads. */
+    async function freshLog() {
+      const { noteFailedServerRead: note } = await import('./failed-read-log')
+      const { markSentryError: mark } = await import('@/lib/sentry-error-context')
+      return () => onServer(() => note(mark(new Error(MARKER), { error_code: 'graphql_timeout', operation: 'GetEntityMetadata' }), 812))
+    }
+
+    it('never throws when the write fails, neither with the line nor with the count at the minute’s end', async () => {
+      const note = await freshLog()
+      write.mockImplementation(() => {
+        throw new Error('EPIPE')
+      })
+      expect(() => {
+        for (let i = 0; i <= FAILED_READ_LINES_PER_MINUTE; i += 1) note()
+      }).not.toThrow()
+      expect(() => vi.advanceTimersByTime(60_000)).not.toThrow()
+      // Thirty lines and the count of the one left out: each was tried once.
+      expect(write).toHaveBeenCalledTimes(FAILED_READ_LINES_PER_MINUTE + 1)
+    })
+
+    it('does nothing where there is no error output to write to', async () => {
+      const note = await freshLog()
+      Object.defineProperty(process, 'stderr', { value: undefined, configurable: true })
+      expect(note).not.toThrow()
+      expect(vi.getTimerCount()).toBe(0)
+      // With one, the same call writes: the guard is what kept it silent.
+      if (stderr) Object.defineProperty(process, 'stderr', stderr)
+      note()
+      expect(write).toHaveBeenCalledTimes(1)
+    })
+  })
 })
