@@ -78,13 +78,15 @@ export async function resolveDatasetSeries(params: {
   readonly search: StatisticsDatasetDetailSearch
   readonly dataset: InsDatasetDetails
   readonly latest: StatisticsLatestValue | null
+  /** The first read's `territoryRefused`: an address the page refuses sends no read. */
+  readonly territoryRefused?: boolean
   readonly signal?: AbortSignal
   readonly readers?: DetailSeriesReaders
 }): Promise<ResolvedDatasetSeries> {
-  const { code, search, dataset, latest, signal } = params
+  const { code, search, dataset, latest, territoryRefused, signal } = params
   const readers = params.readers ?? liveReaders
 
-  const probe = resolveDetailSelection({ search, dataset, latest })
+  const probe = resolveDetailSelection({ search, dataset, latest, territoryRefused })
   if (probe.issues.length > 0) return resolved(null, null, probe.issues)
 
   let representative: RepresentativeCell | null = null

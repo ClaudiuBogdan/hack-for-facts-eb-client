@@ -4,7 +4,7 @@ import { getSiteUrl } from "@/config/env";
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from "@/lib/http-cache";
 import { buildRouteHead } from "@/lib/page-head";
 import { shouldBlockLoaderForSsr } from "@/lib/ssr/loader-blocking";
-import { parseStatisticsHubSearch } from "@/schemas/statistics-search";
+import { parseStatisticsHubSearch, parseStatisticsTerritoryHubSearch } from "@/schemas/statistics-search";
 import type { StatisticsHubData } from "@/schemas/statistics";
 
 export type StatisticsHubLoaderData = {
@@ -27,7 +27,8 @@ export const Route = createFileRoute("/ins/")({
   // The retired landing shared `?loc=<siruta>` links to its „Locul tău"
   // band; that place now has its own page.
   beforeLoad: ({ location }) => {
-    const raw = (location.search as Record<string, unknown>).loc;
+    const asked = location.search as Record<string, unknown>;
+    const raw = asked.loc;
     const siruta =
       typeof raw === "number"
         ? String(raw)
@@ -38,6 +39,11 @@ export const Route = createFileRoute("/ins/")({
       throw redirect({
         to: "/ins/teritorii/$siruta",
         params: { siruta },
+        // What the place's page reads of the address: its period, and the language.
+        search: {
+          ...(parseStatisticsTerritoryHubSearch({ period: asked.period }).period ? { period: asked.period as string } : {}),
+          ...(asked.lang === "en" ? { lang: "en" as const } : {}),
+        },
         replace: true,
       });
     }

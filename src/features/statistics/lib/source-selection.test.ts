@@ -99,6 +99,29 @@ describe('detail source selection', () => {
       expect(resolve(search, latest).issues).toContain('territory')
     },
   )
+  it('refuses a place the API refused as it refuses a malformed one, where the address names the place', () => {
+    const refused = (search: StatisticsDatasetDetailSearch, set = dataset) =>
+      resolveDetailSelection({ search, dataset: set, latest: null, territoryRefused: true })
+    const place = refused({ teritoriu: 'siruta:999999' })
+    expect(place.issues).toEqual(['territory'])
+    expect(place.filter).toBeNull()
+    expect(place.canDerive).toBe(false)
+    // The same address, not refused: nothing to report.
+    expect(resolve({ teritoriu: 'siruta:999999' }).issues).toEqual([])
+    // No place in the address, and a place the page does not read: nothing to clear.
+    expect(refused({}).issues).toEqual([])
+    expect(refused({ teritoriu: 'siruta:999999', clasificari: ['D1:0', 'D2:-1'] }).issues).toEqual([])
+    const countryOnly: InsDatasetDetails = {
+      ...dataset,
+      dimension_count: 3,
+      dimensions: [
+        { index: 0, type: 'CLASSIFICATION', classification_type: { code: 'D0' } },
+        { index: 1, type: 'TEMPORAL', classification_type: null },
+        { index: 2, type: 'UNIT_OF_MEASURE', classification_type: null },
+      ],
+    }
+    expect(refused({ teritoriu: 'siruta:999999' }, countryOnly).issues).toEqual([])
+  })
   it.each([
     null,
     'D0:100',

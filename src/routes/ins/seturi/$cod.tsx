@@ -142,12 +142,15 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
       return { tier0, scopeKey, failed: false }
     }
 
+    // A place the API refused is an answer about the address, not a failed read: the first read then holds the set
+    // alone (`territoryRefused`), and the page refuses the address as it refuses a malformed one, served once.
     try {
       const series = await resolveDatasetSeries({
         code,
         search: deps,
         dataset: tier0.dataset,
         latest: tier0.latest,
+        territoryRefused: tier0.territoryRefused,
         signal,
       })
       // A matrix whose published structure fails the source layout is not a
