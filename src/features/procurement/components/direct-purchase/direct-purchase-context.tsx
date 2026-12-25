@@ -7,13 +7,14 @@ import { ArrowUpRight } from 'lucide-react'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
-import { useLinkLanguage } from '@/lib/hooks/use-link-language'
+import { useLinkLanguage, type LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { contextGapOf, isPurchase, linkYearOf, purchasesSince, shareOf, type DirectPurchase, type DpContext, type DpYear } from '../../lib/direct-purchase-model'
 import { aboutText, contextYearText, dayShort, directSalesCount, leiExact, leiShort, ordinalText, purchasesCount, shareText } from '../../lib/direct-purchase-text'
 import { directPurchasesCount } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
 import { allYears, analyticsSearch } from '../../lib/home-links'
+import type { SupplierOwnPage } from '../../lib/supplier-own-page'
 import { PartyName } from './direct-purchase-head'
 import { CONTEXT_TINT } from './direct-purchase-style'
 
@@ -246,8 +247,31 @@ function partyYearText(role: 'authority' | 'supplier', context: DpContext, yearT
   return t`În ${yearText}: ${count} către instituții, ${money}.`
 }
 
+const SUPPLIER_OWN_PAGE_ROUTES = { company: '/companies/$cui', institution: '/entities/$cui', ngo: '/ngos/$cui' } as const
+
+/** The way to the page the site has about the supplier; none while that is not known, or when it has none. */
+function SupplierOwnPageLink({ cui, page, language }: { readonly cui: string; readonly page: SupplierOwnPage | undefined; readonly language: LinkLanguage }) {
+  if (!page || page === 'none') return null
+  return (
+    <Link to={SUPPLIER_OWN_PAGE_ROUTES[page]} params={{ cui }} search={language} className={OUT_LINK}>
+      {page === 'company' ? t`Firma` : page === 'institution' ? t`Instituția` : t`Organizația`}
+      <ArrowUpRight className="size-3.5" aria-hidden="true" />
+    </Link>
+  )
+}
+
 /** One side: its name, what it is, its year, and the ways to its pages. */
-function PartyBlock({ purchase, context, role }: { readonly purchase: DirectPurchase; readonly context: DpContext | null; readonly role: 'authority' | 'supplier' }) {
+function PartyBlock({
+  purchase,
+  context,
+  role,
+  supplierOwnPage,
+}: {
+  readonly purchase: DirectPurchase
+  readonly context: DpContext | null
+  readonly role: 'authority' | 'supplier'
+  readonly supplierOwnPage?: SupplierOwnPage
+}) {
   const language = useLinkLanguage()
   const year = linkYearOf(purchase)
   const party = role === 'authority' ? purchase.authority : purchase.supplier
@@ -257,7 +281,7 @@ function PartyBlock({ purchase, context, role }: { readonly purchase: DirectPurc
   const search = { ...(year === undefined ? {} : { year }), ...language }
   return (
     <div className="border-t pt-4">
-      <MonoLabel className="block text-muted-foreground">{role === 'authority' ? t`Instituția` : party.withheld || party.unlinked ? t`Furnizorul` : t`Firma`}</MonoLabel>
+      <MonoLabel className="block text-muted-foreground">{role === 'authority' ? t`Instituția` : supplierOwnPage === 'company' ? t`Firma` : t`Furnizorul`}</MonoLabel>
       <p className="mt-3 text-base font-semibold leading-snug">
         <PartyName party={party} role={role} year={year} language={language} />
       </p>
@@ -286,10 +310,7 @@ function PartyBlock({ purchase, context, role }: { readonly purchase: DirectPurc
                 <Trans>Vânzările firmei</Trans>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
-              <Link to="/companies/$cui" params={{ cui: party.cui }} search={language} className={OUT_LINK}>
-                <Trans>Firma</Trans>
-                <ArrowUpRight className="size-3.5" aria-hidden="true" />
-              </Link>
+              <SupplierOwnPageLink cui={party.cui} page={supplierOwnPage} language={language} />
             </>
           )}
         </div>
@@ -384,9 +405,12 @@ function ContextGap({ purchase }: { readonly purchase: DirectPurchase }) {
 export function DirectPurchaseContextBand({
   purchase,
   context,
+  supplierOwnPage,
 }: {
   readonly purchase: DirectPurchase
   readonly context: { readonly data: DpContext | null | undefined; readonly isError: boolean; readonly retry: () => void }
+  /** The page the site has about the supplier; absent while it is not known. */
+  readonly supplierOwnPage?: SupplierOwnPage
 }) {
   const readable = contextGapOf(purchase) === null
   return (
@@ -406,7 +430,7 @@ export function DirectPurchaseContextBand({
         )}
         <div className="mt-10 grid gap-6 sm:grid-cols-2 sm:gap-10">
           <PartyBlock purchase={purchase} context={context.data ?? null} role="authority" />
-          <PartyBlock purchase={purchase} context={context.data ?? null} role="supplier" />
+          <PartyBlock purchase={purchase} context={context.data ?? null} role="supplier" supplierOwnPage={supplierOwnPage} />
         </div>
       </RuledFrame>
     </section>
