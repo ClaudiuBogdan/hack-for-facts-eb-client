@@ -91,6 +91,15 @@ msgstr "Legea 304/2022"
 msgid "Din 2023, cheltuielile de personal ale instanței și cele legate de ele sunt cuprinse în bugetul Înaltei Curți de Casație și Justiție ({law}, art. 142). Le găsiți la {other}."
 msgstr "Din 2023, cheltuielile de personal ale instanței și cele legate de ele sunt cuprinse în bugetul Înaltei Curți de Casație și Justiție ({law}, art. 142). Le găsiți la {other}."
 
+#: src/features/landing/components/search/search-parts.tsx:345
+msgid "Am căutat „{searched}”."
+msgstr "Am căutat „{searched}”."
+
+#: src/features/landing/components/search/landing-search.tsx:207
+#: src/features/landing/components/search/search-parts.tsx:384
+msgid "Verifică ghilimelele din căutare."
+msgstr "Verifică ghilimelele din căutare."
+
 #: src/features/statistics/components/detail/detail-accordion.tsx:224
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (nicio observație pentru selecția curentă)"
@@ -47844,6 +47853,10 @@ msgstr ""
 #~ msgid "Nu am găsit niciun act pentru „{q}” — dar asta nu înseamnă că prevederea nu există în legislație."
 #~ msgstr "Nu am găsit niciun act pentru „{q}” — dar asta nu înseamnă că prevederea nu există în legislație."
 
+#: src/features/landing/components/search/search-parts.tsx:345
+msgid "Nu am găsit nimic pentru „{typed}”. Am căutat „{searched}”."
+msgstr "Nu am găsit nimic pentru „{typed}”. Am căutat „{searched}”."
+
 #: src/features/statistics/pages/statistics-dataset-detail-page.tsx:165
 #: src/routes/ins/seturi/$cod.lazy.tsx:60
 msgid "Nu am găsit o matrice INS cu acest cod."
@@ -59719,11 +59732,6 @@ msgstr "Scurtături"
 #: src/components/sidebar/nav-user.tsx:150
 msgid "Scurtături tastatură"
 msgstr "Scurtături tastatură"
-
-#: src/features/landing/components/search/landing-search.tsx:206
-#: src/features/landing/components/search/search-parts.tsx:375
-msgid "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
-msgstr "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
 
 #: src/lib/ins/ins-metric-registry.ts:111
 msgid "SDG 2020"

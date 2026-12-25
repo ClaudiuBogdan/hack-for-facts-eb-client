@@ -15,6 +15,9 @@ import type { SearchFilter } from '@/features/landing/lib/search-filters'
 import { MIN_QUERY_CHARS } from '@/features/landing/lib/search-limits'
 import { rankUatSearchHits, uatLookupQuery } from '@/features/landing/lib/uat-search-ranking'
 
+/** A search the server made in another form (PRJ-NZ93): the text it was asked for, and the words it searched. */
+export type SecondTry = { readonly typed: string; readonly searched: string }
+
 export type SearchStatus =
   | { readonly kind: 'idle' }
   /** Chips and nothing typed. The server answers a blank query with nothing, so the field asks for a name. */
@@ -23,8 +26,8 @@ export type SearchStatus =
   | { readonly kind: 'pending' }
   | { readonly kind: 'loading' }
   /** `partial`: the company part of this answer is not current, so companies may be missing. */
-  | { readonly kind: 'results'; readonly results: readonly EntitySearchHit[]; readonly stale: boolean; readonly partial: boolean }
-  /** A current answer with nothing to show and no next page: the only "no results". */
+  | { readonly kind: 'results'; readonly results: readonly EntitySearchHit[]; readonly stale: boolean; readonly partial: boolean; readonly secondTry?: SecondTry }
+  /** A current answer with nothing to show and no next page: the only "no results". `term`: the words searched. */
   | { readonly kind: 'empty'; readonly term: string }
   /**
    * Nothing to show, and no claim either (shared-search contract r2 §3, r4):
@@ -74,6 +77,7 @@ type LandingAnswer = {
   readonly current: boolean
   readonly complete: boolean
   readonly canRankUats: boolean
+  readonly secondTry?: SecondTry
 }
 
 export function useSearchResults({
@@ -184,6 +188,7 @@ export function useSearchResults({
         // server offers no next page; otherwise its emptiness proves nothing.
         complete: current && response.continuation.nextOffset === null,
         canRankUats: response.generation !== null,
+        secondTry: response.searchedFor ? { typed: response.query, searched: response.searchedFor } : undefined,
       }
     },
     enabled: isQueryable && enabled,
@@ -243,11 +248,11 @@ export function useSearchResults({
     if (!trimmed) return filters.length > 0 ? { kind: 'scoped' } : { kind: 'idle' }
     if (trimmed.length < MIN_QUERY_CHARS) return { kind: 'short', remaining: MIN_QUERY_CHARS - trimmed.length }
     if (isError && normalized === trimmed) return { kind: isSearchInputError(error) ? 'invalid' : 'error' }
-    if (results.length) return { kind: 'results', results, stale: !isCurrent, partial: data?.current === false }
+    if (results.length) return { kind: 'results', results, stale: !isCurrent, partial: data?.current === false, secondTry: data?.secondTry }
     if (isCurrent) {
       // With no row of its own, the field waits for the laws before it says that there is no result.
       if (isRankingUats || lawsLoading) return { kind: 'loading' }
-      if (data?.complete) return { kind: 'empty', term: trimmed }
+      if (data?.complete) return { kind: 'empty', term: data.secondTry?.searched ?? trimmed }
       return { kind: 'incomplete', term: trimmed, reason: data?.current ? 'more' : 'not-current' }
     }
     return normalized === trimmed && isFetching ? { kind: 'loading' } : { kind: 'pending' }
