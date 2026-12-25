@@ -117,6 +117,17 @@ const ACT_DETAIL_QUERY = /* GraphQL */ `
           issueDate
         }
       }
+      gazetteLink {
+        proof
+        issue {
+          moIssueId
+          partCode
+          issueNumber
+          issueYear
+          issueDate
+          pdfUrl
+        }
+      }
       outLinks: links(direction: OUT, first: $outFirst) {
         totalCount
         edges {
@@ -227,6 +238,24 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function asString(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null
+}
+
+/** `LegalAct.gazetteLink` as a publication line; null without an issue or a proof. */
+function mapGazetteLink(value: unknown): LegalActDetail['gazetteLink'] {
+  const link = asRecord(value)
+  const issue = asRecord(link.issue)
+  const moIssueId = asString(issue.moIssueId)
+  const proof = asString(link.proof)
+  if (moIssueId === null || proof === null) return null
+  return {
+    moIssueId,
+    partCode: asString(issue.partCode),
+    issueNumber: typeof issue.issueNumber === 'number' ? issue.issueNumber : null,
+    issueYear: typeof issue.issueYear === 'number' ? issue.issueYear : null,
+    issueDate: asString(issue.issueDate),
+    pdfUrl: asString(issue.pdfUrl),
+    proof,
+  }
 }
 
 function asBoolean(value: unknown): boolean | null {
@@ -557,6 +586,7 @@ function mapAct(raw: RawAct): LegalActDetail {
         matchedVia: asString(item.matchedVia),
       }
     }),
+    gazetteLink: mapGazetteLink(raw.gazetteLink),
     outLinks:
       raw.outLinks == null ? null : mapReferenceGroup(raw.outLinks, 'targetAct', OUT_PAGE_SIZE),
     // `inDegree` is stored on the act row and is the real incoming total, so it

@@ -85,6 +85,12 @@ function listedBuyer(row: RecordRow): CaPartyShown | null {
   return code ? { kind: 'company', name: null, code } : null
 }
 
+/** The row's buyer: as the list names it, else as the award's own read does (which can have SEAP's name for a code), else its code. */
+function buyerOf(row: RecordRow, own: AwardParties | undefined): CaPartyShown | null {
+  if (listedName(row.authority) === null && own?.buyer) return caBuyerShown(own.buyer)
+  return listedBuyer(row)
+}
+
 /** The rows whose winners the list does not name, and whose own record the API has: the award's own read says them. */
 export function awardsToRead(records: Pick<Records, 'rows'>): readonly string[] {
   return records.rows.flatMap((row) => (row.href !== null && !row.detailsPending && listedWinner(row) === null ? [row.id] : []))
@@ -103,7 +109,7 @@ export function homeAwardsOf(records: Pick<Records, 'rows' | 'valueOrderWithheld
       detailsPending: pending,
       date: row.date,
       title: pending ? null : tidyTitle(row.title),
-      buyer: pending ? null : (listedBuyer(row) ?? (own?.buyer ? caBuyerShown(own.buyer) : null)),
+      buyer: pending ? null : buyerOf(row, own),
       winners,
       joint: own !== undefined && own.winnerCount > 1,
       value: row.value !== null && Number.isFinite(row.value) ? row.value : null,

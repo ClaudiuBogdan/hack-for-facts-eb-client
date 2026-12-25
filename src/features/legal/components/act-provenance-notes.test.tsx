@@ -53,3 +53,25 @@ describe('where the status shown comes from', () => {
     expect(note).toContain(COURT)
   })
 })
+
+describe('the note on the gazette issue', () => {
+  const NOTE = 'Nu am putut confirma în ce număr din Monitorul Oficial a apărut acest act.'
+  const LINK = { moIssueId: '39441', partCode: 'PI', issueNumber: 14, issueYear: 2015, issueDate: '2015-01-08', pdfUrl: null, proof: 'archive' }
+  const notes = (over: Partial<LegalActDetail>): string[] => {
+    render(<ActProvenanceNotes act={{ ...legalActDetailFixture, ...over }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Ce nu vă putem spune/ }))
+    return screen.getAllByRole('listitem').map((note) => note.textContent ?? '')
+  }
+
+  it('stands for an act with neither a proven issue nor a listed publication', () => {
+    expect(notes({ gazettePublications: [], gazetteLink: null })).toContain(NOTE)
+  })
+
+  it('is absent with a proven issue alone', () => {
+    expect(notes({ gazettePublications: [], gazetteLink: LINK })).not.toContain(NOTE)
+  })
+
+  it('is absent with a listed publication alone', () => {
+    expect(notes({ gazetteLink: null })).not.toContain(NOTE)
+  })
+})

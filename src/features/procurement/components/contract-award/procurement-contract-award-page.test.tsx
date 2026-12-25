@@ -56,6 +56,13 @@ describe('ProcurementContractAwardPage', () => {
   })
   afterEach(cleanup)
 
+  it('says beside a buyer’s name taken from SEAP that it is, and beside no other (owner, 25 December 2026)', () => {
+    const raw = rawAward()
+    const withSource = (nameSource: string | null) => ({ ...raw, award: { ...raw.award, record: { ...raw.award.record, buyer: { fiscalCode: '24822890', displayKind: 'authority', name: 'ASOCIATIA ECONEAMT', nameSource } } } })
+    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: found(withSource('portal')) }))).toContain('Nume preluat din SEAP')
+    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: found(withSource('registry')) }))).not.toContain('Nume preluat din SEAP')
+  })
+
   it('server-renders the award: its amount as awarded, the buyer’s page, the winner’s, the lot’s estimate as an estimate, the notice', () => {
     const html = renderToStaticMarkup(page({ id: RECORD_ID, read: found() }))
     expect(html).toContain('Reabilitare școala gimnazială nr. 2')
