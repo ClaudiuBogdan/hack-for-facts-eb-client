@@ -5112,6 +5112,14 @@ msgstr "{others, plural, one {o firmă} few {# firme} other {# de firme}}"
 msgid "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 msgstr "{otherSeriesCount, plural, one {# altă serie nu va mai fi legată de un spațiu de lucru.} few {# alte serii nu vor mai fi legate de un spațiu de lucru.} other {# de alte serii nu vor mai fi legate de un spațiu de lucru.}}"
 
+#: src/features/private-companies/lib/company-profile-text.ts:539
+msgid "{outside, plural, one {O altă înregistrare nu intră în sumă: refuzată, expirată sau fără valoare confirmată.} few {Alte # înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.} other {Alte # de înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.}}"
+msgstr "{outside, plural, one {O altă înregistrare nu intră în sumă: refuzată, expirată sau fără valoare confirmată.} few {Alte # înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.} other {Alte # de înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.}}"
+
+#: src/features/private-companies/lib/company-profile-text.ts:533
+msgid "{outside, plural, one {O înregistrare nu intră în sumă: refuzată, expirată sau fără valoare confirmată.} few {# înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.} other {# de înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.}}"
+msgstr "{outside, plural, one {O înregistrare nu intră în sumă: refuzată, expirată sau fără valoare confirmată.} few {# înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.} other {# de înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.}}"
+
 #: src/features/entity-groups/components/group-editor.tsx:57
 msgid "{overflow, plural, one {Ultimul cod nu a mai încăput.} few {Ultimele # coduri nu au mai încăput.} other {Ultimele # de coduri nu au mai încăput.}}"
 msgstr "{overflow, plural, one {Ultimul cod nu a mai încăput.} few {Ultimele # coduri nu au mai încăput.} other {Ultimele # de coduri nu au mai încăput.}}"
@@ -5180,6 +5188,11 @@ msgstr "{people} locuitori la 1 ianuarie {0}, populația rezidentă după INS (T
 #: src/features/national-budget/home/components/person-debt.tsx:264
 msgid "{period} s-a încheiat fără deficit."
 msgstr "{period} s-a încheiat fără deficit."
+
+#. placeholder {0}: directPurchases.fromYear
+#: src/features/private-companies/lib/company-profile-text.ts:500
+msgid "{period}, achizițiile directe din {0}"
+msgstr "{period}, achizițiile directe din {0}"
 
 #: src/features/private-companies/components/hub/company-county-rank.tsx:167
 msgid "{phoneHidden, plural, one {Încă un județ} few {Încă # județe} other {Încă # de județe}}"
@@ -5820,6 +5833,10 @@ msgstr "{value, plural, one {# firmă} few {# firme} other {# de firme}}"
 #: src/features/procurement/lib/home-format.ts:105
 msgid "{value, plural, one {# furnizor} few {# furnizori} other {# de furnizori}}"
 msgstr "{value, plural, one {# furnizor} few {# furnizori} other {# de furnizori}}"
+
+#: src/features/private-companies/lib/company-profile-text.ts:548
+msgid "{value, plural, one {# înregistrare} few {# înregistrări} other {# de înregistrări}}"
+msgstr "{value, plural, one {# înregistrare} few {# înregistrări} other {# de înregistrări}}"
 
 #: src/features/procurement/lib/home-format.ts:109
 msgid "{value, plural, one {# instituție} few {# instituții} other {# de instituții}}"
@@ -7585,7 +7602,6 @@ msgstr "Achiziție directă, notificată"
 msgid "Achiziție directă: instituția alege firma și cumpără fără licitație, pentru sume sub pragurile legii. Valorile sunt fără TVA."
 msgstr "Achiziție directă: instituția alege firma și cumpără fără licitație, pentru sume sub pragurile legii. Valorile sunt fără TVA."
 
-#: src/features/private-companies/agent/company-markdown.ts:257
 #: src/features/procurement/components/analytics/analytics-view.ts:62
 #: src/features/procurement/components/home/procurement-home-search-field.tsx:29
 #: src/features/procurement/lib/analytics-text.ts:295
@@ -7877,6 +7893,11 @@ msgstr "Achizițiile directe pe ani: sume calculate de Transparenta.eu din lunil
 msgid "Achizițiile directe sunt cumpărături sub pragurile legii, făcute fără licitație. Valori fără TVA; sunt numărate achizițiile care au o valoare publicată."
 msgstr "Achizițiile directe sunt cumpărături sub pragurile legii, făcute fără licitație. Valori fără TVA; sunt numărate achizițiile care au o valoare publicată."
 
+#. placeholder {0}: directPurchases.fromYear
+#: src/features/private-companies/lib/company-profile-text.ts:522
+msgid "Achizițiile directe sunt din {0} încoace; anii de dinainte nu sunt incluși."
+msgstr "Achizițiile directe sunt din {0} încoace; anii de dinainte nu sunt incluși."
+
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:446
 msgid "Achizițiile directe sunt în lei, fără TVA, și se compară între ani din {DIRECT_COMPARABLE_FROM}. Contractele sunt numărate, nu adunate în lei: valoarea lor e atribuită, nu plătită."
 msgstr "Achizițiile directe sunt în lei, fără TVA, și se compară între ani din {DIRECT_COMPARABLE_FROM}. Contractele sunt numărate, nu adunate în lei: valoarea lor e atribuită, nu plătită."
@@ -7888,6 +7909,12 @@ msgstr "Achizițiile directe sunt în lei, fără TVA, și sunt publicate din {D
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:74
 msgid "Achizițiile directe sunt în lei, fără TVA: valoare atribuită firmelor, nu plătită. Nu se compară cu plățile din execuția bugetară, care includ TVA și plăți din contracte mai vechi."
 msgstr "Achizițiile directe sunt în lei, fără TVA: valoare atribuită firmelor, nu plătită. Nu se compară cu plățile din execuția bugetară, care includ TVA și plăți din contracte mai vechi."
+
+#. placeholder {0}: directPurchases.fromYear
+#. placeholder {1}: floorDayText(directPurchases.through)
+#: src/features/private-companies/lib/company-profile-text.ts:508
+msgid "Achizițiile directe sunt numărate din {0} până la {1}; anii de dinainte nu intră în sume."
+msgstr "Achizițiile directe sunt numărate din {0} până la {1}; anii de dinainte nu intră în sume."
 
 #: src/features/procurement/components/profile/profile-years-chart.tsx:49
 msgid "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
@@ -16307,8 +16334,8 @@ msgid "Căutarea în nume ignoră diacriticele și găsește cuvintele oriunde �
 msgstr "Căutarea în nume ignoră diacriticele și găsește cuvintele oriunde în nume."
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:322
-msgid "Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa că cumpărătorii nu pot fi numiți aici."
-msgstr "Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa că cumpărătorii nu pot fi numiți aici."
+#~ msgid "Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa că cumpărătorii nu pot fi numiți aici."
+#~ msgstr "Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa că cumpărătorii nu pot fi numiți aici."
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:275
 #~ msgid "Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa că plătitorii nu pot fi numiți aici."
@@ -32598,8 +32625,8 @@ msgid "firma nu a răspuns la timp."
 msgstr "firma nu a răspuns la timp."
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:156
-msgid "Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR."
-msgstr "Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR."
+#~ msgid "Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR."
+#~ msgstr "Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR."
 
 #: src/features/procurement/components/supplier/supplier-head.tsx:114
 #~ msgid "Firma nu are fișă în registrul comerțului; de regulă, e o firmă străină."
@@ -37543,6 +37570,7 @@ msgstr "înregistrări"
 #: src/features/ngos/registry/components/registry-answer.tsx:197
 #: src/features/ngos/registry/components/registry-answer.tsx:476
 #: src/features/ngos/registry/counts.ts:330
+#: src/features/private-companies/agent/company-markdown.ts:316
 #: src/features/procurement/components/analytics/analytics-answer.tsx:240
 #: src/features/procurement/components/analytics/analytics-filters.tsx:456
 msgid "Înregistrări"
@@ -41003,8 +41031,8 @@ msgid "Listă"
 msgstr "Listă"
 
 #: src/features/private-companies/agent/company-markdown.ts:285
-msgid "Lista achizițiilor directe nu are înregistrări publicate pentru acest CUI."
-msgstr "Lista achizițiilor directe nu are înregistrări publicate pentru acest CUI."
+#~ msgid "Lista achizițiilor directe nu are înregistrări publicate pentru acest CUI."
+#~ msgstr "Lista achizițiilor directe nu are înregistrări publicate pentru acest CUI."
 
 #: src/features/procurement/components/buyer/buyer-awards-band.tsx:283
 #: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:155
@@ -41088,7 +41116,8 @@ msgstr "Lista comisiilor pe senat.ro"
 msgid "Lista completă a ce se scrie în browserul tău, cu durata fiecărei chei, este în politica de cookie-uri."
 msgstr "Lista completă a ce se scrie în browserul tău, cu durata fiecărei chei, este în politica de cookie-uri."
 
-#: src/features/private-companies/agent/company-markdown.ts:268
+#: src/features/private-companies/agent/company-markdown.ts:289
+#: src/features/private-companies/components/profile/company-money-band.tsx:322
 msgid "Lista contractelor atribuite nu are înregistrări publicate pentru acest CUI."
 msgstr "Lista contractelor atribuite nu are înregistrări publicate pentru acest CUI."
 
@@ -44947,6 +44976,11 @@ msgstr "neîncadrate"
 msgid "Neîncărcate: {0}. Pagina nu spune nimic din ele."
 msgstr "Neîncărcate: {0}. Pagina nu spune nimic din ele."
 
+#: src/features/private-companies/agent/company-markdown.ts:170
+#: src/features/private-companies/components/profile/company-money-table.tsx:17
+msgid "neincluse"
+msgstr "neincluse"
+
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1699
 #~ msgid "nelegat"
 #~ msgstr ""
@@ -45926,6 +45960,11 @@ msgstr "Niciun contract în {period}."
 #: src/features/procurement/components/supplier/supplier-bands.tsx:101
 msgid "Niciun contract numărat pe proceduri în {period}."
 msgstr "Niciun contract numărat pe proceduri în {period}."
+
+#. placeholder {0}: directPurchases.fromYear
+#: src/features/private-companies/components/profile/company-money-band.tsx:239
+msgid "Niciun contract sau plată; achizițiile directe sunt din {0}"
+msgstr "Niciun contract sau plată; achizițiile directe sunt din {0}"
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:113
 #~ msgid "Niciun contract și nicio plată din bani publici: firma nu apare ca furnizor în achizițiile publice (SEAP) și nici ca beneficiar PNRR."
@@ -47847,9 +47886,18 @@ msgstr "nu apare în listă"
 msgid "Nu apare în listă"
 msgstr "Nu apare în listă"
 
+#. placeholder {0}: directPurchases.fromYear
+#: src/features/private-companies/lib/company-profile-text.ts:514
+msgid "Nu arătăm achiziții directe ale firmei din {0} încoace; anii de dinainte nu sunt incluși."
+msgstr "Nu arătăm achiziții directe ale firmei din {0} încoace; anii de dinainte nu sunt incluși."
+
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:61
 msgid "Nu arătăm cifre parțiale sau de test în locul lor."
 msgstr "Nu arătăm cifre parțiale sau de test în locul lor."
+
+#: src/features/private-companies/lib/company-profile-text.ts:521
+msgid "Nu arătăm contracte publice, plăți din PNRR sau achiziții directe ale firmei."
+msgstr "Nu arătăm contracte publice, plăți din PNRR sau achiziții directe ale firmei."
 
 #: src/features/procurement/components/procurement-institution-signals.tsx:182
 #~ msgid "nu are acorduri-cadru"
@@ -50184,8 +50232,12 @@ msgid "Ordonate după câte alte acte le citează — cel mai direct semn că un
 msgstr "Ordonate după câte alte acte le citează — cel mai direct semn că un act contează."
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:468
-msgid "Ordonate după numărul de înregistrări: prea puține au valoare publicată."
-msgstr "Ordonate după numărul de înregistrări: prea puține au valoare publicată."
+#~ msgid "Ordonate după numărul de înregistrări: prea puține au valoare publicată."
+#~ msgstr "Ordonate după numărul de înregistrări: prea puține au valoare publicată."
+
+#: src/features/private-companies/components/profile/company-money-band.tsx:482
+msgid "Ordonate după numărul de înregistrări: prea puține intră în sumă."
+msgstr "Ordonate după numărul de înregistrări: prea puține intră în sumă."
 
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:181
 msgid "Ordonate după numărul de salariați din {year}."
@@ -67337,8 +67389,7 @@ msgstr "Totalurile arată doar instituția."
 msgid "Totalurile arată doar primăria."
 msgstr "Totalurile arată doar primăria."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:110
-#: src/features/procurement/components/supplier/supplier-bands.tsx:578
+#: src/features/procurement/components/supplier/supplier-bands.tsx:581
 msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor."
 msgstr "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor."
 
@@ -69879,8 +69930,8 @@ msgstr "Valoarea e a întregului contract: SEAP o publică pe numele fiecăreia 
 #. placeholder {0}: count(stats.withValue)
 #. placeholder {1}: grainCount(grain, stats.count)
 #: src/features/private-companies/components/profile/company-money-band.tsx:466
-msgid "Valoarea e publicată pentru {0} din {1}, deci sumele sunt o limită de jos."
-msgstr "Valoarea e publicată pentru {0} din {1}, deci sumele sunt o limită de jos."
+#~ msgid "Valoarea e publicată pentru {0} din {1}, deci sumele sunt o limită de jos."
+#~ msgstr "Valoarea e publicată pentru {0} din {1}, deci sumele sunt o limită de jos."
 
 #. placeholder {0}: count(contracts.withValue)
 #: src/features/private-companies/lib/company-profile-text.ts:515

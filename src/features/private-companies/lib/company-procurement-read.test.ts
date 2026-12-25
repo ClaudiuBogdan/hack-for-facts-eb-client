@@ -75,14 +75,13 @@ describe('toCompanyProcurementRead: direct purchases', () => {
     expect(directOf(read).stats.authoritiesRankedBy).toBe('count')
   })
 
-  it('reads an abstained analysis with nothing listed as no answer — failed, its tab kept — never as none', () => {
+  it('reads an analysis that gives no count as no answer — failed, its tab kept — never as none', () => {
     const analytics = grainAnalytics('direct_acquisition')
     const abstained = { ...analytics, stats: { ...analytics.stats, recordCount: null, meta: { ...analytics.stats.meta, answerability: 'abstained' as const } } }
     const read = toCompanyProcurementRead(companyProcurement({ directAcquisition: abstained }))
     expect(read.directAcquisitions).toEqual({ status: 'failed' })
     expect(paymentGrainsOf(read)).toEqual(['achizitii-directe'])
-    // A purchase the release listed is an answer, abstained analysis or not.
-    expect(toCompanyProcurementRead(companyProcurement({ directAcquisition: abstained, newest: [newestPurchase('e'.repeat(64))] })).directAcquisitions.status).toBe('ready')
+    expect(toCompanyProcurementRead(companyProcurement({ directAcquisition: abstained, newest: [newestPurchase('e'.repeat(64))] })).directAcquisitions.status).toBe('failed')
   })
 
   it('says a failed direct read as failed, and leaves the window unknown', () => {
@@ -148,23 +147,13 @@ describe('paymentGrainsOf and effectiveGrain', () => {
     expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ contracts: rawWinnerAwards({ summary: { recordCount: 0, valuedCount: 0 }, rows: [] }) })))).toEqual([])
   })
 
-  it('keeps a tab for what a part listed though its count is none or unknown: a listed record is not none', () => {
+  it('keeps a tab for the awards listed though their count is none', () => {
     expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ contracts: rawWinnerAwards({ summary: { recordCount: 0, valuedCount: 0 } }) })))).toEqual(['contracte'])
-    const unknown = grainAnalytics('direct_acquisition')
-    const counted = { ...unknown, stats: { ...unknown.stats, recordCount: null } }
-    expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ directAcquisition: counted, newest: [newestPurchase('d'.repeat(64))] })))).toEqual(['achizitii-directe'])
-    expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ directAcquisition: grainAnalytics('direct_acquisition', { categories: [categoryRow('09', 'Produse petroliere', 1, '1.0000')] }) })))).toEqual(['achizitii-directe'])
   })
 
   it('keeps a tab for a part whose read failed: said as failed, never dropped as if it had none', () => {
     expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ contracts: 'failed' })))).toEqual(['contracte'])
     expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ direct: 'failed', contracts: rawWinnerAwards() })))).toEqual(['contracte', 'achizitii-directe'])
-  })
-
-  it('keeps a direct population whose count is unknown when it names payers', () => {
-    const analytics = grainAnalytics('direct_acquisition', { authorities: [authorityRow('1', 'COMUNA X', 3, '10.00')] })
-    const read = toCompanyProcurementRead(companyProcurement({ directAcquisition: { ...analytics, stats: { ...analytics.stats, recordCount: null } } }))
-    expect(paymentGrainsOf(read)).toEqual(['achizitii-directe'])
   })
 
   it('follows the URL only to a population the band has', () => {
@@ -174,14 +163,17 @@ describe('paymentGrainsOf and effectiveGrain', () => {
   })
 })
 
-describe('a withheld supplier code (PROC-DG0B)', () => {
-  it('is carried as withheld, never as a firm with no direct purchases', () => {
-    const read = toCompanyProcurementRead(companyProcurement({ withheld: true }))
-    expect(read.directWithheld).toBe(true)
-    expect(paymentGrainsOf(read)).not.toContain('achizitii-directe')
+describe('a tab for direct purchases', () => {
+  it('opens only where the analysis counts records, whatever else is listed', () => {
+    const newest = [newestPurchase('c'.repeat(64))]
+    expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ newest })))).toEqual([])
+    const named = grainAnalytics('direct_acquisition', { authorities: [authorityRow('1', 'COMUNA X', 3, '10.00')], categories: [categoryRow('09', 'Produse petroliere', 1, '1.0000')] })
+    expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ directAcquisition: { ...named, stats: { ...named.stats, recordCount: '0' } }, newest })))).toEqual([])
+    const counted = grainAnalytics('direct_acquisition', { records: 1, withValue: 0 })
+    expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ directAcquisition: counted, newest })))).toEqual(['achizitii-directe'])
   })
 
-  it('is not withheld without the flag', () => {
-    expect(toCompanyProcurementRead(companyProcurement()).directWithheld).toBe(false)
+  it('stays open for a read that failed: no answer is not none', () => {
+    expect(paymentGrainsOf(toCompanyProcurementRead(companyProcurement({ direct: 'failed' })))).toEqual(['achizitii-directe'])
   })
 })

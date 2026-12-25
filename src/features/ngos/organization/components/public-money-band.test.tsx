@@ -44,13 +44,12 @@ const DIRECT: CompanyDirectRead = {
 const SUPPLIER: CompanyProcurementRead = {
   window: { from: '2021-03', to: '2026-05' },
   directAcquisitions: { status: 'ready', value: DIRECT },
-  directWithheld: false,
   contracts: { status: 'ready', value: { count: 4, withValue: 4, dataAsOf: '2026-11-30', floor: '2007-01-01', recent: [] } },
 }
 const BUYER: NgoBuyerDirectRead = { purchases: 20, counted: 18, countedValue: 255640, dataAsOf: '2026-12-01T08:49:51Z', years: [2023, 2026] }
 const NONE: NgoPublicMoney = {
   pnrr: { status: 'ready', value: { total: 0, projects: [] } },
-  supplier: { status: 'ready', value: { window: { from: null, to: null }, directAcquisitions: { status: 'ready', value: { ...DIRECT, stats: { ...DIRECT.stats, count: 0 }, topAuthorities: [] } }, directWithheld: false, contracts: { status: 'ready', value: null } } },
+  supplier: { status: 'ready', value: { window: { from: null, to: null }, directAcquisitions: { status: 'ready', value: { ...DIRECT, stats: { ...DIRECT.stats, count: 0 }, topAuthorities: [] } }, contracts: { status: 'ready', value: null } } },
   buyer: { status: 'ready', value: { purchases: 0, counted: 0, countedValue: null, dataAsOf: '2026-12-01', years: null } },
 }
 const ALL: NgoPublicMoney = { pnrr: { status: 'ready', value: PNRR }, supplier: { status: 'ready', value: SUPPLIER }, buyer: { status: 'ready', value: BUYER } }
@@ -67,9 +66,13 @@ describe('publicMoneyBlocks', () => {
     expect(publicMoneyBlocks({ ...NONE, pnrr: { status: 'failed', retry } })).toEqual(['pnrr'])
   })
 
-  it('says nothing of a supplier code the API withholds (D6), not even „none"', () => {
-    const withheld: CompanyProcurementRead = { ...SUPPLIER, directWithheld: true, contracts: { status: 'ready', value: null } }
-    expect(publicMoneyBlocks({ ...NONE, supplier: { status: 'ready', value: withheld } })).toEqual([])
+  it('draws direct purchases only where the analysis counts records', () => {
+    const uncounted: CompanyProcurementRead = {
+      ...SUPPLIER,
+      directAcquisitions: { status: 'ready', value: { ...DIRECT, stats: { ...DIRECT.stats, count: 0, withValue: 0 } } },
+      contracts: { status: 'ready', value: null },
+    }
+    expect(publicMoneyBlocks({ ...NONE, supplier: { status: 'ready', value: uncounted } })).toEqual([])
   })
 })
 

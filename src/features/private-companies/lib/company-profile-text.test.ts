@@ -19,10 +19,13 @@ import {
   nameLength,
   netChangeNote,
   netResultStatusLabel,
+  noDirectPurchasesText,
+  noPublicMoneyText,
   notAssessedLabel,
   notAssessedNotice,
   otherBasisNotice,
   qualificationLede,
+  recordsOutsideSumText,
   sizeClassLabel,
   statementPublisherLabel,
   statementStateLabel,
@@ -242,6 +245,50 @@ describe('public money', () => {
         ' 2 înregistrări nu au valoare publicată, deci suma e o limită de jos.',
     )
     expect(moneyPeriod(model)).toBe('2016–2025')
+  })
+
+  describe('the period of the direct purchases', () => {
+    const contract = { flowType: 'procurement_contract', totalRon: 1_000_000, count: 4 }
+    const direct = { flowType: 'direct_acquisition', totalRon: 5_000, count: 2 }
+    const model = (flows: readonly { flowType: string; totalRon: number; count: number }[], firstYear: number, shown: boolean) =>
+      buildCompanyProfileModel(
+        companyProfile({
+          publicMoney: {
+            totalRon: null,
+            flowCount: 0,
+            byFlowType: [...flows],
+            byYear: flows.map((flow) => ({ ...flow, year: flow.flowType === 'direct_acquisition' ? 2026 : firstYear })),
+            directPurchases: { from: '2018-01-01', through: '2026-12-16', shown },
+          },
+        }),
+      )
+
+    it('is said in the sentence, and beside the figure only where other money goes back further', () => {
+      const older = model([contract, direct], 2008, true)
+      expect(moneyLede(older)).toContain('Achizițiile directe sunt numărate din 2018 până la 16 decembrie 2026; anii de dinainte nu intră în sume.')
+      expect(moneyPeriod(older)).toBe('2008–2026, achizițiile directe din 2018')
+      expect(moneyPeriod(model([contract, direct], 2019, true))).toBe('2019–2026')
+      expect(moneyPeriod(model([direct], 2026, true))).toBe('2026')
+    })
+
+    it('says that none is shown only where that is so', () => {
+      const none = model([contract], 2008, false)
+      expect(noDirectPurchasesText(none)).toBe('Nu arătăm achiziții directe ale firmei din 2018 încoace; anii de dinainte nu sunt incluși.')
+      expect(moneyLede(none)).not.toMatch(/achizițiile directe sunt numărate/iu)
+      expect(moneyPeriod(none)).toBe('2008')
+      expect(noDirectPurchasesText(model([direct], 2026, true))).toBeNull()
+      // No period stated: nothing is said of it.
+      expect(noDirectPurchasesText(buildCompanyProfileModel(companyProfile()))).toBeNull()
+      expect(noPublicMoneyText(buildCompanyProfileModel(companyProfile()))).toBe('Nu arătăm contracte publice, plăți din PNRR sau achiziții directe ale firmei.')
+    })
+
+    it('says how many listed records are in no sum', () => {
+      expect(recordsOutsideSumText({ count: 121, withValue: 97 })).toBe('Alte 24 de înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.')
+      expect(recordsOutsideSumText({ count: 98, withValue: 97 })).toBe('O altă înregistrare nu intră în sumă: refuzată, expirată sau fără valoare confirmată.')
+      expect(recordsOutsideSumText({ count: 3, withValue: 0 })).toBe('3 înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată.')
+      expect(recordsOutsideSumText({ count: 5, withValue: 5 })).toBeNull()
+      expect(recordsOutsideSumText({ count: 5, withValue: null })).toBeNull()
+    })
   })
 
   it('says a period with records of no year apart', () => {

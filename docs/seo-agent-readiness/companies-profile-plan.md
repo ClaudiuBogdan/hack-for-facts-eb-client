@@ -170,36 +170,16 @@ carve-outs "Accept both", and the plan "Approve, start building".
     markdown says the payers could not be read just now.
   - **The slot.** It stays held until the read settles or 15 s pass, because the database keeps
     working after the client gives up. A burst can never stack more than the cap there.
-  - **The withheld rule.** procurement-da-client exposes withholding as
-    `CompanyDirectPart.withheld` (3a093e71, from the API's PROC-DG0B echo), so this branch reads
-    the flag rather than `meta.canonicalScope` itself. A withheld code's direct purchases appear
-    nowhere:
-    - the page shows no direct-purchase tab, count or "none found". With no other public money,
-      the band says the supplier page's sentence ("Totalurile în lei nu sunt publicate
-      deocamdată pentru acest furnizor.");
-    - the markdown has no direct-purchase line, column or year row;
-    - the tools have no `directPurchases` field or direct receipt;
-    - asked for direct purchases (by `show_company_payments` or the address), the page shows
-      its first available view instead (`effectiveGrain`): the contract awards when there are
-      any, otherwise no SEAP list. The tool says which list the page shows.
-
-    Contract awards show as usual. The rule applies to the page, the markdown and the tools
-    alike, so none of them says more than another.
-  - **Public money already honours D6 on the server.** `company.publicMoney` reads its flows
-    through `withSupplierDisclosure` (server `shared/shell/repo/supplier-disclosure-repo.ts`). For
-    a code outside the D6 public set, it drops `direct_acquisition` from:
-    - the totals;
-    - the years;
-    - the instruments;
-    - the top payers.
-
-    So the chart and the HTML table carry no direct money for that code. The markdown and the
-    tools hide the profile's direct figures only when the payer read says the code is withheld,
-    not while that read is unknown: hiding them then would drop publishable figures whenever
-    the read is busy (procurement-da-client's correction, 30 Nov 2026).
-
-    Open with root and server-companies: a code the DA echo withholds only because the names
-    view does not clear it (PROC-DG0B), whose public money may still carry direct money.
+  - **One rule for a list that is empty** (December 2026). The page, the markdown and the tools show
+    a list of direct purchases only where the supplier analysis counts records, and read nothing of
+    the scope the API echoes. Without a list they say „Nu arătăm achiziții directe ale firmei din
+    2018 încoace; anii de dinainte nu sunt incluși.", and where nothing of the company's public money
+    is shown, one text for every such company (`noPublicMoneyText`). None says "none" or zero, and
+    none says more than another.
+  - **The sums and their period.** `company.publicMoney` counts direct purchases from the reviewed
+    release, and `company.directPurchaseCoverage` states their first day, the day of the newest one
+    counted, and whether any is shown for the company. The yearly table marks earlier years
+    „neincluse", never a dash.
   (b) Server-render it in the HTML too: every page view pays the read, which likely breaks the
   TTFB budget and the probe's concurrency budget. (c) Leave it to the browser only; agents then
   get the yearly totals but not who pays.

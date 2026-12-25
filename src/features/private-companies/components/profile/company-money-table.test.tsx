@@ -43,6 +43,14 @@ describe('CompanyMoneyTable', () => {
     expect(table.queryByRole('columnheader', { name: 'Achiziții directe' })).toBeNull()
   })
 
+  it('marks the years before the direct purchases are counted as left out, not as a dash', () => {
+    const since = { ...money, directPurchases: { fromYear: 2025, through: '2026-12-16', shown: true } } as unknown as CompanyProfileModel['money']
+    render(<CompanyMoneyTable money={since} />)
+    const cells = (year: string) => within(screen.getByRole('rowheader', { name: year }).closest('tr') as HTMLElement).getAllByRole('cell').map((cell) => cell.textContent)
+    expect(cells('2024')[1]).toBe('neincluse')
+    expect(cells('2026 (parțial)')[1]).toBe('—')
+  })
+
   it('shows a year with no payment of a kind as a dash, not a zero', () => {
     render(<CompanyMoneyTable money={money} />)
     const row2025 = within(screen.getByRole('rowheader', { name: '2025' }).closest('tr') as HTMLElement)
