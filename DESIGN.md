@@ -1121,6 +1121,15 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-24 — A final vote's page says which chamber adopted the bill, and on whose
+  word.** In the line under the counts: „Adoptat de Senat, potrivit fișei proiectului pe
+  senat.ro", by the rule of the share card (`features/parliament/lib/final-vote-record.ts`).
+  A bill has a record in each chamber; the site named is the one whose record holds the
+  step, the voting chamber's own first. Everywhere else the sentence of the counts
+  stands, for a joint sitting too: no third wording. It stays as wide as that sentence,
+  so nothing beside it moves.
+  *Why:* the counts do not say whether a law had the majority it needs, and one chamber's
+  vote makes no law.
 - **2026-12-24 — A public enterprise's share card says whose it is, its sales by year
   and what was left of them.** The sales are the company card's own, under the company
   page's gate; the profit or the loss stands under them in the same size and colour, for

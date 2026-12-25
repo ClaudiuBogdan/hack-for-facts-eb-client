@@ -573,6 +573,8 @@ export const PARLIAMENT_VOTE_QUERY = /* GraphQL */ `
           plxYear
           senateNumber
           senateYear
+          dossierBillKeys
+          events { ${VOTE_STEP_FIELDS} }
         }
       }
       tally {
@@ -668,6 +670,8 @@ const rawVoteDetailSchema = rawVoteCoreSchema.extend({
             plxYear: z.number().nullable(),
             senateNumber: z.string().nullable(),
             senateYear: z.number().nullable(),
+            dossierBillKeys: z.array(z.string()).nullish(),
+            events: z.array(voteStepSchema).nullish(),
           })
           .nullable(),
       }),
