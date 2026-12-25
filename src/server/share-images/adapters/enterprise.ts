@@ -43,8 +43,8 @@ export const AUTHORITIES: Readonly<Record<string, Readonly<Record<ShareImageLoca
 }
 
 const TEXT = {
-  ro: { enterprise: 'Întreprindere publică', from: (place: string) => `din ${place}`, profit: 'profit net', loss: 'pierdere netă' },
-  en: { enterprise: 'Public enterprise', from: (place: string) => `in ${place}`, profit: 'net profit', loss: 'net loss' },
+  ro: { enterprise: 'Întreprindere publică', from: (place: string) => `din ${place}`, profit: 'profit net', loss: 'pierdere netă', none: 'rezultat net' },
+  en: { enterprise: 'Public enterprise', from: (place: string) => `in ${place}`, profit: 'net profit', loss: 'net loss', none: 'net result' },
 } as const
 
 export function enterpriseShareModel({ profile, company, locale, now = new Date() }: {
@@ -66,7 +66,7 @@ export function enterpriseShareModel({ profile, company, locale, now = new Date(
       : place ? { who: `${text.enterprise} ${text.from(place)}`, shortWho: `${text.enterprise} ${text.from(place.split(', ')[0]!)}` }
         : { who: text.enterprise }),
     ...sales,
-    second: `${share.net < 0 ? text.loss : text.profit}: ${result.figure}\u00a0${result.unit}`,
+    second: `${share.net === 0 ? text.none : share.net < 0 ? text.loss : text.profit}: ${result.figure}\u00a0${result.unit}`,
   }
 }
 

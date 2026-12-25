@@ -1,6 +1,6 @@
 import { buildCompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
 import { sharedTurnover, type SharedTurnover } from '@/features/private-companies/lib/company-share-years'
-import { isLifeStatus, STATUS_ACTIVE } from '@/features/private-companies/lib/company-status-codes'
+import { FILE_NOTES, STATUS_ACTIVE } from '@/features/private-companies/lib/company-status-codes'
 import { admittedNet } from '@/features/private-companies/lib/financial-qualification'
 import { isCompanyProfileOpen } from '@/features/private-companies/seo/company-profile-access'
 import { isCardName } from '@/lib/share-image-name'
@@ -9,13 +9,13 @@ import type { PublicEnterpriseProfile } from '@/schemas/public-enterprise-profil
 import { amepipYears, downLanes, isControlSource, isFunctioning, s1001State } from './enterprise-model'
 
 /**
- * Whether every source that speaks of the enterprise's life has it in business. The register: each code of its life is „funcțiune", and a
- * code nobody has named is no „funcțiune"; the notes in its file („mandat administratori expirat") say nothing of it. ANAF's list and
+ * Whether every source that speaks of the enterprise's life has it in business. The register: every code is „funcțiune", but for
+ * the notes in its file that say nothing of its end (`FILE_NOTES`: „mandat administratori expirat"); one that nobody has named is neither. ANAF's list and
  * AMEPIP's newest year: their own word, where they give one. ANAF: no inactive taxpayer.
  */
 export function isInBusiness(profile: PublicEnterpriseProfile, company: PrivateCompanyProfile): boolean {
   const { identifiers, observationsTruncated } = company.registry
-  const life = identifiers.flatMap(({ statusCodes }) => statusCodes).filter(isLifeStatus)
+  const life = identifiers.flatMap(({ statusCodes }) => statusCodes).filter((code) => !Object.prototype.hasOwnProperty.call(FILE_NOTES, code))
   const listed = s1001State(profile).raw?.trim()
   const years = amepipYears(profile)
   const reported = years[years.length - 1]?.status

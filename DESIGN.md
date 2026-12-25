@@ -1124,11 +1124,12 @@ Append-only. Newest first. Each entry: date · decision · why.
 - **2026-12-24 — A public enterprise's share card says whose it is, its sales by year
   and what was left of them.** The sales are the company card's own, under the company
   page's gate; the profit or the loss stands under them in the same size and colour, for
-  it is half of what a reader wants, and nobody is judged. An enterprise of a ministry
+  it is half of what a reader wants, and nobody is judged; one of zero is neither. An enterprise of a ministry
   names it as everybody does, from a list by hand; any other says where it is. No share
   of the state: the sources give a control, not an ownership. The section's card comes
   where any source has the enterprise out of business (one list: the register's code
-  „funcțiune", and no note in its file counts against it), where the sales are older than
+  „funcțiune"; of the notes in its file only those pass that say nothing of a firm's end,
+  by the register's own list), where the sales are older than
   two years, and where the result is larger than the sales, which wants an explanation.
   An authority with enterprises keeps the section's card: nine in ten control one or two,
   and nothing may be summed. Code: `src/server/share-images/{adapters,templates}/

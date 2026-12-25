@@ -73,6 +73,17 @@ describe('/public-enterprises/$cui', () => {
     vi.resetModules()
   })
 
+  it('names an English picture only for an address that says lang=en', async () => {
+    const route = await importRoute()
+    const image = (search: Record<string, unknown>, locale: string) => {
+      const head = route.head as unknown as (input: Record<string, unknown>) => { readonly meta: ReadonlyArray<Record<string, unknown>> }
+      const seo = { cui: '30000001', name: 'Exemplu SA', authority: null, authoritySource: null, historical: false, pictured: true }
+      return String(head({ params: { cui: '30000001' }, loaderData: { seo }, match: { context: { locale, siteUrl: 'https://example.test' }, search } }).meta.find(({ property }) => property === 'og:image')?.content)
+    }
+    expect(image({ lang: 'en' }, 'en')).toMatch(/\/share-image\.png\?lang=en&iv=\d+$/u)
+    for (const locale of ['ro', 'en']) expect(image({}, locale)).toMatch(/\/share-image\.png\?iv=\d+$/u)
+  })
+
   it('takes a canonical CUI only: 2–10 digits, no leading zero; a path it rejects lands on its own not-found page', async () => {
     const route = await importRoute()
     // Registered here, not in the lazy file: the params fail before that file loads.

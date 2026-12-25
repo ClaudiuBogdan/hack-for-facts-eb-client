@@ -26,10 +26,13 @@ const edge = (sourceFamily: string, authorityCui: string | null) => ({ sourceFam
 describe('isInBusiness: every source that speaks of the enterprise has it in business', () => {
   const inBusiness = (of: Partial<PublicEnterpriseProfile> = {}, firm: Partial<PrivateCompanyProfile> = {}) => isInBusiness(profile(of), company(firm))
 
-  it('takes the register\'s codes of a firm\'s life, and no note in its file', () => {
+  it('takes the register\'s codes of a firm\'s life, and lets pass only the notes that say nothing of its end', () => {
     expect(inBusiness()).toBe(true)
-    // 2065: the administrators' mandate has expired; 2069: the seat's papers have.
+    // The mandate of its administrators or its auditors has expired, or the papers of its seat have; an appeal, an opposition, a complaint is noted.
+    for (const note of ['2056', '2065', '2069', '2070', '2072', '2075', '2081', '2097', '2104', '2118', '2119', '2127']) expect(inBusiness({}, { registry: registry(['1048', note]) }), note).toBe(true)
     expect(inBusiness({}, { registry: registry(['1048', '2065', '2069']) })).toBe(true)
+    // A decision to dissolve it, asked of the court or taken; to strike it off; a liquidator; a term that has run out; and a code nobody has named.
+    for (const note of ['2077', '2139', '2091', '2093', '2060', '2078', '2037', '2055', '2062', '2090', '2134', '2086', '2045', '2098', '2068', '2999', '3001', '']) expect(inBusiness({}, { registry: registry(['1048', note]) }), note).toBe(false)
     // Struck off, insolvent, bankrupt, dissolved, wound up, suspended; a code nobody has named; beside „funcțiune" too.
     for (const code of ['1084', '1107', '1070', '1049', '1052', '1074', '1067']) {
       expect(inBusiness({}, { registry: registry([code]) }), code).toBe(false)
