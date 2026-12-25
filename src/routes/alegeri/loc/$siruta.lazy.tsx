@@ -16,6 +16,7 @@ function ElectionsPlaceRoutePage() {
       siruta={siruta}
       {...(same && data.identity ? { initialIdentity: data.identity } : {})}
       {...(same && data.turnouts ? { initialTurnouts: data.turnouts } : {})}
+      {...(same && data.leads ? { leads: data.leads } : {})}
     />
   )
 }

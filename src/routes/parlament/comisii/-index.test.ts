@@ -10,7 +10,8 @@ const cacheHeadersMock = vi.fn((opts: Record<string, unknown>) => ({
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: createFileRouteMock,
 }))
-vi.mock('@/lib/http-cache', () => ({
+vi.mock('@/lib/http-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/http-cache')>()),
   createPublicPageCacheHeaders: cacheHeadersMock,
 }))
 
@@ -22,11 +23,13 @@ describe('/parlament/comisii routes', () => {
     cacheHeadersMock.mockClear()
   })
 
-  it('committee browse index sets public page cache headers', async () => {
+  it('committee browse index sets public page cache headers for a whole page, and no store without its rows', async () => {
     const { Route } = await import('../_lists/comisii/index')
-    const route = Route as unknown as { headers: () => unknown }
+    const route = Route as unknown as { headers: (context: { loaderData?: unknown }) => unknown }
     expect(typeof route.headers).toBe('function')
-    route.headers()
+    expect(route.headers({ loaderData: { complete: false } })).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
+    expect(cacheHeadersMock).not.toHaveBeenCalled()
+    route.headers({ loaderData: { complete: true } })
     expect(cacheHeadersMock).toHaveBeenCalledWith({
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,

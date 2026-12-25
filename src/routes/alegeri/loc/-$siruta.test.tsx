@@ -80,6 +80,9 @@ describe('/alegeri/loc/$siruta', () => {
   it('renders the place and its turnout on the server, and marks a failed read for the page to read again', async () => {
     readPlaceForSsr.mockResolvedValue({ identity: IDENTITY, turnouts: { p2025b: null } })
     await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', identity: IDENTITY, turnouts: { p2025b: null } })
+    const leads = { mayor2024: { first: { name: 'Ana Exemplu · PNL', votes: 60, share: 0.6, line: 'pnl' }, room: [12.5, 6.875] }, r2019a: { first: null } }
+    readPlaceForSsr.mockResolvedValue({ identity: IDENTITY, leads })
+    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', identity: IDENTITY, leads })
     readPlaceForSsr.mockResolvedValue({})
     await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', recordUnread: true })
   })

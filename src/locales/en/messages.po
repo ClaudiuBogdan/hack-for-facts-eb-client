@@ -912,6 +912,7 @@ msgstr "{0, plural, one {# final vote} other {# final votes}}"
 
 #. placeholder {0}: day.total
 #. placeholder {0}: row.votes
+#: src/features/elections/place/components/place-page.tsx:197
 #: src/features/elections/results/lib/contender-words.ts:8
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:273
 msgid "{0, plural, one {# vot} few {# voturi} other {# de voturi}}"
@@ -4040,6 +4041,14 @@ msgstr "{covered} of {universeText} have data"
 #: src/features/ngos/registry/counts.ts:403
 msgid "{cuiShare}; CIF legat de platformă"
 msgstr "{cuiShare}; CIF linked by the platform"
+
+#: src/features/elections/place/components/place-page.tsx:200
+msgid "{date}: {name} a primit cele mai multe voturi aici, {much}."
+msgstr "{date}: {name} received the most votes here, {much}."
+
+#: src/features/elections/place/components/place-page.tsx:198
+msgid "{date}: lista {name} a primit cele mai multe voturi aici, {much}."
+msgstr "{date}: the {name} list received the most votes here, {much}."
 
 #: src/features/ngos/registry/counts.ts:393
 #~ msgid "{cuiShare}; din registru sau legat de platformă"
@@ -19261,7 +19270,7 @@ msgstr "Classification"
 msgid "Classification Details"
 msgstr "Classification Details"
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:147
+#: src/components/classification-explorer/ClassificationNotFound.tsx:34
 msgid "Classification Not Found"
 msgstr "Classification Not Found"
 
@@ -19701,8 +19710,8 @@ msgstr "Code"
 
 #. placeholder {0}: facts.code
 #: src/lib/classification-page-head.ts:55
-msgid "Codul {0} din {kind}: {named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el."
-msgstr "Code {0} of the {kind}: {named}. What it covers, where it sits and what sums public budgets record under it."
+msgid "Codul {0} din {kind}: {named}. Denumirea oficială și locul lui în clasificație: din ce face parte și ce cuprinde."
+msgstr "Code {0} of the {kind}: {named}. Its official name and its place in the classification: what it belongs to and what it contains."
 
 #: src/features/private-companies/components/profile/company-profile-head.tsx:226
 msgid "codul {code}"
@@ -34167,7 +34176,7 @@ msgstr "Go to homepage"
 msgid "Go to Main Categories"
 msgstr "Go to Main Categories"
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:157
+#: src/components/classification-explorer/ClassificationNotFound.tsx:55
 msgid "Go to Main List"
 msgstr "Go to Main List"
 
@@ -44120,8 +44129,8 @@ msgstr "Missing required siruta_code and group CSV headers."
 #: src/components/classification-explorer/ClassificationChildren.tsx:46
 #: src/components/classification-explorer/ClassificationGrid.tsx:99
 #: src/components/classification-explorer/ClassificationSiblings.tsx:51
-msgid "Missing title"
-msgstr "Missing title"
+#~ msgid "Missing title"
+#~ msgstr "Missing title"
 
 #: src/components/entities/views/ins-stats-view.tsx:1244
 msgid "Mixed"
@@ -57767,6 +57776,10 @@ msgstr "Reședință"
 msgid "Reședința de județ"
 msgstr "County seat"
 
+#: src/features/elections/place/components/county-seat-links.tsx:15
+msgid "Reședințele de județ"
+msgstr "County seats"
+
 #: src/components/charts/components/series-config/InsSeriesEditor.tsx:645
 msgid "Reselect dataset"
 msgstr "Reselect dataset"
@@ -65306,9 +65319,13 @@ msgstr "The change could not be saved in this browser."
 msgid "The chart shows the latest periods. Earlier observations remain in the table and export."
 msgstr "The chart shows the latest periods. Earlier observations remain in the table and export."
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:150
+#: src/components/classification-explorer/ClassificationNotFound.tsx:41
 msgid "The classification code \"{selectedCode}\" could not be found."
 msgstr "The classification code \"{selectedCode}\" could not be found."
+
+#: src/components/classification-explorer/ClassificationNotFound.tsx:39
+msgid "The classification code \"{selectedCode}\" could not be read."
+msgstr "The classification code \"{selectedCode}\" could not be read."
 
 #: src/lib/companies-chart-series.ts:136
 msgid "The companies analysis cannot answer this series as saved (its year, figure or filters). Edit the series."
@@ -67986,6 +68003,7 @@ msgstr "Try a different search term or sorting."
 msgid "Try a public-data question"
 msgstr "Try a public-data question"
 
+#: src/components/classification-explorer/ClassificationNotFound.tsx:50
 #: src/components/commitments/IntervalTable.tsx:97
 #: src/components/errors/ErrorBoundary.tsx:66
 #: src/features/advanced-map-analytics/components/map-analysis-editor-view-loader.tsx:49
@@ -68117,6 +68135,10 @@ msgstr "Round {0}"
 #: src/features/elections/front-door/components/front-door-bands.tsx:160
 msgid "Turul {number} · {date}"
 msgstr "Round {number} · {date}"
+
+#: src/features/elections/place/components/place-page.tsx:199
+msgid "Turul {round}, {date}: {name} a primit cele mai multe voturi aici, {much}."
+msgstr "Round {round}, {date}: {name} received the most votes here, {much}."
 
 #: src/features/elections/analytics/components/harta-view.tsx:434
 #: src/features/elections/analytics/components/harta-view.tsx:453

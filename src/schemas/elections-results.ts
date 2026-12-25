@@ -232,7 +232,7 @@ const placeTallySchema = electionResultTallySchema.extend({
   candidate: z.object({ label: z.string() }).nullish(),
   share: z.object({ percent: z.string().nullable() }).nullable(),
 })
-export const placeTalliesResponseSchema = z.record(z.string().regex(/^[a-zA-Z0-9]+$/u), z.object({ tallies: z.array(placeTallySchema), contest: z.object({ ballotQuestion: z.string().nullable() }).nullish() }).nullable())
+export const placeTalliesResponseSchema = z.record(z.string().regex(/^[a-zA-Z0-9]+$/u), z.object({ tallies: z.array(placeTallySchema), contest: z.object({ ballotQuestion: z.string().nullish() }).nullish() }).nullable())
 export type PlaceTalliesResponse = z.infer<typeof placeTalliesResponseSchema>
 
 /** The president's 2025 election: each round's national result, and the second round by county. */

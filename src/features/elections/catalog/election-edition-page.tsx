@@ -201,7 +201,7 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
       </header>
 
       <EditionStrip family={event.family} editions={editions} listing={years} current={event.eventKey} onRetry={retryEditions} />
-      {isLocal ? <PlaceSearchBand /> : null}
+      {isLocal ? <PlaceSearchBand withSeats={!partial} /> : null}
       {nothing ? <ContestCards event={event} initialContests={openingContests} /> : null}
       {isLocal ? story : null}
       <ElectionResults event={event} entries={entries} leading={leading?.source.key ?? null} onRetry={retry} />

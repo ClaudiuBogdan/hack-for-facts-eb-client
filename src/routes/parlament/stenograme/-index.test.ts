@@ -26,17 +26,17 @@ describe('/parlament/stenograme routes', () => {
     cacheHeadersMock.mockClear()
   })
 
-  it('list route sets public page cache headers and the search schema', async () => {
+  it('list route sets public page cache headers for a whole page and the search schema', async () => {
     const { Route } = await import('../_lists/stenograme/index')
     const route = Route as unknown as {
-      headers: () => unknown
+      headers: (context: { loaderData?: unknown }) => unknown
       validateSearch: { parse: (input: unknown) => unknown }
     }
     // Identity varies across vi.resetModules() — assert the lenient behavior.
     expect(route.validateSearch.parse({ camera: 'junk', an: '2026' })).toEqual({
       an: 2026,
     })
-    route.headers()
+    route.headers({ loaderData: { complete: true } })
     expect(cacheHeadersMock).toHaveBeenCalledWith({
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,

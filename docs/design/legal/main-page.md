@@ -46,9 +46,12 @@ number printed beside it (owner, 25 November: the shorter bars). Then six places
 Felul reading is read, and the full sources line with when the analysis was generated.
 
 **Reads.** The aggregate answers (head, summary, the Felul series, the issuer breakdown) are rendered by
-the server: the loader starts them together and the page goes out publicly cached. Nothing that names
-an act is in the server's HTML: the leading acts, the links and the changes are read in the browser,
-and the acts card holds five empty rows until they arrive (without JavaScript it offers the directory).
+the server: the loader starts them together, and no shared cache stores the page. The codes and the newest
+changes are rendered by the server too (24 December 2026, `legal-hub-lists-ssr.ts`), so their acts are links in
+the HTML: only acts whose pages are in search, asked in one request per list and kept in the server process.
+A code that is not in search is named without its link until the page is the browser's; the changes are left to
+the browser whole when an act they name is not. The leading acts and the links are read in the browser, and
+the acts card holds five empty rows until they arrive (without JavaScript it offers the directory).
 A band whose read fails says so in one line; the rest of the page stays. Under mock mode the head
 carries the mock badge.
 

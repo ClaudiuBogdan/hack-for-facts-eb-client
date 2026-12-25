@@ -220,7 +220,8 @@ buildRouteHead({
     - noindex: `/primarie`, `/primarie/harta`, `/ngos/registry`;
     - the reader's own screens: `/charts` (saved charts), `/cookies` (settings);
     - canonical elsewhere: `/entity-analytics`;
-    - empty `ssr: false` shells: the `/pnrr/*` sub-pages (which also redirect in the browser), `/classifications/*`, `/agent`;
+    - empty `ssr: false` shells: the `/pnrr/*` sub-pages (which also redirect in the browser), `/agent`;
+    - `/classifications/*`: an empty shell then. Since 24 Dec 2026 the server's HTML holds the page (GSC-001 T3); whether it joins the list is open.
     - redirects and 404s.
 - **The child sitemaps** (`/sitemap-<type>-<part>.xml`, `src/server/sitemap/child-sitemaps.ts`) list detail pages.
   - **Decision:** the owner approved the design on 1 Dec 2026 ("Approve as reviewed"), with personal-data's conditions G1–G6. Step 1 (public bodies, with the server-built snapshot) is approved too: the owner, "Ok, go ahead".

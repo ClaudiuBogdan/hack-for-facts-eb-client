@@ -3,11 +3,12 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import { Trans } from '@lingui/react/macro'
 import { Button } from '@/components/ui/button'
-import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
+import { keepLanguage } from '@/lib/keep-language'
+import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationSiblingsProps = {
   readonly type: ClassificationType
-  readonly siblings: readonly ClassificationNode[]
+  readonly siblings: readonly ClassificationEntry[]
 }
 
 const INITIAL_DISPLAY_COUNT = 5
@@ -38,6 +39,7 @@ export function ClassificationSiblings({
               <Link
                 key={sibling.code}
                 to={`${basePath}/${sibling.code}` as string}
+                search={keepLanguage as never}
                 className="group block"
               >
                 <div className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40">
@@ -48,7 +50,7 @@ export function ClassificationSiblings({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium leading-snug break-words">
-                      {sibling.name || <span className="italic text-muted-foreground/60"><Trans>Missing title</Trans></span>}
+                      {sibling.name}
                     </p>
                   </div>
                   <div className="shrink-0">

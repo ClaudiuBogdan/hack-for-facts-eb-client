@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Layers } from 'lucide-react'
 import { Trans } from '@lingui/react/macro'
-import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
+import { keepLanguage } from '@/lib/keep-language'
+import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationChildrenProps = {
   readonly type: ClassificationType
-  readonly children: readonly ClassificationNode[]
+  readonly children: readonly ClassificationEntry[]
 }
 
 export function ClassificationChildren({
@@ -33,6 +34,7 @@ export function ClassificationChildren({
               <Link
                 key={child.code}
                 to={`${basePath}/${child.code}` as string}
+                search={keepLanguage as never}
                 className="group block"
               >
                 <div className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40">
@@ -43,7 +45,7 @@ export function ClassificationChildren({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium leading-snug break-words">
-                      {child.name || <span className="italic text-muted-foreground/60"><Trans>Missing title</Trans></span>}
+                      {child.name}
                     </p>
                   </div>
                   <div className="shrink-0">
