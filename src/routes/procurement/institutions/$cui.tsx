@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { buildRouteHead } from '@/lib/page-head'
-import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
@@ -47,7 +47,7 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
   },
   validateSearch: parseProcurementBuyerSearch,
   loaderDeps: ({ search }) => ({ year: search.year }),
-  loader: async ({ context, params, deps }): Promise<ProcurementBuyerInitialData & RecordUnread & { readonly siteUrl?: string }> => {
+  loader: async ({ context, params, deps }): Promise<ProcurementBuyerInitialData & RecordUnread> => {
     const { DIRECT_COMPARABLE_FROM, homeYear } = await import('@/features/procurement/lib/home-model')
     const { periodChoice, profileFirstYear } = await import('@/features/procurement/lib/profile-period')
     const latest = homeYear()
@@ -63,7 +63,6 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
       void context.queryClient.prefetchQuery(hooks.procurementBuyerRecordsQueryOptions(params.cui, choice)).catch(() => undefined)
       return { choice }
     }
-    const siteUrl = await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined)
     // Read directly, not through the query client: a query created on the
     // server is dehydrated with the server's clock, so a copy served from a
     // shared cache would look stale on mount and read again.
@@ -73,7 +72,7 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
     // An identifier the API refuses as an organisation's has no page.
     if (read.notFound) throw notFound()
     const named = read.profile ? !read.profile.nameUnread : read.name !== undefined
-    return { ...read, siteUrl, ...(named ? {} : await markRecordUnread()) }
+    return { ...read, ...(named ? {} : await markRecordUnread()) }
   },
   // A render with a failed or partial read is served once and read again, never
   // cached for everyone. The document follows the locale and theme cookies.
@@ -113,12 +112,13 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
     // Period changes keep the profile URL. Only public, indexable profiles advertise translations.
     if (noRecords) return { meta: [{ title }, { name: 'robots', content: 'noindex' }, { name: 'description', content: description }], links: [] }
     return buildRouteHead({
-      siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       path: `/procurement/institutions/${params.cui}`,
       locale: match.context.locale,
       title,
       description,
       indexable: true,
+      breadcrumb: { above: [{ name: translator._(msg`Achiziții publice`), path: '/procurement' }], name: name ?? `CUI ${params.cui}` },
     })
   },
 })

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FIXTURE_CASE, FIXTURE_COURT, FIXTURE_YEAR, caseSheetFixture, courtSheetFixture } from '@/features/justice/fixtures/judicial-fixtures'
 import { justiceKeys } from '@/features/justice/lib/justice-keys'
+import { indexedLinks } from '@/test/route-head'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const notFoundError = new Error('not-found')
@@ -132,7 +133,7 @@ describe('/justice/courts/$code', () => {
     const meta = metaOf(head)
     expect(meta.title).toBe('Tribunalul Sălaj — Justiție — Transparenta.eu')
     expect(meta.description).toContain('Persoanele nu sunt numite')
-    expect(head.links).toEqual([{ rel: 'canonical', href: 'http://localhost:3000/justice/courts/TribunalulSALAJ' }])
+    expect(head.links).toEqual(indexedLinks('http://localhost:3000/justice/courts/TribunalulSALAJ'))
   })
 })
 
@@ -261,10 +262,10 @@ describe('/justice/analytics', () => {
   it('indexes the bare page at its own address; any other question is a reader’s own, followed but not indexed', () => {
     const bare = analysisRoute.head({ match: analysisMatch({}) })
     expect(metaOf(bare).title).toContain('Analize ale dosarelor')
-    expect(metaOf(bare).robots).toBeUndefined()
-    expect(bare.links).toEqual([{ rel: 'canonical', href: 'http://localhost:3000/justice/analytics' }])
+    expect(metaOf(bare).robots).toBe('index,follow')
+    expect(bare.links).toEqual(indexedLinks('http://localhost:3000/justice/analytics'))
     const asked = analysisRoute.head({ match: analysisMatch({ materie: 'faliment' }) })
-    expect(metaOf(asked).robots).toBe('noindex, follow')
+    expect(metaOf(asked).robots).toBe('noindex,follow')
     expect(asked.links).toEqual([])
     expect(metaOf(asked)['og:url']).toBeUndefined()
   })
@@ -298,11 +299,11 @@ describe('/justice/echr', () => {
   it('indexes the bare page at its own address; another year or tab is followed but not indexed', () => {
     const bare = echrRoute.head({ match: echrMatch({}) })
     expect(metaOf(bare).title).toContain('Hotărârile CEDO în cauze cu România')
-    expect(metaOf(bare).robots).toBeUndefined()
-    expect(bare.links).toEqual([{ rel: 'canonical', href: 'http://localhost:3000/justice/echr' }])
+    expect(metaOf(bare).robots).toBe('index,follow')
+    expect(bare.links).toEqual(indexedLinks('http://localhost:3000/justice/echr'))
     for (const search of [{ an: 2018 }, { vedere: 'hotarari' }]) {
       const asked = echrRoute.head({ match: echrMatch(search) })
-      expect(metaOf(asked).robots).toBe('noindex, follow')
+      expect(metaOf(asked).robots).toBe('noindex,follow')
       expect(asked.links).toEqual([])
       expect(metaOf(asked)['og:url']).toBeUndefined()
     }

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { indexedLinks } from '@/test/route-head'
 
 const { readMandatesForSsr, mandatesOptions } = vi.hoisted(() => ({
   readMandatesForSsr: vi.fn(),
@@ -108,16 +109,16 @@ describe('/alegeri/analize', () => {
 
   it('indexes the bare page under its canonical address, and a reader’s question not at all', () => {
     const bare = route.head({ match: { context: { locale: 'ro' }, search: { tip: undefined, dupa: undefined, judet: undefined } } })
-    expect(bare.links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/alegeri/analize' }])
-    expect(bare.meta).not.toContainEqual({ name: 'robots', content: 'noindex, follow' })
+    expect(bare.links).toEqual(indexedLinks('https://transparenta.eu/alegeri/analize'))
+    expect(bare.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
     expect(bare.meta).toContainEqual({ property: 'og:url', content: 'https://transparenta.eu/alegeri/analize' })
     // The language is the site's key, not a question.
     const english = route.head({ match: { context: { locale: 'en' }, search: { lang: 'en', tip: undefined, dupa: undefined, judet: undefined } } })
-    expect(english.links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/alegeri/analize' }])
-    expect(english.meta).not.toContainEqual({ name: 'robots', content: 'noindex, follow' })
+    expect(english.links).toEqual(indexedLinks('https://transparenta.eu/alegeri/analize', 'en'))
+    expect(english.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
     const asked = route.head({ match: { context: { locale: 'ro' }, search: { tip: 'mandate', dupa: undefined, judet: 'CJ' } } })
     expect(asked.links).toEqual([])
-    expect(asked.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
+    expect(asked.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
   })
 
   it.each([
@@ -144,7 +145,7 @@ describe('/alegeri/analize', () => {
     const text = JSON.stringify(head)
     expect(text).toContain('Referendumurile naționale, 1991–2019 — Transparenta.eu')
     expect(text).not.toContain('locale 2024')
-    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
   })
 
   it('names the Curse year in its title, not the 2024 mandates', () => {

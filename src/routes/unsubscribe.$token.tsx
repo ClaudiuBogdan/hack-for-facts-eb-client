@@ -5,9 +5,11 @@ import { useUnsubscribe } from '@/features/notifications/hooks/useUnsubscribe';
 import { Trans } from '@lingui/react/macro';
 // import { t } from '@lingui/core/macro';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { getSiteUrl } from '@/config/env';
+import { NOINDEX_FOLLOW_HEAD } from '@/lib/page-head';
 
 export const Route = createFileRoute('/unsubscribe/$token')({
+  // A visitor's own page: a search engine has nothing to keep of it (GSC-001).
+  head: () => NOINDEX_FOLLOW_HEAD,
   component: UnsubscribePage,
 });
 
@@ -22,7 +24,6 @@ function UnsubscribePage() {
   if (unsubscribeMutation.isSuccess) {
     return (
       <div className="container max-w-2xl mx-auto py-16 px-4">
-        {/* Head handled by Route.head */}
         <Card className="border-green-200 dark:border-green-800">
           <CardHeader className="text-center space-y-4">
             <div className="mx-auto bg-green-100 dark:bg-green-900 w-16 h-16 rounded-full flex items-center justify-center">
@@ -57,7 +58,6 @@ function UnsubscribePage() {
   if (unsubscribeMutation.isError) {
     return (
       <div className="container max-w-2xl mx-auto py-16 px-4">
-        {/* Head handled by Route.head */}
         <Card className="border-destructive">
           <CardHeader className="text-center space-y-4">
             <div className="mx-auto bg-destructive/10 w-16 h-16 rounded-full flex items-center justify-center">
@@ -89,7 +89,6 @@ function UnsubscribePage() {
 
   return (
     <div className="container max-w-2xl mx-auto py-16 px-4">
-      {/* Head handled by Route.head */}
       <Card>
         <CardHeader className="text-center space-y-2">
           <CardTitle className="text-2xl">
@@ -133,21 +132,4 @@ function UnsubscribePage() {
       </Card>
     </div>
   );
-}
-
-function buildUnsubscribeHead() {
-  const site = getSiteUrl()
-  const canonical = `${site}/unsubscribe`
-  const title = 'Unsubscribe from notifications'
-  return {
-    meta: [
-      { title },
-      { name: 'robots', content: 'noindex,follow' },
-      { name: 'canonical', content: canonical },
-    ],
-  }
-}
-
-export function head() {
-  return buildUnsubscribeHead()
 }

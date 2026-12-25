@@ -20,6 +20,8 @@ export type LearningPageFacts =
       readonly pathTitle: string
       readonly description: string
       readonly home: { readonly pathId: string; readonly moduleId: string; readonly lessonId: string }
+      /** The title of the lesson's home path, the page above the address it names. */
+      readonly homePathTitle: string
       /** The languages its text exists in: another language shows the fallback text. */
       readonly languages: readonly string[]
     }
@@ -79,6 +81,7 @@ export function buildLearningHead(input: { readonly facts: LearningPageFacts | n
         indexable: facts.languages.includes(locale),
         languageAlternates: facts.languages.includes('ro') && facts.languages.includes('en'),
         languagePaths,
+        breadcrumb: { above: [{ name: facts.homePathTitle, path: `/${locale}/learning/${encodeURIComponent(facts.home.pathId)}` }], name: facts.title },
       })
     }
   }

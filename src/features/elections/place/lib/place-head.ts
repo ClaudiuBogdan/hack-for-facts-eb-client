@@ -70,15 +70,13 @@ export function placeHead({
         inLanguage: locale,
         about: { '@type': 'AdministrativeArea', name: withCounty, identifier: { '@type': 'PropertyValue', propertyID: 'SIRUTA', value: siruta } },
       },
-      {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: i18n._(msg`Acasă`), item: `${siteUrl}/` },
-          { '@type': 'ListItem', position: 2, name: elections, item: `${siteUrl}/alegeri` },
-          { '@type': 'ListItem', position: 3, name: withCounty, item: `${siteUrl}${path}` },
-        ],
-      },
     ],
+    breadcrumb: {
+      above: [
+        { name: i18n._(msg`Acasă`), path: '/' },
+        { name: elections, path: '/alegeri' },
+      ],
+      name: withCounty,
+    },
   })
 }

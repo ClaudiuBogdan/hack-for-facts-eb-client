@@ -20,6 +20,7 @@ export const Route = createFileRoute('/primarie/$cui/buget/calendar')({
     const locale = resolveCampaignCalendarLocale(match.search as CampaignCalendarRouteSearch)
     return buildCampaignRouteHead({
       pageKind: 'calendar',
+      siteUrl: match.context.siteUrl,
       locale,
       entityCui: match.params.cui,
     })

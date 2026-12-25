@@ -5,7 +5,7 @@ import type { LegalActSeoSnapshot } from '@/features/legal/seo/legal-act-seo-sna
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { shareImageLang } from '@/lib/share-image-version'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { createDegradedHeaders, markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
+import { createDegradedHeaders, markResponseDegraded } from '@/lib/ssr/page-response'
 import { legalReaderSearchSchema, type LegalReaderSearch } from '@/schemas/legal-search'
 import type { LegalActDetail } from '@/schemas/legal'
 
@@ -20,17 +20,9 @@ export type LegalActRouteLoaderData = {
   readonly act?: LegalActDetail | null
   /** What the head says, read from the act by the loader (the head builder never sees the act itself). */
   readonly seo?: LegalActSeoSnapshot
-  /** The request's origin, so the head's canonical is the same on the server and in the browser. */
-  readonly siteUrl?: string
   /** `timed-out`: the server served the page's frame past the SSR deadline, as a 503 no cache keeps. */
   readonly ssrStatus?: 'timed-out'
 }
-
-/** The request's origin (`readRequestOrigin`), or nothing: it never fails the page. */
-const requestOrigin = () =>
-  Promise.resolve()
-    .then(() => readRequestOrigin())
-    .catch(() => undefined)
 
 /**
  * The whole act lives here — fișa AND text on one page (user decision
@@ -111,14 +103,13 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
       if (outcome.status === 'timed-out') {
         // Neither the act nor its access signal is waited for: the shell carries nothing of the act.
         server.warnLegalActPastDeadline(params.actId)
-        const [siteUrl] = await Promise.all([requestOrigin(), markResponseDegraded()])
-        return { ssrStatus: 'timed-out', ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
+        await markResponseDegraded()
+        return { ssrStatus: 'timed-out' } satisfies LegalActRouteLoaderData
       }
       act = outcome.value
     }
     if (act === null) throw notFound()
-    const [access, siteUrl] = await Promise.all([accessRead, requestOrigin()])
-    return { act, seo: buildLegalActSeoSnapshot(act, legalActAccess(access)), ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
+    return { act, seo: buildLegalActSeoSnapshot(act, legalActAccess(await accessRead)) } satisfies LegalActRouteLoaderData
   },
   // A shell served past the SSR deadline is temporary: no-store for the browser and the CDN, and Retry-After.
   headers: ({ loaderData }) =>
@@ -136,7 +127,7 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
     return buildLegalActRouteHead({
       seo: data.seo,
       locale: match.context.locale,
-      siteUrl: data.siteUrl ?? getSiteUrl(),
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       search: match.search as LegalReaderSearch,
       imageLang: shareImageLang(match.search),
     })

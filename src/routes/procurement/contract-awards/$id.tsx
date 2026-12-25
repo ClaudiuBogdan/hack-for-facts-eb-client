@@ -3,12 +3,14 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead, describeTitled } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementContractAwardInitialData } from '@/features/procurement/components/contract-award/procurement-contract-award-page'
 import type { ContractAwardRead } from '@/features/procurement/api/procurement-contract-award-api'
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
 import { procurementContractAwardKeys } from '@/features/procurement/lib/contract-award-keys'
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { authorityNameOf } from '@/features/procurement/lib/contract-award-identity'
 import { buildContractAwardDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
 
@@ -29,6 +31,9 @@ import { buildContractAwardDocumentTitle } from '@/features/procurement/lib/proc
  */
 // The layout's cache headers merge key by key: a CDN directive of its own would outlive this one.
 const NO_STORE = { ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }
+
+/** The buyer as its own page writes it: the register spells names in capitals. */
+const readerCase = (name: string) => (name === name.toLocaleUpperCase('ro-RO') ? formatEntityDisplayName(name, 'ro') : name)
 
 export const Route = createFileRoute('/procurement/contract-awards/$id')({
   ssr: true,
@@ -54,29 +59,33 @@ export const Route = createFileRoute('/procurement/contract-awards/$id')({
   head: ({ params, loaderData, match }) => {
     if (loaderData?.recordUnread) return {}
     const translator = translatorFor(match.context.locale, match.pathname)
-    const canonical = `${getSiteUrl()}/procurement/contract-awards/${encodeURIComponent(params.id)}`
     const read = loaderData?.read ?? match.context.queryClient.getQueryData<ContractAwardRead>(procurementContractAwardKeys.award(params.id))
     const award = read?.kind === 'found' ? read.award : null
     const authority = authorityNameOf(award)
+    const buyer = award?.buyer
     const title = buildContractAwardDocumentTitle(translator, { title: award?.title, authorityName: authority })
     const description = award?.title
-      ? authority
-        ? translator._(msg`${award.title}: contractul atribuit de ${authority}, din SEAP — cui, cu cât și când.`)
-        : translator._(msg`${award.title}: un contract atribuit, din SEAP — cui, cu cât și când.`)
+      ? describeTitled(
+          award.title,
+          (what) => (authority ? translator._(msg`${what}: contractul atribuit de ${authority}, din SEAP — cui, cu cât și când.`) : translator._(msg`${what}: un contract atribuit, din SEAP — cui, cu cât și când.`)),
+          (what) => (authority ? translator._(msg`${what}: contractul atribuit de ${authority}, din SEAP.`) : translator._(msg`${what}: un contract atribuit, din SEAP.`)),
+        )
       : translator._(msg`Un contract de achiziție publică atribuit, din SEAP: ce s-a atribuit, cui, cu cât și când.`)
-    return {
-      meta: [
-        { title },
-        // An award not shown (not published yet, or still read by the browser) is no page for a search engine.
-        ...(award ? [] : [{ name: 'robots', content: 'noindex' }]),
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: canonical },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: [{ rel: 'canonical', href: canonical }],
-    }
+    return buildRouteHead({
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
+      path: `/procurement/contract-awards/${encodeURIComponent(params.id)}`,
+      locale: match.context.locale,
+      title,
+      description,
+      // An award not shown (not published yet, or still read by the browser) is no page for a search engine.
+      indexable: award !== null,
+      breadcrumb: {
+        above: [
+          { name: translator._(msg`Achiziții publice`), path: '/procurement' },
+          ...(authority && buyer?.kind === 'company' && buyer.code ? [{ name: readerCase(authority), path: `/procurement/institutions/${buyer.code}` }] : []),
+        ],
+        name: award?.title ?? translator._(msg`Contract atribuit`),
+      },
+    })
   },
 })

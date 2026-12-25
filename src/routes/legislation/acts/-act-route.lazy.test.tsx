@@ -59,7 +59,7 @@ beforeEach(() => {
  */
 describe('the act page after a late server render', () => {
   it('passes no act to the page, and re-runs the loader once', async () => {
-    state.loaderData = { ssrStatus: 'timed-out', siteUrl: 'https://transparenta.eu' }
+    state.loaderData = { ssrStatus: 'timed-out' }
     const view = render(<Page />)
 
     expect(lastProps()).toMatchObject({ actId: '103524' })
@@ -73,7 +73,7 @@ describe('the act page after a late server render', () => {
     expect(invalidate).toHaveBeenCalledTimes(1)
 
     // The browser's re-run answers with the act: it reaches the page, and nothing reloads again.
-    state.loaderData = { act: ACT, seo: {}, siteUrl: 'https://transparenta.eu' }
+    state.loaderData = { act: ACT, seo: {} }
     view.rerender(<Page />)
     expect(lastProps()?.initialAct).toBe(ACT)
     expect(invalidate).toHaveBeenCalledTimes(1)
@@ -144,7 +144,7 @@ describe('the act page after a late server render', () => {
   })
 
   it('does not follow the address when the render is not late: no re-render of the page on a move (independent review)', () => {
-    state.loaderData = { act: ACT, seo: {}, siteUrl: 'https://transparenta.eu' }
+    state.loaderData = { act: ACT, seo: {} }
     render(<Page />)
     expect(state.select).toBeTypeOf('function')
     const here = selected(at())
@@ -154,7 +154,7 @@ describe('the act page after a late server render', () => {
   })
 
   it('leaves an in-time render alone: the act goes to the page, no re-run', async () => {
-    state.loaderData = { act: ACT, seo: {}, siteUrl: 'https://transparenta.eu' }
+    state.loaderData = { act: ACT, seo: {} }
     render(<Page />)
     expect(lastProps()?.initialAct).toBe(ACT)
     // Give an effect the chance to run.

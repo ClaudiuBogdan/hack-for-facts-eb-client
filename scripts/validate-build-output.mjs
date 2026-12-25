@@ -150,6 +150,19 @@ if (developmentFailures.length > 0) {
   );
 }
 
+// The share cards of places read the country's shapes from the built public folder (src/server/share-images/places-file.ts).
+// Without them the pictures only lose their maps, which nothing else would notice.
+const shapesFile = join(outputDir, "public", "assets", "share", "places.json");
+let shapes = {};
+try {
+  shapes = JSON.parse(readFileSync(shapesFile, "utf8"));
+} catch {
+  // Missing or cut: counted as no shapes.
+}
+if (Object.keys(shapes.localities ?? {}).length < 3_000 || Object.keys(shapes.counties ?? {}).length < 42) {
+  fail(`${shapesFile}: the share cards' shapes of all localities and counties are missing or incomplete (yarn share:places).`);
+}
+
 // The landing inlines the global stylesheet: the server bundle carries it as a
 // string (`src/index.css?inline`, see `AppHeadContent`), compiled apart from the
 // linked file (`?url`) every other page loads. The two must stay the same

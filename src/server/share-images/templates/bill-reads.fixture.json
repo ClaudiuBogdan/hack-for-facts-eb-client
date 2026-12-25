@@ -1,0 +1,3458 @@
+{
+ "laCamera": {
+  "billKey": "22763",
+  "title": "Proiect de Lege pentru completarea Ordonanţei de urgenţă a Guvernului nr.155/2001 privind aprobarea programului de gestionare a câinilor fără stăpân",
+  "plxNumber": "104",
+  "plxYear": 2026,
+  "senateNumber": "L579",
+  "senateYear": 2025,
+  "statusText": "la comisii",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "22763",
+   "senat:579-2025"
+  ],
+  "sourceUpdatedAt": "2026-12-09 21:03:10.437622+00",
+  "voteLinks": [],
+  "events": [
+   {
+    "eventDate": "2025-11-19",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa iniţiatorului"
+   },
+   {
+    "eventDate": "2026-02-23",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat ca urmare a depasirii termenului de adoptare, potrivit art.75 alin.(2) teza a III-a din Constitutia României republicata Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2026-03-02",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-06-08",
+    "chamberCode": "CD",
+    "stepKind": "viewpoint_received",
+    "description": "primire punct de vedere de la Guvern - cu nr.6591/03.06.2026 (favorabil) Punctul de vedere al Guvernului"
+   },
+   {
+    "eventDate": "2025-11-19",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa initiatorului"
+   },
+   {
+    "eventDate": "2025-12-08",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L579 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2026-02-22",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat (adoptat în condiţiile art.75 alin.(2) teza a III-a din Constituţia României, republicată) forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2026-03-02",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-03-02",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului Adresa initiatorului"
+   }
+  ]
+ },
+ "lege": {
+  "billKey": "22619",
+  "title": "Proiect de Lege privind aprobarea Ordonanţei Guvernului nr.22/2025 pentru modificarea şi completarea Legii nr.227/2015 privind Codul fiscal",
+  "plxNumber": "355",
+  "plxYear": 2025,
+  "senateNumber": "L228",
+  "senateYear": 2025,
+  "statusText": "Lege 204/2026",
+  "finalLawNumber": "204",
+  "finalLawYear": 2026,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "22619",
+   "senat:228-2025"
+  ],
+  "sourceUpdatedAt": "2026-12-07 21:03:17.42505+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-05-20"
+    }
+   },
+   {
+    "role": "amendment",
+    "vote": {
+     "voteDate": "2026-10-07"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-10-07"
+    }
+   },
+   {
+    "role": "unknown",
+    "vote": {
+     "voteDate": "2025-10-06"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-10-06"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-09-02"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2025-10-06",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2025-10-13",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa Guvernului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-05-20",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilor rezultat vot pentru=223, contra=3, abtineri=63, nu au votat=1"
+   },
+   {
+    "eventDate": "2025-09-02",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L228 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2025-10-06",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 121 contra=0 abțineri=3 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2025-10-13",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-10-13",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului Adresa Guvernului"
+   },
+   {
+    "eventDate": "2026-06-16",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Președintele României cere reexaminarea legii cerere de reexaminare a Preşedintelui României"
+   },
+   {
+    "eventDate": "2026-06-16",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Înregistrat la Senat pentru reexaminare cu nr.L228/2025"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_report",
+    "description": "trimis pentru raport privind cererea de reexaminare formulată de Președintele României, la Comisia pentru buget, finanţe, activitate bancară şi piaţă de capital (TERMEN: 30/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_report",
+    "description": "trimis pentru raport privind cererea de reexaminare formulată de Președintele României, la Comisia economică, industrii, servicii, turism și antreprenoriat (TERMEN: 30/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru afaceri europene (TERMEN: 24/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru transporturi şi infrastructură (TERMEN: 24/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru tineret și sport (TERMEN: 24/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia juridică, de numiri, disciplină, imunităţi şi validări (TERMEN: 24/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru învăţământ, ştiinţă și inovare (TERMEN: 24/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru cultură şi media (TERMEN: 24/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru comunicaţii, tehnologia informaţiei și inteligență artificială (TERMEN: 24/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-22",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru agricultură, industrie alimentară şi dezvoltare rurală (TERMEN: 24/06/2026)"
+   },
+   {
+    "eventDate": "2026-06-23",
+    "chamberCode": "SE",
+    "stepKind": "opinion_filed",
+    "description": "Comisia pentru comunicații, tehnologia informației și inteligență artificială transmite avizul cu nr. 192-FAVORABIL avizul comisiei la reexaminare"
+   },
+   {
+    "eventDate": "2026-06-24",
+    "chamberCode": "SE",
+    "stepKind": "opinion_filed",
+    "description": "Comisia pentru afaceri europene transmite avizul cu nr. 230-FAVORABIL avizul comisiei la reexaminare"
+   },
+   {
+    "eventDate": "2026-06-24",
+    "chamberCode": "SE",
+    "stepKind": "opinion_filed",
+    "description": "Comisia pentru tineret și sport transmite avizul cu nr. 111-FAVORABIL avizul comisiei la reexaminare"
+   },
+   {
+    "eventDate": "2026-06-24",
+    "chamberCode": "SE",
+    "stepKind": "opinion_filed",
+    "description": "Comisia pentru cultură şi media transmite avizul cu nr. 197-FAVORABIL avizul comisiei la reexaminare"
+   }
+  ]
+ },
+ "respinsDefinitiv": {
+  "billKey": "21090",
+  "title": "Propunere legislativă pentru completarea Legii nr.373/2013 privind cooperarea dintre Parlament şi Guvern în domeniul afacerilor europene",
+  "plxNumber": "474",
+  "plxYear": 2023,
+  "senateNumber": "L679",
+  "senateYear": 2023,
+  "statusText": "respinsadefinitiv 05.02.2024",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Senatul",
+  "dossierBillKeys": [
+   "21090",
+   "senat:679-2023"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:21:44.202842+00",
+  "voteLinks": [
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2023-11-22"
+    }
+   },
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2023-11-22"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2023-09-04",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor nu s-a aprobat procedura de urgență solicitată Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2023-10-03",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2023-11-22",
+    "chamberCode": "CD",
+    "stepKind": "rejected",
+    "description": "respinsa de catre Camera Deputatilor rezultat vot (pentru respingere): pentru=219, contra=42, abtineri=1, nu au votat=1 consultati stenograma sedintei sau înregistrarea video"
+   },
+   {
+    "eventDate": "2024-02-05",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respinsa de catre Senat"
+   },
+   {
+    "eventDate": "2023-09-04",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2023-09-04",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilornu s-a aprobat procedura de urgență solicitatăAdresa iniţiatorului"
+   },
+   {
+    "eventDate": "2023-10-03",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2023-11-22",
+    "chamberCode": "CD",
+    "stepKind": "rejected",
+    "description": "respinsa de catre Camera Deputatilorrezultat vot (pentru respingere): pentru=219, contra=42, abtineri=1, nu au votat=1"
+   },
+   {
+    "eventDate": "2023-11-27",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L679 prezentare în Biroul permanent; Senatul este Cameră decizională"
+   },
+   {
+    "eventDate": "2024-02-05",
+    "chamberCode": "SE",
+    "stepKind": "agenda_listing",
+    "description": "înscris pe ordinea de zi a plenului Senatului"
+   },
+   {
+    "eventDate": "2024-02-05",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respins de Senatrezultat vot pentru= 74 contra=12 abțineri=17 adresa prin care se comunică respingerea definitivă a iniţiativei legislative"
+   }
+  ]
+ },
+ "legeFaraPas": {
+  "billKey": "23462",
+  "title": "Proiect de Lege pentru modificarea şi completarea Legii nr.237/2023 privind integrarea hidrogenului din surse regenerabile şi cu emisii reduse de carbon în sectoarele industriei şi transporturilor, precum şi a Ordonanţei de urgenţă a Guvernului nr.163/2022 pentru completarea cadrului legal de promovare a utilizării energiei din surse regenerabile, precum şi pentru modificarea şi completarea unor acte normative",
+  "plxNumber": "538",
+  "plxYear": 2026,
+  "senateNumber": "L453",
+  "senateYear": 2026,
+  "statusText": "Lege 181/2026",
+  "finalLawNumber": "181",
+  "finalLawYear": 2026,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "23462",
+   "senat:453-2026"
+  ],
+  "sourceUpdatedAt": "2026-12-09 21:03:12.183641+00",
+  "voteLinks": [
+   {
+    "role": "procedural",
+    "vote": {
+     "voteDate": "2026-08-26"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-08-26"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-08-24"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2026-08-24",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2026-08-25",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-07-27",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L453 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2026-08-26",
+    "chamberCode": "CD",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz la: Comisia pentru politică economică, reformă şi privatizare Comisia pentru transporturi şi infrastructură"
+   }
+  ]
+ },
+ "retras": {
+  "billKey": "12538",
+  "title": "Propunere legislativă privind declararea studiilor",
+  "plxNumber": "24",
+  "plxYear": 2012,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "retrasa",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Senatul",
+  "dossierBillKeys": [
+   "12538"
+  ],
+  "sourceUpdatedAt": "2026-06-28 22:41:47.369929+00",
+  "voteLinks": [],
+  "events": [
+   {
+    "eventDate": "2012-02-08",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2012-02-27",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2012-05-08",
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "încetarea procedurii legislative prin retragere de catre initiator"
+   }
+  ]
+ },
+ "incetat": {
+  "billKey": "22987",
+  "title": "Propunere legislativă pentru modificarea şi completarea Legii învăţământului superior nr.199/2023",
+  "plxNumber": "76",
+  "plxYear": 2026,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "procedura legislativa încetata",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Senatul",
+  "dossierBillKeys": [
+   "22987"
+  ],
+  "sourceUpdatedAt": "2026-12-09 21:03:10.350967+00",
+  "voteLinks": [],
+  "events": [
+   {
+    "eventDate": "2026-02-23",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-04-20",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Solicitarea Comisiei pentru învățământ de transmitere a propunerii legislative către Senat, în calitate de primă Cameră sesizată, a fost aprobată Notă"
+   },
+   {
+    "eventDate": "2026-04-20",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "încetarea procedurii legislative prin desesizarea Camerei Deputatilor; înaintare la Senat."
+   }
+  ]
+ },
+ "respinsApoiAdoptat": {
+  "billKey": "22312",
+  "title": "Propunere legislativă privind instituirea zilei de 10 ianuarie ca Zi Naţională de comemorare a Bătăliei de la Vaslui (Podul Înalt)",
+  "plxNumber": "258",
+  "plxYear": 2025,
+  "senateNumber": "L164",
+  "senateYear": 2025,
+  "statusText": "Lege 86/2026",
+  "finalLawNumber": "86",
+  "finalLawYear": 2026,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "22312",
+   "senat:164-2025"
+  ],
+  "sourceUpdatedAt": "2026-12-07 21:03:17.073537+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-05-06"
+    }
+   },
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2025-09-08"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-05-06"
+    }
+   },
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2025-09-08"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2025-04-14",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa iniţiatorului"
+   },
+   {
+    "eventDate": "2025-09-08",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respinsa de catre Senat"
+   },
+   {
+    "eventDate": "2025-09-10",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-05-06",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilor titlu: Lege privind instituirea zilei de 10 ianuarie ca Ziua Naţională de Comemorare a Bătăliei de la Vaslui rezultat vot pentru=276, contra=2, abtineri=3 consultati stenograma sedintei Forma adoptată de Cameră Forma pentru promu"
+   },
+   {
+    "eventDate": "2026-05-28",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 302/2026"
+   },
+   {
+    "eventDate": "2025-04-14",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa initiatorului"
+   },
+   {
+    "eventDate": "2025-06-02",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L164 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2025-09-08",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respins de Senatrezultat vot pentru= 77 contra=14 abțineri=27 adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2025-09-10",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-09-10",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului Adresa initiatorului"
+   },
+   {
+    "eventDate": "2026-05-06",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilortitlu: Lege privind instituirea zilei de 10 ianuarie ca Ziua Nationala de Comemorare a Bataliei de la Vasluirezultat vot pentru=276, contra=2, abtineri=3"
+   },
+   {
+    "eventDate": "2026-05-28",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 302/28/05/2026; devine Legea nr. 86/28/05/2026 decretul de promulgare forma promulgată"
+   },
+   {
+    "eventDate": "2026-05-28",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 456/28/05/2026"
+   }
+  ]
+ },
+ "reexaminat": {
+  "billKey": "18268",
+  "title": "Proiect de Lege privind protecţia consumatorilor împotriva dobânzilor excesive",
+  "plxNumber": "664",
+  "plxYear": 2019,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "respinsdefinitiv 20.09.2022",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "18268",
+   "senat:586-2019"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:19:56.613369+00",
+  "voteLinks": [
+   {
+    "role": "amendment",
+    "vote": {
+     "voteDate": "2020-05-06"
+    }
+   },
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2022-09-20"
+    }
+   },
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2022-09-20"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2019-12-11"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2019-12-11",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2019-12-16",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor nu s-a aprobat procedura de urgență Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2020-05-06",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilor rezultat vot pentru=205, contra=97, abtineri=13, nu au votat=1 consultati stenograma sedintei Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2020-05-18",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "sesizare de neconstituţionalitate"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "SESIZARE DE NECONSTITUȚIONALITATE (Dosar nr.581A/2020)"
+   },
+   {
+    "eventDate": "2021-05-13",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Curtea Constitutionala decide: ( D.C.C. nr.69/2021 ) accepta obiectiunile de neconstitutionalitate; declara legea în ansamblul sau ca fiind neconstitutionala D.C.C. nr.69 din 28 ianuarie 2021 (Dosar nr.581A/2020)"
+   },
+   {
+    "eventDate": "2021-05-13",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "reexaminare la Senat ca urmare a Deciziei Curtii Constitutionale"
+   },
+   {
+    "eventDate": "2021-06-30",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului"
+   },
+   {
+    "eventDate": "2022-09-20",
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "legea este respinsa de catre Camera Deputatilor rezultat vot (pentru respingere): pentru=256, contra=4, abtineri=23 consultati stenograma sedintei sau înregistrarea video"
+   },
+   {
+    "eventDate": "2019-11-12",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L586 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2019-12-11",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 50 contra=15 abțineri=7 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2019-12-16",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2019-12-16",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilornu s-a aprobat procedura de urgențăAdresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": "2020-05-06",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilorrezultat vot pentru=205, contra=97, abtineri=13, nu au votat=1 Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2020-05-12",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "s-a depus sesizare de neconstituționalitate"
+   },
+   {
+    "eventDate": "2021-01-28",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Curtea Constituțională acceptă obiecțiunile de neconstituționalitate(Decizia nr.69/ 28/01/2021) decizia Curţii Constituţionale"
+   },
+   {
+    "eventDate": "2021-05-13",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Înregistrat la Senat pentru reexaminare cu nr.L586 (- urmare a Deciziei Curţii Constituţionale nr.69/28.01.2021)"
+   },
+   {
+    "eventDate": "2021-06-28",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respins de Senatrezultat vot pentru= 71 contra=51 abțineri=1 adresa prin care forma reexaminată este transmisă la cealaltă Cameră"
+   },
+   {
+    "eventDate": "2021-06-30",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului"
+   },
+   {
+    "eventDate": "2022-09-20",
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "încetarea procedurii legislative prin respingere definitiva de catre Camera Deputatilor"
+   },
+   {
+    "eventDate": "2022-09-20",
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "legea este respinsa de catre Camera Deputatilorrezultat vot (pentru respingere): pentru=256, contra=4, abtineri=23"
+   }
+  ]
+ },
+ "primaCameraAltfel": {
+  "billKey": "23656",
+  "title": "Propunere legislativă pentru modificarea şi completarea Legii nr.80/1995 privind statutul cadrelor militare şi a Legii nr.367/2022 privind dialogul social",
+  "plxNumber": "747",
+  "plxYear": 2026,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "la comisii",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "23656"
+  ],
+  "sourceUpdatedAt": "2026-12-09 21:03:12.837954+00",
+  "voteLinks": [],
+  "events": [
+   {
+    "eventDate": "2026-11-11",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   }
+  ]
+ },
+ "faraMiscare": {
+  "billKey": "18219",
+  "title": "Proiect de Lege pentru modificarea Legii nr.268/2001 privind privatizarea societăţilor ce deţin în administrare terenuri proprietate publică şi privată a statului cu destinaţie agricolă şi înfiinţarea Agenţiei Domeniilor Statului",
+  "plxNumber": "620",
+  "plxYear": 2019,
+  "senateNumber": "L385",
+  "senateYear": 2019,
+  "statusText": "pe ordinea de zi 25.10.2021",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "18219",
+   "senat:385-2019"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:19:54.860085+00",
+  "voteLinks": [],
+  "events": [
+   {
+    "eventDate": "2019-05-06",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa iniţiatorului"
+   },
+   {
+    "eventDate": "2019-11-26",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat ca urmare a depasirii termenului de adoptare, potrivit art.75 alin.(2) teza a III-a din Constitutia României republicata Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2019-12-02",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor nu s-a aprobat procedura de urgență solicitată Adresa Senatului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-03-20",
+    "chamberCode": "CD",
+    "stepKind": "viewpoint_received",
+    "description": "primire punct de vedere de la Guvern - cu nr.1342/18.03.2025 (negativ) Punctul de vedere al Guvernului"
+   },
+   {
+    "eventDate": "2019-05-06",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa initiatorului"
+   },
+   {
+    "eventDate": "2019-09-04",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L385 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2019-09-23",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Senatului României cu nr.L385- Comisia pentru agricultură, industrie alimentară şi dezvoltare rurală solicită decalarea termenului de depunere a raportului pentru data de 01.10.2019"
+   },
+   {
+    "eventDate": "2019-10-14",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Senatului României cu nr.L385- Comisia pentru agricultură, industrie alimentară si dezvoltare rurală solicită prelungirea termenului de adoptare tacită de la 45 la 60 de zile"
+   },
+   {
+    "eventDate": "2019-10-14",
+    "chamberCode": "SE",
+    "stepKind": "tacit_adoption",
+    "description": "- plenul Senatului aprobă prelungirea termenului de adoptare tacită de la 45 la 60 de zile."
+   },
+   {
+    "eventDate": "2019-11-26",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat (adoptat în condiţiile art.75 alin.(2) teza a III-a din Constituţia României, republicată) forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2019-12-02",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2019-12-02",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilornu s-a aprobat procedura de urgența solicitataAdresa Senatului"
+   },
+   {
+    "eventDate": "2025-03-20",
+    "chamberCode": null,
+    "stepKind": "viewpoint_received",
+    "description": "primire punct de vedere de la Guvern - cu nr.1342/18.03.2025 (negativ)Punctul de vedere al Guvernului"
+   }
+  ]
+ },
+ "ordonantaRespinsa": {
+  "billKey": "22214",
+  "title": "Proiect de Lege privind aprobarea Ordonanţei de urgenţă a Guvernului nr.136/2024 pentru completarea Ordonanţei de urgenţă a Guvernului nr.103/2006 privind unele măsuri pentru facilitarea cooperării poliţieneşti internaţionale",
+  "plxNumber": "40",
+  "plxYear": 2025,
+  "senateNumber": "L619",
+  "senateYear": 2024,
+  "statusText": "Lege 176/2025 30.10.2025",
+  "finalLawNumber": "176",
+  "finalLawYear": 2025,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "22214",
+   "senat:619-2024"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:22:23.590207+00",
+  "voteLinks": [
+   {
+    "role": "unknown",
+    "vote": {
+     "voteDate": "2025-10-08"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-10-08"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-10-08"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2025-02-17",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat ca urmare a depasirii termenului de adoptare, potrivit art.115 alin.(5) din Constitutia României republicata Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2025-02-24",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Guvernului Adresa Senatului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-10-08",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru respingerea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=279, contra=0, abtineri=0 consultati stenograma sedintei Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2025-10-30",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 1023/2025"
+   },
+   {
+    "eventDate": "2024-12-03",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L619 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2024-12-27",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat (adoptat în condiţiile art.115 alin.(5) teza a III-a din Constituţia României, republicată) forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2025-02-24",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-02-24",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Guvernului Adresa Senatului"
+   },
+   {
+    "eventDate": "2025-10-08",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru respingerea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=279, contra=0, abtineri=0 Forma adoptata de Camera Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2025-10-30",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 1023/30/10/2025; devine Legea nr. 176/30/10/2025 decretul de promulgare forma promulgată"
+   },
+   {
+    "eventDate": "2025-10-30",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 1001/30/10/2025"
+   }
+  ]
+ },
+ "abrogaUnArticol": {
+  "billKey": "23694",
+  "title": "Propunere legislativă pentru abrogarea art.35 lit.e) din Legea apărării naţionale a României nr.45/1994, precum şi pentru modificarea şi completarea Legii nr.446/2006 privind pregătirea populaţiei pentru apărare",
+  "plxNumber": "775",
+  "plxYear": 2026,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "la comisii",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Senatul",
+  "dossierBillKeys": [
+   "23694"
+  ],
+  "sourceUpdatedAt": "2026-12-09 21:03:12.9314+00",
+  "voteLinks": [],
+  "events": [
+   {
+    "eventDate": "2026-11-25",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor nu s-a aprobat procedura de urgenţă solicitată Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   }
+  ]
+ },
+ "laCurtea": {
+  "billKey": "22453",
+  "title": "Propunere legislativă pentru completarea Legii vânătorii şi a protecţiei fondului cinegetic nr.407/2006",
+  "plxNumber": "216",
+  "plxYear": 2025,
+  "senateNumber": "L327",
+  "senateYear": 2025,
+  "statusText": "la promulgare 23.05.2026",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Senatul",
+  "dossierBillKeys": [
+   "22453",
+   "senat:327-2025"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:22:30.97885+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-09-17"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-05-11"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-09-17"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-05-11"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2025-06-30",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor desesizare Senat Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-09-01",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2025-09-08",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor nu s-a aprobat solicitarea Comisiei pentru mediu Notă"
+   },
+   {
+    "eventDate": "2025-09-17",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilor titlu: Lege pentru completarea art. 6 din Legea vânătorii şi a protecţiei fondului cinegetic nr.407/2006 rezultat vot pentru=292, contra=0, abtineri=0 consultati stenograma sedintei Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2026-05-11",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptata de Senat adoptare cu respectarea prevederilor art.76 alin.(1) din Constitutia României"
+   },
+   {
+    "eventDate": "2025-06-05",
+    "chamberCode": "SE",
+    "stepKind": "registered",
+    "description": "înregistrat la Senat pt. informare"
+   },
+   {
+    "eventDate": "2025-06-30",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-06-30",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilordesesizare SenatAdresa Senatului Adresa initiatorului"
+   },
+   {
+    "eventDate": "2025-09-01",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2025-09-08",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilornu s-a aprobat solicitarea Comisiei pentru mediu Nota"
+   },
+   {
+    "eventDate": "2025-09-17",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilorrezultat vot pentru=292, contra=0, abtineri=0 Forma adoptata de Camera"
+   },
+   {
+    "eventDate": "2025-09-22",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L327 prezentare în Biroul permanent; Senatul este Cameră decizională"
+   },
+   {
+    "eventDate": "2026-05-11",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 74 contra=21 abțineri=3 forma adoptată de Senat adresa pentru forma de semnat pentru promulgare"
+   },
+   {
+    "eventDate": "2026-06-11",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "s-a depus sesizare de neconstituționalitate"
+   }
+  ]
+ },
+ "impreuna": {
+  "billKey": "22808",
+  "title": "Proiect de Lege pentru modificarea şi completarea unor acte normative din domeniul pensiilor de serviciu",
+  "plxNumber": "522",
+  "plxYear": 2025,
+  "senateNumber": "L526",
+  "senateYear": 2025,
+  "statusText": "Lege 24/2026",
+  "finalLawNumber": "24",
+  "finalLawYear": 2026,
+  "decisionChamber": "Camera Deputaţilor + Senatul",
+  "dossierBillKeys": [
+   "22808",
+   "senat:526-2025"
+  ],
+  "sourceUpdatedAt": "2026-12-07 21:03:16.906548+00",
+  "voteLinks": [],
+  "events": [
+   {
+    "eventDate": "2025-11-28",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "sesizare de neconstituţionalitate"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "SESIZARE DE NECONSTITUȚIONALITATE (Dosar nr.4848A/2025)"
+   },
+   {
+    "eventDate": "2026-02-26",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Curtea Constitutionala decide: ( D.C.C. nr.153/2026 ) respinge obiectiunile de neconstitutionalitate DECIZIA CURȚII CONSTITUȚIONALE nr.153 din 18 februarie 2026 (Dosar nr.4848A/2025)"
+   },
+   {
+    "eventDate": "2026-02-27",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 126/2026"
+   },
+   {
+    "eventDate": "2025-11-28",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor"
+   },
+   {
+    "eventDate": "2025-12-08",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "s-a depus sesizare de neconstituționalitate"
+   },
+   {
+    "eventDate": "2026-02-18",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "Curtea Constituțională respinge obiecțiunile de neconstituționalitate(Decizia nr.153/ 18/02/2026 publicată în Monitorul Oficial 150/2026) decizia Curţii Constituţionale"
+   },
+   {
+    "eventDate": "2026-02-27",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 126/27/02/2026; devine Legea nr. 24/27/02/2026 decretul de promulgare forma promulgată"
+   },
+   {
+    "eventDate": "2026-02-27",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 151/27/02/2026"
+   }
+  ]
+ },
+ "inapoi": {
+  "billKey": "22748",
+  "title": "Proiect de Lege privind aprobarea Ordonanţei de urgenţă a Guvernului nr.55/2025 pentru modificarea şi completarea Ordonanţei de urgenţă a Guvernului nr.115/2011 privind stabilirea cadrului instituţional şi autorizarea Guvernului, prin Ministerul Finanţelor, de a scoate la licitaţie certificatele de emisii de gaze cu efect de seră atribuite României la nivelul Uniunii Europene",
+  "plxNumber": "464",
+  "plxYear": 2025,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "Lege 111/2026",
+  "finalLawNumber": "111",
+  "finalLawYear": 2026,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "22748",
+   "senat:417-2025"
+  ],
+  "sourceUpdatedAt": "2026-12-07 21:03:17.144473+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-03-25"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-06-17"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-03-25"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-05-20"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-11-10"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2025-11-10",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2025-11-12",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa Guvernului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-03-25",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=210, contra=21, abtineri=18, nu au votat=42 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2026-04-21",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Presedintele României solicita reexaminarea;cererea de reexaminare este înaintata Senatului CERERE DE REEXAMINARE"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "CERERE DE REEXAMINARE"
+   },
+   {
+    "eventDate": "2026-05-20",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "legea pentru aprobarea ordonantei de urgenta adoptata de Senat (ca urmare a cererii de reexaminare) Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2025-10-20",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L417 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2025-11-10",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 92 contra=1 abțineri=30 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2025-11-12",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-11-12",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului Adresa Guvernului"
+   },
+   {
+    "eventDate": "2026-03-25",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=210, contra=21, abtineri=18, nu au votat=42 Forma adoptata de Camera Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2026-04-20",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Președintele României cere reexaminarea legii cerere de reexaminare a Preşedintelui României"
+   },
+   {
+    "eventDate": "2026-04-20",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Înregistrat la Senat pentru reexaminare cu nr.L417"
+   },
+   {
+    "eventDate": "2026-04-27",
+    "chamberCode": "SE",
+    "stepKind": "referral_report",
+    "description": "trimis pentru raport privind cererea de reexaminare formulată de Președintele României, la Comisia pentru buget, finanţe, activitate bancară şi piaţă de capital (TERMEN: 05/05/2026)"
+   },
+   {
+    "eventDate": "2026-04-27",
+    "chamberCode": "SE",
+    "stepKind": "referral_report",
+    "description": "trimis pentru raport privind cererea de reexaminare formulată de Președintele României, la Comisia pentru mediu (TERMEN: 05/05/2026)"
+   },
+   {
+    "eventDate": "2026-04-27",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru transporturi şi infrastructură (TERMEN: 29/04/2026)"
+   },
+   {
+    "eventDate": "2026-04-27",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru ape, păduri, pescuit şi fond cinegetic (TERMEN: 29/04/2026)"
+   },
+   {
+    "eventDate": "2026-04-27",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru administraţie publică (TERMEN: 29/04/2026)"
+   },
+   {
+    "eventDate": "2026-04-27",
+    "chamberCode": "SE",
+    "stepKind": "referral_opinion",
+    "description": "trimis pentru aviz privind cererea de reexaminare formulată de Președintele României, la Comisia pentru energie, infrastructură energetică şi resurse minerale (TERMEN: 29/04/2026)"
+   },
+   {
+    "eventDate": "2026-05-04",
+    "chamberCode": "SE",
+    "stepKind": "opinion_filed",
+    "description": "Comisia pentru energie, infrastructură energetică și resurse minerale transmite avizul cu nr. 226-FAVORABIL avizul comisiei la reexaminare"
+   },
+   {
+    "eventDate": "2026-05-12",
+    "chamberCode": "SE",
+    "stepKind": "opinion_filed",
+    "description": "Comisia pentru ape, păduri, pescuit și fond cinegetic transmite avizul cu nr. 60-FAVORABIL avizul comisiei la reexaminare"
+   },
+   {
+    "eventDate": "2026-05-19",
+    "chamberCode": "SE",
+    "stepKind": "report_filed",
+    "description": "Comisia pentru buget, finanţe, activitate bancară şi piaţă de capital depune raportul cu nr. 319-FAVORABIL raportul comisiei ca urmare a cererii de reexaminare a Președintelui României"
+   },
+   {
+    "eventDate": "2026-05-19",
+    "chamberCode": "SE",
+    "stepKind": "report_filed",
+    "description": "Comisia pentru mediu depune raportul cu nr. 83-FAVORABIL raportul comisiei ca urmare a cererii de reexaminare a Președintelui României"
+   },
+   {
+    "eventDate": "2026-05-20",
+    "chamberCode": "SE",
+    "stepKind": "opinion_filed",
+    "description": "Comisia pentru administraţie publică transmite avizul cu nr. 223-FAVORABIL avizul comisiei la reexaminare"
+   },
+   {
+    "eventDate": "2026-05-20",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 64 contra=1 abțineri=32 adresa prin care forma reexaminată este transmisă la cealaltă Cameră forma adoptată de Senat - în urma reexaminării"
+   },
+   {
+    "eventDate": "2026-05-21",
+    "chamberCode": "SE",
+    "stepKind": "opinion_filed",
+    "description": "Comisia pentru transporturi şi infrastructură transmite avizul cu nr. 356-FAVORABIL avizul comisiei la reexaminare"
+   },
+   {
+    "eventDate": "2026-06-24",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale - în urma reexaminării forma trimisă la promulgare -"
+   },
+   {
+    "eventDate": "2026-06-26",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimis la promulgare"
+   }
+  ]
+ },
+ "ordonantaCareModifica": {
+  "billKey": "21696",
+  "title": "Proiect de Lege privind aprobarea Ordonanţei de urgenţă a Guvernului nr.20/2024 pentru modificarea şi completarea Ordonanţei de urgenţă a Guvernului nr.46/2018 privind înfiinţarea, organizarea şi funcţionarea Oficiului Naţional pentru Achiziţii Centralizate",
+  "plxNumber": "228",
+  "plxYear": 2024,
+  "senateNumber": "L148",
+  "senateYear": 2024,
+  "statusText": "Lege 104/2025 16.06.2025",
+  "finalLawNumber": "104",
+  "finalLawYear": 2025,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "21696",
+   "senat:148-2024"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:22:05.92925+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-05-21"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2024-04-02"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-05-21"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2024-04-02"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2024-04-02",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2024-04-08",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Guvernului Adresa Senatului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-05-21",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=217, contra=21, abtineri=5, nu au votat=2 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2025-06-16",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 732/2025"
+   },
+   {
+    "eventDate": "2024-03-18",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L148 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2024-04-02",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 61 contra=13 abțineri=4 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2024-04-08",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2024-04-08",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Guvernului Adresa Senatului"
+   },
+   {
+    "eventDate": "2025-05-21",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=217, contra=21, abtineri=5, nu au votat=2 Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2025-06-16",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 732/16/06/2025; devine Legea nr. 104/16/06/2025 decretul de promulgare forma promulgată"
+   },
+   {
+    "eventDate": "2025-06-16",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 556/16/06/2025"
+   }
+  ]
+ },
+ "tacit": {
+  "billKey": "23138",
+  "title": "Proiect de Lege pentru aprobarea Ordonanţei de urgenţă a Guvernului nr.4/2026 privind stabilirea cadrului instituţional, precum şi a măsurilor necesare pentru punerea în aplicare a prevederilor Regulamentului (UE) 2023/1.804 al Parlamentului European şi al Consiliului din 13 septembrie 2023 privind instalarea infrastructurii pentru combustibili alternativi şi de abrogare a Directivei 2014/94/UE",
+  "plxNumber": "242",
+  "plxYear": 2026,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "Lege 89/2026",
+  "finalLawNumber": "89",
+  "finalLawYear": 2026,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "23138",
+   "senat:121-2026"
+  ],
+  "sourceUpdatedAt": "2026-12-09 21:03:11.276002+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-05-13"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2026-03-23",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat ca urmare a depasirii termenului de adoptare, potrivit art.115 alin.(5) din Constitutia României republicata Forma adoptată de Senat"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2026-03-30",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa Guvernului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-04-29",
+    "chamberCode": "CD",
+    "stepKind": "report_received",
+    "description": "primire raport favorabil aprobarii ordonantei de urgenta de la: Comisia pentru industrii şi servicii Comisia pentru transporturi şi infrastructură face parte din categoria legilor ordinare"
+   },
+   {
+    "eventDate": "2026-05-13",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=213, contra=0, abtineri=20, nu au votat=56 consultati stenograma sedintei Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2026-05-20",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2026-06-08",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 317/2026"
+   },
+   {
+    "eventDate": "2026-02-23",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L121 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2026-03-02",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Senatului României cu nr.L121 - Comisia pentru comunicații, tehnologia informației și inteligență artificială este sesizată pentru întocmirea avizului"
+   },
+   {
+    "eventDate": "2026-03-19",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat (adoptat în condiţiile art.115 alin.(5) teza a III-a din Constituţia României, republicată) forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2026-03-30",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-03-30",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului Adresa Guvernului"
+   },
+   {
+    "eventDate": "2026-04-29",
+    "chamberCode": null,
+    "stepKind": "report_received",
+    "description": "primire raport favorabil de la: Comisia pentru industrii si serviciiComisia pentru transporturi si infrastructuraface parte din categoria legilor ordinare"
+   },
+   {
+    "eventDate": "2026-05-18",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale forma trimisă la promulgare"
+   },
+   {
+    "eventDate": "2026-05-20",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimis la promulgare"
+   },
+   {
+    "eventDate": "2026-06-08",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 317/08/06/2026; devine Legea nr. 89/08/06/2026 decretul de promulgare forma promulgată"
+   },
+   {
+    "eventDate": "2026-06-09",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 477/09/06/2026"
+   }
+  ]
+ },
+ "ordonantaCuRaport": {
+  "billKey": "22573",
+  "title": "Proiect de Lege privind aprobarea Ordonanţei Guvernului nr.14/2025 pentru prorogarea unor termene prevăzute de Legea nr.226/2023 privind aplicarea unor tarife rutiere pe reţeaua de drumuri naţionale din România",
+  "plxNumber": "306",
+  "plxYear": 2025,
+  "senateNumber": "L220",
+  "senateYear": 2025,
+  "statusText": "Lege 14/2026",
+  "finalLawNumber": "14",
+  "finalLawYear": 2026,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "22573",
+   "senat:220-2025"
+  ],
+  "sourceUpdatedAt": "2026-12-07 21:03:16.873853+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-12-23"
+    }
+   },
+   {
+    "role": "unknown",
+    "vote": {
+     "voteDate": "2025-09-24"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-12-23"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2025-09-24"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2025-09-25",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2025-09-29",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa Guvernului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-10-21",
+    "chamberCode": "CD",
+    "stepKind": "report_received",
+    "description": "primire raport favorabil aprobarii ordonantei de la: Comisia pentru transporturi şi infrastructură face parte din categoria legilor ordinare"
+   },
+   {
+    "eventDate": "2025-12-23",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilor rezultat vot pentru=226, contra=1, abtineri=11, nu au votat=60 Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2025-12-29",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2026-01-14",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 20/2026"
+   },
+   {
+    "eventDate": "2025-09-02",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L220 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2025-09-16",
+    "chamberCode": "SE",
+    "stepKind": "report_filed",
+    "description": "Comisia pentru transporturi şi infrastructură depune raportul cu nr. 128-FAVORABIL raportul comisiei sesizate în fond"
+   },
+   {
+    "eventDate": "2025-09-24",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 81 contra=24 abțineri=11 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2025-09-29",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-09-29",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului Adresa Guvernului"
+   },
+   {
+    "eventDate": "2025-10-21",
+    "chamberCode": null,
+    "stepKind": "report_received",
+    "description": "primire raport favorabil de la: Comisia pentru transporturi si infrastructuraface parte din categoria legilor ordinare"
+   },
+   {
+    "eventDate": "2025-12-23",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilorrezultat vot pentru=226, contra=1, abtineri=11, nu au votat=60 Forma adoptata de Camera Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2025-12-23",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale forma trimisă la promulgare"
+   },
+   {
+    "eventDate": "2025-12-29",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimis la promulgare"
+   },
+   {
+    "eventDate": "2026-01-14",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 20/14/01/2026; devine Legea nr. 14/15/01/2026 decretul de promulgare forma promulgată"
+   },
+   {
+    "eventDate": "2026-01-15",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 27/15/01/2026"
+   }
+  ]
+ },
+ "adouaOara": {
+  "billKey": "13874",
+  "title": "Proiect de Lege privind aprobarea Ordonanţei de urgenţă a Guvernului nr.110/2013 pentru completarea Legii nr.41/1994 privind organizarea şi funcţionarea Societăţii Române de Radiodifuziune şi Societăţii Române de Televiziune",
+  "plxNumber": "655",
+  "plxYear": 2013,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "Lege 134/2015",
+  "finalLawNumber": "134",
+  "finalLawYear": 2015,
+  "decisionChamber": "Senatul",
+  "dossierBillKeys": [
+   "13874",
+   "senat:159-2014"
+  ],
+  "sourceUpdatedAt": "2026-06-28 22:02:27.170595+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2014-04-15"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2013-12-23",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Guvernului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2014-02-18",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor ca urmare a depasirii termenului de 30 de zile, potrivit art.115 alin.(5) din Constitutia României republicata Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2014-04-13",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat"
+   },
+   {
+    "eventDate": "2014-04-24",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2014-05-13",
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "Presedintele României solicita reexaminarea;cererea de reexaminare este înaintata Camerei Deputatilor CERERE DE REEXAMINARE"
+   },
+   {
+    "eventDate": "2014-05-26",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2015-02-11",
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "legea pentru respingerea ordonantei de urgenta adoptata de Camera Deputatilor (ca urmare a cererii de reexaminare) consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2015-05-18",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "legea pentru aprobarea ordonantei de urgenta adoptata de Senat (ca urmare a cererii de reexaminare) adoptare cu respectarea prevederilor art.76 alin.(1) din Constitutia României"
+   },
+   {
+    "eventDate": "2015-05-28",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2015-06-05",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 518/2015"
+   },
+   {
+    "eventDate": "2013-12-23",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2013-12-23",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Guvernului"
+   },
+   {
+    "eventDate": "2014-02-18",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilorca urmare a depasirii termenului de 30 de zile, potrivit art.115 alin.(5) din Constitutia României republicata Forma adoptata de Camera"
+   },
+   {
+    "eventDate": "2014-02-24",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L159 prezentare în Biroul permanent; Senatul este Cameră decizională"
+   },
+   {
+    "eventDate": "2014-04-15",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 87 contra=38 abțineri=1 forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2014-04-23",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale forma trimisă la promulgare"
+   },
+   {
+    "eventDate": "2014-05-13",
+    "chamberCode": null,
+    "stepKind": null,
+    "description": "Presedintele României solicita reexaminarea;cererea de reexaminare este înaintata Camerei Deputatilor CERERE DE REEXAMINARE"
+   },
+   {
+    "eventDate": "2014-05-14",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Președintele României cere reexaminarea legii cerere de reexaminare a Preşedintelui României"
+   },
+   {
+    "eventDate": "2015-02-11",
+    "chamberCode": null,
+    "stepKind": null,
+    "description": "legea pentru respingerea ordonantei adoptata de Camera Deputatilor (ca urmare a cererii de reexaminare) Forma adoptata de Camera"
+   },
+   {
+    "eventDate": "2015-05-18",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat pentru= 88, contra=39, abțineri=1 cu titlul: lege privind aprobarea Ordonanței de urgență a Guvernului nr.110/2013... forma adoptată de Senat - în urma reexaminării"
+   },
+   {
+    "eventDate": "2015-05-26",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale - în urma reexaminării forma trimisă la promulgare - după reexaminare"
+   },
+   {
+    "eventDate": "2015-05-28",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimis la promulgare"
+   },
+   {
+    "eventDate": "2015-06-05",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 518/05/06/2015; devine Legea nr. 134/08/06/2015 decretul de promulgare adresa pentru forma promulgată forma promulgată"
+   },
+   {
+    "eventDate": "2015-06-09",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 403/09/06/2015"
+   }
+  ]
+ },
+ "camerePeRand": {
+  "billKey": "13178",
+  "title": "Propunere legislativă privind modificarea şi completarea Legii nr.51/2006 privind serviciile comunitare de utilităţi publice",
+  "plxNumber": "463",
+  "plxYear": 2013,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "Lege 313/2015",
+  "finalLawNumber": "313",
+  "finalLawYear": 2015,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "13178",
+   "senat:247-2013"
+  ],
+  "sourceUpdatedAt": "2026-06-28 22:04:06.17005+00",
+  "voteLinks": [
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2013-11-05"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2014-10-01"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2013-04-08",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2013-11-05",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respinsa de catre Senat"
+   },
+   {
+    "eventDate": "2013-11-11",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2014-06-24",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilor rezultat vot pentru=215, contra=36, abtineri=62, nu au votat=1 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2014-06-30",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2014-07-14",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Presedintele României solicita reexaminarea;cererea de reexaminare este înaintata Senatului CERERE DE REEXAMINARE"
+   },
+   {
+    "eventDate": "2014-10-01",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptata de Senat (ca urmare a cererii de reexaminare) adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2014-10-08",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului"
+   },
+   {
+    "eventDate": "2015-05-06",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilor (ca urmare a cererii de reexaminare) consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2015-05-18",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2015-05-20",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "sesizare de neconstituţionalitate Sesizare formulată de Preşedintele României SESIZARE DE NECONSTITUŢIONALITATE"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "SESIZARE DE NECONSTITUŢIONALITATE"
+   },
+   {
+    "eventDate": "2015-06-26",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Curtea Constitutionala decide: ( D.C.C. nr.442/2015 ) DECIZIIA Curţii Constituţionale nr.442 din 10 iunie 2015"
+   },
+   {
+    "eventDate": "2015-09-23",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului"
+   },
+   {
+    "eventDate": "2015-10-21",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilor Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2015-11-18",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptata de Senat"
+   },
+   {
+    "eventDate": "2015-11-28",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2015-12-04",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 926/2015"
+   },
+   {
+    "eventDate": "2013-06-17",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L247 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2013-11-05",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respins de Senatrezultat vot pentru= 91 contra=5 abțineri=5 adresa prin care se comunică respingerea iniţiativei legislative"
+   },
+   {
+    "eventDate": "2013-11-11",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2013-11-11",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": "2014-06-24",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilorrezultat vot pentru=215, contra=36, abtineri=62, nu au votat=1 Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2014-06-24",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale forma trimisă la promulgare"
+   },
+   {
+    "eventDate": "2014-07-15",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Președintele României cere reexaminarea legii"
+   },
+   {
+    "eventDate": "2014-10-01",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 56 contra=2 abțineri=3 forma adoptată de Senat - în urma reexaminării"
+   },
+   {
+    "eventDate": "2014-10-08",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului"
+   },
+   {
+    "eventDate": "2015-05-06",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilor (ca urmare a cererii de reexaminare) Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2015-05-11",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale - în urma reexaminării forma trimisă la promulgare - după reexaminare"
+   },
+   {
+    "eventDate": "2015-05-20",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "s-a depus sesizare de neconstituționalitate"
+   },
+   {
+    "eventDate": "2015-06-10",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Curtea Constituțională acceptă obiecțiunile de neconstituționalitate(Decizia nr.442/ 10/06/2015) decizia Curţii Constituţionale"
+   },
+   {
+    "eventDate": "2015-09-15",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Senatului României (Comisia juridică propune Biroului permanent transmiterea proiectului către Camera Deputaţilor, ca primă Cameră sesizată)"
+   },
+   {
+    "eventDate": "2015-09-16",
+    "chamberCode": "SE",
+    "stepKind": "registered",
+    "description": "înregistrat la Senat pt. informare"
+   },
+   {
+    "eventDate": "2015-09-23",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului"
+   },
+   {
+    "eventDate": "2015-10-21",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "adoptata de Camera Deputatilor Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2015-11-18",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 93 contra=1 abțineri=1 forma adoptată de Senat - în urma reexaminării"
+   },
+   {
+    "eventDate": "2015-11-23",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale - în urma reexaminării forma trimisă la promulgare - după reexaminare"
+   },
+   {
+    "eventDate": "2015-11-28",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimis la promulgare"
+   },
+   {
+    "eventDate": "2015-12-04",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 926/04/12/2015; devine Legea nr. 313/07/12/2015 decretul de promulgare adresa pentru forma promulgată forma promulgată"
+   },
+   {
+    "eventDate": "2015-12-09",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 910/09/12/2015"
+   }
+  ]
+ },
+ "aceleasiCamere": {
+  "billKey": "12794",
+  "title": "Proiect de Lege privind aprobarea Ordonanţei de urgenţă a Guvernului nr.38/2012 pentru modificarea Legii nr.47/1992 privind organizarea şi funcţionarea Curţii Constituţionale",
+  "plxNumber": "283",
+  "plxYear": 2012,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "Lege 183/2013",
+  "finalLawNumber": "183",
+  "finalLawYear": 2013,
+  "decisionChamber": "Senatul",
+  "dossierBillKeys": [
+   "12794",
+   "senat:325-2012"
+  ],
+  "sourceUpdatedAt": "2026-06-28 22:42:13.669895+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2012-07-18"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2012-07-05",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Guvernului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2012-07-18",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=159, contra=0, abtineri=7 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2012-07-18",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat"
+   },
+   {
+    "eventDate": "2012-07-19",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "sesizare de neconstituţionalitate"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Sesizare de neconstituţionalitate"
+   },
+   {
+    "eventDate": "2012-07-20",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2012-09-19",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Curtea Constitutionala accepta obiectiunile de neconstitutionalitate(Decizia nr.738/ 19/09/2012)"
+   },
+   {
+    "eventDate": "2012-10-09",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2013-05-08",
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "legea pentru respingerea ordonantei de urgenta adoptata de Camera Deputatilor rezultat vot pentru=302, contra=0, abtineri=0 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2013-06-04",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "legea pentru respingerea ordonantei de urgenta adoptata de Senat"
+   },
+   {
+    "eventDate": "2013-06-11",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2013-06-18",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 596/2013"
+   },
+   {
+    "eventDate": "2013-06-20",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicare lege în Monitorul Oficial nr. 369/2013"
+   },
+   {
+    "eventDate": "2012-07-05",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2012-07-05",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Guvernului"
+   },
+   {
+    "eventDate": "2012-07-18",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=159, contra=0, abtineri=7 Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2012-07-18",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L325 prezentare în Biroul permanent; Senatul este Cameră decizională"
+   },
+   {
+    "eventDate": "2012-07-18",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 64 contra=0 abțineri=3 forma adoptată de Senat adresa pentru forma de semnat pentru promulgare"
+   },
+   {
+    "eventDate": "2012-07-18",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale forma trimisă la promulgare"
+   },
+   {
+    "eventDate": "2012-07-20",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "s-a depus sesizare de neconstituționalitate"
+   },
+   {
+    "eventDate": "2012-09-19",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Curtea Constituțională acceptă obiecțiunile de neconstituționalitate(Decizia nr.738/ 19/09/2012)"
+   },
+   {
+    "eventDate": "2013-05-08",
+    "chamberCode": null,
+    "stepKind": null,
+    "description": "legea pentru respingerea ordonantei adoptata de Camera Deputatilorrezultat vot pentru=302, contra=0, abtineri=0 Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2013-06-04",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat vot majoritar forma adoptată de Senat - în urma reexaminării"
+   },
+   {
+    "eventDate": "2013-06-10",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale - în urma reexaminării forma trimisă la promulgare - după reexaminare"
+   },
+   {
+    "eventDate": "2013-06-11",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimis la promulgare"
+   },
+   {
+    "eventDate": "2013-06-18",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 596/18/06/2013; devine Legea nr. 183/19/06/2013 decretul de promulgare adresa pentru forma promulgată forma promulgată"
+   },
+   {
+    "eventDate": "2013-06-20",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 369/20/06/2013"
+   }
+  ]
+ },
+ "randRepetat": {
+  "billKey": "13258",
+  "title": "Proiect de Lege privind declararea zilei de 23 aprilie Ziua Cărţii",
+  "plxNumber": "524",
+  "plxYear": 2013,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "Lege 81/2014",
+  "finalLawNumber": "81",
+  "finalLawYear": 2014,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "13258",
+   "senat:367-2013"
+  ],
+  "sourceUpdatedAt": "2026-06-28 22:37:29.970806+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2013-11-19"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2013-05-07",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2013-11-19",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2013-11-27",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2014-05-27",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilor rezultat vot pentru=303, contra=0, abtineri=2 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2014-06-07",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilor"
+   },
+   {
+    "eventDate": "2014-06-07",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2014-06-23",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 459/2014"
+   },
+   {
+    "eventDate": "2014-06-26",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicare lege în Monitorul Oficial nr. 469/2014"
+   },
+   {
+    "eventDate": "2013-09-03",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L367 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2013-11-19",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senatrezultat vot pentru= 93 contra=5 abțineri=2 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2013-11-27",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2013-11-27",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului"
+   },
+   {
+    "eventDate": "2014-05-27",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilorrezultat vot pentru=303, contra=0, abtineri=2 Forma adoptata de Camera Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2014-06-02",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii forma trimisă la promulgare"
+   },
+   {
+    "eventDate": "2014-06-07",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimis la promulgare"
+   },
+   {
+    "eventDate": "2014-06-23",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 459/23/06/2014; devine Legea nr. 81/24/06/2014 decretul de promulgare forma promulgată"
+   },
+   {
+    "eventDate": "2014-06-26",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 469/26/06/2014"
+   }
+  ]
+ },
+ "tacitApoiNotat": {
+  "billKey": "18016",
+  "title": "Proiect de Lege privind măsuri de punere în aplicare a cerinţelor specificate a fi implementate la nivel naţional de Regulamentul UE nr.910/2014 al Parlamentului European şi al Consiliului din 23 iulie 2014 privind identificarea electronică şi serviciile de încredere pentru tranzacţiile electronice pe piaţa internă si de abrogare a Directivei 1999/93/CE",
+  "plxNumber": "30",
+  "plxYear": 2020,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "raportdepus 09.10.2024",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "18016",
+   "senat:557-2019"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:19:45.932855+00",
+  "voteLinks": [],
+  "events": [
+   {
+    "eventDate": "2019-09-16",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa iniţiatorului"
+   },
+   {
+    "eventDate": "2020-02-10",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat Forma adoptată de Senat"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2020-02-17",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2019-09-16",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa initiatorului"
+   },
+   {
+    "eventDate": "2019-10-28",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L557 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2019-12-11",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat (adoptat în condiţiile art.75 alin.(2) teza a III-a din Constituţia României, republicată) forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2020-02-17",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2020-02-17",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului"
+   }
+  ]
+ },
+ "altTitlu": {
+  "billKey": "17356",
+  "title": "Proiect de Lege pentru abrogarea lit. a) a art. 24 din Legea nr.50/1991 privind autorizarea executării lucrărilor de construcţii",
+  "plxNumber": "521",
+  "plxYear": 2018,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "Lege 171/2020 12.08.2020",
+  "finalLawNumber": "171",
+  "finalLawYear": 2020,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "17356",
+   "senat:339-2018"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:19:17.690466+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2018-12-19"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2018-12-19"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2019-10-07"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2018-03-26",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2018-04-10",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor s-a aprobat solicitarea de retragere a semnăturii unui iniţiator Notă privind solicitarea de retragere a semnăturii"
+   },
+   {
+    "eventDate": "2018-10-08",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat ca urmare a depasirii termenului de adoptare, potrivit art.75 alin.(2) teza a III-a din Constitutia României republicata Forma adoptată de Senat"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2018-10-10",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2018-12-19",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilor titlu: PL pentru modificarea Legii nr.50/1991 privind autorizarea executării lucrărilor de construcţii rezultat vot pentru=183, contra=22, abtineri=6, nu au votat=4 consultati stenograma sedintei Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2018-12-28",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "sesizare de neconstituţionalitate"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "SESIZARE DE NECONSTITUȚIONALITATE (Dosar nr.2362A/2018)"
+   },
+   {
+    "eventDate": "2018-12-29",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2019-05-03",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Presedintele României solicita reexaminarea;cererea de reexaminare este înaintata Senatului CERERE DE REEXAMINARE"
+   },
+   {
+    "eventDate": "2019-05-08",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Curtea Constitutionala decide: ( D.C.C. nr.142/2019 ) DECIZIA CURȚII CONSTITUȚIONALE Nr.142 din 13 martie 2019"
+   },
+   {
+    "eventDate": "2019-10-07",
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "legea este respinsa de catre Senat"
+   },
+   {
+    "eventDate": "2019-10-14",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului"
+   },
+   {
+    "eventDate": "2020-07-28",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilor rezultat vot pentru=203, contra=25, abtineri=38 Forma pentru promulgare Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2020-08-03",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimitere la Presedintele României pentru promulgare"
+   },
+   {
+    "eventDate": "2020-08-12",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgata prin Decret nr. 455/2020"
+   },
+   {
+    "eventDate": "2018-04-10",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilors-a aprobat solicitarea de retragere a semnăturii unui iniţiator Notă privind solicitarea de retragere a semnăturii"
+   },
+   {
+    "eventDate": "2018-06-04",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L339 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2018-10-08",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat (adoptat în condiţiile art.75 alin.(2) teza a III-a din Constituţia României, republicată) forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2018-10-10",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2018-10-10",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului"
+   },
+   {
+    "eventDate": "2018-12-19",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilortitlu: PL pentru modificarea Legii nr.50/1991 privind autorizarea executării lucrărilor de construcţiirezultat vot pentru=183, contra=22, abtineri=6, nu au votat=4 Forma adoptată de Cameră Forma pentru promulgare"
+   },
+   {
+    "eventDate": "2018-12-20",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale forma trimisă la promulgare"
+   },
+   {
+    "eventDate": "2018-12-28",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "s-a depus sesizare de neconstituționalitate"
+   },
+   {
+    "eventDate": "2019-03-13",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "Curtea Constituțională respinge obiecțiunile de neconstituționalitate(Decizia nr.142/ 13/03/2019 publicată în Monitorul Oficial nr.356/2019) decizia Curţii Constituţionale"
+   },
+   {
+    "eventDate": "2019-05-02",
+    "chamberCode": "PA",
+    "stepKind": null,
+    "description": "Președintele României cere reexaminarea legii"
+   },
+   {
+    "eventDate": "2019-10-07",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respins de Senatrezultat vot pentru= 64 contra=10 abțineri=20 adresa prin care se comunică respingerea iniţiativei legislative adresa prin care forma reexaminată este transmisă la cealaltă Cameră"
+   },
+   {
+    "eventDate": "2019-10-14",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului"
+   },
+   {
+    "eventDate": "2020-07-28",
+    "chamberCode": null,
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputatilorrezultat vot pentru=203, contra=25, abtineri=38 Forma pentru promulgare Forma adoptată de Cameră"
+   },
+   {
+    "eventDate": "2020-07-28",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "depus la Secretarul general și anunțat în plenul Senatului, pentru exercitarea dreptului de sesizare asupra constitutionalității legii adresa pentru exercitarea dreptului de sesizare a Curţii Constituţionale - în urma reexaminării forma trimisă la promulgare - după reexaminare"
+   },
+   {
+    "eventDate": "2020-08-03",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "trimis la promulgare"
+   },
+   {
+    "eventDate": "2020-08-12",
+    "chamberCode": "PA",
+    "stepKind": "promulgation",
+    "description": "promulgat prin Decret nr. 455/12/08/2020; devine Legea nr. 171/12/08/2020 decretul de promulgare adresa pentru forma promulgată forma promulgată"
+   },
+   {
+    "eventDate": "2020-08-12",
+    "chamberCode": "PA",
+    "stepKind": "published_mo",
+    "description": "publicată în Monitorul Oficial nr. 730/12/08/2020"
+   }
+  ]
+ },
+ "votatDupaPasi": {
+  "billKey": "22790",
+  "title": "Proiect de Lege pentru modificarea şi completarea Legii nr.227/2015 privind Codul fiscal, precum şi pentru completarea Legii nr.95/2006 privind reforma în domeniul sănătăţii.",
+  "plxNumber": "507",
+  "plxYear": 2025,
+  "senateNumber": "L371",
+  "senateYear": 2025,
+  "statusText": "la comisii 26.11.2025",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "22790",
+   "senat:371-2025"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:22:44.706921+00",
+  "voteLinks": [
+   {
+    "role": "unknown",
+    "vote": {
+     "voteDate": "2026-12-09"
+    }
+   },
+   {
+    "role": "unknown",
+    "vote": {
+     "voteDate": "2026-12-09"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-12-09"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2025-11-24",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat ca urmare a depasirii termenului de adoptare, potrivit art.75 alin.(2) teza a III-a din Constitutia României republicata Forma adoptată de Senat"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "SE",
+    "stepKind": null,
+    "description": "Forma adoptată de Senat"
+   },
+   {
+    "eventDate": "2025-11-26",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-10-06",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L371 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2025-11-19",
+    "chamberCode": "SE",
+    "stepKind": "adopted",
+    "description": "adoptat de Senat (adoptat în condiţiile art.75 alin.(2) teza a III-a din Constituţia României, republicată) forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2025-11-26",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-11-26",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului Adresa initiatorului"
+   }
+  ]
+ },
+ "votatDupaPasi2": {
+  "billKey": "22850",
+  "title": "Propunere legislativă pentru completarea Ordonanţei de urgenţă nr.195/2002 privind circulaţia pe drumurile publice",
+  "plxNumber": "555",
+  "plxYear": 2025,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "la comisii 10.12.2025",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Camera Deputaţilor",
+  "dossierBillKeys": [
+   "22850",
+   "senat:430-2025"
+  ],
+  "sourceUpdatedAt": "2026-06-17 19:22:46.47126+00",
+  "voteLinks": [
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-12-09"
+    }
+   },
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2025-12-08"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2025-12-08",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respinsa de catre Senat"
+   },
+   {
+    "eventDate": "2025-12-10",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa Senatului Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-12-17",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Solicitarea Comisiei pentru industrii și servicii și a Comisiei pentru transporturi și infrastructură nu au fost aprobate Notă Notă"
+   },
+   {
+    "eventDate": "2025-10-27",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L430 prezentare în Biroul permanent; Senatul e prima Cameră sesizată"
+   },
+   {
+    "eventDate": "2025-12-08",
+    "chamberCode": "SE",
+    "stepKind": "rejected",
+    "description": "respins de Senatrezultat vot pentru= 99 contra=14 abțineri=0 adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere"
+   },
+   {
+    "eventDate": "2025-12-10",
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2025-12-10",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorAdresa Senatului Adresa initiatorului"
+   },
+   {
+    "eventDate": "2025-12-17",
+    "chamberCode": null,
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei DeputatilorSolicitarea Comisiei pentru industrii și servicii și a Comisiei pentru transporturi și infrastructura nu au fost aprobate Nota Nota"
+   }
+  ]
+ },
+ "altCuvant": {
+  "billKey": "23086",
+  "title": "Propunere legislativă pentru modificarea şi completarea Legii nr.303/2022 privind statutul judecătorilor şi procurorilor şi a Legii nr.304/2022 privind organizarea judiciară",
+  "plxNumber": "194",
+  "plxYear": 2026,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "respinsa",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Senatul",
+  "dossierBillKeys": [
+   "23086",
+   "senat:562-2026"
+  ],
+  "sourceUpdatedAt": "2026-12-09 21:03:11.143201+00",
+  "voteLinks": [
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2026-09-02"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-11-23"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2026-03-16",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-04-14",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2026-05-18",
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "plenul aproba modificarea termenului de adoptare la 60 de zile pentru Camera Deputatilor ca prima Camera sesizata termen: 04.09.2026"
+   },
+   {
+    "eventDate": "2026-09-08",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputaților (adoptat în condiţiile art.75 alin.(2) teza a III-a din Constituţia României, republicată) adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere forma adoptată de Camera Deputaţilor"
+   },
+   {
+    "eventDate": "2026-09-14",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L562 prezentare în Biroul permanent; Senatul este Cameră decizională"
+   }
+  ]
+ },
+ "altCuvant2": {
+  "billKey": "23091",
+  "title": "Propunere legislativă pentru modificarea şi completarea art.58 din Legea nr.304/2022 privind organizarea judiciară",
+  "plxNumber": "191",
+  "plxYear": 2026,
+  "senateNumber": null,
+  "senateYear": null,
+  "statusText": "respinsa",
+  "finalLawNumber": null,
+  "finalLawYear": null,
+  "decisionChamber": "Senatul",
+  "dossierBillKeys": [
+   "23091",
+   "senat:560-2026"
+  ],
+  "sourceUpdatedAt": "2026-12-09 21:03:11.133796+00",
+  "voteLinks": [
+   {
+    "role": "final_rejection",
+    "vote": {
+     "voteDate": "2026-09-02"
+    }
+   },
+   {
+    "role": "final_adoption",
+    "vote": {
+     "voteDate": "2026-11-23"
+    }
+   }
+  ],
+  "events": [
+   {
+    "eventDate": "2026-03-16",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor Adresa iniţiatorului"
+   },
+   {
+    "eventDate": null,
+    "chamberCode": "CD",
+    "stepKind": "registered",
+    "description": "înregistrat la Camera Deputatilor pentru dezbatere"
+   },
+   {
+    "eventDate": "2026-04-14",
+    "chamberCode": "CD",
+    "stepKind": "bureau_presentation",
+    "description": "prezentare în Biroul Permanent al Camerei Deputatilor"
+   },
+   {
+    "eventDate": "2026-05-18",
+    "chamberCode": "CD",
+    "stepKind": null,
+    "description": "plenul aproba modificarea termenului de adoptare la 60 de zile pentru Camera Deputatilor ca prima Camera sesizata termen: 04.09.2026"
+   },
+   {
+    "eventDate": "2026-09-08",
+    "chamberCode": "CD",
+    "stepKind": "adopted",
+    "description": "adoptat de Camera Deputaților (adoptat în condiţiile art.75 alin.(2) teza a III-a din Constituţia României, republicată) adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere forma adoptată de Camera Deputaţilor"
+   },
+   {
+    "eventDate": "2026-09-14",
+    "chamberCode": "SE",
+    "stepKind": "bureau_presentation",
+    "description": "cu nr.L560 prezentare în Biroul permanent; Senatul este Cameră decizională"
+   }
+  ]
+ }
+}

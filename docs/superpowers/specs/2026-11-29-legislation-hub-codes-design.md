@@ -33,6 +33,8 @@ Repo rules:
 - `features/legal` only, with no shared component, `package.json` or shared-lib change.
 - New strings go only in `messages.po`, ro and en filled by hand.
 - Act-naming reads happen in the browser, as the hub's other act bands do, because the page is publicly cached.
+  (Until 24 December 2026: no shared cache stores the page any more, and the server fills this band's reads;
+  see „Reads” in `docs/design/legal/main-page.md`.)
 
 ## Approaches
 

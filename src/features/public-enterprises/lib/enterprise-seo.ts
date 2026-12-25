@@ -2,6 +2,7 @@ import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { PublicEnterpriseRead } from '@/schemas/public-enterprise-profile'
 import type { PublicEnterpriseSeo } from './enterprise-head'
 import { controlRows } from './enterprise-model'
+import { enterpriseShare } from './enterprise-share'
 import { displayName } from './hub-format'
 
 /**
@@ -36,5 +37,6 @@ export function publicEnterpriseSeo(read: PublicEnterpriseRead, company: Private
     authority: names.length > 0 ? names.join(', ') : null,
     authoritySource: listed.length > 0 ? 's1001' : announced.length > 0 ? 'json_apt' : null,
     historical: read.profile?.isCurrentMember === false,
+    pictured: enterpriseShare({ profile: read.profile, company }) !== null,
   }
 }

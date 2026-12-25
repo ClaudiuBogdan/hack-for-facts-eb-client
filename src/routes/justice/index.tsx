@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 import { parseJusticeHubSearch } from '@/schemas/justice-search'
 import { buildJusticeHubTitle } from '@/features/justice/lib/justice-page-titles'
 
@@ -26,20 +27,8 @@ export const Route = createFileRoute('/justice/')({
     const translator = translatorFor(match.context.locale, match.pathname)
     const title = buildJusticeHubTitle(translator)
     const description = translator._(
-      msg`Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite.`,
+      msg`Dosarele de pe portalul instanțelor din România: ce se judecă, unde și pe ce treaptă, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite.`,
     )
-    const canonical = `${getSiteUrl()}/justice`
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: canonical },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: [{ rel: 'canonical', href: canonical }],
-    }
+    return buildRouteHead({ siteUrl: match.context.siteUrl ?? getSiteUrl(), path: '/justice', locale: match.context.locale, title, description, indexable: true })
   },
 })

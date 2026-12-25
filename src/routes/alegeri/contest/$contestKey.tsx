@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
-import { getSiteUrl } from '@/config/env'
-import { buildContestDocumentTitle, officeLabel, contestPlaceLabel } from '@/features/elections/catalog/elections-catalog-text'
+import { buildContestDocumentTitle, contestPlaceLabel, eventName, officeLabel } from '@/features/elections/catalog/elections-catalog-text'
+import { placeTitle } from '@/features/elections/results/lib/contest-words'
 import { electionResultTarget, electionsCatalogKeys } from '@/features/elections/lib/elections-catalog-keys'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
@@ -76,13 +76,25 @@ export const Route = createFileRoute('/alegeri/contest/$contestKey')({
       loaderData?.contest ?? match.context.queryClient.getQueryData<ElectionContest | null>(electionsCatalogKeys.contest(params.contestKey)) ?? null
     const place = contest ? contestPlaceLabel(translator, contest) : null
     const office = contest ? officeLabel(translator, contest.office) : null
+    const event = loaderData?.event
     return electionsPageHead({
       title: buildContestDocumentTitle(translator, { contestKey: params.contestKey, place, office }),
       description: contest?.ballotQuestion ?? (
         place && office
           ? translator._(msg`Scrutinul pentru funcția ${office} în ${place}: voturile la nivel de partid și prezența la vot.`)
           : translator._(msg`Un scrutin dintr-o alegere: voturile la nivel de partid și prezența la vot.`)),
-      canonical: `${getSiteUrl()}/alegeri/contest/${encodeURIComponent(params.contestKey)}`,
+      siteUrl: match.context.siteUrl,
+      path: `/alegeri/contest/${encodeURIComponent(params.contestKey)}`,
+      locale: match.context.locale,
+      breadcrumb: {
+        above: [
+          { name: translator._(msg`Acasă`), path: '/' },
+          { name: translator._(msg`Alegeri`), path: '/alegeri' },
+          ...(event ? [{ name: eventName(translator, event), path: `/alegeri/${encodeURIComponent(event.eventKey)}` }] : []),
+        ],
+        // The place as the page's heading writes it.
+        name: contest && office ? `${placeTitle(translator, contest)} · ${office}` : params.contestKey,
+      },
     })
   },
 })

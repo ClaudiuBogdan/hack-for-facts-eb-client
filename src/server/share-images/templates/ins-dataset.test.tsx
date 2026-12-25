@@ -1,112 +1,73 @@
-import { readFileSync } from 'node:fs'
-import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { insShareView, type InsShareView } from '@/features/statistics/lib/ins-share-view'
-import { insShareRead } from '@/features/statistics/test/ins-share-fixtures'
 import { dynamicActivate } from '@/lib/i18n'
-import { checkedTree, drawPng } from '../render'
-import { renderInsDatasetShare } from './ins-dataset'
+import { drawCard } from '../render'
+import { holdsWhole, renderInsDatasetShare, type InsSetCard } from './ins-dataset'
+import { insSetCardOf, insSetRead, type InsSetReadId } from './ins-set-reads.fixture'
+import { ASSETS, expectClean, expectReadable, wordBoxes, wordsOf } from './kit/card-checks.fixture'
+import { AXIS, FOOT, MEASURE } from './kit/kit'
 
-const LOGO = `data:image/png;base64,${readFileSync('public/logo.png').toString('base64')}`
+const element = (card: InsSetCard, locale: 'ro' | 'en' = 'ro') => renderInsDatasetShare({ data: { card, current: true }, locale, assets: ASSETS })
+const cardOf = (id: InsSetReadId, locale: 'ro' | 'en' = 'ro') => insSetCardOf(insSetRead(id), locale)!
+const plain = (words: readonly string[]) => words.map((word) => word.replace(/\u00a0/gu, ' '))
+/** An invented set with invented figures. */
+const EXAMPLE: InsSetCard = { source: 'INS, EXEMPLU', who: 'Exemplu', title: 'Exemple', figure: '1', unit: 'de exemple', when: 'în 2025', against: null, notes: [], columns: [], first: null }
+const years = (...values: readonly (number | null)[]) => values.map((value, index) => ({ label: String(2026 - values.length + index), value }))
 
-type Styled = { readonly style?: Readonly<Record<string, unknown>>; readonly children?: ReactNode }
-
-/** Every text run in the resolved tree with the font size it inherits. */
-function textRuns(node: ReactNode, inherited = 16): { readonly text: string; readonly fontSize: number }[] {
-  if (node == null || typeof node === 'boolean') return []
-  if (typeof node === 'string' || typeof node === 'number') return String(node).trim() ? [{ text: String(node), fontSize: inherited }] : []
-  if (Array.isArray(node)) return node.flatMap((child) => textRuns(child, inherited))
-  if (!isValidElement<Styled>(node)) return []
-  const size = node.props.style?.fontSize
-  return textRuns(node.props.children, typeof size === 'number' ? size : inherited)
-}
-
-function hasSvg(node: ReactNode): boolean {
-  if (Array.isArray(node)) return node.some(hasSvg)
-  if (!isValidElement<Styled>(node)) return false
-  return node.type === 'svg' || hasSvg(node.props.children)
-}
-
-const element = (view: InsShareView, locale: 'ro' | 'en' = 'ro'): ReactElement => renderInsDatasetShare({ data: { view, current: true }, locale, assets: { logo: LOGO } })
-const texts = (view: InsShareView, locale: 'ro' | 'en' = 'ro') => textRuns(checkedTree(element(view, locale))).map((run) => run.text)
-
-function viewOf(name: Parameters<typeof insShareRead>[0], locale: 'ro' | 'en' = 'ro'): InsShareView {
-  const read = insShareRead(name)
-  const view = insShareView({ dataset: read.tier0.dataset!, latest: read.tier0.latest, resolved: read.series, search: read.search, locale })
-  if (!view) throw new Error('no view')
-  return view
-}
+beforeAll(async () => dynamicActivate('ro'))
 
 describe('renderInsDatasetShare', () => {
-  beforeAll(async () => {
+  const IDS = ['births', 'domicile', 'internet', 'trade', 'pay', 'unemployed', 'women', 'county'] as const
+  it.each(IDS.flatMap((id) => [[id, 'ro'], [id, 'en']] as const))('%j, %j: its words are whole, inside the card and off one another; under 120 kB', async (id, locale) => {
+    await dynamicActivate(locale)
+    const card = element(cardOf(id, locale), locale)
+    const boxes = await wordBoxes(card)
+    expectClean(boxes, id)
+    expectReadable(boxes, id)
+    expect((await drawCard(card)).png.length).toBeLessThan(120_000)
     await dynamicActivate('ro')
   })
 
-  it('draws layout C', async () => {
-    const view = viewOf('POP107D-siruta-65342')
-    const shown = texts(view)
-    for (const text of ['Populatia dupa domiciliu la 1 ianuarie', 'Târgoviște, Dâmbovița', 'maxim 100.971', 'POP107D', 'Statistici INS', '2026', 'INS Tempo, 2 apr. 2026'])
-      expect(shown).toContain(text)
-    expect(shown.filter((text) => text === '85.122')).toHaveLength(2)
-    expect(hasSvg(checkedTree(element(view)))).toBe(true)
-    const png = await drawPng(element(view))
-    expect(png.byteLength).toBeLessThan(100_000)
+  it('says one figure in full: whose, what, how much, when, and against what', async () => {
+    expect(plain(await wordsOf(element(cardOf('births'))))).toEqual(['România', 'Născuți vii', '145.725', 'în 2025, față de 157.270 în 2024', 'mame cu domiciliul sau reședința în România', '2012', '201.104', '2025', 'Transparenta.eu', 'Sursa: INS, POP201E'])
+    expect(plain(await wordsOf(element(cardOf('internet'))))).toEqual(['România', 'Persoane de 16-74 ani,', 'care au accesat', 'vreodată Internetul', '13,5', 'milioane', 'în 2025', 'estimare dintr-o anchetă statistică', 'Transparenta.eu', 'Sursa: INS, TIC108E'])
   })
 
-  it('keeps every text of its own at 22 px or more', () => {
-    for (const name of ['POP107D-siruta-65342', 'POP107D', 'SOM101E-siruta-65342', 'SOM101F-siruta-65342'] as const) {
-      // The brand column's source line is the shared, approved chrome (21 px in every family), not this template's.
-      const small = textRuns(checkedTree(element(viewOf(name)))).filter((run) => run.fontSize < 22 && !run.text.startsWith('INS Tempo'))
-      expect(small, name).toEqual([])
+  it('writes three notes, one under the other', async () => {
+    const notes = ['o notă despre exemple', 'încă o notă despre ele', 'cea de a treia notă']
+    for (const card of [{ ...EXAMPLE, notes }, { ...EXAMPLE, notes, title: 'Exemplele din toate exemplele țării', against: 'față de 2 în 2024', columns: years(3, 2, 1), first: '3' }]) {
+      const boxes = await wordBoxes(element(card))
+      expectClean(boxes, card.title)
+      expect(boxes.filter(({ textContent }) => notes.includes(textContent!)).map(({ textContent }) => textContent)).toEqual(notes)
     }
   })
 
-  it('ends the line at the last value, not at the empty months the page pads its year with', () => {
-    const view = viewOf('SOM101F-siruta-65342')
-    if (view.state.kind !== 'series') throw new Error('series expected')
-    expect(view.state.points[view.state.points.length - 1]?.value).toBeNull()
-    const shown = texts(view)
-    expect(shown).toContain('iul. 2026')
-    expect(shown).not.toContain('dec. 2026')
+  it('writes the figure larger and in the middle where there is nothing to draw', async () => {
+    const size = async (card: InsSetCard) => (await wordBoxes(element(card))).find(({ textContent }) => textContent === '1')!
+    const [alone, drawn] = [await size(EXAMPLE), await size({ ...EXAMPLE, columns: years(3, 2, 1), first: '3' })]
+    expect(alone.height).toBeGreaterThan(drawn.height * 1.4)
+    expect(alone.top + alone.height / 2).toBeGreaterThan(200)
   })
 
-  it('names the highest value on the line only where the line draws it (review finding 5)', () => {
-    const view = viewOf('POP107D-siruta-65342')
-    if (view.state.kind !== 'series') throw new Error('series expected')
-    expect(texts(view)).toContain('maxim 100.971')
-    const cut = { ...view, state: { ...view.state, points: view.state.points.filter((point) => point.period >= '2000') } }
-    expect(texts(cut).some((text) => text.startsWith('maxim'))).toBe(false)
-    expect(texts(cut)).toContain('100.971')
+  it('draws columns from zero under the words, below it where a value is negative, and none where a period is missing', async () => {
+    for (const columns of [years(5, 4, 3, 2, 1), years(-1, -2, -3, 2, 1), years(null, 1, null, 4, 9), years(...Array.from({ length: 36 }, (_, index) => 36 - index))]) {
+      const boxes = await wordBoxes(element({ ...EXAMPLE, columns, first: '5' }))
+      expectClean(boxes, JSON.stringify(columns.map(({ value }) => value)))
+      expect(Math.max(...boxes.filter(({ textContent }) => !/Transparenta|Sursa/u.test(textContent ?? '')).map(({ top, height }) => top + height))).toBeLessThanOrEqual(FOOT)
+    }
   })
 
-  it('draws no line under three values', () => {
-    const view = viewOf('POP107D-siruta-65342')
-    if (view.state.kind !== 'series') throw new Error('series expected')
-    const short = { ...view, state: { ...view.state, points: view.state.points.slice(-2) } }
-    expect(hasSvg(checkedTree(element(short)))).toBe(false)
-    expect(texts(short)).toContain('85.122')
+  it('never cuts a name: a set or a part of it that takes more has the section\'s card', () => {
+    expect(holdsWhole(EXAMPLE)).toBe(true)
+    expect(holdsWhole({ ...EXAMPLE, title: 'Exemplele foarte lungi '.repeat(12).trim() })).toBe(false)
+    expect(holdsWhole({ ...EXAMPLE, who: `România · ${'Partea exemplului '.repeat(6).trim()}` })).toBe(false)
   })
 
-  it('draws the card', () => {
-    const view: InsShareView = { ...viewOf('POP107D'), state: { kind: 'card', reason: 'Set de date fără observații încărcate' } }
-    const shown = texts(view)
-    expect(shown).toContain('Populatia dupa domiciliu la 1 ianuarie')
-    expect(shown).toContain('România')
-    expect(shown).toContain('Set de date fără observații încărcate')
-    expect(hasSvg(checkedTree(element(view)))).toBe(false)
-  })
-
-  it('shows the status of a provisional latest value, and a dash for one without a value', () => {
-    const view = viewOf('POP107D-siruta-65342')
-    if (view.state.kind !== 'series') throw new Error('series expected')
-    const flagged = { ...view, state: { ...view.state, latest: { ...view.state.latest, status: 'date provizorii' } } }
-    expect(texts(flagged).some((text) => text.includes('date provizorii'))).toBe(true)
-    const absent = { ...view, state: { ...view.state, latest: { ...view.state.latest, value: null, text: '—', absent: true, status: null }, peak: null, trough: null, mean: null, meanText: null } }
-    expect(texts(absent)).toContain('—')
-  })
-
-  it('speaks English', () => {
-    const shown = texts(viewOf('POP107D-siruta-65342', 'en'), 'en')
-    for (const text of ['INS statistics', 'Latest value', 'Highest', 'Dataset']) expect(shown).toContain(text)
+  it('keeps every word of the card in a square crop, but those at its sides and its foot', async () => {
+    const boxes = await wordBoxes(element({ ...EXAMPLE, title: 'Exemplele din toate exemplele țării', figure: '10,44', unit: 'milioane de metri cubi pe zi', against: 'față de 10,42 mil. în 2024', columns: years(1, 2, 3), first: '1', notes: ['o notă despre exemple'] }))
+    for (const { textContent, left, width } of boxes) {
+      if (/^20\d\d$|^1$|Sursa/u.test(textContent ?? '')) continue
+      expect(left, textContent ?? '').toBeGreaterThanOrEqual(AXIS - 24)
+      expect(left + width, textContent ?? '').toBeLessThanOrEqual(AXIS + MEASURE + 4)
+    }
   })
 })

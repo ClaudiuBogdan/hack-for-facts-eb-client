@@ -94,9 +94,9 @@ describe('contract-award route', () => {
     expect(headers['CDN-Cache-Control']).toBe('no-store')
     const context = { locale: 'ro', queryClient: queryClient() }
     const shown = route.head({ params: { id: RECORD_ID }, loaderData: found(), match: { context } })
-    expect(shown.meta.some((tag) => tag.name === 'robots')).toBe(false)
+    expect(shown.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
     expect(shown.meta[0]?.title).toContain('Reabilitare școala gimnazială nr. 2 — ORAȘUL OTOPENI')
     const outside = route.head({ params: { id: RECORD_ID }, loaderData: { id: RECORD_ID, read: { kind: 'outside' } }, match: { context } })
-    expect(outside.meta).toContainEqual({ name: 'robots', content: 'noindex' })
+    expect(outside.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
   })
 })

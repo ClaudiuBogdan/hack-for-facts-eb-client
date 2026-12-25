@@ -3,7 +3,7 @@ import { notFound, redirect } from '@tanstack/react-router'
 import { createEntityPageSsrDeadline, settleWithinDeadline, type EntityPageSsrDeadline } from '@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'
 import { createLogger } from '@/lib/logger'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
+import { markResponseDegraded } from '@/lib/ssr/page-response'
 import type {
   ParliamentAgendaDetail,
   ParliamentBillDetail,
@@ -32,6 +32,7 @@ import { ParliamentStenogramFailureError } from '../lib/parliament-stenogram-err
 import { speechFocusKey } from '../lib/speech-focus'
 import { countSittingSpeakers } from '../lib/stenogram-sitting-model'
 import { countStenogramContributions } from '../lib/stenogram-speaker-filter'
+import { isFinalBillVote } from '../api/graphql/parliament-mappers'
 import { parseMandateKey } from '../api/graphql/parliament-translate'
 import type { ParliamentChamberKey, ParliamentRecordFacts } from './parliament-head'
 
@@ -51,7 +52,7 @@ import type { ParliamentChamberKey, ParliamentRecordFacts } from './parliament-h
  * renders its own loading state. A record already in the cache still names the page.
  */
 export type ParliamentRecordLoad =
-  | { readonly status: 'found'; readonly facts: ParliamentRecordFacts; readonly siteUrl?: string }
+  | { readonly status: 'found'; readonly facts: ParliamentRecordFacts }
   | { readonly status: 'unlisted' }
   | { readonly status: 'degraded' }
   | { readonly status: 'client' }
@@ -79,16 +80,7 @@ async function readOnServer<T>(
   }
 }
 
-async function siteUrlOf(): Promise<string | undefined> {
-  return Promise.resolve()
-    .then(() => readRequestOrigin())
-    .catch(() => undefined)
-}
-
-async function found(facts: ParliamentRecordFacts): Promise<ParliamentRecordLoad> {
-  const siteUrl = await siteUrlOf()
-  return { status: 'found', facts, ...(siteUrl ? { siteUrl } : {}) }
-}
+const found = (facts: ParliamentRecordFacts): ParliamentRecordLoad => ({ status: 'found', facts })
 
 async function degraded(query: ParliamentRecordQuery<unknown>, error?: unknown): Promise<ParliamentRecordLoad> {
   if (error !== undefined) {
@@ -157,6 +149,7 @@ export function voteFacts(vote: ParliamentVoteDetail): ParliamentRecordFacts {
     votesFor: vote.tally.pentru,
     votesAgainst: vote.tally.impotriva,
     abstentions: vote.tally.abtinere ?? null,
+    final: vote.chamber !== 'comun' && vote.billLinks.length > 0 && vote.billLinks.every(({ role }) => isFinalBillVote({ linkRole: role })),
   }
 }
 

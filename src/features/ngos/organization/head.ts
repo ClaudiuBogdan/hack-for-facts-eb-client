@@ -3,6 +3,8 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { ngoProfileHref } from '@/features/ngos/lib/ngo-address'
 import { translatorFor } from '@/lib/i18n'
+import { serializeForInlineScript } from '@/lib/inline-script-json'
+import { breadcrumbList, localizedPageUrl } from '@/lib/page-head'
 import type { NgoOrganization, NgoStatement } from './api'
 import { keyFigures, latestStatement, needsReview, placeOf } from './model'
 import { categoryLabel, isMasked, organizationName, purposeText } from './words'
@@ -75,6 +77,11 @@ export function buildNgoProfileHead(
   // A flagged revenue never goes out without its mark: where the cut would keep the amount and drop the mark, no revenue.
   if (flagged && amount && description.includes(amount) && !description.includes(mark)) description = shorten(facts(false))
 
+  const trail = breadcrumbList([
+    { name: translator._(msg`ONG-uri`), url: localizedPageUrl({ siteUrl, path: '/ngos', locale: english ? 'en' : 'ro' }) },
+    { name, url: canonical },
+  ])
+
   return {
     meta: [
       { title },
@@ -96,5 +103,6 @@ export function buildNgoProfileHead(
       { rel: 'alternate', hrefLang: 'en', href: englishUrl },
       { rel: 'alternate', hrefLang: 'x-default', href: romanianUrl },
     ],
+    scripts: [{ type: 'application/ld+json', children: serializeForInlineScript(trail) }],
   }
 }

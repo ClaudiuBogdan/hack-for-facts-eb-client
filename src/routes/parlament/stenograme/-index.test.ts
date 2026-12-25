@@ -26,17 +26,17 @@ describe('/parlament/stenograme routes', () => {
     cacheHeadersMock.mockClear()
   })
 
-  it('list route sets public page cache headers and the search schema', async () => {
+  it('list route sets public page cache headers for a whole page and the search schema', async () => {
     const { Route } = await import('../_lists/stenograme/index')
     const route = Route as unknown as {
-      headers: () => unknown
+      headers: (context: { loaderData?: unknown }) => unknown
       validateSearch: { parse: (input: unknown) => unknown }
     }
     // Identity varies across vi.resetModules() — assert the lenient behavior.
     expect(route.validateSearch.parse({ camera: 'junk', an: '2026' })).toEqual({
       an: 2026,
     })
-    route.headers()
+    route.headers({ loaderData: { complete: true } })
     expect(cacheHeadersMock).toHaveBeenCalledWith({
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,
@@ -85,7 +85,7 @@ describe('/parlament/stenograme routes', () => {
     })
     // The sitting names itself from the record the server read (gsc-duplicates-20261207).
     const facts = { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8980', chamber: 'camera_deputatilor', date: '2026-02-25', speeches: 179, speakers: 63, transcribed: true }
-    const head = route.head({ loaderData: { status: 'found', facts, siteUrl: 'https://transparenta.eu' }, match: { context: { locale: 'ro' }, search: {} } } as never)
+    const head = route.head({ loaderData: { status: 'found', facts }, match: { context: { locale: 'ro', siteUrl: 'https://transparenta.eu' }, search: {} } } as never)
     expect(head.meta[0]?.title).toContain('Stenograma: Ședința Camerei Deputaților din 25 februarie 2026')
   })
 })

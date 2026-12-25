@@ -12,5 +12,5 @@ export const Route = createFileRoute('/parlament/agenda/$agendaKey')({
     return loadAgendaPage(context.queryClient, params.agendaKey)
   },
   headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
-  head: ({ loaderData, match }) => parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale }),
+  head: ({ loaderData, match }) => parliamentRecordRouteHead({ load: loaderData, siteUrl: match.context.siteUrl, locale: match.context.locale }),
 })

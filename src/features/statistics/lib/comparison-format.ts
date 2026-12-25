@@ -40,11 +40,13 @@ export function comparisonLevelLabel(
   }
 }
 
-/** Words a Romanian place name keeps in lower case after its first word („Baia de Arieș", „Valea lui Mihai"). */
-const LOWER_CASE_WORDS = new Set(['de', 'din', 'pe', 'la', 'sub', 'lui', 'cu'])
+/** Words a Romanian place name keeps in lower case after its first word („Baia de Arieș", „Valea lui Mihai", „Ștefan cel Mare"). */
+const LOWER_CASE_WORDS = new Set(['de', 'din', 'pe', 'la', 'sub', 'lui', 'cu', 'cel'])
 
+/** Initials keep their capitals, and the name after them its space, which INS leaves out: „C.A.ROSETTI" is „C.A. Rosetti". */
 function sentenceCase(text: string): string {
   return text
+    .replace(/\.(?=\p{L}{2})/gu, '. ')
     .toLocaleLowerCase('ro')
     .split(' ')
     .map((word, index) =>
@@ -52,7 +54,7 @@ function sentenceCase(text: string): string {
         ? word
         : word
             .split('-')
-            .map((part) => part.charAt(0).toLocaleUpperCase('ro') + part.slice(1))
+            .map((part) => part.replace(/(?:^|\.)\p{L}/gu, (start) => start.toLocaleUpperCase('ro')))
             .join('-'),
     )
     .join(' ')

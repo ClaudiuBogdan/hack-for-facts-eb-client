@@ -41,9 +41,9 @@ import { cn } from '@/lib/utils'
 
 // The code's text and the lists it reads load when the dialog opens: every
 // filter list and line-item row carries this link.
-const ClassificationShortText = lazy(() =>
+const ClassificationShortTextOfCode = lazy(() =>
   import('@/components/classification-explorer/ClassificationShortText').then((module) => ({
-    default: module.ClassificationShortText,
+    default: module.ClassificationShortTextOfCode,
   })),
 )
 
@@ -142,7 +142,7 @@ function DialogContentInner({
       <div className="py-2">
         {normalizedCode ? (
           <Suspense fallback={<p className="font-mono text-lg font-bold">{normalizedCode}</p>}>
-            <ClassificationShortText type={type} code={normalizedCode} />
+            <ClassificationShortTextOfCode type={type} code={normalizedCode} />
           </Suspense>
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -189,7 +189,7 @@ function SheetContentInner({
       <div className="py-2">
         {normalizedCode ? (
           <Suspense fallback={<p className="font-mono text-lg font-bold">{normalizedCode}</p>}>
-            <ClassificationShortText type={type} code={normalizedCode} />
+            <ClassificationShortTextOfCode type={type} code={normalizedCode} />
           </Suspense>
         ) : (
           <p className="text-sm text-muted-foreground">

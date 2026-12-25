@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react'
 import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { keepLanguage } from '@/lib/keep-language'
 import { fetchRecentChangesCount, fetchRecentChangesPage } from '../../api/legal-changes-api'
 import { CHANGE_KINDS } from '../../lib/legal-changes-blocks'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
@@ -12,6 +13,7 @@ import { groupLabel, labelOf } from '../../lib/analytics-labels'
 import { readingSentence } from '../../lib/analytics-notes-text'
 import { labelOfKey } from '../../lib/analytics-view'
 import { bucharestToday } from '../../lib/legal-coverage'
+import { hubChangesCountKey, hubChangesKey } from '../../lib/legal-hub-lists'
 import { formatLegalDate } from '../../lib/legal-format'
 import { legalEventKindLabel } from '../../lib/legal-vocabulary'
 import { StackedYears } from '../analytics/analytics-charts'
@@ -38,7 +40,8 @@ import { Band, BandNote, BarRows, CAPTION_CLASS, Figure, MORE_LINK_CLASS, Pendin
  *
  * Each reads through the feature's own hooks and modules, keeps a skeleton its own size while it loads, and
  * says in one line when its read failed; the rest of the page stays. The summary, the issuers and the years
- * arrive rendered by the server; the changes and the links are read in the browser.
+ * arrive rendered by the server, and so do the changes when every act they name is in search
+ * (`legal-hub-lists-ssr.ts`); the links are read in the browser.
  */
 
 /** A day as a list writes it („25 sept. 2026"): the source's civil date, never the viewer's timezone. */
@@ -70,12 +73,12 @@ export function ChangesBand() {
   // The Bucharest day, as on the Modificări page: "already in force" does not depend on the reader's clock.
   const { since, until } = changesWindow(bucharestToday())
   const feed = useQuery({
-    queryKey: ['legal', 'landing', 'changes', CHANGE_KINDS, until] as const,
+    queryKey: hubChangesKey(until),
     queryFn: ({ signal }) => fetchRecentChangesPage({ kinds: CHANGE_KINDS, until }, { first: CHANGES_SHOWN, signal }),
     staleTime: 5 * 60 * 1000,
   })
   const count = useQuery({
-    queryKey: ['legal', 'landing', 'changes-count', CHANGE_KINDS, since, until] as const,
+    queryKey: hubChangesCountKey(since, until),
     queryFn: ({ signal }) => fetchRecentChangesCount({ kinds: CHANGE_KINDS, since, until }, { signal }),
     staleTime: 5 * 60 * 1000,
   })
@@ -141,7 +144,7 @@ export function ChangesBand() {
                   <li key={row.eventId}>
                     {/* A link only to an act id the act page reads; anything else stays plain text. */}
                     {ACT_ID.test(row.actId) ? (
-                      <Link to="/legislation/acts/$actId" params={{ actId: row.actId }} className={`${rowClass} transition-colors hover:bg-muted/40`}>
+                      <Link to="/legislation/acts/$actId" params={{ actId: row.actId }} search={keepLanguage as never} className={`${rowClass} transition-colors hover:bg-muted/40`}>
                         {line(row)}
                       </Link>
                     ) : (

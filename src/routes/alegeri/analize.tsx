@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import { getSiteUrl } from '@/config/env'
 import { hartaHeading } from '@/features/elections/analytics/lib/map-ballots'
 import { REFERENDUM_QUESTIONS } from '@/features/elections/analytics/lib/referendum-questions'
 import type { LocalMandates } from '@/features/elections/analytics/lib/mandates'
@@ -106,7 +105,9 @@ export const Route = createFileRoute('/alegeri/analize')({
     const bare = ['tip', 'dupa', 'judet', 'alegere', 'partid', 'candidat', 'referendum', 'an'].every((key) => search[key] === undefined)
     return electionsPageHead({
       ...analyticsHeadCopy(match.search, translator),
-      canonical: `${getSiteUrl()}/alegeri/analize`,
+      siteUrl: match.context.siteUrl,
+      path: '/alegeri/analize',
+      locale: match.context.locale,
       indexed: bare,
     })
   },

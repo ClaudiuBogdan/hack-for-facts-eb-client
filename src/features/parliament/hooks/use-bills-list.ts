@@ -17,8 +17,13 @@ export function parliamentBillsListQuery(search: ParliamentBillsSearch) {
 }
 
 /** The counts ignore the stage, the order and the page: one answer serves every tile and every page of a filter. */
-export function parliamentBillStatusCountsQuery(search: ParliamentBillsSearch) {
+export function billStatusCountsFilter(search: ParliamentBillsSearch): ParliamentBillsSearch {
   const { billLocation: _stage, sortBy: _sort, page: _page, pageSize: _pageSize, ...filter } = search
+  return filter
+}
+
+export function parliamentBillStatusCountsQuery(search: ParliamentBillsSearch) {
+  const filter = billStatusCountsFilter(search)
   return {
     queryKey: [...PARLIAMENT_QUERY_KEY, 'bill-status-counts', filter] as const,
     queryFn: () => fetchParliamentBillStatusCounts(filter),
