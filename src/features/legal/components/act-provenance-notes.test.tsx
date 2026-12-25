@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@/test/test-utils'
 import type { LegalActDetail } from '@/schemas/legal'
-import { legalActDetailFixture } from '../mocks/fixtures/legal-act-detail'
+import { legalActDetailFixture, legalActDetailV2Fixture } from '../mocks/fixtures/legal-act-detail'
 import { ActProvenanceNotes } from './act-provenance-notes'
 
 // The note about demonstration data leads the list in mock mode.
@@ -65,6 +65,12 @@ describe('the note on the gazette issue', () => {
 
   it('stands for an act with neither a proven issue nor a listed publication', () => {
     expect(notes({ gazettePublications: [], gazetteLink: null })).toContain(NOTE)
+  })
+
+  it('names the Portal as the source when the top states the issue of the Portal’s own line', () => {
+    const portalOnly = notes({ ...legalActDetailV2Fixture, gazettePublications: [], gazetteLink: null })
+    expect(portalOnly).toContain('Numărul din Monitorul Oficial de mai sus este cel indicat de Portalul Legislativ; arhiva noastră nu îl confirmă.')
+    expect(portalOnly).not.toContain(NOTE)
   })
 
   it('is absent with a proven issue alone', () => {

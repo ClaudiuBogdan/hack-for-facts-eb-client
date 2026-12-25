@@ -14,14 +14,14 @@ const FACTS_98 = {
   den: 'LEGE nr. 98 din 19 mai 2016',
   issuerLabel: 'Parlamentul României',
   issueNumber: 390,
-  issueYear: 2016,
+  issueDate: '2016-05-23',
 } as const
 
 const NONE_SHOWN = {
   den: null,
   issuerLabel: null,
   issueNumber: null,
-  issueYear: null,
+  issueDate: null,
 } as const
 
 const masthead98 = [
@@ -45,13 +45,18 @@ describe('splitMasthead', () => {
     expect(split.blocks.map((b) => b.id)).toEqual(['p', 'body-1'])
   })
 
+  it('keeps a publicare of another day than the header shows, whatever its number', () => {
+    const split = splitMasthead(masthead98, { ...FACTS_98, issueDate: '2016-05-24' })
+    expect(split.blocks.map((b) => b.id)).toEqual(['p', 'body-1'])
+  })
+
   it('keeps publicare when the header shows no date — a bare number identifies nothing', () => {
-    const split = splitMasthead(masthead98, { ...FACTS_98, issueYear: null })
+    const split = splitMasthead(masthead98, { ...FACTS_98, issueDate: null })
     expect(split.blocks.map((b) => b.id)).toEqual(['p', 'body-1'])
   })
 
   it('reads the issue after „nr." only: a day equal to the number is no match, leading zeros are', () => {
-    const shown = { ...NONE_SHOWN, issueNumber: 5, issueYear: 2020 }
+    const shown = { ...NONE_SHOWN, issueNumber: 5, issueDate: '2020-01-07' }
     // issue 42, of the 5th: not the head's issue 5 (Codex review, 26 November 2026)
     const other = [block('publicare', 'p', 'Publicat în MONITORUL OFICIAL nr. 42 din 5 februarie 2020'), block('articol', 'a1')]
     expect(splitMasthead(other, shown).blocks.map((b) => b.id)).toEqual(['p', 'a1'])
@@ -66,7 +71,7 @@ describe('splitMasthead', () => {
       block('articol', 'a1'),
     ]
     expect(
-      splitMasthead(late, { ...NONE_SHOWN, issueNumber: 1027, issueYear: 2016 })
+      splitMasthead(late, { ...NONE_SHOWN, issueNumber: 1027, issueDate: '2016-12-27' })
         .blocks.map((b) => b.id),
     ).toEqual(['a1'])
   })
@@ -124,7 +129,7 @@ describe('splitMasthead', () => {
       den: 'CODUL FISCAL din 8 septembrie 2015',
       issuerLabel: 'Parlamentul României',
       issueNumber: 688,
-      issueYear: 2015,
+      issueDate: '2015-09-10',
     })
     expect(split.blocks.map((b) => b.id)).toEqual([
       'covering-law',

@@ -15,7 +15,7 @@ import { longDay, shortDay } from './tab-voturi.state'
 
 /**
  * The votes list's rows in the front-door language: the main page's vote rows (title, thumbs in the voting
- * colours), with what a list needs beside them: the division's number, what was voted, the kind, abstentions and
+ * colours), with what a list needs beside them: what was voted, the kind, abstentions and
  * those who did not vote.
  */
 
@@ -151,38 +151,21 @@ const ROW_HOVER = 'transition-colors hover:bg-muted/40'
 // ── the register row (variants A and C) ─────────────────────────────────────
 
 /**
- * One vote in the register. From `sm`: the division's number, the title with what was voted under it (and the
+ * One vote in the register. From `sm`: the title with what was voted under it (and the
  * abstentions and those who did not vote, in words), and the thumbs over the tally bar in a column of fixed
  * width, so they line up down the list. On a phone the title takes the whole width and the tally sits under it. `withDay` and `withChamber` are for a list with no day headings.
  */
 export function RegisterRow({ vote, withDay = false, withChamber = false }: { readonly vote: ParliamentVoteSummary; readonly withDay?: boolean; readonly withChamber?: boolean }) {
   const day = dayOf(vote)
   const facts = [...(withDay ? [day ? shortDay(day) : 'dată nepublicată'] : []), ...(withChamber ? [getVoteChamberLabel(vote.chamber)] : []), ...describe(vote), ...others(vote)]
-  const number = vote.divisionNumber
   return (
-    <VoteLink vote={vote} className={cn('group grid grid-cols-1 gap-x-4 gap-y-1.5 px-1 py-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_11rem] sm:py-2.5', ROW_HOVER)}>
-      <span className="hidden pt-px text-xs tabular-nums leading-5 text-muted-foreground sm:block">
-        {number !== undefined ? (
-          <>
-            <span className="sr-only">Divizare </span>
-            {number}
-          </>
-        ) : null}
-      </span>
+    <VoteLink vote={vote} className={cn('group grid grid-cols-1 gap-x-4 gap-y-1.5 px-1 py-3 sm:grid-cols-[minmax(0,1fr)_11rem] sm:py-2.5', ROW_HOVER)}>
       <span className="min-w-0">
         <span className={cn('line-clamp-4 sm:line-clamp-2', TITLE_CLASS)}>{vote.title}</span>
         {/* Under a day's heading the row does not print its day or chamber; a screen reader moving from link to link still hears them. */}
         {withDay && withChamber ? null : <span className="sr-only">{[withDay ? null : day ? shortDay(day) : 'dată nepublicată', withChamber ? null : getVoteChamberLabel(vote.chamber)].filter(Boolean).join(', ')}</span>}
-        {facts.length > 0 || number !== undefined ? (
-          <span className={cn('mt-0.5 block text-xs text-muted-foreground', facts.length === 0 && 'sm:hidden')}>
-            {number !== undefined ? (
-              <span className="sm:hidden">
-                Divizare {number}
-                {facts.length > 0 ? ' · ' : ''}
-              </span>
-            ) : null}
-            {facts.join(' · ')}
-          </span>
+        {facts.length > 0 ? (
+          <span className="mt-0.5 block text-xs text-muted-foreground">{facts.join(' · ')}</span>
         ) : null}
       </span>
       <span className="flex min-w-0 items-center gap-x-4 sm:block">
@@ -353,7 +336,7 @@ export function VoteTable({
           const day = dayOf(vote)
           const previous = index > 0 ? dayOf(votes[index - 1]!) : undefined
           const dayText = day ? shortDay(day) : 'dată nepublicată'
-          const facts = [...(withChamber ? [getVoteChamberLabel(vote.chamber)] : []), ...(vote.divisionNumber !== undefined ? [`Divizare ${String(vote.divisionNumber)}`] : []), ...describe(vote)]
+          const facts = [...(withChamber ? [getVoteChamberLabel(vote.chamber)] : []), ...describe(vote)]
           const lead = vote.outcome === 'adoptat' ? 'for' : vote.outcome === 'respins' ? 'against' : 'none'
           return (
             <li key={vote.voteId}>

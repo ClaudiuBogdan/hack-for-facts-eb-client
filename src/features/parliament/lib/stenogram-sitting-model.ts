@@ -297,10 +297,9 @@ export function voteChamberOf(chamber: string | undefined): 'camera' | 'senat' |
 
 /**
  * The day's votes, the earliest first where every one has the hour the chamber printed. The Senate prints none: its
- * votes keep the server's order, which says nothing of when each was held. Never by `divisionNumber`: our loader's
- * count does not follow the hours (9 Dec 2026: 10:35, 10:36, 10:18).
+ * votes keep the server's order, which says nothing of when each was held.
  */
-export function inHeldOrder(votes: readonly ParliamentVoteSummary[]): readonly ParliamentVoteSummary[] {
+function inHeldOrder(votes: readonly ParliamentVoteSummary[]): readonly ParliamentVoteSummary[] {
   const timed = votes.map((vote) => ({ vote, clock: formatVotePrintedClock(vote.heldAtSourceText) ?? '' }))
   if (timed.some(({ clock }) => clock === '')) return votes
   // The register comes latest first, so two votes of one minute are taken from its end.

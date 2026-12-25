@@ -104,7 +104,6 @@ function fullDetail(overrides: Record<string, unknown> = {}): ParliamentVoteDeta
     // The mapper's Romanian copy: the hero words the outcome itself, in the page's language.
     outcomeLabel: 'x',
     tally: { pentru: 7, impotriva: 49, abtinere: 44, nuAVotat: 3 },
-    divisionNumber: 9,
     sourceUrl: 'https://www.cdep.ro/v/9',
     billLinks: [{ billId: '100', billNumber: 'PL-x 100/2026', billTitle: 'Law on public procurement', role: 'final_adoption' }],
     groupBreakdown: [
@@ -216,7 +215,7 @@ describe('the vote pages in English', () => {
   it('translates the bill states and the one-line conflict notice', () => {
     const conflict = render(
       <VoteDetailContent
-        detail={fullDetail({ billLinks: [], resolutionStatus: 'conflict', divisionNumber: undefined, groupBreakdown: [{ groupId: 'g1', groupName: 'Group One', pentru: 5, impotriva: 30, conflicting: 2 }] })}
+        detail={fullDetail({ billLinks: [], resolutionStatus: 'conflict', groupBreakdown: [{ groupId: 'g1', groupName: 'Group One', pentru: 5, impotriva: 30, conflicting: 2 }] })}
         groupColors={{}}
         memberJudete={{}}
       />,
@@ -231,7 +230,7 @@ describe('the vote pages in English', () => {
     conflict.unmount()
 
     const unresolved = render(
-      <VoteDetailContent detail={fullDetail({ billLinks: [], resolutionStatus: 'unresolved', divisionNumber: undefined, heldAt: null })} groupColors={{}} memberJudete={{}} />,
+      <VoteDetailContent detail={fullDetail({ billLinks: [], resolutionStatus: 'unresolved', heldAt: null })} groupColors={{}} memberJudete={{}} />,
     )
     expect(screen.getByTestId('record')).toHaveTextContent(/^Vote$/u)
     expect(screen.getByText('No linked bill')).toBeInTheDocument()
@@ -318,7 +317,7 @@ describe('the vote pages in English', () => {
   })
 
   it('translates a vote row and a vote card, with the kind, the counts and the outcome', () => {
-    const row = render(<VoteListRowCard vote={summary({ kind: 'amendment', divisionNumber: 4 })} showChamber />)
+    const row = render(<VoteListRowCard vote={summary({ kind: 'amendment' })} showChamber />)
     const link = screen.getByRole('link')
     expect(link).toHaveAttribute('aria-label', 'Law on public procurement — Senate — Amendment — 24 June 2026 — For 60, Against 20 — Majority for')
     expect(screen.getByText('Senate')).toBeInTheDocument()

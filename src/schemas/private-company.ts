@@ -337,6 +337,8 @@ export const privateCompanyMoneyFlowSchema = z.object({
   /** Null when the server sent a total we could not read — unknown, not zero. */
   totalRon: z.number().nullable(),
   count: z.number().int(),
+  /** The records with a published amount; null or absent when the API does not say. */
+  knownCount: z.number().int().nullish(),
 })
 
 export const privateCompanyMoneyYearSchema = z.object({
@@ -345,6 +347,7 @@ export const privateCompanyMoneyYearSchema = z.object({
   flowType: z.string(),
   totalRon: z.number().nullable(),
   count: z.number().int(),
+  knownCount: z.number().int().nullish(),
 })
 
 export const privateCompanyMoneyPayerSchema = z.object({

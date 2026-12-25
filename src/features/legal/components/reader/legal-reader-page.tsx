@@ -424,18 +424,16 @@ export function ActReadingLayout({
   // header does not show must arrive here as null.
   const mastheadFacts = useMemo<MastheadFactsInHeader>(() => {
     if (override !== undefined) {
-      return { den: null, issuerLabel: null, issueNumber: null, issueYear: null }
+      return { den: null, issuerLabel: null, issueNumber: null, issueDate: null }
     }
     const publication = headPublication(act)
-    const issueDate = publication?.issueDate ?? null
     return {
       den: act.canonical?.den ?? null,
       issuerLabel: act.issuerSlug !== null ? legalIssuerLabel(act.issuerSlug) : null,
       issueNumber: publication?.issueNumber ?? null,
-      // The year the header's "din <date>" fragment displays — without a
-      // date the header shows no year, and a bare issue number identifies
-      // nothing (MO numbering restarts every year).
-      issueYear: issueDate !== null ? Number(issueDate.slice(0, 4)) : null,
+      // The day the header's "din <date>" fragment displays: a bare issue
+      // number identifies nothing (MO numbering restarts every year).
+      issueDate: publication?.issueDate ?? null,
     }
   }, [act, override])
 

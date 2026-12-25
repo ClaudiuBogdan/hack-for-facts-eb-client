@@ -36,8 +36,8 @@ export function VotesList({ look }: { readonly look: NavLook }) {
     <div className="space-y-6">
       <ParliamentDebouncedSearchInput
         inputId="proto-votes-q"
-        ariaLabel="Caută după titlu sau număr divizare"
-        placeholder="Caută după titlu sau număr divizare…"
+        ariaLabel="Caută voturi după titlu"
+        placeholder="Caută voturi după titlu…"
         value={q}
         onCommit={setQ}
         className="max-w-xl"
@@ -117,7 +117,7 @@ export function RecordPage({ model, look, vote }: { readonly model: NavModel; re
   const voteId = chosen?.voteId ?? fallback?.voteId ?? ''
   const detail = useParliamentVoteDetail(chamber, voteId)
 
-  const divisionLabel = detail.data ? (detail.data.divisionNumber !== undefined ? `Divizare ${String(detail.data.divisionNumber)}` : detail.data.heldAt ? `Vot din ${formatVoteDayLong(detail.data.heldAt)}` : 'Vot') : 'Vot'
+  const divisionLabel = detail.data?.heldAt ? `Vot din ${formatVoteDayLong(detail.data.heldAt)}` : 'Vot'
 
   return (
     <div className={cn("min-h-[70vh] min-w-0 [font-feature-settings:'ss03']", look === 'hub' ? 'bg-background' : 'bg-parliament-page')}>

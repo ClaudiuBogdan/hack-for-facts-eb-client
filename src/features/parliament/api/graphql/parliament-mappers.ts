@@ -545,10 +545,6 @@ function mapVoteSummaryCommon(
     },
     relatedBillId: raw.billKey ?? undefined,
     ...(httpUrl(raw.sourceUrl) ? { sourceUrl: httpUrl(raw.sourceUrl) } : {}),
-    // Our loader's count, or nothing (see the schema): the pages print no number.
-    ...(num(raw.divisionNumber) > 0 && {
-      divisionNumber: num(raw.divisionNumber),
-    }),
   });
 }
 
@@ -1210,7 +1206,6 @@ function primeRelatedVoteSummary(v: {
   title: string | null;
   outcome: string | null;
   voteDateTimeText?: string | null;
-  divisionNumber: number | null;
   sourceUrl?: string | null;
   tally: RawParliamentTally;
 }): ParliamentVoteSummary {
@@ -1234,7 +1229,6 @@ function primeRelatedVoteSummary(v: {
       nuAVotat: num(v.tally.nuAVotat),
     },
     ...(httpUrl(v.sourceUrl) ? { sourceUrl: httpUrl(v.sourceUrl) } : {}),
-    ...(num(v.divisionNumber) > 0 ? { divisionNumber: num(v.divisionNumber) } : {}),
   });
   primeVoteSummary(summary);
   return summary;

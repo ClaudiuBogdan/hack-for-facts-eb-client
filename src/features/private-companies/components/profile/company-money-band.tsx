@@ -29,8 +29,10 @@ import {
   grainLabel,
   institutionName,
   moneyLede,
+  negativeYearText,
   noDirectPurchasesText,
   noPublicMoneyText,
+  pnrrCorrectionText,
   recordsCount,
   recordsOutsideSumText,
   recordsWindow,
@@ -138,6 +140,7 @@ export function CompanyMoneyBand({
   const expectsSeap = money.flows.some((flow) => SEAP_FLOWS.has(flow.flowType) && flow.count > 0) || seapGrains > 0
   // Said once the SEAP read lists no direct purchase either: beside a list of them it would contradict it.
   const noDirect = procurement.status === 'ready' && !procurement.grains.includes('achizitii-directe') ? noDirectPurchasesText(model) : null
+  const correction = pnrrCorrectionText(model)
   // A chart of years where nothing carries an amount would be an axis around zero.
   const charted = money.byYear.some((year) => year.contracts !== 0 || year.direct !== 0 || year.other !== 0)
   return (
@@ -147,6 +150,7 @@ export function CompanyMoneyBand({
           <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} lede={moneyLede(model)} />
           <MoneyFlows model={model} className="mt-8" />
           {money.oldPortal ? <OldPortalNote from="2018" className="mt-4 max-w-[60ch]" /> : null}
+          {correction ? <p className="mt-4 max-w-[60ch] text-xs text-muted-foreground">{correction}</p> : null}
           {noDirect ? <p className="mt-4 max-w-[60ch] text-xs text-muted-foreground">{noDirect}</p> : null}
         </div>
         {charted ? (
@@ -209,6 +213,7 @@ function MoneyFlows({ model, className }: { readonly model: CompanyProfileModel;
 
 function MoneyChart({ model, className }: { readonly model: CompanyProfileModel; readonly className?: string }) {
   const { byYear, commitments, undated, openYear, directPurchases } = model.money
+  const negativeYear = negativeYearText(model)
   // A year with no payment of a kind has no bar of that kind, not a zero one.
   const series: BarSeries[] = [
     {
@@ -229,7 +234,8 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
       key: 'other',
       // PNRR payments and budget execution, named apart.
       label: t`PNRR și buget`,
-      values: byYear.map((year) => year.other || null),
+      // A published zero is read beside the year's other records; alone, the year says it in a sentence.
+      values: byYear.map((year) => year.other || (year.otherZero && (year.contracts !== 0 || year.direct !== 0 || year.unvalued > 0) ? 0 : null)),
       fill: 'fill-violet-400 dark:fill-violet-300',
       swatch: BUCKET_SWATCH.other,
     },
@@ -244,6 +250,7 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
         emptyLabel={(index) => {
           const year = byYear[index]
           if (year && year.unvalued > 0) return capitalised(unvaluedNote(year.unvalued))
+          if (year?.otherZero) return t`Înregistrările din acest an însumează 0 lei`
           // Before the direct purchases' first year, an empty year says nothing of them.
           return year && directPurchases && year.year < directPurchases.fromYear
             ? t`Niciun contract sau plată; achizițiile directe sunt din ${directPurchases.fromYear}`
@@ -267,6 +274,7 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
             <Trans>{openYear} e anul în curs: bara lui nu e un an întreg.</Trans>
           </p>
         ) : null}
+        {negativeYear ? <p className="text-xs text-muted-foreground">{negativeYear}</p> : null}
         {undated.count > 0 ? (
           <p className="text-xs text-muted-foreground">
             {undated.count > undated.unvalued

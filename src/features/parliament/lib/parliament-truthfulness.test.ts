@@ -46,17 +46,14 @@ const voteNode = (
   voteDate: "2026-06-10",
   title: "Proiect de lege X",
   outcome: "adoptat",
-  divisionNumber: null,
   billKey: null,
   tally: { pentru: 80, impotriva: 20, abtinere: 3, nuAVotat: 1, present: 104 },
   ...over,
 });
 
-describe("our own count of the votes is never printed", () => {
-  it("names a vote by its day and printed hour, whatever its division number", () => {
-    // The number is counted by our loader and moves with every new vote: no chamber knows it.
-    const vote = mapVoteListItem(voteNode({ chamber: "camera_deputatilor", divisionNumber: 3629, voteDateTimeText: "10.06.2026 12:19" }));
-    expect(vote.divisionNumber).toBe(3629);
+describe("a vote has no number", () => {
+  it("is named by its day and printed hour", () => {
+    const vote = mapVoteListItem(voteNode({ chamber: "camera_deputatilor", voteDateTimeText: "10.06.2026 12:19" }));
     expect(formatVoteMoment(vote)).toBe("10 iunie 2026, ora 12:19");
     expect(formatVoteMoment(mapVoteListItem(voteNode()))).toBe("10 iunie 2026");
   });
@@ -162,7 +159,6 @@ describe("the printed division time is source text, not a formatted Date", () =>
       voteDateTimeText: "04.05.2022 12:19",
       title: "T",
       outcome: "adoptat",
-      divisionNumber: 3629,
       billKey: "12760",
       tally: { pentru: 1, impotriva: 0, abtinere: 0, nuAVotat: 0, present: 1 },
       groupBreakdown: [],
@@ -195,7 +191,6 @@ describe("unresolved ballots are not fabricated members", () => {
     voteDate: "2022-05-04",
     title: "T",
     outcome: "adoptat",
-    divisionNumber: 3629,
     billKey: "12760",
     tally: { pentru: 1, impotriva: 0, abtinere: 0, nuAVotat: 0, present: 1 },
     groupBreakdown: [],

@@ -422,11 +422,6 @@ export const ParliamentVoteSummarySchema = z.object({
   relatedBillId: z.string().optional(),
   /** Exact official cdep.ro / senat.ro vote page, when the source provides one. */
   sourceUrl: z.string().url().optional(),
-  /**
-   * OUR loader's count of the chamber's votes, the newest day first (PARL-6BHC), not a number of the chamber: it moves
-   * with every new vote and does not follow the hours of a day. Never printed (owner, 25 Dec 2026) and never an order.
-   */
-  divisionNumber: z.number().int().positive().optional(),
 });
 export type ParliamentVoteSummary = z.infer<typeof ParliamentVoteSummarySchema>;
 
@@ -759,7 +754,6 @@ export const ParliamentMemberVotingHistorySchema = z.object({
       observationCount: z.number().int().positive().default(1),
       observedChoices: z.array(MemberVoteChoiceSchema).default([]),
       outcome: VoteOutcomeSchema,
-      divisionNumber: z.number().int().positive().optional(),
       tally: ParliamentVoteTallySchema.optional(),
     }),
   ),

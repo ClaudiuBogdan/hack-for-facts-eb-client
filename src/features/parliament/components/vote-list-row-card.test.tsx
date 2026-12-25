@@ -82,13 +82,12 @@ describe('VoteListRowCard', () => {
     render(
       <div>
         <VoteListRowCard
-          vote={vote({ voteId: 'senat:a', voteSubject: 'Vot final', divisionNumber: 9 })}
+          vote={vote({ voteId: 'senat:a', voteSubject: 'Vot final' })}
         />
         <VoteListRowCard
           vote={vote({
             voteId: 'senat:b',
             voteSubject: 'Raport de respingere',
-            divisionNumber: 12,
           })}
         />
       </div>,

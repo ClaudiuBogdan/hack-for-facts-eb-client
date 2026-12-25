@@ -14,8 +14,10 @@ import {
   flowCount,
   flowLabel,
   flowPeriod,
+  negativeYearText,
   noDirectPurchasesText,
   noPublicMoneyText,
+  pnrrCorrectionText,
   recordsCount,
   recordsWindow,
   statusText,
@@ -157,7 +159,7 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   // No year with a direct purchase: no column of dashes either, which would read as "none" (CSEO-034).
   const directShown = money.byYear.some((year) => year.direct !== 0)
   const receipts = money.flows.filter((flow) => flow.receipt)
-  const years = money.byYear.filter((year) => directShown || year.contracts !== 0 || year.other !== 0)
+  const years = money.byYear.filter((year) => directShown || year.contracts !== 0 || year.other !== 0 || year.otherZero)
   if (money.status !== 'ready') {
     // Not read (slow or failed): said so, never left out — a missing section reads as "no public money".
     lines.push(`## ${t._(msg`Bani publici`)}`, '', t._(msg`Banii publici ai firmei nu au putut fi citiți acum; pagina îi arată.`), '')
@@ -168,6 +170,7 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
       // Before the direct purchases' first year their cell is not a "none", as in the page's table.
       const directAmount = (year: (typeof years)[number]) =>
         money.directPurchases && year.year < money.directPurchases.fromYear ? t._(msg`neincluse`) : amount(year.direct)
+      const otherAmount = (year: (typeof years)[number]) => (year.otherZero ? lei(0) : amount(year.other))
       const label = (year: (typeof years)[number]) => (year.year === money.openYear ? t._(msg`${year.year} (parțial)`) : String(year.year))
       lines.push(
         directShown
@@ -176,11 +179,13 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
         directShown ? '|---|---:|---:|---:|' : '|---|---:|---:|',
         ...years.map((year) =>
           directShown
-            ? `| ${label(year)} | ${cell(amount(year.contracts))} | ${cell(directAmount(year))} | ${cell(amount(year.other))} |`
-            : `| ${label(year)} | ${cell(amount(year.contracts))} | ${cell(amount(year.other))} |`,
+            ? `| ${label(year)} | ${cell(amount(year.contracts))} | ${cell(directAmount(year))} | ${cell(otherAmount(year))} |`
+            : `| ${label(year)} | ${cell(amount(year.contracts))} | ${cell(otherAmount(year))} |`,
         ),
         '',
       )
+      const negativeYear = negativeYearText(model)
+      if (negativeYear) lines.push(negativeYear, '')
     }
     lines.push(
       ...receipts.map((flow) => {
@@ -195,6 +200,8 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
       lines.push(`- ${t._(msg`Angajamente PNRR, de ${pledged.amount}: obligații asumate, nu plăți; nu sunt adunate cu plățile.`)}`)
     }
     if (receipts.some((flow) => SEAP_FLOWS.has(flow.flowType))) lines.push('', t._(msg`Valorile din SEAP sunt cele atribuite, nu ce s-a plătit efectiv.`))
+    const correction = pnrrCorrectionText(model)
+    if (correction) lines.push('', correction)
     const period = directPurchasesPeriod(model)
     if (period) lines.push('', period)
     if (money.oldPortal) lines.push('', oldPortalText())

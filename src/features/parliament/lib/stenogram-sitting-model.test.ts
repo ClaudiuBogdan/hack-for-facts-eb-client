@@ -194,12 +194,12 @@ describe('the extra reads', () => {
     expect(dayVotesFigure(undefined)).toBeUndefined()
   })
 
-  it('puts the day’s votes by their printed hour, not by our own count, and claims no order where one has none', () => {
-    const vote = (voteId: string, divisionNumber: number, clock?: string) => ({ voteId, divisionNumber, ...(clock ? { heldAtSourceText: `09.12.2026 ${clock}` } : {}) }) as unknown as ParliamentVoteSummary
-    // As served on 9 December 2026: the third vote by our count was the first one held; two votes share a minute.
-    const camera = [vote('e', 5, '11:35'), vote('d', 4, '11:35'), vote('a', 3, '10:18'), vote('c', 2, '10:36'), vote('b', 1, '10:35')]
+  it('puts the day’s votes by their printed hour, and claims no order where one has none', () => {
+    const vote = (voteId: string, clock?: string) => ({ voteId, ...(clock ? { heldAtSourceText: `09.12.2026 ${clock}` } : {}) }) as unknown as ParliamentVoteSummary
+    // As served on 9 December 2026: the third vote served was the first one held; two votes share a minute.
+    const camera = [vote('e', '11:35'), vote('d', '11:35'), vote('a', '10:18'), vote('c', '10:36'), vote('b', '10:35')]
     expect(dayVotesShown({ votes: camera, total: 5 }).list.map((row) => row.voteId)).toEqual(['a', 'b', 'c', 'd', 'e'])
-    const senate = [vote('x', 2), vote('y', 1)]
+    const senate = [vote('x'), vote('y')]
     expect(dayVotesShown({ votes: senate, total: 2 }).list.map((row) => row.voteId)).toEqual(['x', 'y'])
   })
 

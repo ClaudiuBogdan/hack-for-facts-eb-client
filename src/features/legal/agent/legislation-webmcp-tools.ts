@@ -20,7 +20,7 @@ import {
 } from '@/schemas/legal'
 import type { LegalSearchFilter } from '../api/legal-search-api'
 import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
-import { headPublication, originalPortalUrl, portalAddress, uniqueGazettePublication, webAddress } from '../lib/act-facts'
+import { headPublication, originalPortalUrl, portalAddress, webAddress } from '../lib/act-facts'
 import { noticePortal } from '../lib/act-notices'
 import { repealSaid } from '../lib/act-repeal'
 import { finderResolverAnswer, numberNotHeld, parseExactCitation } from '../lib/legal-citation'
@@ -618,7 +618,7 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
       changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       // As the head states it („În vigoare din"); null when the page states none.
       entryIntoForce: act.entryIntoForce,
-      // The publication the head states: the one sure gazette match, or the Portal's own masthead line.
+      // The publication the head states: the proven issue, the one sure gazette match, or the Portal's own masthead line.
       publication:
         publication === null
           ? null
@@ -627,12 +627,14 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
               issueNumber: publication.issueNumber,
               part: publication.partCode,
               issueDate: publication.issueDate,
-              basis: uniqueGazettePublication(act) !== null ? 'gazette-match' : 'portal-masthead',
+              basis: publication.basis,
               gazetteUrl: webAddress(publication.pdfUrl),
               portalUrl: originalPortalUrl(act, publication.issueDate),
             },
-      // Matches the record lists as probable only; the head states none of them.
-      probableGazetteMatches: act.gazettePublications.filter((pub) => !(pub.resolution === 'unique' && pub.issueNumber !== null)).length,
+      // Matches the record lists as probable only, the proven issue's own aside; the head states none of them.
+      probableGazetteMatches: act.gazettePublications.filter(
+        (pub) => !(pub.resolution === 'unique' && pub.issueNumber !== null) && (act.gazetteLink === null || pub.moIssueId !== act.gazetteLink.moIssueId),
+      ).length,
       portalUrl: portalAddress(act.officialTextUrl),
       // The server's notices about the act's text against the Portal, in the order served, each as the page says it:
       // the Portal's label as served, the newest listed date, the count; the act's Portal page only when it is the
