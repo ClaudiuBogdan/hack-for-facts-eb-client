@@ -15,11 +15,16 @@ import { announcement, ResultRowContent } from '@/features/landing/components/se
 const navigate = vi.fn()
 const searchEntities = vi.fn()
 const loadDirectory = vi.fn()
+const searchLaws = vi.fn()
 const capture = vi.fn()
 vi.mock('@lingui/react', () => ({ useLingui: () => ({ i18n: { locale: 'ro' } }) }))
 vi.mock('@tanstack/react-router', async (original) => ({ ...await original<typeof import('@tanstack/react-router')>(), useNavigate: () => navigate }))
 vi.mock('@/features/entity-search/api/entity-search-api.live', () => ({
   searchEntitiesLive: (...args: readonly unknown[]) => searchEntities(...args),
+}))
+vi.mock('@/features/landing/api/law-search', async (original) => ({
+  ...await original<typeof import('@/features/landing/api/law-search')>(),
+  searchLawsLive: (...args: readonly unknown[]) => searchLaws(...args),
 }))
 vi.mock('@/features/landing/lib/uat-search-directory-loader', () => ({
   loadUatSearchDirectory: () => loadDirectory(),
@@ -105,6 +110,7 @@ beforeEach(() => {
   navigate.mockReset(); capture.mockReset(); searchEntities.mockReset()
   searchEntities.mockResolvedValue(response())
   loadDirectory.mockReset().mockResolvedValue(directory)
+  searchLaws.mockReset().mockResolvedValue([])
 })
 
 describe('landing universal search', () => {
@@ -517,6 +523,105 @@ describe('landing universal search', () => {
     const signal = searchEntities.mock.calls[0][1] as AbortSignal
     unmount()
     expect(signal.aborted).toBe(true)
+  })
+})
+
+describe('acts of the laws’ own search', () => {
+  const law = (actId: string, title: string): EntitySearchHit => ({
+    ...COMPANY, id: 'law:' + actId, docType: 'legal_act', title, href: '/legislation/acts/' + actId,
+    identifiers: [], roles: [], isActive: null, docKey: actId, docId: actId,
+  })
+  const LAWS = ['1', '2', '3', '4', '5', '6', '7'].map((id) => law(id, 'Legea nr. ' + id + '/2001'))
+
+  it('asks the laws’ search beside the field’s own, and keeps its first five acts apart', async () => {
+    searchLaws.mockResolvedValue(LAWS)
+    const { result } = setup()
+    await search(result)
+    expect(searchLaws).toHaveBeenCalledWith('Dante', expect.any(AbortSignal))
+    await waitFor(() => expect(result.current.laws).toEqual(LAWS.slice(0, 5)))
+    // The field's own answer is what it was: rows, order and count.
+    expect(result.current.status).toEqual({ kind: 'results', results: [COMPANY], stale: false, partial: false })
+  })
+  it('shows each act once: none that the field’s own rows already hold', async () => {
+    searchEntities.mockResolvedValue(response([{ ...law('2', 'LEGE nr. 2 din 2001'), id: 'legal_act_2' }]))
+    searchLaws.mockResolvedValue(LAWS)
+    const { result } = setup()
+    await search(result)
+    await waitFor(() => expect(result.current.laws.map((hit) => hit.docKey)).toEqual(['1', '3', '4', '5', '6']))
+  })
+  it('waits for the laws before it says that there is no result', async () => {
+    let answer: (laws: readonly EntitySearchHit[]) => void = () => {}
+    searchEntities.mockResolvedValue(response([]))
+    searchLaws.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const { result } = setup()
+    act(() => result.current.setTerm('Dante'))
+    await waitFor(() => expect(searchEntities).toHaveBeenCalled())
+    await waitFor(() => expect(result.current.isCurrent).toBe(true))
+    expect(result.current.status).toEqual({ kind: 'loading' })
+    act(() => answer(LAWS))
+    await waitFor(() => expect(result.current.status).toEqual({ kind: 'empty', term: 'Dante' }))
+    expect(result.current.laws).toHaveLength(5)
+  })
+  it('shows the field’s own answer alone when the laws’ search fails', async () => {
+    searchLaws.mockRejectedValue(new Error('down'))
+    const { result } = setup()
+    await search(result)
+    expect(result.current.status).toEqual({ kind: 'results', results: [COMPANY], stale: false, partial: false })
+    expect(result.current.laws).toEqual([])
+    searchEntities.mockResolvedValue(response([]))
+    await search(result, 'Dantes')
+    await waitFor(() => expect(result.current.status).toEqual({ kind: 'empty', term: 'Dantes' }))
+  })
+  it.each([
+    ['one kind of thing', { docTypes: ['legal_act'] }],
+    ['a source', { entityTags: ['source::rnong'] }],
+    ['a role', { roles: ['public_enterprise'] }],
+    ['places', { isUat: true }],
+  ] as const)('does not ask for a field about %s', async (_name, props) => {
+    const queryClient = createTestQueryClient()
+    const { result } = renderHook(() => useSearchResults({ debounceMs: 0, ...props }), {
+      wrapper: ({ children }: { readonly children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+    })
+    await search(result)
+    expect(searchLaws).not.toHaveBeenCalled()
+    expect(result.current.laws).toEqual([])
+  })
+  it('does not ask under a chip of another kind', async () => {
+    const { result } = setup()
+    act(() => result.current.addFilter(getSearchFilter('company')))
+    await search(result)
+    expect(searchLaws).not.toHaveBeenCalled()
+  })
+  it('under the Legislație chip, shows every act asked for that the field’s own rows do not hold', async () => {
+    searchEntities.mockResolvedValue(response([{ ...law('2', 'LEGE nr. 2 din 2001'), id: 'legal_act_2' }]))
+    searchLaws.mockResolvedValue(LAWS)
+    const { result } = setup()
+    act(() => result.current.addFilter(getSearchFilter('legal_act')))
+    await search(result)
+    await waitFor(() => expect(result.current.laws.map((hit) => hit.docKey)).toEqual(['1', '3', '4', '5', '6', '7']))
+  })
+  it('counts its own rows at once, without waiting for the laws', async () => {
+    searchLaws.mockReturnValue(new Promise(() => {}))
+    const { result } = setup()
+    await search(result)
+    expect(capture).toHaveBeenCalledWith('search', { query_len: 5, results_count: 1, has_results: true, filter_count: 0 })
+  })
+  it('with no row of its own, counts the acts shown once the laws have answered (no id, no text)', async () => {
+    let answer: (laws: readonly EntitySearchHit[]) => void = () => {}
+    searchEntities.mockResolvedValue(response([]))
+    searchLaws.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const { result } = setup()
+    act(() => result.current.setTerm('Dante'))
+    await waitFor(() => expect(result.current.isCurrent).toBe(true))
+    expect(capture).not.toHaveBeenCalled()
+    act(() => answer(LAWS))
+    await waitFor(() => expect(capture).toHaveBeenCalledWith('search', { query_len: 5, results_count: 5, has_results: true, filter_count: 0 }))
+    expect(capture).toHaveBeenCalledTimes(1)
+  })
+  it('tells a screen reader of the acts, and never "no result" above them', () => {
+    expect(announcement({ kind: 'empty', term: 'Dante' }, 0, 2)).toBe('2 acte din căutarea în legislație.')
+    expect(announcement({ kind: 'results', results: [COMPANY], stale: false, partial: false }, 0, 1)).toBe('1 rezultat. Un act din căutarea în legislație.')
+    expect(announcement({ kind: 'empty', term: 'Dante' })).toBe('Niciun rezultat.')
   })
 })
 

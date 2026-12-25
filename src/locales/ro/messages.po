@@ -4578,6 +4578,10 @@ msgstr "{lastPage, plural, one {Lista are # pagină.} few {Lista are # pagini.} 
 msgid "{lastPage, plural, one {Rezultatele încap pe o singură pagină.} few {Rezultatele au # pagini.} other {Rezultatele au # de pagini.}}"
 msgstr "{lastPage, plural, one {Rezultatele încap pe o singură pagină.} few {Rezultatele au # pagini.} other {Rezultatele au # de pagini.}}"
 
+#: src/features/landing/components/search/search-parts.tsx:343
+msgid "{lawCount, plural, one {Un act din căutarea în legislație.} few {# acte din căutarea în legislație.} other {# de acte din căutarea în legislație.}}"
+msgstr "{lawCount, plural, one {Un act din căutarea în legislație.} few {# acte din căutarea în legislație.} other {# de acte din căutarea în legislație.}}"
+
 #: src/features/map-analysis/components/distribution-section.tsx:98
 msgid "{leftOut}: they have no place on a logarithmic scale, so they are counted apart, left of the axis."
 msgstr "{leftOut}: nu au loc pe o scară logaritmică, așa că sunt numărate separat, în stânga axei."
@@ -40694,6 +40698,7 @@ msgstr "Legislația<0/>României"
 #: src/components/sidebar/nav-main.tsx:78
 #: src/features/entity-search/lib/doc-type-meta.ts:68
 #: src/features/landing/components/landing-page.tsx:80
+#: src/features/landing/components/search/landing-search.tsx:867
 #: src/features/landing/lib/landing-groups.ts:127
 #: src/features/landing/lib/search-filters.ts:115
 #: src/features/legal/components/analytics/analysis-head.tsx:94

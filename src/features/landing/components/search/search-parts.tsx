@@ -336,8 +336,15 @@ export function shortHint(remaining: number) {
   })
 }
 
-/** What a screen reader is told when the list changes. Kept out of the visual. */
-export function announcement(status: SearchStatus, suggestionCount = 0) {
+/** What a screen reader is told when the list changes. Kept out of the visual. `lawCount`: the acts of the laws' own search under the field's rows. */
+export function announcement(status: SearchStatus, suggestionCount = 0, lawCount = 0) {
+  const laws = lawCount === 0
+    ? ''
+    : ' ' + plural(lawCount, {
+        one: 'Un act din căutarea în legislație.',
+        few: '# acte din căutarea în legislație.',
+        other: '# de acte din căutarea în legislație.',
+      })
   const suggested = suggestionCount === 0
     ? ''
     : ' ' + plural(suggestionCount, {
@@ -354,16 +361,16 @@ export function announcement(status: SearchStatus, suggestionCount = 0) {
         other: '# de rezultate.',
       })
       const partial = status.partial ? ' ' + t`Partea de firme a căutării nu este la zi.` : ''
-      return count + partial + suggested
+      return count + laws + partial + suggested
     }
     case 'incomplete':
-      return t`Nu putem spune că nu există rezultate.` + suggested
+      return t`Nu putem spune că nu există rezultate.` + laws + suggested
     case 'scoped':
       return t`Scrie un nume sau un identificator pentru a căuta.`
     case 'short':
       return suggested.trim()
     case 'empty':
-      return t`Niciun rezultat.` + suggested
+      return (laws.trim() || t`Niciun rezultat.`) + suggested
     case 'invalid':
       return t`Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele.`
     case 'error':

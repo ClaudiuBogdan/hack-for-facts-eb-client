@@ -6,6 +6,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { parseAppSearch } from '@/lib/router-search-codec'
 import { Analytics } from '@/lib/analytics'
 import { searchEntitiesLive } from '@/features/entity-search/api/entity-search-api.live'
+import { LAW_ROWS, searchLawsLive } from '@/features/landing/api/law-search'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
 import { loadUatSearchDirectory } from '@/features/landing/lib/uat-search-directory-loader'
 import type { EntitySearchHit } from '@/schemas/entity-search'
@@ -214,6 +215,28 @@ export function useSearchResults({
     if (uatQuery === null || !data?.canRankUats || !uats) return hits
     return rankUatSearchHits(uatQuery, hits, uats, SEARCH_LIMIT)
   }, [data, uatQuery, uats])
+  // The laws' own search, asked beside this one where the field searches every kind and nothing narrows it, or only
+  // the *Legislație* chip does (owner, 25 December 2026). Its acts are a group of their own under the field's rows,
+  // never mixed into their order. Optional: failed or late (`searchLawsLive` gives up), the field shows its own rows
+  // and says nothing of it.
+  const lawsOnly = filters.length === 1 && filters[0].id === 'legal_act'
+  const lawsWanted = enabled && isQueryable && (filters.length === 0 || lawsOnly) && entityTags.length === 0
+    && roles.length === 0 && !isUat && docTypes.length > 1 && docTypes.includes('legal_act')
+  const { data: lawHits, isFetching: lawsFetching } = useQuery({
+    queryKey: ['landingSearchLaws', normalized],
+    queryFn: ({ signal }) => searchLawsLive(normalized, signal),
+    enabled: lawsWanted,
+    retry: false,
+    staleTime: CURRENT_STALE_MS,
+    gcTime: 1000 * 60 * 30,
+  })
+  const lawsLoading = lawsWanted && lawsFetching
+  /** The group's rows: each act once, so none the field's own rows already show. The first five; under the chip, all asked for. */
+  const laws = useMemo(() => {
+    if (!lawsWanted || !lawHits) return NO_RESULTS
+    const shown = new Set(results.map((hit) => hit.href))
+    return lawHits.filter((law) => !shown.has(law.href)).slice(0, lawsOnly ? undefined : LAW_ROWS)
+  }, [lawsWanted, lawsOnly, lawHits, results])
   const isCurrent = isQueryable && normalized === trimmed && isSuccess && !isPlaceholderData && !isFetching
 
   const status: SearchStatus = useMemo(() => {
@@ -222,12 +245,13 @@ export function useSearchResults({
     if (isError && normalized === trimmed) return { kind: isSearchInputError(error) ? 'invalid' : 'error' }
     if (results.length) return { kind: 'results', results, stale: !isCurrent, partial: data?.current === false }
     if (isCurrent) {
-      if (isRankingUats) return { kind: 'loading' }
+      // With no row of its own, the field waits for the laws before it says that there is no result.
+      if (isRankingUats || lawsLoading) return { kind: 'loading' }
       if (data?.complete) return { kind: 'empty', term: trimmed }
       return { kind: 'incomplete', term: trimmed, reason: data?.current ? 'more' : 'not-current' }
     }
     return normalized === trimmed && isFetching ? { kind: 'loading' } : { kind: 'pending' }
-  }, [trimmed, normalized, error, isError, isFetching, results, isCurrent, isRankingUats, filters, data])
+  }, [trimmed, normalized, error, isError, isFetching, results, isCurrent, isRankingUats, lawsLoading, filters, data])
 
   const suggestions = useMemo(
     () => (suggestionsEnabled ? suggestFilters(term, filters, tagFilters) : []),
@@ -270,20 +294,23 @@ export function useSearchResults({
 
   const searchedRef = useRef('')
   useEffect(() => {
-    if (!isCurrent || searchedRef.current === normalized) return
+    // With rows of its own the field counts them at once, as before. With none it waits for the laws: their acts are
+    // then the results the reader sees, and the search is no "no result".
+    if (!isCurrent || searchedRef.current === normalized || (results.length === 0 && lawsLoading)) return
     searchedRef.current = normalized
+    const shown = results.length || laws.length
     Analytics.capture(Analytics.EVENTS.EntitySearchPerformed, {
       query_len: normalized.length,
-      results_count: results.length,
-      has_results: results.length > 0,
+      results_count: shown,
+      has_results: shown > 0,
       filter_count: filters.length,
     })
-  }, [isCurrent, normalized, results, filters])
+  }, [isCurrent, lawsLoading, normalized, results, laws, filters])
 
   /** A failed search asked again, as it stands. */
   const retry = useCallback(() => void refetch(), [refetch])
 
-  return { term, setTerm, filters, suggestions, addFilter, removeFilter, reset, status, results, isCurrent, isRankingUats, retry }
+  return { term, setTerm, filters, suggestions, addFilter, removeFilter, reset, status, results, laws, isCurrent, isRankingUats, retry }
 }
 
 // Only routes with an English interface. Keep any view filters and fragment supplied by the result.
