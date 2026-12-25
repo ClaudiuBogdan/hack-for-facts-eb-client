@@ -76,7 +76,6 @@ function vote(overrides: Partial<ParliamentVoteSummary> = {}): ParliamentVoteSum
     outcomeLabel: 'Adoptat',
     tally: { pentru: 205, impotriva: 2, abtinere: 4, nuAVotat: 0 },
     tallyRelation: 'for_exceeds_against',
-    divisionNumber: 12,
     ...overrides,
   }
 }
@@ -112,7 +111,7 @@ beforeEach(() => {
   kindCountsMock.mockReturnValue({ data: undefined, isError: false, refetch: vi.fn() })
   votesBrowseMock.mockReturnValue(
     listOf([
-      vote({ voteId: 'senat:1', chamber: 'senat', heldAtSourceText: undefined, divisionNumber: undefined, title: 'din 07/12/2026L609/2026 raport de respingere', kind: 'unclassified' }),
+      vote({ voteId: 'senat:1', chamber: 'senat', heldAtSourceText: undefined, title: 'din 07/12/2026L609/2026 raport de respingere', kind: 'unclassified' }),
       vote({ voteId: 'cdep:1', kind: 'legislative' }),
       vote({ voteId: 'cdep:0', heldAt: '2026-12-03T00:00:00+03:00', heldAtSourceText: '03.12.2026 10:00', tallyRelation: 'for_does_not_exceed_against', tally: { pentru: 40, impotriva: 40 } }),
     ]),
@@ -139,7 +138,6 @@ describe('VotesRegisterPage', () => {
     const links = screen.getAllByRole('link')
     const camera = links.find((link) => link.textContent?.includes('art.279') && link.textContent.includes('12:19'))
     expect(camera).toHaveTextContent('ora 12:19')
-    // `divisionNumber: 12` is our own count: no row prints it.
     expect(links.map((link) => link.textContent).join()).not.toMatch(/Divizare/u)
     const senate = screen.getByRole('link', { name: /L609\/2026/u })
     expect(senate).not.toHaveTextContent(/ora \d/u)

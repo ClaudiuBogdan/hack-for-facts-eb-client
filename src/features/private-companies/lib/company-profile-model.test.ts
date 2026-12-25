@@ -706,6 +706,37 @@ describe('buildCompanyProfileModel', () => {
     ])
   })
 
+  it('keeps a published zero apart from a missing amount: PNRR payments and their cancellations add up to 0', () => {
+    const moneyOf = (flowType: string, knownCount: number | undefined) =>
+      buildCompanyProfileModel(
+        companyProfile({
+          publicMoney: {
+            totalRon: null,
+            flowCount: 0,
+            byFlowType: [
+              { flowType: 'direct_acquisition', totalRon: null, count: 1 },
+              { flowType, totalRon: 0, count: 2, knownCount },
+            ],
+            byYear: [
+              { year: 2023, flowType, totalRon: 0, count: 2, knownCount },
+              { year: 2024, flowType: 'direct_acquisition', totalRon: null, count: 1 },
+            ],
+          },
+        }),
+      ).money
+    const cancelled = moneyOf('pnrr_payment', 2)
+    // A known total comes before an unpublished one, zero as it is.
+    expect(cancelled.flows.map((flow) => [flow.flowType, flow.total])).toEqual([['pnrr_payment', 0], ['direct_acquisition', null]])
+    expect(cancelled.byYear.map((year) => [year.year, year.other, year.otherZero, year.unvalued])).toEqual([[2023, 0, true, 0], [2024, 0, false, 1]])
+    expect(cancelled.unvaluedCount).toBe(1)
+    // No known amount, or an instrument whose zero is a missing amount: as before.
+    for (const money of [moneyOf('pnrr_payment', 0), moneyOf('pnrr_payment', undefined), moneyOf('procurement_contract', 2)]) {
+      expect(money.flows.every((flow) => flow.total === null)).toBe(true)
+      expect(money.byYear.some((year) => year.otherZero)).toBe(false)
+      expect(money.unvaluedCount).toBe(3)
+    }
+  })
+
   it('calls only the calendar year in progress a part of a year, never a company’s last active year', () => {
     const withMoneyTo = (year: number) =>
       companyProfile({

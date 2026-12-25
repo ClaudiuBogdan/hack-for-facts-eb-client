@@ -14,7 +14,6 @@ function detail(over: Partial<ParliamentVoteDetail> = {}): ParliamentVoteDetail 
     outcome: 'respins',
     outcomeLabel: 'Majoritate împotrivă',
     tally: { pentru: 7, impotriva: 49, abtinere: 44 },
-    divisionNumber: 9,
     billLinks: [],
     groupBreakdown: [],
     memberVotes: [],

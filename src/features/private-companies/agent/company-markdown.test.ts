@@ -165,6 +165,47 @@ describe('renderCompanyMarkdown', () => {
     expect(money).not.toMatch(/achiziți\p{L}* direct/iu)
   })
 
+  it('names PNRR payment records as such, with a correction and a year below zero explained', () => {
+    const money = (second: number) =>
+      section(
+        render(
+          undefined,
+          loaderData(
+            companyProfile({
+              publicMoney: {
+                totalRon: null,
+                flowCount: 0,
+                byFlowType: [{ flowType: 'pnrr_payment', totalRon: 1_000 + second, count: 3 }],
+                byYear: [
+                  { year: 2023, flowType: 'pnrr_payment', totalRon: 1_000, count: 2 },
+                  { year: 2024, flowType: 'pnrr_payment', totalRon: second, count: 1 },
+                ],
+              },
+            }),
+          ),
+        ),
+        'Bani publici',
+      )
+    const negative = money(-400)
+    expect(negative).toMatch(/Plăți PNRR \(sume publicate de minister\), 2023–2024: 600 lei \(3 înregistrări de plată\)/u)
+    expect(negative).toContain('O plată corectată poate apărea în mai multe înregistrări')
+    expect(negative).toContain('Un an poate fi negativ')
+    expect(money(400)).not.toContain('Un an poate fi negativ')
+  })
+
+  it('prints a published zero as 0 lei, never as a missing value', () => {
+    const publicMoney = {
+      totalRon: null,
+      flowCount: 0,
+      byFlowType: [{ flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 }],
+      byYear: [{ year: 2023, flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 }],
+    }
+    const money = section(render(undefined, loaderData(companyProfile({ publicMoney }))), 'Bani publici')
+    expect(money).toMatch(/^\| 2023 \| — \| 0 lei \|$/mu)
+    expect(money).toContain('2023: 0 lei (2 înregistrări de plată)')
+    expect(money).not.toContain('valoare nepublicată')
+  })
+
   it('names PNRR commitments with no published value, never dropping them', () => {
     const profile = companyProfile({
       publicMoney: {
