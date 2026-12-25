@@ -2,12 +2,12 @@
 // speaker and no group. Its status is the source's own word; where a chamber's last decision speaks against it, the section's card is given.
 import type { ShareImageLocale } from '../types'
 import { fetchParliamentBillShare } from '@/features/parliament/api/parliament-share-api'
-import type { ParliamentBillShare } from '@/features/parliament/api/graphql/parliament-share-queries'
+import type { BillShareStep, ParliamentBillShare } from '@/features/parliament/api/graphql/parliament-share-queries'
 import { foldText } from '@/features/parliament/lib/text-fold'
 import type { BillShareModel, BillStep } from '../templates/bill'
 import { titleStance, type Stance } from '@/features/parliament/lib/ordinance-stance'
-import { cameBack, decisionOf, handedToSenate, lastStance, lastTitle, wasReported, type ChamberCode, type Decision } from './bill-steps'
-import { billSubjects, subjectsAsAdopted } from './bill-subject'
+import { adoptedTitle, cameBack, type ChamberCode, type Decision, decisionOf, handedToSenate, lastStance, lastTitled, printedTitles, wasReported } from './bill-steps'
+import { billSubjects, saysTitle, subjectsAsAdopted } from './bill-subject'
 import { SHORT_MONTHS } from './words'
 
 const TEXT = {
@@ -153,6 +153,20 @@ function decidingChamber(name: string | null | undefined): ChamberCode | null {
   return camera === senat ? null : camera ? 'CD' : 'SE'
 }
 
+/** What a law is about: the title that was adopted, where the record prints one. None where the card can show neither that title nor its beginning. */
+function lawSubjects(title: string, rows: readonly BillShareStep[]): readonly string[] {
+  // The two chambers call the paper by two names: its own is that of the filed title.
+  const paper = foldText(title).startsWith('propunere') ? 'Propunere legislativă' : 'Proiect de Lege'
+  const named = (as: string) => as.replace(/^(?:proiect de lege|propunere legislativ[ăa])(?= privind )/iu, paper)
+  const adopted = adoptedTitle(rows)
+  const subjects = subjectsAsAdopted(title, adopted)
+  const printed = printedTitles(rows)
+  if (printed.length === 0 || printed.some((as) => saysTitle(subjects[0] ?? '', named(as.title)))) return subjects
+  // „privind industria națională de apărare" begins with no word of a subject: it stands whole, as a filed one does.
+  const whole = adopted ? billSubjects(named(adopted)) : []
+  return whole[0]?.startsWith(`${paper} privind `) ? whole : []
+}
+
 /** The bill card's model: its subject, where it is or how it ended, and its way. Null: the section's card. */
 export function billShareModel({ bill, locale, now = new Date() }: { readonly bill: ParliamentBillShare; readonly locale: ShareImageLocale; readonly now?: Date }): BillShareModel | null {
   const text = TEXT[locale]
@@ -169,7 +183,7 @@ export function billShareModel({ bill, locale, now = new Date() }: { readonly bi
   const { before, last, stance } = story
   // A law is what was adopted, which may have been filed under another title.
   const passed = status === 'law' || status === 'promulgation'
-  const subjects = passed && !stance ? subjectsAsAdopted(title, lastTitle(steps)) : billSubjects(title, stance)
+  const subjects = passed && !stance ? lawSubjects(title, lastTitled(steps)) : billSubjects(title, stance)
   if (subjects.length === 0) return null
 
   const step = (chamber: ChamberCode, state: BillStep['state'], words: string | null, short?: string): BillStep => ({ name: text.chambers[chamber].name, state, words, ...(short ? { short } : {}) })

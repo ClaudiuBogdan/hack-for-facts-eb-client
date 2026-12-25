@@ -61,10 +61,11 @@ export function lastStance(steps: readonly BillShareStep[], deciding: ChamberCod
   return stance === 'approves' || stance === 'rejects' ? stance : null
 }
 
-/** The last title an adoption gives; the bill may have been filed under another. */
-export function lastTitle(steps: readonly BillShareStep[]): string | null {
+/** The rows of the last day on which an adoption prints a title; the bill may have been filed under another. */
+export function lastTitled(steps: readonly BillShareStep[]): readonly BillShareStep[] {
   const rows = adoptions(steps)
-  return [...new Set(rows.map(({ eventDate }) => eventDate))].reduce<string | null>((latest, day) => adoptedTitle(rows.filter(({ eventDate }) => eventDate === day)) ?? latest, null)
+  const day = rows.filter((row) => printedTitles([row]).length > 0).pop()?.eventDate
+  return rows.filter(({ eventDate }) => eventDate === day)
 }
 
 /** What follows a title in the row that gives it. */

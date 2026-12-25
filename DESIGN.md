@@ -1200,7 +1200,8 @@ Append-only. Newest first. Each entry: date · decision · why.
   not at all. A chamber that let its term pass is „fără vot" on the day the term ran
   out. Two chambers that wanted opposite things of an ordinance say what: „aprobare",
   „respingere"; that a text changed on the way is left out. A law is about the title
-  that was adopted, where the record gives it whole; a small figure the source prints as
+  that was adopted, where the record gives it whole; where the card can show neither
+  that one nor its beginning, the section's card comes. A small figure the source prints as
   a plain one („art. 29 1") names no article. A bill the Chamber handed to the Senate is
   „Trimis la Senat", with no word of what came of it: the Senate takes it up under
   another number. Without a step in twelve months the card says when the last one was,

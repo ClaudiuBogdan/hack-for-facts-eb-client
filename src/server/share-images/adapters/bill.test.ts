@@ -305,6 +305,27 @@ describe('billShareModel: a law adopted under another title', () => {
     expect(adoptedAs('adoptat de Camera Deputatilor titlu: PL privind promovarea exemplelor prin Programul "Exemplu la ţară" rezultat vot pentru=286')).toBe('Promovarea exemplelor prin Programul "Exemplu la țară"')
   })
 
+  it('is no card where the record prints another title of it that the card cannot show', () => {
+    // Cut off by the source; misspelt; without the word that begins it; of no act in particular; or no title.
+    for (const title of ['PL pentru modificarea Legii nr.1/2020 privind (...)', 'Lege pentru modificarea Legii nr.1/2020 privind exemplele...', 'PL pentru modificare și completarea Legeii nr.1/2020', 'Pl exemplelor din România', 'Lege pentru modificarea şi completarea unor acte normative', 'PL privind modificarea unor acte normative', 'exemplul'])
+      expect(adoptedAs(`adoptat de Camera Deputatilor titlu: ${title} rezultat vot pentru=199`), title).toBeUndefined()
+    // The last chamber's word counts, whatever the first one's was.
+    const events = [step('SE', 'adopted', '2026-02-23', 'cu titlul: „Lege pentru modificarea Legii nr.1/2020”'), step('CD', 'adopted', '2026-05-20', 'titlu: "Lege pentru recunoaşterea exemplelor din…"')]
+    expect(model(law({ title: filed, events }))).toBeNull()
+  })
+
+  it('is about its own title where the record prints the beginning of that one', () => {
+    expect(adoptedAs('adoptat de Camera Deputatilor cu titlul: "Lege pentru abrogarea art. 5 din Legea nr.1/2020…"')).toMatch(/^Abrogarea art/u)
+  })
+
+  it('shows a title that begins with no such word whole, under the name of its paper, as it does a filed one', () => {
+    expect(adoptedAs('adoptata de Camera Deputatilor titlu: Lege privind industria exemplelor, precum și pentru modificarea și completarea unor acte normative')).toBe('Propunere legislativă privind industria exemplelor, precum și pentru modificarea și completarea unor acte normative')
+    const rules = (words: string) => model(law({ title: 'Proiect de Lege privind regulile de folosire a exemplelor sălbatice din pădure', events: [SENATE_ADOPTED, step('CD', 'adopted', '2026-05-20', words)] }))?.subjects[0]
+    expect(rules('titlu: PL privind regulile de folosire a exemplelor din pădure')).toBe('Proiect de Lege privind regulile de folosire a exemplelor din pădure')
+    // One record calls the paper by another name: the title is the same.
+    for (const same of ['"Propunere legislativă privind regulile de folosire a exemplelor sălbatice din pădure"', '"Propunere legislativă privind regulile de folosire a exemplelor…"']) expect(rules(`cu titlul: ${same}`), same).toBe('Proiect de Lege privind regulile de folosire a exemplelor sălbatice din pădure')
+  })
+
   it('takes the letters from the record that kept them, and from its own title where that says the same', () => {
     const [bare, kept] = [step(null, 'adopted', '2026-05-20', 'adoptat de Camera Deputatilor titlu: Lege pentru modificarea Legii educatiei nr.1/2020'), step('CD', 'adopted', '2026-05-20', 'titlu: Lege pentru modificarea Legii educaţiei nr.1/2020')]
     const chamberOnly = step('CD', 'adopted', '2026-05-20')
@@ -321,13 +342,6 @@ describe('billShareModel: a law adopted under another title', () => {
 
     const events = [step('SE', 'adopted', '2026-02-23', 'adoptat de Senat titlu: Lege pentru modificarea Legii nr.1/2020'), RECEIVED]
     expect(model(invented({ title: filed, events }))?.subjects[0]).toMatch(/^Abrogarea art/u)
-  })
-
-  it('keeps its own title where the other is not given whole, or names nothing', () => {
-    const own = 'Abrogarea art. 5 din Legea 1/2020 privind exemplele'
-    for (const title of ['PL pentru modificarea Legii nr.1/2020 privind (...)', 'Lege pentru modificarea Legii nr.1/2020 privind exemplele...', 'Lege pentru modificarea şi completarea unor acte normative', 'exemplul']) {
-      expect(adoptedAs(`adoptat de Camera Deputatilor titlu: ${title} rezultat vot pentru=199`), title).toBe(own)
-    }
   })
 
   it('names no article whose small figure the source prints as a plain one', () => {
