@@ -372,6 +372,23 @@ describe('CompanyProfilePage', () => {
     expect(within(screen.getByRole('radiogroup', { name: 'Înregistrările SEAP' })).getByRole('radio', { name: 'Contracte atribuite' })).toBeInTheDocument()
   })
 
+  it('says once why the number of purchases of early 2018 does not compare, only with a purchase in 2018 (owner, 25 December 2026)', async () => {
+    slice.current = { data: builderSlice(), isError: false, refetch: vi.fn() }
+    const since = (year: number): PrivateCompanyProfile => {
+      const profile = builder()
+      const money = profile.publicMoney!
+      return { ...profile, publicMoney: { ...money, byYear: [...money.byYear, { year, flowType: 'direct_acquisition', totalRon: null, count: 1 }] } }
+    }
+    const said = () => within(document.getElementById('bani-publici') as HTMLElement).queryAllByText(/portalul vechi SEAP înregistra fiecare produs ca achiziție separată/u)
+    const { unmount } = render(page(since(2018)))
+    await registryPinned()
+    expect(said()).toHaveLength(1)
+    unmount()
+    render(page(since(2019)))
+    await registryPinned()
+    expect(said()).toHaveLength(0)
+  })
+
   it('names who paid for the direct purchases, for what, and the newest, once SEAP answers', async () => {
     slice.current = { data: builderSlice(), isError: false, refetch: vi.fn() }
     render(page(builder(), { plati: 'achizitii-directe' }))

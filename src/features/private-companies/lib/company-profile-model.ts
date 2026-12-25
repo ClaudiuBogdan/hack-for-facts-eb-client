@@ -1,5 +1,6 @@
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
+import { holdsOldPortal } from '@/features/procurement/lib/direct-years'
 import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
 import type {
   PrivateCompanyActivitySelection,
@@ -367,6 +368,8 @@ export interface CompanyProfileModel {
     readonly openYear: number | null
     /** The first year and the last day direct purchases are counted for, and whether any is shown; null when unstated. */
     readonly directPurchases: { readonly fromYear: number; readonly through: string; readonly shown: boolean } | null
+    /** Its number of direct purchases counts some of 2018, with or without an amount (`holdsOldPortal`). */
+    readonly oldPortal: boolean
   }
 }
 
@@ -648,6 +651,7 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
     directPurchases: money?.directPurchases
       ? { fromYear: Number(money.directPurchases.from.slice(0, 4)), through: money.directPurchases.through, shown: money.directPurchases.shown }
       : null,
+    oldPortal: (money?.byYear ?? []).some((row) => row.flowType === 'direct_acquisition' && row.count > 0 && row.year !== null && holdsOldPortal(String(row.year), String(row.year))),
   }
 }
 

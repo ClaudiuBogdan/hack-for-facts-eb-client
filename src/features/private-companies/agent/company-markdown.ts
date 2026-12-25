@@ -1,5 +1,6 @@
 import { msg } from '@lingui/core/macro'
 import { translatorFor } from '@/lib/i18n'
+import { oldPortalText } from '@/features/procurement/lib/home-format'
 import { procurementRecordPath } from '@/features/procurement/lib/record-path'
 import { cell, mdText, mdUrl } from '@/lib/markdown-text'
 import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
@@ -196,6 +197,7 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
     if (receipts.some((flow) => SEAP_FLOWS.has(flow.flowType))) lines.push('', t._(msg`Valorile din SEAP sunt cele atribuite, nu ce s-a plătit efectiv.`))
     const period = directPurchasesPeriod(model)
     if (period) lines.push('', period)
+    if (money.oldPortal) lines.push('', oldPortalText())
     lines.push('')
   } else if (nothingShown) {
     lines.push(`## ${t._(msg`Bani publici`)}`, '', noPublicMoneyText(model), '')

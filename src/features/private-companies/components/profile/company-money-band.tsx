@@ -4,6 +4,7 @@ import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
+import { OldPortalNote } from '@/features/procurement/components/profile/old-portal-note'
 import { supplierRecordsSearch } from '@/features/procurement/lib/home-links'
 import { DIRECT_COMPARABLE_FROM } from '@/features/procurement/lib/home-model'
 import { HUB_BESIDE_TITLE_CLASS, HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
@@ -145,6 +146,7 @@ export function CompanyMoneyBand({
         <div className="min-w-0 lg:col-span-5">
           <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} lede={moneyLede(model)} />
           <MoneyFlows model={model} className="mt-8" />
+          {money.oldPortal ? <OldPortalNote from="2018" className="mt-4 max-w-[60ch]" /> : null}
           {noDirect ? <p className="mt-4 max-w-[60ch] text-xs text-muted-foreground">{noDirect}</p> : null}
         </div>
         {charted ? (

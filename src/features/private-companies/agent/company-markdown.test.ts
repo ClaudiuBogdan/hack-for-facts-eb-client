@@ -301,6 +301,13 @@ describe('the total and the lists, each named for what it counts', () => {
     expect(section(render(undefined, loaderData({ ...PROFILE, publicMoney: undated })), 'Bani publici')).toContain('- Contracte de achiziție publică, 2007–2024 și fără an: 514.500 lei (7 contracte)')
   })
 
+  it('says why the number of purchases of early 2018 does not compare, only with a purchase in 2018 (owner, 25 December 2026)', () => {
+    const since = (year: number) => ({ ...PROFILE.publicMoney!, byYear: [...PROFILE.publicMoney!.byYear, { year, flowType: 'direct_acquisition', totalRon: null, count: 1 }] })
+    const money = (year: number) => section(render(undefined, loaderData({ ...PROFILE, publicMoney: since(year) })), 'Bani publici')
+    expect(money(2018)).toContain('portalul vechi SEAP înregistra fiecare produs ca achiziție separată')
+    expect(money(2019)).not.toContain('portalul vechi SEAP')
+  })
+
   it('says SEAP values are awards, and calls no buyer a payer', () => {
     const markdown = render(read({}))
     expect(section(markdown, 'Bani publici')).toContain('Valorile din SEAP sunt cele atribuite, nu ce s-a plătit efectiv.')
