@@ -46,6 +46,7 @@ describe('the searchEntities document', () => {
       'continuation {',
       'candidatesReturned',
       'nextOffset',
+      'searchedFor',
     ]) {
       expect(SEARCH_ENTITIES_QUERY).toContain(field)
     }

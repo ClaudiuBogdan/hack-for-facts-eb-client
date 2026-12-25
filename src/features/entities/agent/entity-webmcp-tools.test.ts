@@ -180,6 +180,12 @@ describe('buildEntityWebMcpTools', () => {
     expect(searchEntities).toHaveBeenCalledWith({ q: 'cluj', limit: 5 }, signal)
   })
 
+  it('says which words were searched when the text as typed found nothing', async () => {
+    const searchEntities = vi.fn(async () => ({ query: 'SC Dedeman SRL', searchedFor: 'Dedeman', degraded: false, hits: [] }))
+    const { byName, signal } = tools({ searchEntities: searchEntities as never })
+    expect(await byName('search_entities').execute({ query: 'SC Dedeman SRL' }, { signal })).toMatchObject({ query: 'SC Dedeman SRL', searchedFor: 'Dedeman' })
+  })
+
   it('on the INS tab, gives the population the header shows and the tab\'s own address, with no markdown', async () => {
     const { byName, signal } = tools({
       search: { view: 'ins' },

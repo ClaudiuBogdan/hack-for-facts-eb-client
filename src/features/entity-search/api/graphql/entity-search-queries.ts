@@ -41,6 +41,7 @@ export const SEARCH_ENTITIES_QUERY = /* GraphQL */ `
       offset: $offset
     ) {
       query
+      searchedFor
       engine
       degraded
       estimatedTotalHits
@@ -153,6 +154,7 @@ const rawSearchHitSchema = z.strictObject({
 // reaches Zod; nothing here is defaulted.
 const rawSearchResultObjectSchema = z.strictObject({
   query: z.string(),
+  searchedFor: z.string().nullish(),
   engine: z.enum(['meili', 'postgres', 'none']),
   degraded: z.boolean(),
   estimatedTotalHits: countSchema,

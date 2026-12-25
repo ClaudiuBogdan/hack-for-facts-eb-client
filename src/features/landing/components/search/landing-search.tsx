@@ -20,6 +20,7 @@ import {
   ResultRowContent,
   resultRowClass,
   ScopePill,
+  secondTryText,
   shortHint,
   Skeleton,
   usePrefersReducedMotion,
@@ -203,7 +204,7 @@ function SearchStatusView({ status, scope, rowsShown = false }: { readonly statu
       )
 
     case 'invalid':
-      return <Message><Trans>Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele.</Trans></Message>
+      return <Message><Trans>Verifică ghilimelele din căutare.</Trans></Message>
 
     case 'error':
       return (
@@ -766,6 +767,9 @@ export function LandingSearch({
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {status.kind === 'results' && status.secondTry ? (
+                <p className={cn('border-b px-4 py-2 text-xs wrap-break-word text-muted-foreground', status.stale && 'opacity-50')}>{secondTryText(status.secondTry)}</p>
+              ) : null}
               {/* Always mounted, even with nothing in it.
                   `aria-controls` on the field points at this list, so in the
                   four states that draw a message rather than rows — short,
@@ -775,7 +779,7 @@ export function LandingSearch({
                   version shipped, arriving here through the library's wiring
                   instead of through ours. */}
               {/* With no answer and a way on, the answer is a quiet sentence above the way on's row, never part of the link. */}
-              {moreAlone && more !== undefined ? <Message id={moreEmptyId}>{more.empty(moreTerm)}</Message> : null}
+              {moreAlone && more !== undefined ? <Message id={moreEmptyId}>{more.empty(status.kind === 'empty' ? status.term : moreTerm)}</Message> : null}
               <Autocomplete.List
                 className={cn(
                   // The stale dim fades in. Measured under

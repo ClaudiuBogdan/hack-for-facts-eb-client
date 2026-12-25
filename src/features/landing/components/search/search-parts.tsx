@@ -13,7 +13,8 @@ import type { LegalActStatus } from '@/schemas/legal'
 import { LEGAL_ACT_STATUSES } from '@/schemas/legal-search'
 import { highlightSegments } from '@/features/landing/lib/search-highlight'
 import type { SearchFilter } from '@/features/landing/lib/search-filters'
-import type { SearchStatus } from '@/features/landing/hooks/use-landing-search'
+import type { SearchStatus, SecondTry } from '@/features/landing/hooks/use-landing-search'
+import { MAX_QUERY_WORDS } from '@/features/landing/lib/search-limits'
 import { ScopePill } from './search-field'
 
 // The field's own chrome lives in `search-field`, which the plain field drawn before the combobox shares.
@@ -336,6 +337,14 @@ export function shortHint(remaining: number) {
   })
 }
 
+/**
+ * What the server searched instead of the text typed, said above the results (owner, 25 December 2026). Of a text over
+ * `MAX_QUERY_WORDS` the whole was never searched, so nothing is claimed of it.
+ */
+export function secondTryText({ typed, searched }: SecondTry) {
+  return typed.trim().split(/\s+/u).length > MAX_QUERY_WORDS ? t`Am căutat „${searched}”.` : t`Nu am găsit nimic pentru „${typed}”. Am căutat „${searched}”.`
+}
+
 /** What a screen reader is told when the list changes. Kept out of the visual. `lawCount`: the acts of the laws' own search under the field's rows. */
 export function announcement(status: SearchStatus, suggestionCount = 0, lawCount = 0) {
   const laws = lawCount === 0
@@ -361,7 +370,7 @@ export function announcement(status: SearchStatus, suggestionCount = 0, lawCount
         other: '# de rezultate.',
       })
       const partial = status.partial ? ' ' + t`Partea de firme a căutării nu este la zi.` : ''
-      return count + laws + partial + suggested
+      return (status.secondTry ? secondTryText(status.secondTry) + ' ' : '') + count + laws + partial + suggested
     }
     case 'incomplete':
       return t`Nu putem spune că nu există rezultate.` + laws + suggested
@@ -372,7 +381,7 @@ export function announcement(status: SearchStatus, suggestionCount = 0, lawCount
     case 'empty':
       return (laws.trim() || t`Niciun rezultat.`) + suggested
     case 'invalid':
-      return t`Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele.`
+      return t`Verifică ghilimelele din căutare.`
     case 'error':
       return t`Căutarea nu a răspuns.`
     case 'loading':

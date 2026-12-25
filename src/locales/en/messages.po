@@ -61,6 +61,15 @@ msgstr " on "
 msgid " și "
 msgstr " and "
 
+#: src/features/landing/components/search/search-parts.tsx:345
+msgid "Am căutat „{searched}”."
+msgstr "We searched for “{searched}”."
+
+#: src/features/landing/components/search/landing-search.tsx:207
+#: src/features/landing/components/search/search-parts.tsx:384
+msgid "Verifică ghilimelele din căutare."
+msgstr "Check the quotation marks in your search."
+
 #: src/features/statistics/components/detail/detail-accordion.tsx:224
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (no observations for the current selection)"
@@ -47787,6 +47796,10 @@ msgstr "Nu am găsit în fixture obiectivul cerut."
 #~ msgid "Nu am găsit niciun act pentru „{q}” — dar asta nu înseamnă că prevederea nu există în legislație."
 #~ msgstr "We found no act for “{q}” — but that does not mean the provision does not exist in the legislation."
 
+#: src/features/landing/components/search/search-parts.tsx:345
+msgid "Nu am găsit nimic pentru „{typed}”. Am căutat „{searched}”."
+msgstr "We found nothing for “{typed}”. We searched for “{searched}”."
+
 #: src/features/statistics/pages/statistics-dataset-detail-page.tsx:165
 #: src/routes/ins/seturi/$cod.lazy.tsx:60
 msgid "Nu am găsit o matrice INS cu acest cod."
@@ -59662,11 +59675,6 @@ msgstr "Shortcuts"
 #: src/components/sidebar/nav-user.tsx:150
 msgid "Scurtături tastatură"
 msgstr "Keyboard shortcuts"
-
-#: src/features/landing/components/search/landing-search.tsx:206
-#: src/features/landing/components/search/search-parts.tsx:375
-msgid "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
-msgstr "Shorten your search to at most 10 words and check the quotation marks."
 
 #: src/lib/ins/ins-metric-registry.ts:111
 msgid "SDG 2020"

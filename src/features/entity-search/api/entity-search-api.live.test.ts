@@ -82,6 +82,13 @@ describe('searchEntitiesLive under the shared-search contract', () => {
     expect(result.hits[3]?.isActive).toBeNull()
   })
 
+  it('carries the words searched when the text as typed found nothing, and none otherwise (PRJ-NZ93)', async () => {
+    fetchMock.mockResolvedValue(respond(answerBody({ ...CURRENT_PAGE, query: 'SC Dedeman SRL', searchedFor: 'Dedeman' })))
+    expect(await searchEntitiesLive({ q: 'SC Dedeman SRL' })).toMatchObject({ query: 'SC Dedeman SRL', searchedFor: 'Dedeman' })
+    fetchMock.mockResolvedValue(respond(answerBody({ ...CURRENT_PAGE, searchedFor: null })))
+    expect((await searchEntitiesLive({ q: 'dedeman' })).searchedFor).toBeNull()
+  })
+
   it('reads an unavailable answer as it is, not as a refusal', async () => {
     fetchMock.mockResolvedValue(respond(answerBody(UNAVAILABLE_PAGE)))
 

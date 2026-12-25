@@ -116,6 +116,11 @@ export interface EntitySearchFacet {
 
 export interface EntitySearchResult {
   readonly query: string
+  /**
+   * The words the server searched instead: the text as typed found nothing („SC Dedeman SRL" → „Dedeman"), or it is
+   * longer than ten words and its first ten were searched. Null when it was searched as typed.
+   */
+  readonly searchedFor: string | null
   readonly engine: EntitySearchEngine
   /**
    * The engine could not answer, so this came from the server's reduced outage

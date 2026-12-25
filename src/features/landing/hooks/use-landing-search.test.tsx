@@ -49,7 +49,7 @@ const response = (
   hits: readonly EntitySearchHit[] = [COMPANY],
   meta: Partial<EntitySearchResult> = {},
 ): EntitySearchResult => ({
-  query: 'Dante', engine: 'meili', degraded: false, estimatedTotalHits: hits.length, facets: [], hits,
+  query: 'Dante', searchedFor: null, engine: 'meili', degraded: false, estimatedTotalHits: hits.length, facets: [], hits,
   generation: { generationId: 'entities_build_1759593600000_k3x9q2', registryScopeKey: 'onrc:published:41:3:7' },
   companyScope: 'onrc:published:41:3:7',
   companyContribution: 'CURRENT',
