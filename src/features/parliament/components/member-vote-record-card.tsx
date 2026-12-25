@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   getMemberVoteChoiceLabel,
-  formatVoteDivisionMeta,
+  formatVoteMoment,
 } from '../lib/formatting'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import {
@@ -28,7 +28,6 @@ type Props = {
   readonly heldAt: string | null
   readonly choice?: MemberVoteChoice
   readonly positionStatus: ParliamentVotePositionStatus
-  readonly divisionNumber?: number
   readonly tally?: {
     readonly pentru: number
     readonly impotriva: number
@@ -43,7 +42,6 @@ export function MemberVoteRecordCard({
   heldAt,
   choice,
   positionStatus,
-  divisionNumber,
   tally,
 }: Props) {
   const locale = useParliamentLocale()
@@ -101,7 +99,7 @@ export function MemberVoteRecordCard({
               {title}
             </p>
             <p className="mt-1 text-sm text-parliament-muted">
-              {formatVoteDivisionMeta({ heldAt }, divisionNumber, locale)}
+              {formatVoteMoment({ heldAt }, locale)}
             </p>
           </div>
 

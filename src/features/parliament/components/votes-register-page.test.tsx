@@ -139,6 +139,8 @@ describe('VotesRegisterPage', () => {
     const links = screen.getAllByRole('link')
     const camera = links.find((link) => link.textContent?.includes('art.279') && link.textContent.includes('12:19'))
     expect(camera).toHaveTextContent('ora 12:19')
+    // `divisionNumber: 12` is our own count: no row prints it.
+    expect(links.map((link) => link.textContent).join()).not.toMatch(/Divizare/u)
     const senate = screen.getByRole('link', { name: /L609\/2026/u })
     expect(senate).not.toHaveTextContent(/ora \d/u)
     // A Senate title is printed as published, and „Neclasificat" is not printed on a row.

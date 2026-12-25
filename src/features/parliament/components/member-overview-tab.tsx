@@ -6,10 +6,11 @@ import { withParliamentSiteKeys } from "../lib/parliament-list-address";
 import { getParliamentGroupColorMap } from "../api/parliament-api-sync";
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from "../lib/group-colors";
 import {
-  formatMemberMandatePeriod,
+  formatMemberCareerPeriod,
   formatMemberName,
 } from "../lib/formatting";
 import { holdsMinoritySeat, memberElection } from "../lib/member-election";
+import { isUnaffiliatedGroupId } from "../lib/members-list-state";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import {
   memberDetailNoticeClassName,
@@ -37,11 +38,7 @@ export function MemberOverviewTab({ member }: Props) {
   const locale = useParliamentLocale();
   const memberName = formatMemberName(member.firstName, member.lastName);
   const isFormer = member.isCurrent === false;
-  const mandatePeriod = formatMemberMandatePeriod(
-    member.mandateStart,
-    member.mandateEndDate ?? member.mandateEnd,
-    locale,
-  );
+  const mandatePeriod = formatMemberCareerPeriod(member, locale);
   const groupColor = groupColors[member.groupId] ?? PARLIAMENT_GROUP_FALLBACK_COLOR;
   const county = member.judetName;
   const minority = holdsMinoritySeat(member);
@@ -58,6 +55,17 @@ export function MemberOverviewTab({ member }: Props) {
     label: t`Reprezentare`,
     footerLeft: mandatePeriod,
     footerRight: <MemberProfileChamberBadge chamber={member.chamber} />,
+  };
+  const group = {
+    label: t`Afiliere la grup parlamentar`,
+    footerLeft: mandatePeriod,
+    footerRight: <MemberProfileChamberBadge chamber={member.chamber} />,
+    leading: (
+      <MemberProfilePartyBadge
+        shortName={member.groupName.slice(0, 3).toUpperCase()}
+        color={groupColor}
+      />
+    ),
   };
 
   return (
@@ -117,26 +125,31 @@ export function MemberOverviewTab({ member }: Props) {
             />
           )}
 
-          <MemberProfileCareerCard
-            label={t`Afiliere la grup parlamentar`}
-            title={member.groupName}
-            subtitle={
-              member.role ??
-              (isFormer
-                ? t`Fost membru al grupului parlamentar`
-                : t`Membru al grupului parlamentar`)
-            }
-            footerLeft={mandatePeriod}
-            footerRight={<MemberProfileChamberBadge chamber={member.chamber} />}
-            leading={
-              <MemberProfilePartyBadge
-                shortName={member.groupName.slice(0, 3).toUpperCase()}
-                color={groupColor}
-              />
-            }
-            to="/parlament/grupuri/$groupId"
-            params={{ groupId: member.groupId }}
-          />
+          {/* The unaffiliated members are no group: no membership and no page to go to (owner, 25 Dec 2026). */}
+          {isUnaffiliatedGroupId(member.groupId) ? (
+            <MemberProfileCareerCard
+              {...group}
+              title={t`Neafiliat`}
+              subtitle={
+                isFormer
+                  ? t`Nu făcea parte dintr-un grup parlamentar`
+                  : t`Nu face parte dintr-un grup parlamentar`
+              }
+            />
+          ) : (
+            <MemberProfileCareerCard
+              {...group}
+              title={member.groupName}
+              subtitle={
+                member.role ??
+                (isFormer
+                  ? t`Fost membru al grupului parlamentar`
+                  : t`Membru al grupului parlamentar`)
+              }
+              to="/parlament/grupuri/$groupId"
+              params={{ groupId: member.groupId }}
+            />
+          )}
         </div>
 
         {memberElection(member) ? (

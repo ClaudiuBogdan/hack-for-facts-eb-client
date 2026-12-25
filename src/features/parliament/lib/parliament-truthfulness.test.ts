@@ -24,9 +24,10 @@ import {
 } from "../api/graphql/parliament-mappers";
 import {
   formatBillUpdatedAt,
+  formatMemberCareerPeriod,
   formatMemberMandatePeriod,
   formatVoteDate,
-  formatVoteDivisionMeta,
+  formatVoteMoment,
   formatVotePrintedClock,
   UNDATED_VOTE_LABEL,
 } from "./formatting";
@@ -51,31 +52,37 @@ const voteNode = (
   ...over,
 });
 
-describe("division numbers are sourced, never positional", () => {
-  it("omits the label entirely when the source recorded no division number", () => {
-    const vote = mapVoteListItem(voteNode());
-    expect(vote.divisionNumber).toBeUndefined();
-    expect(formatVoteDivisionMeta(vote, vote.divisionNumber)).toBe(
-      "10 iunie 2026",
-    );
+describe("our own count of the votes is never printed", () => {
+  it("names a vote by its day and printed hour, whatever its division number", () => {
+    // The number is counted by our loader and moves with every new vote: no chamber knows it.
+    const vote = mapVoteListItem(voteNode({ chamber: "camera_deputatilor", divisionNumber: 3629, voteDateTimeText: "10.06.2026 12:19" }));
+    expect(vote.divisionNumber).toBe(3629);
+    expect(formatVoteMoment(vote)).toBe("10 iunie 2026, ora 12:19");
+    expect(formatVoteMoment(mapVoteListItem(voteNode()))).toBe("10 iunie 2026");
   });
+});
 
-  it("prints the SOURCE number when there is one", () => {
-    const vote = mapVoteListItem(voteNode({ divisionNumber: 3629 }));
-    expect(formatVoteDivisionMeta(vote, vote.divisionNumber)).toBe(
-      "Divizare 3629: 10 iunie 2026",
-    );
+describe("a former member's career period", () => {
+  it("is the legislature where the API gives no end date, never a running mandate", () => {
+    const former = (memberId: string, own = {}) => formatMemberCareerPeriod({ memberId, isCurrent: false, ...own });
+    expect(former("2:2016:33")).toBe("Legislatura 2016–2020");
+    expect(former("1:1990:4")).toBe("Legislatura 1990–1992");
+    expect(former("1:1992:4")).toBe("Legislatura 1992–1996");
+    expect(former("necunoscut")).toBe("Mandat încheiat");
+    // A known end date stays, and a sitting member's mandate runs.
+    expect(former("2:2024:7", { mandateEndDate: "2025-12-18" })).toBe("Încheiat la 18 decembrie 2025");
+    expect(formatMemberCareerPeriod({ memberId: "2:2024:7", isCurrent: true })).toBe("Prezent");
+    expect(formatMemberCareerPeriod({ memberId: "2:2024:7" })).toBe("Prezent");
   });
 });
 
 describe("a vote with no served date", () => {
   it("says so in the page's language, never an invented date", () => {
-    expect(formatVoteDivisionMeta({ heldAt: null })).toBe("Fără dată publicată");
-    expect(formatVoteDivisionMeta({ heldAt: null }, 12)).toBe("Divizare 12");
+    expect(formatVoteMoment({ heldAt: null })).toBe("Fără dată publicată");
     // The words go through the page's translator (an English page prints the English).
     const translate = vi.spyOn(i18n, "_").mockReturnValueOnce("No published date");
     try {
-      expect(formatVoteDivisionMeta({ heldAt: null })).toBe("No published date");
+      expect(formatVoteMoment({ heldAt: null })).toBe("No published date");
       expect(translate).toHaveBeenCalledWith(UNDATED_VOTE_LABEL);
     } finally {
       translate.mockRestore();
@@ -94,7 +101,7 @@ describe("vote dates render date-only", () => {
 
   it("keeps the correct calendar day regardless of the reader timezone", () => {
     expect(
-      formatVoteDivisionMeta({ heldAt: "2026-03-20T00:00:00+03:00" }),
+      formatVoteMoment({ heldAt: "2026-03-20T00:00:00+03:00" }),
     ).toBe("20 martie 2026");
   });
 });
@@ -102,7 +109,7 @@ describe("vote dates render date-only", () => {
 describe("the printed division time is source text, not a formatted Date", () => {
   it("shows the hour the CHAMBER printed, exactly as printed", () => {
     expect(
-      formatVoteDivisionMeta({
+      formatVoteMoment({
         heldAt: "2023-12-20T00:00:00+03:00",
         heldAtSourceText: "20.12.2023 16:16",
       }),
@@ -114,7 +121,7 @@ describe("the printed division time is source text, not a formatted Date", () =>
     // printed timestamp would be rendered in the viewer's zone, moving a 09:30
     // Bucharest division to 06:30 for a UTC-3 reader. The output is byte-equal
     // to the source's clock, whatever TZ the test process runs in.
-    const meta = formatVoteDivisionMeta({
+    const meta = formatVoteMoment({
       heldAt: "2018-05-09T00:00:00+03:00",
       heldAtSourceText: "09.05.2018 10:10",
     });
@@ -124,7 +131,7 @@ describe("the printed division time is source text, not a formatted Date", () =>
   it("prints no time for the 6,702 Senate divisions that carry none", () => {
     // Senate votes have the field empty on 100% of rows. A fallback that
     // invented an hour here would be inventing it for a third of the corpus.
-    const meta = formatVoteDivisionMeta({
+    const meta = formatVoteMoment({
       heldAt: "2026-06-10T00:00:00+03:00",
     });
     expect(meta).toBe("10 iunie 2026");

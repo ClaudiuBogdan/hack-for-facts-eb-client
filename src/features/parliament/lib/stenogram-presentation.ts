@@ -173,7 +173,7 @@ export function formatSittingDateShort(
 
 /**
  * The sitting as the record pages' way-back line names it: its short date and its chamber („7 dec. 2026 · Camera"),
- * short like the vote's „Divizare 11". Never the printed title: it is long, and the source prints some in English.
+ * short like the vote's „Vot din 7 decembrie 2026". Never the printed title: it is long, and the source prints some in English.
  */
 export function stenogramSittingWayBackLabel(
   session: Pick<ParliamentStenogramSession, 'sessionDate' | 'chamber'>,

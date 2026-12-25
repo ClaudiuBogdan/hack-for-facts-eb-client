@@ -545,7 +545,7 @@ function mapVoteSummaryCommon(
     },
     relatedBillId: raw.billKey ?? undefined,
     ...(httpUrl(raw.sourceUrl) ? { sourceUrl: httpUrl(raw.sourceUrl) } : {}),
-    // The SOURCE division number, or nothing. Never a positional stand-in.
+    // Our loader's count, or nothing (see the schema): the pages print no number.
     ...(num(raw.divisionNumber) > 0 && {
       divisionNumber: num(raw.divisionNumber),
     }),
@@ -557,7 +557,7 @@ export function mapVoteListItem(
   raw: RawParliamentVoteListNode,
 ): ParliamentVoteSummary {
   const summary = mapVoteSummaryCommon(raw);
-  primeVoteSummary(summary, summary.divisionNumber);
+  primeVoteSummary(summary);
   return summary;
 }
 
@@ -565,7 +565,7 @@ export function mapVoteDetail(
   raw: RawParliamentVoteDetail,
 ): ParliamentVoteDetail {
   const summary = mapVoteSummaryCommon(raw);
-  primeVoteSummary(summary, summary.divisionNumber);
+  primeVoteSummary(summary);
   const gqlChamber = (raw.chamber ?? "camera_deputatilor") as GraphqlChamber;
 
   const groupBreakdown = raw.groupBreakdown.map((g) => ({
@@ -608,6 +608,7 @@ export function mapVoteDetail(
     // `heldAtSourceText` comes with the summary (the list reads it too).
     billLinks,
     groupBreakdown,
+    ...(raw.tallyMismatch ? { tallyMismatch: true } : {}),
     memberVotes,
   });
 }
@@ -1067,8 +1068,8 @@ export function mapBillRelatedVotes(
   raw: RawParliamentBillDetail,
 ): ParliamentBillRelatedVote[] {
   // Prime the vote-summary cache from the full related-vote payload so the bill
-  // tabs' sync `getParliamentVoteSummary` / `getVoteDivisionNumber` getters
-  // resolve (the related votes carry tally + division on the live surface).
+  // tabs' sync `getParliamentVoteSummary` getter resolves (the related votes
+  // carry their tally on the live surface).
   const summaryByVoteKey = new Map(
     raw.relatedVotes.map((v) => [v.voteKey, primeRelatedVoteSummary(v)] as const),
   );
@@ -1208,6 +1209,7 @@ function primeRelatedVoteSummary(v: {
   voteSubject?: string | null;
   title: string | null;
   outcome: string | null;
+  voteDateTimeText?: string | null;
   divisionNumber: number | null;
   sourceUrl?: string | null;
   tally: RawParliamentTally;
@@ -1221,6 +1223,7 @@ function primeRelatedVoteSummary(v: {
     title: v.title ?? UNTITLED,
     ...(v.title == null ? { titleMissing: true } : {}),
     heldAt: toVoteDate(v.voteDate),
+    ...(v.voteDateTimeText?.trim() ? { heldAtSourceText: v.voteDateTimeText.trim() } : {}),
     voteType: "deschis",
     outcome,
     outcomeLabel: OUTCOME_LABEL[outcome],
@@ -1233,10 +1236,7 @@ function primeRelatedVoteSummary(v: {
     ...(httpUrl(v.sourceUrl) ? { sourceUrl: httpUrl(v.sourceUrl) } : {}),
     ...(num(v.divisionNumber) > 0 ? { divisionNumber: num(v.divisionNumber) } : {}),
   });
-  primeVoteSummary(
-    summary,
-    num(v.divisionNumber) > 0 ? num(v.divisionNumber) : undefined,
-  );
+  primeVoteSummary(summary);
   return summary;
 }
 

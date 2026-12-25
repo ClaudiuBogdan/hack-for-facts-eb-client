@@ -57,7 +57,7 @@ const CHOICE_NAMES: Readonly<Record<MemberVoteChoice, MessageDescriptor>> = {
 const SEARCH_DEBOUNCE_MS = 300
 
 /**
- * Today's search (title or division number, applied 300 ms after the last key), in the hubs' field. A change made
+ * Today's search (by title, applied 300 ms after the last key), in the hubs' field. A change made
  * elsewhere (an entry removed, „Șterge filtrele", a shared link) comes back into the field.
  */
 export function VotesSearchField({ value, onCommit, className }: { readonly value: string | undefined; readonly onCommit: (value: string | undefined) => void; readonly className?: string }) {
@@ -94,8 +94,8 @@ export function VotesSearchField({ value, onCommit, className }: { readonly valu
         type="search"
         inputMode="search"
         autoComplete="off"
-        aria-label={t`Caută după titlu sau număr divizare`}
-        placeholder={t`Titlu sau număr…`}
+        aria-label={t`Caută voturi după titlu`}
+        placeholder={t`Titlul votului…`}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         className={cn(FIELD, 'h-11 pl-9 pr-11 [&::-webkit-search-cancel-button]:hidden')}

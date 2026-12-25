@@ -76,6 +76,27 @@ export function formatMemberMandatePeriod(
   return `${start} – ${formatDay(mandateEnd)}`;
 }
 
+/** „2016–2020" for the legislature that began in `start`: four years, but for the first one, 1990–1992. */
+function legislatureSpan(start: number): string {
+  return `${start}–${start === 1990 ? 1992 : start + 4}`;
+}
+
+/**
+ * The period on a member's career cards. The API gives no end date for the members of past legislatures: they get
+ * their legislature, read from the mandate key (`2:2016:33`), never „Prezent" (owner, 25 Dec 2026).
+ */
+export function formatMemberCareerPeriod(
+  member: Pick<ParliamentMember, "memberId" | "isCurrent" | "mandateStart" | "mandateEnd" | "mandateEndDate">,
+  locale: SupportedLocale = "ro",
+): string {
+  const end = member.mandateEndDate ?? member.mandateEnd;
+  if (member.isCurrent !== false || end) return formatMemberMandatePeriod(member.mandateStart, end, locale);
+  const start = Number(/^\d+:(\d{4}):/u.exec(member.memberId)?.[1]);
+  if (!start) return i18n._(msg`Mandat încheiat`);
+  const legislature = legislatureSpan(start);
+  return i18n._(msg`Legislatura ${legislature}`);
+}
+
 export function getChamberLabel(chamber: "camera" | "senat"): string {
   switch (chamber) {
     case "camera":
@@ -304,35 +325,19 @@ export function formatSeatSharePercent(
 }
 
 /**
- * Meta line under a vote card: the SOURCE division number (when the source
- * recorded one) plus the vote's calendar date.
+ * A vote's day and, where the chamber printed one, its hour: „29 aprilie 2020, ora 13:20". With the title, this is how a
+ * vote is named (owner, 25 Dec 2026). `divisionNumber` is never printed: our loader counts it, newest vote first, so
+ * the same vote gets another number with every new one, and no chamber knows it.
  *
- * `divisionNumber` is optional and is never synthesised. It used to be derived
- * from a card's position in the list ("Divizare 4/3/2/1" for the four most recent
- * votes), which is a real, checkable number in the official record — so inventing
- * it published a false fact. When the source has no division number we print the
- * date alone.
- *
- * The DATE still comes from `heldAt` and is still rendered date-only, because
- * `votes.vote_date` is a DATE column whose midnight we stamped ourselves. The
- * hour, when there is one, comes from a different place entirely: the timestamp
- * the chamber PRINTED (`heldAtSourceText`), read as text. That distinction is
- * the whole reason a clock time may appear here at all — see
- * `formatVotePrintedClock`. Callers without the source text get the date alone.
- * A vote the API serves no date for gets no date, and no clock either.
+ * The day is a DATE column; the hour comes from the timestamp the chamber PRINTED (`heldAtSourceText`), read as text
+ * (`formatVotePrintedClock`), never through a `Date`. Without the source text the day stands alone, and a vote the API
+ * serves no date for gets no date and no hour.
  */
-export function formatVoteDivisionMeta(
-  vote: { readonly heldAt: string | null; readonly heldAtSourceText?: string },
-  divisionNumber?: number,
-  locale: SupportedLocale = "ro",
-): string {
+export function formatVoteMoment(vote: { readonly heldAt: string | null; readonly heldAtSourceText?: string }, locale: SupportedLocale = "ro"): string {
+  if (!vote.heldAt) return i18n._(UNDATED_VOTE_LABEL);
+  const day = formatVoteDayLong(vote.heldAt, locale);
   const clock = formatVotePrintedClock(vote.heldAtSourceText);
-  const day = vote.heldAt ? formatVoteDayLong(vote.heldAt, locale) : null;
-  const formatted = day ? (clock ? i18n._(msg`${day}, ora ${clock}`) : day) : null;
-  if (divisionNumber !== undefined && divisionNumber > 0) {
-    return formatted ? i18n._(msg`Divizare ${divisionNumber}: ${formatted}`) : i18n._(msg`Divizare ${divisionNumber}`);
-  }
-  return formatted ?? i18n._(UNDATED_VOTE_LABEL);
+  return clock ? i18n._(msg`${day}, ora ${clock}`) : day;
 }
 
 /** A vote the API serves no date for, in the page's language (the vote cards of a member page print it). */

@@ -165,6 +165,16 @@ describe('the member profile in English', () => {
     expect(pageText()).toContain('Ion Popescu was an unaffiliated deputy for the national minorities.')
   })
 
+  it('translates the career card of a member in no group', () => {
+    const own = { groupId: 'neafiliati-senat', groupName: 'Neafiliati' }
+    const { unmount } = render(<MemberOverviewTab member={{ ...sittingSenator, ...own }} />)
+    expect(screen.getByText('Unaffiliated')).toBeInTheDocument()
+    expect(screen.getByText('Not a member of a parliamentary group')).toBeInTheDocument()
+    unmount()
+    render(<MemberOverviewTab member={{ ...formerDeputy, ...own }} />)
+    expect(screen.getByText('Was not a member of a parliamentary group')).toBeInTheDocument()
+  })
+
   it('translates the career overview and its committee list', () => {
     render(<MemberOverviewTab member={formerDeputy} />)
 

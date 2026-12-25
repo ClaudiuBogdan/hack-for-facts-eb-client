@@ -142,9 +142,9 @@ describe('the vote pages in English', () => {
     const user = userEvent.setup()
     render(<VoteDetailContent detail={fullDetail()} groupColors={{}} memberJudete={{}} />)
 
-    expect(screen.getByTestId('record')).toHaveTextContent('Division 9')
+    expect(screen.getByTestId('record')).toHaveTextContent('Vote of 29 June 2026')
     expect(screen.getByRole('heading', { level: 1, name: 'Law on public procurement' })).toBeInTheDocument()
-    expect(screen.getByText('Division 9: 29 June 2026, at 12:30')).toBeInTheDocument()
+    expect(screen.getByText('29 June 2026, at 12:30')).toBeInTheDocument()
     expect(screen.getAllByText('For').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Against').length).toBeGreaterThan(0)
     expect(screen.getByText('More votes against than for')).toBeInTheDocument()
@@ -213,7 +213,7 @@ describe('the vote pages in English', () => {
     expect(pageText()).not.toMatch(ROMANIAN)
   })
 
-  it('translates the bill states, the one-line conflict notice and a division with no number', () => {
+  it('translates the bill states and the one-line conflict notice', () => {
     const conflict = render(
       <VoteDetailContent
         detail={fullDetail({ billLinks: [], resolutionStatus: 'conflict', divisionNumber: undefined, groupBreakdown: [{ groupId: 'g1', groupName: 'Group One', pentru: 5, impotriva: 30, conflicting: 2 }] })}
@@ -275,6 +275,14 @@ describe('the vote pages in English', () => {
     expect(pageText()).not.toMatch(ROMANIAN)
     grouped.unmount()
 
+    const marked = fullDetail({ tallyMismatch: true, tally: { pentru: 3, impotriva: 2, abtinere: 0, nuAVotat: 0 }, memberVotes: [ballot('a', {}), ballot('b', {})] })
+    const unmatched = render(<VoteIndividualVotesSection detail={marked} groupColors={{}} memberJudete={{}} />)
+    expect(
+      screen.getByText('The list of names does not match the published result of the vote: the list has 2 votes for, the published result has 3; the list has 0 votes against, the published result has 2.'),
+    ).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+    unmatched.unmount()
+
     render(<VotePartyChart groups={[]} groupColors={{}} pentruTotal={0} impotrivaTotal={0} />)
     expect(screen.getByRole('heading', { name: 'Votes by parliamentary group' })).toBeInTheDocument()
     expect(screen.getByText('No group data is available for this division.')).toBeInTheDocument()
@@ -292,7 +300,7 @@ describe('the vote pages in English', () => {
   })
 
   it('translates the breadcrumb for each assembly, loading and loaded', () => {
-    const camera = render(<VoteDetailBreadcrumb chamber="camera" divisionLabel="Division 9" />)
+    const camera = render(<VoteDetailBreadcrumb chamber="camera" divisionLabel="Vote of 29 June 2026" />)
     const nav = screen.getByRole('navigation', { name: 'You are here' })
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Parliament', 'Votes', 'Votes in the Chamber of Deputies'])
     expect(pageText()).not.toMatch(ROMANIAN)
@@ -304,7 +312,7 @@ describe('the vote pages in English', () => {
     expect(pageText()).not.toMatch(ROMANIAN)
     senate.unmount()
 
-    render(<VoteDetailBreadcrumb chamber="comun" divisionLabel="Division 9" />)
+    render(<VoteDetailBreadcrumb chamber="comun" divisionLabel="Vote of 29 June 2026" />)
     expect(screen.getByRole('link', { name: 'Votes in joint sittings' })).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
   })
@@ -312,7 +320,7 @@ describe('the vote pages in English', () => {
   it('translates a vote row and a vote card, with the kind, the counts and the outcome', () => {
     const row = render(<VoteListRowCard vote={summary({ kind: 'amendment', divisionNumber: 4 })} showChamber />)
     const link = screen.getByRole('link')
-    expect(link).toHaveAttribute('aria-label', 'Law on public procurement — Senate — Amendment — Division 4: 24 June 2026 — Majority for')
+    expect(link).toHaveAttribute('aria-label', 'Law on public procurement — Senate — Amendment — 24 June 2026 — For 60, Against 20 — Majority for')
     expect(screen.getByText('Senate')).toBeInTheDocument()
     expect(screen.getByText('Majority for')).toBeInTheDocument()
     for (const term of ['For', 'Against', 'Abstentions', 'Did not vote']) {
@@ -329,7 +337,7 @@ describe('the vote pages in English', () => {
     unclassified.unmount()
 
     const card = render(<VoteChamberVoteCard vote={summary({ kind: 'legislative', outcome: 'egalitate' })} />)
-    expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Law on public procurement — Senate — 24 June 2026 — Tie')
+    expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Law on public procurement — Senate — 24 June 2026 — For 60, Against 20 — Tie')
     expect(screen.getByText('Bill')).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
     card.unmount()

@@ -338,14 +338,7 @@ function filterVotes(search: ParliamentVotesSearch): ParliamentVoteSummary[] {
   }
   if (search.q?.trim()) {
     const query = search.q.trim().toLowerCase()
-    const divisionQuery = /^\d+$/.test(query) ? Number(query) : null
-    result = result.filter((v) => {
-      if (v.title.toLowerCase().includes(query)) return true
-      if (divisionQuery !== null) {
-        return divisionNumbersByVoteId.get(v.voteId) === divisionQuery
-      }
-      return false
-    })
+    result = result.filter((v) => v.title.toLowerCase().includes(query))
   }
   const grupFilterValues = search.grup
     ? Array.isArray(search.grup)
@@ -743,10 +736,6 @@ export async function fetchParliamentVoteDetailMock(
   )
   if (!summary) return null
   return synthesizeVoteDetail(summary, members, groups)
-}
-
-export function getVoteDivisionNumberMock(voteId: string): number | undefined {
-  return divisionNumbersByVoteId.get(voteId)
 }
 
 export function getParliamentVoteSummaryMock(
