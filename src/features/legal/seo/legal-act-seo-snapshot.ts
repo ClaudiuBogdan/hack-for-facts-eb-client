@@ -20,6 +20,8 @@ export type LegalActSeoSnapshot = {
   /** The issuer is one organisation the page names: not several run together, not „Act internațional". */
   readonly issuerNamed: boolean
   readonly status: LegalActStatus | null
+  /** The law that rejected this ordinance („Legea nr. 117/2001"): the head says it in place of the status word. */
+  readonly rejectedBy: string | null
   readonly entryIntoForce: string | null
   /** The publication the page's head states (`headPublication`): a sure gazette match, else the Portal's masthead line. */
   readonly publication: { readonly issueNumber: number; readonly issueDate: string | null } | null
@@ -54,6 +56,7 @@ export function buildLegalActSeoSnapshot(act: LegalActDetail, access: LegalActAc
     issuerSlug: issuer,
     issuerNamed: issuer !== null && issuer !== 'act-international' && !isJointIssuers(issuer),
     status: act.status,
+    rejectedBy: act.rejectedBy?.name ?? null,
     entryIntoForce: act.entryIntoForce,
     publication: publication === null ? null : { issueNumber: publication.issueNumber, issueDate: publication.issueDate },
     portalUrl: originalPortalUrl(act, publication?.issueDate ?? null),

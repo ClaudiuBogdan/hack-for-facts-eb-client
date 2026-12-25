@@ -159,6 +159,13 @@ export const legalActRepealSchema = z.object({
 export type LegalActRepeal = z.infer<typeof legalActRepealSchema>
 
 /**
+ * The law by which Parliament rejected the ordinance (`LegalAct.rejectedBy`): out of force, never repealed. No day comes
+ * with it: another act had ended some of these ordinances before.
+ */
+export const legalActRejectedBySchema = z.object({ actId: z.string(), name: z.string() })
+export type LegalActRejectedBy = z.infer<typeof legalActRejectedBySchema>
+
+/**
  * One entry of `document_summaries.key_dates`.
  *
  * `date` is nullable and genuinely null in the data — the model routinely emits
@@ -473,6 +480,8 @@ export const legalActDetailSchema = z.object({
   statusEvidence: legalStatusEvidenceSchema.nullable(),
   /** The act's whole repeal, stated by a text. Optional, so the fixtures, which carry none, still fit. */
   repeal: legalActRepealSchema.nullable().optional(),
+  /** The law that rejected the ordinance. Optional, like `repeal`. */
+  rejectedBy: legalActRejectedBySchema.nullable().optional(),
   /** Why the API leaves out the act's facts (`lib/act-withheld.ts`), or null. Optional, like `repeal`. */
   withheldReason: z.string().nullable().optional(),
   entryIntoForce: z.string().nullable(),
@@ -799,6 +808,8 @@ export const legalSearchActHitSchema = z.object({
   name: z.string().nullable(),
   /** The act's whole repeal, stated by a text: the numbered card says it. Optional, as on the act page. */
   repeal: legalActRepealSchema.nullable().optional(),
+  /** The law that rejected the ordinance. Optional, like `repeal`. */
+  rejectedBy: legalActRejectedBySchema.nullable().optional(),
 })
 export type LegalSearchActHit = z.infer<typeof legalSearchActHitSchema>
 

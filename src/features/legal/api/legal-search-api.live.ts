@@ -2,8 +2,8 @@ import {
   legalSearchResultSchema,
   type LegalSearchResultData,
 } from '@/schemas/legal'
-import { mapRepeal } from '../lib/act-repeal'
-import { queryActs, REPEAL_FIELD } from './act-fields'
+import { mapRejectedBy, mapRepeal } from '../lib/act-repeal'
+import { queryActs, REJECTED_FIELD, REPEAL_FIELD } from './act-fields'
 
 /**
  * Live adapter for the Caută tab — one `legalSearch` call per submitted
@@ -37,6 +37,7 @@ const FINDER_SEARCH_QUERY = /* GraphQL */ `
           issuerSlug
           status
           ${REPEAL_FIELD}
+          ${REJECTED_FIELD}
           inDegree
           canonical {
             den
@@ -189,6 +190,7 @@ export async function fetchLegalSearchLive(
       // The Portal's name, for an act whose citation names nothing (LEG-PDYY): its `den`, else its short title.
       name: nonblank(rec(act.canonical).den) ?? nonblank(rec(act.canonical).title),
       repeal: mapRepeal(act.repeal),
+      rejectedBy: mapRejectedBy(act.rejectedBy),
     }
   })
 
