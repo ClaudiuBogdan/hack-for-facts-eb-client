@@ -442,7 +442,7 @@ export function flowLabel(flowType: string): string {
     case 'direct_acquisition':
       return t`Achiziții directe`
     case 'pnrr_payment':
-      return t`Plăți PNRR`
+      return t`Plăți PNRR (sume publicate de minister)`
     case 'budget_execution':
       return t`Plăți din execuția bugetară`
     case 'pnrr_commitment':
@@ -452,7 +452,7 @@ export function flowLabel(flowType: string): string {
   }
 }
 
-/** A flow's records, counted by what one of them is: a contract is an award, not a payment. */
+/** A flow's records, counted by what one of them is: a contract is an award, and a PNRR record may be a payment's cancellation. */
 export function flowCount(flowType: string, value: number): string {
   switch (flowType) {
     case 'procurement_contract':
@@ -461,6 +461,8 @@ export function flowCount(flowType: string, value: number): string {
       return plural(value, { one: '# achiziție directă', few: '# achiziții directe', other: '# de achiziții directe' })
     case 'pnrr_commitment':
       return plural(value, { one: '# angajament PNRR', few: '# angajamente PNRR', other: '# de angajamente PNRR' })
+    case 'pnrr_payment':
+      return plural(value, { one: '# înregistrare de plată', few: '# înregistrări de plată', other: '# de înregistrări de plată' })
     default:
       return plural(value, { one: '# plată', few: '# plăți', other: '# de plăți' })
   }
@@ -479,6 +481,17 @@ export function grainLabel(grain: CompanyPaymentGrain): string {
 function listing(parts: readonly string[]): string {
   if (parts.length <= 1) return parts[0] ?? ''
   return `${parts.slice(0, -1).join(', ')} ${t`și`} ${parts[parts.length - 1]}`
+}
+
+/** Why the PNRR records can outnumber the payments; null without at least two. */
+export function pnrrCorrectionText(model: CompanyProfileModel): string | null {
+  const records = model.money.flows.find((flow) => flow.flowType === 'pnrr_payment')?.count ?? 0
+  return records > 1 ? t`O plată corectată poate apărea în mai multe înregistrări: plata, anularea ei și plata corectată.` : null
+}
+
+/** Why a year of PNRR payments is below zero; null when none is. */
+export function negativeYearText(model: CompanyProfileModel): string | null {
+  return model.money.pnrrYearBelowZero ? t`Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori.` : null
 }
 
 /** A period of records from its first and last year, with the undated ones said: „2009–2025 și fără an". */

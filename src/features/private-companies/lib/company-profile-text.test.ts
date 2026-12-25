@@ -10,6 +10,8 @@ import {
   countChangeNote,
   debtSentence,
   financialLede,
+  flowCount,
+  flowLabel,
   institutionName,
   longFormNotice,
   metricStatusLabel,
@@ -18,12 +20,14 @@ import {
   moneyPeriod,
   nameLength,
   netChangeNote,
+  negativeYearText,
   netResultStatusLabel,
   noDirectPurchasesText,
   noPublicMoneyText,
   notAssessedLabel,
   notAssessedNotice,
   otherBasisNotice,
+  pnrrCorrectionText,
   qualificationLede,
   recordsOutsideSumText,
   sizeClassLabel,
@@ -240,7 +244,7 @@ describe('public money', () => {
       ],
     )
     expect(moneyLede(model)).toBe(
-      `Din 2016, firma apare în 70 de contracte, 29 de achiziții directe și 2 plăți din bani publici, cu valori publicate de ${lei('517,9 mil. lei')}.` +
+      `Din 2016, firma apare în 70 de contracte, 29 de achiziții directe și 2 înregistrări de plată din bani publici, cu valori publicate de ${lei('517,9 mil. lei')}.` +
         ' Pentru contracte și achiziții directe, valoarea e cea atribuită, nu ce s-a plătit efectiv.' +
         ' 2 înregistrări nu au valoare publicată, deci suma e o limită de jos.',
     )
@@ -305,14 +309,35 @@ describe('public money', () => {
 
   it('says no period when the source gives no years, rather than records with no year', () => {
     const model = withMoney([{ flowType: 'pnrr_payment', totalRon: 90_000, count: 3 }], [])
-    expect(moneyLede(model)).toBe(`Firma apare în 3 plăți din bani publici, cu valori publicate de ${lei('90.000 lei')}.`)
+    expect(moneyLede(model)).toBe(`Firma apare în 3 înregistrări de plată din bani publici, cu valori publicate de ${lei('90.000 lei')}.`)
   })
 
-  it('says payments are payments, and no amount when none was published', () => {
+  it('says payment records are payment records, and no amount when none was published', () => {
     const paid = withMoney([{ flowType: 'pnrr_payment', totalRon: 90_000, count: 3 }], [{ year: 2024, flowType: 'pnrr_payment', totalRon: 90_000, count: 3 }])
-    expect(moneyLede(paid)).toBe(`În 2024, firma apare în 3 plăți din bani publici, cu valori publicate de ${lei('90.000 lei')}.`)
+    expect(moneyLede(paid)).toBe(`În 2024, firma apare în 3 înregistrări de plată din bani publici, cu valori publicate de ${lei('90.000 lei')}.`)
     const unvalued = withMoney([{ flowType: 'pnrr_payment', totalRon: 0, count: 2 }], [{ year: 2024, flowType: 'pnrr_payment', totalRon: 0, count: 2 }])
-    expect(moneyLede(unvalued)).toBe('Firma apare în 2 plăți din bani publici, fără nicio valoare publicată.')
+    expect(moneyLede(unvalued)).toBe('Firma apare în 2 înregistrări de plată din bani publici, fără nicio valoare publicată.')
+  })
+
+  it('counts PNRR payments as payment records, and says why several records can be one payment', () => {
+    expect([1, 3, 20].map((value) => flowCount('pnrr_payment', value))).toEqual(['1 înregistrare de plată', '3 înregistrări de plată', '20 de înregistrări de plată'])
+    expect(flowCount('budget_execution', 3)).toBe('3 plăți')
+    expect(flowLabel('pnrr_payment')).toBe('Plăți PNRR (sume publicate de minister)')
+    const paid = (records: number) => withMoney([{ flowType: 'pnrr_payment', totalRon: 90_000, count: records }], [])
+    expect(pnrrCorrectionText(paid(3))).toBe('O plată corectată poate apărea în mai multe înregistrări: plata, anularea ei și plata corectată.')
+    expect(pnrrCorrectionText(paid(1))).toBeNull()
+    expect(pnrrCorrectionText(withMoney([{ flowType: 'procurement_contract', totalRon: 90_000, count: 3 }], []))).toBeNull()
+  })
+
+  it('explains a year below zero only where PNRR payments make one', () => {
+    const years = (flowType: string, second: number) =>
+      withMoney([{ flowType, totalRon: 500, count: 3 }], [
+        { year: 2023, flowType, totalRon: 1_000, count: 2 },
+        { year: 2024, flowType, totalRon: second, count: 1 },
+      ])
+    expect(negativeYearText(years('pnrr_payment', -500))).toBe('Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori.')
+    expect(negativeYearText(years('pnrr_payment', 500))).toBeNull()
+    expect(negativeYearText(years('budget_execution', -500))).toBeNull()
   })
 
   it('says nothing about money a company never received', () => {
@@ -329,7 +354,7 @@ describe('public money', () => {
     )
     expect(mixed.money.received).toBe(1_250_000)
     expect(moneyLede(mixed)).toBe(
-      `Firma apare în 4 contracte și 2 plăți din bani publici, cu valori publicate de ${lei('1,3 mil. lei')}.` +
+      `Firma apare în 4 contracte și 2 înregistrări de plată din bani publici, cu valori publicate de ${lei('1,3 mil. lei')}.` +
         ' Pentru contracte și achiziții directe, valoarea e cea atribuită, nu ce s-a plătit efectiv.' +
         ' Suma adună valori din instrumente diferite, fără verificare de dubluri între ele: nu e un total de bani încasați.',
     )

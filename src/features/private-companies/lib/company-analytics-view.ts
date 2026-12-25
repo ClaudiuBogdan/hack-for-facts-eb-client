@@ -4,6 +4,7 @@ import { countyNameRo } from '@/lib/territory-counties'
 import {
   COMPANY_ANALYSIS_SELECTING_BASES,
   COMPANY_ANALYSIS_SIZE_BANDS,
+  type CompanyAnalysisBreakdown,
   type CompanyAnalysisBucket,
   type CompanyAnalysisCoverage,
   type CompanyAnalysisDimension,
@@ -14,7 +15,7 @@ import {
   type CompanyAnalysisSizeBand,
 } from '@/schemas/company-analytics'
 import { activityText, unclassifiedActivityLabel, unclassifiedBasisOf } from './company-activity-text'
-import { compactValue, countText, exactValueText } from './company-analytics-format'
+import { compactValue, countText, exactValueText, shareText } from './company-analytics-format'
 import { isUnresolvedMainActivity, mainActivityBucketText, unresolvedMainLabel, unresolvedMainStatusOf } from './company-analytics-main-activity'
 import { orderedGroups } from './company-analytics-order'
 import { basisGroupLabel, caenText, flagLabel, gapReasonLabel, labelSourceText, metricLabel, placeName, sizeBandLabel } from './company-analytics-text'
@@ -170,6 +171,36 @@ export function groupLabel(dimension: CompanyAnalysisDimension, bucket: CompanyA
     default:
       return bucket.label ?? key
   }
+}
+
+/**
+ * Above a ranking of counties or localities: how many companies are in none of them because their registrations name
+ * several, and their share of the measure. No share of a sum below zero or of a net result, where parts offset each other.
+ */
+export function severalPlacesText(data: CompanyAnalysisBreakdown, locale: DecimalLocale): string | null {
+  const { dimension } = data
+  const group = data.groups.find((bucket) => bucket.basis === 'MULTIPLE_VALUES')
+  if ((dimension !== 'COUNTY' && dimension !== 'UAT') || !group || Number(group.companies) < 2) return null
+  const county = dimension === 'COUNTY'
+  const text = countText(group.companies, locale)
+  const companies = county
+    ? plural(Number(group.companies), {
+        few: `${text} firme au înregistrări la Registrul Comerțului în mai multe județe și nu sunt atribuite niciunuia.`,
+        other: `${text} de firme au înregistrări la Registrul Comerțului în mai multe județe și nu sunt atribuite niciunuia.`,
+      })
+    : plural(Number(group.companies), {
+        few: `${text} firme au înregistrări la Registrul Comerțului în mai multe localități și nu sunt atribuite niciuneia.`,
+        other: `${text} de firme au înregistrări la Registrul Comerțului în mai multe localități și nu sunt atribuite niciuneia.`,
+      })
+  const part = group.metric?.sum
+  const whole = data.totals.metric
+  const share = part && whole?.sum && whole.metric !== 'NET_RESULT' && !part.startsWith('-') && !whole.sum.startsWith('-') ? shareText(part, whole.sum, locale) : null
+  if (share === null || !whole) return `${companies} ${county ? t`Ele apar separat, la „Fără județ comun”.` : t`Ele apar separat, la „Fără localitate comună”.`}`
+  const label = metricLabel(whole.metric)
+  const metric = label.charAt(0).toLocaleLowerCase('ro-RO') + label.slice(1)
+  return `${companies} ${
+    county ? t`Ele însumează ${share} din ${metric} și apar separat, la „Fără județ comun”.` : t`Ele însumează ${share} din ${metric} și apar separat, la „Fără localitate comună”.`
+  }`
 }
 
 /** The sources of the names a set of rows shows, each once, in words („nomenclatorul teritorial al platformei"). */

@@ -592,6 +592,16 @@ msgstr "(ultimele 200 de observații)"
 msgid "(Σ POP307A − Σ POP308A) / Σ POP108D × 1.000"
 msgstr "(Σ POP307A − Σ POP308A) / Σ POP108D × 1.000"
 
+#. placeholder {0}: Number(group.companies)
+#: src/features/private-companies/lib/company-analytics-view.ts:187
+msgid "{0, plural, few {{text} firme au înregistrări la Registrul Comerțului în mai multe județe și nu sunt atribuite niciunuia.} other {{text} de firme au înregistrări la Registrul Comerțului în mai multe județe și nu sunt atribuite niciunuia.}}"
+msgstr "{0, plural, few {{text} firme au înregistrări la Registrul Comerțului în mai multe județe și nu sunt atribuite niciunuia.} other {{text} de firme au înregistrări la Registrul Comerțului în mai multe județe și nu sunt atribuite niciunuia.}}"
+
+#. placeholder {0}: Number(group.companies)
+#: src/features/private-companies/lib/company-analytics-view.ts:191
+msgid "{0, plural, few {{text} firme au înregistrări la Registrul Comerțului în mai multe localități și nu sunt atribuite niciuneia.} other {{text} de firme au înregistrări la Registrul Comerțului în mai multe localități și nu sunt atribuite niciuneia.}}"
+msgstr "{0, plural, few {{text} firme au înregistrări la Registrul Comerțului în mai multe localități și nu sunt atribuite niciuneia.} other {{text} de firme au înregistrări la Registrul Comerțului în mai multe localități și nu sunt atribuite niciuneia.}}"
+
 #. placeholder {0}: counties.length
 #: src/features/justice/lib/analysis-text.ts:190
 msgid "{0, plural, few {din # județe} other {din # de județe}}"
@@ -5884,6 +5894,10 @@ msgstr "{value, plural, one {# firmă} few {# firme} other {# de firme}}"
 #: src/features/procurement/lib/home-format.ts:105
 msgid "{value, plural, one {# furnizor} few {# furnizori} other {# de furnizori}}"
 msgstr "{value, plural, one {# furnizor} few {# furnizori} other {# de furnizori}}"
+
+#: src/features/private-companies/lib/company-profile-text.ts:465
+msgid "{value, plural, one {# înregistrare de plată} few {# înregistrări de plată} other {# de înregistrări de plată}}"
+msgstr "{value, plural, one {# înregistrare de plată} few {# înregistrări de plată} other {# de înregistrări de plată}}"
 
 #: src/features/private-companies/lib/company-profile-text.ts:548
 msgid "{value, plural, one {# înregistrare} few {# înregistrări} other {# de înregistrări}}"
@@ -29147,6 +29161,22 @@ msgstr "Egalitate la voturi între primii doi."
 msgid "egalitate, anulat sau fără date"
 msgstr "egalitate, anulat sau fără date"
 
+#: src/features/private-companies/lib/company-analytics-view.ts:198
+msgid "Ele apar separat, la „Fără județ comun”."
+msgstr "Ele apar separat, la „Fără județ comun”."
+
+#: src/features/private-companies/lib/company-analytics-view.ts:198
+msgid "Ele apar separat, la „Fără localitate comună”."
+msgstr "Ele apar separat, la „Fără localitate comună”."
+
+#: src/features/private-companies/lib/company-analytics-view.ts:202
+msgid "Ele însumează {share} din {metric} și apar separat, la „Fără județ comun”."
+msgstr "Ele însumează {share} din {metric} și apar separat, la „Fără județ comun”."
+
+#: src/features/private-companies/lib/company-analytics-view.ts:202
+msgid "Ele însumează {share} din {metric} și apar separat, la „Fără localitate comună”."
+msgstr "Ele însumează {share} din {metric} și apar separat, la „Fără localitate comună”."
+
 #: src/features/private-companies/lib/caen-divisions.ts:52
 msgid "Electronice și optice"
 msgstr "Electronice și optice"
@@ -49437,6 +49467,10 @@ msgstr "O perioadă lasă deoparte actele fără an."
 #~ msgid "o persoană fizică"
 #~ msgstr "o persoană fizică"
 
+#: src/features/private-companies/lib/company-profile-text.ts:489
+msgid "O plată corectată poate apărea în mai multe înregistrări: plata, anularea ei și plata corectată."
+msgstr "O plată corectată poate apărea în mai multe înregistrări: plata, anularea ei și plata corectată."
+
 #: src/features/public-institutions/lib/public-institutions-text.ts:126
 msgid "o populație maximă"
 msgstr "o populație maximă"
@@ -53177,8 +53211,12 @@ msgid "plăți PNRR"
 msgstr "plăți PNRR"
 
 #: src/features/private-companies/lib/company-profile-text.ts:443
-msgid "Plăți PNRR"
-msgstr "Plăți PNRR"
+#~ msgid "Plăți PNRR"
+#~ msgstr "Plăți PNRR"
+
+#: src/features/private-companies/lib/company-profile-text.ts:445
+msgid "Plăți PNRR (sume publicate de minister)"
+msgstr "Plăți PNRR (sume publicate de minister)"
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:13
 msgid "Plăți totale cel puțin duble"
@@ -68792,6 +68830,10 @@ msgstr "Un an"
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:462
 msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
 msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+
+#: src/features/private-companies/lib/company-profile-text.ts:494
+msgid "Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori."
+msgstr "Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori."
 
 #: src/features/privacy/components/cookie-illustration.tsx:84
 #~ msgid "Un biscuit simplu, fără bucăți de ciocolată"

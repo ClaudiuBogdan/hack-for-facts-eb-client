@@ -13,8 +13,10 @@ import {
   flowCount,
   flowLabel,
   flowPeriod,
+  negativeYearText,
   noDirectPurchasesText,
   noPublicMoneyText,
+  pnrrCorrectionText,
   recordsCount,
   recordsWindow,
   statusText,
@@ -180,6 +182,8 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
         ),
         '',
       )
+      const negativeYear = negativeYearText(model)
+      if (negativeYear) lines.push(negativeYear, '')
     }
     lines.push(
       ...receipts.map((flow) => {
@@ -194,6 +198,8 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
       lines.push(`- ${t._(msg`Angajamente PNRR, de ${pledged.amount}: obligații asumate, nu plăți; nu sunt adunate cu plățile.`)}`)
     }
     if (receipts.some((flow) => SEAP_FLOWS.has(flow.flowType))) lines.push('', t._(msg`Valorile din SEAP sunt cele atribuite, nu ce s-a plătit efectiv.`))
+    const correction = pnrrCorrectionText(model)
+    if (correction) lines.push('', correction)
     const period = directPurchasesPeriod(model)
     if (period) lines.push('', period)
     lines.push('')

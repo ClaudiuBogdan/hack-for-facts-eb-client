@@ -474,6 +474,20 @@ describe('CompanyProfilePage', () => {
     expect(screen.getByRole('region', { name: 'Cifre-cheie' })).toHaveTextContent('Valori din plăți PNRR')
     expect(screen.getByText(/Nu apare pe grafic o înregistrare fără an în sursă/)).toBeInTheDocument()
     expect(screen.queryByText(/fără an și fără valoare publicată/)).toBeNull()
+    // Three records are three records of payments, perhaps of one corrected payment; no year of the chart is below zero.
+    expect(screen.getByText('3 înregistrări de plată')).toBeInTheDocument()
+    expect(screen.getByText(/^O plată corectată poate apărea în mai multe înregistrări/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Un an poate fi negativ/)).toBeNull()
+  })
+
+  it('explains a year of PNRR payments below zero under the chart', async () => {
+    const byYear = [
+      { year: 2023, flowType: 'pnrr_payment', totalRon: 300, count: 2 },
+      { year: 2024, flowType: 'pnrr_payment', totalRon: -200, count: 1 },
+    ]
+    render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_payment', totalRon: 100, count: 3 }], byYear } })))
+    await registryPinned()
+    expect(screen.getByText('Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori.')).toBeInTheDocument()
   })
 
   it('says so when SEAP returns nothing for records the profile counts: both parts answered, neither has any', async () => {
