@@ -13,6 +13,7 @@ import {
 } from "../lib/formatting";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { holdsMinoritySeat } from "../lib/member-election";
+import { isUnaffiliatedGroupId } from "../lib/members-list-state";
 import {
   getMemberDetailHeroColor,
   memberDetailPageContainerClassName,
@@ -96,8 +97,37 @@ export function MemberDetailHero({ member }: Props) {
           ) : null}
           <p className="mt-4 text-base leading-7 text-white/90 sm:text-lg">
             {/* Whole sentences, not one assembled from a verb and a noun: each language orders its own. A national
-                minority's deputy has no constituency to name. */}
-            {holdsMinoritySeat(member) ? (
+                minority's deputy has no constituency to name. The unaffiliated are not a group: none is named, and
+                there is no link to one. */}
+            {isUnaffiliatedGroupId(member.groupId) ? (
+              holdsMinoritySeat(member) ? (
+                isFormer ? (
+                  <Trans>{memberName} a fost deputat al minorităților naționale, neafiliat.</Trans>
+                ) : (
+                  <Trans>{memberName} este deputat al minorităților naționale, neafiliat.</Trans>
+                )
+              ) : isFormer ? (
+                <Trans>
+                {memberName} a fost {roleLabel} pentru circumscripția <Link
+                  to="/parlament/grupuri"
+                  search={withParliamentSiteKeys({ judet: member.judetSlug }) as never}
+                  className="font-semibold underline underline-offset-4 hover:text-white"
+                >
+                  {county}
+                </Link>, neafiliat.
+                </Trans>
+              ) : (
+                <Trans>
+                {memberName} este {roleLabel} pentru circumscripția <Link
+                  to="/parlament/grupuri"
+                  search={withParliamentSiteKeys({ judet: member.judetSlug }) as never}
+                  className="font-semibold underline underline-offset-4 hover:text-white"
+                >
+                  {county}
+                </Link>, neafiliat.
+                </Trans>
+              )
+            ) : holdsMinoritySeat(member) ? (
               isFormer ? (
                 <Trans>
                 {memberName} a fost deputat al minorităților naționale, fost membru al grupului <Link

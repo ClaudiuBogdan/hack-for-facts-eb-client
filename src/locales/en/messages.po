@@ -94,8 +94,8 @@ msgstr "— seats"
 msgid ", actualizată {0}"
 msgstr ", updated {0}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:163
-#: src/features/parliament/components/parliament-stenograme-page.tsx:367
+#: src/features/parliament/components/parliament-stenograme-page.tsx:175
+#: src/features/parliament/components/parliament-stenograme-page.tsx:379
 msgid ", cele mai recente primele"
 msgstr ", most recent first"
 
@@ -118,7 +118,7 @@ msgstr ", data loaded on {loadedText}"
 msgid ", date până în {0}"
 msgstr ", data through {0}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:366
+#: src/features/parliament/components/parliament-stenograme-page.tsx:378
 msgid ", din toți anii"
 msgstr ", from all years"
 
@@ -311,7 +311,7 @@ msgstr "e.g. 6201"
 #~ msgid "„Abrogat parțial” NU înseamnă că legea nu mai e în vigoare. Este statutul firesc al unei legi modificate ani la rând: unele articole au fost abrogate, restul produc efecte în continuare. Printre cele mai citate acte din corpus, Codul de procedură penală — aplicat zi de zi în instanțe — poartă exact acest statut."
 #~ msgstr "“Partially repealed” does NOT mean the law is no longer in force. It is the normal status of a law amended over many years: some articles were repealed, the rest still have effect. Among the most cited acts in the corpus, the Code of Criminal Procedure — applied every day in the courts — carries exactly this status."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:368
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:371
 msgid "„Altele\": clasele din afara legendei, împreună."
 msgstr "\"Other\": the classes outside the legend, together."
 
@@ -645,7 +645,7 @@ msgid "{0, plural, one {# admisă} few {# admise} other {# de admise}}"
 msgstr "{0, plural, one {# admitted} other {# admitted}}"
 
 #. placeholder {0}: events.length
-#: src/features/elections/front-door/components/front-door-lists.tsx:54
+#: src/features/elections/front-door/components/front-door-lists.tsx:55
 msgid "{0, plural, one {# alegere} few {# alegeri} other {# de alegeri}}"
 msgstr "{0, plural, one {# election} other {# elections}}"
 
@@ -887,8 +887,9 @@ msgid "{0, plural, one {# vot final} few {# voturi finale} other {# de voturi fi
 msgstr "{0, plural, one {# final vote} other {# final votes}}"
 
 #. placeholder {0}: day.total
+#. placeholder {0}: first.votes
 #. placeholder {0}: row.votes
-#: src/features/elections/place/components/place-page.tsx:197
+#: src/features/elections/place/components/place-page.tsx:198
 #: src/features/elections/results/lib/contender-words.ts:8
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:273
 msgid "{0, plural, one {# vot} few {# voturi} other {# de voturi}}"
@@ -926,8 +927,8 @@ msgstr "{0, plural, one {At least one match} other {At least # matches}}"
 
 #. placeholder {0}: b.total
 #. placeholder {0}: s.total
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:204
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:279
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:207
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:282
 msgid "{0, plural, one {din # act} few {din # acte} other {din # de acte}}"
 msgstr "{0, plural, one {of # act} other {of # acts}}"
 
@@ -975,7 +976,7 @@ msgid "{0, plural, one {Încă un grup} few {Alte # grupuri} other {Alte # de gr
 msgstr "{0, plural, one {One more group} other {# other groups}}"
 
 #. placeholder {0}: first.total
-#: src/features/parliament/components/parliament-stenograme-page.tsx:365
+#: src/features/parliament/components/parliament-stenograme-page.tsx:377
 msgid "{0, plural, one {intervenție} few {intervenții} other {de intervenții}}"
 msgstr "{0, plural, one {speech} other {speeches}}"
 
@@ -995,12 +996,12 @@ msgstr "{0, plural, one {turn} other {turns}}"
 #~ msgstr "{0, plural, one {measured over one link.} other {measured over # links.}}"
 
 #. placeholder {0}: days.links
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:433
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:436
 msgid "{0, plural, one {măsurate pe o trimitere.} few {măsurate pe # trimiteri.} other {măsurate pe # de trimiteri.}}"
 msgstr "{0, plural, one {measured over one link.} other {measured over # links.}}"
 
 #. placeholder {0}: chart.later
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:375
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:378
 msgid "{0, plural, one {Nici # act cu un an după 2100.} few {Nici # acte cu un an după 2100.} other {Nici # de acte cu un an după 2100.}}"
 msgstr "{0, plural, one {Nor # act dated after 2100.} other {Nor # acts dated after 2100.}}"
 
@@ -1018,7 +1019,7 @@ msgid "{0, plural, one {Nu apare pe grafic o înregistrare fără an și fără 
 msgstr "{0, plural, one {One record with no year and no published value is not on the chart.} other {# records with no year and no published value are not on the chart.}}"
 
 #. placeholder {0}: chart.earlier
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:369
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:372
 msgid "{0, plural, one {Nu sunt pe grafic: # act dinainte de {YEARS_FROM}} few {Nu sunt pe grafic: # acte dinainte de {YEARS_FROM}} other {Nu sunt pe grafic: # de acte dinainte de {YEARS_FROM}}}"
 msgstr "{0, plural, one {Not on the chart: # act from before {YEARS_FROM}} other {Not on the chart: # acts from before {YEARS_FROM}}}"
 
@@ -1158,8 +1159,8 @@ msgstr "{0, plural, one {Agenda · # item} other {Agenda · # items}}"
 
 #. placeholder {0}: b.total
 #. placeholder {0}: s.total
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:230
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:308
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:233
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:311
 msgid "{0, plural, one {Procente din tot # act publicat.} few {Procente din toate cele # acte publicate.} other {Procente din toate cele # de acte publicate.}}"
 msgstr "{0, plural, one {Percentages of the # act published.} other {Percentages of all # acts published.}}"
 
@@ -1187,7 +1188,7 @@ msgid "{0, plural, one {Raportat de {reported} dintr-o firmă cu bilanț} few {R
 msgstr "{0, plural, one {Reported by {reported} of one company with a statement} other {Reported by {reported} of # companies with a statement}}"
 
 #. placeholder {0}: first.total
-#: src/features/parliament/components/parliament-stenograme-page.tsx:162
+#: src/features/parliament/components/parliament-stenograme-page.tsx:174
 msgid "{0, plural, one {ședință} few {ședințe} other {de ședințe}}"
 msgstr "{0, plural, one {sitting} other {sittings}}"
 
@@ -1197,7 +1198,7 @@ msgid "{0, plural, one {ședință} other {ședințe}}"
 msgstr "{0, plural, one {meeting} other {meetings}}"
 
 #. placeholder {0}: s.unknownYear
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:374
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:377
 msgid "{0, plural, one {și # act fără an.} few {și # acte fără an.} other {și # de acte fără an.}}"
 msgstr "{0, plural, one {and # act without a year.} other {and # acts without a year.}}"
 
@@ -1611,7 +1612,7 @@ msgid "{0} ale statului central"
 msgstr "{0} of the central state"
 
 #. placeholder {0}: format.n(registered)
-#: src/features/elections/place/components/place-page.tsx:212
+#: src/features/elections/place/components/place-page.tsx:233
 msgid "{0} alegători înscriși la localele din 2024"
 msgstr "{0} registered voters at the 2024 local elections"
 
@@ -2133,7 +2134,7 @@ msgstr "{0} sold to it in almost every year since {DIRECT_COMPARABLE_FROM}."
 #. placeholder {0}: format.pct(inCounty)
 #. placeholder {1}: countyPhrase(place.countyCode)
 #. placeholder {1}: sheet.year
-#: src/features/elections/place/components/place-page.tsx:162
+#: src/features/elections/place/components/place-page.tsx:166
 #: src/features/justice/components/court/justice-court-page.tsx:241
 msgid "{0} în {1}"
 msgstr "{0} in {1}"
@@ -2172,7 +2173,7 @@ msgstr "{0} in the captured data, {1} with a numbered document. What was decided
 #~ msgstr "{0} in the captured data, in all"
 
 #. placeholder {0}: format.pct(inNation)
-#: src/features/elections/place/components/place-page.tsx:163
+#: src/features/elections/place/components/place-page.tsx:167
 msgid "{0} în țară"
 msgstr "{0} nationally"
 
@@ -2796,7 +2797,7 @@ msgstr "{0} unsupported series were skipped"
 #. placeholder {0}: millions(day.abroad ?? 0)
 #: src/features/elections/analytics/components/curse-view.tsx:314
 #: src/features/elections/analytics/components/prezenta-charts.tsx:319
-#: src/features/elections/place/components/place-page.tsx:138
+#: src/features/elections/place/components/place-page.tsx:144
 msgid "{0} voturi"
 msgstr "{0} votes"
 
@@ -3062,7 +3063,7 @@ msgstr "{0}: {1} · reported by {2} of {3} with a statement"
 
 #. placeholder {0}: first.name
 #. placeholder {1}: format.pct(first.share)
-#: src/features/elections/place/components/place-page.tsx:161
+#: src/features/elections/place/components/place-page.tsx:165
 msgid "{0}: {1} aici"
 msgstr "{0}: {1} here"
 
@@ -4018,14 +4019,6 @@ msgstr "{covered} of {universeText} have data"
 msgid "{cuiShare}; CIF legat de platformă"
 msgstr "{cuiShare}; CIF linked by the platform"
 
-#: src/features/elections/place/components/place-page.tsx:200
-msgid "{date}: {name} a primit cele mai multe voturi aici, {much}."
-msgstr "{date}: {name} received the most votes here, {much}."
-
-#: src/features/elections/place/components/place-page.tsx:198
-msgid "{date}: lista {name} a primit cele mai multe voturi aici, {much}."
-msgstr "{date}: the {name} list received the most votes here, {much}."
-
 #: src/features/ngos/registry/counts.ts:393
 #~ msgid "{cuiShare}; din registru sau legat de platformă"
 #~ msgstr "{cuiShare}; from the registry or linked by the platform"
@@ -4033,6 +4026,14 @@ msgstr "{date}: the {name} list received the most votes here, {much}."
 #: src/features/ngos/registry/counts.ts:392
 #~ msgid "{cuiShare}; restul fără CUI declarat"
 #~ msgstr "{cuiShare}; the rest declare no CUI"
+
+#: src/features/elections/place/components/place-page.tsx:201
+msgid "{date}: {name} a primit cele mai multe voturi aici, {much}."
+msgstr "{date}: {name} received the most votes here, {much}."
+
+#: src/features/elections/place/components/place-page.tsx:199
+msgid "{date}: lista {name} a primit cele mai multe voturi aici, {much}."
+msgstr "{date}: the {name} list received the most votes here, {much}."
 
 #. placeholder {0}: coverageExplanation(iso)
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:353
@@ -4056,7 +4057,7 @@ msgstr "{day} · question {0}"
 msgid "{day}, ora {clock}"
 msgstr "{day}, at {clock}"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:55
+#: src/features/elections/front-door/components/front-door-lists.tsx:56
 msgid "{days, plural, one {# scrutin} few {# scrutine} other {# de scrutine}}"
 msgstr "{days, plural, one {# ballot} other {# ballots}}"
 
@@ -4120,7 +4121,7 @@ msgstr "{domainCount, plural, one {in one field} other {in # fields}}"
 msgid "{domainCount, plural, one {Un domeniu} few {Toate cele # domenii} other {Toate cele # de domenii}}"
 msgstr "{domainCount, plural, one {One field} other {All # fields}}"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:63
+#: src/features/elections/front-door/components/front-door-lists.tsx:64
 msgid "{elections} și referendumuri, cu {ballotDays}. Fiecare an duce la pagina alegerii, cu toate cursele ei."
 msgstr "{elections} and referendums, with {ballotDays}. Each year leads to the election's page, with all its races."
 
@@ -4367,14 +4368,14 @@ msgstr "{historical, plural, one {One enterprise has left the lists and is not c
 #: src/features/challenges/components/cards/ChallengeModuleCard.tsx:45
 #: src/features/challenges/components/hub/ChallengeModulePage.tsx:53
 #: src/features/learning/components/cards/LearningPathCard.tsx:194
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:95
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:91
 msgid "{hours}h"
 msgstr "{hours}h"
 
 #: src/features/challenges/components/cards/ChallengeModuleCard.tsx:46
 #: src/features/challenges/components/hub/ChallengeModulePage.tsx:54
 #: src/features/learning/components/cards/LearningPathCard.tsx:195
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:96
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:92
 msgid "{hours}h {mins}m"
 msgstr "{hours}h {mins}m"
 
@@ -4416,11 +4417,11 @@ msgstr "{Institutions} bought it from the firm in {year} for {price}."
 msgid "{Institutions} l-au cumpărat de la firmă în {year} cu {range}; {where}."
 msgstr "{Institutions} bought it from the firm in {year} for {range}; {where}."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:90
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:93
 msgid "{inWindow, plural, one {a intrat în vigoare} other {au intrat în vigoare}}"
 msgstr "{inWindow, plural, one {came into force} other {came into force}}"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:91
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:94
 msgid "{inWindow, plural, one {modificare înregistrată.} few {modificări înregistrate.} other {de modificări înregistrate.}}"
 msgstr "{inWindow, plural, one {recorded change.} other {recorded changes.}}"
 
@@ -4577,6 +4578,10 @@ msgstr "{lastPage, plural, one {The list has # page.} other {The list has # page
 msgid "{lastPage, plural, one {Rezultatele încap pe o singură pagină.} few {Rezultatele au # pagini.} other {Rezultatele au # de pagini.}}"
 msgstr "{lastPage, plural, one {The results fit on a single page.} other {There are # pages of results.}}"
 
+#: src/features/landing/components/search/search-parts.tsx:343
+msgid "{lawCount, plural, one {Un act din căutarea în legislație.} few {# acte din căutarea în legislație.} other {# de acte din căutarea în legislație.}}"
+msgstr "{lawCount, plural, one {One act from the legislation search.} other {# acts from the legislation search.}}"
+
 #: src/features/map-analysis/components/distribution-section.tsx:98
 msgid "{leftOut}: they have no place on a logarithmic scale, so they are counted apart, left of the axis."
 msgstr "{leftOut}: they have no place on a logarithmic scale, so they are counted apart, left of the axis."
@@ -4685,21 +4690,37 @@ msgstr "{memberCount} UATs"
 msgid "{memberLabel}, per UAT"
 msgstr "{memberLabel}, per UAT"
 
-#: src/features/parliament/components/member-detail-hero.tsx:125
+#: src/features/parliament/components/member-detail-hero.tsx:155
 msgid "{memberName} a fost {roleLabel} pentru circumscripția <0>{county}</0>, fost membru al grupului <1>{groupName}</1>."
 msgstr "{memberName} was a {roleLabel} for the <0>{county}</0> constituency and a member of the <1>{groupName}</1> group."
 
-#: src/features/parliament/components/member-detail-hero.tsx:102
+#: src/features/parliament/components/member-detail-hero.tsx:110
+msgid "{memberName} a fost {roleLabel} pentru circumscripția <0>{county}</0>, neafiliat."
+msgstr "{memberName} was an unaffiliated {roleLabel} for the <0>{county}</0> constituency."
+
+#: src/features/parliament/components/member-detail-hero.tsx:132
 msgid "{memberName} a fost deputat al minorităților naționale, fost membru al grupului <0>{groupName}</0>."
 msgstr "{memberName} was a deputy for the national minorities and a member of the <0>{groupName}</0> group."
 
-#: src/features/parliament/components/member-detail-hero.tsx:142
+#: src/features/parliament/components/member-detail-hero.tsx:105
+msgid "{memberName} a fost deputat al minorităților naționale, neafiliat."
+msgstr "{memberName} was an unaffiliated deputy for the national minorities."
+
+#: src/features/parliament/components/member-detail-hero.tsx:172
 msgid "{memberName} este {roleLabel} pentru circumscripția <0>{county}</0>, membru al grupului <1>{groupName}</1>."
 msgstr "{memberName} is a {roleLabel} for the <0>{county}</0> constituency and a member of the <1>{groupName}</1> group."
 
-#: src/features/parliament/components/member-detail-hero.tsx:113
+#: src/features/parliament/components/member-detail-hero.tsx:120
+msgid "{memberName} este {roleLabel} pentru circumscripția <0>{county}</0>, neafiliat."
+msgstr "{memberName} is an unaffiliated {roleLabel} for the <0>{county}</0> constituency."
+
+#: src/features/parliament/components/member-detail-hero.tsx:143
 msgid "{memberName} este deputat al minorităților naționale, membru al grupului <0>{groupName}</0>."
 msgstr "{memberName} is a deputy for the national minorities and a member of the <0>{groupName}</0> group."
+
+#: src/features/parliament/components/member-detail-hero.tsx:107
+msgid "{memberName} este deputat al minorităților naționale, neafiliat."
+msgstr "{memberName} is an unaffiliated deputy for the national minorities."
 
 #: src/features/public-enterprises/lib/hub-text.ts:17
 msgid "{members, plural, one {O întreprindere publică: cine o controlează, ce face și cum îi merge.} few {{shown} întreprinderi publice: cine le controlează, ce fac și cum le merge.} other {{shown} de întreprinderi publice: cine le controlează, ce fac și cum le merge.}}"
@@ -4717,7 +4738,7 @@ msgstr "{millions}M"
 #: src/features/challenges/components/cards/ChallengeModuleCard.tsx:42
 #: src/features/challenges/components/hub/ChallengeModulePage.tsx:50
 #: src/features/learning/components/cards/LearningPathCard.tsx:191
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:92
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:88
 msgid "{minutes}m"
 msgstr "{minutes}m"
 
@@ -4809,7 +4830,7 @@ msgstr "{n, plural, one {{count} act with no year is not on the chart.} other {{
 msgid "{n, plural, one {{count} act} few {{count} acte} other {{count} de acte}}"
 msgstr "{n, plural, one {{count} act} other {{count} acts}}"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:417
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:420
 msgid "{n, plural, one {# zi} few {# zile} other {# de zile}}"
 msgstr "{n, plural, one {# day} other {# days}}"
 
@@ -5106,7 +5127,7 @@ msgstr "{option} · partial"
 msgid "{ordinances, plural, one {# ordonanță de urgență} few {# ordonanțe de urgență} other {# de ordonanțe de urgență}}"
 msgstr "{ordinances, plural, one {# emergency ordinance} other {# emergency ordinances}}"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:310
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:313
 msgid "{others, plural, one {# act.} few {# acte.} other {# de acte.}}"
 msgstr "{others, plural, one {# act.} other {# acts.}}"
 
@@ -5308,7 +5329,7 @@ msgstr "{repeated} repeated rows removed"
 msgid "{resident} pe locuitor"
 msgstr "{resident} per resident"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:457
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:460
 msgid "{resolved, plural, one {trimitere de la un act la alt act din corpus.} few {trimiteri de la un act la alt act din corpus.} other {de trimiteri de la un act la alt act din corpus.}}"
 msgstr "{resolved, plural, one {link from one act to another act of the corpus.} other {links from one act to another act of the corpus.}}"
 
@@ -6031,11 +6052,11 @@ msgstr "{warningCount} warnings"
 #~ msgid "{what}: achiziția directă a instituției {buyer} de la {seller}, din SEAP — ce s-a cumpărat, cu cât și cum s-a făcut."
 #~ msgstr "{what}: {buyer}'s direct purchase from {seller}, from SEAP — what was bought, for how much and how it was done."
 
-#: src/routes/procurement/direct-acquisitions/$id.tsx:116
+#: src/routes/procurement/direct-acquisitions/$id.tsx:117
 msgid "{what}: achiziția directă a instituției {buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
 msgstr "{what}: a direct acquisition by {buyer}, from SEAP — what was bought, from whom, for how much and how."
 
-#: src/routes/procurement/direct-acquisitions/$id.tsx:117
+#: src/routes/procurement/direct-acquisitions/$id.tsx:118
 msgid "{what}: achiziția directă a instituției {buyer}, din SEAP."
 msgstr "{what}: a direct acquisition by {buyer}, from SEAP."
 
@@ -6758,7 +6779,7 @@ msgstr "15 martie"
 msgid "15–64 de ani"
 msgstr "15–64 de ani"
 
-#: src/features/elections/place/components/place-page.tsx:240
+#: src/features/elections/place/components/place-page.tsx:261
 msgid "18 mai 2025, cum o dă sursa"
 msgstr "18 May 2025, as the source gives it"
 
@@ -6798,11 +6819,11 @@ msgstr "2004, round 1"
 msgid "2004, turul 2"
 msgstr "2004, round 2"
 
-#: src/features/elections/place/components/place-page.tsx:478
+#: src/features/elections/place/components/place-page.tsx:502
 msgid "2019"
 msgstr "2019"
 
-#: src/features/elections/place/components/place-page.tsx:469
+#: src/features/elections/place/components/place-page.tsx:493
 msgid "2019, turul 2 · 24 noiembrie"
 msgstr "2019, round 2 · 24 November"
 
@@ -6830,19 +6851,19 @@ msgstr "2020: {0}; national minorities left out"
 msgid "2020: nu e în date"
 msgstr "2020: not in the data"
 
-#: src/features/elections/place/components/place-page.tsx:477
+#: src/features/elections/place/components/place-page.tsx:501
 msgid "2024"
 msgstr "2024"
 
-#: src/features/elections/place/components/place-page.tsx:468
+#: src/features/elections/place/components/place-page.tsx:492
 msgid "2024, turul 1 · 24 noiembrie (anulat)"
 msgstr "2024, round 1 · 24 November (annulled)"
 
-#: src/features/elections/place/components/place-page.tsx:467
+#: src/features/elections/place/components/place-page.tsx:491
 msgid "2025, turul 1 · 4 mai"
 msgstr "2025, round 1 · 4 May"
 
-#: src/features/elections/place/components/place-page.tsx:466
+#: src/features/elections/place/components/place-page.tsx:490
 msgid "2025, turul 2 · 18 mai"
 msgstr "2025, round 2 · 18 May"
 
@@ -6892,11 +6913,11 @@ msgstr "50–249 employees"
 msgid "65 de ani și peste"
 msgstr "65 de ani și peste"
 
-#: src/features/elections/place/components/place-page.tsx:238
+#: src/features/elections/place/components/place-page.tsx:259
 msgid "9 iunie 2024"
 msgstr "9 June 2024"
 
-#: src/features/elections/place/components/place-page.tsx:241
+#: src/features/elections/place/components/place-page.tsx:262
 msgid "9 iunie 2024, cum o dă sursa"
 msgstr "9 June 2024, as the source gives it"
 
@@ -7418,7 +7439,7 @@ msgstr "Excise duties"
 msgid "Account category"
 msgstr "Account category"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:191
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:192
 msgid "aceasta"
 msgstr "this one"
 
@@ -7602,15 +7623,15 @@ msgstr "Aceste cifre sunt parțiale."
 msgid "Achiziția a fost făcută în afara catalogului electronic, iar instituția a notificat-o în SEAP. O notificare are doar furnizorul, obiectul, codul CPV și valoarea: fără listă de produse, fără condiții de livrare sau plată."
 msgstr "The purchase was made outside the electronic catalogue, and the institution notified it in SEAP. A notification holds only the supplier, the subject, the CPV code and the value: no list of products, no delivery or payment terms."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:373
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:394
 msgid "Achiziția e dinainte de 2019, iar datele SEAP de atunci nu despart achizițiile făcute de ofertele refuzate, așa că pagina nu le adună."
 msgstr "The purchase predates 2019, and SEAP's data from then does not tell purchases apart from refused offers, so the page does not add them up."
 
-#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:160
+#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:179
 msgid "Achiziția nu a fost găsită"
 msgstr "Purchase not found"
 
-#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:141
+#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:160
 msgid "Achiziția nu este disponibilă încă"
 msgstr "This purchase is not available yet"
 
@@ -7620,8 +7641,8 @@ msgstr "direct purchase"
 
 #: src/features/private-companies/agent/company-markdown.ts:250
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:112
-#: src/routes/procurement/direct-acquisitions/$id.tsx:96
-#: src/routes/procurement/direct-acquisitions/$id.tsx:129
+#: src/routes/procurement/direct-acquisitions/$id.tsx:97
+#: src/routes/procurement/direct-acquisitions/$id.tsx:130
 msgid "Achiziție directă"
 msgstr "Direct purchase"
 
@@ -7800,8 +7821,8 @@ msgstr "direct purchases, through {0}"
 #: src/features/procurement/components/supplier/supplier-head.tsx:42
 #: src/features/procurement/lib/procurement-page-titles.ts:18
 #: src/routes/procurement/contract-awards/$id.tsx:84
-#: src/routes/procurement/direct-acquisitions/$id.tsx:96
-#: src/routes/procurement/direct-acquisitions/$id.tsx:129
+#: src/routes/procurement/direct-acquisitions/$id.tsx:97
+#: src/routes/procurement/direct-acquisitions/$id.tsx:130
 #: src/routes/procurement/index.tsx:71
 #: src/routes/procurement/institutions/$cui.tsx:121
 #: src/routes/procurement/suppliers/$cui.tsx:125
@@ -7995,7 +8016,7 @@ msgid "Achizițiile directe,<0/>lună de lună"
 msgstr "Direct purchases,<0/>month by month"
 
 #: src/features/procurement/components/contract/contract-context.tsx:162
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:273
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:297
 msgid "Achizițiile instituției"
 msgstr "The institution's purchases"
 
@@ -8263,7 +8284,7 @@ msgstr "acts"
 msgid "Acte"
 msgstr "Acts"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:396
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:399
 msgid "Acte care numesc în titlu actul pe care îl modifică sau îl completează."
 msgstr "Acts that name in their title the act they amend or supplement."
 
@@ -8276,7 +8297,7 @@ msgstr "Acts that name in their title the act they amend or supplement."
 #~ msgid "acte cu versiuni listate de Portal"
 #~ msgstr "acte cu versiuni listate de Portal"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:339
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:342
 msgid "Acte după anul actului"
 msgstr "Acts by the act's year"
 
@@ -8320,7 +8341,7 @@ msgstr "Legal acts"
 #~ msgid "acte pe an, din {YEARS_FROM}"
 #~ msgstr "acts per year, from {YEARS_FROM}"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:363
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:366
 msgid "Acte pe an, din {YEARS_FROM}"
 msgstr "Acts per year, from {YEARS_FROM}"
 
@@ -8388,11 +8409,11 @@ msgstr "Acts of type {type}"
 #~ msgid "Actele din selecție"
 #~ msgstr "Acts in the selection"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:274
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:277
 msgid "Actele după emitent"
 msgstr "Acts by issuer"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:199
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:202
 msgid "Actele după fel"
 msgstr "Acts by kind"
 
@@ -8404,7 +8425,7 @@ msgstr "Acts by kind"
 msgid "Actele fără an nu intră când alegi o perioadă; fiecare grafic în timp spune câte sunt."
 msgstr "Acts without a year are left out when you choose a period; each chart over time says how many there are."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:346
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:349
 msgid "Actele fiecărui an, după felul lor."
 msgstr "Each year's acts, by what they do."
 
@@ -8449,7 +8470,7 @@ msgstr "The selection’s acts by year"
 msgid "Actele, cele mai citate întâi"
 msgstr "The acts, most cited first"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:282
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:285
 msgid "Actele, după cine le-a emis."
 msgstr "Acts, by who issued them."
 
@@ -9690,11 +9711,11 @@ msgstr "You have reached the maximum of {MAX_COMPARISON_TERRITORIES} territories
 msgid "Ai găsit ceva greșit? Spune-ne și ne ajuți să verificăm mai repede."
 msgstr "Found something wrong? Tell us and you help us verify faster."
 
-#: src/features/elections/place/components/place-page.tsx:363
+#: src/features/elections/place/components/place-page.tsx:385
 msgid "Aici apar alegătorii înscriși și cei care au votat, la fiecare alegere."
 msgstr "The registered voters and those who voted, at every election, appear here."
 
-#: src/features/elections/place/components/place-page.tsx:419
+#: src/features/elections/place/components/place-page.tsx:443
 msgid "Aici apar câți au votat la locale și prezența la prezidențiale și europarlamentare."
 msgstr "How many voted at the local elections, and the turnout at the presidential and European elections, appear here."
 
@@ -9706,7 +9727,7 @@ msgstr "The two rounds appear here, with the candidates and their shares."
 msgid "Aici apar mandatele de primar, de consilier local și de consilier județean, pe partide."
 msgstr "The mayors, local councillors and county councillors by party appear here."
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:46
+#: src/features/elections/front-door/components/front-door-lists.tsx:47
 msgid "Aici apar toate alegerile din date, pe feluri, fiecare cu pagina ei."
 msgstr "Every election in the data appears here, by kind, each with its page."
 
@@ -9856,7 +9877,7 @@ msgstr "by the institutions {where}"
 msgid "Ale statului"
 msgstr "The state’s"
 
-#: src/features/elections/place/components/place-page.tsx:330
+#: src/features/elections/place/components/place-page.tsx:352
 msgid "Alegătorii înscriși și cei care au votat, la fiecare alegere. Rata, doar unde o dă sursa."
 msgstr "The registered voters and those who voted, at every election. The rate only where the source gives one."
 
@@ -10011,7 +10032,7 @@ msgstr "Choose an indicator"
 #~ msgid "Alege un interval de cel mult 366 de zile sau selectează un vorbitor."
 #~ msgstr "Choose a period of up to 366 days or select a speaker."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:336
+#: src/features/parliament/components/parliament-stenograme-page.tsx:348
 msgid "Alege un interval de cel mult 366 de zile sau un vorbitor."
 msgstr "Choose a period of up to 366 days or a speaker."
 
@@ -10046,7 +10067,7 @@ msgstr "Your own choice"
 
 #: src/features/elections/analytics/components/harta-ballot-picker.tsx:21
 #: src/features/elections/analytics/components/harta-view.tsx:477
-#: src/features/elections/place/components/place-page.tsx:339
+#: src/features/elections/place/components/place-page.tsx:361
 msgid "Alegerea"
 msgstr "Election"
 
@@ -10087,10 +10108,10 @@ msgstr "Your choice could not be saved. Optional tracking is off in this tab."
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:175
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:309
 #: src/features/elections/front-door/components/front-door-search.tsx:22
-#: src/features/elections/place/components/place-page.tsx:201
+#: src/features/elections/place/components/place-page.tsx:222
 #: src/features/elections/place/lib/place-head.ts:27
 #: src/features/elections/place/lib/place-head.ts:56
-#: src/features/elections/results/components/place-search-band.tsx:13
+#: src/features/elections/results/components/place-search-band.tsx:17
 #: src/features/elections/results/components/result-frame.tsx:26
 #: src/features/landing/lib/landing-groups.ts:145
 #: src/features/parliament/seo/parliament-head.ts:279
@@ -10273,9 +10294,9 @@ msgstr "All budget expenditures"
 msgid "All changes saved"
 msgstr "All changes saved"
 
-#: src/components/classification-explorer/ClassificationBreadcrumb.tsx:38
-#: src/components/classification-explorer/ClassificationInfo.tsx:50
-#: src/lib/classification-page-head.ts:60
+#: src/components/classification-explorer/ClassificationBreadcrumb.tsx:39
+#: src/components/classification-explorer/ClassificationInfo.tsx:53
+#: src/lib/classification-page-head.ts:82
 msgid "All Classifications"
 msgstr "All Classifications"
 
@@ -10392,7 +10413,7 @@ msgstr "Other"
 #~ msgid "Alte {0} grupuri"
 #~ msgstr "{0} other groups"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:311
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:332
 msgid "Alte achiziții între ele"
 msgstr "Other purchases between them"
 
@@ -10448,7 +10469,7 @@ msgctxt "national budget classification"
 msgid "Alte cheltuieli"
 msgstr "Other spending"
 
-#: src/features/procurement/components/contract/contract-context.tsx:274
+#: src/features/procurement/components/contract/contract-context.tsx:275
 msgid "Alte contracte între ele"
 msgstr "Other contracts between them"
 
@@ -10469,7 +10490,7 @@ msgstr "Other stages"
 msgid "Alte firme, împreună: {0}."
 msgstr "Other firms, together: {0}."
 
-#: src/features/entities/agent/entity-markdown.ts:398
+#: src/features/entities/agent/entity-markdown.ts:401
 #: src/features/private-companies/agent/company-markdown.ts:226
 msgid "Alte forme ale paginii"
 msgstr "Other forms of this page"
@@ -10634,7 +10655,7 @@ msgstr "Other revenue"
 
 #: src/features/legal/components/analytics/analysis-answer.tsx:218
 #: src/features/legal/components/analytics/analysis-answer.tsx:256
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:360
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:363
 #: src/features/legal/lib/analytics-labels.ts:135
 msgid "altele"
 msgstr "other"
@@ -10659,7 +10680,7 @@ msgstr "other"
 msgid "Altfel"
 msgstr "Other"
 
-#: src/features/entities/agent/entity-markdown.ts:403
+#: src/features/entities/agent/entity-markdown.ts:406
 msgid "Alți ani"
 msgstr "Other years"
 
@@ -10934,7 +10955,7 @@ msgstr "Start year"
 msgid "An de sfârșit"
 msgstr "End year"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:364
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:367
 #: src/features/procurement/components/profile/profile-years-chart.tsx:145
 msgid "an în curs"
 msgstr "year in progress"
@@ -11578,7 +11599,7 @@ msgstr "Selected year"
 msgid "anul cu cele mai multe"
 msgstr "the year with the most"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:343
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:346
 msgid "Anul cu cele mai multe acte din {YEARS_FROM} încoace e"
 msgstr "The year with the most acts since {YEARS_FROM} is"
 
@@ -11600,7 +11621,7 @@ msgstr "The year described"
 msgid "Anul dinainte"
 msgstr "Previous year"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:352
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:355
 msgid "Anul e cel al actului. Un an recent crește încă, pe măsură ce actele lui ajung în date."
 msgstr "The year is the act's own. A recent year still grows as its acts reach the data."
 
@@ -11762,8 +11783,8 @@ msgid "anulată pe {ended}"
 msgstr "cancelled on {ended}"
 
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:135
-#: src/features/elections/front-door/components/front-door-lists.tsx:27
-#: src/features/elections/front-door/components/front-door-lists.tsx:30
+#: src/features/elections/front-door/components/front-door-lists.tsx:28
+#: src/features/elections/front-door/components/front-door-lists.tsx:31
 msgid "anulate"
 msgstr "annulled"
 
@@ -12460,7 +12481,7 @@ msgstr "Show all {matchedCount} matching bills"
 msgid "Arată toate cele {matchedCount} proiecte încărcate"
 msgstr "Show all {matchedCount} loaded bills"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:124
 msgid "Arată toate cele {total}"
 msgstr "Show all {total}"
 
@@ -12937,7 +12958,7 @@ msgstr "voted"
 #: src/features/elections/analytics/components/prezenta-charts.tsx:174
 #: src/features/elections/analytics/components/prezenta-charts.tsx:423
 #: src/features/elections/analytics/components/referendum-view.tsx:262
-#: src/features/elections/place/components/place-page.tsx:340
+#: src/features/elections/place/components/place-page.tsx:362
 #: src/features/elections/results/components/ballot-counts.tsx:11
 msgid "Au votat"
 msgstr "Voted"
@@ -12946,8 +12967,8 @@ msgstr "Voted"
 msgid "au votat · {place}"
 msgstr "voted · {place}"
 
-#. placeholder {0}: format.n(turnout.voted)
-#: src/features/elections/place/components/place-page.tsx:104
+#. placeholder {0}: format.n(counted.voted)
+#: src/features/elections/place/components/place-page.tsx:108
 msgid "au votat {0}"
 msgstr "{0} voted"
 
@@ -12964,7 +12985,7 @@ msgstr "voted in round 1"
 msgid "au votat în turul 2"
 msgstr "voted in round 2"
 
-#: src/features/elections/place/components/place-page.tsx:238
+#: src/features/elections/place/components/place-page.tsx:259
 msgid "Au votat la alegerile locale"
 msgstr "Voted at the local elections"
 
@@ -12972,7 +12993,7 @@ msgstr "Voted at the local elections"
 msgid "au votat la consiliile județene"
 msgstr "voted for the county councils"
 
-#: src/features/elections/place/components/place-page.tsx:238
+#: src/features/elections/place/components/place-page.tsx:259
 msgid "Au votat la scrutinul anulat pentru primar"
 msgstr "Voters in the annulled mayoral ballot"
 
@@ -13308,7 +13329,7 @@ msgstr "Back to Configuration"
 msgid "Back to Data series"
 msgstr "Back to Data series"
 
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:110
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:106
 msgid "Back to Hub"
 msgstr "Back to Hub"
 
@@ -13318,8 +13339,8 @@ msgid "Back to learning"
 msgstr "Back to learning"
 
 #: src/features/learning/components/player/LessonPlayer.tsx:499
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:49
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:107
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:45
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:103
 msgid "Back to Learning Hub"
 msgstr "Back to Learning Hub"
 
@@ -13878,7 +13899,7 @@ msgid "Browse your datasets or shared datasets, then preview the map before sele
 msgstr "Browse your datasets or shared datasets, then preview the map before selecting."
 
 #: src/features/budget-map/components/map-page-table.tsx:110
-#: src/features/elections/place/components/place-page.tsx:59
+#: src/features/elections/place/components/place-page.tsx:61
 #: src/features/elections/results/components/county-totals.tsx:74
 #: src/features/elections/results/components/place-result-search.tsx:83
 #: src/features/elections/results/lib/contest-words.ts:17
@@ -14108,7 +14129,7 @@ msgstr "The budgets do not add up to the consolidated budget: the transfers betw
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:645
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:663
 #: src/features/procurement/components/contract/contract-context.tsx:167
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:278
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:302
 msgid "Bugetul"
 msgstr "Budget"
 
@@ -14786,7 +14807,7 @@ msgstr "Decision-making chamber: {decisionChamber}"
 #: src/features/parliament/components/committees-list-controls.tsx:103
 #: src/features/parliament/components/member-contact-tab.tsx:39
 #: src/features/parliament/components/member-contact-tab.tsx:210
-#: src/features/parliament/components/member-detail-hero.tsx:86
+#: src/features/parliament/components/member-detail-hero.tsx:87
 #: src/features/parliament/components/member-profile-card.tsx:100
 #: src/features/parliament/components/member-profile-skeleton.tsx:89
 #: src/features/parliament/components/parliament-info-sheet.tsx:71
@@ -14814,7 +14835,7 @@ msgstr "Chamber of Deputies and Senate"
 msgid "Camera Deputaților, % din voturi, 1992–2024"
 msgstr "Chamber of Deputies, % of the votes, 1992–2024"
 
-#: src/features/elections/place/components/place-page.tsx:458
+#: src/features/elections/place/components/place-page.tsx:482
 msgid "Camera Deputaților, 2024"
 msgstr "Chamber of Deputies, 2024"
 
@@ -15018,7 +15039,7 @@ msgstr "Candidates for mayor in each locality; dark bar: a single candidate."
 msgid "Candidați pe cursă, în medie"
 msgstr "Candidates per race, on average"
 
-#: src/features/elections/place/components/place-page.tsx:428
+#: src/features/elections/place/components/place-page.tsx:452
 msgid "Candidații la fiecare alegere locală, cu ponderea voturilor valabile."
 msgstr "The candidates at every local election, with their share of the valid votes."
 
@@ -15102,7 +15123,7 @@ msgstr "Share capital"
 msgid "capitala"
 msgstr "the capital"
 
-#: src/features/elections/place/components/place-page.tsx:191
+#: src/features/elections/place/components/place-page.tsx:212
 msgid "Capitala"
 msgstr "The Capital"
 
@@ -15122,7 +15143,7 @@ msgstr "Equity"
 msgid "capitol"
 msgstr "chapter"
 
-#: src/features/entities/agent/entity-markdown.ts:358
+#: src/features/entities/agent/entity-markdown.ts:361
 msgid "Capitol"
 msgstr "Chapter"
 
@@ -15812,19 +15833,19 @@ msgstr "How many years a child born now would live on average, at today’s mort
 msgid "Câți au votat"
 msgstr "How many voted"
 
-#: src/features/elections/place/components/place-page.tsx:329
+#: src/features/elections/place/components/place-page.tsx:351
 msgid "Câți au votat aici"
 msgstr "How many voted here"
 
-#: src/features/elections/place/components/place-page.tsx:336
+#: src/features/elections/place/components/place-page.tsx:358
 msgid "Câți au votat aici, la fiecare alegere"
 msgstr "How many voted here, at every election"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:96
+#: src/features/elections/front-door/components/front-door-lists.tsx:97
 msgid "Câți au votat în afara țării și ce pondere au avut."
 msgstr "How many voted abroad, and what share of the vote they were."
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:95
+#: src/features/elections/front-door/components/front-door-lists.tsx:96
 msgid "Câți au votat în fiecare județ, la fiecare alegere care o publică."
 msgstr "How many voted in each county, at every election that publishes it."
 
@@ -15884,7 +15905,7 @@ msgstr "Search"
 msgid "Caută „{term}” în <0>căutarea avansată</0>"
 msgstr "Search “{term}” in the <0>advanced search</0>"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:184
+#: src/features/parliament/components/parliament-stenograme-page.tsx:196
 msgid "Caută „{words}” în intervenții"
 msgstr "Search for “{words}” in the speeches"
 
@@ -16060,7 +16081,7 @@ msgstr "Search the title, summary and transcript…"
 msgid "Caută în tot: firme, ONG-uri, parlamentari, legislație…"
 msgstr "Caută în tot: firme, ONG-uri, parlamentari, legislație…"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:297
+#: src/features/parliament/components/parliament-stenograme-page.tsx:309
 msgid "caută în ultimele 3 luni din {year}"
 msgstr "search the last 3 months of {year}"
 
@@ -16128,7 +16149,7 @@ msgstr "Search for a court: Cluj, Sector 2, Brașov…"
 msgid "Caută o localitate"
 msgstr "Search for a locality"
 
-#: src/features/elections/results/components/place-search-band.tsx:11
+#: src/features/elections/results/components/place-search-band.tsx:15
 msgid "Caută o localitate pentru primar, consilii și toate celelalte alegeri de acolo."
 msgstr "Search for a locality to see its mayor, its councils and every other election there."
 
@@ -16300,6 +16321,10 @@ msgstr "Search: Budget"
 msgid "Caută…"
 msgstr "Search…"
 
+#: src/features/justice/components/case/justice-case-page.tsx:364
+msgid "Căutăm același număr de dosar doar între dosarele pe care le avem; pot lipsi dosare de la alte instanțe."
+msgstr "We look for the same case number only among the cases we have; cases from other courts may be missing."
+
 #: src/features/landing/components/search/deferred-landing-search.tsx:276
 #: src/features/landing/components/search/global-search-dialog.tsx:55
 #: src/features/landing/components/search/landing-search.tsx:492
@@ -16307,11 +16332,11 @@ msgstr "Search…"
 msgid "Căutare"
 msgstr "Search"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:125
+#: src/features/parliament/components/parliament-stenograme-page.tsx:137
 msgid "căutare actualizată la {day}"
 msgstr "search updated on {day}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:125
+#: src/features/parliament/components/parliament-stenograme-page.tsx:137
 msgid "căutare actualizată la {day}; poate să nu cuprindă ședințele recente"
 msgstr "search updated on {day}; recent sittings may be missing"
 
@@ -16355,11 +16380,11 @@ msgstr "The search covers the <0>{loadedCount}</0> {loadedBillsNoun} for this co
 #~ msgid "Căutarea acoperă cele <0>{loadedCount}</0> proiecte încărcate pentru această comisie."
 #~ msgstr "The search covers the <0>{loadedCount}</0> bills loaded for this committee."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:319
+#: src/features/parliament/components/parliament-stenograme-page.tsx:331
 msgid "Căutarea acoperă doar <0>titlurile și rezumatele</0>. Textul integral se caută pe cel mult 3 luni: {link}."
 msgstr "The search covers only <0>titles and summaries</0>. The full text can be searched over 3 months at most: {link}."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:311
+#: src/features/parliament/components/parliament-stenograme-page.tsx:323
 msgid "Căutarea acoperă doar <0>titlurile și rezumatele</0>. Textul integral se caută pentru un vorbitor sau pe cel mult 3 luni: {link}."
 msgstr "The search covers only <0>titles and summaries</0>. The full text can be searched for one speaker or over 3 months at most: {link}."
 
@@ -16431,11 +16456,11 @@ msgstr "The name search ignores diacritics and finds the words anywhere in the n
 msgid "Căutarea în stenograme nu este disponibilă"
 msgstr "Transcript search is not available"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:177
+#: src/features/parliament/components/parliament-stenograme-page.tsx:189
 msgid "Căutarea în textul ședințelor nu este disponibilă acum."
 msgstr "Searching the text of the sittings is not available right now."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:305
+#: src/features/parliament/components/parliament-stenograme-page.tsx:317
 msgid "Căutarea include <0>textul integral</0> al intervențiilor, acolo unde stenograma a fost încărcată."
 msgstr "The search includes the <0>full text</0> of the speeches, where the transcript has been loaded."
 
@@ -16554,7 +16579,7 @@ msgstr "What <0/>they do"
 #~ msgid "Ce a aprobat Parlamentul"
 #~ msgstr "What Parliament approved"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:93
+#: src/features/elections/front-door/components/front-door-lists.tsx:94
 msgid "Ce a câștigat fiecare partid"
 msgstr "What each party gained"
 
@@ -16599,11 +16624,11 @@ msgstr "What the institution bought, according to SEAP: direct purchases and con
 msgid "Ce a încasat primăria în {year}, în lei pe locuitor"
 msgstr "What the city hall collected in {year}, in lei per resident"
 
-#: src/features/procurement/components/contract/contract-context.tsx:277
+#: src/features/procurement/components/contract/contract-context.tsx:278
 msgid "Ce a mai atribuit {authority} firmei {supplier}, din 2019 încoace."
 msgstr "What else {authority} awarded to {supplier}, since 2019."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:315
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:336
 msgid "Ce a mai cumpărat {authority} de la {supplier}, din 2019 încoace."
 msgstr "What else {authority} bought from {supplier}, since 2019."
 
@@ -16635,7 +16660,7 @@ msgstr "Which act changed, by which act, how and from when, with the changes ann
 #~ msgid "Ce act s-a schimbat, prin ce act și de când. Data e cea a intrării în vigoare, așa cum o înregistrează sursa."
 #~ msgstr "Which act changed, through which act and from when. The date is the date of entry into force, as the source records it."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:130
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:133
 msgid "Ce act s-a schimbat, prin ce act și de când. Data e cea a intrării în vigoare, așa cum o înregistrează sursa. Legile noi și ordonanțele aprobate sunt pe pagina Modificări, în fila lor."
 msgstr "Which act changed, by which act and since when. The date is the date of entry into force, as the source records it. New laws and approved ordinances are on the Changes page, in their own tab."
 
@@ -17149,7 +17174,7 @@ msgstr "The group’s most frequent choice"
 msgid "Cea mai mare cifră de afaceri în {year}: {0}, {1}."
 msgstr "The largest turnover in {year}: {0}, {1}."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:203
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:206
 msgid "Cea mai mare grupă"
 msgstr "The largest group"
 
@@ -17204,12 +17229,12 @@ msgid "Cea mai recentă mișcare provine dintr-un vot, nu din fișa proiectului.
 msgstr "The latest step comes from a vote, not from the bill's record."
 
 #. placeholder {0}: formatLegalDate(newest, i18n.locale)
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:97
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:100
 msgid "Cea mai recentă modificare înregistrată a intrat în vigoare pe <0>{0}</0>; în ultimele {CHANGES_WINDOW_DAYS} de zile nu e înregistrată niciuna."
 msgstr "The most recent recorded change came into force on <0>{0}</0>; none is recorded in the last {CHANGES_WINDOW_DAYS} days."
 
 #. placeholder {0}: formatLegalDate(newest, i18n.locale)
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:102
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:105
 msgid "Cea mai recentă modificare înregistrată a intrat în vigoare pe <0>{0}</0>."
 msgstr "The most recent recorded change came into force on <0>{0}</0>."
 
@@ -17263,11 +17288,11 @@ msgstr "Largest direct clients since {DIRECT_COMPARABLE_FROM}, year by year"
 msgid "ceilalți"
 msgstr "the others"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:309
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:312
 msgid "Ceilalți emitenți și actele fără emitent:"
 msgstr "Other issuers and the acts without an issuer:"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:309
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:312
 msgid "Ceilalți emitenți:"
 msgstr "Other issuers:"
 
@@ -17624,7 +17649,7 @@ msgstr "Most amended"
 msgid "Cele mai modificate acte"
 msgstr "Most amended acts"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:278
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:281
 msgid "Cele mai multe acte le-a emis"
 msgstr "The most acts were issued by"
 
@@ -17695,11 +17720,11 @@ msgstr "the most named in court decisions"
 msgid "Cele mai numite în decizii ale instanțelor"
 msgstr "Most named in court decisions"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:254
+#: src/features/parliament/components/parliament-stenograme-page.tsx:266
 msgid "Cele mai potrivite intervenții primele"
 msgstr "Best-matching speeches first"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:158
+#: src/features/parliament/components/parliament-stenograme-page.tsx:170
 msgid "Cele mai potrivite ședințe primele"
 msgstr "Best-matching sittings first"
 
@@ -17727,7 +17752,7 @@ msgstr "The latest values, with the county and the country for reference. Each o
 msgid "Cele mai strânse curse"
 msgstr "The closest races"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:91
+#: src/features/elections/front-door/components/front-door-lists.tsx:92
 msgid "Cele mai strânse curse la primărie"
 msgstr "The closest mayoral races"
 
@@ -18148,7 +18173,7 @@ msgstr "spending vs {previous}"
 msgid "Cheltuieli în avans"
 msgstr "Prepaid expenses"
 
-#: src/features/entities/agent/entity-markdown.ts:350
+#: src/features/entities/agent/entity-markdown.ts:353
 msgid "Cheltuieli pe capitole funcționale"
 msgstr "Spending by functional chapter"
 
@@ -18220,7 +18245,7 @@ msgstr "Expenses include {amount} in transfers to other budgets ({share})."
 msgid "Cheltuielile instituțiilor publice"
 msgstr "Public institutions' spending"
 
-#: src/features/entities/agent/entity-markdown.ts:352
+#: src/features/entities/agent/entity-markdown.ts:355
 msgid "Cheltuielile pe capitole nu au putut fi citite acum; pagina le arată."
 msgstr "The spending by chapter could not be read just now; the page shows it."
 
@@ -18551,7 +18576,7 @@ msgstr "Figures changed:"
 
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:533
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:310
-#: src/features/elections/place/components/place-page.tsx:414
+#: src/features/elections/place/components/place-page.tsx:438
 #: src/features/justice/components/analysis/analysis-figures.tsx:15
 #: src/features/justice/components/court/justice-court-page.tsx:256
 #: src/features/justice/components/echr/echr-head.tsx:101
@@ -19152,7 +19177,7 @@ msgstr "qualified CAEN class {codes}"
 msgid "Clasament"
 msgstr "Ranking"
 
-#: src/features/elections/place/components/place-page.tsx:154
+#: src/features/elections/place/components/place-page.tsx:158
 msgid "Clasament necalculat: voturile nu numără aceiași votanți sau au un defect cunoscut."
 msgstr "Ranking not computed: the votes do not count the same voters or have a known defect."
 
@@ -19299,11 +19324,11 @@ msgstr "Classification Not Found"
 msgid "Classification options"
 msgstr "Classification options"
 
-#: src/components/classification-explorer/ClassificationGrid.tsx:49
+#: src/components/classification-explorer/ClassificationGrid.tsx:47
 msgid "classifications"
 msgstr "classifications"
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:176
+#: src/components/classification-explorer/ClassificationExplorer.tsx:164
 msgid "Classifications"
 msgstr "Classifications"
 
@@ -19475,7 +19500,7 @@ msgstr "CNAIR (national roads)"
 msgid "Coborâre pe horn, loturile 1–42"
 msgstr "Chimney descent, lots 1–42"
 
-#: src/features/entities/agent/entity-markdown.ts:358
+#: src/features/entities/agent/entity-markdown.ts:361
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:93
 #: src/features/studies/components/study-methodology-page.tsx:174
 msgid "Cod"
@@ -19629,15 +19654,15 @@ msgstr "CPV code {prefix}"
 #~ msgid "Cod de circumscripție"
 #~ msgstr "Constituency code"
 
-#: src/components/classification-explorer/ClassificationShortText.tsx:59
+#: src/components/classification-explorer/ClassificationShortText.tsx:68
 msgid "Cod din clasificația economică a bugetelor publice."
 msgstr "A code of the economic classification of public budgets."
 
-#: src/components/classification-explorer/ClassificationShortText.tsx:61
+#: src/components/classification-explorer/ClassificationShortText.tsx:70
 msgid "Cod din clasificația funcțională a bugetelor publice, la cheltuieli."
 msgstr "A code of the functional classification of public budgets, on the expenditure side."
 
-#: src/components/classification-explorer/ClassificationShortText.tsx:60
+#: src/components/classification-explorer/ClassificationShortText.tsx:69
 msgid "Cod din clasificația funcțională a bugetelor publice, la venituri."
 msgstr "A code of the functional classification of public budgets, on the revenue side."
 
@@ -19742,7 +19767,7 @@ msgid "Codul"
 msgstr "Code"
 
 #. placeholder {0}: facts.code
-#: src/lib/classification-page-head.ts:55
+#: src/lib/classification-page-head.ts:77
 msgid "Codul {0} din {kind}: {named}. Denumirea oficială și locul lui în clasificație: din ce face parte și ce cuprinde."
 msgstr "Code {0} of the {kind}: {named}. Its official name and its place in the classification: what it belongs to and what it contains."
 
@@ -19898,7 +19923,7 @@ msgstr "Codes"
 #~ msgid "Codurile ANAF: situații între {0} și {1}."
 #~ msgstr "ANAF codes: statuses between {0} and {1}."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:104
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:106
 msgid "Codurile și legile de bază"
 msgstr "The codes and basic laws"
 
@@ -20782,7 +20807,7 @@ msgstr "2024 local councils · seats: {seats}."
 msgid "Consilii locale 2024 · voturi: {votes}."
 msgstr "2024 local councils · votes: {votes}."
 
-#: src/features/elections/place/components/place-page.tsx:49
+#: src/features/elections/place/components/place-page.tsx:51
 msgid "Consiliile"
 msgstr "Councils"
 
@@ -20819,7 +20844,7 @@ msgstr "City councils"
 msgid "Consiliile orașelor"
 msgstr "Town councils"
 
-#: src/features/elections/place/components/place-page.tsx:447
+#: src/features/elections/place/components/place-page.tsx:471
 msgid "Consiliile, 2024"
 msgstr "The councils, 2024"
 
@@ -20841,7 +20866,7 @@ msgstr "Competition Council"
 msgid "Consiliul General"
 msgstr "General Council"
 
-#: src/features/elections/place/components/place-page.tsx:450
+#: src/features/elections/place/components/place-page.tsx:474
 msgid "Consiliul General (voturile din sector)"
 msgstr "General Council (the sector's votes)"
 
@@ -20850,7 +20875,7 @@ msgstr "General Council (the sector's votes)"
 msgid "Consiliul General al Municipiului București"
 msgstr "Bucharest General Council"
 
-#: src/features/elections/place/components/place-page.tsx:432
+#: src/features/elections/place/components/place-page.tsx:456
 msgid "Consiliul General, 2024"
 msgstr "General Council, 2024"
 
@@ -20859,7 +20884,7 @@ msgstr "General Council, 2024"
 msgid "Consiliul județean"
 msgstr "County council"
 
-#: src/features/elections/place/components/place-page.tsx:450
+#: src/features/elections/place/components/place-page.tsx:474
 msgid "Consiliul județean (voturile de aici)"
 msgstr "County council (the votes here)"
 
@@ -20867,11 +20892,11 @@ msgstr "County council (the votes here)"
 msgid "Consiliul județean și instituțiile lui au codul SIRUTA al județului: apar ca „Județul Cluj\", nu în Cluj-Napoca."
 msgstr "The county council and its institutions carry the county's SIRUTA code: they appear as “Județul Cluj”, not under Cluj-Napoca."
 
-#: src/features/elections/place/components/place-page.tsx:449
+#: src/features/elections/place/components/place-page.tsx:473
 msgid "Consiliul local"
 msgstr "Local council"
 
-#: src/features/elections/place/components/place-page.tsx:449
+#: src/features/elections/place/components/place-page.tsx:473
 msgid "Consiliul local al sectorului"
 msgstr "The sector's local council"
 
@@ -20927,7 +20952,7 @@ msgstr "Constant Value"
 msgid "Constituția României"
 msgstr "Constitution of Romania"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:98
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:100
 msgid "Constituția, codurile și legile pe care le caută cei mai mulți."
 msgstr "The Constitution, the codes and the laws most people look for."
 
@@ -21048,8 +21073,8 @@ msgid "Contested item"
 msgstr "Contested item"
 
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1601
-#: src/features/procurement/components/contract/contract-context.tsx:272
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:309
+#: src/features/procurement/components/contract/contract-context.tsx:273
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:330
 #: src/features/procurement/components/direct-purchase/direct-purchase-receipt.tsx:57
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:138
 msgid "Context"
@@ -21097,7 +21122,7 @@ msgstr "Continues the series:"
 #: src/features/challenges/components/hub/ChallengeModulePage.tsx:219
 #: src/features/learning/components/cards/LearningPathCard.tsx:25
 #: src/features/maps-hub/components/drafts-strip.tsx:62
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:135
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:131
 msgid "Continue"
 msgstr "Continue"
 
@@ -21749,7 +21774,7 @@ msgstr "The contract was awarded before {day}."
 msgid "Contractul a fost atribuit înaintea perioadei publicate acum. Contractele mai vechi nu sunt încă publicate."
 msgstr "The contract was awarded before the period published now. Older contracts are not published yet."
 
-#: src/features/procurement/components/contract/contract-context.tsx:247
+#: src/features/procurement/components/contract/contract-context.tsx:248
 msgid "Contractul e dinainte de 2019; pagina adună contractele dintre ele din 2019 încoace."
 msgstr "The contract is from before 2019; the page gathers the contracts between them since 2019."
 
@@ -22159,7 +22184,7 @@ msgstr "body of the act"
 msgid "Correct answer"
 msgstr "Correct answer"
 
-#: src/features/learning/components/assessment/Quiz.tsx:163
+#: src/features/learning/components/assessment/Quiz.tsx:171
 msgid "Correct Choice"
 msgstr "Correct Choice"
 
@@ -22408,7 +22433,7 @@ msgstr "County seat"
 msgid "County:"
 msgstr "County:"
 
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:172
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:168
 msgid "Course Content"
 msgstr "Course Content"
 
@@ -22900,8 +22925,8 @@ msgid "Cu text de citit"
 msgstr "With text to read"
 
 #: src/features/parliament/components/votes-register-filters.tsx:266
-msgid "Cu toate camerele, poziția unui grup se caută într-o perioadă: la alegerea grupului, o perioadă goală se completează cu ultimele 12 luni."
-msgstr "With all chambers, a group's position is searched within a period: when you choose the group, an empty period is filled with the last 12 months."
+#~ msgid "Cu toate camerele, poziția unui grup se caută într-o perioadă: la alegerea grupului, o perioadă goală se completează cu ultimele 12 luni."
+#~ msgstr "With all chambers, a group's position is searched within a period: when you choose the group, an empty period is filled with the last 12 months."
 
 #: src/features/parliament/components/votes-register-filters.tsx:507
 msgid "Cu toate camerele, poziția unui grup se caută într-o perioadă."
@@ -23185,7 +23210,7 @@ msgstr "How have contracts evolved, by quarter?"
 msgid "Cum au răspuns alegătorii la referendum"
 msgstr "How voters answered the referendum"
 
-#: src/features/elections/place/components/place-page.tsx:208
+#: src/features/elections/place/components/place-page.tsx:229
 msgid "Cum au votat alegătorii din această localitate la alegeri și referendumuri."
 msgstr "How voters in this locality voted in elections and referendums."
 
@@ -23280,7 +23305,7 @@ msgstr "How it was done"
 msgid "Cum s-a schimbat planul pentru "
 msgstr "How has the plan for the "
 
-#: src/features/elections/results/components/place-search-band.tsx:11
+#: src/features/elections/results/components/place-search-band.tsx:15
 msgid "Cum s-a votat la tine"
 msgstr "How your place voted"
 
@@ -23463,11 +23488,11 @@ msgstr "We know this matrix's structure from the INS catalog, but its data has n
 msgid "cunoscut și ca {0}"
 msgstr "also known as {0}"
 
-#: src/components/classification-explorer/ClassificationShortText.tsx:74
+#: src/components/classification-explorer/ClassificationShortText.tsx:83
 msgid "Cuprinde {count, plural, few {# coduri} other {# de coduri}}. Primele sunt:"
 msgstr "It contains {count, plural, one {# code} other {# codes}}. The first ones are:"
 
-#: src/components/classification-explorer/ClassificationShortText.tsx:72
+#: src/components/classification-explorer/ClassificationShortText.tsx:81
 msgid "Cuprinde:"
 msgstr "It contains:"
 
@@ -23684,8 +23709,8 @@ msgstr "Date of the request"
 msgid "Data contractului"
 msgstr "Contract date"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:261
-#: src/features/parliament/components/parliament-stenograme-page.tsx:334
+#: src/features/parliament/components/parliament-stenograme-page.tsx:273
+#: src/features/parliament/components/parliament-stenograme-page.tsx:346
 msgid "Data de început nu poate fi după data de sfârșit."
 msgstr "The start date cannot be later than the end date."
 
@@ -23722,7 +23747,7 @@ msgstr "the registry date, below"
 msgid "Data din SEAP: {on}."
 msgstr "Date in SEAP: {on}."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:109
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:111
 msgid "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Când cea mai nouă formă a unui act nu are încă text aici, pagina lui arată cea mai recentă formă cu text și spune că nu este versiunea curentă. Un act fără niciun text aici nu are legătură."
 msgstr "The date is that of the form the act's page shows; the Legislative Portal may list newer consolidations in the meantime. When an act's newest form has no text here yet, its page shows the latest form with text and says it is not the current version. An act with no text here has no link."
 
@@ -24593,7 +24618,7 @@ msgstr "by {name}"
 msgid "De aceea soldul rămâne pe cifrele întregi: scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}."
 msgstr "That is why the balance stays on the full figures: taken from one side only, they would give {filtered} instead of {whole}."
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:104
+#: src/features/elections/front-door/components/front-door-lists.tsx:105
 #: src/features/legal/components/hub/legislation-hub.tsx:199
 #: src/features/national-budget/home/components/home-start.tsx:54
 #: src/features/ngos/hub/ngo-hub-page.tsx:125
@@ -24854,7 +24879,7 @@ msgstr "From the lists to the votes"
 #~ msgid "de la orice emitent"
 #~ msgstr "from any issuer"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:426
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:429
 msgid "De la prima publicare în Monitorul Oficial a ordonanței la prima publicare în Monitorul Oficial a legii"
 msgstr "From the ordinance's first publication in Monitorul Oficial to the law's first publication in Monitorul Oficial"
 
@@ -25134,11 +25159,11 @@ msgstr "Decisions"
 msgid "decizii ale instanțelor"
 msgstr "court decisions"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:398
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:401
 msgid "Decizii ale instanțelor"
 msgstr "Court decisions"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:398
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:401
 msgid "Decizii care numesc în titlu actul asupra căruia se pronunță."
 msgstr "Decisions that name in their title the act they rule on."
 
@@ -25262,7 +25287,7 @@ msgstr "Decree"
 msgid "decrete"
 msgstr "decrees"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:400
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:403
 msgid "Decrete care promulgă o lege."
 msgstr "Decrees that promulgate a law."
 
@@ -25832,19 +25857,19 @@ msgstr "Open in the companies analysis"
 #~ msgid "Deschide în analiza bilanțurilor →"
 #~ msgstr "Open in the financial statements analysis →"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:317
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:320
 msgid "Deschide în analiză, după emitent"
 msgstr "Open in the analysis, by issuer"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:237
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:240
 msgid "Deschide în analiză, după felul actului"
 msgstr "Open in the analysis, by kind of act"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:384
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:387
 msgid "Deschide în analiză, în timp"
 msgstr "Open in the analysis, over time"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:500
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:503
 msgid "Deschide în analiză, legăturile"
 msgstr "Open in the analysis, the links"
 
@@ -26091,7 +26116,7 @@ msgstr "About these values"
 msgid "Despre actualitatea datelor"
 msgstr "About how current the data is"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:351
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:354
 msgid "Despre ani"
 msgstr "About the years"
 
@@ -26103,7 +26128,7 @@ msgstr "About the years on the IFRS form"
 msgid "Despre ce"
 msgstr "About what"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:106
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:108
 msgid "Despre coduri"
 msgstr "About the codes"
 
@@ -26114,11 +26139,11 @@ msgstr "About the codes"
 msgid "Despre date"
 msgstr "About the data"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:287
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:290
 msgid "Despre emitenți"
 msgstr "About the issuers"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:212
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:215
 msgid "Despre felul actului"
 msgstr "About the kind of act"
 
@@ -26130,7 +26155,7 @@ msgstr "About the initiator"
 msgid "Despre înregistrări"
 msgstr "About registrations"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:469
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:472
 msgid "Despre legături"
 msgstr "About the links"
 
@@ -26138,7 +26163,7 @@ msgstr "About the links"
 msgid "Despre lista activităților"
 msgstr "About the list of activities"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:129
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:132
 msgid "Despre modificări"
 msgstr "About the changes"
 
@@ -26347,7 +26372,7 @@ msgstr "The gap between the first two is not computed: the place’s votes do no
 msgid "Diferența dintre primii doi, în fiecare localitate"
 msgstr "The gap between the top two, in each locality"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:91
+#: src/features/elections/front-door/components/front-door-lists.tsx:92
 msgid "Diferența dintre primii doi, în fiecare localitate."
 msgstr "The gap between the first two, in every locality."
 
@@ -26443,7 +26468,7 @@ msgstr "since {0}"
 #~ msgstr "Of the {0} approved for the state budget, most went to {1} ({2}) and {3} ({4})."
 
 #. placeholder {0}: fmt(row.read)
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:486
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:489
 msgid "din {0} citite în titluri"
 msgstr "of {0} read in titles"
 
@@ -26476,7 +26501,7 @@ msgstr "of {0} with an admitted net result"
 #~ msgstr "of {0} eligible companies in the register, in any status"
 
 #. placeholder {0}: format.n(local.registered)
-#: src/features/elections/place/components/place-page.tsx:238
+#: src/features/elections/place/components/place-page.tsx:259
 msgid "din {0} înscriși, 9 iunie 2024"
 msgstr "of {0} registered, 9 June 2024"
 
@@ -26671,11 +26696,11 @@ msgstr "Out of 100 valid votes, in round 1"
 msgid "Din 100 de voturi valabile: {words}"
 msgstr "Out of 100 valid votes: {words}"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:116
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:117
 msgid "Din 2019 încoace, au fost {total} între ele; prima, în {since}."
 msgstr "Since 2019, there have been {total} between them; the first in {since}."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:112
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:113
 msgid "Din 2019 încoace, e singura achiziție directă între ele."
 msgstr "Since 2019, it is the only direct purchase between them."
 
@@ -26691,11 +26716,11 @@ msgstr "Since 2019, it is the only contract between them."
 msgid "Din 2019 încoace, instituția i-a atribuit firmei {what}; primul, în {first}."
 msgstr "Since 2019, the institution has awarded the firm {what}; the first in {first}."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:114
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:115
 msgid "Din 2019 încoace, între ele s-a finalizat o singură achiziție directă, în {since}."
 msgstr "Since 2019, a single direct purchase between them has been completed, in {since}."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:110
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:111
 msgid "Din 2019 încoace, nicio achiziție directă între ele nu s-a finalizat."
 msgstr "Since 2019, no direct purchase between them has been completed."
 
@@ -27947,7 +27972,7 @@ msgstr "Donations"
 #: src/features/challenges/components/hub/ChallengeModulePage.tsx:49
 #: src/features/learning/components/cards/LearningPathCard.tsx:181
 #: src/features/learning/components/cards/LearningPathCard.tsx:190
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:91
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:87
 msgid "Done"
 msgstr "Done"
 
@@ -28680,8 +28705,8 @@ msgstr "Equipment and machinery"
 #~ msgstr "The economy,<0/>firm by firm"
 
 #: src/components/budget-explorer/BudgetExplorerHeader.tsx:103
-#: src/components/classification-explorer/ClassificationExplorer.tsx:195
-#: src/components/classification-explorer/ClassificationExplorer.tsx:196
+#: src/components/classification-explorer/ClassificationExplorer.tsx:183
+#: src/components/classification-explorer/ClassificationExplorer.tsx:184
 #: src/components/common/classification-info-link.tsx:123
 #: src/components/common/classification-info-link.tsx:170
 #: src/components/entity-analytics/EntityAnalyticsTreemap.tsx:124
@@ -29062,7 +29087,7 @@ msgstr "Tie"
 msgid "Egalitate de gen"
 msgstr "Gender equality"
 
-#: src/features/elections/place/components/place-page.tsx:156
+#: src/features/elections/place/components/place-page.tsx:160
 msgid "Egalitate între primii doi."
 msgstr "The first two are tied."
 
@@ -29206,7 +29231,7 @@ msgstr "issuers ({0})"
 msgid "Emitenții sunt linii (denumiri succesive unite)."
 msgstr "Issuers are lineages (successive names joined)."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:290
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:293
 msgid "Emitentul e cel scris în sursă; pentru legi, ordonanțe și decrete fără emitent scris e derivat din tip și dată. O linie de minister unește denumirile lui succesive."
 msgstr "The issuer is the one written in the source; for laws, ordinances and decrees with no written issuer it is derived from the type and date. A ministry lineage joins its successive names."
 
@@ -29520,7 +29545,7 @@ msgstr "This is a temporary error of the data service, not an empty list."
 #: src/components/charts/redesign/chart-view-redesign.tsx:93
 #: src/features/budget-map/components/map-page.tsx:80
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:203
-#: src/features/elections/place/components/place-page.tsx:198
+#: src/features/elections/place/components/place-page.tsx:219
 #: src/features/elections/results/components/result-frame.tsx:20
 #: src/features/legal/components/hub/legislation-hub.tsx:111
 #: src/features/national-budget/home/components/person-head.tsx:136
@@ -29723,7 +29748,7 @@ msgstr "Euro"
 #: src/features/elections/analytics/lib/turnout-days.ts:136
 #: src/features/elections/front-door/components/front-door-map.tsx:79
 #: src/features/elections/front-door/lib/front-door.ts:24
-#: src/features/elections/place/components/place-page.tsx:52
+#: src/features/elections/place/components/place-page.tsx:54
 msgid "Europarlamentare"
 msgstr "European elections"
 
@@ -29743,12 +29768,12 @@ msgstr "European elections {year}"
 msgid "Europarlamentare {year}"
 msgstr "European elections {year}"
 
-#: src/features/elections/place/components/place-page.tsx:286
+#: src/features/elections/place/components/place-page.tsx:308
 msgid "Europarlamentare 2019"
 msgstr "European election 2019"
 
 #: src/features/elections/analytics/components/partide-charts.tsx:285
-#: src/features/elections/place/components/place-page.tsx:282
+#: src/features/elections/place/components/place-page.tsx:304
 msgid "Europarlamentare 2024"
 msgstr "European Parliament 2024"
 
@@ -30050,7 +30075,7 @@ msgstr "execution"
 msgid "Execuție bugetară"
 msgstr "Budget execution"
 
-#: src/features/entities/agent/entity-markdown.ts:391
+#: src/features/entities/agent/entity-markdown.ts:394
 msgid "Execuțiile bugetare raportate de entitățile publice, publicate de Ministerul Finanțelor."
 msgstr "Budget execution reports filed by public entities, published by the Ministry of Finance."
 
@@ -30182,7 +30207,7 @@ msgstr "National budget explorer"
 msgid "Exploratorul este în lucru."
 msgstr "The explorer is in progress."
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:179
+#: src/components/classification-explorer/ClassificationExplorer.tsx:167
 msgid "Explore budget classifications to understand how public spending is organized and categorized"
 msgstr "Explore budget classifications to understand how public spending is organized and categorized"
 
@@ -30430,7 +30455,7 @@ msgctxt "CAEN Rev.3 division"
 msgid "Fabricarea substanţelor şi a produselor chimice"
 msgstr "Manufacture of chemicals and chemical products"
 
-#: src/components/classification-explorer/ClassificationShortText.tsx:43
+#: src/components/classification-explorer/ClassificationShortText.tsx:46
 msgid "Face parte din <0/>."
 msgstr "It belongs to <0/>."
 
@@ -31035,7 +31060,7 @@ msgid "fără ele"
 msgstr "without transfers"
 
 #: src/features/legal/components/analytics/analysis-acts.tsx:143
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:304
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:307
 #: src/features/legal/lib/analytics-labels.ts:123
 #: src/features/legal/lib/analytics-view.ts:41
 #: src/features/legal/lib/analytics-view.ts:43
@@ -31558,7 +31583,7 @@ msgstr "untitled"
 #: src/features/procurement/components/analytics/analytics-answer.tsx:434
 #: src/features/procurement/components/analytics/analytics-answer.tsx:439
 #: src/features/procurement/components/contract/contract-context.tsx:113
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:190
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:191
 msgid "Fără titlu în SEAP"
 msgstr "No title in SEAP"
 
@@ -31882,7 +31907,7 @@ msgstr "The kind of act is read from the title, by rules. Uncertain placements (
 #~ msgid "Felul actului e citit din titlu, de reguli. Încadrările nesigure (reguli de rezervă) sunt o clasă separată, numărată în nicio grupă și nici în stoc."
 #~ msgstr "The kind of act is read from the title, by rules. Uncertain placements (fallback rules) are a separate class, counted in no group and not in the stock."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:213
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:216
 msgid "Felul actului e citit din titlu, de reguli. Un act încadrat nesigur sau neîncadrat nu e numărat în nicio grupă."
 msgstr "The kind of act is read from the title, by rules. An act with an uncertain placement or no placement is counted in no group."
 
@@ -31948,7 +31973,7 @@ msgstr "Every 100 lei the state spent: on the left where they came from, on the 
 #~ msgid "Fiecare act publicat, la data lui: {0} acte."
 #~ msgstr "Every act published, at its date: {0} acts."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:207
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:210
 msgid "Fiecare act, după ce face: stabilește reguli, numește, alocă, judecă."
 msgstr "Each act, by what it does: sets rules, appoints, allocates, judges."
 
@@ -32170,7 +32195,7 @@ msgstr "Fiecare sumă critică are dovadă de sursă."
 #~ msgid "Fiecare sursă,<0/>într-un singur loc"
 #~ msgstr "Every source,<0/>in one place"
 
-#: src/features/elections/place/components/place-page.tsx:464
+#: src/features/elections/place/components/place-page.tsx:488
 msgid "Fiecare tur, cu voturile de aici. Primul tur din 24 noiembrie 2024 a fost anulat."
 msgstr "Every round, with the votes here. The first round of 24 November 2024 was annulled."
 
@@ -32703,11 +32728,11 @@ msgstr "Finish"
 
 #: src/features/procurement/components/analytics/analytics-filters.tsx:476
 #: src/features/procurement/components/contract/contract-context.tsx:151
-#: src/features/procurement/components/contract/contract-context.tsx:179
+#: src/features/procurement/components/contract/contract-context.tsx:180
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:329
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:340
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:260
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:290
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:257
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:284
 #: src/features/procurement/components/profile/party-years-matrix.tsx:92
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:387
 #: src/features/procurement/components/supplier/supplier-bands.tsx:622
@@ -33859,8 +33884,8 @@ msgstr "Office"
 #~ msgstr "Reported office"
 
 #: src/components/budget-explorer/BudgetExplorerHeader.tsx:96
-#: src/components/classification-explorer/ClassificationExplorer.tsx:192
-#: src/components/classification-explorer/ClassificationExplorer.tsx:193
+#: src/components/classification-explorer/ClassificationExplorer.tsx:180
+#: src/components/classification-explorer/ClassificationExplorer.tsx:181
 #: src/components/common/classification-info-link.tsx:123
 #: src/components/common/classification-info-link.tsx:170
 #: src/components/entity-analytics/EntityAnalyticsTreemap.tsx:117
@@ -34063,12 +34088,12 @@ msgstr "Unnamed suppliers are those the platform cannot name."
 #~ msgid "Furnizorii, categoriile și evoluția lunară se calculează doar pentru contracte și achiziții directe — nu și pentru {unservedLabel}."
 #~ msgstr "Furnizorii, categoriile și evoluția lunară se calculează doar pentru contracte și achiziții directe — nu și pentru {unservedLabel}."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:260
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:284
 #: src/features/procurement/components/direct-purchase/record-parties.tsx:43
 msgid "Furnizorul"
 msgstr "Supplier"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:364
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:385
 msgid "Furnizorul este o persoană fizică: Transparenta nu îi arată numele și nu îi adună achizițiile."
 msgstr "The supplier is a natural person: Transparenta does not show their name or gather their purchases."
 
@@ -34182,7 +34207,7 @@ msgstr "Guide for agents"
 #~ msgid "Ghidul legislației: cum citești corect aceste date"
 #~ msgstr "Guide to legislation: how to read this data correctly"
 
-#: src/features/entities/agent/entity-markdown.ts:406
+#: src/features/entities/agent/entity-markdown.ts:409
 #: src/features/private-companies/agent/company-markdown.ts:231
 msgid "Ghidul site-ului pentru agenți"
 msgstr "The site's guide for agents"
@@ -34502,7 +34527,7 @@ msgstr "grey: the rate is not in the data"
 msgid "gri: un singur candidat sau diferența nu e în date"
 msgstr "grey: a single candidate or the gap is not in the data"
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:217
+#: src/components/classification-explorer/ClassificationExplorer.tsx:205
 msgid "Grid view"
 msgstr "Grid view"
 
@@ -35645,7 +35670,7 @@ msgstr "in \"invisible\" consumption taxes."
 #. placeholder {0}: countyPhrase(place.countyCode)
 #. placeholder {0}: layer.period
 #. placeholder {0}: newest.text
-#: src/features/elections/place/components/place-page.tsx:191
+#: src/features/elections/place/components/place-page.tsx:212
 #: src/features/national-budget/home/components/person-year.tsx:173
 #: src/features/private-companies/lib/company-analytics-text.ts:367
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:222
@@ -35944,27 +35969,27 @@ msgstr "in {year}: a profit of {0}"
 msgid "în {year}: rezultat zero"
 msgstr "in {year}: a net result of zero"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:148
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:149
 msgid "În {yearText}, e singura firmă de la care instituția a cumpărat direct."
 msgstr "In {yearText}, it is the only firm the institution bought from directly."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:150
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:151
 msgid "În {yearText}, firma e {firmPlace} furnizor al instituției din {sellers}, cu {buyerPart} din banii achizițiilor ei directe."
 msgstr "In {yearText}, the firm is the institution's {firmPlace} supplier out of {sellers}, with {buyerPart} of its direct-purchase money."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:246
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:247
 msgid "În {yearText}: {count} către instituții, {money}."
 msgstr "In {yearText}: {count} to institutions, {money}."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:244
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:245
 msgid "În {yearText}: {count} către instituții."
 msgstr "In {yearText}: {count} to institutions."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:240
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:241
 msgid "În {yearText}: {count}, {money}."
 msgstr "In {yearText}: {count}, {money}."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:238
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:239
 msgid "În {yearText}: {count}."
 msgstr "In {yearText}: {count}."
 
@@ -36345,11 +36370,11 @@ msgstr "In county"
 msgid "în județul {0}"
 msgstr "in {0} county"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:343
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:364
 msgid "În jurul acestei achiziții"
 msgstr "Around this purchase"
 
-#: src/features/procurement/components/contract/contract-context.tsx:213
+#: src/features/procurement/components/contract/contract-context.tsx:214
 msgid "În jurul acestui contract"
 msgstr "Around this contract"
 
@@ -36591,7 +36616,7 @@ msgstr "In all, the procedure awarded framework agreements worth at most {total}
 msgid "în turul 2"
 msgstr "in round 2"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:89
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:92
 msgid "În ultimele {CHANGES_WINDOW_DAYS} de zile"
 msgstr "In the last {CHANGES_WINDOW_DAYS} days"
 
@@ -37607,7 +37632,7 @@ msgstr "Initial budget credits"
 msgid "Initial commitment credits"
 msgstr "Initial commitment credits"
 
-#: src/features/parliament/components/member-detail-hero.tsx:186
+#: src/features/parliament/components/member-detail-hero.tsx:216
 msgid "Inițiale {initials}"
 msgstr "Initials {initials}"
 
@@ -38048,7 +38073,7 @@ msgstr "The company’s CAEN entries in the edition are complete."
 #~ msgid "Înscrierile din registru au stări diferite; toate sunt listate în secțiunea Registru, niciuna nu e aleasă."
 #~ msgstr "The register entries have differing statuses; all are listed in the Register section, none is chosen."
 
-#: src/features/elections/place/components/place-page.tsx:341
+#: src/features/elections/place/components/place-page.tsx:363
 msgid "Înscriși"
 msgstr "Registered"
 
@@ -38083,7 +38108,7 @@ msgstr "Registered: {0}"
 msgid "înscriși pe liste: nu e în date"
 msgstr "on the lists: not in the data"
 
-#: src/features/elections/place/components/place-page.tsx:412
+#: src/features/elections/place/components/place-page.tsx:436
 msgid "Înscrișii nu numără aceeași populație la toate alegerile (liste permanente, suplimentare), așa că o rată calculată din ei nu ar fi comparabilă."
 msgstr "The registered voters do not count the same population at every election (permanent rolls, supplementary rolls), so a rate computed from them would not be comparable."
 
@@ -38254,7 +38279,8 @@ msgstr "National research and development institute"
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:329
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:348
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:351
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:260
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:257
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:284
 #: src/features/procurement/components/profile/party-years-matrix.tsx:92
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:266
 msgid "Instituția"
@@ -38327,7 +38353,7 @@ msgstr "The institution and the data source"
 msgid "instituție"
 msgstr "institution"
 
-#: src/features/entities/agent/entity-markdown.ts:376
+#: src/features/entities/agent/entity-markdown.ts:379
 #: src/features/entity-search/lib/doc-type-meta.ts:62
 #: src/features/procurement/lib/analytics-text.ts:58
 #: src/features/procurement/lib/analytics-text.ts:304
@@ -38455,7 +38481,7 @@ msgstr "Institutions and companies"
 msgid "Instituții și organizații"
 msgstr "Institutions and organisations"
 
-#: src/features/entities/agent/entity-markdown.ts:366
+#: src/features/entities/agent/entity-markdown.ts:369
 msgid "Instituții subordonate"
 msgstr "Subordinate institutions"
 
@@ -38517,7 +38543,7 @@ msgstr "Institutions in {where}, the firm’s county, bought {share} of the valu
 msgid "Instituțiile din grup"
 msgstr "Institutions in the group"
 
-#: src/features/entities/agent/entity-markdown.ts:368
+#: src/features/entities/agent/entity-markdown.ts:371
 msgid "Instituțiile subordonate nu au putut fi citite acum; pagina le arată."
 msgstr "The subordinate institutions could not be read just now; the page shows them."
 
@@ -38779,11 +38805,11 @@ msgstr "Between two years"
 #~ msgid "Între două luni"
 #~ msgstr "Between two months"
 
-#: src/features/procurement/components/contract/contract-context.tsx:206
+#: src/features/procurement/components/contract/contract-context.tsx:207
 msgid "Între ele, pe ani"
 msgstr "Between them, by year"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:335
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:356
 msgid "Între ele, pe ani, lei"
 msgstr "Between them, by year, lei"
 
@@ -39578,7 +39604,7 @@ msgstr "County"
 #. placeholder {0}: counties[0]
 #. placeholder {0}: countyName(code)
 #. placeholder {0}: countyNameRo(code) ?? code
-#: src/features/elections/place/components/place-page.tsx:59
+#: src/features/elections/place/components/place-page.tsx:61
 #: src/features/elections/results/lib/contest-words.ts:18
 #: src/features/private-companies/lib/company-analytics-scope-text.ts:84
 #: src/features/private-companies/lib/company-analytics-scope-text.ts:93
@@ -39924,6 +39950,10 @@ msgstr "In direct purchases, most money goes to {0} ({1})."
 #: src/features/procurement/components/analytics/analytics-filters.tsx:172
 msgid "La achizițiile directe, firma se alege după CUI."
 msgstr "For direct purchases, the firm is picked by its CUI."
+
+#: src/features/parliament/components/votes-register-filters.tsx:266
+msgid "La alegerea unui grup, o perioadă goală se completează cu ultimele 12 luni. Dacă ai ales o singură cameră, poți scoate perioada ca să vezi toți anii; atunci lista se încarcă mai greu."
+msgstr "When you choose a group, an empty period is filled with the last 12 months. With a single chamber you can remove the period to see every year; the list then loads more slowly."
 
 #: src/features/justice/components/case/justice-case-page.tsx:88
 msgid "La alte instanțe"
@@ -40312,11 +40342,11 @@ msgstr "Link to the CIF"
 #~ msgid "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
 #~ msgstr "The link leads to the text for <0>{dated}</0> of {total}, each with the date of its form."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:91
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:93
 msgid "Legătura duce la text pentru <0>{linked}</0> din {total}, fiecare cu data formei lui."
 msgstr "The link leads to the text for <0>{linked}</0> of {total}, each with the date of its form."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:85
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:87
 msgid "Legătura duce la text pentru <0>{linked}</0> din {total}."
 msgstr "The link leads to the text for <0>{linked}</0> of {total}."
 
@@ -40359,7 +40389,7 @@ msgstr "Legaturi conexe"
 #~ msgid "Legături indisponibile pentru acest nivel."
 #~ msgstr "No links are available for this level."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:452
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:455
 msgid "Legături între acte"
 msgstr "Links between acts"
 
@@ -40391,7 +40421,7 @@ msgstr "Links are not available for this act."
 msgid "Legăturile și rezumatul provin din corpusul anterior."
 msgstr "The links and summary come from the earlier corpus."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:470
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:473
 msgid "Legăturile sunt citite din titluri: trimiteri, nu efecte. Sunt numărate doar cele a căror țintă e un act din corpus."
 msgstr "Links are read from titles: references, not effects. Only those whose target is an act of the corpus are counted."
 
@@ -40613,7 +40643,7 @@ msgstr "Laws"
 #~ msgid "legi care aprobă o ordonanță din corpus"
 #~ msgstr "legi care aprobă o ordonanță din corpus"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:402
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:405
 msgid "Legi care aprobă o ordonanță."
 msgstr "Laws that approve an ordinance."
 
@@ -40625,7 +40655,7 @@ msgstr "Laws that approve an ordinance."
 #~ msgid "legi care resping o ordonanță din corpus"
 #~ msgstr "legi care resping o ordonanță din corpus"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:404
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:407
 msgid "Legi care resping o ordonanță."
 msgstr "Laws that reject an ordinance."
 
@@ -40728,6 +40758,7 @@ msgstr "Romania's<0/>legislation"
 #: src/components/sidebar/nav-main.tsx:78
 #: src/features/entity-search/lib/doc-type-meta.ts:68
 #: src/features/landing/components/landing-page.tsx:80
+#: src/features/landing/components/search/landing-search.tsx:867
 #: src/features/landing/lib/landing-groups.ts:127
 #: src/features/landing/lib/search-filters.ts:115
 #: src/features/legal/components/analytics/analysis-head.tsx:94
@@ -40846,12 +40877,12 @@ msgid "Lesson not found"
 msgstr "Lesson not found"
 
 #: src/features/learning/components/cards/LearningPathCard.tsx:124
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:163
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:222
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:159
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:218
 msgid "Lessons"
 msgstr "Lessons"
 
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:161
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:157
 msgid "Lessons Completed"
 msgstr "Lessons Completed"
 
@@ -41114,7 +41145,7 @@ msgstr "The link opens the sitting's root at the source, not the exact position 
 msgid "Linkul duce la înregistrarea capturii pe care o păstrăm, nu la o pagină publicată de instituție."
 msgstr "The link leads to the capture record we keep, not to a page published by the institution."
 
-#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:144
+#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:163
 msgid "Linkul duce la noua publicare a achizițiilor directe, pe care platforma nu o servește încă. Revino mai târziu."
 msgstr "This link leads to the new publication of direct purchases, which the platform does not serve yet. Check back later."
 
@@ -41353,8 +41384,8 @@ msgstr "incomplete list of candidates, not ranked"
 msgid "Lista de inițiatori conține doar parlamentari."
 msgstr "The list of initiators contains only members of parliament."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:263
-#: src/features/parliament/components/parliament-stenograme-page.tsx:381
+#: src/features/parliament/components/parliament-stenograme-page.tsx:275
+#: src/features/parliament/components/parliament-stenograme-page.tsx:393
 msgid "Lista de intervenții nu s-a încărcat."
 msgstr "The list of speeches did not load."
 
@@ -41362,11 +41393,11 @@ msgstr "The list of speeches did not load."
 msgid "Lista de mandate nu a putut fi încărcată. Grupul poate avea mandate în legislatura {legislature}. Încearcă din nou în câteva momente."
 msgstr "We could not load the roster. The group may have held seats in the {legislature} parliamentary term. Try again in a few moments."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:178
+#: src/features/parliament/components/parliament-stenograme-page.tsx:190
 msgid "Lista de ședințe nu a putut fi căutată după text. Ședințele există; căutarea în intervenții merge separat."
 msgstr "The list of sittings could not be searched by text. The sittings exist; searching the speeches works separately."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:190
+#: src/features/parliament/components/parliament-stenograme-page.tsx:202
 msgid "Lista de ședințe nu s-a încărcat."
 msgstr "The list of sittings did not load."
 
@@ -41521,7 +41552,7 @@ msgstr "The list of bills could not be loaded"
 msgid "Lista scrutinelor nu s-a încărcat."
 msgstr "The list of contests did not load."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:219
+#: src/features/parliament/components/parliament-stenograme-page.tsx:231
 msgid "Lista se oprește la primele 100 de ședințe. Alege o perioadă sau un vorbitor pentru altele."
 msgstr "The list stops at the first 100 sittings. Choose a period or a speaker to see others."
 
@@ -41947,7 +41978,7 @@ msgstr "Local update"
 msgid "Locale"
 msgstr "Local"
 
-#: src/features/elections/place/components/place-page.tsx:305
+#: src/features/elections/place/components/place-page.tsx:327
 msgid "Locale · {date}"
 msgstr "Local elections · {date}"
 
@@ -41967,23 +41998,23 @@ msgstr "local elections {year}"
 msgid "Locale {year}"
 msgstr "Local elections {year}"
 
-#: src/features/elections/place/components/place-page.tsx:288
+#: src/features/elections/place/components/place-page.tsx:310
 msgid "Locale 2012"
 msgstr "Local 2012"
 
-#: src/features/elections/place/components/place-page.tsx:287
+#: src/features/elections/place/components/place-page.tsx:309
 msgid "Locale 2016"
 msgstr "Local 2016"
 
-#: src/features/elections/place/components/place-page.tsx:284
+#: src/features/elections/place/components/place-page.tsx:306
 msgid "Locale 2020"
 msgstr "Local 2020"
 
-#: src/features/elections/place/components/place-page.tsx:280
+#: src/features/elections/place/components/place-page.tsx:302
 msgid "Locale 2024"
 msgstr "Local 2024"
 
-#: src/features/elections/place/components/place-page.tsx:281
+#: src/features/elections/place/components/place-page.tsx:303
 msgid "Locale 2024, primarul general"
 msgstr "Local 2024, the general mayor"
 
@@ -42053,7 +42084,7 @@ msgstr "Selected locality: SIRUTA {0}."
 #~ msgstr "Your locality"
 
 #: src/features/elections/front-door/components/front-door-search.tsx:24
-#: src/features/elections/results/components/place-search-band.tsx:13
+#: src/features/elections/results/components/place-search-band.tsx:17
 msgid "Localitatea ta…"
 msgstr "Your locality…"
 
@@ -42735,7 +42766,7 @@ msgstr "Multiple frequencies match this period. Inspect the source observations.
 msgid "Mai multe în funcțiune decât înregistrate"
 msgstr "More in business than registered"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:274
+#: src/features/parliament/components/parliament-stenograme-page.tsx:286
 msgid "Mai multe intervenții"
 msgstr "More speeches"
 
@@ -42747,7 +42778,7 @@ msgstr "several laws for the same year"
 msgid "Mai multe organizații cu numărul {registryNumber}"
 msgstr "Several organisations numbered {registryNumber}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:214
+#: src/features/parliament/components/parliament-stenograme-page.tsx:226
 msgid "Mai multe ședințe"
 msgstr "More sittings"
 
@@ -42798,12 +42829,12 @@ msgstr "several identifiers, listed below"
 msgid "Mai mulți parlamentari poartă acest nume în legislatura respectivă; sursa nu permite alegerea între ei."
 msgstr "Several members of Parliament bear this name in that legislature; the source does not allow choosing between them."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:232
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:236
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:243
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:247
 msgid "mai nou pe Portal"
 msgstr "newer on the Portal"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:233
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:244
 msgid "mai nou pe Portal, ultima versiune listată pe Portal: {date}"
 msgstr "newer on the Portal, newest version listed on the Portal: {date}"
 
@@ -42971,7 +43002,7 @@ msgstr "active mandate"
 msgid "mandat încheiat"
 msgstr "ended mandate"
 
-#: src/features/parliament/components/member-detail-hero.tsx:94
+#: src/features/parliament/components/member-detail-hero.tsx:95
 #: src/features/parliament/components/member-list-row.tsx:33
 #: src/features/parliament/components/member-overview-tab.tsx:94
 #: src/features/parliament/components/parliament-group-detail-page.tsx:111
@@ -42979,19 +43010,19 @@ msgstr "ended mandate"
 msgid "Mandat încheiat"
 msgstr "Mandate ended"
 
-#: src/features/parliament/components/member-detail-hero.tsx:57
+#: src/features/parliament/components/member-detail-hero.tsx:58
 msgid "Mandat încheiat ({why})."
 msgstr "Mandate ended ({why})."
 
-#: src/features/parliament/components/member-detail-hero.tsx:55
+#: src/features/parliament/components/member-detail-hero.tsx:56
 msgid "Mandat încheiat la {when} ({why})."
 msgstr "Mandate ended on {when} ({why})."
 
-#: src/features/parliament/components/member-detail-hero.tsx:56
+#: src/features/parliament/components/member-detail-hero.tsx:57
 msgid "Mandat încheiat la {when}."
 msgstr "Mandate ended on {when}."
 
-#: src/features/parliament/components/member-detail-hero.tsx:58
+#: src/features/parliament/components/member-detail-hero.tsx:59
 msgid "Mandat încheiat."
 msgstr "Mandate ended."
 
@@ -43080,7 +43111,7 @@ msgstr "the mandates"
 msgid "Mandatele"
 msgstr "The seats"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:94
+#: src/features/elections/front-door/components/front-door-lists.tsx:95
 msgid "Mandatele de primar și de consilier, județ cu județ."
 msgstr "Mayors and councillors, county by county."
 
@@ -43590,7 +43621,7 @@ msgid "mediană, din anul depunerii cererii"
 msgstr "median, from the year the application was lodged"
 
 #. placeholder {0}: span(days.median)
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:419
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:422
 msgid "mediana: {0}"
 msgstr "median: {0}"
 
@@ -43950,7 +43981,7 @@ msgid "milioane de dosare"
 msgstr "millions of cases"
 
 #: src/features/challenges/components/hub/ChallengeModulePage.tsx:405
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:277
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:273
 msgid "min"
 msgstr "min"
 
@@ -44360,7 +44391,7 @@ msgid "modificări"
 msgstr "amendments"
 
 #: src/features/legal/components/analytics/analysis-acts.tsx:31
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:396
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:399
 #: src/features/legal/components/hub/legislation-hub-head.tsx:85
 #: src/features/legal/components/hub/legislation-hub-lib.ts:168
 #: src/features/legal/components/hub/legislation-hub.tsx:156
@@ -44389,15 +44420,15 @@ msgstr "Changes"
 #~ msgid "Modificările citite din titluri, pe actele pe care le schimbă."
 #~ msgstr "Amendments read from titles, on the acts they change."
 
-#: src/features/legal/components/list-data-limit.tsx:18
-msgid "Modificările și unele abrogări publicate după {changesLimit} pot lipsi, deci starea unor acte poate fi veche."
-msgstr "Amendments and some repeals published after {changesLimit} may be missing, so the status of some acts may be out of date."
-
 #: src/features/legal/components/act-detail-header.tsx:171
 msgid "Modificările și unele abrogări publicate după {changesLimit} pot lipsi de pe această pagină."
 msgstr "Amendments and some repeals published after {changesLimit} may be missing from this page."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:109
+#: src/features/legal/components/list-data-limit.tsx:18
+msgid "Modificările și unele abrogări publicate după {changesLimit} pot lipsi, deci starea unor acte poate fi veche."
+msgstr "Amendments and some repeals published after {changesLimit} may be missing, so the status of some acts may be out of date."
+
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:112
 msgid "Modificările, abrogările și republicările, după data intrării în vigoare."
 msgstr "Amendments, repeals and republications, by date of entry into force."
 
@@ -44461,8 +44492,8 @@ msgstr "Module link"
 msgid "Module progress"
 msgstr "Module progress"
 
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:151
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:153
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:147
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:149
 msgid "Modules"
 msgstr "Modules"
 
@@ -45135,7 +45166,7 @@ msgstr "Needs enough sample coverage; otherwise rule is skipped with warning."
 #~ msgid "Needs review"
 #~ msgstr "Needs review"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:191
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:192
 msgid "nefinalizată"
 msgstr "not completed"
 
@@ -45160,7 +45191,7 @@ msgstr "Negotiation without prior notice"
 msgid "negociere fără anunț prealabil: motivul, mai jos"
 msgstr "negotiation without prior notice: the reason, below"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:181
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:184
 #: src/features/legal/lib/analytics-labels.ts:25
 #: src/features/legal/lib/analytics-labels.ts:45
 #: src/features/legal/lib/analytics-view.ts:37
@@ -45459,8 +45490,8 @@ msgstr "Even the newest version here is not the latest on the Portal, which list
 msgid "Nici lista ANAF, nici anunțurile de selecție AMEPIP nu pun vreo întreprindere publică sub CUI-ul {cui}, în copia pe care o are pagina."
 msgstr "Neither ANAF’s list nor AMEPIP’s selection announcements put any public enterprise under CUI {cui}, in the copy this page holds."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:61
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:73
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:62
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:74
 msgid "nicio achiziție"
 msgstr "no purchase"
 
@@ -45698,8 +45729,8 @@ msgstr "No plenary speeches in {anchor}."
 msgid "Nicio intervenție în plen în ultimele 12 luni."
 msgstr "No plenary speeches in the last 12 months."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:267
-#: src/features/parliament/components/parliament-stenograme-page.tsx:387
+#: src/features/parliament/components/parliament-stenograme-page.tsx:279
+#: src/features/parliament/components/parliament-stenograme-page.tsx:399
 msgid "Nicio intervenție nu corespunde criteriilor selectate."
 msgstr "No speech matches the selected criteria."
 
@@ -45828,7 +45859,7 @@ msgstr "No nationwide turnout rate: those on the lists are the ones inside the c
 msgid "Nicio schimbare nu corespunde filtrelor."
 msgstr "No change matches the filters."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:197
+#: src/features/parliament/components/parliament-stenograme-page.tsx:209
 msgid "Nicio ședință nu corespunde criteriilor selectate."
 msgstr "No sitting matches the selected criteria."
 
@@ -46658,7 +46689,7 @@ msgstr "No charts in “{categoryName}”"
 msgid "No charts yet"
 msgstr "No charts yet"
 
-#: src/components/classification-explorer/ClassificationGrid.tsx:34
+#: src/components/classification-explorer/ClassificationGrid.tsx:30
 #: src/components/classification-explorer/ClassificationTree.tsx:87
 msgid "No classifications found"
 msgstr "No classifications found"
@@ -47346,7 +47377,7 @@ msgstr "Not pinned yet: the active release is read."
 #~ msgid "Not provided"
 #~ msgstr "Not provided"
 
-#: src/features/learning/components/assessment/Quiz.tsx:163
+#: src/features/learning/components/assessment/Quiz.tsx:171
 msgid "Not Quite"
 msgstr "Not Quite"
 
@@ -47771,11 +47802,11 @@ msgid "Nu am putut citi indicatorii raportați la populație."
 msgstr "We could not read the indicators per inhabitant."
 
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:207
-#: src/features/elections/front-door/components/front-door-lists.tsx:48
+#: src/features/elections/front-door/components/front-door-lists.tsx:49
 msgid "Nu am putut citi lista alegerilor. Reîncearcă peste câteva secunde."
 msgstr "We could not read the list of elections. Try again in a few seconds."
 
-#: src/features/elections/place/components/place-page.tsx:400
+#: src/features/elections/place/components/place-page.tsx:424
 msgid "Nu am putut citi localitatea. Reîncearcă peste câteva secunde."
 msgstr "We could not read the locality. Try again in a few seconds."
 
@@ -47792,11 +47823,11 @@ msgstr "We couldn’t read the mandates."
 msgid "Nu am putut citi mandatele. Reîncearcă peste câteva secunde."
 msgstr "We could not read the seats. Try again in a few seconds."
 
-#: src/features/elections/place/components/place-page.tsx:486
+#: src/features/elections/place/components/place-page.tsx:510
 msgid "Nu am putut citi prezența la prezidențialele și europarlamentarele anterioare."
 msgstr "We couldn't read the turnout at the earlier presidential and European elections."
 
-#: src/features/elections/place/components/place-page.tsx:487
+#: src/features/elections/place/components/place-page.tsx:511
 msgid "Nu am putut citi prezența la referendumuri."
 msgstr "We couldn't read the referendum turnout."
 
@@ -47807,7 +47838,7 @@ msgstr "We could not read the turnout by county."
 
 #: src/features/elections/analytics/components/prezenta-view.tsx:70
 #: src/features/elections/analytics/components/referendum-view.tsx:249
-#: src/features/elections/place/components/place-page.tsx:485
+#: src/features/elections/place/components/place-page.tsx:509
 msgid "Nu am putut citi prezența."
 msgstr "We could not read the turnout."
 
@@ -47850,7 +47881,7 @@ msgstr "We could not read the amounts of the institutions in the group."
 msgid "Nu am putut citi veniturile și cheltuielile grupului."
 msgstr "We could not read the group's revenue and spending."
 
-#: src/features/elections/place/components/place-page.tsx:145
+#: src/features/elections/place/components/place-page.tsx:151
 msgid "Nu am putut citi voturile."
 msgstr "We couldn't read the votes."
 
@@ -48139,7 +48170,7 @@ msgstr "Did not vote"
 msgid "nu avem acoperirea tuturor camerelor pentru această zi"
 msgstr "we do not cover every chamber for this day"
 
-#: src/features/elections/place/components/place-page.tsx:400
+#: src/features/elections/place/components/place-page.tsx:424
 msgid "Nu avem alegeri pentru această localitate."
 msgstr "We have no elections for this locality."
 
@@ -48187,7 +48218,7 @@ msgstr "We have no votes for this day. The vote register does not cover every ye
 msgid "Nu avem voturile pe partide și județe pentru această alegere."
 msgstr "A county breakdown of votes by party is unavailable for this election."
 
-#: src/features/elections/place/components/place-page.tsx:353
+#: src/features/elections/place/components/place-page.tsx:375
 msgid "nu e dată"
 msgstr "not given"
 
@@ -48264,11 +48295,11 @@ msgstr "Not loaded when this was read: {0}. The page says nothing from them."
 msgid "Nu este precizat de sursă"
 msgstr "Not stated by the source"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:212
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:223
 msgid "nu este versiunea curentă"
 msgstr "not the current version"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:201
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:212
 msgid "Nu este versiunea curentă"
 msgstr "Not the current version"
 
@@ -48341,7 +48372,7 @@ msgstr "No legislative initiatives have been published for this member."
 msgid "Nu există înregistrări de vot publicate pentru acest parlamentar."
 msgstr "There are no published voting records for this member."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:387
+#: src/features/parliament/components/parliament-stenograme-page.tsx:399
 msgid "Nu există intervenții consemnate pentru anul {year}."
 msgstr "There are no recorded speeches for {year}."
 
@@ -48422,7 +48453,7 @@ msgstr "Nu există rezultate pentru filtrele selectate."
 #~ msgid "Nu există serii numerice selectate"
 #~ msgstr "Nu există serii numerice selectate"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:197
+#: src/features/parliament/components/parliament-stenograme-page.tsx:209
 msgid "Nu există stenograme publicate."
 msgstr "There are no published records."
 
@@ -48749,8 +48780,8 @@ msgstr "We count only the cases in which a party's name was matched to the compa
 msgid "Numărăm rânduri: o asociere sau un lot contează de mai multe ori."
 msgstr "We count rows: a consortium or a lot counts more than once."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:223
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:302
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:226
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:305
 msgid "Numărate separat"
 msgstr "Counted apart"
 
@@ -49146,8 +49177,8 @@ msgstr "appointments and dismissals"
 #~ msgid "Numite în decizii"
 #~ msgstr "Numite în decizii"
 
-#: src/routes/procurement/direct-acquisitions/$id.tsx:97
-#: src/routes/procurement/direct-acquisitions/$id.tsx:119
+#: src/routes/procurement/direct-acquisitions/$id.tsx:98
+#: src/routes/procurement/direct-acquisitions/$id.tsx:120
 msgid "O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
 msgstr "A direct purchase from SEAP: what was bought, from whom, for how much and how it was done."
 
@@ -49164,7 +49195,7 @@ msgstr "An authority “controls” an enterprise as the source writes it: it is
 msgid "O autoritate fără nume în sursă"
 msgstr "An authority with no name in the source"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:278
+#: src/features/parliament/components/parliament-stenograme-page.tsx:290
 msgid "O căutare arată cel mult 200 de intervenții. Alege un an, o cameră sau un vorbitor pentru altele."
 msgstr "A search shows at most 200 speeches. Choose a year, a chamber or a speaker to see others."
 
@@ -49307,8 +49338,8 @@ msgstr "A Portal page attributed to this form is still under review."
 msgid "O parte a textului nu s-a încărcat"
 msgstr "Part of the text did not load"
 
-#: src/features/procurement/components/contract/contract-context.tsx:231
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:349
+#: src/features/procurement/components/contract/contract-context.tsx:232
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:370
 msgid "O parte din aceste cifre nu s-a putut citi acum; reîncarcă pagina pentru restul."
 msgstr "Some of these figures could not be read just now; reload the page for the rest."
 
@@ -50395,7 +50426,7 @@ msgstr "Emergency ordinance"
 msgid "ordonanțe"
 msgstr "ordinances"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:402
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:405
 msgid "Ordonanțe aprobate"
 msgstr "Ordinances approved"
 
@@ -50403,7 +50434,7 @@ msgstr "Ordinances approved"
 msgid "ordonanțe de urgență"
 msgstr "emergency ordinances"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:404
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:407
 msgid "Ordonanțe respinse"
 msgstr "Ordinances rejected"
 
@@ -50495,7 +50526,7 @@ msgid "organizarea instituțiilor"
 msgstr "organisation of institutions"
 
 #: src/features/ngos/registry/components/registry-answer.tsx:339
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:255
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:257
 msgid "Organizația"
 msgstr "Organisation"
 
@@ -50712,7 +50743,7 @@ msgstr "Pagina"
 #~ msgid "pagină"
 #~ msgstr "pagină"
 
-#: src/features/entities/agent/entity-markdown.ts:400
+#: src/features/entities/agent/entity-markdown.ts:403
 #: src/features/private-companies/agent/company-markdown.ts:228
 msgid "Pagina (HTML)"
 msgstr "The page (HTML)"
@@ -51106,7 +51137,7 @@ msgstr "Paragraph"
 msgid "parametri periodici"
 msgstr "periodic parameters"
 
-#: src/features/entities/agent/entity-markdown.ts:405
+#: src/features/entities/agent/entity-markdown.ts:408
 #: src/features/private-companies/agent/company-markdown.ts:230
 msgid "Parametrii adresei"
 msgstr "URL parameters"
@@ -51124,7 +51155,7 @@ msgstr "Legislative passage"
 msgid "Parcursul în Parlament"
 msgstr "Its way through Parliament"
 
-#: src/components/classification-explorer/ClassificationInfo.tsx:36
+#: src/components/classification-explorer/ClassificationInfo.tsx:38
 msgid "Parent"
 msgstr "Parent"
 
@@ -51134,7 +51165,7 @@ msgstr "Parent Categories"
 
 #: src/components/sidebar/nav-main.tsx:80
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:51
-#: src/features/elections/place/components/place-page.tsx:50
+#: src/features/elections/place/components/place-page.tsx:52
 #: src/features/landing/lib/landing-groups.ts:139
 #: src/features/legal/lib/analytics-labels.ts:114
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:516
@@ -51179,7 +51210,7 @@ msgstr "parliamentary {year}"
 msgid "Parlamentare {year}"
 msgstr "Parliamentary {year}"
 
-#: src/features/elections/place/components/place-page.tsx:283
+#: src/features/elections/place/components/place-page.tsx:305
 msgid "Parlamentare 2020"
 msgstr "Parliamentary 2020"
 
@@ -51192,7 +51223,7 @@ msgstr "Parliamentary 2020: the votes for {0} are marked in the source as differ
 msgid "parlamentare 2024"
 msgstr "parliamentary 2024"
 
-#: src/features/elections/place/components/place-page.tsx:278
+#: src/features/elections/place/components/place-page.tsx:300
 msgid "Parlamentare 2024"
 msgstr "Parliamentary 2024"
 
@@ -51224,7 +51255,7 @@ msgstr "European Parliament"
 msgid "Parlamentul European, % din voturi, 2007–2024"
 msgstr "European Parliament, % of the votes, 2007–2024"
 
-#: src/features/elections/place/components/place-page.tsx:475
+#: src/features/elections/place/components/place-page.tsx:499
 msgid "Parlamentul European, 2007–2024"
 msgstr "European Parliament, 2007–2024"
 
@@ -51245,7 +51276,7 @@ msgstr "Romania's Parliament: votes, bills and members"
 msgid "Parlamentul votat în 2024"
 msgstr "The Parliament elected in 2024"
 
-#: src/features/elections/place/components/place-page.tsx:456
+#: src/features/elections/place/components/place-page.tsx:480
 msgid "Parlamentul, 2020–2024"
 msgstr "Parliament, 2020–2024"
 
@@ -51470,7 +51501,7 @@ msgstr "Parties and political organisations"
 msgid "Partide și voturi, 1992–2024 — Transparenta.eu"
 msgstr "Parties and votes, 1992–2024 — Transparenta.eu"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:92
+#: src/features/elections/front-door/components/front-door-lists.tsx:93
 msgid "Partidele din 1990 încoace"
 msgstr "The parties since 1990"
 
@@ -51584,7 +51615,7 @@ msgstr "Path"
 msgid "Path Completed"
 msgstr "Path Completed"
 
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:46
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:42
 msgid "Path not found"
 msgstr "Path not found"
 
@@ -52456,11 +52487,11 @@ msgstr "For every locality: population, work and unemployment, housing, educatio
 msgid "Pentru firmă, e singurul contract câștigat în {year}."
 msgstr "For the firm, it is the only contract won in {year}."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:159
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:160
 msgid "Pentru firmă, instituția e {institutionPlace} client din {clients}: {sellerPart} din vânzările ei directe."
 msgstr "For the firm, the institution is its {institutionPlace} client out of {clients}: {sellerPart} of its direct sales."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:163
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:164
 msgid "Pentru firmă, instituția e unul dintre {clients} de clienți: {sellerPart} din vânzările ei directe."
 msgstr "For the firm, the institution is one of {clients} clients: {sellerPart} of its direct sales."
 
@@ -52824,8 +52855,8 @@ msgstr "Fishing and aquaculture"
 #. placeholder {0}: buyer.sellers
 #. placeholder {0}: format(from)
 #. placeholder {0}: seller.clients
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:141
 #: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:142
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:143
 #: src/features/statistics/components/uat-map/uat-map-class-label.ts:29
 msgid "peste {0}"
 msgstr "over {0}"
@@ -53335,7 +53366,7 @@ msgstr "Pondere rurală"
 msgid "Pondere urbană"
 msgstr "Pondere urbană"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:92
+#: src/features/elections/front-door/components/front-door-lists.tsx:93
 msgid "Ponderea fiecărui partid la fiecare alegere, cu familiile politice legate."
 msgstr "Each party's share at every election, with the political families linked."
 
@@ -53423,7 +53454,7 @@ msgstr "Shares use the published percentages or the total valid votes of the sam
 #~ msgid "Ponderile în PIB pentru {0} nu sunt disponibile în datele noastre."
 #~ msgstr "GDP shares for {0} aren't available in our data."
 
-#: src/features/elections/place/components/place-page.tsx:157
+#: src/features/elections/place/components/place-page.tsx:161
 msgid "Ponderile lipsesc: sursa nu le calculează din voturile valabile ale locului."
 msgstr "The shares are missing: the source does not compute them from the place's valid votes."
 
@@ -53494,8 +53525,8 @@ msgstr "Resident population on 1 January {0}"
 msgid "Populația rezidentă la 1 ianuarie și schimbarea între 2022 și 2026"
 msgstr "Populația rezidentă la 1 ianuarie și schimbarea între 2022 și 2026"
 
-#: src/features/entities/agent/entity-markdown.ts:393
-#: src/features/entities/agent/entity-markdown.ts:393
+#: src/features/entities/agent/entity-markdown.ts:396
+#: src/features/entities/agent/entity-markdown.ts:396
 msgid "Populația, INS"
 msgstr "Population, INS"
 
@@ -53682,7 +53713,7 @@ msgstr "The portal was read by the cases' last modification date. Before {JUSTIC
 #~ msgid "Portalul a fost preluat întreg din {0}. Anii dinainte au doar dosarele încă active mai târziu, iar ultimul an se oprește în {1}."
 #~ msgstr "The portal was read whole from {0}. The years before hold only the cases still active later, and the last year stops in {1}."
 
-#: src/features/entities/agent/entity-markdown.ts:391
+#: src/features/entities/agent/entity-markdown.ts:394
 msgid "Portalul de rapoarte Forexebug"
 msgstr "Forexebug reports portal"
 
@@ -53749,7 +53780,7 @@ msgstr "The Portal also lists newer versions, the latest: {label}. They are not 
 msgid "Portret"
 msgstr "Portrait"
 
-#: src/features/parliament/components/member-detail-hero.tsx:177
+#: src/features/parliament/components/member-detail-hero.tsx:207
 msgid "Portret {memberName}"
 msgstr "Portrait of {memberName}"
 
@@ -54119,7 +54150,7 @@ msgstr "Preparing your share link..."
 #: src/features/elections/analytics/lib/map-ballots.ts:43
 #: src/features/elections/catalog/elections-catalog-text.ts:113
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:53
-#: src/features/elections/place/components/place-page.tsx:51
+#: src/features/elections/place/components/place-page.tsx:53
 #: src/features/legal/lib/analytics-labels.ts:116
 msgid "Președinte"
 msgstr "President"
@@ -54157,7 +54188,7 @@ msgstr "County council president"
 msgid "Președintele României"
 msgstr "President of Romania"
 
-#: src/features/elections/place/components/place-page.tsx:464
+#: src/features/elections/place/components/place-page.tsx:488
 msgid "Președintele, 2000–2025"
 msgstr "President, 2000–2025"
 
@@ -54305,7 +54336,7 @@ msgstr "Present"
 #: src/features/elections/analytics/components/referendum-view.tsx:303
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:55
 #: src/features/elections/front-door/components/front-door-map.tsx:78
-#: src/features/elections/place/components/place-page.tsx:54
+#: src/features/elections/place/components/place-page.tsx:56
 #: src/features/elections/results/components/turnout-section.tsx:35
 msgid "Prezența"
 msgstr "Turnout"
@@ -54322,7 +54353,7 @@ msgstr "turnout"
 #: src/features/elections/analytics/lib/analytics-views.ts:70
 #: src/features/elections/analytics/lib/analytics-views.ts:79
 #: src/features/elections/front-door/lib/front-door-map.ts:140
-#: src/features/elections/place/components/place-page.tsx:342
+#: src/features/elections/place/components/place-page.tsx:364
 msgid "Prezență"
 msgstr "Turnout"
 
@@ -54342,11 +54373,12 @@ msgstr "Turnout · {0}"
 msgid "prezență · {place}"
 msgstr "turnout · {place}"
 
+#. placeholder {0}: format.pct(counted.rate)
 #. placeholder {0}: format.pct(day.rate)
 #. placeholder {0}: format.pct(turnout.rate)
 #: src/features/elections/front-door/components/front-door-bands.tsx:159
 #: src/features/elections/front-door/components/front-door-turnout.tsx:42
-#: src/features/elections/place/components/place-page.tsx:104
+#: src/features/elections/place/components/place-page.tsx:108
 msgid "prezență {0}"
 msgstr "turnout {0}"
 
@@ -54366,7 +54398,7 @@ msgstr "Turnout in each county in the presidential runoff of 18 May 2025, as the
 msgid "Prezența la celelalte alegeri nu s-a încărcat."
 msgstr "The turnout of the other elections did not load."
 
-#: src/features/elections/place/components/place-page.tsx:241
+#: src/features/elections/place/components/place-page.tsx:262
 msgid "Prezență la europarlamentare"
 msgstr "Turnout at the European election"
 
@@ -54419,7 +54451,7 @@ msgstr "Turnout by locality"
 msgid "Prezența unui proiect pe ordinea de zi aprobată nu dovedește că a fost dezbătut sau votat."
 msgstr "A bill’s presence on the approved agenda does not establish whether it was debated or voted on."
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:95
+#: src/features/elections/front-door/components/front-door-lists.tsx:96
 msgid "Prezența, pe județe"
 msgstr "Turnout, by county"
 
@@ -54427,7 +54459,7 @@ msgstr "Turnout, by county"
 msgid "Prezența, scrutin cu scrutin și pe județe"
 msgstr "Turnout, ballot by ballot and by county"
 
-#: src/features/elections/place/components/place-page.tsx:240
+#: src/features/elections/place/components/place-page.tsx:261
 msgid "Prezență, turul 2 al prezidențialelor"
 msgstr "Turnout, presidential runoff"
 
@@ -54471,19 +54503,19 @@ msgstr "Presidential {year}, round 1"
 msgid "Prezidențiale {year}, turul 2"
 msgstr "Presidential {year}, round 2"
 
-#: src/features/elections/place/components/place-page.tsx:285
+#: src/features/elections/place/components/place-page.tsx:307
 msgid "Prezidențiale 2019, turul 2"
 msgstr "Presidential 2019, round 2"
 
-#: src/features/elections/place/components/place-page.tsx:279
+#: src/features/elections/place/components/place-page.tsx:301
 msgid "Prezidențiale 2024, turul 1 (anulat)"
 msgstr "Presidential 2024, round 1 (annulled)"
 
-#: src/features/elections/place/components/place-page.tsx:277
+#: src/features/elections/place/components/place-page.tsx:299
 msgid "Prezidențiale 2025, turul 1"
 msgstr "Presidential 2025, round 1"
 
-#: src/features/elections/place/components/place-page.tsx:276
+#: src/features/elections/place/components/place-page.tsx:298
 msgid "Prezidențiale 2025, turul 2"
 msgstr "Presidential 2025, round 2"
 
@@ -54533,7 +54565,7 @@ msgstr "First sale in SEAP"
 msgid "Primar"
 msgstr "Mayor"
 
-#: src/features/elections/place/components/place-page.tsx:305
+#: src/features/elections/place/components/place-page.tsx:327
 msgid "Primar · {date} (scrutin anulat)"
 msgstr "Mayor · {date} (annulled ballot)"
 
@@ -54541,7 +54573,7 @@ msgstr "Mayor · {date} (annulled ballot)"
 msgid "Primar general"
 msgstr "General mayor"
 
-#: src/features/elections/place/components/place-page.tsx:437
+#: src/features/elections/place/components/place-page.tsx:461
 msgid "Primar, {year}"
 msgstr "Mayor, {year}"
 
@@ -54561,7 +54593,7 @@ msgstr "Mayors {year}"
 msgid "Primari {year}, turul {0}"
 msgstr "Mayors {year}, round {0}"
 
-#: src/features/elections/place/components/place-page.tsx:48
+#: src/features/elections/place/components/place-page.tsx:50
 msgid "Primăria"
 msgstr "Mayor"
 
@@ -54577,7 +54609,7 @@ msgstr "Mayor"
 msgid "Primăria Polul Nord"
 msgstr "North Pole Town Hall"
 
-#: src/features/elections/place/components/place-page.tsx:427
+#: src/features/elections/place/components/place-page.tsx:451
 msgid "Primăria, 2012–2024"
 msgstr "The mayor, 2012–2024"
 
@@ -54625,7 +54657,7 @@ msgstr "mayoralties with a result"
 msgid "Primării, ministere, școli și spitale, comparate după venituri și cheltuieli."
 msgstr "Town halls, ministries, schools and hospitals, compared by revenue and spending."
 
-#: src/features/elections/place/components/place-page.tsx:48
+#: src/features/elections/place/components/place-page.tsx:50
 #: src/features/elections/results/lib/election-words.ts:25
 msgid "Primăriile"
 msgstr "Mayors"
@@ -54665,7 +54697,7 @@ msgstr "City halls and the county council"
 msgid "Primăriile sunt numărate din voturi sau din mandatele declarate, cu tot cu turul doi și alegerile repetate; totalul publicat de sursă poate diferi cu câteva."
 msgstr "Mayoralties are counted from the votes or from the declared seats, runoffs and repeated elections included; the total published by the source may differ by a few."
 
-#: src/features/elections/place/components/place-page.tsx:427
+#: src/features/elections/place/components/place-page.tsx:451
 msgid "Primăriile, 2012–2024"
 msgstr "The mayors, 2012–2024"
 
@@ -54685,7 +54717,7 @@ msgstr "Mayoralties by winning list"
 msgid "Primăriile, la ultimele trei alegeri locale"
 msgstr "Mayoralties, at the last three local elections"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:94
+#: src/features/elections/front-door/components/front-door-lists.tsx:95
 msgid "Primăriile, pe județe"
 msgstr "Mayors, by county"
 
@@ -54701,19 +54733,19 @@ msgstr "Mayors, the president, turnout and the European election, county by coun
 msgid "Primarul general"
 msgstr "General mayor"
 
-#: src/features/elections/place/components/place-page.tsx:427
+#: src/features/elections/place/components/place-page.tsx:451
 msgid "Primarul general și Consiliul General, 2024"
 msgstr "The general mayor and the General Council, 2024"
 
-#: src/features/elections/place/components/place-page.tsx:432
+#: src/features/elections/place/components/place-page.tsx:456
 msgid "Primarul general, 2024"
 msgstr "General mayor, 2024"
 
-#: src/features/elections/place/components/place-page.tsx:434
+#: src/features/elections/place/components/place-page.tsx:458
 msgid "Primarul general, 2024 (voturile din sector)"
 msgstr "General mayor, 2024 (the sector's votes)"
 
-#: src/features/elections/place/components/place-page.tsx:437
+#: src/features/elections/place/components/place-page.tsx:461
 msgid "Primarul sectorului, {year}"
 msgstr "Sector mayor, {year}"
 
@@ -54772,7 +54804,7 @@ msgstr "The first {0}. {note}"
 #~ msgid "Primele {BREAKDOWN_TOP_EXPANDED}"
 #~ msgstr "First {BREAKDOWN_TOP_EXPANDED}"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:64
+#: src/features/elections/front-door/components/front-door-lists.tsx:65
 msgid "Primele {elections} din date; lista nu a putut fi citită întreagă. Fiecare an duce la pagina alegerii."
 msgstr "The first {elections} in the data; the list could not be read in full. Each year leads to the election's page."
 
@@ -54780,15 +54812,15 @@ msgstr "The first {elections} in the data; the list could not be read in full. E
 #~ msgid "primele {GAZETTE_CONTENTS_FIRST} publicări din cuprins — lista completă rămâne în PDF-ul oficial."
 #~ msgstr "the first {GAZETTE_CONTENTS_FIRST} publications in the contents — the full list remains in the official PDF."
 
-#: src/features/entities/agent/entity-markdown.ts:357
+#: src/features/entities/agent/entity-markdown.ts:360
 msgid "Primele {shown} din {total} capitole, după sumă."
 msgstr "The top {shown} of {total} chapters, by amount."
 
-#: src/features/entities/agent/entity-markdown.ts:374
+#: src/features/entities/agent/entity-markdown.ts:377
 msgid "Primele {shown} din {total} instituții, după cheltuielile raportate."
 msgstr "The top {shown} of {total} institutions, by reported spending."
 
-#: src/features/entities/agent/entity-markdown.ts:374
+#: src/features/entities/agent/entity-markdown.ts:377
 msgid "Primele {shown} instituții, după cheltuielile raportate; pagina are lista completă."
 msgstr "The top {shown} institutions, by reported spending; the page has the full list."
 
@@ -54892,7 +54924,7 @@ msgid "Primul la voturi: necalculat"
 msgstr "First by votes: not computed"
 
 #: src/features/legal/components/changes/legislation-changes-blocks.tsx:87
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:118
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:121
 msgid "prin"
 msgstr "by"
 
@@ -55673,7 +55705,7 @@ msgstr "promulgation"
 msgid "promulgări"
 msgstr "promulgations"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:400
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:403
 msgid "Promulgări"
 msgstr "Promulgations"
 
@@ -56970,7 +57002,7 @@ msgstr "Referendum {0}"
 msgid "referendum din {0}"
 msgstr "referendum of {0}"
 
-#: src/features/elections/place/components/place-page.tsx:249
+#: src/features/elections/place/components/place-page.tsx:270
 msgid "Referendum local · {date} · întrebarea {number}"
 msgstr "Local referendum · {date} · question {number}"
 
@@ -56979,7 +57011,7 @@ msgstr "Local referendum · {date} · question {number}"
 msgid "Referendum local {0}"
 msgstr "Local referendum {0}"
 
-#: src/features/elections/place/components/place-page.tsx:249
+#: src/features/elections/place/components/place-page.tsx:270
 msgid "Referendum național · {date} · întrebarea {number}"
 msgstr "National referendum · {date} · question {number}"
 
@@ -56993,8 +57025,8 @@ msgstr "The 1991 referendum is in the nationwide figures only. Local referendums
 
 #: src/features/elections/analytics/lib/analytics-views.ts:81
 #: src/features/elections/analytics/lib/map-ballots.ts:43
-#: src/features/elections/place/components/place-page.tsx:53
-#: src/features/elections/place/components/place-page.tsx:263
+#: src/features/elections/place/components/place-page.tsx:55
+#: src/features/elections/place/components/place-page.tsx:285
 msgid "Referendumuri"
 msgstr "Referendums"
 
@@ -57526,7 +57558,7 @@ msgstr "Retry part {0}"
 #~ msgid "Related categories"
 #~ msgstr "Related categories"
 
-#: src/components/classification-explorer/ClassificationSiblings.tsx:32
+#: src/components/classification-explorer/ClassificationSiblings.tsx:33
 msgid "Related Categories"
 msgstr "Related Categories"
 
@@ -58221,7 +58253,7 @@ msgstr "Review"
 msgid "Review and manage alerts created from your custom data series."
 msgstr "Review and manage alerts created from your custom data series."
 
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:130
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:126
 #: src/routes/$lang/learning/index.lazy.tsx:248
 msgid "Review Path"
 msgstr "Review Path"
@@ -59437,7 +59469,7 @@ msgstr "Scroll zoom: On"
 msgid "scrutin anulat"
 msgstr "ballot annulled"
 
-#: src/features/elections/place/components/place-page.tsx:150
+#: src/features/elections/place/components/place-page.tsx:173
 msgid "Scrutin anulat"
 msgstr "Annulled ballot"
 
@@ -59648,7 +59680,7 @@ msgstr "reading"
 msgid "Se citește lista…"
 msgstr "Reading the list…"
 
-#: src/features/elections/place/components/place-page.tsx:400
+#: src/features/elections/place/components/place-page.tsx:424
 msgid "Se citește localitatea…"
 msgstr "Reading the locality…"
 
@@ -59809,12 +59841,12 @@ msgstr "Loading the list"
 msgid "Se încarcă lista de comisii"
 msgstr "Loading the list of committees"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:249
-#: src/features/parliament/components/parliament-stenograme-page.tsx:356
+#: src/features/parliament/components/parliament-stenograme-page.tsx:261
+#: src/features/parliament/components/parliament-stenograme-page.tsx:368
 msgid "Se încarcă lista de intervenții"
 msgstr "Loading the list of speeches"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:150
+#: src/features/parliament/components/parliament-stenograme-page.tsx:162
 msgid "Se încarcă lista de ședințe"
 msgstr "Loading the list of sittings"
 
@@ -60118,7 +60150,7 @@ msgstr "SEAP has no records with a value for this month yet."
 msgid "SEAP nu are încă o lună completă pentru acestea."
 msgstr "SEAP has no complete month for these yet."
 
-#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:162
+#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:181
 msgid "SEAP nu are o achiziție directă cu identificatorul {id} în datele publicate."
 msgstr "SEAP has no direct purchase with the identifier {id} in its published data."
 
@@ -60134,15 +60166,15 @@ msgstr "SEAP has no contract with the identifier {id} in its published data."
 msgid "SEAP nu dă acestui anunț un titlu."
 msgstr "SEAP gives this notice no title."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:369
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:390
 msgid "SEAP nu dă codul fiscal al uneia dintre părți, așa că celelalte achiziții dintre ele nu se pot aduna."
 msgstr "SEAP gives no tax ID for one of the two sides, so the other purchases between them cannot be gathered."
 
-#: src/features/procurement/components/contract/contract-context.tsx:243
+#: src/features/procurement/components/contract/contract-context.tsx:244
 msgid "SEAP nu dă codul fiscal al uneia dintre părți, așa că celelalte contracte dintre ele nu se pot aduna."
 msgstr "SEAP gives no tax ID for one of the two sides, so the other contracts between them cannot be gathered."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:362
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:383
 msgid "SEAP nu indică furnizorul acestei achiziții, așa că nu are cu cine să fie comparată."
 msgstr "SEAP gives no supplier for this purchase, so there is nothing to compare it with."
 
@@ -60162,11 +60194,11 @@ msgstr "SEAP links no contract to the notice yet."
 #~ msgid "SEAP nu publică ce s-a întâmplat cu ea."
 #~ msgstr "SEAP does not publish what became of it."
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:371
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:392
 msgid "SEAP nu publică data acestei achiziții, așa că pagina nu o poate așeza printre celelalte dintre ele."
 msgstr "SEAP does not publish the date of this purchase, so the page cannot place it among the others between them."
 
-#: src/features/procurement/components/contract/contract-context.tsx:245
+#: src/features/procurement/components/contract/contract-context.tsx:246
 msgid "SEAP nu publică data acestui contract, așa că pagina nu îl poate așeza printre celelalte dintre ele."
 msgstr "SEAP does not publish this contract's date, so the page cannot place it among the others between them."
 
@@ -60643,7 +60675,7 @@ msgstr "Sector / creditor"
 msgid "sector al Bucureștiului"
 msgstr "a Bucharest sector"
 
-#: src/features/elections/place/components/place-page.tsx:191
+#: src/features/elections/place/components/place-page.tsx:212
 msgid "sector al Capitalei"
 msgstr "a sector of the Capital"
 
@@ -61186,7 +61218,7 @@ msgstr "Senate 2024"
 #: src/features/parliament/components/bills-stages-rows.tsx:450
 #: src/features/parliament/components/member-contact-tab.tsx:40
 #: src/features/parliament/components/member-contact-tab.tsx:219
-#: src/features/parliament/components/member-detail-hero.tsx:87
+#: src/features/parliament/components/member-detail-hero.tsx:88
 #: src/features/parliament/components/member-profile-skeleton.tsx:89
 #: src/features/parliament/components/parliament-info-sheet.tsx:82
 #: src/features/parliament/lib/committee-format.ts:12
@@ -61197,7 +61229,7 @@ msgstr "Romanian Senate"
 msgid "Senatul, % din voturi, 1992–2024"
 msgstr "Senate, % of the votes, 1992–2024"
 
-#: src/features/elections/place/components/place-page.tsx:459
+#: src/features/elections/place/components/place-page.tsx:483
 msgid "Senatul, 2024"
 msgstr "Senate, 2024"
 
@@ -61801,7 +61833,7 @@ msgstr "Show"
 
 #. placeholder {0}: formatNumber(nextStep)
 #. placeholder {0}: siblings.length - INITIAL_DISPLAY_COUNT
-#: src/components/classification-explorer/ClassificationSiblings.tsx:77
+#: src/components/classification-explorer/ClassificationSiblings.tsx:79
 #: src/features/map-viewer/components/map-viewer-table.tsx:637
 msgid "Show {0} more"
 msgstr "Show {0} more"
@@ -61891,7 +61923,7 @@ msgstr "Show in tooltip"
 msgid "Show Legend"
 msgstr "Show Legend"
 
-#: src/components/classification-explorer/ClassificationSiblings.tsx:72
+#: src/components/classification-explorer/ClassificationSiblings.tsx:74
 #: src/components/entities/views/ins-stats-view.presentation.tsx:165
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1449
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1537
@@ -63296,7 +63328,7 @@ msgid "Start by entering your monthly Gross (Brut) income."
 msgstr "Start by entering your monthly Gross (Brut) income."
 
 #: src/features/learning/components/onboarding/LearningOnboarding.tsx:136
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:140
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:136
 msgid "Start Learning"
 msgstr "Start Learning"
 
@@ -63860,7 +63892,7 @@ msgstr "Conditional"
 msgid "Subcapitole"
 msgstr "Subchapters"
 
-#: src/components/classification-explorer/ClassificationChildren.tsx:20
+#: src/components/classification-explorer/ClassificationChildren.tsx:21
 msgid "Subcategories"
 msgstr "Subcategories"
 
@@ -64361,7 +64393,7 @@ msgstr "The source does not establish the full list of competitors, but the vote
 
 #: src/features/elections/catalog/contest-figures.ts:77
 #: src/features/elections/catalog/election-contest-page.tsx:116
-#: src/features/elections/place/components/place-page.tsx:152
+#: src/features/elections/place/components/place-page.tsx:156
 msgid "Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament."
 msgstr "The source does not establish the full ballot roster. Reported votes are shown without a ranking."
 
@@ -64592,14 +64624,14 @@ msgstr "Source: SEAP, data available through {0}"
 msgid "Sursa: SEAP."
 msgstr "Source: SEAP."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:57
+#: src/features/parliament/components/parliament-stenograme-page.tsx:69
 msgid "Sursa: stenogramele publicate de <0>Camera Deputaților</0> și de <1>Senat</1>. Fiecare rând duce și la pagina oficială."
 msgstr "Source: the transcripts published by the <0>Chamber of Deputies</0> and the <1>Senate</1>. Each row also leads to the official page."
 
 #: src/features/elections/catalog/election-contest-page.tsx:381
 #: src/features/elections/catalog/election-edition-page.tsx:248
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:272
-#: src/features/entities/agent/entity-markdown.ts:396
+#: src/features/entities/agent/entity-markdown.ts:399
 #: src/features/legal/components/hub/legislation-hub.tsx:343
 #: src/features/ngos/hub/ngo-hub-page.tsx:569
 #: src/features/private-companies/agent/company-markdown.ts:224
@@ -65203,8 +65235,8 @@ msgstr "Text aligned in columns, scrolls sideways"
 msgid "Text ascuns în registru"
 msgstr "Text hidden in the registry"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:176
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:210
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:187
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:221
 msgid "Text din {date}"
 msgstr "Text of {date}"
 
@@ -65303,7 +65335,7 @@ msgstr "The full text of the sitting, in the order of the official transcript."
 msgid "Textul integral, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei."
 msgstr "The full text, in the order of the official transcript. Each turn has its own link."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:176
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:187
 msgid "Textul la zi nu e încă aici"
 msgstr "The current text is not here yet"
 
@@ -65664,7 +65696,7 @@ msgstr "The last bin must be open-ended (max = null)."
 #~ msgid "The latest completed e-licitatie listing of {what} ends on {date}, with {unfinished} earlier listing windows unfinished. This is how recent the source catalogue is, not what this data covers."
 #~ msgstr "The latest completed e-licitatie listing of {what} ends on {date}, with {unfinished} earlier listing windows unfinished. This is how recent the source catalogue is, not what this data covers."
 
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:47
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:43
 msgid "The learning path you're looking for doesn't exist or has been moved."
 msgstr "The learning path you're looking for doesn't exist or has been moved."
 
@@ -66146,7 +66178,7 @@ msgstr "This chart has company series, which are annual. While this series is mo
 msgid "This chart link is damaged or incomplete, so its chart could not be read. Ask for the link again, or copy it in full."
 msgstr "This chart link is damaged or incomplete, so its chart could not be read. Ask for the link again, or copy it in full."
 
-#: src/components/classification-explorer/ClassificationChildren.tsx:27
+#: src/components/classification-explorer/ClassificationChildren.tsx:28
 msgid "This classification has no subcategories"
 msgstr "This classification has no subcategories"
 
@@ -66766,7 +66798,7 @@ msgstr "All (general consolidated budget)"
 msgid "Toate {subject} din registru"
 msgstr "All {subject} in the registry"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:225
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:226
 msgid "Toate achizițiile dintre ele"
 msgstr "All the purchases between them"
 
@@ -66815,7 +66847,7 @@ msgstr "All direct purchases in {year} came from {topName}."
 msgid "Toate achizițiile, pe pagina de achiziții"
 msgstr "All its purchases, on the procurement page"
 
-#: src/features/procurement/components/contract/contract-context.tsx:224
+#: src/features/procurement/components/contract/contract-context.tsx:225
 msgid "Toate acordurile-cadru dintre ele"
 msgstr "All the framework agreements between them"
 
@@ -66854,8 +66886,8 @@ msgstr "Every activity, in the companies analysis"
 #: src/features/elections/catalog/catalog-parts.tsx:184
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:56
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:199
-#: src/features/elections/front-door/components/front-door-lists.tsx:44
-#: src/features/elections/front-door/components/front-door-lists.tsx:60
+#: src/features/elections/front-door/components/front-door-lists.tsx:45
+#: src/features/elections/front-door/components/front-door-lists.tsx:61
 msgid "Toate alegerile"
 msgstr "All elections"
 
@@ -67012,7 +67044,7 @@ msgstr "All the contracts in {year} were won together with other winners, in a c
 msgid "Toate contractele din {year} au venit de la {firstName}."
 msgstr "All contracts in {year} came from {firstName}."
 
-#: src/features/procurement/components/contract/contract-context.tsx:224
+#: src/features/procurement/components/contract/contract-context.tsx:225
 msgid "Toate contractele dintre ele"
 msgstr "All the contracts between them"
 
@@ -67183,7 +67215,7 @@ msgstr "All lists"
 msgid "Toate localitățile"
 msgstr "All localities"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:160
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:163
 msgid "Toate modificările"
 msgstr "All changes"
 
@@ -67321,7 +67353,7 @@ msgstr "All votes"
 msgid "Toate voturile zilei"
 msgstr "All the day's votes"
 
-#: src/features/elections/place/components/place-page.tsx:176
+#: src/features/elections/place/components/place-page.tsx:182
 msgid "Toate voturile, pe pagina cursei"
 msgstr "All the votes, on the race's page"
 
@@ -67569,7 +67601,7 @@ msgstr "Total Amount"
 #~ msgid "Total companies"
 #~ msgstr "Total companies"
 
-#: src/routes/$lang/learning/$pathId/index.lazy.tsx:156
+#: src/routes/$lang/learning/$pathId/index.lazy.tsx:152
 msgid "Total Duration"
 msgstr "Total Duration"
 
@@ -67941,7 +67973,7 @@ msgstr "Transparenta Agent"
 msgid "Transparenta MCP"
 msgstr "Transparenta MCP"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:367
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:388
 msgid "Transparenta nu adună achizițiile acestui furnizor, așa că achiziția nu are cu ce să fie comparată."
 msgstr "Transparenta does not gather this supplier's purchases, so there is nothing to compare this one with."
 
@@ -68027,7 +68059,7 @@ msgstr "Treasury payments"
 msgid "Treci la Detaliat"
 msgstr "Switch to Detailed"
 
-#: src/components/classification-explorer/ClassificationExplorer.tsx:220
+#: src/components/classification-explorer/ClassificationExplorer.tsx:208
 msgid "Tree view"
 msgstr "Tree view"
 
@@ -68134,7 +68166,7 @@ msgstr "References from the title of decisions, not effects."
 msgid "Trimiterile afirmate de portal nu sunt disponibile pentru acest act."
 msgstr "References stated by the portal are not available for this act."
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:464
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:467
 msgid "Trimiterile de la un act la altul, citite din titluri."
 msgstr "References from one act to another, read from titles."
 
@@ -68175,7 +68207,7 @@ msgstr "Try again"
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2335
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2420
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2580
-#: src/features/learning/components/assessment/Quiz.tsx:179
+#: src/features/learning/components/assessment/Quiz.tsx:187
 #: src/routes/settings/notifications.tsx:184
 msgid "Try Again"
 msgstr "Try Again"
@@ -68279,7 +68311,7 @@ msgstr "Round {0}"
 msgid "Turul {number} · {date}"
 msgstr "Round {number} · {date}"
 
-#: src/features/elections/place/components/place-page.tsx:199
+#: src/features/elections/place/components/place-page.tsx:200
 msgid "Turul {round}, {date}: {name} a primit cele mai multe voturi aici, {much}."
 msgstr "Round {round}, {date}: {name} received the most votes here, {much}."
 
@@ -68534,7 +68566,7 @@ msgstr "Latest value"
 msgid "Ultima valoare a fiecărui indicator și evoluția lui, fără interpolarea perioadelor lipsă. Fiecare rând deschide seria completă."
 msgstr "Each indicator's latest value and how it moved, with no missing periods filled in. Each row opens the full series."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:226
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:237
 msgid "Ultima versiune listată pe Portal: {date}"
 msgstr "Newest version listed on the Portal: {date}"
 
@@ -68580,7 +68612,7 @@ msgstr "Last 30 days"
 msgid "Ultimele alegeri"
 msgstr "Latest elections"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:127
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:130
 msgid "Ultimele modificări"
 msgstr "Latest changes"
 
@@ -68881,7 +68913,7 @@ msgid "Un semnal de verificare, nu o eroare confirmată; valorile sunt cele publ
 msgstr "A signal to check, not a confirmed error; the values are as published."
 
 #. placeholder {0}: span(days.p25)
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:420
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:423
 msgid "un sfert dintre ele: cel mult {0}"
 msgstr "a quarter of them: at most {0}"
 
@@ -68890,7 +68922,7 @@ msgstr "a quarter of them: at most {0}"
 #~ msgstr "A quarter of the events have no recorded entry-into-force date — you will find them under “undated”. Filters are kept in the address — a filtered view is a link you can share."
 
 #. placeholder {0}: span(days.p75)
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:421
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:424
 msgid "un sfert: cel puțin {0}"
 msgstr "a quarter: at least {0}"
 
@@ -69615,11 +69647,11 @@ msgstr "Next"
 msgid "Următoarea etapă: <0>{nextStageLabel}</0>"
 msgstr "Next stage: <0>{nextStageLabel}</0>"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:395
+#: src/features/parliament/components/parliament-stenograme-page.tsx:407
 msgid "Următoarele 20 de intervenții"
 msgstr "The next 20 speeches"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:214
+#: src/features/parliament/components/parliament-stenograme-page.tsx:226
 msgid "Următoarele 30 de ședințe"
 msgstr "The next 30 sittings"
 
@@ -70669,7 +70701,7 @@ msgid "Vânzările către stat, an de an"
 msgstr "Sales to the state, year by year"
 
 #: src/features/procurement/components/contract/contract-context.tsx:175
-#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:286
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:310
 msgid "Vânzările firmei"
 msgstr "The firm's sales"
 
@@ -71674,11 +71706,11 @@ msgstr "Speakers"
 msgid "vorbitorul"
 msgstr "the speaker"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:102
+#: src/features/parliament/components/parliament-stenograme-page.tsx:114
 msgid "Vorbitorul ales nu s-a încărcat."
 msgstr "The chosen speaker did not load."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:103
+#: src/features/parliament/components/parliament-stenograme-page.tsx:115
 msgid "Vorbitorul din adresă nu a fost găsit în datele Parlamentului."
 msgstr "The speaker in the address was not found in Parliament's data."
 
@@ -71784,7 +71816,7 @@ msgid "votul decisiv e în date, dar sursa nu identifică toți candidații, dec
 msgstr "the deciding ballot is in the data, but the source does not identify every candidate, so we do not set who came first"
 
 #: src/features/elections/analytics/components/prezenta-charts.tsx:304
-#: src/features/elections/front-door/components/front-door-lists.tsx:96
+#: src/features/elections/front-door/components/front-door-lists.tsx:97
 #: src/features/elections/results/components/county-story.tsx:35
 msgid "Votul din străinătate"
 msgstr "The vote abroad"
@@ -71895,7 +71927,7 @@ msgstr "Votes by parliamentary group"
 msgid "Voturi pentru"
 msgstr "Votes for"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:93
+#: src/features/elections/front-door/components/front-door-lists.tsx:94
 msgid "Voturi și mandate câștigate sau pierdute între două alegeri."
 msgstr "Votes and seats won or lost between two elections."
 
@@ -71930,11 +71962,11 @@ msgstr "Votes of the runner-up"
 msgid "voturile competitorilor"
 msgstr "the competitors’ votes"
 
-#: src/features/elections/place/components/place-page.tsx:456
+#: src/features/elections/place/components/place-page.tsx:480
 msgid "Voturile de aici la Cameră și la Senat. Semnul scurt arată ponderea din 2020."
 msgstr "The votes here for the Chamber and the Senate. The short mark shows the 2020 share."
 
-#: src/features/elections/place/components/place-page.tsx:475
+#: src/features/elections/place/components/place-page.tsx:499
 msgid "Voturile de aici pentru fiecare listă. Semnul scurt arată ponderea din 2019."
 msgstr "The votes here for each list. The short mark shows the 2019 share."
 
@@ -72013,7 +72045,7 @@ msgstr "Votes are not in the data."
 msgid "voturile nule"
 msgstr "the invalid votes"
 
-#: src/features/elections/place/components/place-page.tsx:447
+#: src/features/elections/place/components/place-page.tsx:471
 msgid "Voturile pentru liste la consiliul local și la cel județean, aici."
 msgstr "The votes for lists at the local and county councils, here."
 
@@ -72041,7 +72073,7 @@ msgstr "Votes and turnout"
 msgid "voturile valabile"
 msgstr "the valid votes"
 
-#: src/features/parliament/components/member-detail-hero.tsx:162
+#: src/features/parliament/components/member-detail-hero.tsx:192
 msgid "Voturile, întrebările și inițiativele de mai jos rămân atribuite acestui mandat."
 msgstr "The votes, questions and initiatives below stay attributed to this mandate."
 

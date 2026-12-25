@@ -150,6 +150,21 @@ describe('the member profile in English', () => {
     expect(pageText()).not.toMatch(ROMANIAN)
   })
 
+  it('says unaffiliated, not a member of a group, for one who has none', () => {
+    const own = { groupId: 'neafiliati-senat', groupName: 'Neafiliati' }
+    const { unmount } = render(<MemberDetailHero member={{ ...sittingSenator, ...own }} />)
+    expect(pageText()).toContain('Ion Popescu is an unaffiliated senator for the Cluj constituency.')
+    unmount()
+    const after = render(<MemberDetailHero member={{ ...formerDeputy, ...own }} />)
+    expect(pageText()).toContain('Ion Popescu was an unaffiliated deputy for the Cluj constituency.')
+    after.unmount()
+    const minority = render(<MemberDetailHero member={{ ...sittingSenator, ...own, chamber: 'camera', judetSlug: '', judetName: '' }} />)
+    expect(pageText()).toContain('Ion Popescu is an unaffiliated deputy for the national minorities.')
+    minority.unmount()
+    render(<MemberDetailHero member={{ ...formerDeputy, ...own, judetSlug: '', judetName: '' }} />)
+    expect(pageText()).toContain('Ion Popescu was an unaffiliated deputy for the national minorities.')
+  })
+
   it('translates the career overview and its committee list', () => {
     render(<MemberOverviewTab member={formerDeputy} />)
 

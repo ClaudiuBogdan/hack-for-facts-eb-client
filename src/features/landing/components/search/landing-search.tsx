@@ -120,6 +120,7 @@ type ListItem = SearchFilter | EntitySearchHit | MoreItem
 type ListGroup =
   | { readonly value: 'filters'; readonly items: readonly SearchFilter[] }
   | { readonly value: 'results'; readonly items: readonly EntitySearchHit[] }
+  | { readonly value: 'laws'; readonly items: readonly EntitySearchHit[] }
   | { readonly value: 'more'; readonly items: readonly MoreItem[] }
 
 function isFilterItem(item: ListItem | undefined): item is SearchFilter {
@@ -130,7 +131,7 @@ function isMoreItem(item: ListItem | undefined): item is MoreItem {
   return item !== undefined && 'moreTerm' in item
 }
 
-function SearchStatusView({ status, scope, more = false }: { readonly status: SearchStatus; readonly scope: string; readonly more?: boolean }) {
+function SearchStatusView({ status, scope, rowsShown = false }: { readonly status: SearchStatus; readonly scope: string; readonly rowsShown?: boolean }) {
   switch (status.kind) {
     case 'scoped':
       return (
@@ -188,8 +189,9 @@ function SearchStatusView({ status, scope, more = false }: { readonly status: Se
       )
 
     case 'empty':
-      // With a way on, the empty answer is said by its row in the list (the sentence beside the button).
-      if (more) return null
+      // With a way on, the empty answer is said by its row in the list (the sentence beside the button). With acts
+      // from the laws' search under it, the list is not empty.
+      if (rowsShown) return null
       return (
         <Message>
           <Trans>
@@ -306,7 +308,7 @@ export function LandingSearch({
   const { i18n } = useLingui()
   const placeholder = placeholderProp ?? t`Caută primării, firme, legi…`
   const {
-    term, setTerm, filters, suggestions, addFilter, removeFilter, reset, status, results, isCurrent, isRankingUats,
+    term, setTerm, filters, suggestions, addFilter, removeFilter, reset, status, laws, isCurrent, isRankingUats,
   } = useSearchResults({ docTypes, entityTags, roles, isUat, suggestions: fixedScope === undefined, uatsFirst: uatsFirst ?? fixedScope === undefined, initialTerm: handover?.term })
   const locale = useLinkLanguage()?.lang ?? 'ro'
   const commit = useEntitySelection({ onSelect, locale })
@@ -402,12 +404,16 @@ export function LandingSearch({
     return href ? { ...entity, href, isExternal: false } : entity
   }
   const visibleResults = status.kind === 'results' ? status.results.map(pointed) : []
+  // The acts of the laws' own search, under an answer of the field's own and with none: never while the field itself
+  // is still asking or has failed.
+  const lawRows = status.kind === 'results' || status.kind === 'empty' || status.kind === 'incomplete' ? laws : []
   const scope = [...(fixedScope ? [fixedScope.label] : []), ...filters.map((filter) => i18n._(filter.label))]
     .join(' · ')
   const hasContent = term.length > 0 || filters.length > 0
 
-  // Two groups, each present only when it has rows. Suggestions first: they
+  // The groups, each present only when it has rows. Suggestions first: they
   // change what the rows below mean, so they are read before the rows are.
+  // The laws' acts after the field's own rows, as a list of their own.
   // The way on, last: under an answer, or alone when there is none. Never before the search has run: not under the
   // „type more" hint (owner, 27 November 2026, over the round-1 review's case of a two-digit act number).
   const moreTerm = term.trim()
@@ -418,6 +424,7 @@ export function LandingSearch({
   const groups: readonly ListGroup[] = [
     ...(suggestions.length > 0 ? [{ value: 'filters', items: suggestions } as const] : []),
     ...(visibleResults.length > 0 ? [{ value: 'results', items: visibleResults } as const] : []),
+    ...(lawRows.length > 0 ? [{ value: 'laws', items: lawRows } as const] : []),
     ...(moreItem !== null ? [{ value: 'more', items: [moreItem] } as const] : []),
   ]
 
@@ -627,8 +634,9 @@ export function LandingSearch({
               // is auto-highlighted precisely so that this stays a decision
               // rather than a side effect of results arriving.
               if (!isCurrent) return
-              const top = results[0]
-              if (!top) {
+              // With no row of the field's own, the first act of the laws' search is the first row.
+              const first = visibleResults[0] ?? lawRows[0]
+              if (!first) {
                 // No answer: Enter takes the words on to the fuller search, where there is one.
                 if (more === undefined || moreItem === null) return
                 event.preventDefault()
@@ -638,7 +646,6 @@ export function LandingSearch({
                 setIsOpen(false)
                 return
               }
-              const first = pointed(top)
               // The first row is the answer to what was typed (an exact CUI comes
               // first); one no page holds opens nothing, and the list stays open on it
               // rather than Enter passing over it to a row that only resembles it.
@@ -648,7 +655,7 @@ export function LandingSearch({
                 return
               }
               event.preventDefault()
-              commit(pointed(first))
+              commit(first)
               reset()
               setIsOpen(false)
             }}
@@ -696,7 +703,7 @@ export function LandingSearch({
         </Autocomplete.InputGroup>
 
         <p aria-live="polite" className="sr-only">
-          {isDropdownOpen ? announcement(status, suggestions.length) : ''}
+          {isDropdownOpen ? announcement(status, suggestions.length, lawRows.length) : ''}
           {/* With no answer, Enter takes the words on: said, since no row is highlighted to say it (Codex review, round 1). */}
           {isDropdownOpen && moreAlone && more !== undefined ? ` ${t`Enter: ${more.label}.`}` : ''}
         </p>
@@ -752,7 +759,7 @@ export function LandingSearch({
                 a different list once a chip is on. The right column holds each
                 result's identifier, which is not necessarily a CUI. */}
             <div data-search-header className="flex items-baseline justify-between gap-3 border-b bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-              <span>{scope || (status.kind === 'results' ? t`Rezultate` : t`Caută`)}</span>
+              <span>{scope || (status.kind === 'results' || lawRows.length > 0 ? t`Rezultate` : t`Caută`)}</span>
               <span>
                 <Trans>Identificator</Trans>
               </span>
@@ -853,9 +860,16 @@ export function LandingSearch({
                       </>
                     ) : (
                       <>
-                        <Autocomplete.GroupLabel className="sr-only">
-                          <Trans>Rezultate</Trans>
-                        </Autocomplete.GroupLabel>
+                        {group.value === 'laws' ? (
+                          // Seen, unlike the other groups' names: it says that these rows are another search's answer.
+                          <Autocomplete.GroupLabel className="border-t bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+                            <Trans>Legislație</Trans>
+                          </Autocomplete.GroupLabel>
+                        ) : (
+                          <Autocomplete.GroupLabel className="sr-only">
+                            <Trans>Rezultate</Trans>
+                          </Autocomplete.GroupLabel>
+                        )}
                         <Autocomplete.Collection>
                           {(entity: EntitySearchHit) => (
                             <Autocomplete.Item
@@ -891,7 +905,7 @@ export function LandingSearch({
                                 )
                               }
                             >
-                              <ResultRowContent entity={entity} query={term.trim()} showDocType={!fixedScope} />
+                              <ResultRowContent entity={entity} query={term.trim()} showDocType={!fixedScope && group.value !== 'laws'} />
                             </Autocomplete.Item>
                           )}
                         </Autocomplete.Collection>
@@ -901,7 +915,7 @@ export function LandingSearch({
                 )}
               </Autocomplete.List>
 
-              <SearchStatusView status={status} scope={scope} more={moreItem !== null} />
+              <SearchStatusView status={status} scope={scope} rowsShown={moreItem !== null || lawRows.length > 0} />
             </div>
           </Autocomplete.Popup>
         </Autocomplete.Positioner>

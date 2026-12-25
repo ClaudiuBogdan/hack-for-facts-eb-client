@@ -23,6 +23,7 @@ import { legalStatusOfHit } from '@/features/landing/components/search/search-pa
 
 const navigate = vi.fn()
 const searchEntities = vi.fn()
+const searchLaws = vi.fn()
 
 vi.mock('@tanstack/react-router', async (original) => ({
   ...await original<typeof import('@tanstack/react-router')>(),
@@ -39,6 +40,11 @@ vi.mock('@tanstack/react-router', async (original) => ({
 
 vi.mock('@/features/entity-search/api/entity-search-api.live', () => ({
   searchEntitiesLive: (...args: readonly unknown[]) => searchEntities(...args),
+}))
+
+vi.mock('@/features/landing/api/law-search', async (original) => ({
+  ...await original<typeof import('@/features/landing/api/law-search')>(),
+  searchLawsLive: (...args: readonly unknown[]) => searchLaws(...args),
 }))
 
 vi.mock('@/lib/analytics', () => ({
@@ -103,6 +109,47 @@ describe('LandingSearch', () => {
     navigate.mockReset()
     searchEntities.mockReset()
     searchEntities.mockResolvedValue(response([IASI, CLUJ]))
+    searchLaws.mockReset().mockResolvedValue([])
+  })
+
+  describe('acts of the laws’ own search', () => {
+    const LAW: EntitySearchHit = {
+      ...IASI, id: 'law:72159', docType: 'legal_act', title: 'LEGE nr. 98 din 19 mai 2016', subtitle: 'Legea nr. 98/2016, in-vigoare',
+      href: '/legislation/acts/72159', identifiers: ['Legea nr. 98/2016'], countyName: null, roles: [], isActive: null, docKey: '72159',
+    }
+
+    it('draws them as a named group after the field’s own rows, which stay as they were', async () => {
+      searchLaws.mockResolvedValue([LAW])
+      const { user } = setup()
+      await typeAndWait(user, 'achizitii')
+      const group = await screen.findByRole('group', { name: 'Legislație' })
+      expect(within(group).getByRole('option')).toHaveAttribute('href', '/legislation/acts/72159?lang=en')
+      expect(within(group).getByText('Legea nr. 98/2016')).toBeInTheDocument()
+      expect(screen.getAllByRole('option').map((row) => row.getAttribute('href'))).toEqual([
+        '/entities/4541580?lang=en', '/entities/4305857?lang=en', '/legislation/acts/72159?lang=en',
+      ])
+    })
+
+    it('with no row of the field’s own, shows the acts without saying "no result", and Enter opens the first', async () => {
+      searchEntities.mockResolvedValue(response([]))
+      searchLaws.mockResolvedValue([LAW])
+      const { user } = setup()
+      await typeAndWait(user, 'achizitii')
+      expect(screen.getAllByRole('option')).toHaveLength(1)
+      expect(screen.queryByText(/Niciun rezultat pentru/i)).toBeNull()
+      await user.keyboard('{Enter}')
+      expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/legislation/acts/72159' }))
+    })
+
+    it('says "no result" as before when the laws’ search fails', async () => {
+      searchEntities.mockResolvedValue(response([]))
+      searchLaws.mockRejectedValue(new Error('down'))
+      const { user, input } = setup()
+      await user.click(input)
+      await user.type(input, 'achizitii')
+      await waitFor(() => expect(screen.getByText(/Niciun rezultat pentru/i)).toBeInTheDocument())
+      expect(screen.queryByRole('option')).toBeNull()
+    })
   })
 
   it('renders companies, public enterprises and NGOs with their own links', async () => {
