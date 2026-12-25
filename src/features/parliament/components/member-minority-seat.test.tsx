@@ -49,3 +49,27 @@ describe("a national minority's deputy, who has no county", () => {
     expect(screen.getByRole('link', { name: 'lista membrilor din CLUJ' })).toHaveAttribute('href', '/parlament/grupuri?judet=cluj')
   })
 })
+
+describe('an unaffiliated member, who is in no group', () => {
+  const senator = (own: Partial<ParliamentMember> = {}) => deputy({ memberId: '1:2024:76', chamber: 'senat', groupId: 'neafiliati-senat', groupName: 'Neafiliati', judetSlug: 'ilfov', judetName: 'ILFOV', ...own })
+
+  it('is called unaffiliated in the header, in office and after, with no link to a group', () => {
+    const { unmount } = render(<MemberDetailHero member={senator()} />)
+    expect(pageText()).toContain('Ana Exemplu este senator pentru circumscripția ILFOV, neafiliat.')
+    expect(pageText()).not.toMatch(/membru al grupului|Neafiliati/u)
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/parlament/grupuri?judet=ilfov'])
+    unmount()
+    render(<MemberDetailHero member={senator({ chamber: 'camera', groupId: 'neafiliati-camera_deputatilor', groupName: 'Neafiliaţi', isCurrent: false })} />)
+    expect(pageText()).toContain('Ana Exemplu a fost deputat pentru circumscripția ILFOV, neafiliat.')
+  })
+
+  it("is called unaffiliated on a national minority's seat too", () => {
+    const seat = { groupId: 'neafiliati-camera_deputatilor', groupName: 'Neafiliaţi' }
+    const { unmount } = render(<MemberDetailHero member={deputy(seat)} />)
+    expect(pageText()).toContain('Ana Exemplu este deputat al minorităților naționale, neafiliat.')
+    unmount()
+    render(<MemberDetailHero member={deputy({ ...seat, isCurrent: false })} />)
+    expect(pageText()).toContain('Ana Exemplu a fost deputat al minorităților naționale, neafiliat.')
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+})
