@@ -48886,6 +48886,10 @@ msgstr "Nume în curs de verificare"
 msgid "Nume nepublicat"
 msgstr "Nume nepublicat"
 
+#: src/features/procurement/lib/contract-award-text.ts:11
+msgid "Nume preluat din SEAP"
+msgstr "Nume preluat din SEAP"
+
 #: src/features/public-investments/components/SourceProvenanceDrawer.tsx:33
 msgid "nume reținut - verificare în curs"
 msgstr ""

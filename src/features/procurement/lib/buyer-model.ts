@@ -15,6 +15,8 @@ import { daCompanyBucketName, daSupplierBucketName } from './withheld-party'
 export interface BuyerIdentity {
   readonly cui: string
   readonly name: string
+  /** The name is SEAP's: no register the site reads names the buyer (owner, 25 December 2026). */
+  readonly nameFromSeap?: true
   /** The budget platform's entity type (`uat`, `health`, `education`, …); null when it has no record of the buyer. */
   readonly entityType: string | null
   /** A town hall: its territory is a UAT and its residents are its population. */

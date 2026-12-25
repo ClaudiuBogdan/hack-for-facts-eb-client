@@ -74,6 +74,14 @@ describe('contract-award parties', () => {
     }
   })
 
+  it('marks a buyer’s name taken from SEAP, never one with no name or a person’s (owner, 25 December 2026)', () => {
+    const buyer = { displayKind: 'authority', fiscalCode: '24822890', name: 'ASOCIATIA ECONEAMT' }
+    expect(caBuyerShown({ ...buyer, nameSource: 'portal' })).toMatchObject({ name: 'ASOCIATIA ECONEAMT', fromSeap: true })
+    expect(caBuyerShown({ ...buyer, nameSource: 'registry' })).not.toHaveProperty('fromSeap')
+    expect(caBuyerShown({ ...buyer, name: null, nameSource: 'portal' })).not.toHaveProperty('fromSeap')
+    expect(caBuyerShown({ displayKind: 'person_masked', fiscalCode: '30111222', name: 'Maria I***', nameSource: 'portal' })).not.toHaveProperty('fromSeap')
+  })
+
   it('links a buyer only as an authority, and says a person or an unknown buyer by what the API gives', () => {
     expect(caBuyerShown({ displayKind: 'authority', fiscalCode: '4364446', name: 'ORAȘUL OTOPENI' })).toMatchObject({ kind: 'company', authority: true })
     expect(caPartyLabel(caBuyerShown({ displayKind: 'authority', fiscalCode: '4364446', name: null }), 'buyer')).toBe('CUI 4364446')

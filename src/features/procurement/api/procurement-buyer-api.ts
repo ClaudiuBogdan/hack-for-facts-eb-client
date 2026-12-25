@@ -54,6 +54,8 @@ import {
   type ProfilePeriod,
 } from '../lib/profile-period'
 import { daSupplierBucketName, isLinkedDaSupplierBucket, isShownDaSupplierBucket, scrubDaSupplierBucket, scrubSupplierBucket } from '../lib/withheld-party'
+import { caBuyerShown } from '../lib/contract-award-model'
+import { PROCUREMENT_BUYER_SEAP_NAME_QUERY, buyerSeapNameResponseSchema } from './graphql/procurement-contract-award-queries'
 import { isPersonCode } from '../lib/buyer-links'
 
 /**
@@ -320,6 +322,21 @@ function recordedName(raw: RawBuyerProfile): string | null {
   const entity = buyerEntitySchema.parse(raw.entity ?? null)
   const own = entity?.organization?.name ?? entity?.reference?.name ?? ''
   return buyerName(own, entity?.territory ?? null, entity?.reference?.isTerritorialExecutive ?? false) || null
+}
+
+const NO_SEAP_NAME: { readonly name: string | null; readonly failed: boolean } = { name: null, failed: false }
+
+/** The name SEAP gives a buyer that no register names; a failed read is no name, and the profile is then read again. */
+async function readSeapName(cui: string, signal: AbortSignal | undefined): Promise<typeof NO_SEAP_NAME> {
+  // The contract awards' codes are 2 to 10 digits: the API refuses any other.
+  if (!/^[1-9]\d{1,9}$/u.test(cui)) return NO_SEAP_NAME
+  try {
+    const raw = await graphqlQuery<unknown>(PROCUREMENT_BUYER_SEAP_NAME_QUERY, { buyerFiscalCode: cui }, { operationName: 'ProcurementBuyerSeapName', signal })
+    const shown = caBuyerShown(buyerSeapNameResponseSchema.parse(raw).summary.buyer)
+    return { name: shown.kind === 'company' && shown.fromSeap && shown.name ? buyerName(shown.name, null, false) : null, failed: false }
+  } catch {
+    return { name: null, failed: true }
+  }
 }
 
 /** The profile's three requests, merged and mapped with SEAP's cutoff; names, the matrix and the county share are the follow-up's; the direct purchases' categories are their own read. */
@@ -639,7 +656,13 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   naming.catch(() => undefined)
   onNaming?.(naming)
 
-  const [keysRaw, figuresRaw, frameworksRaw, categoriesRaw, identity, extras, cutoff, firmsRaw] = await Promise.all([
+  // No register names it — neither the budget record nor the label, both read: the name SEAP gives, beside the other reads.
+  const seapRead = Promise.all([identityRead, extrasRead]).then(([identity, extras]) =>
+    extras && !identity.failed && !recordedName(identity.raw) && !extras.names.get(cui) ? readSeapName(cui, signal) : NO_SEAP_NAME,
+  )
+  seapRead.catch(() => undefined)
+
+  const [keysRaw, figuresRaw, frameworksRaw, categoriesRaw, identity, extras, cutoff, firmsRaw, seap] = await Promise.all([
     keysRead,
     figuresRead,
     frameworksRead,
@@ -648,6 +671,7 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
     extrasRead,
     cutoffRead,
     firmsRead,
+    seapRead,
   ])
   const firmsByYear = partyYearsOf(firmsRaw, FIRM_YEARS_ALIAS)
   const mapped = mapBuyerProfile({ ...keysRaw, ...figuresRaw, ...frameworksRaw, ...categoriesRaw, ...identity.raw }, cui, period, latest, cutoff.cutoff, profileFirstYear(cutoff.contractFloor))
@@ -665,13 +689,13 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   return {
     ...profile,
     firmsByYear,
-    identity: label ? { ...profile.identity, name: label } : profile.identity,
+    identity: label ? { ...profile.identity, name: label } : seap.name ? { ...profile.identity, name: seap.name, nameFromSeap: true } : profile.identity,
     names: extras.names,
     supplierYears: extras.supplierYears,
     countyShare: null,
     // The chart's year in progress and the data's date hang on the cutoff, whichever period the page shows.
     // The switch state unread too: what it gates is said unavailable, and the profile is never kept that way.
-    partial: identity.failed || cutoff.failed || fellBack || !reads.known || contractsUnread,
+    partial: identity.failed || cutoff.failed || fellBack || !reads.known || contractsUnread || seap.failed,
     namesUnread: false,
     ...(unnamed && !label && identity.failed ? { nameUnread: true as const } : {}),
   }
