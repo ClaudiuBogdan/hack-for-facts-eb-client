@@ -71300,8 +71300,8 @@ msgstr "Verifică din nou listele ANAF"
 
 #: src/features/landing/components/search/landing-search.tsx:207
 #: src/features/landing/components/search/search-parts.tsx:384
-msgid "Verifică ghilimelele din căutare."
-msgstr "Verifică ghilimelele din căutare."
+msgid "Verifică ghilimelele și cratimele din căutare."
+msgstr "Verifică ghilimelele și cratimele din căutare."
 
 #: src/routes/justitie.dosare.$caseId.tsx:64
 #~ msgid "Verifică identificatorul dosarului sau pornește din căutarea de cauze."

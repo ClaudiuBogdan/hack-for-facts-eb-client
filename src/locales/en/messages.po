@@ -71304,8 +71304,8 @@ msgstr "Check the ANAF lists again"
 
 #: src/features/landing/components/search/landing-search.tsx:207
 #: src/features/landing/components/search/search-parts.tsx:384
-msgid "Verifică ghilimelele din căutare."
-msgstr "Check the quotation marks in your search."
+msgid "Verifică ghilimelele și cratimele din căutare."
+msgstr "Check the quotation marks and hyphens in your search."
 
 #: src/routes/justitie.dosare.$caseId.tsx:64
 #~ msgid "Verifică identificatorul dosarului sau pornește din căutarea de cauze."
