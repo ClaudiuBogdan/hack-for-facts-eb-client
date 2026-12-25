@@ -257,6 +257,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'ProcurementBuyerFrameworks',
   'ProcurementBuyerIdentity',
   'ProcurementBuyerKeys',
+  'ProcurementBuyerSeapName',
   'ProcurementContractAround',
   'ProcurementContractAward',
   'ProcurementContractAwardTotals',

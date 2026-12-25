@@ -68,7 +68,8 @@ export function floorCut(asked: { readonly from: string; readonly to: string }, 
 /**
  * A party as the page may say it:
  * - `company`: by its name (or its code where the API gives no name); a link
- *   only as `caWinnerLinkOf` says;
+ *   only as `caWinnerLinkOf` says; `fromSeap`: a buyer's name taken from SEAP,
+ *   checked in no register (owner, 25 December 2026);
  * - `masked`: a masked name the API gave, with its code when given;
  * - `code`: a code the API gives with no name;
  * - `withheld`: the API names no one and gives no code;
@@ -77,7 +78,7 @@ export function floorCut(asked: { readonly from: string; readonly to: string }, 
  *   3166-1 alpha-2); never a code, never a link.
  */
 export type CaPartyShown =
-  | { readonly kind: 'company'; readonly name: string | null; readonly code: string | null }
+  | { readonly kind: 'company'; readonly name: string | null; readonly code: string | null; readonly fromSeap?: true }
   | { readonly kind: 'masked'; readonly name: string; readonly code: string | null }
   | { readonly kind: 'code'; readonly code: string }
   | { readonly kind: 'withheld' }
@@ -120,11 +121,11 @@ export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalC
  * none; a person by the masked name the API gives, never one looked up by
  * code; a buyer of unknown kind by its code alone.
  */
-export function caBuyerShown(buyer: Pick<RawCaBuyer, 'displayKind' | 'fiscalCode' | 'name'>): CaPartyShown & { readonly authority: boolean } {
+export function caBuyerShown(buyer: Pick<RawCaBuyer, 'displayKind' | 'fiscalCode' | 'name' | 'nameSource'>): CaPartyShown & { readonly authority: boolean } {
   const code = servedCode(buyer.fiscalCode)
   const name = clean(buyer.name)
   // An authority links to its page, which takes a CUI of digits only.
-  if (buyer.displayKind === 'authority') return { kind: 'company', name, code, authority: code !== null && /^\d{1,12}$/u.test(code) }
+  if (buyer.displayKind === 'authority') return { kind: 'company', name, code, ...(name && buyer.nameSource === 'portal' ? { fromSeap: true as const } : {}), authority: code !== null && /^\d{1,12}$/u.test(code) }
   if (buyer.displayKind === 'person_masked' && name) return { kind: 'masked', name, code, authority: false }
   return code ? { kind: 'code', code, authority: false } : { kind: 'withheld', authority: false }
 }

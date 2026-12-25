@@ -369,6 +369,13 @@ describe('ProcurementBuyerPage', () => {
     expect(document.getElementById('contracte')!.textContent).toContain('Sus, analiza numără 12 contracte în aceeași perioadă; lista e o citire separată.')
   })
 
+  it('says under a name taken from SEAP that it is, and under no other (owner, 25 December 2026)', () => {
+    const { identity } = buyerProfile()
+    const head = (nameFromSeap?: true) => renderToStaticMarkup(page({}, { choice: 2025, profile: buyerProfile({ identity: { ...identity, ...(nameFromSeap ? { nameFromSeap } : {}) } }) }))
+    expect(head(true)).toContain('Nume preluat din SEAP')
+    expect(head()).not.toContain('Nume preluat din SEAP')
+  })
+
   it('says how many contracts the contract money covers, and compares 2019 with no year before it', () => {
     const html = renderToStaticMarkup(page())
     // 5 of the 12 awards carry a value: the sum is theirs.
