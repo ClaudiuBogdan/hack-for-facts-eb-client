@@ -521,8 +521,10 @@ export const parliamentVoteKindCountsResponseSchema = z.object({
 // ---------------------------------------------------------------------------
 
 /** The steps of a bill's own record, as far as they say what a vote decided (`final-vote-record.ts`). */
-export const VOTE_STEP_FIELDS = "eventDate chamberCode stepKind description voteIdv links { targetKey }";
+export const VOTE_STEP_FIELDS = "sourceBillKey eventDate chamberCode stepKind description voteIdv links { targetKey }";
 export const voteStepSchema = z.object({
+  /** Whose record the step stands in: a bill has one in each chamber, and the API gives both together. */
+  sourceBillKey: z.string().nullish(),
   eventDate: z.string().nullish(),
   chamberCode: z.string().nullish(),
   stepKind: z.string().nullish(),
@@ -571,8 +573,6 @@ export const PARLIAMENT_VOTE_QUERY = /* GraphQL */ `
           plxYear
           senateNumber
           senateYear
-          dossierBillKeys
-          events { ${VOTE_STEP_FIELDS} }
         }
       }
       tally {
@@ -668,8 +668,6 @@ const rawVoteDetailSchema = rawVoteCoreSchema.extend({
             plxYear: z.number().nullable(),
             senateNumber: z.string().nullable(),
             senateYear: z.number().nullable(),
-            dossierBillKeys: z.array(z.string()).nullish(),
-            events: z.array(voteStepSchema).nullish(),
           })
           .nullable(),
       }),

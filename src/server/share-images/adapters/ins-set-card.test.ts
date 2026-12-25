@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { dynamicActivate } from '@/lib/i18n'
 import { insSetCardOf, insSetRead, type InsSetRead, type InsSetReadId } from '../templates/ins-set-reads.fixture'
+import type { InsShareView } from '@/features/statistics/lib/ins-share-view'
+import type { InsObservation } from '@/schemas/ins'
+import { insSetCard } from './ins-set-card'
 import { comparableFrom } from './ins-set-changes'
 import { titleOf } from '../templates/ins-dataset'
 import { INS_SET_TITLES, insSetTitle } from './ins-set-titles'
@@ -14,12 +17,19 @@ const card = (id: InsSetReadId, changes: (read: InsSetRead) => Partial<InsSetRea
 const withDataset = (changes: Record<string, unknown>) => (read: InsSetRead) => ({ dataset: { ...read.dataset, ...changes } as InsSetRead['dataset'] })
 const withUnit = (name_ro: string) => (read: InsSetRead) => ({ row: { ...read.row, unit: { ...read.row.unit!, name_ro } } })
 const withPoints = (...points: InsSetRead['points']) => () => ({ points })
+/** The card of a set by its own rules alone, whatever its cadence: the page's view with these points, the newest first. */
+const cardOf = (id: InsSetReadId, points: readonly (readonly [period: string, value: number])[], changes: Record<string, unknown> = {}, search = {}, locale: 'ro' | 'en' = 'ro') => {
+  const { dataset, row } = insSetRead(id)
+  const [[period, value]] = points as [readonly [string, number]]
+  const view = { code: dataset.code, place: 'România', state: { kind: 'series', latest: { period, value, status: null }, points: [...points].reverse().map(([at, amount]) => ({ period: at, value: amount })) } } as unknown as InsShareView
+  return insSetCard({ view, dataset: { ...dataset, ...changes } as InsSetRead['dataset'], sample: row as unknown as InsObservation, search, locale })
+}
 
 beforeAll(async () => dynamicActivate('ro'))
 
 describe('insSetCard: one figure that needs no explanation', () => {
   it('says the place, the set\'s name, the newest figure and what it was a year before', () => {
-    expect(card('births')).toMatchObject({ source: 'INS, POP201E', who: 'România', title: 'Născuți vii', figure: '145.725', unit: '', when: 'în 2025', against: 'față de 157.270 în 2024', notes: [], first: '201.104' })
+    expect(card('births')).toMatchObject({ source: 'INS, POP201E', who: 'România', title: 'Născuți vii', figure: '145.725', unit: '', when: 'în 2025', against: 'față de 157.270 în 2024', notes: ['mame cu domiciliul sau reședința în România'], first: '201.104' })
     expect(card('births', undefined, 'en')).toMatchObject({ who: 'Romania', title: 'Live births', figure: '145,725', when: 'in 2025', against: 'compared with 157,270 in 2024' })
     expect(card('county')).toMatchObject({ who: 'Județul Cluj', title: 'Căsătorii', figure: '3.582' })
   })
@@ -37,6 +47,9 @@ describe('insSetCard: one figure that needs no explanation', () => {
   it('writes „de" after the numbers that take it', () => {
     const people = (now: string) => card('domicile', withPoints(['2025', now], ['2024', '1']))?.unit
     expect(['19', '20', '101', '119', '120', '5000'].map(people)).toEqual(['persoane', 'de persoane', 'persoane', 'persoane', 'de persoane', 'de persoane'])
+    // Before millions, too.
+    expect(['152000000', '15200000', '119000000', '20000000000'].map(people)).toEqual(['de milioane de persoane', 'milioane de persoane', 'milioane de persoane', 'de miliarde de persoane'])
+    expect(card('births', withPoints(['2025', '152000000']))?.unit).toBe('de milioane')
   })
 
   it('compares a month with the same month, and a set that is not published every year with the time before', () => {
@@ -49,11 +62,22 @@ describe('insSetCard: one figure that needs no explanation', () => {
     expect(card('pay')).toMatchObject({ figure: '8.716', unit: 'lei', notes: ['în prețurile fiecărui an'] })
     expect(card('pay', withPoints(['2004', '8183317'], ['2003', '6637868']))).toBeNull()
     expect(card('pay', withPoints(['2005', '968'], ['2004', '8183317']))).toMatchObject({ against: null, first: null })
+    expect(card('pay', withPoints(['2006', '1100'], ['2005', '968']))).toMatchObject({ first: '968', against: 'față de 968 în 2005' })
+    // The new leu came in July 2005: of quarters and months the first year in one leu is 2006.
+    expect(cardOf('pay', [['2006-Q3', 1200], ['2006-Q2', 1100], ['2006-Q1', 1000], ['2005-Q4', 9000000]])).toMatchObject({ first: '1.000' })
+    expect(cardOf('pay', [['2006-02', 1100], ['2006-01', 1000], ['2005-12', 990]])).toMatchObject({ first: '1.000' })
   })
 
   it('says what the figure is where its name does not: an estimate, a last year long ago, who is counted', () => {
     expect(card('internet')).toMatchObject({ against: null, notes: ['estimare dintr-o anchetă statistică'] })
-    expect(card('trade')?.notes).toEqual(['cel mai nou an publicat în acest set'])
+    expect(card('trade')?.notes).toEqual(['numai bunuri, fără servicii', 'cel mai nou an publicat în acest set'])
+    // A quarter or a month is old by the page's own measure.
+    const notes = (period: string, locale: 'ro' | 'en' = 'ro') => cardOf('county', [[period, 20397]], { last_sync_at: '2026-09-06' }, {}, locale)?.notes
+    expect(notes('2010-Q4')).toEqual(['cel mai nou trimestru publicat în acest set'])
+    expect(notes('2010-Q4', 'en')).toEqual(['the latest quarter published in this set'])
+    expect(notes('2020-12')).toEqual(['cea mai nouă lună publicată în acest set'])
+    expect(notes('2020-12', 'en')).toEqual(['the latest month published in this set'])
+    for (const period of ['2026-Q1', '2026-07', '2025']) expect(notes(period), period).toEqual([])
     expect(card('domicile')?.notes).toEqual(['inclusiv cei plecați din țară'])
     expect(card('domicile', undefined, 'en')?.notes).toEqual(['including those who left the country'])
   })
@@ -68,6 +92,11 @@ describe('insSetCard: one figure that needs no explanation', () => {
     expect(card('births', withDataset({ code: 'POP999Z' }))).toBeNull()
     expect(card('births', withDataset({ name_ro: 'Nascuti in alta parte' }))).toBeNull()
     expect(card('births', withUnit('Gigacalorii'))).toBeNull()
+    // Of a set with several units the address must name one.
+    const units = { dimensions: insSetRead('births').dataset.dimensions!.map((axis) => (axis.type === 'UNIT_OF_MEASURE' ? { ...axis, option_count: 2 } : axis)) }
+    expect(units.dimensions.some(({ option_count }) => option_count === 2)).toBe(true)
+    expect(cardOf('births', [['2025', 10]], units)).toBeNull()
+    expect(cardOf('births', [['2025', 10]], units, { unitate: '1' })).not.toBeNull()
     expect(card('births', withPoints(['2025', '145725', 'p'], ['2024', '157270']))).toBeNull()
     expect(card('births', withPoints(['2025', null], ['2024', '157270']))).toBeNull()
   })
@@ -79,6 +108,7 @@ describe('comparableFrom: the first year of figures of one kind', () => {
     const from = (note: string) => comparableFrom([note], 2025)
     expect(from('Incepand cu anul 2012 se includ si nascutii din strainatate.')).toBe(2012)
     expect(from('Pana in anul 2011 s-au inclus numai cei cu domiciliul in tara.')).toBe(2012)
+    expect(from('Pina in anul 1994 seriile de date se refera numai la bibliotecile proprietate publica.')).toBe(1995)
     expect(from('Incepand cu trimestrul II 2014 se aplica o noua definitie.')).toBe(2015)
     expect(from('Datele pentru perioada 2002-2011 sunt recalculate.')).toBe(2012)
     expect(from('Datele nu sunt comparabile cu cele din anii anteriori.')).toBeNull()
@@ -92,9 +122,19 @@ describe('comparableFrom: the first year of figures of one kind', () => {
 
 describe('the titles written by hand', () => {
   it('are INS\'s own names up to their breakdowns, with the letters INS leaves out', () => {
-    expect(insSetTitle('POP201E', 'Nascuti vii dupa locul nasterii si asistenta acordata la nastere', 'ro')).toEqual({ title: 'Născuți vii', note: null })
+    expect(insSetTitle('POP201E', 'Nascuti vii dupa locul nasterii si asistenta acordata la nastere', 'ro')).toEqual({ title: 'Născuți vii', note: 'mame cu domiciliul sau reședința în România' })
     expect(insSetTitle('AMG110M', 'AMIGO - Populatia ocupata pe activitati ale economiei nationale', 'en')?.title).toBe('People in employment')
     expect(insSetTitle('toString', 'x', 'ro')).toBeNull()
+  })
+
+  it('have a note where a stranger would read more than INS counts', () => {
+    const notes = Object.fromEntries(Object.entries(INS_SET_TITLES).flatMap(([code, [, , note]]) => (note ? [[code, note.ro]] : [])))
+    expect(notes).toMatchObject({
+      TGA0526: 'aflate în evidența asistenței sociale', TJW0922: 'cu morți sau răniți', EXP101J: 'numai bunuri, fără servicii', ZDJ1211: 'numai bunuri, fără servicii',
+      POP112A: 'inclusiv cei plecați din țară', ACC102A: 'cu cel puțin 3 zile de incapacitate',
+      // The yearly survey asks units from five places on, the monthly one from ten.
+      TUR104E: 'în unități cu cel puțin 5 locuri', TUR104H: 'în unități cu cel puțin 10 locuri',
+    })
   })
 
   it('leave out a word of INS\'s name that is untrue of the country, and still follow a change of that name', () => {

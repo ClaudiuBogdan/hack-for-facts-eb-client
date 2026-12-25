@@ -1,5 +1,5 @@
 // The INS set image's data adapter (spec 2026-12-06): the route loader's own reads, then the page's own view of the address
-// (`insShareView`), and of it the one figure a card can say (`insSetCard`). Null where there is no such set, the page refuses the
+// (`insShareView`), and of it the one figure a card can say (`insSetCard`). Null where there is no such set or place, the page refuses the
 // address, or no one figure stands for it: the engine then serves the section's card. A read that fails is no answer, and fails here too.
 import { fetchDatasetTier0 } from '@/features/statistics/api/dataset-detail-api'
 import { getDatasetDataStatus } from '@/features/statistics/lib/dataset-status'
@@ -7,6 +7,7 @@ import { resolveDatasetSeries } from '@/features/statistics/lib/detail-series-re
 import type { InsShareViewSearch } from '@/features/statistics/lib/ins-share-address'
 import { insShareView } from '@/features/statistics/lib/ins-share-view'
 import { detailBootstrapEntity } from '@/features/statistics/lib/source-selection'
+import { isGraphQLInvalidInput } from '@/lib/graphql/graphql-client'
 import { dynamicActivate } from '@/lib/i18n'
 import { parseStatisticsDatasetDetailSearch } from '@/schemas/statistics-search'
 import { holdsWhole, type InsDatasetShareData } from '../templates/ins-dataset'
@@ -23,16 +24,23 @@ export type InsDatasetShareParams = {
 export async function loadInsDatasetShare({ params, locale, signal }: { readonly params: InsDatasetShareParams; readonly locale: ShareImageLocale; readonly signal: AbortSignal }): Promise<InsDatasetShareData | null> {
   const search = parseStatisticsDatasetDetailSearch(params.search)
   const deps = { teritoriu: search.teritoriu, clasificari: search.clasificari, unitate: search.unitate }
-  const tier0 = await fetchDatasetTier0({ code: params.code, entity: detailBootstrapEntity(deps), signal })
-  if (!tier0.dataset) return null
-  const resolved = getDatasetDataStatus(tier0.dataset) === 'catalog-only'
-    ? null
-    : await resolveDatasetSeries({ code: params.code, search: deps, dataset: tier0.dataset, latest: tier0.latest, signal })
+  const read = async () => {
+    const { dataset, latest } = await fetchDatasetTier0({ code: params.code, entity: detailBootstrapEntity(deps), signal })
+    if (!dataset) return null
+    return { dataset, latest, resolved: getDatasetDataStatus(dataset) === 'catalog-only' ? null : await resolveDatasetSeries({ code: params.code, search: deps, dataset, latest, signal }) }
+  }
+  const found = await read().catch((error: unknown) => {
+    // A place that INS does not know is refused, now and always: no answer to wait for.
+    if (isGraphQLInvalidInput(error)) return null
+    throw error
+  })
+  if (!found) return null
+  const { dataset, latest, resolved } = found
   await dynamicActivate(locale)
-  const view = insShareView({ dataset: tier0.dataset, latest: tier0.latest, resolved, search, locale })
+  const view = insShareView({ dataset, latest, resolved, search, locale })
   if (!view || view.state.kind !== 'series') return null
   const newest = view.state.latest.period
   const sample = resolved?.series?.observations.find((row) => row.time_period.iso_period === newest) ?? null
-  const card = insSetCard({ view, dataset: tier0.dataset, sample, search: params.search, locale })
+  const card = insSetCard({ view, dataset, sample, search: params.search, locale })
   return card && holdsWhole(card) ? { card, current: params.v !== null && params.v === view.updated } : null
 }

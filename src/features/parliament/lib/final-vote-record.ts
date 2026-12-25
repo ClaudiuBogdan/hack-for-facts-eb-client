@@ -1,5 +1,6 @@
 import type { ParliamentVoteShare } from '../api/graphql/parliament-share-queries'
 import { isFinalBillVote } from '../api/graphql/parliament-mappers'
+import { stanceOf, titleStance } from './ordinance-stance'
 import { foldText } from './text-fold'
 
 /**
@@ -10,12 +11,18 @@ export type VoteRecord = Pick<ParliamentVoteShare, 'voteKey' | 'chamber' | 'vote
 type VoteStep = NonNullable<NonNullable<NonNullable<VoteRecord['voteLinks']>[number]['bill']>['events']>[number]
 const STEP_CHAMBERS: Readonly<Record<string, string>> = { CD: 'camera_deputatilor', SE: 'senat' }
 
+const stepsOf = ({ voteLinks }: VoteRecord) =>
+  (voteLinks ?? []).flatMap(({ bill }) => bill?.events ?? []).filter(({ stepKind }) => stepKind === 'adopted' || stepKind === 'rejected')
+
+/** The deciding steps that name this vote, by its link, its number, or its day and chamber. */
+const ownStepsOf = (vote: VoteRecord) =>
+  stepsOf(vote).filter(({ eventDate, chamberCode, voteIdv, links }) =>
+    links?.some(({ targetKey }) => targetKey === vote.voteKey) || (voteIdv != null && `cdep:${voteIdv}` === vote.voteKey) || (eventDate === vote.voteDate && STEP_CHAMBERS[chamberCode ?? ''] === vote.chamber))
+
 /** The decisions the bill's own record holds of this vote: the steps that name it, or that stand on its day in its chamber or in no named one. */
 export function decisionsOf(vote: VoteRecord): readonly VoteStep[] {
-  const steps = (vote.voteLinks ?? []).flatMap(({ bill }) => bill?.events ?? []).filter(({ stepKind }) => stepKind === 'adopted' || stepKind === 'rejected')
-  const own = steps.filter(({ eventDate, chamberCode, voteIdv, links }) =>
-    links?.some(({ targetKey }) => targetKey === vote.voteKey) || (voteIdv != null && `cdep:${voteIdv}` === vote.voteKey) || (eventDate === vote.voteDate && STEP_CHAMBERS[chamberCode ?? ''] === vote.chamber))
-  return own.length > 0 ? [...own, ...steps.filter(({ eventDate, chamberCode }) => eventDate === vote.voteDate && !chamberCode)] : []
+  const own = ownStepsOf(vote)
+  return own.length > 0 ? [...own, ...stepsOf(vote).filter(({ eventDate, chamberCode }) => eventDate === vote.voteDate && !chamberCode)] : []
 }
 
 /** „pentru=277, contra=2" as the chambers print a count into a step. */
@@ -42,12 +49,33 @@ export function finalVoteOn(vote: VoteRecord): { readonly title: string; readonl
   return title ? { title, motion: linkRole as FinalMotion, isConstitutional } : null
 }
 
-/** Whether the chamber's own record says that this vote adopted the bill, and the count agrees. A rejection that passed is no adoption. */
+/**
+ * Whether the chamber's own record says that this vote adopted the bill, and the count agrees. A rejection that passed is no adoption. A bill on
+ * an ordinance may have been adopted as the opposite of its title: then the record must say that the adopted text does what the title says.
+ */
 export function isRecordedAsAdopted(vote: VoteRecord): boolean {
   const { pentru, impotriva } = vote.tally
-  if (pentru == null || impotriva == null || pentru <= impotriva || finalVoteOn(vote)?.motion !== 'final_adoption') return false
+  const on = finalVoteOn(vote)
+  if (pentru == null || impotriva == null || pentru <= impotriva || on?.motion !== 'final_adoption') return false
   const own = decisionsOf(vote)
+  const titled = titleStance(on.title)
+  if (titled && stanceOf(own) !== titled) return false
   return own.length > 0 && own.every(({ stepKind }) => stepKind === 'adopted') && !printsAnother(own, pentru, impotriva)
+}
+
+type RecordSite = 'cdep.ro' | 'senat.ro'
+const SITES: Readonly<Record<string, RecordSite>> = { camera_deputatilor: 'cdep.ro', senat: 'senat.ro' }
+const siteOf = ({ sourceBillKey }: VoteStep): RecordSite | null => (sourceBillKey ? (sourceBillKey.startsWith('senat:') ? 'senat.ro' : 'cdep.ro') : null)
+
+/**
+ * The site whose record of the bill holds the step by which this vote adopted it: the voting chamber's own, or, where that one is silent, the
+ * other's, for a bill has a record in each chamber. Null where the vote is not recorded as adopted, and for a joint sitting.
+ */
+export function adoptionRecordOf(vote: VoteRecord): RecordSite | null {
+  const own = SITES[vote.chamber ?? '']
+  if (!own || !isRecordedAsAdopted(vote)) return null
+  const sites = ownStepsOf(vote).map(siteOf)
+  return sites.includes(own) ? own : (sites.find((site) => site !== null) ?? null)
 }
 
 /**

@@ -5,7 +5,8 @@ import { fetchParliamentBillShare } from '@/features/parliament/api/parliament-s
 import type { ParliamentBillShare } from '@/features/parliament/api/graphql/parliament-share-queries'
 import { foldText } from '@/features/parliament/lib/text-fold'
 import type { BillShareModel, BillStep } from '../templates/bill'
-import { cameBack, decisionOf, handedToSenate, lastStance, lastTitle, titleStance, wasReported, type ChamberCode, type Decision, type Stance } from './bill-steps'
+import { titleStance, type Stance } from '@/features/parliament/lib/ordinance-stance'
+import { cameBack, decisionOf, handedToSenate, lastStance, lastTitle, wasReported, type ChamberCode, type Decision } from './bill-steps'
 import { billSubjects, subjectsAsAdopted } from './bill-subject'
 import { SHORT_MONTHS } from './words'
 

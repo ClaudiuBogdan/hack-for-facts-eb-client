@@ -27,7 +27,7 @@ it('serves static by default and rejects noncanonical identifiers before a fixtu
 })
 
 it('passes locale and signal to a fixture loader, and rechecks even a previously open CUI', async () => {
-  const request = new Request('https://example.test/companies/12345678/share-image.png?lang=en&iv=3')
+  const request = new Request('https://example.test/companies/12345678/share-image.png?lang=en&iv=4')
   const staticBytes = await readFile('public/assets/images/share/companies-en.png')
   const eligibility = ['eligible', 'eligible', 'excluded', 'unresolved']
   const load = vi.fn(async () => eligibility.shift() === 'eligible' ? data : null)

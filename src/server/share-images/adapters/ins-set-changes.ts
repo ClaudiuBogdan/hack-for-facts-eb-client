@@ -9,7 +9,7 @@ const REVISED = /(aferente|pentru) (anului|anul|anilor|anii)[^.;]{0,30}(19|20)\d
 const YEAR = '((?:19|20)\\d\\d)'
 /** A new rule from a year on, or one that ends with it: the figures are comparable from the year after. */
 const FROM = new RegExp(`(?:incepand|incepind)(?: cu| din| de la)?((?: [a-z.]+){0,4}?) ${YEAR}`, 'gu')
-const UNTIL = new RegExp(`\\bpana (?:in|la)(?: [a-z.]+){0,4}? ${YEAR}`, 'gu')
+const UNTIL = new RegExp(`\\bp[ai]na (?:in|la)(?: [a-z.]+){0,4}? ${YEAR}`, 'gu')
 const SPAN = new RegExp(`${YEAR} ?[-–] ?${YEAR}`, 'gu')
 /** A rule that begins within a year: that year is no whole one of either. */
 const WITHIN = /(trimestrul (ii|iii|iv)|semestrul ii|luna|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)\b/u

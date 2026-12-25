@@ -64,7 +64,7 @@ const isFigure = ({ size, textContent }: WordBox) => size >= 40 && /^[−\d.,]+$
 
 /** Words are 28 px at least; the source, which names who publishes the figure, is smaller on every card. */
 export function expectReadable(boxes: readonly LaidOut[], card: string, least = 28) {
-  for (const box of boxes) if (!/^(Sursa|Source): /u.test(box.textContent!)) expect(box.height / 1.1, `${card}: ${box.textContent}`).toBeGreaterThanOrEqual(least - 0.5)
+  for (const box of boxes) if (!/^(Sursa|Surse|Sources?): /u.test(box.textContent!)) expect(box.height / 1.1, `${card}: ${box.textContent}`).toBeGreaterThanOrEqual(least - 0.5)
 }
 
 /** Words that lie wholly inside the card and off one another, a large figure well off the line under it, no number of a drawing cut by a square crop. */

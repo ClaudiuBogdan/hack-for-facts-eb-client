@@ -1,35 +1,12 @@
 // What the steps of a bill say, read the same way for its own card and for a vote on it. The rule behind both cards: where the steps, the title
 // and the count do not tell one story, the section's card is given.
+import { isTacit, stanceOf, textOf, type Stance } from '@/features/parliament/lib/ordinance-stance'
 import { foldText } from '@/features/parliament/lib/text-fold'
 import { SMALL_FIGURE } from './bill-subject'
 import type { BillShareStep } from '@/features/parliament/api/graphql/parliament-share-queries'
 
 export type ChamberCode = 'CD' | 'SE'
-/** Whether a text approves an ordinance or rejects it. */
-export type Stance = 'approves' | 'rejects'
-
-const ORDINANCE = String.raw`\s+(?:unei\s+)?(?:ordonant|o\.?\s?u?\.?\s?g\b)`
-const SAYS = { approves: new RegExp(`\\baprobarea${ORDINANCE}`, 'u'), rejects: new RegExp(`\\brespingerea${ORDINANCE}`, 'u') } as const
-/** „Proiect de Lege privind", „Propunere legislativă pentru": the words before what a bill does. */
-const OPENING = String.raw`^\W*(?:(?:proiect(?:ul)?|de|legea?|legii|propunere(?:a)?|legislativa|pentru|privind)\s+)*`
-const TITLED = { approves: new RegExp(OPENING + `aprobarea${ORDINANCE}`, 'u'), rejects: new RegExp(OPENING + `respingerea${ORDINANCE}`, 'u') } as const
-/** What the title of a bill on an ordinance of the Government says of it; undefined for any other bill, also one that changes a law approving one. */
-export function titleStance(title: string): Stance | undefined {
-  const text = foldText(title)
-  return (['approves', 'rejects'] as const).find((stance) => TITLED[stance].test(text))
-}
-/** A chamber that let the term pass has adopted the bill as it came: the third sentence of art. 75 (2) of the Constitution, and of art. 115 (5) for ordinances. */
-const TACIT = /depasirii termen|teza a iii/u
-const textOf = ({ description }: BillShareStep) => foldText(description ?? '').replace(/\s+/gu, ' ').trim()
-const isTacit = (step: BillShareStep) => TACIT.test(textOf(step))
 const COUNTED = /pentru\)?\s*:?\s*(?:pentru)?=\s*\d/u
-
-/** What several rows say of the ordinance; „unclear" when they say both. */
-export function stanceOf(rows: readonly BillShareStep[]): Decision['stance'] | 'unclear' {
-  const texts = rows.map(textOf)
-  const said = (['approves', 'rejects'] as const).filter((stance) => texts.some((text) => SAYS[stance].test(text)))
-  return said.length > 1 ? 'unclear' : (said[0] ?? (rows.some(isTacit) ? 'as it came' : null))
-}
 
 /** What a chamber decided on a bill, once: a law that came back (`cameBack`) has no such decisions. */
 export type Decision = {

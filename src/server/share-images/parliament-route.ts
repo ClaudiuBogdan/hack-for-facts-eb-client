@@ -14,14 +14,17 @@ const BILL_KEY = /^(?:[1-9]\d{0,8}|senat:[1-9]\d{0,4}-(?:19|20)\d{2})$/u
 type VoteLoad = ShareTemplate<{ readonly chamber: keyof typeof VOTE_KEY; readonly voteId: string }, VoteShareModel>['load']
 type BillLoad = ShareTemplate<{ readonly billId: string }, BillShareModel>['load']
 
-/** `/parlament/voturi/$chamber/$voteId/share-image.png`. A vote does not change. */
+/** An hour, and an old picture for one more while a new one is made. */
+const KEPT = { seconds: 3600, staleSeconds: 3600 } as const
+
+/** `/parlament/voturi/$chamber/$voteId/share-image.png`. A vote does not change, but the steps of its bill, which say what it decided, do: kept as the bill's. */
 export async function handleVoteShareImageRequest(request: Request, chamber: string, voteId: string, load: VoteLoad = templates.vote.load) {
   if (!isChamber(chamber) || !VOTE_KEY[chamber].test(voteId)) return staticImage(request, templates.vote)
-  return shareImages.serve({ request, params: { chamber, voteId }, locale: imageLocale(new URL(request.url).searchParams), seconds: 86400, template: { ...templates.vote, load } })
+  return shareImages.serve({ request, params: { chamber, voteId }, locale: imageLocale(new URL(request.url).searchParams), ...KEPT, template: { ...templates.vote, load } })
 }
 
-/** `/parlament/proiecte/$billId/share-image.png`. A bill moves on: its picture is kept for an hour, and an old one served for one more. */
+/** `/parlament/proiecte/$billId/share-image.png`. A bill moves on. */
 export async function handleBillShareImageRequest(request: Request, billId: string, load: BillLoad = templates.bill.load) {
   if (!BILL_KEY.test(billId)) return staticImage(request, templates.bill)
-  return shareImages.serve({ request, params: { billId }, locale: imageLocale(new URL(request.url).searchParams), seconds: 3600, staleSeconds: 3600, template: { ...templates.bill, load } })
+  return shareImages.serve({ request, params: { billId }, locale: imageLocale(new URL(request.url).searchParams), ...KEPT, template: { ...templates.bill, load } })
 }

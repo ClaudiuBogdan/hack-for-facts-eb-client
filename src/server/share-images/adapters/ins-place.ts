@@ -8,6 +8,7 @@ import { graphqlQuery, isGraphQLInvalidInput } from '@/lib/graphql/graphql-clien
 import { placesReadable } from '../places-file'
 import type { InsPlaceCard, InsPlaceShareData } from '../templates/ins-place'
 import type { ShareImageLocale } from '../types'
+import { linked } from './words'
 
 const CODES = ['POP107D', 'FOM104D', 'LOC101B'] as const
 
@@ -63,11 +64,10 @@ export function insPlaceCard({ read, locale, now }: { readonly read: InsPlaceRea
   if (!people || !employees || !homes) return null
 
   const text = TEXT[locale]
-  /** „4.630" „de salariați", „5.119" „locuințe": what follows a number that ends in 20 to 99 or 00 takes „de". */
-  const said = ({ value }: { readonly value: number }, words: string) => ({
-    figure: new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { useGrouping: true }).format(value),
-    unit: locale === 'ro' && (value % 100 === 0 || value % 100 > 19) ? `de ${words}` : words,
-  })
+  const said = ({ value }: { readonly value: number }, words: string) => {
+    const figure = new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { useGrouping: true }).format(value)
+    return { figure, unit: locale === 'ro' ? linked(figure, words) : words }
+  }
   const capital = place.parent_code === 'B'
   const kind = text[kindOf(place.name_ro)]
   return {
