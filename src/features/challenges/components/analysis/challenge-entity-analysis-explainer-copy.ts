@@ -11,6 +11,9 @@ export type ChallengeEntityAnalysisExplainerProps = {
   readonly copyVariant?: 'city-hall' | 'entity'
 }
 
+/** Law 304/2022 on the organisation of the courts, in the site's legislation (`CourtCodesLine` and the page's Markdown). */
+export const COURT_COSTS_LAW_ACT = '133621'
+
 export const EXPLAINER_COPY = {
   ro: {
     showLess: 'Arată mai puțin',

@@ -65,6 +65,7 @@ import type { MapEntitySelection } from '@/features/advanced-map-analytics/types
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics'
 import { ChallengeEntityAnalysisLoadingShell } from './challenge-entity-analysis-loading-shell'
 import { ChallengeEntityAnalysisExplainer } from './challenge-entity-analysis-explainer'
+import { CourtCodesLine } from './court-codes-line'
 import { ChallengeCommitmentsExplainer } from './challenge-commitments-explainer'
 import { EntityBudgetDistributionSection } from './entity-budget-distribution-section'
 import { ChallengeEntityFaqSection } from './challenge-entity-faq-section'
@@ -2550,6 +2551,7 @@ export function ChallengeEntityAnalysisPage({
               notAdjustedYear={notAdjustedYear}
               onShowNominal={canChangeInflation ? showNominalValues : undefined}
               copyVariant={isUatEntity ? 'city-hall' : 'entity'}
+              courtLine={entity.courtCostsCounterpart ? <CourtCodesLine counterpart={entity.courtCostsCounterpart} /> : null}
               reportLine={transfersView.reportLine}
               transfersLine={transfersView.transfersLine}
               transfersDetail={transfersView.transfersDetail}

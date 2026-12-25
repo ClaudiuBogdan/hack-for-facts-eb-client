@@ -79,6 +79,8 @@ const EntityMetadataResponseSchema = z.object({
           latestCompleteYear: z.number().int().nullish(),
         })
         .nullable(),
+      // A side of the costs the page has no words for is no line, never a failed page.
+      courtCostsCounterpart: z.object({ cui: z.string(), name: z.string(), holds: z.enum(["STAFF_COSTS", "OTHER_COSTS"]) }).nullish().catch(null),
     })
     .nullable(),
 });
@@ -157,6 +159,7 @@ const ENTITY_METADATA_QUERY = /* GraphQL */ `
         reportType
         latestCompleteYear
       }
+      courtCostsCounterpart { cui name holds }
     }
   }
 `;
@@ -680,6 +683,7 @@ export async function fetchRedesignEntityDetails(
     ),
     entity_type: metadata.reference?.entityType ?? null,
     ...(metadata.reference === null ? { unlisted: true as const } : {}),
+    ...(metadata.courtCostsCounterpart ? { courtCostsCounterpart: metadata.courtCostsCounterpart } : {}),
     is_uat: metadata.reference?.isUat ?? false,
     is_territorial_executive: metadata.reference?.isTerritorialExecutive,
     annualPopulation,

@@ -81,6 +81,16 @@ msgstr "The number of purchases in January–March 2018 does not compare with ot
 msgid "Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2018."
 msgstr "How many direct purchases, contracts and framework agreements, for how many lei, by institution, company, category and place, from SEAP, since 2018."
 
+#: src/features/challenges/components/analysis/court-codes-line.tsx:21
+#: src/features/entities/agent/entity-markdown.ts:293
+msgid "Legea 304/2022"
+msgstr "Law 304/2022"
+
+#: src/features/challenges/components/analysis/court-codes-line.tsx:32
+#: src/features/entities/agent/entity-markdown.ts:297
+msgid "Din 2023, cheltuielile de personal ale instanței și cele legate de ele sunt cuprinse în bugetul Înaltei Curți de Casație și Justiție ({law}, art. 142). Le găsiți la {other}."
+msgstr "Since 2023, the court's staff costs and the costs linked to them have been in the budget of the High Court of Cassation and Justice ({law}, art. 142). You can find them at {other}."
+
 #: src/features/statistics/components/detail/detail-accordion.tsx:224
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (no observations for the current selection)"
@@ -4965,6 +4975,11 @@ msgstr "{name}, {form}."
 msgid "{name}, {when}"
 msgstr "{name}, {when}"
 
+#: src/features/challenges/components/analysis/court-codes-line.tsx:26
+#: src/features/entities/agent/entity-markdown.ts:294
+msgid "{name}, cod fiscal {code}"
+msgstr "{name}, fiscal code {code}"
+
 #. placeholder {0}: lawText(year)
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:884
 msgid "{name}, din {0}"
@@ -9814,6 +9829,11 @@ msgstr "the presumed main activity is here"
 #: src/features/private-companies/components/profile/company-activities-band.tsx:345
 msgid "aici e activitatea selectată"
 msgstr "the selected activity is here"
+
+#: src/features/challenges/components/analysis/court-codes-line.tsx:36
+#: src/features/entities/agent/entity-markdown.ts:298
+msgid "Aici sunt, din 2023, cheltuielile de personal ale instanței și cele legate de ele, cuprinse în bugetul Înaltei Curți de Casație și Justiție. Celelalte cheltuieli și achizițiile sunt la {other}."
+msgstr "This page has, since 2023, the court's staff costs and the costs linked to them, which are in the budget of the High Court of Cassation and Justice. The other costs and the purchases are at {other}."
 
 #: src/features/procurement/lib/direct-purchase-text.ts:353
 msgid "aici, {above} peste mediană"

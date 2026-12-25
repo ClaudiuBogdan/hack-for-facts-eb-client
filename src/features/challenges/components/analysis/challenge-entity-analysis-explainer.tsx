@@ -18,6 +18,8 @@ type ExplainerProps = ChallengeEntityAnalysisExplainerProps & {
   readonly onShowNominal?: () => void
   /** The selected year has no price index yet: its amounts are nominal, and the warning says so instead. */
   readonly notAdjustedYear?: number | null
+  /** A court with two fiscal codes: what the other one has, before everything else. */
+  readonly courtLine?: ReactNode
   /** The report-type line for an entity whose totals include the institutions it funds; it takes the primary paragraph's place. */
   readonly reportLine?: ReactNode
   /** The transfers line: their amount and the switch to leave them out. */
@@ -34,6 +36,7 @@ export function ChallengeEntityAnalysisExplainer({
   realBaseYear = null,
   onShowNominal,
   notAdjustedYear = null,
+  courtLine,
   reportLine,
   transfersLine,
   transfersDetail,
@@ -60,6 +63,7 @@ export function ChallengeEntityAnalysisExplainer({
           />
 
           <div className="min-w-0 flex-1 space-y-3">
+            {courtLine}
             {/* The report line says what the primary paragraph says, shorter: the paragraph moves behind „Citește mai mult". */}
             {reportLine ?? (
               <p className="text-[13px] leading-6 text-foreground sm:text-sm sm:leading-7 md:text-[1.05rem]">

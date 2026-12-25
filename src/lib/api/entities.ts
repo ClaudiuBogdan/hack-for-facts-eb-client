@@ -75,6 +75,8 @@ export interface EntityDetailsData {
   entity_type?: string | null;
   /** Reports a budget but is not on the public institutions list: its page is not indexed. */
   unlisted?: true;
+  /** A court's other fiscal code, and which of its costs that one has; absent for every other institution. */
+  courtCostsCounterpart?: { readonly cui: string; readonly name: string; readonly holds: 'STAFF_COSTS' | 'OTHER_COSTS' };
   is_uat?: boolean | null;
   is_territorial_executive?: boolean | null;
   uat?: {

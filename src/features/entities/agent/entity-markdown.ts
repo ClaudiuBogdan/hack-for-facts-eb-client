@@ -1,7 +1,7 @@
 import { FOREXEBUG_REPORTS_URL } from '../lib/execution-source'
 import { msg } from '@lingui/core/macro'
 import type { QueryClient } from '@tanstack/react-query'
-import { resolveEntityExplainerParagraph } from '@/features/challenges/components/analysis/challenge-entity-analysis-explainer-copy'
+import { COURT_COSTS_LAW_ACT, resolveEntityExplainerParagraph } from '@/features/challenges/components/analysis/challenge-entity-analysis-explainer-copy'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import { isPartialYear as isPartialYearOf } from '@/components/entities/partial-year'
@@ -283,6 +283,22 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     `## ${t._(msg`Execuția bugetară ${periodLabel}`)}`,
     '',
   ]
+
+  const court = details?.courtCostsCounterpart
+  if (court) {
+    // The page's own sentences (`CourtCodesLine`), with the same names for what is filled in: one text for both.
+    const code = court.cui
+    const name = mdText(formatEntityDisplayName(court.name, locale))
+    const language = locale === 'en' ? '?lang=en' : ''
+    const law = `[${t._(msg`Legea 304/2022`)}](${siteUrl}/legislation/acts/${COURT_COSTS_LAW_ACT}${language})`
+    const other = `[${t._(msg`${name}, cod fiscal ${code}`)}](${siteUrl}/entities/${encodeURIComponent(code)}.md${language})`
+    lines.push(
+      court.holds === 'STAFF_COSTS'
+        ? t._(msg`Din 2023, cheltuielile de personal ale instanței și cele legate de ele sunt cuprinse în bugetul Înaltei Curți de Casație și Justiție (${law}, art. 142). Le găsiți la ${other}.`)
+        : t._(msg`Aici sunt, din 2023, cheltuielile de personal ale instanței și cele legate de ele, cuprinse în bugetul Înaltei Curți de Casație și Justiție. Celelalte cheltuieli și achizițiile sunt la ${other}.`),
+      '',
+    )
+  }
 
   if (hasFigures || income.size > 0 || expenses.size > 0 || balance.size > 0) {
     lines.push(
