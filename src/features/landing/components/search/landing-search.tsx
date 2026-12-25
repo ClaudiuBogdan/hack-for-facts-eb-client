@@ -204,7 +204,7 @@ function SearchStatusView({ status, scope, rowsShown = false }: { readonly statu
       )
 
     case 'invalid':
-      return <Message><Trans>Verifică ghilimelele din căutare.</Trans></Message>
+      return <Message><Trans>Verifică ghilimelele și cratimele din căutare.</Trans></Message>
 
     case 'error':
       return (

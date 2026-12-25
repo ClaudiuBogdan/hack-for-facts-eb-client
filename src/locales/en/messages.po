@@ -85,11 +85,6 @@ msgstr "How many direct purchases, contracts and framework agreements, for how m
 msgid "Am căutat „{searched}”."
 msgstr "We searched for “{searched}”."
 
-#: src/features/landing/components/search/landing-search.tsx:207
-#: src/features/landing/components/search/search-parts.tsx:384
-msgid "Verifică ghilimelele din căutare."
-msgstr "Check the quotation marks in your search."
-
 #: src/features/statistics/components/detail/detail-accordion.tsx:224
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (no observations for the current selection)"
@@ -71328,6 +71323,12 @@ msgstr "Check the ANAF lists again"
 #~ msgid "Verifică filtrele sau încearcă din nou mai târziu."
 #~ msgstr "Verifică filtrele sau încearcă din nou mai târziu."
 
+
+
+#: src/features/landing/components/search/landing-search.tsx:207
+#: src/features/landing/components/search/search-parts.tsx:384
+msgid "Verifică ghilimelele și cratimele din căutare."
+msgstr "Check the quotation marks and hyphens in your search."
 #: src/routes/justitie.dosare.$caseId.tsx:64
 #~ msgid "Verifică identificatorul dosarului sau pornește din căutarea de cauze."
 #~ msgstr "Verifică identificatorul dosarului sau pornește din căutarea de cauze."

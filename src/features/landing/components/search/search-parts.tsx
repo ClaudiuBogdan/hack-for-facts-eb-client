@@ -381,7 +381,7 @@ export function announcement(status: SearchStatus, suggestionCount = 0, lawCount
     case 'empty':
       return (status.lawsFollow ? t`Niciun rezultat pentru ${status.term} în afara legislației.` + laws : laws.trim() || t`Niciun rezultat.`) + suggested
     case 'invalid':
-      return t`Verifică ghilimelele din căutare.`
+      return t`Verifică ghilimelele și cratimele din căutare.`
     case 'error':
       return t`Căutarea nu a răspuns.`
     case 'loading':

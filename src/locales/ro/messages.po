@@ -85,11 +85,6 @@ msgstr "Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce
 msgid "Am căutat „{searched}”."
 msgstr "Am căutat „{searched}”."
 
-#: src/features/landing/components/search/landing-search.tsx:207
-#: src/features/landing/components/search/search-parts.tsx:384
-msgid "Verifică ghilimelele din căutare."
-msgstr "Verifică ghilimelele din căutare."
-
 #: src/features/statistics/components/detail/detail-accordion.tsx:224
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (nicio observație pentru selecția curentă)"
@@ -71324,6 +71319,12 @@ msgstr "Verifică din nou listele ANAF"
 #~ msgid "Verifică filtrele sau încearcă din nou mai târziu."
 #~ msgstr ""
 
+
+
+#: src/features/landing/components/search/landing-search.tsx:207
+#: src/features/landing/components/search/search-parts.tsx:384
+msgid "Verifică ghilimelele și cratimele din căutare."
+msgstr "Verifică ghilimelele și cratimele din căutare."
 #: src/routes/justitie.dosare.$caseId.tsx:64
 #~ msgid "Verifică identificatorul dosarului sau pornește din căutarea de cauze."
 #~ msgstr ""
