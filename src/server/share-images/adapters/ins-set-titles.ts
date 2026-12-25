@@ -1,14 +1,15 @@
+type Note = { readonly ro: string; readonly en: string; readonly since?: number }
 /**
  * The INS sets that have a card of their own, by hand: those whose one figure for the whole says something without an explanation. The
  * Romanian title is INS's own name up to its breakdowns, with the letters INS leaves out; `insSetTitle` holds the two against each other,
  * so that a set INS renames loses its card until somebody reads the new name (`OFFICIAL` where the title is another). A set that is not here has the section's card: an index, a
  * ratio with a unit of its own, a name that leaves out what the figure counts („Efectivul salariaților", of industry alone). `note`: a line under
- * the figure, in INS's own sense, for a set that is read as another one without it.
+ * the figure, in INS's own sense, for a set that is read as another one without it, from the year `since` on where INS counted otherwise before.
  */
-export const INS_SET_TITLES: Readonly<Record<string, readonly [ro: string, en: string, note?: Readonly<Record<'ro' | 'en', string>>]>> = {
+export const INS_SET_TITLES: Readonly<Record<string, readonly [ro: string, en: string, note?: Note]>> = {
   ACC101B: ['Accidente colective de muncă', 'Collective accidents at work'],
   ACC101C: ['Accidente colective de muncă', 'Collective accidents at work'],
-  ACC102A: ['Accidentați în muncă', 'People injured at work', { ro: 'cu cel puțin 3 zile de incapacitate', en: 'with at least 3 days off work' }],
+  ACC102A: ['Accidentați în muncă', 'People injured at work', { ro: 'cu cel puțin 3 zile de incapacitate, sau decedați', en: 'with at least 3 days off work, disability or death' }],
   AGR101A: ['Suprafața fondului funciar', 'Total land area'],
   AGR101B: ['Suprafața fondului funciar', 'Total land area'],
   AGR112B: ['Producția totală de struguri', 'Total grape production'],
@@ -78,9 +79,9 @@ export const INS_SET_TITLES: Readonly<Record<string, readonly [ro: string, en: s
   GOS107A: ['Capacitatea instalațiilor de producere a apei potabile', 'Capacity of drinking water plants'],
   GOS108A: ['Cantitatea de apă potabilă distribuită consumatorilor', 'Drinking water supplied to consumers'],
   GOS110A: ['Lungimea totală simplă a conductelor de canalizare', 'Total length of sewerage pipes'],
-  GOS110C: ['Numărul localităților cu canalizare publică', 'Localities with public sewerage', { ro: 'municipii, orașe și comune', en: 'municipalities, towns and communes' }],
+  GOS110C: ['Numărul localităților cu canalizare publică', 'Localities with public sewerage', { ro: 'municipii, orașe și comune', en: 'municipalities, towns and communes', since: 2000 }],
   GOS116A: ['Lungimea totală a conductelor de distribuție a gazelor', 'Total length of gas distribution pipes'],
-  GOS117A: ['Numărul localităților în care se distribuie gaze naturale', 'Localities where natural gas is distributed', { ro: 'municipii, orașe și comune', en: 'municipalities, towns and communes' }],
+  GOS117A: ['Numărul localităților în care se distribuie gaze naturale', 'Localities where natural gas is distributed', { ro: 'municipii, orașe și comune', en: 'municipalities, towns and communes', since: 2000 }],
   GOS118A: ['Gaze naturale distribuite', 'Natural gas distributed'],
   INT101X: ['Întreprinderi cu activitate financiară, bancară și de asigurări', 'Enterprises in finance, banking and insurance'],
   JUS101A: ['Judecători', 'Judges'],
@@ -98,11 +99,11 @@ export const INS_SET_TITLES: Readonly<Record<string, readonly [ro: string, en: s
   POP108B: ['Populația după domiciliu la 1 iulie', 'Population by permanent residence on 1 July', { ro: 'inclusiv cei plecați din țară', en: 'including those who left the country' }],
   POP108D: ['Populația după domiciliu la 1 iulie', 'Population by permanent residence on 1 July', { ro: 'inclusiv cei plecați din țară', en: 'including those who left the country' }],
   POP110A: ['Vârsta medie a populației după domiciliu la 1 iulie', 'Mean age of the population by permanent residence on 1 July', { ro: 'inclusiv cei plecați din țară', en: 'including those who left the country' }],
-  POP112A: ['Populația la 1 iulie', 'Population on 1 July', { ro: 'inclusiv cei plecați din țară', en: 'including those who left the country' }],
-  POP201D: ['Născuți vii', 'Live births', { ro: 'mame cu domiciliul sau reședința în România', en: 'mothers domiciled or resident in Romania' }],
-  POP201E: ['Născuți vii', 'Live births', { ro: 'mame cu domiciliul sau reședința în România', en: 'mothers domiciled or resident in Romania' }],
+  POP112A: ['Populația la 1 iulie', 'Population on 1 July', { ro: 'după domiciliu', en: 'by permanent residence' }],
+  POP201D: ['Născuți vii', 'Live births', { ro: 'mame cu domiciliul sau reședința în România', en: 'mothers domiciled or resident in Romania', since: 2012 }],
+  POP201E: ['Născuți vii', 'Live births', { ro: 'mame cu domiciliul sau reședința în România', en: 'mothers domiciled or resident in Romania', since: 2012 }],
   POP201K: ['Născuți vii cu reședința obișnuită în România', 'Live births with their usual residence in Romania'],
-  POP202A: ['Rata de natalitate', 'Birth rate', { ro: 'inclusiv cei plecați din țară', en: 'including those who left the country' }],
+  POP202A: ['Rata de natalitate', 'Birth rate', { ro: 'inclusiv cei plecați din țară', en: 'including those who left the country', since: 1992 }],
   POP204C: ['Născuți morți', 'Stillbirths'],
   POP204E: ['Născuți morți cu reședința obișnuită în România', 'Stillbirths with their usual residence in Romania'],
   POP204F: ['Născuți morți cu reședința obișnuită în România', 'Stillbirths with their usual residence in Romania'],
@@ -119,12 +120,12 @@ export const INS_SET_TITLES: Readonly<Record<string, readonly [ro: string, en: s
   POP210D: ['Căsătorii', 'Marriages'],
   POP212B: ['Divorțuri', 'Divorces'],
   POP214B: ['Sporul natural al populației rezidente', 'Natural change of the resident population'],
-  POP215A: ['Rata sporului natural al populației', 'Rate of natural change of the population', { ro: 'inclusiv cei plecați din țară', en: 'including those who left the country' }],
+  POP215A: ['Rata sporului natural al populației', 'Rate of natural change of the population', { ro: 'inclusiv cei plecați din țară', en: 'including those who left the country', since: 1992 }],
   POP217A: ['Durata medie a vieții', 'Life expectancy at birth'],
   POP309A: ['Emigranți definitivi', 'Permanent emigrants', { ro: 'persoane cu cetățenie română', en: 'people with Romanian citizenship' }],
   POP309E: ['Emigranți definitivi', 'Permanent emigrants', { ro: 'persoane cu cetățenie română', en: 'people with Romanian citizenship' }],
-  POP310B: ['Imigranți definitivi', 'Permanent immigrants', { ro: 'persoane cu cetățenie română', en: 'people with Romanian citizenship' }],
-  POP310E: ['Imigranți definitivi', 'Permanent immigrants', { ro: 'persoane cu cetățenie română', en: 'people with Romanian citizenship' }],
+  POP310B: ['Imigranți definitivi', 'Permanent immigrants', { ro: 'persoane cu cetățenie română', en: 'people with Romanian citizenship', since: 2012 }],
+  POP310E: ['Imigranți definitivi', 'Permanent immigrants', { ro: 'persoane cu cetățenie română', en: 'people with Romanian citizenship', since: 2012 }],
   POP320C: ['Emigranți temporar', 'Temporary emigrants', { ro: 'plecați pentru cel puțin 12 luni', en: 'away for at least 12 months' }],
   SAN111B: ['Cheltuielile curente de sănătate pentru furnizori de servicii de sănătate și bunuri medicale', 'Current health expenditure for providers of health services and medical goods'],
   SAR102D: ['Rata sărăciei relative', 'Relative poverty rate'],
@@ -138,11 +139,11 @@ export const INS_SET_TITLES: Readonly<Record<string, readonly [ro: string, en: s
   SCL106B: ['Laboratoare școlare', 'School laboratories'],
   SCL106C: ['Laboratoare școlare', 'School laboratories'],
   SCL108B: ['Ateliere școlare', 'School workshops'],
-  SCL109D: ['Absolvenți', 'Graduates of all levels of education', { ro: 'cu sau fără examenul final', en: 'with or without the final exam' }],
+  SCL109D: ['Absolvenți', 'Graduates of all levels of education'],
   SCL112B: ['PC-uri și echipamente IT', 'PCs and IT equipment', { ro: 'în unitățile de învățământ', en: 'in schools and universities' }],
   SOM101E: ['Șomeri înregistrați la sfârșitul lunii', 'Registered unemployed at the end of the month'],
   SOM101F: ['Ponderea șomerilor înregistrați la sfârșitul lunii în totalul resurselor de muncă', 'Registered unemployed at the end of the month as a share of labour resources'],
-  SOM103A: ['Rata șomajului', 'Unemployment rate', { ro: 'șomerii înregistrați la agențiile de ocupare', en: 'people registered with the employment agencies' }],
+  SOM103A: ['Rata șomajului', 'Unemployment rate', { ro: 'șomerii înregistrați la agențiile de ocupare', en: 'people registered with employment agencies' }],
   SOM103B: ['Rata șomajului înregistrat la sfârșitul lunii', 'Registered unemployment rate at the end of the month'],
   SOM106A: ['Cheltuielile publice pe piața muncii', 'Public expenditure on the labour market'],
   TBO0251: ['Valoarea producției ramurii agricole', 'Value of farm output'],
@@ -196,10 +197,10 @@ const OFFICIAL: Readonly<Record<string, string>> = {
 const OPENING = /^(AMIGO\s*-\s*|AIG\s+|ABF\s+|(Tinta|Orizont)\s+\d+\s*-\s*(Economic|Social|Mediu)\s*-\s*|(Economic|Social|Mediu)\s*-\s*)/u
 const wordsOf = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z0-9]+/u).filter(Boolean)
 
-/** The card's title of a set and its note, in the image's language; null for a set that is not in the list, or whose name INS has changed. */
-export function insSetTitle(code: string, officialName: string | null | undefined, locale: 'ro' | 'en'): { readonly title: string; readonly note: string | null } | null {
+/** The card's title of a set, its note and the first year the note is true of, in the image's language; null for a set that is not in the list, or whose name INS has changed. */
+export function insSetTitle(code: string, officialName: string | null | undefined, locale: 'ro' | 'en'): { readonly title: string; readonly note: string | null; readonly since: number } | null {
   const titles = Object.prototype.hasOwnProperty.call(INS_SET_TITLES, code) ? INS_SET_TITLES[code] : undefined
   if (!titles || !officialName) return null
   const official = wordsOf(officialName.trim().replace(OPENING, ''))
-  return wordsOf(OFFICIAL[code] ?? titles[0]).every((word, index) => word === official[index]) ? { title: titles[locale === 'ro' ? 0 : 1], note: titles[2]?.[locale] ?? null } : null
+  return wordsOf(OFFICIAL[code] ?? titles[0]).every((word, index) => word === official[index]) ? { title: titles[locale === 'ro' ? 0 : 1], note: titles[2]?.[locale] ?? null, since: titles[2]?.since ?? 0 } : null
 }

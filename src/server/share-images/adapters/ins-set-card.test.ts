@@ -6,6 +6,7 @@ import type { InsObservation } from '@/schemas/ins'
 import { insSetCard } from './ins-set-card'
 import { comparableFrom } from './ins-set-changes'
 import { titleOf } from '../templates/ins-dataset'
+import { measure, MEASURE } from '../templates/kit/kit'
 import { INS_SET_TITLES, insSetTitle } from './ins-set-titles'
 
 const card = (id: InsSetReadId, changes: (read: InsSetRead) => Partial<InsSetRead> = () => ({}), locale: 'ro' | 'en' = 'ro') => {
@@ -60,6 +61,8 @@ describe('insSetCard: one figure that needs no explanation', () => {
 
   it('says of an amount that it is in the prices of each year, and compares none in old lei', () => {
     expect(card('pay')).toMatchObject({ figure: '8.716', unit: 'lei', notes: ['în prețurile fiecărui an'] })
+    // No „de" before lei after a plain number, on no card.
+    expect(card('pay', withPoints(['2025', '4959'], ['2024', '4500']))).toMatchObject({ figure: '4.959', unit: 'lei' })
     expect(card('pay', withPoints(['2004', '8183317'], ['2003', '6637868']))).toBeNull()
     expect(card('pay', withPoints(['2005', '968'], ['2004', '8183317']))).toMatchObject({ against: null, first: null })
     expect(card('pay', withPoints(['2006', '1100'], ['2005', '968']))).toMatchObject({ first: '968', against: 'față de 968 în 2005' })
@@ -78,8 +81,17 @@ describe('insSetCard: one figure that needs no explanation', () => {
     expect(notes('2020-12')).toEqual(['cea mai nouă lună publicată în acest set'])
     expect(notes('2020-12', 'en')).toEqual(['the latest month published in this set'])
     for (const period of ['2026-Q1', '2026-07', '2025']) expect(notes(period), period).toEqual([])
+    // Before 2012 INS counted the mothers with their domicile in Romania alone.
+    const until = (pana: string, ...points: InsSetRead['points']) => card('births', () => ({ points, search: { pana } }))?.notes
+    expect(until('2012', ['2012', '201104'], ['2011', '196242'])).toEqual(['mame cu domiciliul sau reședința în România'])
+    expect(until('2011', ['2011', '196242'], ['2010', '212199'])).toEqual([])
     expect(card('domicile')?.notes).toEqual(['inclusiv cei plecați din țară'])
     expect(card('domicile', undefined, 'en')?.notes).toEqual(['including those who left the country'])
+  })
+
+  it('says all of it, where a set needs three notes', () => {
+    const changes = { code: 'TIP0821', name_ro: 'Tinta 2 - Economic - PROCENTUL DIN PIB ALOCAT PENTRU INVESTITII IN IMM-URI', data_sources_ro: 'Ancheta structurala in intreprinderi', last_sync_at: '2026-09-06' }
+    expect(cardOf('births', [['2023', 2.1], ['2022', 2]], changes)?.notes).toEqual(['fără agricultură și activități financiare', 'estimare dintr-o anchetă statistică', 'cel mai nou an publicat în acest set'])
   })
 
   it('names the part of the set the address names, and has none for a part the page had to choose', () => {
@@ -122,7 +134,7 @@ describe('comparableFrom: the first year of figures of one kind', () => {
 
 describe('the titles written by hand', () => {
   it('are INS\'s own names up to their breakdowns, with the letters INS leaves out', () => {
-    expect(insSetTitle('POP201E', 'Nascuti vii dupa locul nasterii si asistenta acordata la nastere', 'ro')).toEqual({ title: 'Născuți vii', note: 'mame cu domiciliul sau reședința în România' })
+    expect(insSetTitle('POP201E', 'Nascuti vii dupa locul nasterii si asistenta acordata la nastere', 'ro')).toEqual({ title: 'Născuți vii', note: 'mame cu domiciliul sau reședința în România', since: 2012 })
     expect(insSetTitle('AMG110M', 'AMIGO - Populatia ocupata pe activitati ale economiei nationale', 'en')?.title).toBe('People in employment')
     expect(insSetTitle('toString', 'x', 'ro')).toBeNull()
   })
@@ -131,10 +143,21 @@ describe('the titles written by hand', () => {
     const notes = Object.fromEntries(Object.entries(INS_SET_TITLES).flatMap(([code, [, , note]]) => (note ? [[code, note.ro]] : [])))
     expect(notes).toMatchObject({
       TGA0526: 'aflate în evidența asistenței sociale', TJW0922: 'cu morți sau răniți', EXP101J: 'numai bunuri, fără servicii', ZDJ1211: 'numai bunuri, fără servicii',
-      POP112A: 'inclusiv cei plecați din țară', ACC102A: 'cu cel puțin 3 zile de incapacitate',
+      POP112A: 'după domiciliu', ACC102A: 'cu cel puțin 3 zile de incapacitate, sau decedați',
       // The yearly survey asks units from five places on, the monthly one from ten.
       TUR104E: 'în unități cu cel puțin 5 locuri', TUR104H: 'în unități cu cel puțin 10 locuri',
     })
+    // Since 2014/2015 INS counts of higher education only those with a diploma: no one sentence is true of all.
+    expect(notes).not.toHaveProperty('SCL109D')
+  })
+
+  it('have a note that stands in one line of the card, inside the centre square', () => {
+    for (const [code, [, , note]] of Object.entries(INS_SET_TITLES)) for (const words of note ? [note.ro, note.en] : []) expect(measure(words, 28, 600), `${code}: ${words}`).toBeLessThanOrEqual(MEASURE)
+  })
+
+  it('say from which year the note holds, where INS counted otherwise before', () => {
+    const since = Object.fromEntries(Object.entries(INS_SET_TITLES).flatMap(([code, [, , note]]) => (note?.since ? [[code, note.since]] : [])))
+    expect(since).toEqual({ GOS110C: 2000, GOS117A: 2000, POP201D: 2012, POP201E: 2012, POP202A: 1992, POP215A: 1992, POP310B: 2012, POP310E: 2012 })
   })
 
   it('leave out a word of INS\'s name that is untrue of the country, and still follow a change of that name', () => {

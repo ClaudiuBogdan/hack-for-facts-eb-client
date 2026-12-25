@@ -96,9 +96,11 @@ export const SMALL_FIGURE = /\d\s\d+\s?\)|\b(?:art|alin|pct|lit|articol\w*|aline
 
 /** „Modificarea și completarea unor acte normative": which ones, the bill's own title may say. */
 const NAMELESS = /^\p{L}+(?: și \p{L}+)? unor acte normative$/u
+const letters = (text: string) => foldText(text).replace(/[^a-z0-9]/gu, '')
+/** Whether a card's subject says a title that the record prints, or goes on where the record cuts it off. */
+export const saysTitle = (subject: string, printed: string): boolean => letters(subject).startsWith(letters(billSubjects(printed)[0] ?? ''))
 /** The subject by the title of the text that was adopted, where the record gives one and it begins as a title does; else by the bill's own. */
 export function subjectsAsAdopted(title: string, adopted: string | null): readonly string[] {
-  const letters = (text: string) => foldText(text).replace(/[^a-z0-9]/gu, '')
   const subjects = adopted ? billSubjects(adopted) : []
   // The same words, but for their marks: the bill's own are the more careful.
   if (letters(subjects[0] ?? '') === letters(billSubjects(title)[0] ?? '')) return billSubjects(title)

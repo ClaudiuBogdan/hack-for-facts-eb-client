@@ -8,8 +8,8 @@ import { getFinalBillVoteVerdict } from '@/features/parliament/api/graphql/parli
 import { adoptionRecordOf, decisionsOf, finalVoteOn, isRecordedAsAdopted, printsAnother, type FinalMotion } from '@/features/parliament/lib/final-vote-record'
 import type { VoteShareModel } from '../templates/vote'
 import { stanceOf, titleStance, type Stance } from '@/features/parliament/lib/ordinance-stance'
-import { adoptedTitle, wasReported } from './bill-steps'
-import { billSubjects, subjectsAsAdopted } from './bill-subject'
+import { adoptedTitle, printedTitles, wasReported } from './bill-steps'
+import { billSubjects, saysTitle, subjectsAsAdopted } from './bill-subject'
 
 type Chamber = 'camera' | 'senat'
 const CHAMBERS: Readonly<Record<string, Chamber>> = { camera_deputatilor: 'camera', senat: 'senat' }
@@ -87,7 +87,9 @@ export function voteShareModel({ vote, locale }: { readonly vote: ParliamentVote
   if (subjects.length === 0) return null
   const text = TEXT[locale]
   // „Respingerea OUG 25/2017” over a large „Adoptat” is right, and read at a glance as the opposite: the count alone.
-  const isAdopted = isRecordedAsAdopted(vote) && !subjects[0]!.startsWith('Respingerea')
+  // The count alone, too, where the record prints another title of the adopted text than the card shows. Of an ordinance `subjectsOf` knows the text.
+  const printed = titleStance(on.title) ? [] : printedTitles(own)
+  const isAdopted = isRecordedAsAdopted(vote) && !subjects[0]!.startsWith('Respingerea') && (printed.length === 0 || printed.some(({ title }) => saysTitle(subjects[0]!, title)))
   const verdict = getFinalBillVoteVerdict({ linkRole: on.motion, outcome: vote.outcome === 'adoptat' || vote.outcome === 'respins' ? vote.outcome : 'necunoscut', voteSubject: vote.voteSubject ?? undefined })
   const outcome = verdict === 'respins' ? text.rejected : isAdopted ? text.adopted : null
   // The count is the voting chamber's own; what it decided may stand only in the other's record.

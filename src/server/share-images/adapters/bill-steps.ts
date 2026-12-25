@@ -72,11 +72,11 @@ const AFTER_TITLE = /\s*(?:rezultat vot|vot majoritar|consulta[tțţ]i|forma (?:
 /** Cut by the source. */
 const NOT_WHOLE = /\.{3}|…/u
 /**
- * The title of the text a chamber adopted, where its decision gives one: „titlu: PL pentru modificarea Legii nr.50/1991". A bill may have been
- * filed under another. Null where no row gives it whole; of two records the one that kept the small figure of „alin. (2¹)", or its diacritics.
+ * The titles the rows print of the text a chamber adopted, as far as they print them: „titlu: PL pentru modificarea Legii nr.50/1991". A bill
+ * may have been filed under another.
  */
-export function adoptedTitle(rows: readonly BillShareStep[]): string | null {
-  const titles = rows.flatMap(({ description }) => {
+export function printedTitles(rows: readonly BillShareStep[]): readonly { readonly title: string; readonly isWhole: boolean }[] {
+  return rows.flatMap(({ description }) => {
     const [, before, after] = description?.match(/^(.*?)titlul?\s*:\s*(.+)$/isu) ?? []
     if (before === undefined || after === undefined) return []
     const given = after.replace(AFTER_TITLE, '').replace(/\s*„$/u, '').trim()
@@ -84,8 +84,14 @@ export function adoptedTitle(rows: readonly BillShareStep[]): string | null {
     const title = /^["'„”“].*["'”“]$/su.test(inBrackets) ? inBrackets.slice(1, -1) : inBrackets.replace(/^["'„”“]+/u, '')
     // Some leave out a word: „Legea completarea Legii …”.
     const plain = title.replace(/^(?:pl(?:-?x)?|legea?)\s+(?=\p{L}+rea\s)/iu, '')
-    return NOT_WHOLE.test(title) ? [] : [plain.replace(/^(?:pl(?:-?x)?|legea?|proiet\S*(?: de lege)?)\s+(?=(?:pentru|privind|de|referitoare)\s)/iu, 'Proiect de Lege ').trim()]
+    const named = plain.replace(/^(?:pl(?:-?x)?|legea?|proiet\S*(?: de lege)?)\s+(?=(?:pentru|privind|de|referitoare)\s)/iu, 'Proiect de Lege ')
+    return [{ title: named.trim(), isWhole: !NOT_WHOLE.test(title) }]
   })
+}
+
+/** The one of them that is whole; null where there is none; of two records the one that kept the small figure of „alin. (2¹)", or its diacritics. */
+export function adoptedTitle(rows: readonly BillShareStep[]): string | null {
+  const titles = printedTitles(rows).flatMap(({ title, isWhole }) => (isWhole ? [title] : []))
   const marks = (title: string) => (SMALL_FIGURE.test(title) || /indice/iu.test(title) ? 1000 : 0) + (title.match(/[ăâîșşțţ]/giu)?.length ?? 0)
   return titles.reduce<string | null>((best, title) => (best === null || marks(title) > marks(best) ? title : best), null)
 }

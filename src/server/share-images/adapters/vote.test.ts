@@ -72,6 +72,24 @@ describe('voteShareModel: what was voted on, and the count', () => {
     expect(rejects).not.toHaveProperty('otherSource')
   })
 
+  it('says no outcome over the filed title where the record prints another one that the card cannot show', () => {
+    const [title, chamber] = ['Propunere legislativă pentru abrogarea art. 5 din Legea nr.1/2020 privind exemplele', 'adoptat de Camera Deputatilor']
+    const adopted = (...descriptions: readonly string[]) => model(invented({ title, steps: descriptions.map((description) => step('adopted', { description })) }))
+    const filed = /^Abrogarea art\.\u00a05 din Legea\u00a01\/2020/u
+    // Cut off by the source, or whole and yet no subject of a card.
+    for (const other of ['cu titlul: "Propunere legislativă privind stabilirea unor măsuri referitoare la exemplele..." forma adoptată', 'titlu: PL privind registrul exemplelor', 'titlu: PL pentru modificarea unor acte normative'])
+      expect(adopted(`${chamber} ${other}`), other).toMatchObject({ subjects: expect.arrayContaining([expect.stringMatching(filed)]), outcome: null, source: 'cdep.ro' })
+    // The filed one, cut off; no title at all; the one the card shows; and where one record prints it, whatever the other does.
+    expect(adopted(`${chamber} cu titlul: "Propunere legislativă pentru abrogarea art.5 din Legea nr.1/2020..."`)).toMatchObject({ outcome: 'Adoptat' })
+    expect(adopted(chamber)).toMatchObject({ outcome: 'Adoptat' })
+    expect(adopted(`${chamber} titlu: PL pentru modificarea Legii nr.1/2020`)).toMatchObject({ subjects: ['Modificarea Legii\u00a01/2020'], outcome: 'Adoptat' })
+    expect(adopted(`${chamber} cu titlul: "Lege privind stabilirea unor..."`, `${chamber} titlu: PL pentru modificarea Legii nr.1/2020`)).toMatchObject({ outcome: 'Adoptat' })
+    // What was adopted of an ordinance has a rule of its own: its approval may go on to other acts.
+    const approval = 'pentru aprobarea Ordonanţei de urgenţă a Guvernului nr.1/2026'
+    const approved = invented({ title: `Proiect de Lege ${approval} privind exemplele`, steps: [step('adopted', { description: `${chamber} titlu: PL ${approval}, precum şi pentru modificarea Legii nr.1/2020` })] })
+    expect(model(approved)).toMatchObject({ outcome: 'Adoptat' })
+  })
+
   it('says of a motion to reject that its votes are for the rejection', () => {
     const rejection = invented({ role: 'final_rejection', voteSubject: 'Vot final respingere', steps: [step('rejected')] })
     expect(model(rejection)?.outcome).toBeNull()

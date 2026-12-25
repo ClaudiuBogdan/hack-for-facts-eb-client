@@ -21,11 +21,12 @@ const SIZES = {
 
 /**
  * What is counted, after its number: in Romanian a whole one that ends in 20 to 99 or 00 takes „de" („145.725 de persoane", „152 de milioane",
- * „119 milioane"), one with decimals never („24,1 milioane"). One rule for every card. `words` as they are for a percent and „la 1.000 de locuitori".
+ * „119 milioane"), one with decimals never („24,1 milioane"). One rule for every card. `words` as they are for a percent, for lei
+ * („77.257 lei") and „la 1.000 de locuitori".
  */
 export function linked(figure: string, words: string): string {
   const last = Number(figure.replace(/\D/gu, '')) % 100
-  return !words || words === '%' || /^la\s/u.test(words) || figure.includes(',') || figure === '0' || (last >= 1 && last <= 19) ? words : `de ${words}`
+  return !words || words === '%' || words === 'lei' || /^la\s/u.test(words) || figure.includes(',') || figure === '0' || (last >= 1 && last <= 19) ? words : `de ${words}`
 }
 
 type Amount = { readonly figure: string; readonly size: { readonly one: string; readonly many: string; readonly short: string } | null; readonly currency: string }

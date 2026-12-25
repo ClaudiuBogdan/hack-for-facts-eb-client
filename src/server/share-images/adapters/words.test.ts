@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnsOf, figureWords } from './words'
+import { columnsOf, figureWords, linked } from './words'
 
 const row = (...values: readonly (number | null)[]) => columnsOf(values.map((value, index) => ({ label: String(2021 + index), value })), 'ro', 'RON').map(({ amount }) => amount.replace(/\u00a0/gu, ' '))
 
@@ -12,6 +12,11 @@ describe('figureWords: the large figure and the words beside it', () => {
     expect(words(152e6, 'ro', 'EUR')).toBe('152 de milioane de EUR')
     expect(words(152e6, 'en')).toBe('152 million RON')
     expect(words(-152e6)).toBe('−152 de milioane de lei')
+  })
+
+  it('puts none before lei after a plain number, nor before a percent', () => {
+    expect(words(77_257)).toBe('77.257 lei')
+    expect(['lei', '%', 'la 1.000 de locuitori', 'persoane'].map((counted) => linked('4.959', counted))).toEqual(['lei', '%', 'la 1.000 de locuitori', 'de persoane'])
   })
 })
 

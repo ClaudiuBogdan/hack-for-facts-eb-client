@@ -131,7 +131,7 @@ export function insSetCard({ view, dataset, sample, search, locale }: {
     unit: unit[locale] === '%' ? '' : figure.unit,
     when: says,
     against: before ? `${before.value === state.latest.value ? text.same : alike(digits) ? text.near : `${text.against} ${brief(before.value)}`} ${text.in} ${periodWords(before.period, locale)}` : null,
-    notes: [...(named.note ? [named.note] : []), ...(isSample(dataset) ? [text.sample] : []), ...(isLast ? [text.last[cadence]] : []), ...(unit.money && before ? [text.current] : [])],
+    notes: [...(named.note && lastYear >= named.since ? [named.note] : []), ...(isSample(dataset) ? [text.sample] : []), ...(isLast ? [text.last[cadence]] : []), ...(unit.money && before ? [text.current] : [])],
     columns: columns.length < 2 ? [] : spread(columns.map(({ period, value }) => ({ period, value }))).map(({ period, value }) => ({ label: periodWords(period, locale, true), value })),
     first: columns.length < 2 ? null : brief(columns[0]!.value),
   }

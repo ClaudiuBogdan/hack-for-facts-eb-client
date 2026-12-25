@@ -1172,6 +1172,8 @@ Append-only. Newest first. Each entry: date · decision · why.
   vote and the count agrees (`features/parliament/lib/final-vote-record.ts`); of a bill
   on an ordinance only where the record says that the adopted text does what the title
   says, and never beside „Respingerea", which at a glance would read as the opposite.
+  Nor over the filed title where the record prints another one of the adopted text, cut
+  off or in words the card cannot show: „Anularea amenzilor" is not what was adopted.
   Where only the other chamber's record holds that step, the foot names both sites
   („Surse: senat.ro, cdep.ro"), the voting chamber's own first.
   Without the chamber's record more than half of all seats must be for; a change of the

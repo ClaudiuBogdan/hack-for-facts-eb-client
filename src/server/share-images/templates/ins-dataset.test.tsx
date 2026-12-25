@@ -32,6 +32,15 @@ describe('renderInsDatasetShare', () => {
     expect(plain(await wordsOf(element(cardOf('internet'))))).toEqual(['România', 'Persoane de 16-74 ani,', 'care au accesat', 'vreodată Internetul', '13,5', 'milioane', 'în 2025', 'estimare dintr-o anchetă statistică', 'Transparenta.eu', 'Sursa: INS, TIC108E'])
   })
 
+  it('writes three notes, one under the other', async () => {
+    const notes = ['o notă despre exemple', 'încă o notă despre ele', 'cea de a treia notă']
+    for (const card of [{ ...EXAMPLE, notes }, { ...EXAMPLE, notes, title: 'Exemplele din toate exemplele țării', against: 'față de 2 în 2024', columns: years(3, 2, 1), first: '3' }]) {
+      const boxes = await wordBoxes(element(card))
+      expectClean(boxes, card.title)
+      expect(boxes.filter(({ textContent }) => notes.includes(textContent!)).map(({ textContent }) => textContent)).toEqual(notes)
+    }
+  })
+
   it('writes the figure larger and in the middle where there is nothing to draw', async () => {
     const size = async (card: InsSetCard) => (await wordBoxes(element(card))).find(({ textContent }) => textContent === '1')!
     const [alone, drawn] = [await size(EXAMPLE), await size({ ...EXAMPLE, columns: years(3, 2, 1), first: '3' })]
