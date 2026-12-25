@@ -10,6 +10,7 @@ import { rawAward, RECORD_ID } from '../../lib/contract-award.fixture'
 import { ProcurementContractAwardPage, type ProcurementContractAwardInitialData } from './procurement-contract-award-page'
 
 const navigate = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+const language = vi.hoisted(() => ({ locale: 'ro' }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, params, search: _search, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: unknown }) => {
     let href = to
@@ -20,6 +21,7 @@ vi.mock('@tanstack/react-router', () => ({
       </a>
     )
   },
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: language }]),
   useNavigate: () => navigate,
   useRouter: () => ({ routesById: {}, state: { matches: [] } }),
 }))
@@ -176,5 +178,10 @@ describe('ProcurementContractAwardPage', () => {
   it('moves an earlier build’s id to the current one, the history entry replaced', async () => {
     render(page({ id: 'e_licitatie:ca:99:11', read: { ...found(), reanchored: true } }, 'e_licitatie:ca:99:11'))
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/procurement/contract-awards/$id', params: { id: RECORD_ID }, replace: true }))
+    navigate.mockClear()
+    language.locale = 'en'
+    render(page({ id: 'e_licitatie:ca:99:11', read: { ...found(), reanchored: true } }, 'e_licitatie:ca:99:11'))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/procurement/contract-awards/$id', params: { id: RECORD_ID }, search: { lang: 'en' }, replace: true }))
+    language.locale = 'ro'
   })
 })

@@ -10,6 +10,7 @@ import { TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { useProcurementRecordAgentTools } from '../../agent/use-procurement-agent-tools'
 import { CaRecordsOffError, type ContractAwardRead } from '../../api/procurement-contract-award-api'
 import { useContractAward } from '../../hooks/use-procurement-contract-award'
@@ -101,12 +102,13 @@ function useCurrentId(id: string, read: ContractAwardRead | undefined) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const target = read?.kind === 'found' && read.award.recordId !== id ? read.award.recordId : null
+  const lang = useLinkLanguage()?.lang
   useEffect(() => {
     if (!target) return
-    void navigate({ to: '/procurement/contract-awards/$id', params: { id: target }, replace: true }).then(() =>
+    void navigate({ to: '/procurement/contract-awards/$id', params: { id: target }, search: lang ? { lang } : undefined, replace: true }).then(() =>
       queryClient.removeQueries({ queryKey: procurementContractAwardKeys.award(id), exact: true }),
     )
-  }, [target, id, navigate, queryClient])
+  }, [target, id, lang, navigate, queryClient])
 }
 
 function AwardFrame({ back, children }: { readonly back?: ReactNode; readonly children: ReactNode }) {

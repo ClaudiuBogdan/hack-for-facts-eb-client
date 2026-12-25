@@ -39,9 +39,12 @@ const PATH = '/ro/learning/budget-basics'
 const LESSON = `${PATH}/budget-basics/pb101-what-is-a-budget`
 const SNAPSHOT_KEY = 'learning_progress_snapshot'
 
+/** The status of the last page the router read. */
+let status = 200
 async function pageAt(address: string): Promise<ReactNode> {
   const [layout, layoutLazy, path, page] = await Promise.all([import('./route'), import('./route.lazy'), import('./$pathId/index'), import('./$pathId/$moduleId/$lessonId')])
-  const root = createRootRoute()
+  // The site's root has a not-found page of its own: a route's must be known by the time its loader answers.
+  const root = createRootRoute({ notFoundComponent: () => <p>Pagina rădăcinii</p> })
   type Built = { update: (options: object) => Built; lazy: (load: () => Promise<unknown>) => Built; addChildren: (children: readonly unknown[]) => Built }
   const parent = (layout.Route as unknown as Built).update({ id: '/$lang/learning', path: '/$lang/learning', getParentRoute: () => root }).lazy(async () => layoutLazy.Route)
   const router = createRouter({
@@ -54,6 +57,7 @@ async function pageAt(address: string): Promise<ReactNode> {
     history: createMemoryHistory({ initialEntries: [address] }),
   })
   await router.load()
+  status = router.state.statusCode
   return (
     <QueryClientProvider client={new QueryClient()}>
       <AuthProvider>
@@ -77,7 +81,7 @@ async function open(address: string) {
     })
     await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
   }
-  return { box, served, errors, hydrate }
+  return { box, served, errors, hydrate, status }
 }
 const gone = (nodes: readonly Element[]) => nodes.filter((node) => !node.isConnected).map((node) => node.textContent)
 
@@ -101,6 +105,14 @@ describe('the learning pages in the server\'s HTML', () => {
     expect(errors).toEqual([])
     expect(gone(served.nodes)).toEqual([])
     expect(box.textContent).toBe(served.text)
+  })
+
+  it('a path that is none: the page says so, with a 404', async () => {
+    const { served, status } = await open('/ro/learning/niciun-traseu')
+    expect(status).toBe(404)
+    expect(served.text).toContain('Path not found')
+    expect(served.text).not.toContain('Pagina rădăcinii')
+    expect(served.links).toContain('/ro/learning')
   })
 
   it('a lesson: its whole text and its questions', async () => {
