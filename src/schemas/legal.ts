@@ -326,6 +326,15 @@ export type LegalGazettePublication = z.infer<
 >
 
 /**
+ * The one gazette issue proven to have published the act (`LegalAct.gazetteLink`), with the fields of a publication
+ * line. `proof` says what names the issue: `archive`, or `portal_line` when only the Portal's own line does.
+ */
+export const legalGazetteLinkSchema = legalGazettePublicationSchema
+  .omit({ resolution: true, matchedVia: true })
+  .extend({ moIssueId: z.string(), proof: z.string() })
+export type LegalGazetteLink = z.infer<typeof legalGazetteLinkSchema>
+
+/**
  * TLDF render availability for one document expression.
  *
  * `renderStatus` is `served` | `content_unavailable` | `superseded_pending`,
@@ -530,6 +539,8 @@ export const legalActDetailSchema = z.object({
    */
   timelineComplete: z.boolean().nullable(),
   gazettePublications: z.array(legalGazettePublicationSchema),
+  /** Null when no issue is proven for this act. */
+  gazetteLink: legalGazetteLinkSchema.nullable(),
   /** Null when not available for this act (bridged on legal_v2) — never "no links". */
   outLinks: legalReferenceGroupSchema.nullable(),
   inLinks: legalReferenceGroupSchema.nullable(),
