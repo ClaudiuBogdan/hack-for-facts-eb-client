@@ -37878,6 +37878,10 @@ msgstr "Înregistrări pe județe"
 msgid "Înregistrările {start}–{end} din {total}, din listele:"
 msgstr "Înregistrările {start}–{end} din {total}, din listele:"
 
+#: src/features/private-companies/components/profile/company-money-band.tsx:251
+msgid "Înregistrările din acest an însumează 0 lei"
+msgstr "Înregistrările din acest an însumează 0 lei"
+
 #: src/features/procurement/lib/caveat-text.ts:333
 msgid "Înregistrările fără furnizor identificat nu intră în calculul concentrării și cumulează {amount} ({basis}) în această selecție."
 msgstr ""

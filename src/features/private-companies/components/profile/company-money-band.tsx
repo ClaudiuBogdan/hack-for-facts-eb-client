@@ -232,7 +232,8 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
       key: 'other',
       // PNRR payments and budget execution, named apart.
       label: t`PNRR și buget`,
-      values: byYear.map((year) => year.other || null),
+      // A published zero is read beside the year's other records; alone, the year says it in a sentence.
+      values: byYear.map((year) => year.other || (year.otherZero && (year.contracts !== 0 || year.direct !== 0 || year.unvalued > 0) ? 0 : null)),
       fill: 'fill-violet-400 dark:fill-violet-300',
       swatch: BUCKET_SWATCH.other,
     },
@@ -247,6 +248,7 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
         emptyLabel={(index) => {
           const year = byYear[index]
           if (year && year.unvalued > 0) return capitalised(unvaluedNote(year.unvalued))
+          if (year?.otherZero) return t`Înregistrările din acest an însumează 0 lei`
           // Before the direct purchases' first year, an empty year says nothing of them.
           return year && directPurchases && year.year < directPurchases.fromYear
             ? t`Niciun contract sau plată; achizițiile directe sunt din ${directPurchases.fromYear}`

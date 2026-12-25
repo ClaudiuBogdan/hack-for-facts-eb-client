@@ -590,12 +590,14 @@ function mapPublicMoney(company: Pick<RawCompany, 'publicMoney' | 'directPurchas
     // received exactly nothing under an instrument is a claim, not a fallback.
     totalRon: toNumberOrNull(flow.totalRon),
     count: flow.count,
+    knownCount: flow.knownAmountCount,
   }))
   const byYear = money.byYear.map((row) => ({
     year: row.year,
     flowType: row.flowType,
     totalRon: toNumberOrNull(row.totalRon),
     count: row.count,
+    knownCount: row.knownAmountCount,
   }))
   // The company's name beside its incoming direct purchases: a render with any is kept by no cache (root ruling
   // 2026-11-22 under 22a47bb2), as a supplier profile's is.

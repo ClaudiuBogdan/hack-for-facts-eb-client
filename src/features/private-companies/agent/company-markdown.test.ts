@@ -193,6 +193,19 @@ describe('renderCompanyMarkdown', () => {
     expect(money(400)).not.toContain('Un an poate fi negativ')
   })
 
+  it('prints a published zero as 0 lei, never as a missing value', () => {
+    const publicMoney = {
+      totalRon: null,
+      flowCount: 0,
+      byFlowType: [{ flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 }],
+      byYear: [{ year: 2023, flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 }],
+    }
+    const money = section(render(undefined, loaderData(companyProfile({ publicMoney }))), 'Bani publici')
+    expect(money).toMatch(/^\| 2023 \| — \| 0 lei \|$/mu)
+    expect(money).toContain('2023: 0 lei (2 înregistrări de plată)')
+    expect(money).not.toContain('valoare nepublicată')
+  })
+
   it('names PNRR commitments with no published value, never dropping them', () => {
     const profile = companyProfile({
       publicMoney: {

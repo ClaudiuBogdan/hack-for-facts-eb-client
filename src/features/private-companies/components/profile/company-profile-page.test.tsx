@@ -490,6 +490,30 @@ describe('CompanyProfilePage', () => {
     expect(screen.getByText('Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori.')).toBeInTheDocument()
   })
 
+  it('shows PNRR payments that add up to exactly 0 as 0 lei, and their year as a year with records', async () => {
+    const byYear = [
+      { year: 2023, flowType: 'pnrr_payment', totalRon: 700, count: 1, knownCount: 1 },
+      { year: 2024, flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 },
+    ]
+    const { unmount } = render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_payment', totalRon: 700, count: 3, knownCount: 3 }], byYear } })))
+    await registryPinned()
+    // The chart reads its last year aloud: records, not an empty year; its table prints the zero.
+    expect(screen.getByRole('slider', { name: /^Înregistrări de bani publici pe an/ })).toHaveAttribute('aria-valuetext', '2024, Înregistrările din acest an însumează 0 lei')
+    expect(within(document.querySelector('#bani-publici')!).getByRole('row', { name: /^2024/, hidden: true })).toHaveTextContent(/0$/)
+    unmount()
+    // Beside a record without an amount, both are read: the zero, and once the missing amount.
+    const beside = [...byYear, { year: 2024, flowType: 'procurement_contract', totalRon: null, count: 1 }]
+    const second = render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_payment', totalRon: 700, count: 3, knownCount: 3 }], byYear: beside } })))
+    await registryPinned()
+    expect(screen.getByRole('slider', { name: /^Înregistrări de bani publici pe an/ })).toHaveAttribute('aria-valuetext', '2024, PNRR și buget 0, și o înregistrare fără valoare publicată')
+    second.unmount()
+    const cancelled = { flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 }
+    render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [cancelled], byYear: [{ year: 2024, ...cancelled }] } })))
+    await registryPinned()
+    expect(document.querySelector('#bani-publici')).toHaveTextContent(/cu valori publicate de 0\slei\./u)
+    expect(screen.queryByText('valoare nepublicată')).toBeNull()
+  })
+
   it('says so when SEAP returns nothing for records the profile counts: both parts answered, neither has any', async () => {
     slice.current = { data: companyProcurement(), isError: false, refetch: vi.fn() }
     render(page(builder()))
