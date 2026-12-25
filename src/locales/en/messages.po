@@ -62234,6 +62234,10 @@ msgstr "The only classified activity observed in the ONRC edition. A derived sel
 msgid "singura activitate clasificată ONRC"
 msgstr "the only classified ONRC activity"
 
+#: src/features/private-companies/lib/company-analytics-text.ts:283
+msgid "singura înregistrare neradiată"
+msgstr "the only registration not struck off"
+
 #: src/features/procurement/lib/buyer-text.ts:375
 msgid "Singurul contract atribuit în {year} a avut un anunț public."
 msgstr "The only contract awarded in {year} had a public notice."

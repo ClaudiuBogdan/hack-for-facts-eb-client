@@ -62230,6 +62230,10 @@ msgstr "Singura activitate clasificată observată în ediția ONRC. Selecție d
 msgid "singura activitate clasificată ONRC"
 msgstr "singura activitate clasificată ONRC"
 
+#: src/features/private-companies/lib/company-analytics-text.ts:283
+msgid "singura înregistrare neradiată"
+msgstr "singura înregistrare neradiată"
+
 #: src/features/procurement/lib/buyer-text.ts:375
 msgid "Singurul contract atribuit în {year} a avut un anunț public."
 msgstr "Singurul contract atribuit în {year} a avut un anunț public."

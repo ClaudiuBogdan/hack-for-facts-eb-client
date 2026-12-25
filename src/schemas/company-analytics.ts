@@ -160,9 +160,11 @@ export function releaseOffersMainActivity(release: { readonly dimensions: readon
 /**
  * Why an ONRC edition consensus value (county, UAT, status, legal form,
  * recorded date) is what it is — or why it is null. Only SINGLE_OBSERVATION
- * and CONSISTENT_OBSERVATIONS are a known value.
+ * and CONSISTENT_OBSERVATIONS are a known value, and for the county alone
+ * ONLY_REGISTRATION_IN_FORCE: registrations in several counties, one of them
+ * not struck off, whose county it is.
  */
-export const COMPANY_ANALYSIS_ONRC_BASES = ['SINGLE_OBSERVATION', 'CONSISTENT_OBSERVATIONS', 'PARTIAL_OBSERVATIONS', 'MULTIPLE_VALUES', 'MISSING', 'UNRESOLVED'] as const
+export const COMPANY_ANALYSIS_ONRC_BASES = ['SINGLE_OBSERVATION', 'CONSISTENT_OBSERVATIONS', 'ONLY_REGISTRATION_IN_FORCE', 'PARTIAL_OBSERVATIONS', 'MULTIPLE_VALUES', 'MISSING', 'UNRESOLVED'] as const
 export const CompanyAnalysisOnrcBasisZ = z.enum(COMPANY_ANALYSIS_ONRC_BASES)
 export type CompanyAnalysisOnrcBasis = z.infer<typeof CompanyAnalysisOnrcBasisZ>
 
