@@ -200,7 +200,7 @@ export function billShareModel({ bill, locale, now = new Date() }: { readonly bi
   const law = (state: BillStep['state'], words: string): BillStep => ({ name: text.law, state, words })
   const plx = bill.plxNumber && bill.plxYear ? `PL-x ${bill.plxNumber}/${bill.plxYear}` : bill.senateNumber && bill.senateYear ? `${bill.senateNumber}/${bill.senateYear}` : null
   const kind = foldText(title).startsWith('propunere') ? text.proposal : text.bill
-  const card = (words: string, line: string | null, path: readonly BillStep[]): BillShareModel => ({ source: 'cdep.ro, senat.ro', who: plx ? `${kind}, ${plx}` : kind, subjects, status: words, line, path })
+  const card = (words: string, line: string | null, path: readonly BillStep[]): BillShareModel => ({ source: 'cdep.ro', otherSource: 'senat.ro', who: plx ? `${kind}, ${plx}` : kind, subjects, status: words, line, path })
 
   const old = readOn(bill, now)
   const refused = status === 'refused' || status === 'refusedForGood'

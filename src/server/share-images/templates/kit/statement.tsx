@@ -6,6 +6,8 @@ import { AXIS, Brand, Figure, figureSet, fitted, Frame, hasRoof, Line, Lines, me
 /** What a card says, in finished words and numbers: whose figures they are, the name, the amount, and what the amount is. */
 export type Statement = {
   readonly source: string
+  /** Whoever else publishes a figure of the drawing. */
+  readonly otherSource?: string
   /** Above the name: whose money or whose figures („Primăria comunei · județul Vrancea"). */
   readonly who?: string
   /** The same in fewer words, for a place with a long name. */
@@ -126,7 +128,7 @@ export function ColumnsCard({ ground, sign, statement, columns, locale, assets }
       <Notes notes={notes} y={noted} />
       <ColumnWords columns={set} />
       <Brand logo={assets.logo} />
-      {figure || set.length > 0 ? <Source locale={locale} name={statement.source} /> : null}
+      {figure || set.length > 0 ? <Source locale={locale} name={statement.source} other={statement.otherSource} /> : null}
     </Frame>
   )
 }

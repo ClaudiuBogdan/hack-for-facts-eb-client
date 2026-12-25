@@ -84,9 +84,10 @@ export function salesOf({ profile, model, turnover, locale }: { readonly profile
   const columns = columnsOf(compared.map((row) => ({ label: String(row.year), value: row.turnover, own: !isLatest && row.year === shown.year })), locale, 'RON')
   // Every publisher of the figures shown, the headline's first: a Ministry IFRS file's year is never credited to ANAF.
   const drawn = columns.length > 0 ? compared.filter((row) => row.turnover !== null) : []
-  const publishers = [...new Set([shown.publisher, ...drawn.map((row) => row.publisher ?? null)])]
+  const [first, ...others] = [...new Set([shown.publisher, ...drawn.map((row) => row.publisher ?? null)])].map((publisher) => text.publisher[publisher ?? 'unnamed'])
   return {
-    source: publishers.map((publisher) => text.publisher[publisher ?? 'unnamed']).join(', '),
+    source: first!,
+    ...(others.length > 0 ? { otherSource: others.join(', ') } : {}),
     place: placeOf(model, Boolean(profile.geography?.uatName ?? profile.address.locality), locale),
     name: visibleName(model.displayName),
     ...figureWords(shown.turnover, locale, 'RON'),

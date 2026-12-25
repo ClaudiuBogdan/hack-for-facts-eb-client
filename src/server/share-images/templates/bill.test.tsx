@@ -27,8 +27,9 @@ describe('renderBillShare', () => {
   it('says what the bill is about, where it is and the way there', async () => {
     expect(await wordsOf(card(modelOf('laCamera')))).toEqual([
       'Proiect de lege, PL-x 104/2026', 'Completarea OUG 155/2001', 'privind aprobarea', 'programului de gestionare', 'a câinilor fără stăpân', 'La Camera Deputaților', 'în comisii',
-      'Senat', 'fără vot, feb. 2026', 'Camera', 'acum aici', 'Lege', 'încă nu', 'Transparenta.eu', 'Sursa: cdep.ro, senat.ro',
+      'Senat', 'fără vot, feb. 2026', 'Camera', 'acum aici', 'Lege', 'încă nu', 'Transparenta.eu', 'Surse: cdep.ro, senat.ro',
     ])
+    expect(await wordsOf(card(modelOf('laCamera', 'en'), 'en'))).toContain('Sources: cdep.ro, senat.ro')
   })
 
   it('frames the step the bill is at, and no other', async () => {

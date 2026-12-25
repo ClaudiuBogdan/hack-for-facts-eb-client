@@ -6,6 +6,7 @@ import { firstWhole } from './kit/words'
 /** The bill card's words, finished (`adapters/bill.ts`). */
 export type BillShareModel = {
   readonly source: string
+  readonly otherSource?: string
   /** What kind of bill it is and its number. */
   readonly who: string
   /** What it is about, in several lengths, the fullest first (`billSubjects`): the card takes the first that fits. */
@@ -80,7 +81,7 @@ export function renderBillShare({ data, locale, assets }: { readonly data: BillS
         ]
       })}
       <Brand logo={assets.logo} />
-      <Source locale={locale} name={data.source} />
+      <Source locale={locale} name={data.source} other={data.otherSource} />
     </Frame>
   )
 }

@@ -266,12 +266,15 @@ export function Brand({ logo, x, y = 562, size = 30 }: { readonly logo: string; 
 }
 
 /**
- * Who publishes the card's figure, at the right of the brand's line. A card without a figure names no source. `other`: a second one, for the
- * words over the figure; the two together stay out of the centre square.
+ * Who publishes the card's figure, at the right of the brand's line. A card without a figure names no source. `other`: a second one, for other
+ * words or years; the two together stay out of the centre square where their names are short enough.
  */
 export function Source({ locale, name, other }: { readonly locale: ShareImageLocale; readonly name: string; readonly other?: string }): ReactElement {
   const [one, several] = locale === 'ro' ? ['Sursa', 'Surse'] : ['Source', 'Sources']
-  const words = fitted({ text: other ? `${several}: ${name}, ${other}` : `${one}: ${name}`, weight: 600, width: other ? RIGHT - 915 : 370, lines: 1, max: 24, min: 20 })
+  const text = other ? `${several}: ${name}, ${other}` : `${one}: ${name}`
+  const within = (width: number) => fitted({ text, weight: 600, width, lines: 1, max: 24, min: 20 })
+  const beside = within(RIGHT - 915)
+  const words = other && beside.lines[0] === text ? beside : within(370)
   return (
     <Line x={RIGHT} y={571} size={words.size} weight={600} right>
       {words.lines[0]!}

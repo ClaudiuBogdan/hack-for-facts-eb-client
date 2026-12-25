@@ -7,7 +7,7 @@ import type { BillShareModel } from './templates/bill'
 import type { VoteShareModel } from './templates/vote'
 
 const VOTE: VoteShareModel = { source: 'cdep.ro', who: 'Vot final în Senat, 2 martie 2026', shortWho: 'Vot final în Senat, 2 mar. 2026', subjects: ['Modificarea Codului exemplelor'], outcome: null, parts: [{ id: 'for', count: 90, label: 'pentru' }, { id: 'against', count: 3, label: 'împotrivă' }] }
-const BILL: BillShareModel = { source: 'cdep.ro, senat.ro', who: 'Proiect de lege, PL-x 1/2026', subjects: ['Modificarea Codului exemplelor'], status: 'La Senat', line: 'în comisii', path: [{ name: 'Senat', state: 'here', words: 'acum aici' }, { name: 'Camera', state: 'ahead', words: 'urmează' }, { name: 'Lege', state: 'ahead', words: 'încă nu' }] }
+const BILL: BillShareModel = { source: 'cdep.ro', otherSource: 'senat.ro', who: 'Proiect de lege, PL-x 1/2026', subjects: ['Modificarea Codului exemplelor'], status: 'La Senat', line: 'în comisii', path: [{ name: 'Senat', state: 'here', words: 'acum aici' }, { name: 'Camera', state: 'ahead', words: 'urmează' }, { name: 'Lege', state: 'ahead', words: 'încă nu' }] }
 const GUID = '2AC78D15-0DB4-4216-BDF5-67F367420338'
 const bytesOf = async (response: Response) => Buffer.from(await response.arrayBuffer())
 const sectionCard = () => readFile('public/assets/images/share/parliament-ro.png')

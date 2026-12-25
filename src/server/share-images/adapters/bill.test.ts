@@ -26,7 +26,7 @@ const law = (changes: Partial<ParliamentBillShare> = {}) => invented({ statusTex
 
 describe('billShareModel: what a bill is about, and how far it has come', () => {
   it('says its kind, its number and its subject', () => {
-    expect(model(bill('laCamera'))).toMatchObject({ source: 'cdep.ro, senat.ro', who: 'Proiect de lege, PL-x 104/2026', subjects: expect.arrayContaining([expect.stringMatching(/^Completarea OUG\s155\/2001/u)]) })
+    expect(model(bill('laCamera'))).toMatchObject({ source: 'cdep.ro', otherSource: 'senat.ro', who: 'Proiect de lege, PL-x 104/2026', subjects: expect.arrayContaining([expect.stringMatching(/^Completarea OUG\s155\/2001/u)]) })
     expect(model(bill('respinsDefinitiv'))?.who).toBe('Propunere legislativă, PL-x 474/2023')
     expect(model(bill('laCamera'), 'en')?.who).toBe('Bill, PL-x 104/2026')
     expect(model(invented({ plxNumber: null }))?.who).toBe('Proiect de lege, L2/2026')
