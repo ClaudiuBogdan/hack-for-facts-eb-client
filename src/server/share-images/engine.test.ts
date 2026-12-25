@@ -50,6 +50,7 @@ describe('privacy before rasterisation', () => {
       'ins-place': { complete: true, card: { who: 'Test', name: withheld, siruta: '1', people: { figure: '1', unit: 'Test', when: 'Test', note: 'Test' }, others: [{ figure: '1', unit: 'Test', when: 'Test' }, { figure: '2', unit: 'Test', when: 'Test 2' }] } },
       vote: { source: 'Test', who: 'Test', shortWho: 'Test', subjects: [withheld], outcome: null, parts: [{ id: 'for', count: 2, label: 'pentru' }, { id: 'against', count: 1, label: 'împotrivă' }] },
       bill: { source: 'Test', who: 'Test', subjects: [withheld], status: 'Test', line: null, path: [{ name: 'Senat', state: 'here', words: null }] },
+      enterprise: { source: 'Test', name: withheld, figure: '1', unit: 'lei', line: 'Test', second: 'Test', columns: [] },
     }
     const pool = new ShareWorkerPool()
     for (const id of Object.keys(templates) as (keyof typeof templates)[]) {

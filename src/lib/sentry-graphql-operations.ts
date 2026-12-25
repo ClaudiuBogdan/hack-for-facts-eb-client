@@ -305,6 +305,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'PublicEnterpriseIndicators',
   'PublicEnterprisePage',
   'PublicEnterpriseProfile',
+  'PublicEnterpriseShare',
   'SearchEntities',
   'StatisticsContextTree',
   'StatisticsDatasetTier0',

@@ -44,7 +44,7 @@ function hatch(column: Placed, step: number): string {
 }
 
 /** The colours of the column the card's figure is of, and of the others. */
-const STEPS: Partial<Record<GroundName, readonly [own: string, other: string]>> = { companies: ['#4aaae6', '#1f88cc'] }
+const STEPS: Partial<Record<GroundName, readonly [own: string, other: string]>> = { companies: ['#4aaae6', '#1f88cc'], enterprises: ['#45b3c8', '#1a90a8'] }
 
 export function ColumnShapes({ columns, ground }: { readonly columns: readonly Placed[]; readonly ground: GroundName }): ReactElement {
   const [lit, other] = STEPS[ground] ?? MONEY_STEPS

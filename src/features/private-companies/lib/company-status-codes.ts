@@ -12,6 +12,12 @@ export const STATUS_STRUCK_OFF = '1084'
 export const STATUS_SUSPENDED = '1074'
 
 /**
+ * The register keeps several codes beside each other: those that begin with 1 are the firm's life, those with 2 are notes in its file (2065: the
+ * administrators' mandate has expired; 2069: the papers of its seat have), true of many a firm in business.
+ */
+export const isLifeStatus = (code: string): boolean => code.startsWith('1')
+
+/**
  * Every status of the insolvency procedure: insolvency, judicial
  * reorganisation, bankruptcy, and the two "under Law 85/2014 / 85/2006"
  * flags. The hub links these to the directory, whose status filter matches

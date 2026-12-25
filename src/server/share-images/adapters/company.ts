@@ -4,7 +4,7 @@
 import { fetchPrivateCompanyProfile } from '@/features/private-companies/api/private-company-api'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { buildCompanyProfileModel, type CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
-import { sharedTurnover } from '@/features/private-companies/lib/company-share-years'
+import { sharedTurnover, type SharedTurnover } from '@/features/private-companies/lib/company-share-years'
 import { isPrivateCompanyMockEnabled } from '@/features/private-companies/lib/mock-mode'
 import { isCompanyProfileOpen } from '@/features/private-companies/seo/company-profile-access'
 import { seededUnder } from '@/features/procurement/api/procurement-da-release-status'
@@ -44,7 +44,7 @@ const TEXT = {
  * True when every year the model would walk (statements, receipts, IFRS-file years) lies within `MAX_SPAN_YEARS` of the
  * others and no list is longer than `MAX_ROWS`: the model builds arrays over these spans on the request thread.
  */
-function withinSpan(profile: PrivateCompanyProfile): boolean {
+export function withinSpan(profile: PrivateCompanyProfile): boolean {
   const receipts = profile.publicMoney?.byYear ?? []
   const filed = profile.ifrsFormYears ?? []
   // Counted before a single row is read: walking a huge list is the cost being bounded.
@@ -77,6 +77,24 @@ function placeOf({ place }: CompanyProfileModel, hasTown: boolean, locale: Share
   return text.town(formatEntityDisplayName(named ? label.slice(0, -county.length - 2) : label, locale), named ? county : null)
 }
 
+/** The words and numbers of a company's sales: its card's, and those of a public enterprise (`adapters/enterprise.ts`). `place`: where it is, null when the page names none. */
+export function salesOf({ profile, model, turnover, locale }: { readonly profile: PrivateCompanyProfile; readonly model: CompanyProfileModel; readonly turnover: SharedTurnover; readonly locale: ShareImageLocale }) {
+  const text = TEXT[locale]
+  const { shown, isLatest, compared } = turnover
+  const columns = columnsOf(compared.map((row) => ({ label: String(row.year), value: row.turnover, own: !isLatest && row.year === shown.year })), locale, 'RON')
+  // Every publisher of the figures shown, the headline's first: a Ministry IFRS file's year is never credited to ANAF.
+  const drawn = columns.length > 0 ? compared.filter((row) => row.turnover !== null) : []
+  const publishers = [...new Set([shown.publisher, ...drawn.map((row) => row.publisher ?? null)])]
+  return {
+    source: publishers.map((publisher) => text.publisher[publisher ?? 'unnamed']).join(', '),
+    place: placeOf(model, Boolean(profile.geography?.uatName ?? profile.address.locality), locale),
+    name: visibleName(model.displayName),
+    ...figureWords(shown.turnover, locale, 'RON'),
+    line: text.turnover(shown.year),
+    columns,
+  }
+}
+
 /**
  * The company image's model, or null (the static image): a profile the page does not open (`isCompanyProfileOpen`:
  * published and a legal person), a name not written out in full, an implausible span of years, no turnover filed for the latest year, or none above zero in any year shown.
@@ -93,20 +111,8 @@ export function companyShareModel({ profile, locale, now = new Date() }: {
   const turnover = sharedTurnover(model)
   if (!turnover) return null
   const text = TEXT[locale]
-  const { shown, isLatest, compared } = turnover
-  const columns = columnsOf(compared.map((row) => ({ label: String(row.year), value: row.turnover, own: !isLatest && row.year === shown.year })), locale, 'RON')
-  // Every publisher of the figures shown, the headline's first: a Ministry IFRS file's year is never credited to ANAF.
-  const drawn = columns.length > 0 ? compared.filter((row) => row.turnover !== null) : []
-  const place = placeOf(model, Boolean(profile.geography?.uatName ?? profile.address.locality), locale)
-  const publishers = [...new Set([shown.publisher, ...drawn.map((row) => row.publisher ?? null)])]
-  return {
-    source: publishers.map((publisher) => text.publisher[publisher ?? 'unnamed']).join(', '),
-    ...(place ? { who: text.from(place), shortWho: place } : { who: text.firm }),
-    name: visibleName(model.displayName),
-    ...figureWords(shown.turnover, locale, 'RON'),
-    line: text.turnover(shown.year),
-    columns,
-  }
+  const { place, ...sales } = salesOf({ profile, model, turnover, locale })
+  return { ...(place ? { who: text.from(place), shortWho: place } : { who: text.firm }), ...sales }
 }
 
 /**
