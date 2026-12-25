@@ -379,7 +379,7 @@ export function announcement(status: SearchStatus, suggestionCount = 0, lawCount
     case 'short':
       return suggested.trim()
     case 'empty':
-      return (laws.trim() || t`Niciun rezultat.`) + suggested
+      return (status.lawsFollow ? t`Niciun rezultat pentru ${status.term} în afara legislației.` + laws : laws.trim() || t`Niciun rezultat.`) + suggested
     case 'invalid':
       return t`Verifică ghilimelele din căutare.`
     case 'error':

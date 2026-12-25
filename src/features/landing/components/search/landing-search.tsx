@@ -190,8 +190,8 @@ function SearchStatusView({ status, scope, rowsShown = false }: { readonly statu
       )
 
     case 'empty':
-      // With a way on, the empty answer is said by its row in the list (the sentence beside the button). With acts
-      // from the laws' search under it, the list is not empty.
+      // With a way on, the empty answer is said by its row in the list (the sentence beside the button); with acts from
+      // the laws' search, above them (`lawsFollow`).
       if (rowsShown) return null
       return (
         <Message>
@@ -779,6 +779,13 @@ export function LandingSearch({
                   version shipped, arriving here through the library's wiring
                   instead of through ours. */}
               {/* With no answer and a way on, the answer is a quiet sentence above the way on's row, never part of the link. */}
+              {status.kind === 'empty' && status.lawsFollow ? (
+                <Message>
+                  <Trans>
+                    Niciun rezultat pentru <strong className="font-medium text-foreground">{status.term}</strong> în afara legislației.
+                  </Trans>
+                </Message>
+              ) : null}
               {moreAlone && more !== undefined ? <Message id={moreEmptyId}>{more.empty(status.kind === 'empty' ? status.term : moreTerm)}</Message> : null}
               <Autocomplete.List
                 className={cn(

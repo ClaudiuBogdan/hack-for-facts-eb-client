@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { legalStatusOfHit } from '@/features/landing/components/search/search-parts'
-import { lawRow, searchLawsLive } from './law-search'
+import { lawRow, lawSearchText, searchLawsLive } from './law-search'
 
 const graphqlQuery = vi.fn()
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: (...args: readonly unknown[]) => graphqlQuery(...args) }))
@@ -9,6 +9,17 @@ const NAMED = {
   actId: '99147', displayCitation: 'OUG nr. 57/2019', status: 'ABROGAT_PARTIAL', everydayName: null,
   canonical: { den: ' ORDONANȚĂ DE URGENȚĂ nr. 57 din 3 iulie 2019 ', title: 'ORD DE URGENTA 57 03/07/2019' },
 }
+
+describe('lawSearchText', () => {
+  it.each([
+    ['SC Dedeman SRL', 'Dedeman'], ['S.C. DEDEMAN S.R.L.', 'DEDEMAN'], ['Banca Transilvania SA', 'Banca Transilvania'], ['Popescu, S.R.L.-D.', 'Popescu'],
+    ['SC SRL', ''], [' srl ', ''],
+    // Not forms: the words of a law, a name that only starts or ends alike.
+    ['legea societăților 31/1990', 'legea societăților 31/1990'], ['scutire de impozit pe casa', 'scutire de impozit pe casa'],
+  ])('asks for „%s” with „%s”', (text, asked) => {
+    expect(lawSearchText(text)).toBe(asked)
+  })
+})
 
 describe('lawRow', () => {
   it('titles an act by its name, with the citation as its identifier and its own page as the link', () => {
