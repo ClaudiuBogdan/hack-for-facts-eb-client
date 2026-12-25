@@ -39,7 +39,7 @@ export const Route = createFileRoute('/procurement/contract-awards/$id')({
   ssr: true,
   // Its winners' codes are kept by no router cache once the page is left.
   ...DA_ROUTE_CACHE,
-  loader: async ({ params }): Promise<ProcurementContractAwardInitialData & RecordUnread> => {
+  loader: async ({ context, params }): Promise<ProcurementContractAwardInitialData & RecordUnread> => {
     // In the browser nothing is read ahead (a hover preloads the route): an award read before its page shows it would be
     // kept unshown, and a winner withdrawn meanwhile could still be shown. The page reads it when it mounts.
     if (!shouldBlockLoaderForSsr()) return { id: params.id }
@@ -51,7 +51,9 @@ export const Route = createFileRoute('/procurement/contract-awards/$id')({
     if (read.read?.kind === 'missing') throw notFound()
     if (read.read?.kind === 'found' && read.read.award.recordId !== params.id) {
       // The redirect leaves before the route's headers apply: it carries its own no-store (the id can move with a later build).
-      throw redirect({ to: '/procurement/contract-awards/$id', params: { id: read.read.award.recordId }, replace: true, statusCode: 302, headers: NO_STORE })
+      // The language alone goes along: nothing else on the address belongs to the current id's page.
+      const search = context.locale === 'en' ? { lang: 'en' as const } : undefined
+      throw redirect({ to: '/procurement/contract-awards/$id', params: { id: read.read.award.recordId }, search, replace: true, statusCode: 302, headers: NO_STORE })
     }
     return read.read ? read : { ...read, ...(await markRecordUnread()) }
   },

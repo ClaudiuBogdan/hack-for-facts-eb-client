@@ -7,7 +7,7 @@ import { resolveDatasetSeries } from '@/features/statistics/lib/detail-series-re
 import type { InsShareViewSearch } from '@/features/statistics/lib/ins-share-address'
 import { insShareView } from '@/features/statistics/lib/ins-share-view'
 import { detailBootstrapEntity } from '@/features/statistics/lib/source-selection'
-import { isGraphQLInvalidInput } from '@/lib/graphql/graphql-client'
+import { isRefusedInput } from '@/lib/graphql/graphql-client'
 import { dynamicActivate } from '@/lib/i18n'
 import { parseStatisticsDatasetDetailSearch } from '@/schemas/statistics-search'
 import { holdsWhole, type InsDatasetShareData } from '../templates/ins-dataset'
@@ -25,13 +25,13 @@ export async function loadInsDatasetShare({ params, locale, signal }: { readonly
   const search = parseStatisticsDatasetDetailSearch(params.search)
   const deps = { teritoriu: search.teritoriu, clasificari: search.clasificari, unitate: search.unitate }
   const read = async () => {
-    const { dataset, latest } = await fetchDatasetTier0({ code: params.code, entity: detailBootstrapEntity(deps), signal })
+    const { dataset, latest, territoryRefused } = await fetchDatasetTier0({ code: params.code, entity: detailBootstrapEntity(deps), signal })
     if (!dataset) return null
-    return { dataset, latest, resolved: getDatasetDataStatus(dataset) === 'catalog-only' ? null : await resolveDatasetSeries({ code: params.code, search: deps, dataset, latest, signal }) }
+    return { dataset, latest, resolved: getDatasetDataStatus(dataset) === 'catalog-only' ? null : await resolveDatasetSeries({ code: params.code, search: deps, dataset, latest, territoryRefused, signal }) }
   }
   const found = await read().catch((error: unknown) => {
-    // A place that INS does not know is refused, now and always: no answer to wait for.
-    if (isGraphQLInvalidInput(error)) return null
+    // A selection the API refuses is refused now and always: no answer to wait for. (A refused place comes back from the first read as `territoryRefused`.)
+    if (isRefusedInput(error)) return null
     throw error
   })
   if (!found) return null

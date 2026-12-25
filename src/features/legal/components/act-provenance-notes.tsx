@@ -47,7 +47,7 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
   // Facts left out on purpose are said where the summary stood (`act-withheld-note.tsx`): not a gap, nor a derived status.
   const withheld = isWithheld(act)
   const hasNoSummary = !withheld && (!act.summary || !hasSummaryContent(act.summary))
-  const hasNoPublication = act.gazettePublications.length === 0
+  const hasNoPublication = act.gazetteLink === null && act.gazettePublications.length === 0
   const repealed = repealSaid(act.repeal, act.status) === 'happened'
   const repealingLaw = act.repeal?.by?.name
   const clause = reviewedRepealOf(act.actId)?.clause
@@ -134,9 +134,7 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
               // No corpus-wide match rate here: no query serves it, and a
               // dated measurement would outlive the corpus it measured.
               <Trans>
-                Nu am putut lega acest act de un număr din Monitorul Oficial.
-                Legătura dintre publicările din Monitor și actele din Portal
-                Legislativ nu este sigură pentru toate actele.
+                Nu am putut confirma în ce număr din Monitorul Oficial a apărut acest act.
               </Trans>
             ),
           },

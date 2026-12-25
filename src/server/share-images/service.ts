@@ -152,7 +152,7 @@ export class ShareImageService {
 
     const controller = new AbortController()
     const { signal } = controller
-    const timeout = setTimeout(() => controller.abort(), this.deadlineMs)
+    const timeout = setTimeout(() => controller.abort(new DOMException('The picture is late', 'TimeoutError')), this.deadlineMs)
     const expired = new Promise<'busy'>(resolve => signal.addEventListener('abort', () => resolve('busy'), { once: true }))
     // Even an adapter ignoring abort occupies its place until settled.
     const work = this.place(signal)

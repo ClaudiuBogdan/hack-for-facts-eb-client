@@ -211,4 +211,20 @@ describe('resolveDatasetSeries', () => {
       issues: ['classifications'],
     })
   })
+
+  it('sends no read for a place the API refused', async () => {
+    const dataset = detailDataset()
+    const read = readers({ dataset })
+    const result = await resolveDatasetSeries({
+      code: 'POP107D',
+      search: { teritoriu: 'siruta:999999' },
+      dataset,
+      latest: null,
+      territoryRefused: true,
+      readers: read,
+    })
+    expect(read.fetchSeries).not.toHaveBeenCalled()
+    expect(read.fetchDimensionValues).not.toHaveBeenCalled()
+    expect(result).toEqual({ nativeContract: 'resolved-v1', series: null, representative: null, issues: ['territory'] })
+  })
 })

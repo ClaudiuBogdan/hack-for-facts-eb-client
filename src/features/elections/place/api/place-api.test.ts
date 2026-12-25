@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchPlaceBallots, fetchPlaceIdentity, fetchPlaceTurnouts, readPlaceForSsr } from './place-api'
 import { placeElections, type PlaceIdentity } from '../lib/place'
+import { sentryGraphQLOperation } from '@/lib/sentry-error-context'
 
 const graphqlQuery = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', async (original) => ({ ...await original<typeof import('@/lib/graphql/graphql-client')>(), graphqlQuery }))
@@ -53,6 +54,8 @@ describe('place reads', () => {
     expect((await fetchPlaceBallots(cluj, 'base')).ballots.mayor2024?.contenders.length).toBeGreaterThan(0)
     expect((await fetchPlaceBallots(cluj, 'earlier')).turnouts?.p2000a?.voted).toBe(0)
     expect((await fetchPlaceBallots(cluj, 'referendums')).ballots.r2019b?.question).toBe('Întrebarea exemplu?')
+    // Their documents are written at run time: an error report names each read as the call does.
+    for (const [query, , { operationName }] of graphqlQuery.mock.calls) expect(sentryGraphQLOperation(query)).toBe(operationName)
   })
 
   it('keeps the reporting SIRUTA when an older place has no current name or county', async () => {
@@ -132,6 +135,23 @@ describe('the first places the server keeps', () => {
     expect((await read('31000')).leads).toHaveProperty('mayor2024')
     await vi.advanceTimersByTimeAsync(2 * 60_000)
     expect(await read('31000')).not.toHaveProperty('leads')
+  })
+
+  it('are waited for no longer than the page itself', async () => {
+    vi.useFakeTimers()
+    serveBallots(() => new Promise(() => undefined))
+    const answer = graphqlQuery.getMockImplementation()!
+    graphqlQuery.mockImplementation(async (query: string, ...rest: unknown[]) => {
+      if (query.includes('ElectionsPlaceIdentity')) await new Promise((resolve) => setTimeout(resolve, 900))
+      return answer(query, ...rest)
+    })
+    let page: unknown
+    void read('34000').then((value) => void (page = value))
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(page).toHaveProperty('identity')
+    expect(page).not.toHaveProperty('leads')
+    // The reads end by their own limit: none holds a place in the next test.
+    await vi.advanceTimersByTimeAsync(10_000)
   })
 
   it('come later for a place past the bound of the reads', async () => {

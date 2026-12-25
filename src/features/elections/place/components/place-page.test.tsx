@@ -76,6 +76,21 @@ it('keeps the whole printed name and party visible in share and counts-only rows
   }
 })
 
+it('prints several independents counted together as „Independenți”, as a contest page does, never under the source’s mark', async () => {
+  const read = graphqlQuery.getMockImplementation()!
+  const row = (kind: string, label: string, value: string, percent: string) => ({ measure: 'votes', allocationPhase: 'none', value, status: 'VERIFIED', issues: [], share: { percent }, competitor: { kind, label } })
+  graphqlQuery.mockImplementation(async (query: string) => {
+    const data = await read(query)
+    if ('council2024' in data) data.council2024 = { ...turnout, race: { tied: false }, tallies: [row('independents_bucket', '~independent', '7', '60'), row('party', 'PARTIDUL NAȚIONAL LIBERAL', '5', '40')] }
+    return data
+  })
+  render(<PlacePage siruta={identity.siruta} initialIdentity={identity} initialTurnouts={{}} />, { queryClient: createTestQueryClient() })
+  const council = within(screen.getByRole('region', { name: 'Consiliul local' }))
+  expect(await council.findByText('Independenți')).toBeVisible()
+  expect(council.getByText('PNL')).toBeVisible()
+  expect(council.queryByText(/~independent/u)).toBeNull()
+})
+
 const testedBallots = [
   { key: 'mayor2024', title: 'Primar, 2024', label: longName },
   { key: 'p2000a', title: 'Prezidențiale 2000, turul 1', label: longName },

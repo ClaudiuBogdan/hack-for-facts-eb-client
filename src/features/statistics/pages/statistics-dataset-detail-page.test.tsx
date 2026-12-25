@@ -357,6 +357,17 @@ describe('StatisticsDatasetDetailPage', () => {
     expect(screen.queryByText(byDigits('21002025'))).not.toBeInTheDocument()
   })
 
+  it('refuses a place the API refused as any selection it cannot apply, with the way to clear it', () => {
+    useDatasetTier0Mock.mockReturnValue(queryStub({ ...tier0, latest: null, territoryRefused: true }))
+    useDatasetSeriesMock.mockReturnValue(queryStub(resolved(null)))
+    const onChange = mount({ teritoriu: 'siruta:999999' })
+    expect(useDatasetSeriesMock).toHaveBeenCalledWith(expect.objectContaining({ territoryRefused: true }))
+    expect(screen.getByText('Selecția din adresă nu poate fi aplicată')).toBeInTheDocument()
+    expect(screen.queryByText('Nu am putut încărca setul de date')).not.toBeInTheDocument()
+    screen.getByRole('button', { name: 'Șterge teritoriul invalid' }).click()
+    expect(onChange).toHaveBeenCalledWith({ teritoriu: undefined })
+  })
+
   it('reports a matrix whose published structure cannot be verified, not the address', () => {
     useDatasetTier0Mock.mockReturnValue(
       queryStub(detailTier0({ dataset: detailDataset({ dimensions: [], dimension_count: 0 }), latest: null })),

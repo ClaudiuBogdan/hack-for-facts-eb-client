@@ -7,6 +7,9 @@ import { moneyText } from './home-format'
 
 /** A contract award's words: its kind, what its amount is, and the amount itself. */
 
+/** Beside a buyer's name taken from SEAP, checked in no public register (owner, 25 December 2026). */
+export const seapNameText = (): string => t`Nume preluat din SEAP`
+
 const NBSP = ' '
 
 export function caKindText(contractKind: string | null): string {

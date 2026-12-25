@@ -733,8 +733,7 @@ describe('every route of the site', () => {
         expect({ leads: page.location !== undefined, to: routeAt(to.pathname), english: to.searchParams.get('lang') === 'en' }, `${address}: a redirect stands in REDIRECTS`).toEqual({
           leads: true,
           to: REDIRECTS[id],
-          // A new chart drops the language of its address (GSC-001 T18).
-          english: locale === 'en' && id !== '/charts/new',
+          english: locale === 'en',
         })
         continue
       }

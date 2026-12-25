@@ -207,6 +207,8 @@ export type Contender = {
   /** Whether the row is an alliance's or a list's, not the party's own: its earlier or wider share is not the party's. */
   readonly list: boolean
   readonly suspect: boolean
+  /** Several independents counted together: no contestant. The page names them as a contest page does, and none of them is first. */
+  readonly bucket?: true
 }
 
 export type PlaceBallot = {
@@ -241,6 +243,7 @@ function ballotOf(result: NonNullable<PlaceTalliesResponse[string]>, byLine: boo
       votes: (was?.votes ?? 0) + Number(tally.value),
       share: was ? (was.share === null || share === null ? null : was.share + share) : share,
       suspect: (was?.suspect ?? false) || tally.status === 'SUSPECT',
+      ...(tally.competitor.kind === 'independents_bucket' ? { bucket: true as const } : {}),
     })
   })
   const contenders = [...groups.values()].sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name, 'ro'))
@@ -259,10 +262,11 @@ type CountedBallot = { readonly election: PlaceElection; readonly ballot: PlaceB
 /**
  * The first place of a ballot, of the votes cast here. Only where the server computed the race, with no tie, over a
  * complete list of contestants, and the ballot was not annulled: an annulled one keeps its votes, and a race left
- * uncomputed counts voters who are not the same or has a known defect. A referendum has answers, not a first place.
+ * uncomputed counts voters who are not the same or has a known defect. A referendum has answers, not a first place,
+ * and several independents counted together are no contestant (`results/lib/contenders.ts`).
  */
 export function firstOf({ election, ballot, turnout }: CountedBallot): Contender | undefined {
-  if (!ballot || ballot.incomplete || election.office.startsWith('referendum:')) return undefined
+  if (!ballot || ballot.incomplete || ballot.contenders[0]?.bucket || election.office.startsWith('referendum:')) return undefined
   return !turnout?.annulled && turnout?.race && !turnout.race.tied ? ballot.contenders[0] : undefined
 }
 
