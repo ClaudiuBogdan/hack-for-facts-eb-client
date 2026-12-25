@@ -144,7 +144,6 @@ const rawVoteCoreSchema = z.object({
   kind: z.string().nullable().optional(),
   title: z.string().nullable(),
   outcome: z.string().nullable(),
-  divisionNumber: z.number().nullable(),
   billKey: z.string().nullable(),
   sourceUrl: z.string().nullable().optional(),
   /**
@@ -402,7 +401,6 @@ export const PARLIAMENT_VOTES_QUERY = /* GraphQL */ `
           title
           outcome
           tallyRelation
-          divisionNumber
           billKey
           tally {
             pentru
@@ -548,7 +546,6 @@ export const PARLIAMENT_VOTE_QUERY = /* GraphQL */ `
       kind
       title
       outcome
-      divisionNumber
       # The list of names and the published result do not add up to the same numbers.
       tallyMismatch
       # DEPRECATED as the answer — kept only so nothing breaks mid-cutover.
@@ -1453,7 +1450,6 @@ export const PARLIAMENT_BILL_QUERY = /* GraphQL */ `
         outcome
         # The chamber's printed clock (Camera and joint only): it tells a bill's votes of one day apart.
         voteDateTimeText
-        divisionNumber
         sourceUrl
         tally { pentru impotriva abtinere nuAVotat present }
       }
@@ -1530,7 +1526,6 @@ const rawBillRelatedVoteSchema = z.object({
   title: z.string().nullable(),
   outcome: z.string().nullable(),
   voteDateTimeText: z.string().nullish(),
-  divisionNumber: z.number().nullable(),
   /** Official cdep.ro / senat.ro division page (server §6 traceability). */
   sourceUrl: z.string().nullable().optional(),
   tally: rawTallySchema,

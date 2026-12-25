@@ -389,11 +389,11 @@ describe('VoteChamberVoteCard — telling identical divisions apart', () => {
     render(
       <div>
         <VoteChamberVoteCard
-          vote={{ ...cameraProcedural, divisionNumber: 4, heldAtSourceText: '20.12.2023 16:16' }}
+          vote={{ ...cameraProcedural, heldAtSourceText: '20.12.2023 16:16' }}
           billContext={{ linkRole: 'procedural' }}
         />
         <VoteChamberVoteCard
-          vote={{ ...cameraProcedural, voteId: 'cdep:22632', divisionNumber: 5, heldAtSourceText: '20.12.2023 16:18' }}
+          vote={{ ...cameraProcedural, voteId: 'cdep:22632', heldAtSourceText: '20.12.2023 16:18' }}
           billContext={{ linkRole: 'procedural' }}
         />
       </div>,

@@ -59,7 +59,6 @@ function voteDetail(after?: string) {
     voteDate: '2025-06-18',
     title: 'Proiect de lege',
     outcome: 'adoptat',
-    divisionNumber: 1,
     billKey: null,
     tally: { pentru: BALLOT_COUNT, impotriva: 0, abtinere: 0, nuAVotat: 0, present: BALLOT_COUNT },
     groupBreakdown: [

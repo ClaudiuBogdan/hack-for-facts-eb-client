@@ -108,7 +108,7 @@ beforeEach(() => {
     data: {
       votes: [
         vote({}),
-        vote({ voteId: 'senat:9', chamber: 'senat', title: 'Lege privind bugetul', divisionNumber: undefined }),
+        vote({ voteId: 'senat:9', chamber: 'senat', title: 'Lege privind bugetul' }),
         vote({ voteId: 'cdep:2', title: 'Vot din ziua dinainte', heldAt: '2026-12-08T10:00:00+02:00' }),
       ],
     },
@@ -121,7 +121,6 @@ const vote = (overrides: Record<string, unknown>) => ({
   title: 'Proiect de lege privind administrația',
   heldAt: '2026-12-09T10:00:00+02:00',
   outcome: 'adoptat',
-  divisionNumber: 12,
   tally: { pentru: 180, impotriva: 40, abtinere: 3, nuAVotat: 0 },
   ...overrides,
 })
