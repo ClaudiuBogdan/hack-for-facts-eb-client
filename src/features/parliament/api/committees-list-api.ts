@@ -4,6 +4,7 @@ import { isParliamentMockEnabled } from '../lib/mock-mode'
 import { foldText } from '../lib/text-fold'
 import { mapCommittee } from './graphql/parliament-mappers'
 import { PARLIAMENT_COMMITTEES_LIST_QUERY, parliamentCommitteesListResponseSchema } from './graphql/committees-list-query'
+import { serverReadSignal } from './server-read-deadline'
 
 export type CommitteeChamber = 'camera_deputatilor' | 'senat'
 
@@ -41,6 +42,7 @@ export function committeesListVariables(read: CommitteesListRead): Record<string
 async function fetchCommitteesListLive(read: CommitteesListRead): Promise<CommitteesListPage> {
   const data = await graphqlQuery<unknown>(PARLIAMENT_COMMITTEES_LIST_QUERY, committeesListVariables(read), {
     operationName: 'ParliamentCommitteesList',
+    signal: serverReadSignal(),
   })
   const connection = parliamentCommitteesListResponseSchema.parse(data).parliamentCommittees
   if (!connection) throw new GraphQLRequestError('parliamentCommittees returned null', { query: 'parliamentCommittees' })

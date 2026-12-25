@@ -122,7 +122,9 @@ export function insSetCard({ view, dataset, sample, search, locale }: {
   const read = new Date(dataset.last_sync_at ?? NaN)
   // An old quarter or month by the page's own measure; a year from the third after it.
   const isLast = search.pana === undefined && (cadence === 'year' ? read.getUTCFullYear() - lastYear >= 3 : isPeriodStale({ latestPeriod: last, referenceDate: read }))
-  const columns = known.slice(-SHOWN[cadence])
+  const shown = known.slice(-SHOWN[cadence])
+  // Columns compare: one alone compares nothing, and zeros have no height.
+  const columns = shown.length > 1 && shown.some(({ value }) => value !== 0) ? shown : []
   return {
     source: `INS, ${dataset.code}`,
     who: [where, ...members.map(({ name }) => name!)].join(' · '),
@@ -132,8 +134,8 @@ export function insSetCard({ view, dataset, sample, search, locale }: {
     when: says,
     against: before ? `${before.value === state.latest.value ? text.same : alike(digits) ? text.near : `${text.against} ${brief(before.value)}`} ${text.in} ${periodWords(before.period, locale)}` : null,
     notes: [...(named.note && lastYear >= named.since ? [named.note] : []), ...(isSample(dataset) ? [text.sample] : []), ...(isLast ? [text.last[cadence]] : []), ...(unit.money && before ? [text.current] : [])],
-    columns: columns.length < 2 ? [] : spread(columns.map(({ period, value }) => ({ period, value }))).map(({ period, value }) => ({ label: periodWords(period, locale, true), value })),
-    first: columns.length < 2 ? null : brief(columns[0]!.value),
+    columns: spread(columns.map(({ period, value }) => ({ period, value }))).map(({ period, value }) => ({ label: periodWords(period, locale, true), value })),
+    first: columns[0] ? brief(columns[0].value) : null,
   }
 }
 const COUNTS_PEOPLE = /^(?:Popula|Personalul|Sporul|Numărul mediu de membri)/u
@@ -145,6 +147,8 @@ const isSample = ({ data_sources_ro }: InsDatasetDetails) => /ancheta|\bamigo\b|
 
 /** Every period from the first to the last, an empty place where INS has none. */
 function spread(points: readonly { readonly period: string; readonly value: number }[]): readonly { readonly period: string; readonly value: number | null }[] {
+  const [first] = points
+  if (!first) return []
   const next = (period: string) => {
     const [, year, quarter, month] = periodOf(period)!
     if (quarter) return quarter === '4' ? `${Number(year) + 1}-Q1` : `${year}-Q${Number(quarter) + 1}`
@@ -153,6 +157,6 @@ function spread(points: readonly { readonly period: string; readonly value: numb
   }
   const values = new Map(points.map(({ period, value }) => [period, value]))
   const all: { period: string; value: number | null }[] = []
-  for (let period = points[0]!.period; period <= points[points.length - 1]!.period && all.length < 60; period = next(period)) all.push({ period, value: values.get(period) ?? null })
+  for (let period = first.period; period <= points[points.length - 1]!.period && all.length < 60; period = next(period)) all.push({ period, value: values.get(period) ?? null })
   return all
 }
