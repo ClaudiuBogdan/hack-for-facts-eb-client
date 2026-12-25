@@ -8,15 +8,12 @@ import { mapViewerWarmViewOf, publicMapViewTypeOf, warmMapViewerCode, warmMapVie
 import { MapViewerPublicPagePending } from '@/features/map-viewer/page/map-viewer-public-page-pending'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 
 export type PublicMapRouteLoaderData = RecordUnread & {
-  /** The request's origin, so the head's canonical is the same on the server and in the browser. */
-  readonly requestSiteUrl: string | undefined
   /**
-   * The map's title and plain-text description for the head (its canonical is the map's address on `requestSiteUrl`),
-   * on the server and after a client navigation alike. Undefined only when the map could not be read (the page then
-   * shows why).
+   * The map's title and plain-text description for the head, on the server and after a client navigation alike.
+   * Undefined only when the map could not be read (the page then shows why).
    */
   readonly head: PublicMapHead | undefined
 }
@@ -46,9 +43,6 @@ export const Route = createFileRoute('/maps/public/$mapId')({
   loader: async ({ context, params, preload, location }): Promise<PublicMapRouteLoaderData> => {
     const { queryClient } = context
     const publicId = params.mapId
-    const requestSiteUrl = await Promise.resolve()
-      .then(() => readRequestOrigin())
-      .catch(() => undefined)
 
     if (!shouldBlockLoaderForSsr()) {
       // The viewer's own map chunk for the map view (never the editor's map), and later the shapes the asked view
@@ -57,7 +51,7 @@ export const Route = createFileRoute('/maps/public/$mapId')({
       const warming = warmMapViewerCode(view)
       // A map the API last answered 404 for is gone, whatever the cache still holds: no head of its own, no new read
       // (the page shows it unavailable).
-      if (isPublicMapGone(queryClient.getQueryState(publicMapQueryKey(publicId))?.error)) return { requestSiteUrl, head: undefined }
+      if (isPublicMapGone(queryClient.getQueryState(publicMapQueryKey(publicId))?.error)) return { head: undefined }
       // The read starts at the click, not awaited, unless the page already has the map fresh: the response only. The
       // page's query takes it and decodes it with code that arrives with the page itself (the map's schemas stay out of
       // the route tree, which every page evaluates). Rejections surface through the page's own error state.
@@ -68,12 +62,12 @@ export const Route = createFileRoute('/maps/public/$mapId')({
       const cached = queryClient.getQueryData(publicMapQueryKey(publicId))
       if (cached !== undefined) {
         warmMapViewerGeometry(queryClient, view, publicMapViewTypeOf(cached))
-        return { requestSiteUrl, head: publicMapHeadOf(cached) }
+        return { head: publicMapHeadOf(cached) }
       }
       // A failed read (an unknown map, the network) is the page's to show: the head keeps the root's.
       const answer = await pendingPublicMapPayload(publicId)?.catch(() => undefined)
       warmMapViewerGeometry(queryClient, view, publicMapViewTypeOf(answer))
-      return { requestSiteUrl, head: publicMapHeadOf(answer) }
+      return { head: publicMapHeadOf(answer) }
     }
 
     // The server reads and decodes the map before rendering it (its code is the server's own, never a chunk the
@@ -100,13 +94,13 @@ export const Route = createFileRoute('/maps/public/$mapId')({
       // Dropped, not left pending: the browser would adopt the server's promise instead of reading.
       const { abandonServerQuery } = await import('@/features/entities/page-core/bootstrap/entity-page-bootstrap')
       await abandonServerQuery(queryClient, publicMapQueryKey(publicId))
-      return { requestSiteUrl, head: undefined, ...(await markRecordUnread()) }
+      return { head: undefined, ...(await markRecordUnread()) }
     }
     const publicMap = outcome.value
     // The Table's rows and the Analysis report's lists name places: both views opened by the address read the names.
     const view = (location.search as Readonly<Record<string, unknown>>).view
     if (view === 'table' || view === 'analysis') await prefetchServerTableNames(queryClient, publicMap)
-    return { requestSiteUrl, head: publicMapHeadOf(publicMap) }
+    return { head: publicMapHeadOf(publicMap) }
   },
   // Here, not in the lazy part: the router arms the pending timer from these options, before the lazy part arrives.
   pendingComponent: MapViewerPublicPagePending,
@@ -117,7 +111,7 @@ export const Route = createFileRoute('/maps/public/$mapId')({
     const locale = match.context.locale
     return buildPublicMapHead({
       head,
-      siteUrl: match.loaderData?.requestSiteUrl ?? getSiteUrl(),
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       publicId: params.mapId,
       locale,
       // In the request's own language: the shared Lingui instance may hold another request's.

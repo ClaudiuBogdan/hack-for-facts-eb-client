@@ -52,6 +52,7 @@ export const Route = createFileRoute('/ngos/$cui')({
             statements: loaderData.statementsRead.status === 'ready' ? loaderData.statementsRead.statements : [],
           },
           match.context.locale,
+          match.context.siteUrl,
         )
       : {},
 })

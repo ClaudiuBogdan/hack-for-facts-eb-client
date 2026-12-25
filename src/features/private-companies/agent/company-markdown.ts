@@ -1,6 +1,5 @@
 import { msg } from '@lingui/core/macro'
 import { translatorFor } from '@/lib/i18n'
-import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
 import { procurementRecordPath } from '@/features/procurement/lib/record-path'
 import { cell, mdText, mdUrl } from '@/lib/markdown-text'
 import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
@@ -247,8 +246,8 @@ type Formatters = {
 function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, lei, whole, totalApart }: Formatters, siteUrl: string, locale: SeoLocale): string[] {
   const lines: string[] = []
   const subject = (row: ProcurementRecordRow) => {
-    // While the page of a single direct purchase is out of search, it is named here as there: by its kind (PROC-007).
-    const kind = !PURCHASE_RECORDS_IN_SEARCH && row.grain === 'direct_acquisition' ? t._(msg`Achiziție directă`) : null
+    // Company rows carry no per-record decision. Keep direct purchases generic even when some pages open (PROC-007).
+    const kind = row.grain === 'direct_acquisition' ? t._(msg`Achiziție directă`) : null
     const label = kind ?? (mdText(row.title) || mdText(row.id))
     if (!row.id || row.id === '.' || row.id === '..') return label
     const path = procurementRecordPath(row.grain, row.id)

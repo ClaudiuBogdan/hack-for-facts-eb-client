@@ -20,6 +20,15 @@ const DIRECTORY_PAGE = 1000
 
 export const committeesListQueryKey = (read: CommitteesListRead) => [...PARLIAMENT_QUERY_KEY, 'committees-list', read] as const
 
+export function committeesListQuery(read: CommitteesListRead) {
+  return { queryKey: committeesListQueryKey(read), queryFn: () => fetchCommitteesList(read) }
+}
+
+/** One chamber's committees in one legislature. */
+export function chamberCommitteesRead(chamber: CommitteeChamberId, { legislatura, q }: Pick<ResolvedCommitteesListSearch, 'legislatura' | 'q'>): CommitteesListRead {
+  return { chamber, legislature: legislatura, q, sort: 'NAME', first: CHAMBER_PAGE }
+}
+
 /**
  * The rows of the last answer stay on screen while a new search is read (no skeleton for every word typed), but only
  * when the search alone changed: another legislature's rows under this legislature's name would be wrong.
@@ -33,8 +42,7 @@ function keepWhileSearching(read: CommitteesListRead) {
 
 function useCommitteesRead(read: CommitteesListRead, enabled: boolean): UseQueryResult<CommitteesListPage> {
   return useQuery({
-    queryKey: committeesListQueryKey(read),
-    queryFn: () => fetchCommitteesList(read),
+    ...committeesListQuery(read),
     placeholderData: keepWhileSearching(read),
     enabled,
   })
@@ -76,9 +84,8 @@ export type CommitteesListModel = {
  */
 export function useCommitteesList(search: ResolvedCommitteesListSearch): CommitteesListModel {
   const single = search.legislatura !== COMMITTEES_ALL_LEGISLATURES
-  const legislature = single ? search.legislatura : undefined
-  const camera = useCommitteesRead({ chamber: 'camera_deputatilor', legislature, q: search.q, sort: 'NAME', first: CHAMBER_PAGE }, single)
-  const senate = useCommitteesRead({ chamber: 'senat', legislature, q: search.q, sort: 'NAME', first: CHAMBER_PAGE }, single)
+  const camera = useCommitteesRead(chamberCommitteesRead('camera_deputatilor', search), single)
+  const senate = useCommitteesRead(chamberCommitteesRead('senat', search), single)
   const directory = useCommitteesRead({ q: search.q, sort: 'LEGISLATURE_DESC', first: DIRECTORY_PAGE }, !single)
 
   const shownChambers = committeeChambersShown(search.chamber)

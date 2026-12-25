@@ -1,3 +1,5 @@
+import { foldForSearch } from '@/lib/classification-search-fold'
+
 /**
  * Component to highlight matching text fragments in search results
  */
@@ -18,8 +20,8 @@ function getHighlightedParts(text: string, search: string): Array<{ text: string
   }
 
   const parts: Array<{ text: string; highlight: boolean }> = []
-  const lowerText = text.toLowerCase()
-  const lowerSearch = search.toLowerCase().trim()
+  const lowerText = foldForSearch(text)
+  const lowerSearch = foldForSearch(search.trim())
 
   let lastIndex = 0
   let index = lowerText.indexOf(lowerSearch)

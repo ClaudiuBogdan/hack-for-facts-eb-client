@@ -23,9 +23,10 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 - The [municipal skill](../public/.well-known/agent-skills/compare-municipal-spending/SKILL.md) keeps the returned link. A year alone can switch from own spending to the principal creditor's total. The execution scope precedes the Markdown figures. The Forexebug link identifies the publisher's reports portal.
 - Company Markdown links published rows to the same award and direct-acquisition records as WebMCP. The list supplies no official per-row URL. The public detail page provides the SEAP evidence when available. Keep all withheld and closed-profile guards.
 - The procurement and MCP guides use the response language as canonical. The footer links the MCP guide. The public guides show a real parliamentary bill and associated vote. Existing HTML already includes those links.
-- The fixed INS pilot covers POP107D, POP105A, FOM106G, SOM103B and LOC101B. Only complete, unfiltered, translated views get reciprocal links and Dataset markup. INS created the source data. Transparenta.eu independently presents it. Keep the existing source update date when available and omit unsupported licenses. Compare search impressions and indexed share with unmodified matrices 28 days after recrawl. Keep the court pilot, Parliament list controls, filtered pages and historical budget indexing policy unchanged.
+- The fixed INS pilot covers POP107D, POP105A, FOM106G, SOM103B and LOC101B. Only complete, unfiltered, translated views get Dataset markup. Every set has reciprocal links and a breadcrumb since 24 December 2026, so the pilot compares the markup alone. INS created the source data. Transparenta.eu independently presents it. Keep the existing source update date when available and omit unsupported licenses. Compare search impressions and indexed share with unmodified matrices 28 days after recrawl. Keep the court pilot, Parliament list controls, filtered pages and historical budget indexing policy unchanged.
 - On buyer, supplier, company and direct-purchase pages, links between profiles keep `lang=en` and any year the link already selected. Links to direct purchases and redirects from legacy purchase URLs carry only the language. Romanian links omit `lang`. Shared components receive the language from the page’s `useLinkLanguage` hook.
-- On a complete public direct-purchase page, each language points to itself as canonical and lists the Romanian, English and default URLs with `hreflang`. The English template keeps original SEAP text. Partial reads, unknown disclosure versions, masked or withheld suppliers and redacted content keep the bare canonical without alternates. Never add supplier names to metadata (D6).
+- The page of a direct purchase is out of search for now (`PURCHASE_RECORDS_IN_SEARCH`, PROC-007).
+- The rule for a direct-purchase page that is open to search: `isPurchaseInSearch` decides, page by page, for the head and the header alike. An open page goes through `buildRouteHead` as every page does: each language names itself as canonical and lists the Romanian, English and default URLs with `hreflang`. Every other one, a late or partial read included, is `noindex` and names no address. The English template keeps original SEAP text. Never add supplier names to metadata (D6).
 
 ## Decisions every domain inherits (owner, 2026-11-28)
 
@@ -61,7 +62,7 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 
 ```ts
 buildRouteHead({
-  siteUrl,                 // the request origin carried in loader data, the same on server and client
+  siteUrl,                 // match.context.siteUrl, the same on server and client
   path: '/entities/4267117',
   locale,                  // match.context.locale
   title, description,      // Lingui, request language; the description is clamped at 160
@@ -74,7 +75,7 @@ buildRouteHead({
 
 - **`siteUrl`:** never pass `getSiteUrl()` alone. Its fallback differs between server and
   browser when `VITE_SITE_URL` is unset, and the browser's head re-run then adds a second
-  canonical. Pass the request origin from loader data.
+  canonical. Pass `match.context.siteUrl`, which the root resolves once for every head.
 - **Missing match:** return `{}` from `head` when there is no loader data. The server renders
   only the root head for a not-found match, so the browser must not add one.
 - **Variants:** `isEntityPageStateVariant(search, Object.keys(schema.shape))` counts only the
@@ -219,7 +220,8 @@ buildRouteHead({
     - noindex: `/primarie`, `/primarie/harta`, `/ngos/registry`;
     - the reader's own screens: `/charts` (saved charts), `/cookies` (settings);
     - canonical elsewhere: `/entity-analytics`;
-    - empty `ssr: false` shells: the `/pnrr/*` sub-pages (which also redirect in the browser), `/classifications/*`, `/agent`;
+    - empty `ssr: false` shells: the `/pnrr/*` sub-pages (which also redirect in the browser), `/agent`;
+    - `/classifications/*`: an empty shell then. Since 24 Dec 2026 the server's HTML holds the page (GSC-001 T3); whether it joins the list is open.
     - redirects and 404s.
 - **The child sitemaps** (`/sitemap-<type>-<part>.xml`, `src/server/sitemap/child-sitemaps.ts`) list detail pages.
   - **Decision:** the owner approved the design on 1 Dec 2026 ("Approve as reviewed"), with personal-data's conditions G1–G6. Step 1 (public bodies, with the server-built snapshot) is approved too: the owner, "Ok, go ahead".

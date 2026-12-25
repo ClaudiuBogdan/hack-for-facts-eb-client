@@ -4,16 +4,16 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
-import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
+import { buildRouteHead, describeTitled } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementDirectPurchaseInitialData } from '@/features/procurement/components/direct-purchase/procurement-direct-purchase-page'
 import type { DirectPurchase } from '@/features/procurement/lib/direct-purchase-model'
 import { procurementDirectPurchaseKeys } from '@/features/procurement/lib/direct-purchase-keys'
 import { buildDirectPurchaseDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
-import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
+import { isPurchaseInSearch } from '@/features/procurement/lib/purchase-search-eligibility'
 
-type DirectPurchaseLoaderData = ProcurementDirectPurchaseInitialData & RecordUnread & { readonly siteUrl?: string }
+type DirectPurchaseLoaderData = ProcurementDirectPurchaseInitialData & RecordUnread
 
 /**
  * A server render with every part read, under a known publication (D6). A
@@ -22,17 +22,6 @@ type DirectPurchaseLoaderData = ProcurementDirectPurchaseInitialData & RecordUnr
  */
 function isWholeRender(data: DirectPurchaseLoaderData | undefined): data is DirectPurchaseLoaderData & { readonly purchase: DirectPurchase } {
   return Boolean(data?.purchase && !data.purchase.partial && data.context !== undefined && !data.context?.partial && data.disclosure)
-}
-
-/**
- * Whether the page names its Romanian and English addresses as each other's
- * translation: a whole render that holds nothing back — no withheld, masked
- * or unlisted supplier, no text waiting for its privacy review.
- */
-function namesBothLanguages(data: DirectPurchaseLoaderData | undefined): boolean {
-  if (!isWholeRender(data)) return false
-  const { supplier, withheldText, detail } = data.purchase
-  return !supplier.withheld && !supplier.unlinked && !withheldText.title && !withheldText.description && !withheldText.lines && !detail?.redacted
 }
 
 /**
@@ -60,7 +49,6 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
       void context.queryClient.prefetchQuery(hooks.procurementDirectPurchaseQueryOptions(params.id)).catch(() => undefined)
       return { id: params.id }
     }
-    const siteUrl = await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined)
     // Read directly, not through the query client: a query created on the
     // server is dehydrated with the server's clock, so a copy served from a
     // shared cache would look stale on mount and read again.
@@ -72,17 +60,18 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
       throw redirect({ to: '/procurement/direct-acquisitions/$id', params: { id: link.id }, search, replace: true, statusCode: 302 })
     }
     // Unresolved: nothing is served that the next read could contradict — the browser reads it, and the render is not kept.
-    if (link.kind === 'failed') return { id: params.id, siteUrl, ...(await markRecordUnread()) }
+    if (link.kind === 'failed') return { id: params.id, ...(await markRecordUnread()) }
     const { seededUnder } = await import('@/features/procurement/api/procurement-da-release-status')
     const read = await seededUnder(() => readProcurementDirectPurchaseForSsr(params.id))
     if (read.purchase === null) throw notFound()
     // A release id while the release is off: not available yet — no 404, and a 503, as a failed or late read is: nothing
     // names the purchase (`markRecordUnread`).
-    return { ...read, siteUrl, ...(read.purchase ? {} : await markRecordUnread()) }
+    return { ...read, ...(read.purchase ? {} : await markRecordUnread()) }
   },
   // A render with a failed or partial read is served once and read again, never cached for everyone.
   headers: ({ loaderData }) => ({
-    ...(PURCHASE_RECORDS_IN_SEARCH ? {} : { 'X-Robots-Tag': 'noindex, follow' }),
+    // The head asks the same (`isPurchaseInSearch`). A publication learnt between the two can part them for one render: either one closed keeps the page out.
+    ...(isPurchaseInSearch(loaderData) ? {} : { 'X-Robots-Tag': 'noindex, follow' }),
     // D6: a render whose publication is unknown is kept nowhere.
     ...(!isWholeRender(loaderData)
       ? // The layout's cache headers merge key by key: a CDN directive of its own would outlive this one.
@@ -95,19 +84,16 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
   }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
-    if (loaderData?.recordUnread) return PURCHASE_RECORDS_IN_SEARCH ? {} : { meta: [{ name: 'robots', content: 'noindex,follow' }] }
+    // Not read: a 503 under the site's own head, which says only that it is out of search.
+    if (loaderData?.recordUnread) return { meta: [{ name: 'robots', content: 'noindex,follow' }] }
     const translator = translatorFor(match.context.locale, match.pathname)
-    const path = `/procurement/direct-acquisitions/${params.id}`
-    const urlIn = (locale: SeoLocale) => localizedPageUrl({ siteUrl: loaderData?.siteUrl ?? getSiteUrl(), path, locale })
-    // Each language names itself and the other only where both are the same whole public page; any other render names the bare address, as before.
-    const translated = namesBothLanguages(loaderData)
-    const canonical = urlIn(translated ? match.context.locale : 'ro')
-    // After a client-side navigation the loader returns no purchase: the query cache may hold it.
+    const open = isPurchaseInSearch(loaderData)
+    // After a client-side navigation the loader returns no purchase: the query cache may hold it — to name the reader's tab, never to open the page to search.
     const purchase = loaderData?.purchase ?? match.context.queryClient.getQueryData<DirectPurchase | null>(procurementDirectPurchaseKeys.purchase(params.id)) ?? null
     const title = buildDirectPurchaseDocumentTitle(translator, { id: params.id, title: purchase?.title, authorityName: purchase?.authority.name })
     const what = purchase?.title
     const buyer = purchase?.authority.name
-    if (!PURCHASE_RECORDS_IN_SEARCH) {
+    if (!open) {
       const kind = [translator._(msg`Achiziție directă`), buyer, translator._(msg`Achiziții publice`), 'Transparenta.eu'].filter(Boolean).join(' — ')
       const about = translator._(msg`O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.`)
       return {
@@ -126,28 +112,22 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
     // D6: the head never names the supplier — it outlives the body (a refresh, a new publication), and is shared beyond the page.
     const description =
       what && buyer
-        ? translator._(msg`${what}: achiziția directă a instituției ${buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.`)
+        ? describeTitled(
+            what,
+            (what) => translator._(msg`${what}: achiziția directă a instituției ${buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.`),
+            (what) => translator._(msg`${what}: achiziția directă a instituției ${buyer}, din SEAP.`),
+          )
         : translator._(msg`O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.`)
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: canonical },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: [
-        { rel: 'canonical', href: canonical },
-        ...(translated
-          ? [
-              { rel: 'alternate', hrefLang: 'ro', href: urlIn('ro') },
-              { rel: 'alternate', hrefLang: 'en', href: urlIn('en') },
-              { rel: 'alternate', hrefLang: 'x-default', href: urlIn('ro') },
-            ]
-          : []),
-      ],
-    }
+    // An open page is whole and public, the same in both languages: each names itself and the other.
+    return buildRouteHead({
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
+      path: `/procurement/direct-acquisitions/${params.id}`,
+      locale: match.context.locale,
+      languageAlternates: true,
+      title,
+      description,
+      indexable: true,
+      breadcrumb: { above: [{ name: translator._(msg`Achiziții publice`), path: '/procurement' }], name: what ?? translator._(msg`Achiziție directă`) },
+    })
   },
 })

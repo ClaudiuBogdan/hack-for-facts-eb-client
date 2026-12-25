@@ -1,13 +1,21 @@
+import { msg } from '@lingui/core/macro'
 import { createFileRoute } from '@tanstack/react-router'
-import { localizedPageUrl } from '@/lib/page-head'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { getSiteUrl } from '@/config/env'
+import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 
 export const Route = createFileRoute('/privacy')({
-  // Indexed under its own address, in the request's language (GSC-001 T2). The request's origin, so the browser's head
-  // re-run names the same canonical as the server's.
-  loader: async () => ({ siteUrl: await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined) }),
-  head: ({ loaderData, match }) =>
-    loaderData?.siteUrl ? { links: [{ rel: 'canonical', href: localizedPageUrl({ siteUrl: loaderData.siteUrl, path: '/privacy', locale: match.context.locale }) }] } : {},
+  head: ({ match }) => {
+    const t = translatorFor(match.context.locale, '/privacy')
+    return buildRouteHead({
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
+      path: '/privacy',
+      locale: match.context.locale,
+      indexable: true,
+      title: `${t._(msg`Politica de confidențialitate`)} — Transparenta.eu`,
+      description: t._(msg`Ce date personale prelucrează Transparenta.eu, în ce scop, cât timp le păstrează, cui le transmite și ce drepturi aveți.`),
+    })
+  },
   staticData: {
     title: 'Privacy Policy',
   },

@@ -156,7 +156,7 @@ afterEach(() => {
 describe("where a chamber's transcripts stop", () => {
   const noteFor = (search: ParliamentSpeechesSearch) => {
     useTranscriptGaps.mockReturnValue([{ chamber: 'senat', lastSitting: '2026-11-16', lastVote: '2026-12-21' }])
-    const { unmount } = render(<ParliamentStenogramePage search={search} />)
+    const { unmount } = render(<ParliamentStenogramePage search={search} transcriptsDue="2026-12-03" />)
     const note = screen.queryAllByRole('note').find((element) => element.textContent?.includes('Cea mai nouă stenogramă a Senatului'))
     const text = note?.textContent
     unmount()
@@ -193,14 +193,14 @@ describe("where a chamber's transcripts stop", () => {
   })
 
   it('says nothing while nothing is missing', () => {
-    render(<ParliamentStenogramePage search={{}} />)
+    render(<ParliamentStenogramePage search={{}} transcriptsDue="2026-12-03" />)
     expect(screen.queryByText(/Cea mai nouă stenogramă/u)).not.toBeInTheDocument()
   })
 })
 
 function renderPage(search: ParliamentSpeechesSearch = {}) {
   currentSearch = { ...search }
-  return render(<ParliamentStenogramePage search={search} />)
+  return render(<ParliamentStenogramePage search={search} transcriptsDue="2026-12-03" />)
 }
 
 /** The address the page last wrote (the kit's hook: replace, keep scroll, keep every other key). */
@@ -862,11 +862,11 @@ describe('the interventions under a text search (owner, 22 Dec 2026)', () => {
   it('stays on the list by year while new words are asked of a search that is off', () => {
     const { container, rerender } = renderPage({ ...words, an: 2026 })
     useStenogrameSpeechSearch.mockReturnValue(idle)
-    rerender(<ParliamentStenogramePage search={{ ...words, q: 'buget', an: 2026 }} />)
+    rerender(<ParliamentStenogramePage search={{ ...words, q: 'buget', an: 2026 }} transcriptsDue="2026-12-03" />)
     expect(container.querySelector('[data-steno-speeches]')).not.toBeNull()
     // The search answers again: its list is back.
     useStenogrameSpeechSearch.mockReturnValue(answer())
-    rerender(<ParliamentStenogramePage search={{ ...words, q: 'bani', an: 2026 }} />)
+    rerender(<ParliamentStenogramePage search={{ ...words, q: 'bani', an: 2026 }} transcriptsDue="2026-12-03" />)
     expect(container.querySelector('[data-steno-search-list]')).not.toBeNull()
   })
 

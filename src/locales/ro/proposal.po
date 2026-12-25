@@ -324,7 +324,7 @@ msgstr "Bugetul asigurărilor sociale de stat, din care sunt plătite pensiile p
 msgid "Bugetul de stat"
 msgstr "Bugetul de stat"
 
-#: src/routes/national-budget.2027.proiect.tsx:17
+#: src/routes/national-budget.2027.proiect.tsx:20
 msgid "Bugetul de stat propus pentru 2027, aproximativ 507 miliarde de lei, ilustrat prin fire colorate."
 msgstr "Bugetul de stat propus pentru 2027, aproximativ 507 miliarde de lei, ilustrat prin fire colorate."
 
@@ -348,7 +348,7 @@ msgstr "Bugetul inițial și prognoza anterioară"
 msgid "Bugetul României pe 2027"
 msgstr "Bugetul României pe 2027"
 
-#: src/routes/national-budget.2027.proiect.tsx:15
+#: src/routes/national-budget.2027.proiect.tsx:18
 msgid "Bugetul României pe 2027 – Proiect de lege | Transparenta.eu"
 msgstr "Bugetul României pe 2027 – Proiect de lege | Transparenta.eu"
 
@@ -684,7 +684,7 @@ msgstr "Exemple"
 msgid "Explorează bugetul"
 msgstr "Explorează bugetul"
 
-#: src/routes/national-budget.2027.proiect.tsx:16
+#: src/routes/national-budget.2027.proiect.tsx:19
 msgid "Explorează cheltuielile propuse pentru 2027 în bugetul de stat, pe instituții și domenii. Compară cu 2026 și consultă anexele proiectului de lege."
 msgstr "Explorează cheltuielile propuse pentru 2027 în bugetul de stat, pe instituții și domenii. Compară cu 2026 și consultă anexele proiectului de lege."
 

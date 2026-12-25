@@ -42,7 +42,8 @@ export function learningPageFacts(input: {
   const learningModule = path.modules.find((candidate) => candidate.id === input.moduleId)
   const lesson = learningModule?.lessons.find((candidate) => candidate.id === input.lessonId)
   if (!learningModule || !lesson) return null
-  const self = { pathId: path.id, moduleId: learningModule.id, lessonId: lesson.id }
+  const home = homeOf(paths, lesson.contentDir, { pathId: path.id, moduleId: learningModule.id, lessonId: lesson.id })
+  const homePath = paths.find((candidate) => candidate.id === home.pathId) ?? path
   return {
     kind: 'lesson',
     lang: input.lang,
@@ -50,7 +51,8 @@ export function learningPageFacts(input: {
     moduleTitle: getTranslatedText(learningModule.title, locale),
     pathTitle,
     description: getTranslatedText(learningModule.description, locale),
-    home: homeOf(paths, lesson.contentDir, self),
+    home,
+    homePathTitle: getTranslatedText(homePath.title, locale),
     languages: learningContentLocales(lesson.contentDir),
   }
 }

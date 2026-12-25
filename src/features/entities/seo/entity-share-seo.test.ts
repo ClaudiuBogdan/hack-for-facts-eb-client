@@ -60,6 +60,8 @@ function headFor(params: {
   readonly now?: Date
   /** The page URL's own `lang`. */
   readonly urlLang?: string
+  /** The page URL's own search. */
+  readonly search?: Record<string, unknown>
 }) {
   return buildEntityRouteHead({
     contract: resolveEntityPageRouteHeadContract({
@@ -72,6 +74,7 @@ function headFor(params: {
     locale: params.locale ?? 'ro',
     isStateVariant: params.isStateVariant ?? false,
     showsBudget: params.showsBudget ?? true,
+    search: params.search,
     now: params.now ?? new Date('2026-11-28T12:00:00Z'),
   })
 }
@@ -231,7 +234,48 @@ describe('buildEntityRouteHead', () => {
     expect(image('en').searchParams.get('lang')).toBe('en')
     // The page's view stays in the image's query, versioned.
     expect(image('en').searchParams.get('year')).toBe('2025')
-    expect(image('en').searchParams.get('iv')).toBe('2')
+    expect(image('en').searchParams.get('iv')).toBe('5')
+  })
+
+  it('lets the picture go back to the last year with figures only when the page\'s address names no period', () => {
+    const latest = (search?: Record<string, unknown>) => new URL(metaContent(headFor({ snapshot: BUCHAREST, search }).meta, { property: 'og:image' }) ?? '').searchParams.get('latest')
+    expect(latest()).toBe('1')
+    expect(latest({ normalization: 'per_capita', lang: 'en', year: undefined })).toBe('1')
+    for (const search of [{ year: 2025 }, { period: 'MONTH', month: '03' }, { quarter: 'Q1' }]) expect(latest(search), JSON.stringify(search)).toBeNull()
+  })
+
+  it('says no year of a picture that may show another one than the page', () => {
+    const alt = (snapshot: EntitySeoSnapshot, search?: Record<string, unknown>) => metaContent(headFor({ snapshot, search }).meta, { property: 'og:image:alt' })
+    const closed = { ...BUCHAREST, totalIncome: null, totalExpenses: null, budgetBalance: null }
+    expect(alt(BUCHAREST)).toBe('Municipiul Bucuresti: cheltuielile din 2025')
+    expect(alt(closed)).toBe('Municipiul Bucuresti: cheltuielile din buget')
+    expect(alt(closed, { year: 2025 })).toBe('Municipiul Bucuresti: cheltuielile din 2025')
+  })
+
+  it('says what part of the money the picture shows, and describes none where a part has no figures', () => {
+    const view = (shown: string, totalExpenses: number | null, mainCreditorCui?: string, search: Record<string, unknown> = { year: 2025 }) => {
+      const snapshot = { ...BUCHAREST, ownReportType: 'PRINCIPAL_AGGREGATED', defaultReportType: shown, totalExpenses, filterContext: { ...BUCHAREST.filterContext, ...(mainCreditorCui ? { mainCreditorCui } : {}) } }
+      const { meta } = headFor({ snapshot, search })
+      return [metaContent(meta, { property: 'og:image:alt' }), metaContent(meta, { property: 'og:image' }) !== undefined]
+    }
+    const said = 'Municipiul Bucuresti: cheltuielile din 2025'
+    expect(view('PRINCIPAL_AGGREGATED', 9)).toEqual([said, true])
+    expect(view('PRINCIPAL_AGGREGATED', null)).toEqual([said, true])
+    expect(view('DETAILED', 9)).toEqual([`${said} (fără instituțiile subordonate)`, true])
+    expect(view('PRINCIPAL_AGGREGATED', 9, '99')).toEqual([`${said} (un singur finanțator)`, true])
+    expect(view('DETAILED', 9, '99')).toEqual([`${said} (un singur finanțator, fără subordonate)`, true])
+    for (const search of [{ year: 2025 }, {}]) {
+      expect(view('DETAILED', null, undefined, search)).toEqual([undefined, false])
+      expect(view('PRINCIPAL_AGGREGATED', null, '99', search)).toEqual([undefined, false])
+    }
+    expect(view('SECONDARY_AGGREGATED', 9)).toEqual([undefined, false])
+  })
+
+  it('names no picture of its own, nor describes one, where the card would not show the name', () => {
+    for (const name of ['Ex****u', BUCHAREST.cui]) {
+      const { meta } = headFor({ snapshot: { ...BUCHAREST, name } })
+      for (const property of ['og:image', 'og:image:alt']) expect(metaContent(meta, { property }), name).toBeUndefined()
+    }
   })
 
   it('keeps view-state variants out of the index, with no canonical, og:url or alternates (D1)', () => {

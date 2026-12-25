@@ -15,7 +15,6 @@ vi.mock('@/features/elections/place/hooks/use-place', () => ({ placeIdentityQuer
 // The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
 const setResponseStatus = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
-vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()), readRequestOrigin: async () => 'https://request.example' }))
 vi.mock('@/config/env', () => ({ getSiteUrl: () => 'https://transparenta.eu' }))
 vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: (descriptor: { readonly message?: string; readonly values?: Record<string, unknown> }) => JSON.stringify(descriptor.values ?? descriptor) }) }))
 
@@ -28,7 +27,7 @@ type LoaderInput = {
 }
 const route = Route as unknown as {
   readonly loader: (input: LoaderInput) => Promise<Record<string, unknown>>
-  readonly head: (input: { readonly params: { readonly siruta: string }; readonly loaderData?: Record<string, unknown>; readonly match: { readonly context: { readonly locale: string } } }) => {
+  readonly head: (input: { readonly params: { readonly siruta: string }; readonly loaderData?: Record<string, unknown>; readonly match: { readonly context: { readonly locale: string; readonly siteUrl?: string } } }) => {
     readonly meta: readonly Record<string, string>[]
     readonly links: readonly Record<string, string>[]
   }
@@ -78,27 +77,30 @@ describe('/alegeri/loc/$siruta', () => {
     expect(head).toEqual({})
   })
 
-  it('renders the place and its turnout on the server with the request’s origin, and marks a failed read for the page to read again', async () => {
+  it('renders the place and its turnout on the server, and marks a failed read for the page to read again', async () => {
     readPlaceForSsr.mockResolvedValue({ identity: IDENTITY, turnouts: { p2025b: null } })
-    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', origin: 'https://request.example', identity: IDENTITY, turnouts: { p2025b: null } })
+    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', identity: IDENTITY, turnouts: { p2025b: null } })
+    const leads = { mayor2024: { first: { name: 'Ana Exemplu · PNL', votes: 60, share: 0.6, line: 'pnl' }, room: [12.5, 6.875] }, r2019a: { first: null } }
+    readPlaceForSsr.mockResolvedValue({ identity: IDENTITY, leads })
+    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', identity: IDENTITY, leads })
     readPlaceForSsr.mockResolvedValue({})
-    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', origin: 'https://request.example', recordUnread: true })
+    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', recordUnread: true })
   })
 
   it('waits for the place’s small identity read in the browser, so the head names it and an unknown place is a 404', async () => {
     const loaderInput = input('54975')
-    await expect(route.loader(loaderInput)).resolves.toEqual({ siruta: '54975', origin: 'https://request.example', identity: IDENTITY })
+    await expect(route.loader(loaderInput)).resolves.toEqual({ siruta: '54975', identity: IDENTITY })
     expect(loaderInput.context.queryClient.ensureQueryData).toHaveBeenCalledWith({ queryKey: ['elections-place', 'identity', '54975'] })
     expect(readPlaceForSsr).not.toHaveBeenCalled()
     await expect(route.loader(input('9999999', null))).rejects.toBe(notFoundError)
     // A failed read leaves the page its own retry.
     const failing = input('54975')
     failing.context.queryClient.ensureQueryData.mockRejectedValueOnce(new Error('offline'))
-    await expect(route.loader(failing)).resolves.toEqual({ siruta: '54975', origin: 'https://request.example' })
+    await expect(route.loader(failing)).resolves.toEqual({ siruta: '54975' })
   })
 
-  it('names the place with its county in the head, indexed, canonical on its own address at the request’s origin', () => {
-    const head = route.head({ params: { siruta: '54975' }, loaderData: { siruta: '54975', origin: 'https://request.example', identity: IDENTITY }, match: { context: { locale: 'ro' } } })
+  it('names the place with its county in the head, indexed, canonical on its own address', () => {
+    const head = route.head({ params: { siruta: '54975' }, loaderData: { siruta: '54975', identity: IDENTITY }, match: { context: { locale: 'ro', siteUrl: 'https://request.example' } } })
     // The county is said unless the name already carries it (the entity head's rule).
     expect(head.meta[0]?.['title']).toMatch(/^Municipiul Cluj-Napoca — .* — Transparenta\.eu$/u)
     expect(head.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
@@ -108,7 +110,7 @@ describe('/alegeri/loc/$siruta', () => {
   })
 
   it('keeps a place the server could not read out of the index, naming no SIRUTA; a 404 has no head', () => {
-    const head = route.head({ params: { siruta: '54975' }, loaderData: { siruta: '54975', origin: 'https://request.example' }, match: { context: { locale: 'ro' } } })
+    const head = route.head({ params: { siruta: '54975' }, loaderData: { siruta: '54975' }, match: { context: { locale: 'ro' } } })
     expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     expect(head.links.filter((link) => link['rel'] === 'canonical')).toEqual([])
     expect(JSON.stringify(head)).not.toContain('54975"}')

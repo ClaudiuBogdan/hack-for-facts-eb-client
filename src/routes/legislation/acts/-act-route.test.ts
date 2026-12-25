@@ -9,14 +9,9 @@ vi.mock('@tanstack/react-router', () => ({
 const { fetchLegalActDetail, fetchLegalActAccess } = vi.hoisted(() => ({ fetchLegalActDetail: vi.fn(), fetchLegalActAccess: vi.fn() }))
 vi.mock('@/features/legal/api/legal-act-api', () => ({ fetchLegalActDetail }))
 vi.mock('@/features/legal/api/legal-act-access-api', () => ({ fetchLegalActAccess }))
-// The request: the 503 mark (`markResponseDegraded`) runs as on the server, against this status setter; the origin is a
-// stand-in, as two concurrent dynamic imports of a mocked module do not both get the mock under vitest.
-const request = vi.hoisted(() => ({ origin: 'https://transparenta.eu', setResponseStatus: vi.fn() }))
+// The request: the 503 mark (`markResponseDegraded`) runs as on the server, against this status setter.
+const request = vi.hoisted(() => ({ setResponseStatus: vi.fn() }))
 vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus: request.setResponseStatus }))
-vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
-  readRequestOrigin: async () => request.origin,
-}))
 // A server render or the browser, and the SSR deadline on a clock the test moves.
 type Deadline = { readonly deadlineMs: number; readonly startedAt: number; readonly now: () => number }
 const ssr = vi.hoisted(() => ({ server: false, clock: 0, deadline: undefined as Deadline | undefined }))
@@ -46,11 +41,11 @@ type Options = {
   readonly beforeLoad: (input: { readonly params: { readonly actId: string }; readonly location?: { readonly search: object; readonly hash: string } }) => void
   readonly loader: (input: { readonly params: { readonly actId: string }; readonly abortController: AbortController }) => Promise<unknown>
   readonly headers: (input: { readonly loaderData?: unknown }) => Record<string, string>
-  readonly head: (input: { readonly loaderData?: unknown; readonly match: { readonly context: { readonly locale: 'ro' | 'en' }; readonly search: object } }) => Head
+  readonly head: (input: { readonly loaderData?: unknown; readonly match: { readonly context: { readonly locale: 'ro' | 'en'; readonly siteUrl?: string }; readonly search: object } }) => Head
 }
 const route = Route as unknown as Options
 const load = (actId: string, abortController = new AbortController()) => route.loader({ params: { actId }, abortController })
-const headOf = (loaderData: unknown) => route.head({ loaderData, match: { context: { locale: 'ro' }, search: {} } })
+const headOf = (loaderData: unknown, siteUrl = 'https://transparenta.eu') => route.head({ loaderData, match: { context: { locale: 'ro', siteUrl }, search: {} } })
 const robotsOf = (head: Head) => head.meta?.find((entry) => entry.name === 'robots')?.content
 const canonicalOf = (head: Head) => head.links?.filter((link) => link.rel === 'canonical') ?? []
 
@@ -82,7 +77,6 @@ beforeEach(() => {
   ssr.server = false
   ssr.clock = 0
   ssr.deadline = undefined
-  request.origin = 'https://transparenta.eu'
   request.setResponseStatus.mockReset()
   log.warn.mockReset()
   fetchLegalActDetail.mockReset()
@@ -129,13 +123,12 @@ describe('the act route status', () => {
     await expect(load('6753')).rejects.toBe(failure)
   })
 
-  it('carries the act, its access signal and the request origin for the head', async () => {
+  it('carries the act and its access signal for the head', async () => {
     fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
     fetchLegalActAccess.mockResolvedValueOnce({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind Codul penal' })
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
-      siteUrl: 'https://transparenta.eu',
     })
   })
 
@@ -178,7 +171,6 @@ describe('the act route under the SSR deadline', () => {
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
-      siteUrl: 'https://transparenta.eu',
     })
     expect(request.setResponseStatus).not.toHaveBeenCalled()
     expect(log.warn).not.toHaveBeenCalled()
@@ -204,8 +196,8 @@ describe('the act route under the SSR deadline', () => {
     readStillRunningAtTheLimit()
     const abortController = new AbortController()
     const data = await settledWithin(load('103524', abortController))
-    // (e) no act; (d) nothing that names the act; (c) the request's origin kept.
-    expect(data).toEqual({ ssrStatus: 'timed-out', siteUrl: 'https://transparenta.eu' })
+    // (e) no act; (d) nothing that names the act.
+    expect(data).toEqual({ ssrStatus: 'timed-out' })
     expect(request.setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
     // The read is not aborted: it keeps running (and is observed) past the response.
     expect(abortController.signal.aborted).toBe(false)
@@ -272,21 +264,21 @@ describe('the act route under the SSR deadline', () => {
     expect(request.setResponseStatus).not.toHaveBeenCalled()
   })
 
-  it('(c) the browser re-run names the same canonical, from the request origin, as an in-time server render', async () => {
-    request.origin = 'https://dev.transparenta.eu'
+  it('(c) the browser re-run names the same canonical, on the site’s address, as an in-time server render', async () => {
+    const dev = 'https://dev.transparenta.eu'
     serverRender()
     fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
     fetchLegalActAccess.mockResolvedValueOnce(OPEN_READ)
-    const inTime = canonicalOf(headOf(await load('103524')))
+    const inTime = canonicalOf(headOf(await load('103524'), dev))
 
     serverRender()
     readStillRunningAtTheLimit()
-    expect(await settledWithin(load('103524'))).toEqual({ ssrStatus: 'timed-out', siteUrl: 'https://dev.transparenta.eu' })
+    expect(await settledWithin(load('103524'))).toEqual({ ssrStatus: 'timed-out' })
 
     ssr.server = false
     fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
     fetchLegalActAccess.mockResolvedValueOnce(OPEN_READ)
-    const rerun = canonicalOf(headOf(await load('103524')))
+    const rerun = canonicalOf(headOf(await load('103524'), dev))
     expect(inTime).toEqual([{ rel: 'canonical', href: 'https://dev.transparenta.eu/legislation/acts/103524' }])
     expect(rerun).toEqual(inTime)
   })

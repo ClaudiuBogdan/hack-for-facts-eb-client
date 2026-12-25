@@ -3,7 +3,9 @@ import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { placeIdentityResponseSchema, placeJurisdictionSchema, placeTalliesResponseSchema, placeTurnoutsResponseSchema } from '@/schemas/elections-results'
 import { deadline, settle } from '../../api/elections-catalog-ssr'
 import { isSingleSeatOffice } from '../../lib/ballot-candidate'
-import { CAPITAL, identityContestKey, identityOf, placeBallotsOf, placeBatchOf, placeElections, placeQuery, placeTurnoutsOf, placeVariables, type PlaceBatch, type PlaceElection, type PlaceIdentity, type PlaceTurnout } from '../lib/place'
+import { createBoundedRead } from '@/lib/ssr/bounded-read'
+import { createKeptSideRead } from '@/lib/ssr/kept-side-read'
+import { CAPITAL, identityContestKey, identityOf, placeBallotsOf, placeBatchOf, placeElections, placeLeadsOf, placeQuery, placeTurnoutsOf, placeVariables, rowsShown, type PlaceBallot, type PlaceBatch, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
 
 /** Resolve a current place from its own mayor's contest, including the general mayor for the capital. */
 export const PLACE_IDENTITY_QUERY = /* GraphQL */ `
@@ -42,8 +44,9 @@ export async function fetchPlaceIdentity(siruta: string, signal?: AbortSignal): 
 }
 
 const TURNOUT_FIELDS = 'turnout { measure value status issues includesDiaspora } participation { percent } race { tied issues } coverage { issues }'
+/** With the contest's status wherever there is one: an annulled ballot keeps its votes and its race. */
 function turnoutFields(election: PlaceElection) {
-  return election.office === 'mayor' ? `${TURNOUT_FIELDS} contest { status }` : TURNOUT_FIELDS
+  return election.contest ? `${TURNOUT_FIELDS} contest { status }` : TURNOUT_FIELDS
 }
 
 function ballotFields(election: PlaceElection) {
@@ -83,7 +86,7 @@ const BALLOT_OPERATIONS = {
 
 /** Each browser expansion reads its ballots and turnout together, independently of the other families. */
 export async function fetchPlaceBallots(place: PlaceIdentity, batch: PlaceBatch, signal?: AbortSignal) {
-  const fields = batch === 'base' ? ballotFields : (election: PlaceElection) => `${ballotFields(election)} ${TURNOUT_FIELDS}`
+  const fields = batch === 'base' ? ballotFields : (election: PlaceElection) => `${ballotFields(election)} ${turnoutFields(election)}`
   const raw = await readPlaceBatch(place, batch, BALLOT_OPERATIONS[batch], fields, signal)
   return {
     ballots: placeBallotsOf(placeTalliesResponseSchema.parse(raw)),
@@ -95,9 +98,29 @@ export type PlaceServerRead = {
   /** Null when both identity sources confirm absence. Omitted when a read failed or timed out. */
   readonly identity?: PlaceIdentity | null
   readonly turnouts?: Readonly<Record<string, PlaceTurnout | null>>
+  /** The page's ballots, each with its first place alone. Omitted when none was read in time. */
+  readonly leads?: Readonly<Record<string, PlaceLead | null>>
 }
 
-/** The current identity read shares one deadline with either the base turnout or the historical lookup. */
+const BATCHES = ['base', 'earlier', 'referendums'] as const satisfies readonly PlaceBatch[]
+
+/**
+ * The ballots beside the page's own reads, one by family as the browser asks them, kept in the server process and
+ * bounded: the figures move only with a new publication. A late or failed one leaves its blocks to the browser.
+ */
+const readKeptBallots = createKeptSideRead<Awaited<ReturnType<typeof fetchTopOfBallots>>>({ keepMs: 10 * 60_000, maxAgeMs: 60 * 60_000, maxKeys: 200 * BATCHES.length })
+const ballotsRead = createBoundedRead('place-ballots', { atOnce: 3 * BATCHES.length, limitMs: 10_000 })
+
+/** Cut to the rows the page draws before they are kept. */
+async function fetchTopOfBallots(place: PlaceIdentity, batch: PlaceBatch, signal?: AbortSignal) {
+  const { ballots, turnouts } = await fetchPlaceBallots(place, batch, signal)
+  return { ballots: Object.fromEntries(Object.entries(ballots).map(([key, ballot]) => [key, ballot && { ...ballot, contenders: ballot.contenders.slice(0, rowsShown(key)) }])), turnouts }
+}
+
+/**
+ * The current identity read shares one deadline with either the base turnout or the historical lookup. The first places
+ * are read beside the turnout and waited for a moment only (`createKeptSideRead`).
+ */
 export async function readPlaceForSsr(siruta: string, signal: AbortSignal): Promise<PlaceServerRead> {
   const budget = deadline(signal)
   const identity = await settle('place', () => fetchCurrentPlaceIdentity(siruta, budget))
@@ -107,6 +130,16 @@ export async function readPlaceForSsr(siruta: string, signal: AbortSignal): Prom
     // If the probe fails or times out, leave the shell unindexed so the browser can retry.
     return historical === undefined ? {} : { identity: historical }
   }
-  const turnouts = await settle('place-turnout', () => fetchPlaceTurnouts(identity, budget))
-  return { identity, ...(turnouts ? { turnouts } : {}) }
+  const [turnouts, ...families] = await Promise.all([
+    settle('place-turnout', () => fetchPlaceTurnouts(identity, budget)),
+    ...BATCHES.map((batch) => readKeptBallots(`${siruta}:${batch}`, () => ballotsRead((limit) => fetchTopOfBallots(identity, batch, limit)))),
+  ])
+  const read = families.filter((family) => family !== undefined)
+  if (read.length === 0) return { identity, ...(turnouts ? { turnouts } : {}) }
+  const leads = placeLeadsOf({
+    place: identity,
+    ballots: Object.assign({}, ...read.map((family) => family.ballots)) as Readonly<Record<string, PlaceBallot | null>>,
+    turnouts: Object.assign({}, turnouts, ...read.map((family) => family.turnouts)) as Readonly<Record<string, PlaceTurnout | null>>,
+  })
+  return { identity, ...(turnouts ? { turnouts } : {}), leads }
 }

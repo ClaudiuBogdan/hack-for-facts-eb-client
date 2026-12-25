@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { MessageDescriptor } from '@lingui/core'
 import { companyProfile, financialYear } from '@/features/private-companies/lib/company-profile.fixture'
 import { mockRegistryEvidence, MOCK_REGISTRY_ENVELOPE } from '@/features/private-companies/mocks/fixtures/registry'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
@@ -17,11 +16,8 @@ vi.mock('@/features/private-companies/lib/company-profile-model', async (importO
   }
 })
 
-/** A translator that tags each message with the language it was asked in: shows which one the image used. */
-const tagger = (locale: string) => (descriptor: MessageDescriptor) => `${locale}:${descriptor.message ?? descriptor.id}`
-const model = (input: Omit<Parameters<typeof companyShareModel>[0], 'translate'>) => companyShareModel({ ...input, translate: tagger(input.locale) })
+const model = companyShareModel
 
-const NB = ' '
 const SIGNAL = new AbortController().signal
 
 /** An invented joint-stock company: no real person's or company's data. */
@@ -52,32 +48,65 @@ function profile(overrides: Partial<PrivateCompanyProfile> = {}): PrivateCompany
 }
 
 describe('companyShareModel: what the open company page shows, in the request\'s language', () => {
-  it('states the latest filed year as the page\'s figure row does', () => {
-    const view = model({ profile: profile(), locale: 'ro' })
-    expect(view).toMatchObject({
-      section: 'Firme',
-      period: '2025',
+  it('states the turnover of the latest filed year, and the years before it', () => {
+    expect(model({ profile: profile(), locale: 'ro' })).toEqual({
       source: 'ANAF',
-      title: 'Fabrica de Test SA',
-      headline: { value: `26,0${NB}mld.${NB}lei`, label: 'cifra de afaceri în 2025' },
-      series: { caption: 'Cifra de afaceri, an de an' },
+      who: 'Firmă din Gherla, județul Cluj',
+      shortWho: 'Gherla, județul Cluj',
+      name: 'Fabrica de Test SA',
+      figure: '26',
+      unit: 'de miliarde de lei',
+      line: 'vânzări (cifra de afaceri) în 2025',
+      columns: [2021, 2022, 2023, 2024, 2025].map((year, index) => ({ label: String(year), value: (22 + index) * 1e9, amount: `${22 + index},0\u00a0mld.${index === 0 ? '\u00a0lei' : ''}` })),
     })
-    expect(view?.subtitle?.startsWith('ro:')).toBe(true)
-    expect(view?.series?.points).toHaveLength(7)
-    expect(view?.figures).toEqual([
-      // The page's figures band (`moneyFigure`): billions and millions to one decimal (final review, #5).
-      { label: 'Profit net', value: `3,1${NB}mld.${NB}lei` },
-      { label: 'Salariați', value: '6.701' },
-      // The page's own figure: the published receipts it sums, named by its instruments, with their period.
-      { label: 'Valori din contracte și achiziții directe', value: `517.900${NB}lei`, note: '2024–2025', wrap: true },
-    ])
   })
 
-  it('names a loss and a zero result as the page does, with the amount unsigned', () => {
-    const loss = profile({ financials: [financialYear(2025, { turnover: 48_210_330, netProfit: 0, netLoss: 7_904_115, employees: 412 })] })
-    const zero = profile({ financials: [financialYear(2025, { turnover: 48_210_330, netProfit: 0, netLoss: 0, employees: 412 })] })
-    expect(model({ profile: loss, locale: 'ro' })?.figures[0]).toEqual({ label: 'Pierdere netă', value: `7,9${NB}mil.${NB}lei` })
-    expect(model({ profile: zero, locale: 'ro' })?.figures[0]).toEqual({ label: 'Rezultat net', value: `0${NB}lei` })
+  it('says nothing of a loss, of no profit, or of public money: those need the page\'s own words', () => {
+    const years = (fields: Parameters<typeof financialYear>[1]) => profile({ financials: [financialYear(2025, { turnover: 48_210_330, ...fields })] })
+    const profit = model({ profile: years({ netProfit: 7_904_115, netLoss: 0 }), locale: 'ro' })
+    expect(model({ profile: years({ netProfit: 0, netLoss: 7_904_115, employees: 412 }), locale: 'ro' })).toEqual(profit)
+    expect(model({ profile: years({ netProfit: 0, netLoss: 0 }), locale: 'ro' })).toEqual(profit)
+    expect(profit).toEqual({ source: 'ANAF', who: 'Firmă din Gherla, județul Cluj', shortWho: 'Gherla, județul Cluj', name: 'Fabrica de Test SA', figure: '48,2', unit: 'milioane de lei', line: 'vânzări (cifra de afaceri) în 2025', columns: [] })
+  })
+
+  it('writes a small turnover out', () => {
+    expect(model({ profile: profile({ financials: [financialYear(2025, { turnover: 184_320 })] }), locale: 'ro' })).toMatchObject({ figure: '184.320', unit: 'lei' })
+  })
+
+  it('states the last year with a turnover, by its name, where a later one has none: that stands among the columns as zero', () => {
+    const of = (...turnovers: readonly (number | null)[]) =>
+      model({ profile: profile({ financials: turnovers.flatMap((turnover, index) => (turnover === null ? [] : [financialYear(2026 - turnovers.length + index, { turnover })])) }), locale: 'ro' })
+    const idle = of(1_843_299, 218_720, 0)
+    expect(idle).toMatchObject({ figure: '218.720', unit: 'lei', line: 'vânzări (cifra de afaceri) în 2024' })
+    expect(idle?.columns.map(({ label, value, own }) => [label, value, own])).toEqual([['2023', 1_843_299, undefined], ['2024', 218_720, true], ['2025', 0, undefined]])
+    // The last year as any other: no column is marked, for the last is the figure's.
+    expect(of(0, 5_000)?.columns.some(({ own }) => own)).toBe(false)
+    // Not one year above zero among those shown: the section card, also when an older year had some.
+    for (const turnovers of [[0], [0, 0], [0, null, 0], [9_000_000, 0, 0, 0, 0, 0]]) expect(of(...turnovers), String(turnovers)).toBeNull()
+  })
+
+  it('credits the publisher of the year it states first', () => {
+    const two = profile({ financials: [financialYear(2018, { turnover: 7_000 }), financialYear(2019, { turnover: 0 })] })
+    expect(model({ profile: two, locale: 'ro' })).toMatchObject({ source: 'Ministerul Finanțelor', otherSource: 'ANAF' })
+    expect(model({ profile: profile(), locale: 'ro' })).not.toHaveProperty('otherSource')
+  })
+
+  it('says whose figures they are by the place the page names, as far as it is known', () => {
+    const at = (uatName: string | null, county: string | null, locale: 'ro' | 'en' = 'ro') =>
+      model({ profile: profile({ geography: uatName ? { uatSirutaCode: '1', uatName, countyName: county ?? '', matchConfidence: 'safe' } : null, address: { display: '', county, locality: null } }), locale })?.who
+    expect(at('Municipiul Ploiești', 'Prahova')).toBe('Firmă din Ploiești, județul Prahova')
+    expect(at('Municipiul Bacău', 'Bacău')).toBe('Firmă din Bacău')
+    expect(at('Filipeștii De Târg', 'Prahova')).toBe('Firmă din Filipeștii de Târg, județul Prahova')
+    expect(at('Cluj-Napoca', 'Cluj')).toBe('Firmă din Cluj-Napoca')
+    expect(at('Bucureşti Sectorul 1', 'București')).toBe('Firmă din București, sectorul 1')
+    expect(at('Sectorul 3', 'București')).toBe('Firmă din București, sectorul 3')
+    expect(at(null, 'Gorj')).toBe('Firmă din județul Gorj')
+    expect(at(null, 'București')).toBe('Firmă din București')
+    expect(at(null, null)).toBe('Firmă')
+    expect(at('Municipiul Ploiești', 'Prahova', 'en')).toBe('Company in Ploiești, Prahova County')
+    expect(at('Sectorul 3', 'București', 'en')).toBe('Company in Bucharest, sector 3')
+    expect(at(null, 'București', 'en')).toBe('Company in Bucharest')
+    expect(at(null, null, 'en')).toBe('Company')
   })
 
   it('serves the static image for anything the page does not open', () => {
@@ -87,6 +116,11 @@ describe('companyShareModel: what the open company page shows, in the request\'s
     }
     expect(closed(mockRegistryEvidence({ identifier: 'J1/1/2007', legalForm: 'SA', recordedDate: null, countyCode: 'CJ', statusCodes: ['1048'] }, { ...MOCK_REGISTRY_ENVELOPE, state: 'withdrawn' } as typeof MOCK_REGISTRY_ENVELOPE))).toBeNull()
     expect(model({ profile: null, locale: 'ro' })).toBeNull()
+  })
+
+  it('serves the static image for a name that is not written out in full, as for any institution', () => {
+    for (const legalName of ['EX****U SRL', '22202108', '\u200b', '2000']) expect(model({ profile: profile({ legalName }), locale: 'ro' }), legalName).toBeNull()
+    expect(model({ profile: profile({ legalName: 'FABRICA\u200b DE TEST SA' }), locale: 'ro' })?.name).toBe('Fabrica de Test SA')
   })
 
   it('serves the static image without a turnover', () => {
@@ -121,41 +155,35 @@ describe('companyShareModel: what the open company page shows, in the request\'s
       ifrsFormYears: [{ fiscalYear: 2018, publisher: 'mfp', turnover: '18000000', netResult: null, employees: null, sourceUrl: null }],
     })
     // The source names every publisher of the years shown, the headline's first (final review, #6).
-    expect(model({ profile: filed, locale: 'ro' })?.source).toBe('ANAF · Ministerul Finanțelor')
-    expect(model({ profile: filed, locale: 'ro' })?.series?.points).toEqual([
-      { label: '2016', value: 16_000_000 },
-      { label: '2017', value: 17_000_000 },
-      { label: '2018', value: 18_000_000 },
-      { label: '2019', value: 19_000_000 },
-    ])
+    expect(model({ profile: filed, locale: 'ro' })).toMatchObject({ source: 'ANAF', otherSource: 'Ministerul Finanțelor' })
+    expect(model({ profile: filed, locale: 'ro' })?.columns.map(({ label, value }) => [label, value])).toEqual([['2016', 16_000_000], ['2017', 17_000_000], ['2018', 18_000_000], ['2019', 19_000_000]])
   })
 
-  it('credits only the headline\'s publisher when the chart is not drawn (post-final review, #6)', () => {
-    const two = profile({
-      financials: [financialYear(2025, { turnover: 25_000_000 })],
-      ifrsFormYears: [{ fiscalYear: 2024, publisher: 'mfp', turnover: '24000000', netResult: null, employees: null, sourceUrl: null }],
-    })
-    expect(model({ profile: two, locale: 'ro' })?.source).toBe('ANAF')
+  it('credits only the publishers of the years it draws (post-final review, #6)', () => {
+    const file = (fiscalYear: number) => ({ fiscalYear, publisher: 'mfp' as const, turnover: '24000000', netResult: null, employees: null, sourceUrl: null })
+    const years = [2021, 2022, 2023, 2024, 2025].map((year) => financialYear(year, { turnover: 25_000_000 }))
+    // A year the card has no room for, and one after the figure's own.
+    for (const other of [2020, 2026]) {
+      const view = model({ profile: profile({ financials: years, ifrsFormYears: [file(other)] }), locale: 'ro' })
+      expect(view?.source, String(other)).toBe('ANAF')
+      expect(view?.columns.map(({ label }) => label), String(other)).toEqual(['2021', '2022', '2023', '2024', '2025'])
+    }
   })
 
-  it('words receipts with no year as the page does in English (review of Task 5, #7)', () => {
-    const undated = profile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'procurement_contract', totalRon: 514_500, count: 7 }], byYear: [{ year: null, flowType: 'procurement_contract', totalRon: 514_500, count: 7 }] } })
-    const figures = model({ profile: undated, locale: 'en' })?.figures ?? []
-    expect(figures[figures.length - 1]?.note).toBe('no year in the source')
+  it('keeps a year without a turnover as a gap', () => {
+    const gap = profile({ financials: [2022, 2024, 2025].map((year) => financialYear(year, { turnover: 5_000_000 })) })
+    expect(model({ profile: gap, locale: 'ro' })?.columns.map(({ amount }) => amount)).toEqual(['5,00\u00a0mil.\u00a0lei', 'fără date', '5,00\u00a0mil.', '5,00\u00a0mil.'])
   })
 
   it('speaks English only when asked', () => {
-    const view = model({ profile: profile(), locale: 'en' })
-    expect(view).toMatchObject({ section: 'Companies', headline: { value: `26.0${NB}bn${NB}lei`, label: 'turnover in 2025' } })
-    expect(view?.subtitle?.startsWith('en:')).toBe(true)
-    expect(view?.figures.map((figure) => figure.label)).toEqual(['Net profit', 'Employees', 'Values from contracts and direct purchases'])
+    expect(model({ profile: profile(), locale: 'en' })).toMatchObject({ source: 'ANAF', who: 'Company in Gherla, Cluj County', figure: '26', unit: 'billion RON', line: 'sales (turnover) in 2025' })
   })
 })
 
 describe('loadCompanyShare: the page\'s read, gated on every request', () => {
   it('reads through the given reader and applies the gate', async () => {
     const read = vi.fn(async () => profile())
-    expect((await loadCompanyShare({ params: { cui: '22202108' }, locale: 'ro', signal: SIGNAL }, read))?.title).toBe('Fabrica de Test SA')
+    expect((await loadCompanyShare({ params: { cui: '22202108' }, locale: 'ro', signal: SIGNAL }, read))?.name).toBe('Fabrica de Test SA')
     expect(read).toHaveBeenCalledWith('22202108', SIGNAL)
   })
 
@@ -167,12 +195,5 @@ describe('loadCompanyShare: the page\'s read, gated on every request', () => {
     const read = vi.fn(async () => profile())
     expect(await loadCompanyShare({ params: { cui: '22202108' }, locale: 'ro', signal: SIGNAL }, read, { isMock: () => true })).toBeNull()
     expect(read).not.toHaveBeenCalled()
-  })
-
-  it('names the legal form with a translator whose catalogs are loaded for the request language (review of Task 5, #3)', async () => {
-    const translator = vi.fn(async (locale: string) => tagger(locale))
-    const view = await loadCompanyShare({ params: { cui: '22202108' }, locale: 'en', signal: SIGNAL }, async () => profile(), { isMock: () => false, translator })
-    expect(translator).toHaveBeenCalledWith('en')
-    expect(view?.subtitle?.startsWith('en:')).toBe(true)
   })
 })

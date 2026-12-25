@@ -4,6 +4,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementAnalyticsServerRead } from '@/features/procurement/api/procurement-analytics-ssr'
@@ -90,24 +91,17 @@ export const Route = createFileRoute('/procurement/analytics')({
     const landing = categoryLandingOf(search)
     const bare = Object.keys(search).length === 0
     const name = landing ? landingName(landing.code, locale, loaderData?.landingName) : null
-    const canonical = landing ? `${getSiteUrl()}/procurement/analytics?${landing.search}` : `${getSiteUrl()}/procurement/analytics`
     const title = landing ? landingTitle(translator, landing, name) : pageTitle(translator)
     const description = landing
       ? landingDescription(translator, landing, name)
       : translator._(msg`Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2019.`)
-    const indexed = (landing !== null && name !== null) || bare
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        ...(indexed ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        ...(indexed ? [{ property: 'og:url', content: canonical }] : []),
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: indexed ? [{ rel: 'canonical', href: canonical }] : [],
-    }
+    return buildRouteHead({
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
+      path: landing ? `/procurement/analytics?${landing.search}` : '/procurement/analytics',
+      locale,
+      title,
+      description,
+      indexable: (landing !== null && name !== null) || bare,
+    })
   },
 })

@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
 import { serializeForInlineScript } from '@/lib/inline-script-json'
+import { breadcrumbList, localizedPageUrl } from '@/lib/page-head'
 
 /**
  * `/public-enterprises/authorities/$cui`'s addresses and head, light enough
@@ -53,6 +54,10 @@ export function buildAuthorityPortfolioHead(seo: AuthorityPortfolioSeo, locale: 
       : translator._(msg`Întreprinderile publice pentru care anunțurile de selecție AMEPIP numesc autoritatea ${name} (${announcedOnly}), cu starea fiecăreia după fiecare sursă și cifrele din ${year}.`)
   // A tax id is a fact; a name no source gave is not: the CUI is never put forward as one.
   const organization = { '@context': 'https://schema.org', '@type': 'Organization', ...(seo.name ? { name: seo.name } : {}), taxID: seo.cui, url: canonical }
+  const trail = breadcrumbList([
+    { name: translator._(msg`Întreprinderi publice`), url: localizedPageUrl({ siteUrl, path: '/public-enterprises', locale: english ? 'en' : 'ro' }) },
+    { name, url: canonical },
+  ])
   return {
     meta: [
       { title },
@@ -74,6 +79,6 @@ export function buildAuthorityPortfolioHead(seo: AuthorityPortfolioSeo, locale: 
       { rel: 'alternate', hrefLang: 'en', href: englishUrl },
       { rel: 'alternate', hrefLang: 'x-default', href: romanianUrl },
     ],
-    scripts: [{ type: 'application/ld+json', children: serializeForInlineScript(organization) }],
+    scripts: [organization, ...(seo.name !== null ? [trail] : [])].map((value) => ({ type: 'application/ld+json', children: serializeForInlineScript(value) })),
   }
 }

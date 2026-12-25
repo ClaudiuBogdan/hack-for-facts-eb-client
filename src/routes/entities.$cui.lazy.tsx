@@ -69,7 +69,6 @@ type EntitiesEntityRouteLoaderData = {
       | 'entitySeoSnapshot'
       | 'ssrEntityDetailsParams'
       | 'ssrEntityExecutionLineItemsParams'
-      | 'requestSiteUrl'
     >
   }
   readonly ssrBootstrapStatus?: EntityRouteSsrBootstrapStatus

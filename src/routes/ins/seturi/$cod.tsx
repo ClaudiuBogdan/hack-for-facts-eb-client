@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
+import { getSiteUrl } from '@/config/env'
 import { DetailPagePending } from '@/features/statistics/components/detail/detail-page-pending'
 import type { ResolvedDatasetSeries } from '@/features/statistics/lib/detail-series-resolution'
 import { datasetDisplayName } from '@/features/statistics/lib/dataset-names'
@@ -14,12 +15,12 @@ import { siteOrganizationId } from '@/lib/site-organization'
 import { buildRouteHead, localizedPageUrl } from '@/lib/page-head'
 import { shareImageLang } from '@/lib/share-image-version'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { InsDatasetDetails } from '@/schemas/ins'
 import { parseStatisticsDatasetDetailSearch } from '@/schemas/statistics-search'
 import type { StatisticsDatasetTier0 } from '@/schemas/statistics'
 
-// Fixed pilot. Other matrices remain controls until the search review.
+// Fixed pilot of the Dataset markup. Other matrices remain controls until the search review.
 const DATASET_PILOT = new Set(['POP107D', 'POP105A', 'FOM106G', 'SOM103B', 'LOC101B'])
 
 const logger = createLogger('ins-dataset-route')
@@ -47,7 +48,6 @@ export type StatisticsDatasetDetailLoaderData = RecordUnread & {
    */
   readonly headDataset?: InsDatasetDetails
   readonly scopeKey: string
-  readonly siteUrl?: string
   /** A read threw: the page renders its retry, and that render is not cached. */
   readonly failed: boolean
 }
@@ -113,7 +113,6 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
     // The same canonical form as the redirect above, for a loader run it did not precede.
     const code = params.cod.trim().toUpperCase()
     const scopeKey = detailScopeKey(deps)
-    const siteUrl = await readRequestOrigin()
 
     if (!shouldBlockLoaderForSsr()) {
       // Not awaited, and not reported: the page's queries own the verdict.
@@ -121,7 +120,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
         () => undefined,
       )
       const known = datasetTier0Reads(context.queryClient, code).find((read) => read.dataset)?.dataset
-      return { scopeKey, siteUrl, failed: false, ...(known ? { headDataset: known } : {}) }
+      return { scopeKey, failed: false, ...(known ? { headDataset: known } : {}) }
     }
 
     // Fetched directly, not through the query client: seeding the server
@@ -140,7 +139,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
 
     if (!tier0.dataset) throw notFound()
     if (getDatasetDataStatus(tier0.dataset) === 'catalog-only') {
-      return { tier0, scopeKey, siteUrl, failed: false }
+      return { tier0, scopeKey, failed: false }
     }
 
     try {
@@ -155,10 +154,10 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
       // bad address; the server hears about it here, where the read is.
       if (series.issues.includes('descriptor'))
         logger.warn('INS dataset fails the source layout schema', { code })
-      return { tier0, series, scopeKey, siteUrl, failed: false }
+      return { tier0, series, scopeKey, failed: false }
     } catch (error) {
       loaderFailure(error, code, 'series')
-      return { tier0, scopeKey, siteUrl, failed: true }
+      return { tier0, scopeKey, failed: true }
     }
   },
   // A render after a failed read, or one with nothing to show for the
@@ -202,55 +201,50 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
       (definition ? publishedTextExcerpt(definition) : '') ||
       t`Serie de date INS Tempo cu valori pe teritorii și perioade.`
     const title = `${name} (${dataset.code}) — Transparenta.eu`
+    const siteUrl = match.context.siteUrl ?? getSiteUrl()
     // The page's own share image, only where the server read the set (spec 2026-12-06): a failed read keeps the
     // generic one, as does an address whose view the image would refuse.
     const imageUrl =
-      data.tier0?.dataset && !data.failed && data.siteUrl
+      data.tier0?.dataset && !data.failed
         ? insDatasetShareImageUrl({
-            siteUrl: data.siteUrl,
+            siteUrl,
             code: dataset.code,
             search: match.search,
             lang: shareImageLang(match.search),
             updated: insSourceUpdate(dataset.metadata?.source_last_update),
           })
         : null
-    const meta = insPageMeta({ title, description, ...(imageUrl ? { image: { url: imageUrl, alt: title } } : {}) })
-    const hasSelection = Object.values(parseStatisticsDatasetDetailSearch(match.search)).some(
-      (value) => value !== undefined,
-    )
-    // A set whose series failed is still this set: it keeps its place in the index, and the render is served once.
-    if (hasSelection) return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
-    // Said outright: the Markdown twin is indexable only when its head says so (markdown-response.ts), as /ngos does.
-    const indexed = [...meta, { name: 'robots', content: 'index,follow' }]
-    if (!data.siteUrl) return { meta: indexed }
-    const path = `/ins/seturi/${encodeURIComponent(dataset.code.toUpperCase())}`
-    const href = localizedPageUrl({ siteUrl: data.siteUrl, path, locale })
     const code = dataset.code.toUpperCase()
-    if (!DATASET_PILOT.has(code) || !dataset.name_ro?.trim() || !dataset.name_en?.trim()) {
-      return { meta: indexed, links: [{ rel: 'canonical', href }] }
-    }
+    const path = `/ins/seturi/${encodeURIComponent(code)}`
     const updated = insSourceUpdate(dataset.metadata?.source_last_update)
-    const { links, scripts } = buildRouteHead({
-      siteUrl: data.siteUrl,
+    // A set whose series failed is still this set: it keeps its place in the index, and the render is served once.
+    const indexable = Object.values(parseStatisticsDatasetDetailSearch(match.search)).every((value) => value === undefined)
+    return buildRouteHead({
+      siteUrl,
       path,
       locale,
       title,
       description,
-      indexable: true,
-      jsonLd: [{
-        '@context': 'https://schema.org',
-        '@type': 'Dataset',
-        identifier: code,
-        name,
-        description,
-        url: href,
-        inLanguage: locale,
-        creator: { '@type': 'Organization', name: 'Institutul Național de Statistică', url: 'https://insse.ro/' },
-        publisher: { '@id': siteOrganizationId() },
-        isBasedOn: insTempoDatasetUrl(code, locale),
-        ...(updated ? { dateModified: updated } : {}),
-      }],
+      indexable,
+      markdownAlternate: true,
+      ...(imageUrl ? { image: { url: imageUrl, alt: title, width: 1200, height: 630 } } : {}),
+      breadcrumb: { above: [{ name: t`Statistici INS`, path: '/ins' }, { name: t`Seturi de date INS`, path: '/ins/seturi' }], name },
+      jsonLd:
+        indexable && DATASET_PILOT.has(code) && dataset.name_ro?.trim() && dataset.name_en?.trim()
+          ? [{
+              '@context': 'https://schema.org',
+              '@type': 'Dataset',
+              identifier: code,
+              name,
+              description,
+              url: localizedPageUrl({ siteUrl, path, locale }),
+              inLanguage: locale,
+              creator: { '@type': 'Organization', name: 'Institutul Național de Statistică', url: 'https://insse.ro/' },
+              publisher: { '@id': siteOrganizationId() },
+              isBasedOn: insTempoDatasetUrl(code, locale),
+              ...(updated ? { dateModified: updated } : {}),
+            }]
+          : [],
     })
-    return { meta: indexed, links, scripts }
   },
 })
