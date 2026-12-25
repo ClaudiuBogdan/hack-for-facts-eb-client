@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 import { ExternalLink, FileText, FileX2 } from 'lucide-react'
-import type { LegalActDetail } from '@/schemas/legal'
+import type { LegalActDetail, LegalGazettePublication } from '@/schemas/legal'
 import { formatLegalDate } from '../lib/legal-format'
 import { legalGazettePartLabel } from '../lib/legal-vocabulary'
 import { cn } from '@/lib/utils'
@@ -32,10 +32,15 @@ const OUT_LINK_CLASS = cn(ACT_LINK, 'inline-flex items-center gap-1.5')
  * we hold its text. This one survives full text landing in the product — holding
  * the Portal's consolidated text says nothing about holding the gazette scan.
  *
+ * The issue proven for the act (`gazetteLink`) is the first line; a listed
+ * publication in that same issue is the same line and is shown once. When only
+ * the Portal's own line names the issue, the line says so.
+ *
  * `resolution` is surfaced when the act↔issue join is not `unique`, because a
  * clustered match is a guess about which issue published this act. When there is
- * no match at all the band is absent and `ActProvenanceNotes` says so — a block
- * with no content does not render (`docs/design/legal/act-detail.md` §2).
+ * neither a proven issue nor a match the band is absent and `ActProvenanceNotes`
+ * says so — a block with no content does not render
+ * (`docs/design/legal/act-detail.md` §2).
  *
  * Each publication is a line of the record: its date at the left, the issue and
  * its PDF at the right.
@@ -43,7 +48,14 @@ const OUT_LINK_CLASS = cn(ACT_LINK, 'inline-flex items-center gap-1.5')
 export function ActPublicationBand({ act }: Props) {
   const { i18n } = useLingui()
 
-  const publications = act.gazettePublications
+  const link = act.gazetteLink
+  const publications: ReadonlyArray<LegalGazettePublication & { readonly proof?: string }> =
+    link === null
+      ? act.gazettePublications
+      : [
+          { ...link, resolution: null, matchedVia: null },
+          ...act.gazettePublications.filter((publication) => publication.moIssueId !== link.moIssueId),
+        ]
 
   if (publications.length === 0) return null
 
@@ -128,6 +140,12 @@ export function ActPublicationBand({ act }: Props) {
                   {isUncertain ? (
                     <span className="text-xs text-muted-foreground">
                       <Trans>potrivire probabilă cu acest număr</Trans>
+                    </span>
+                  ) : null}
+
+                  {publication.proof === 'portal_line' ? (
+                    <span className="text-xs text-muted-foreground">
+                      <Trans>după Portalul Legislativ</Trans>
                     </span>
                   ) : null}
                 </span>

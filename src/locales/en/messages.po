@@ -28415,6 +28415,10 @@ msgstr "by the acts’ number and name"
 msgid "După nume"
 msgstr "By name"
 
+#: src/features/legal/components/act-publication-band.tsx:148
+msgid "după Portalul Legislativ"
+msgstr "according to the Legislative Portal"
+
 #: src/features/public-enterprises/components/hub/hub-bands.tsx:120
 msgid "După sediul din registrul comerțului."
 msgstr "By the seat in the trade register."
@@ -47775,6 +47779,10 @@ msgstr "We could not read the group's revenue and spending."
 msgid "Nu am putut citi voturile."
 msgstr "We couldn't read the votes."
 
+#: src/features/legal/components/act-provenance-notes.tsx:136
+msgid "Nu am putut confirma în ce număr din Monitorul Oficial a apărut acest act."
+msgstr "We could not confirm in which issue of the Official Gazette this act appeared."
+
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:170
 msgid "Nu am putut contacta serverul"
 msgstr "We could not reach the server"
@@ -47941,8 +47949,8 @@ msgstr "We could not load the text"
 #~ msgstr "We could not link this act to an Official Gazette issue. Only 46.4% of publications match an act in Portal Legislativ with certainty."
 
 #: src/features/legal/components/act-provenance-notes.tsx:136
-msgid "Nu am putut lega acest act de un număr din Monitorul Oficial. Legătura dintre publicările din Monitor și actele din Portal Legislativ nu este sigură pentru toate actele."
-msgstr "We could not link this act to an issue of the Official Gazette. The link between the Gazette's publications and the Legislative Portal's acts is not certain for every act."
+#~ msgid "Nu am putut lega acest act de un număr din Monitorul Oficial. Legătura dintre publicările din Monitor și actele din Portal Legislativ nu este sigură pentru toate actele."
+#~ msgstr "We could not link this act to an issue of the Official Gazette. The link between the Gazette's publications and the Legislative Portal's acts is not certain for every act."
 
 #: src/features/parliament/components/bill-details-tab.tsx:345
 msgid "Nu am putut lega inițiatorii acestui proiect de fișele de parlamentar din baza noastră."
