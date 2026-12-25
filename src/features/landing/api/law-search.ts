@@ -15,6 +15,7 @@ const SEARCH_FIELD_LAWS_QUERY = /* GraphQL */ `
           actId
           displayCitation
           status
+          everydayName
           canonical {
             den
             title
@@ -39,17 +40,21 @@ type RawLaw = {
   readonly actId: string | number
   readonly displayCitation: string
   readonly status: string | null
+  /** The name people call the law by („Codul rutier"), for the few laws that have one. */
+  readonly everydayName: string | null
   readonly canonical: { readonly den: string | null; readonly title: string | null } | null
 }
 
 /**
- * An act as a row of the field. Titled by the Portal's name where the act has one, with its citation as the
- * identifier, like the field's own act rows; else by its citation. The status is written where those rows carry it,
- * at the end of the subtitle (`legalStatusOfHit`), in the same words („in-vigoare").
+ * An act as a row of the field. Titled by its everyday name where it has one, else by the Portal's name, with its
+ * citation as the identifier, like the field's own act rows; else by its citation. The citation of an act with no number
+ * of its own („Doc nr. 47355") is the Portal's document number, which says nothing to a reader: not shown beside a name.
+ * The status is written where those rows carry it, at the end of the subtitle (`legalStatusOfHit`), in the same words
+ * („in-vigoare").
  */
 export function lawRow(act: RawLaw): EntitySearchHit {
   const actId = String(act.actId)
-  const name = act.canonical?.den?.trim() || act.canonical?.title?.trim() || null
+  const name = act.everydayName?.trim() || act.canonical?.den?.trim() || act.canonical?.title?.trim() || null
   const status = act.status?.toLowerCase().replace(/_/g, '-') ?? null
   return {
     id: `law:${actId}`,
@@ -60,7 +65,7 @@ export function lawRow(act: RawLaw): EntitySearchHit {
     countyName: null,
     roles: [],
     isActive: null,
-    identifiers: name ? [act.displayCitation] : [],
+    identifiers: name && !act.displayCitation.startsWith('Doc nr.') ? [act.displayCitation] : [],
     docId: actId,
     docKey: actId,
     url: null,
