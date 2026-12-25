@@ -3,6 +3,7 @@ import {
   detailDataset,
   detailTier0,
 } from '@/features/statistics/test/detail-fixtures'
+import { indexedLinks } from '@/test/route-head'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const notFoundError = new Error('not-found')
@@ -27,11 +28,9 @@ vi.mock('@/features/statistics/hooks/use-dataset-detail', () => ({
   prefetchDatasetDetail: prefetchDatasetDetailMock,
   datasetTier0Reads: datasetTier0ReadsMock,
 }))
-const readRequestOriginMock = vi.fn<() => string | undefined>()
 // The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
 const setResponseStatus = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
-vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()), readRequestOrigin: readRequestOriginMock }))
 
 vi.mock('@/lib/http-cache', () => ({
   createNoStoreHeaders: () => ({ 'Cache-Control': 'no-store' }),
@@ -50,14 +49,15 @@ type LoaderData = {
   readonly series?: { readonly series: unknown; readonly issues?: readonly string[] }
   readonly headDataset?: unknown
   readonly scopeKey: string
-  readonly siteUrl?: string
   readonly failed: boolean
 }
 
 /** The match context a Romanian request carries: the locale the root resolved for it. */
 const DEV_ORIGIN = 'https://dev-chronos.transparenta.eu'
-const ROMANIAN = { context: { locale: 'ro' }, search: {} } as const
-type HeadMatch = { readonly context: { readonly locale: string }; readonly search: Record<string, unknown> }
+/** The page for agents, named in the head as in the `Link` header. */
+const markdownTwin = (href: string) => ({ rel: 'alternate', type: 'text/markdown', href })
+const ROMANIAN = { context: { locale: 'ro', siteUrl: DEV_ORIGIN }, search: {} } as const
+type HeadMatch = { readonly context: { readonly locale: string; readonly siteUrl?: string }; readonly search: Record<string, unknown> }
 
 async function importRoute() {
   const { Route } = await import('./$cod')
@@ -102,7 +102,6 @@ describe('/ins/seturi/$cod loader', () => {
   beforeEach(() => {
     vi.resetModules()
     routeStub.mockClear()
-    readRequestOriginMock.mockReset()
     notFoundMock.mockClear()
     fetchDatasetTier0Mock.mockReset()
     resolveDatasetSeriesMock.mockReset()
@@ -125,13 +124,12 @@ describe('/ins/seturi/$cod loader', () => {
 
   it('keeps the document head named on a client-side scope change, from the dataset already read', async () => {
     const tier0 = detailTier0()
-    readRequestOriginMock.mockReturnValue(DEV_ORIGIN)
     datasetTier0ReadsMock.mockReturnValue([tier0])
     const route = await importRoute()
     const data = await route.loader(input())
-    expect(data).toEqual({ scopeKey: expect.any(String), siteUrl: DEV_ORIGIN, failed: false, headDataset: tier0.dataset })
+    expect(data).toEqual({ scopeKey: expect.any(String), failed: false, headDataset: tier0.dataset })
     const head = route.head({ match: ROMANIAN, loaderData: data })
-    expect(head.links).toEqual([{ rel: 'canonical', href: `${DEV_ORIGIN}/ins/seturi/POP107D` }])
+    expect(head.links).toEqual([...indexedLinks(`${DEV_ORIGIN}/ins/seturi/POP107D`), markdownTwin(`${DEV_ORIGIN}/ins/seturi/POP107D.md`)])
     expect(head.meta[0]).toEqual({
       title: 'Populația după domiciliu (POP107D) — Transparenta.eu',
     })
@@ -156,10 +154,10 @@ describe('/ins/seturi/$cod loader', () => {
   it('describes only translated pilot matrices, escaping source text and skipping filtered views', async () => {
     const route = await importRoute()
     const dataset = detailDataset({ name_en: 'Population </script>', definition_en: 'From INS.' })
-    const loaderData = { tier0: detailTier0({ dataset }), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
-    const match = { context: { locale: 'en' }, search: { lang: 'en' } }
+    const loaderData = { tier0: detailTier0({ dataset }), scopeKey: 'k', failed: false }
+    const match = { context: { locale: 'en', siteUrl: DEV_ORIGIN }, search: { lang: 'en' } }
     const head = route.head({ match, loaderData })
-    expect(head.links?.map((link) => link.hrefLang)).toEqual([undefined, 'ro', 'en', 'x-default'])
+    expect(head.links?.map((link) => link.hrefLang)).toEqual([undefined, 'ro', 'en', 'x-default', undefined])
     const script = head.scripts?.[0]
     expect(script?.type).toBe('application/ld+json')
     expect(script?.children).not.toContain('</script>')
@@ -172,20 +170,23 @@ describe('/ins/seturi/$cod loader', () => {
     expect(schema).not.toHaveProperty('license')
     // The set is described from its own record, whether its series was read or not.
     expect(route.head({ match, loaderData: { ...loaderData, failed: true } }).scripts).toEqual(route.head({ match, loaderData }).scripts)
-    expect(route.head({ match: { ...match, search: { din: 2020 } }, loaderData }).scripts).toBeUndefined()
+    expect(route.head({ match: { ...match, search: { din: 2020 } }, loaderData }).scripts).toEqual([])
     const control = detailTier0({ dataset: { ...dataset, code: 'POP201D' } })
-    expect(route.head({ match, loaderData: { ...loaderData, tier0: control } }).scripts).toBeUndefined()
+    // Any other set says only where it stands.
+    const types = (route.head({ match, loaderData: { ...loaderData, tier0: control } }).scripts ?? []).map(({ children }) => (JSON.parse(children) as { '@type': string })['@type'])
+    expect(types).toEqual(['BreadcrumbList'])
   })
 
   it('only gives the default dataset view a canonical in the request language', async () => {
     const route = await importRoute()
-    const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
-    const match = { context: { locale: 'en' }, search: { lang: 'en', utm_source: 'example' } }
+    const loaderData = { tier0: detailTier0(), scopeKey: 'k', failed: false }
+    const match = { context: { locale: 'en', siteUrl: DEV_ORIGIN }, search: { lang: 'en', utm_source: 'example' } }
     expect(route.head({ match, loaderData }).links).toEqual([
-      { rel: 'canonical', href: `${DEV_ORIGIN}/ins/seturi/POP107D?lang=en` },
+      ...indexedLinks(`${DEV_ORIGIN}/ins/seturi/POP107D`, 'en'),
+      markdownTwin(`${DEV_ORIGIN}/ins/seturi/POP107D.md?lang=en`),
     ])
     const selected = route.head({ match: { ...match, search: { ...match.search, din: 2020 } }, loaderData })
-    expect(selected.links).toBeUndefined()
+    expect(selected.links).toEqual([])
     expect(selected.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     // Its series unread, the set is still named: the page stays in the index, served once.
     const partial = route.head({ match, loaderData: { ...loaderData, failed: true } })
@@ -197,10 +198,10 @@ describe('/ins/seturi/$cod loader', () => {
   it('names its own image: the view, the source update and the image version, in a fixed order', async () => {
     const route = await importRoute()
     const dataset = detailDataset({ metadata: { revision_id: '1', source_last_update: '2026-04-02' } } as Parameters<typeof detailDataset>[0])
-    const loaderData = { tier0: detailTier0({ dataset }), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
-    const match = { context: { locale: 'ro' }, search: { utm_source: 'x', din: 2000, teritoriu: 'siruta:65342' } }
+    const loaderData = { tier0: detailTier0({ dataset }), scopeKey: 'k', failed: false }
+    const match = { context: { locale: 'ro', siteUrl: DEV_ORIGIN }, search: { utm_source: 'x', din: 2000, teritoriu: 'siruta:65342' } }
     const meta = route.head({ match, loaderData }).meta
-    const image = `${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?teritoriu=siruta%3A65342&din=2000&v=2026-04-02&iv=1`
+    const image = `${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?teritoriu=siruta%3A65342&din=2000&v=2026-04-02&iv=2`
     expect(meta).toContainEqual({ property: 'og:image', content: image })
     expect(meta).toContainEqual({ name: 'twitter:image', content: image })
     expect(meta).toContainEqual({ property: 'og:image:width', content: '1200' })
@@ -210,15 +211,15 @@ describe('/ins/seturi/$cod loader', () => {
 
   it('puts lang=en on the image only when the page address has it', async () => {
     const route = await importRoute()
-    const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
+    const loaderData = { tier0: detailTier0(), scopeKey: 'k', failed: false }
     const image = (match: HeadMatch) => route.head({ match, loaderData }).meta.find((tag) => tag.property === 'og:image')?.content
-    expect(image({ context: { locale: 'en' }, search: {} })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?iv=1`)
-    expect(image({ context: { locale: 'en' }, search: { lang: 'en' } })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?lang=en&iv=1`)
+    expect(image({ context: { locale: 'en', siteUrl: DEV_ORIGIN }, search: {} })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?iv=2`)
+    expect(image({ context: { locale: 'en', siteUrl: DEV_ORIGIN }, search: { lang: 'en' } })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?lang=en&iv=2`)
   })
 
   it('keeps the generic image for a failed read or an address the image could not read', async () => {
     const route = await importRoute()
-    const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
+    const loaderData = { tier0: detailTier0(), scopeKey: 'k', failed: false }
     const hasImage = (data: typeof loaderData, search: Record<string, unknown> = {}) =>
       route.head({ match: { context: { locale: 'ro' }, search }, loaderData: data }).meta.some((tag) => tag.property === 'og:image')
     expect(hasImage(loaderData)).toBe(true)
@@ -228,7 +229,7 @@ describe('/ins/seturi/$cod loader', () => {
 
   it('indexes the set without a selection, and keeps a selection out of the index', async () => {
     const route = await importRoute()
-    const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
+    const loaderData = { tier0: detailTier0(), scopeKey: 'k', failed: false }
     const robots = (search: Record<string, unknown>) =>
       route.head({ match: { context: { locale: 'ro' }, search }, loaderData }).meta.filter((tag) => tag.name === 'robots')
     expect(robots({})).toEqual([{ name: 'robots', content: 'index,follow' }])
@@ -291,7 +292,7 @@ describe('/ins/seturi/$cod loader', () => {
     fetchDatasetTier0Mock.mockResolvedValue(tier0)
     resolveDatasetSeriesMock.mockRejectedValue(new Error('upstream down'))
     const seriesFailed = await asServerRender(() => route.loader(input()))
-    expect(seriesFailed).toEqual({ tier0, scopeKey: expect.any(String), siteUrl: undefined, failed: true })
+    expect(seriesFailed).toEqual({ tier0, scopeKey: expect.any(String), failed: true })
     expect(setResponseStatus).toHaveBeenCalledOnce()
     expect(route.headers({ loaderData: seriesFailed })).toEqual({ 'Cache-Control': 'no-store' })
   })

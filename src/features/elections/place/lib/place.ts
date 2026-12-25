@@ -254,6 +254,43 @@ export function placeBallotsOf(raw: PlaceTalliesResponse): Readonly<Record<strin
   return Object.fromEntries(Object.entries(raw).map(([key, result]) => [key, result ? ballotOf(result, !PERSON_RACES.test(key)) : null]))
 }
 
+type CountedBallot = { readonly election: PlaceElection; readonly ballot: PlaceBallot | null | undefined; readonly turnout: PlaceTurnout | null | undefined }
+
+/**
+ * The first place of a ballot, of the votes cast here. Only where the server computed the race, with no tie, over a
+ * complete list of contestants, and the ballot was not annulled: an annulled one keeps its votes, and a race left
+ * uncomputed counts voters who are not the same or has a known defect. A referendum has answers, not a first place.
+ */
+export function firstOf({ election, ballot, turnout }: CountedBallot): Contender | undefined {
+  if (!ballot || ballot.incomplete || election.office.startsWith('referendum:')) return undefined
+  return !turnout?.annulled && turnout?.race && !turnout.race.tied ? ballot.contenders[0] : undefined
+}
+
+/** A ballot as the server's page gets it. */
+export type PlaceLead = {
+  readonly first: Pick<Contender, 'name' | 'votes' | 'share' | 'line'> | null
+  /** The height of its bars and of what stands under them, in rem: on a phone, and from `sm`. A referendum has none. */
+  readonly room?: readonly [phone: number, wide: number]
+  /** How many voted, for a ballot whose turnout the page does not have yet. */
+  readonly turnout?: Pick<PlaceTurnout, 'rate' | 'voted'>
+}
+
+/** Whether the ballot is for one seat, a person's; the others are for lists. */
+export const isPersonRace = (key: string) => PERSON_RACES.test(key)
+
+/** How many of a ballot's rows the page draws. */
+export function rowsShown(key: string): number {
+  if (key === 'p2025b' || key === 'p2019b') return 2
+  if (key.startsWith('mayor')) return 4
+  return isPersonRace(key) ? 5 : 6
+}
+
+/** The round a presidential ballot was, where there were two. */
+export function presidentialRound(key: string): 1 | 2 | undefined {
+  if (!/^p\d{4}[ab]$/u.test(key)) return undefined
+  return key.endsWith('a') ? 1 : 2
+}
+
 /**
  * A contender's share in another ballot (the county's, the country's, an earlier election's): the same party's own
  * row, or the same independent; never an alliance's or a list's row standing in for a party, either way.
@@ -265,4 +302,75 @@ export function shareIn(ballot: PlaceBallot | null | undefined, contender: Conte
       ? ballot.contenders.find((row) => row.name === contender.name && row.list === contender.list)
       : ballot.contenders.find((row) => row.line === contender.line && !row.list)
   return same?.share ?? undefined
+}
+
+/**
+ * The heights a ballot is drawn in, in rem, on a phone and from `sm`. Each copies what it is named after: `ShareBars`,
+ * and in the page's `Ballot` the list of votes without shares and the notes under both, with the space over them. A
+ * name that takes a second line is not counted.
+ */
+export const BALLOT_ROOM = {
+  shareBarsRow: [2.375, 1.25],
+  shareBarsGap: [1, 0.625],
+  votesRow: [1.25, 1.25],
+  votesGap: [0.375, 0.375],
+  incompleteNote: [2.5, 2.5],
+  raceNote: [2.5, 2.5],
+  tieNote: [1.5, 1.5],
+  sharesNote: [2.5, 2.5],
+  comparison: [2.5, 1.5],
+} as const satisfies Readonly<Record<string, readonly [phone: number, wide: number]>>
+
+/** The room of a ballot's bars and of the notes under them, by the number of its rows. */
+function roomOf({ ballot, turnout, shown, compared }: { readonly ballot: PlaceBallot; readonly turnout: PlaceTurnout | null | undefined; readonly shown: readonly Contender[]; readonly compared: boolean }): NonNullable<PlaceLead['room']> {
+  const shared = shown.every((contender) => contender.share !== null)
+  const [row, gap] = shared ? [BALLOT_ROOM.shareBarsRow, BALLOT_ROOM.shareBarsGap] : [BALLOT_ROOM.votesRow, BALLOT_ROOM.votesGap]
+  const counted = !turnout?.annulled
+  const notes = [
+    counted && ballot.incomplete && BALLOT_ROOM.incompleteNote,
+    counted && !ballot.incomplete && turnout?.race === null && BALLOT_ROOM.raceNote,
+    counted && !ballot.incomplete && turnout?.race?.tied && BALLOT_ROOM.tieNote,
+    !shared && BALLOT_ROOM.sharesNote,
+    compared && BALLOT_ROOM.comparison,
+  ].filter((note) => typeof note === 'object')
+  const height = (screen: 0 | 1) => shown.length * (row[screen] + gap[screen]) - gap[screen] + notes.reduce((sum, note) => sum + note[screen], 0)
+  return [height(0), height(1)]
+}
+
+/** Read for a line or a mark at another ballot, never drawn themselves: whoever is first there is not named. */
+const BESIDE: ReadonlySet<string | undefined> = new Set(['chamber2020', 'senate2020', ...Object.values(COMPARISONS).flatMap(({ county, nation }) => [county, nation])])
+
+/**
+ * What the server's page says of its ballots before the browser has read them: each one's first place, or null where
+ * none is named, and the room of its bars; null for a ballot the source has no votes for.
+ */
+export function placeLeadsOf({
+  place,
+  ballots,
+  turnouts,
+}: {
+  readonly place: PlaceIdentity
+  readonly ballots: Readonly<Record<string, PlaceBallot | null>>
+  readonly turnouts: Readonly<Record<string, PlaceTurnout | null>>
+}): Readonly<Record<string, PlaceLead | null>> {
+  const leadOf = (election: PlaceElection, ballot: PlaceBallot): PlaceLead => {
+    const { key, office } = election
+    const turnout = turnouts[key]
+    const contender = firstOf({ election, ballot, turnout })
+    const first = contender ? { name: contender.name, votes: contender.votes, share: contender.share, line: contender.line } : null
+    if (office.startsWith('referendum:')) return { first }
+    const { county, nation } = COMPARISONS[key] ?? {}
+    const compared = contender?.share != null && [county, nation].some((other) => other !== undefined && shareIn(ballots[other], contender) !== undefined)
+    // The page has the turnout of the other ballots already; it stands beside the title, and may take the title a line.
+    const told = placeBatchOf(key) === 'earlier' && turnout ? { turnout: { rate: turnout.rate, voted: turnout.voted } } : {}
+    return { first, room: roomOf({ ballot, turnout, shown: ballot.contenders.slice(0, rowsShown(key)), compared }), ...told }
+  }
+  return Object.fromEntries(
+    placeElections(place)
+      .filter(({ key, mayorDay }) => !BESIDE.has(key) && mayorDay !== 'general')
+      .flatMap((election) => {
+        const ballot = ballots[election.key]
+        return ballot === undefined ? [] : [[election.key, ballot && leadOf(election, ballot)] as const]
+      }),
+  )
 }

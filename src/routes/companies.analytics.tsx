@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import type { CompanyAnalyticsServerRead } from '@/features/private-companies/api/company-analytics-ssr'
 import { SEARCH_KEYS, validateCompanyAnalyticsSearch } from '@/features/private-companies/lib/company-analytics-search'
@@ -37,21 +38,8 @@ export const Route = createFileRoute('/companies/analytics')({
     const bare = Object.keys(match.search as Record<string, unknown>).filter((key) => (SEARCH_KEYS as readonly string[]).includes(key)).length === 0
     const title = translator._(msg`Analiza firmelor: cifra de afaceri, profitul și salariații, pe județe și ani — Transparenta.eu`)
     const description = translator._(
-      msg`Câte firme, câte au depus bilanț și cât au raportat — cifra de afaceri, rezultatul net, salariații — pe județe, activități, forme juridice și ani fiscali, din 2008. Date ONRC, ANAF și Ministerul Finanțelor.`,
+      msg`Câte firme sunt, câte au depus bilanț, cu ce cifră de afaceri, rezultat net și număr de salariați, din 2008, pe județe, activități și forme juridice.`,
     )
-    const canonical = `${getSiteUrl()}/companies/analytics`
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        ...(bare ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        ...(bare ? [{ property: 'og:url', content: canonical }] : []),
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: bare ? [{ rel: 'canonical', href: canonical }] : [],
-    }
+    return buildRouteHead({ siteUrl: match.context.siteUrl ?? getSiteUrl(), path: '/companies/analytics', locale: match.context.locale, title, description, indexable: bare })
   },
 })

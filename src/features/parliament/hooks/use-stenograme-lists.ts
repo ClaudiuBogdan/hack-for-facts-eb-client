@@ -15,9 +15,14 @@ import { PARLIAMENT_QUERY_KEY } from './parliament-hub-queries'
  * a speaker's chip.
  */
 
+/** The sittings' key, for the hook and for the server's first page (`parliament-list-ssr.ts`). */
+export function stenogrameSittingsKey(filter: ParliamentStenogramSessionsFilterInput | undefined, q: string | undefined) {
+  return [...PARLIAMENT_QUERY_KEY, 'stenogram-sessions', filter ?? null, q ?? null] as const
+}
+
 export function useStenogrameSittings(filter: ParliamentStenogramSessionsFilterInput | undefined, q: string | undefined, enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'stenogram-sessions', filter ?? null, q ?? null],
+    queryKey: stenogrameSittingsKey(filter, q),
     queryFn: ({ pageParam }) => fetchParliamentStenogramSessions(pageParam, filter, q),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => (lastPage.hasNextPage && lastPage.endCursor ? lastPage.endCursor : undefined),

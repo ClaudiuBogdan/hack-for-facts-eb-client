@@ -1,38 +1,19 @@
+import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders } from '@/lib/http-cache'
+import { buildRouteHead, type RouteHeadInput } from '@/lib/page-head'
 
-/**
- * The elections pages' document head and cache headers, one shape for the
- * three routes.
- *
- * The root route sets generic `og:*` and `twitter:*` tags for the whole
- * site, and a deeper route keeps them unless it sets the same name, so each
- * page names itself in all three.
- */
+/** The elections pages' document head and cache headers, one shape for the four routes. */
 export function electionsPageHead({
-  title,
-  description,
-  canonical,
+  siteUrl,
   indexed = true,
-}: {
-  readonly title: string
-  readonly description: string
-  readonly canonical: string
+  ...page
+}: Pick<RouteHeadInput, 'path' | 'locale' | 'title' | 'description' | 'breadcrumb'> & {
+  /** The site's address, from the root's context. */
+  readonly siteUrl: string | undefined
   /** False for a reader's own question (an analysis page with a key set): kept out of the index, with no canonical. */
   readonly indexed?: boolean
 }) {
-  return {
-    meta: [
-      { title },
-      { name: 'description', content: description },
-      ...(indexed ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-      { property: 'og:title', content: title },
-      { property: 'og:description', content: description },
-      ...(indexed ? [{ property: 'og:url', content: canonical }] : []),
-      { name: 'twitter:title', content: title },
-      { name: 'twitter:description', content: description },
-    ],
-    links: indexed ? [{ rel: 'canonical', href: canonical }] : [],
-  }
+  return buildRouteHead({ ...page, siteUrl: siteUrl ?? getSiteUrl(), indexable: indexed })
 }
 
 /**

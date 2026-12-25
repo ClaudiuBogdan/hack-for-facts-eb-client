@@ -3,19 +3,23 @@ import { useMemo, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
-import { FileQuestion, ArrowLeft, LayoutGrid, Network } from 'lucide-react'
+import { LayoutGrid, Network } from 'lucide-react'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { Button } from '@/components/ui/button'
 import { ClassificationSearch } from './ClassificationSearch'
 import { ClassificationGrid } from './ClassificationGrid'
 import { ClassificationTree } from './ClassificationTree'
 import { ClassificationDetail } from './ClassificationDetail'
+import { ClassificationNotFound } from './ClassificationNotFound'
 import { ClassificationDetailSkeleton, ClassificationPageSkeleton } from './ClassificationSkeleton'
-import { useClassificationData } from './hooks/useClassificationData'
+import { useClassificationLists } from './hooks/useClassificationLists'
 import { useClassificationHierarchy } from './hooks/useClassificationHierarchy'
 import { useClassificationSearch } from './hooks/useClassificationSearch'
 import { useClassificationTree, useSearchExpansion } from './hooks/useClassificationTree'
+import { useServedClassificationChapters, useServedClassificationCode } from './hooks/useServedClassification'
+import { keepLanguage } from '@/lib/keep-language'
 import type { ClassificationNode, ClassificationType, FlatClassification } from '@/types/classification-explorer'
+
+const NO_CODES: readonly ClassificationNode[] = []
 
 type ClassificationExplorerProps = {
   readonly type: ClassificationType
@@ -33,14 +37,24 @@ export function ClassificationExplorer({
   const viewMode = searchParams.view || 'grid'
   const initialSearchTerm = searchParams.q || ''
 
-  // Load classification data
-  const { treeData, flatClassifications, isLoading } = useClassificationData(type)
+  // What the server drew the page from: it stands until the lists are here
+  const servedCode = useServedClassificationCode(type, selectedCode)
+  const servedChapters = useServedClassificationChapters(type)
+  const served = selectedCode ? servedCode : servedChapters
 
-  // Get hierarchy for selected code
-  const hierarchy = useClassificationHierarchy(type, selectedCode)
+  // Load classification data
+  const data = useClassificationLists(type, servedChapters)
+  const treeData = data.hasOwnList ? data.treeData : (servedChapters ?? NO_CODES)
+  const flatClassifications = data.hasOwnList ? data.flatClassifications : (servedChapters ?? NO_CODES)
+
+  // Get hierarchy for selected code: from the site's own list at once, whatever the API does
+  const ownHierarchy = useClassificationHierarchy(treeData, data.hasOwnList ? selectedCode : undefined)
+  const place = data.isComplete ? (ownHierarchy ?? servedCode) : (servedCode ?? ownHierarchy)
+  const hierarchy = useMemo(() => (place && place === ownHierarchy ? { ...place, isWhole: data.isComplete } : place), [place, ownHierarchy, data.isComplete])
+  const isLoading = selectedCode ? data.isLoading && !hierarchy : !data.hasOwnList && !data.error && !servedChapters
 
   // Search state with URL integration
-  const searchState = useClassificationSearch(type, initialSearchTerm)
+  const searchState = useClassificationSearch(flatClassifications, initialSearchTerm)
   const { matchedCodesWithAncestors, debouncedSearchTerm } = searchState
 
   // Tree expansion state
@@ -79,6 +93,7 @@ export function ClassificationExplorer({
     if (newType === type) return
     navigate({
       to: getClassificationRoute(newType),
+      search: keepLanguage,
     } as Record<string, unknown>)
   }
 
@@ -87,13 +102,7 @@ export function ClassificationExplorer({
     navigate({
       to: getClassificationDetailRoute(type, code),
       params: { code },
-    })
-  }
-
-  // Handle back to list
-  const handleBack = () => {
-    navigate({
-      to: getClassificationRoute(type),
+      search: keepLanguage as never,
     })
   }
 
@@ -115,8 +124,11 @@ export function ClassificationExplorer({
   // Show detail view if we have a selected code
   const showDetailView = selectedCode && hierarchy
 
-  // Check if classification not found
+  // No list that was read holds the code. Missing it is only once both were read whole
   const isNotFound = selectedCode && !hierarchy && !isLoading
+
+  // Without the site's own list there is no page to draw, unless the server drew it
+  if (data.error && !served) throw data.error
 
   // Show loading state
   if (isLoading) {
@@ -136,31 +148,7 @@ export function ClassificationExplorer({
 
   // Show not found state
   if (isNotFound) {
-    return (
-      <div className="min-h-screen bg-background">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8">
-          <div className="flex min-h-[60vh] items-center justify-center">
-            <div className="text-center space-y-6">
-              <FileQuestion className="mx-auto h-24 w-24 text-muted-foreground/50" />
-              <div className="space-y-2">
-                <h2 className="text-2xl font-bold">
-                  <Trans>Classification Not Found</Trans>
-                </h2>
-                <p className="text-muted-foreground max-w-md">
-                  <Trans>
-                    The classification code "{selectedCode}" could not be found.
-                  </Trans>
-                </p>
-              </div>
-              <Button onClick={handleBack} className="gap-2">
-                <ArrowLeft className="h-4 w-4" />
-                <Trans>Go to Main List</Trans>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
+    return <ClassificationNotFound type={type} code={selectedCode} unread={data.isComplete ? undefined : data} />
   }
 
   return (
@@ -226,7 +214,8 @@ export function ClassificationExplorer({
         )}
 
         {/* Content - either grid/tree or detail */}
-        <AnimatePresence mode="wait">
+        {/* A page the server drew is on the screen already: it does not fade in */}
+        <AnimatePresence mode="wait" initial={!served}>
           {showDetailView ? (
             <motion.div
               key="detail"
@@ -268,8 +257,8 @@ export function ClassificationExplorer({
               transition={{ duration: 0.2 }}
             >
               <ClassificationGrid
+                type={type}
                 items={displayItems}
-                onSelect={handleSelect}
                 searchTerm={debouncedSearchTerm}
               />
             </motion.div>

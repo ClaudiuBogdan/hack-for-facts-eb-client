@@ -5,7 +5,7 @@ vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery, isGraphQLInvalidI
 
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { TURSIB_AUTHORITIES, TURSIB_INDICATORS, TURSIB_PROFILE } from '../lib/test/enterprise-fixture'
-import { PUBLIC_ENTERPRISE_INDICATORS_QUERY, PUBLIC_ENTERPRISE_PROFILE_QUERY, fetchPublicEnterprise, publicEnterpriseAuthoritiesQuery } from './public-enterprise-api'
+import { PUBLIC_ENTERPRISE_INDICATORS_QUERY, PUBLIC_ENTERPRISE_PROFILE_QUERY, fetchPublicEnterprise, fetchPublicEnterpriseProfile, publicEnterpriseAuthoritiesQuery } from './public-enterprise-api'
 
 const page = (cells: readonly unknown[], next: string | null, snapshotId = 'amepip-core-1') => ({
   snapshotId,
@@ -42,6 +42,32 @@ function answer(pages: readonly ReturnType<typeof page>[], authorities: unknown 
 // A block, not an arrow's value: Vitest runs a function `beforeEach` returns as the test's teardown.
 beforeEach(() => {
   graphqlQuery.mockReset()
+})
+
+describe('the read of the share picture', () => {
+  const signal = new AbortController().signal
+
+  it('asks for all that decides whether there is a picture: an answer without one of these is refused, and every picture with it', async () => {
+    graphqlQuery.mockResolvedValue({ publicEnterprise: TURSIB_PROFILE })
+    expect(await fetchPublicEnterpriseProfile('789401', signal)).toMatchObject({ cui: TURSIB_PROFILE.cui, isCurrentMember: true })
+    const [query, variables, options] = graphqlQuery.mock.calls[0]!
+    const asked = String(query).replace(/\s+/gu, ' ')
+    expect(asked).toContain('cui isCurrentMember currentFamilies organization { name }')
+    expect(asked).toContain('registryObservations { sourceFamily observedYear statusRaw sourceUrl }')
+    expect(asked).toContain('authorityEdges { sourceFamily authorityCui authorityName authorityLevel enterpriseStatusRaw }')
+    expect(asked).toContain('sources { family laneStatus observedAt sourceLastModifiedAt sourceUrl }')
+    expect(variables).toEqual({ cui: '789401' })
+    expect(options).toMatchObject({ operationName: 'PublicEnterpriseShare', auth: 'none', signal })
+  })
+
+  it('is nothing for a CUI that is no enterprise or that the API refuses, and fails with any other failure', async () => {
+    graphqlQuery.mockResolvedValueOnce({ publicEnterprise: null })
+    expect(await fetchPublicEnterpriseProfile('30000001', signal)).toBeNull()
+    graphqlQuery.mockRejectedValueOnce(new Error('INVALID_INPUT'))
+    expect(await fetchPublicEnterpriseProfile('30000001', signal)).toBeNull()
+    graphqlQuery.mockRejectedValueOnce(new Error('down'))
+    await expect(fetchPublicEnterpriseProfile('30000001', signal)).rejects.toThrow('down')
+  })
 })
 
 describe('the enterprise read', () => {

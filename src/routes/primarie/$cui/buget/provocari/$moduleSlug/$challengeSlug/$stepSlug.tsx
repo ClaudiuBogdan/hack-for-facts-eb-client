@@ -45,7 +45,8 @@ export const Route = createFileRoute(
       locale: resolveCampaignLocale(location.search as CampaignRouteSearch),
     })
 
-    return deps
+    // The lesson is for the head alone.
+    return { ...deps, lesson: { title: step.title, description: challenge.description } }
   },
   headers: () =>
     createPublicPageCacheHeaders({
@@ -53,15 +54,17 @@ export const Route = createFileRoute(
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,
     }),
-  head: ({ match }) => {
+  head: ({ match, loaderData }) => {
     const locale = resolveCampaignLocale(match.search as CampaignRouteSearch)
     return buildCampaignRouteHead({
       pageKind: 'challenges',
+      siteUrl: match.context.siteUrl,
       locale,
       entityCui: match.params.cui,
       moduleSlug: match.params.moduleSlug,
       challengeSlug: match.params.challengeSlug,
       stepSlug: match.params.stepSlug,
+      lesson: loaderData?.lesson,
     })
   },
 })

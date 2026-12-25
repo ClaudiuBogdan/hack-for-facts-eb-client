@@ -1,68 +1,61 @@
-// Share image for /national-budget: the year's whole public budget, as the page's Bilanțul band states it (the owner,
-// 3 Dec 2026: the "Balance" variant; per resident stays a quiet note, "not as that big"). The data comes from
-// `nationalBudgetShareData` (adapters/national-budget.ts), already in the request's language.
 import type { ReactElement } from 'react'
-import type { ShareImageAssets, ShareImageLocale } from '../types'
-import { contentWidth, Figures, Headline, ShareCanvas, Spacer, SQUARE_SAFE_WIDTH, Stack100, type Figure, type StackSegment } from './parts'
-import { SHARE_THEMES } from './theme'
+import type { DrawingAssets, ShareImageLocale } from '../types'
+import { AXIS, Brand, CARD_HEIGHT, CARD_WIDTH, fitted, FOOT, Frame, GROUNDS, Line, Lines, MEASURE, Source, type Fitted } from './kit/kit'
+import { barOf, BarShapes, BarWords, type Bar, type Whole } from './kit/share-bar'
+import { stated, StatedWords, type Statement } from './kit/statement'
+import { Country } from './section-signs'
 
-export type NationalBudgetShareData = {
-  /** Every read answered: only then is the image cached (`ShareTemplate.complete`). */
+/**
+ * The national budget card's words and numbers, finished (`adapters/national-budget.ts`). It answers one question: of 100 lei of
+ * public money, how many go on what? Only without its lines does it say the year's total.
+ */
+export type NationalBudgetShareData = Statement & {
+  /** Every read answered: only then is the card kept. */
   readonly complete: boolean
-  /** „2025", or the year in progress: „ianuarie–octombrie 2026". */
-  readonly period: string
-  readonly spending: string
-  /** „+11% față de 2024 · 42.468 lei pe locuitor". */
-  readonly spendingNote: string | null
-  readonly revenue: { readonly value: string; readonly change: string | null } | null
-  /** The cash balance as printed, by its kind: never a signed amount, never „împrumut". */
-  readonly balance: { readonly kind: 'deficit' | 'surplus'; readonly value: string; readonly gdp: string | null } | null
-  readonly interest: { readonly value: string; readonly change: string | null } | null
-  /** The page's 100-lei spending lines: the four largest, then the rest together. */
-  readonly uses: readonly StackSegment[]
+  /** The spending in lei of every 100, and the words above it; null when the lines are not known. */
+  readonly hundred: { readonly line: string; readonly whole: Whole } | null
 }
 
-const TEXT = {
-  ro: {
-    section: 'Bugetul național',
-    source: 'Ministerul Finanțelor',
-    spent: (period: string) => `au cheltuit bugetele publice în ${period}`,
-    uses: 'Din fiecare 100 de lei cheltuiți',
-    revenue: 'Încasări',
-    deficit: 'Deficit bugetar (cash)',
-    surplus: 'Excedent bugetar (cash)',
-    gdp: (share: string) => `${share}\u00a0din\u00a0PIB`,
-    interest: 'Dobânzi la datorie',
-  },
-  en: {
-    section: 'National budget',
-    source: 'Ministry of Finance',
-    spent: (period: string) => `spent by the public budgets in ${period}`,
-    uses: 'Out of every 100 lei spent',
-    revenue: 'Revenue',
-    deficit: 'Cash budget deficit',
-    surplus: 'Cash budget surplus',
-    gdp: (share: string) => `${share}\u00a0of\u00a0GDP`,
-    interest: 'Interest on debt',
-  },
-} as const
+/** The bar is the figure here: it takes the height a figure has on other cards. */
+const LOOK = { number: { max: 150, low: 140, min: 80 }, name: { max: 36, min: 28, long: 28 }, rest: 90, left: 16, third: 10 } as const
+const Y = { who: 30, name: 66, line: 176 } as const
+/** The bar's top under a line of one row and of two. */
+const TOP = { one: 262, two: 300 } as const
 
-export function renderNationalBudgetBalance({ data, locale, assets }: { readonly data: NationalBudgetShareData; readonly locale: ShareImageLocale; readonly assets: ShareImageAssets }): ReactElement {
-  const text = TEXT[locale]
-  const theme = SHARE_THEMES.split
-  const width = contentWidth()
-  const figures: Figure[] = [
-    ...(data.revenue ? [{ label: text.revenue, value: data.revenue.value, ...(data.revenue.change ? { note: data.revenue.change } : {}) }] : []),
-    ...(data.balance ? [{ label: data.balance.kind === 'deficit' ? text.deficit : text.surplus, value: data.balance.value, ...(data.balance.gdp ? { note: text.gdp(data.balance.gdp) } : {}) }] : []),
-    ...(data.interest ? [{ label: text.interest, value: data.interest.value, ...(data.interest.change ? { note: data.interest.change } : {}) }] : []),
-  ]
+function HundredCard({ data, line, bar, locale, assets }: { readonly data: NationalBudgetShareData; readonly line: Fitted; readonly bar: Bar; readonly locale: ShareImageLocale; readonly assets: DrawingAssets }): ReactElement {
+  const name = fitted({ text: data.name, weight: 900, width: MEASURE, lines: 1, max: 84, min: 44 })
   return (
-    <ShareCanvas chrome={{ theme, logo: assets.logo, section: text.section, period: data.period, source: text.source }}>
-      <Headline theme={theme} width={Math.min(width, SQUARE_SAFE_WIDTH)} size={124} figure={{ value: data.spending, label: text.spent(data.period), ...(data.spendingNote ? { note: data.spendingNote } : {}) }} />
-      <Spacer />
-      {data.uses.length > 1 ? <Stack100 theme={theme} width={width} title={text.uses} segments={data.uses} /> : null}
-      <Spacer />
-      {figures.length > 0 ? <Figures theme={theme} figures={figures} /> : null}
-    </ShareCanvas>
+    <Frame
+      ground="money"
+      picture={
+        <g>
+          <path d={`M0 ${FOOT}H${CARD_WIDTH}V${CARD_HEIGHT}H0Z`} fill={GROUNDS.map.to} />
+          <BarShapes bar={bar} />
+        </g>
+      }
+    >
+      {data.who ? <Line x={AXIS} y={Y.who} size={34}>{data.who}</Line> : null}
+      <Lines x={AXIS - name.size * 0.05} y={Y.name} text={name} weight={900} />
+      <Lines x={AXIS} y={Y.line} text={line} />
+      <BarWords bar={bar} />
+      <Brand logo={assets.logo} />
+      <Source locale={locale} name={data.source} />
+    </Frame>
+  )
+}
+
+export function renderNationalBudgetShare({ data, locale, assets }: { readonly data: NationalBudgetShareData; readonly locale: ShareImageLocale; readonly assets: DrawingAssets }): ReactElement {
+  if (data.hundred) {
+    const line = fitted({ text: data.hundred.line, weight: 700, width: MEASURE, lines: 2, max: 44, min: 34 })
+    // The words above it say „of 100 lei": the numbers stand by themselves.
+    const bar = barOf(data.hundred.whole, { unit: '', look: { ...LOOK, top: line.lines.length > 1 ? TOP.two : TOP.one } })
+    if (bar) return <HundredCard data={data} line={line} bar={bar} locale={locale} assets={assets} />
+  }
+  return (
+    <Frame ground="money" picture={<Country />}>
+      <StatedWords stated={stated(data, false)} />
+      <Brand logo={assets.logo} />
+      <Source locale={locale} name={data.source} />
+    </Frame>
   )
 }

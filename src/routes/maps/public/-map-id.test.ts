@@ -35,7 +35,6 @@ vi.mock('@/features/advanced-map-analytics/hooks/public-map-read', async (import
   publicMapQueryKey: (publicId: string) => ['advanced-map-analytics', 'public', publicId],
 }));
 
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: () => 'https://transparenta.eu' }));
 vi.mock('@/lib/i18n', async () => {
   const { setupI18n } = await import('@lingui/core');
   return { translatorFor: (locale: string) => setupI18n({ locale, messages: { [locale]: {} } }) };
@@ -200,7 +199,7 @@ describe('maps public route loader', () => {
     // No read under way (offline, or the page's query already fetching): nothing to name the head with.
     await expect(
       loader({ context: { queryClient }, params: { mapId: 'public-map-3' } }),
-    ).resolves.toEqual({ requestSiteUrl: 'https://transparenta.eu', head: undefined });
+    ).resolves.toEqual({ head: undefined });
     // The request starts at click time; the decoding query is never run by the route.
     expect(startPublicMapReadMock).toHaveBeenCalledTimes(1);
     expect(queryClient.ensureQueryData).not.toHaveBeenCalled();
@@ -323,10 +322,10 @@ describe('maps public route: server-rendered head and table names', () => {
 
   it('hands the head the map’s title and plain description, and the head holds them with one canonical', async () => {
     const { data } = await serverLoad({})
-    expect(data).toEqual({ requestSiteUrl: 'https://transparenta.eu', head: { title: 'Cheltuieli pe zone', description: 'Cheltuieli pe zone metropolitane' } })
+    expect(data).toEqual({ head: { title: 'Cheltuieli pe zone', description: 'Cheltuieli pe zone metropolitane' } })
     const { Route } = await import('./$mapId')
     const { head } = Route as unknown as { head: (input: Record<string, unknown>) => { meta: unknown[]; links: { rel: string; href: string }[] } }
-    const built = head({ match: { loaderData: data, context: { locale: 'ro' } }, params: { mapId: '73dyMJXG1FLg' } })
+    const built = head({ match: { loaderData: data, context: { locale: 'ro', siteUrl: 'https://transparenta.eu' } }, params: { mapId: '73dyMJXG1FLg' } })
     expect(built.meta).toContainEqual({ title: 'Cheltuieli pe zone — Transparenta.eu' })
     expect(built.meta).toContainEqual({ name: 'description', content: 'Cheltuieli pe zone metropolitane' })
     expect(built.links.filter((link) => link.rel === 'canonical')).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/maps/public/73dyMJXG1FLg' }])
@@ -336,7 +335,7 @@ describe('maps public route: server-rendered head and table names', () => {
     const { Route } = await import('./$mapId')
     const { head } = Route as unknown as { head: (input: Record<string, unknown>) => unknown }
     expect(head({ match: { loaderData: undefined, context: { locale: 'ro' } }, params: { mapId: 'x' } })).toEqual({})
-    expect(head({ match: { loaderData: { requestSiteUrl: undefined, head: undefined }, context: { locale: 'ro' } }, params: { mapId: 'x' } })).toEqual({})
+    expect(head({ match: { loaderData: { head: undefined }, context: { locale: 'ro' } }, params: { mapId: 'x' } })).toEqual({})
   })
 
   it('reads the places’ names only for the Table and Analysis views, and only when the bundle serves every value', async () => {
@@ -367,7 +366,7 @@ describe('maps public route: server-rendered head and table names', () => {
     expect(pendingPublicMapPayloadMock).toHaveBeenCalledWith('73dyMJXG1FLg')
     expect(queryClient.ensureQueryData).not.toHaveBeenCalled()
     // head() reads the loader's data only: the cache is still empty.
-    const built = head({ match: { loaderData: data, context: { locale: 'ro' } }, params: { mapId: '73dyMJXG1FLg' } })
+    const built = head({ match: { loaderData: data, context: { locale: 'ro', siteUrl: 'https://transparenta.eu' } }, params: { mapId: '73dyMJXG1FLg' } })
     expect(built.meta).toContainEqual({ title: 'Cheltuieli pe zone — Transparenta.eu' })
     expect(built.meta).toContainEqual({ name: 'description', content: 'Cheltuieli pe zone metropolitane' })
     expect(built.links.filter((link) => link.rel === 'canonical')).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/maps/public/73dyMJXG1FLg' }])

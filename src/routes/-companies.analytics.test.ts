@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { indexedLinks } from '@/test/route-head'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 
@@ -44,10 +45,10 @@ describe('/companies/analytics', () => {
 
   it('indexes the bare page and keeps a reader’s own question out of the index', () => {
     const bare = route.head({ match: { context: { locale: 'ro' }, search: {} } })
-    expect(bare.meta.some((tag) => tag.name === 'robots')).toBe(false)
-    expect(bare.links[0]?.href).toMatch(/\/companies\/analytics$/u)
+    expect(bare.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+    expect(bare.links).toEqual(indexedLinks('http://localhost:3000/companies/analytics'))
     const own = route.head({ match: { context: { locale: 'ro' }, search: { judet: 'CJ', editie: 7 } } })
-    expect(own.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
+    expect(own.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     expect(own.links).toEqual([])
   })
 })

@@ -109,6 +109,10 @@ function sectionFiles() {
             pnrr: 'pnrr',
             'legal-act': 'legislation',
             'ins-dataset': 'statistics',
+            'ins-place': 'statistics',
+            vote: 'parliament',
+            bill: 'parliament',
+            enterprise: 'enterprises',
           }
           const owner = cards[path.parse(target).name]
           if (!owner) throw new Error(`unassigned share image: ${target}`)

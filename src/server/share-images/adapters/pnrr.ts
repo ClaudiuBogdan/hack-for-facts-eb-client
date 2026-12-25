@@ -1,32 +1,28 @@
 // The PNRR image's data adapter: what the mounted /pnrr page (PnrrDashboard and its overview tab) shows, from the same
-// in-memory release model its server render reads, in the request's language. The owner chose variant C (3 Dec 2026):
-// the allocation, the projects, the share of value marked completed and the page's top components; nothing else.
+// in-memory release model its server render reads, in the request's language: the plan's total and what Romania has received
+// of it. No project, no beneficiary and no name.
 import type { ShareImageLocale } from '../types'
 import { pnrrApi } from '@/features/pnrr/api/pnrr-api'
 import { getPnrrFactReleaseId } from '@/features/pnrr/hooks/use-pnrr-live-data'
-import type { PnrrOverviewMeta, PnrrWorkerRankedItem } from '@/features/pnrr/workers/pnrr-worker-types'
+import type { PnrrOverviewMeta } from '@/features/pnrr/workers/pnrr-worker-types'
 import { createLogger } from '@/lib/logger'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import type { PnrrAggregates } from '@/schemas/pnrr'
 import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
 import { readReadyPnrrOverview, warmPnrrOverview } from '@/server/handlers/pnrr-overview'
-import type { ProfileShareModel } from '../templates/profile'
-import { compactMoney, upToTwoDecimals, wholeNumber } from '../templates/format'
+import type { PnrrShareModel } from '../templates/pnrr'
+import { figureWords } from './words'
 
 export const PNRR_SHARE_IMAGE_DEADLINE_MS = 2_000
-
-/** The page's top components the image lists beside the headline. */
-const RANKED_COMPONENTS = 3
 
 const logger = createLogger('pnrr-share-image')
 
 /** The parts of the `/pnrr` server overview (`PnrrServerOverview`) the image reads. */
 export type PnrrShareOverview = {
   readonly fileSetId: string
-  readonly meta: Pick<PnrrOverviewMeta, 'officialAllocatedTotalEur'>
+  readonly meta: Pick<PnrrOverviewMeta, 'officialAllocatedTotalEur' | 'officialReceivedTotalEur'>
   readonly overview: {
-    readonly aggregates: Pick<PnrrAggregates, 'projectCount' | 'completedCount' | 'completedValue' | 'rawTotalValue'>
-    readonly topComponents: readonly Pick<PnrrWorkerRankedItem, 'prefix' | 'label' | 'pct'>[]
+    readonly aggregates: Pick<PnrrAggregates, 'rawTotalValue'>
   }
 }
 
@@ -36,79 +32,76 @@ export type PnrrShareImageFacts = {
   readonly overview: PnrrShareOverview
 }
 
-/** The page's own words (PnrrHeader, PnrrOverview), in each language. */
 const TEXT = {
   ro: {
-    source: 'Situația proiectelor MIPE',
-    title: 'Planul Național de Redresare și Reziliență',
-    allocation: 'alocat total PNRR',
-    listed: 'finanțare UE listată',
-    projects: 'Proiecte',
-    completed: (count: string) => `${count} marcate finalizate`,
-    completedShare: 'Ponderea valorii proiectelor marcate finalizate',
-    components: 'Top componente',
+    // Nobody spells the four letters out: here they are, in the words people use.
+    who: 'Planul de redresare: bani de la UE',
+    euro: 'euro',
+    allocated: 'alocate României',
+    listed: 'finanțare UE în proiectele listate',
+    received: (date: string | null) => (date ? `primite până la ${date}` : 'primite până acum'),
+    missing: 'neprimite',
   },
   en: {
-    source: 'MIPE project snapshot',
-    title: 'National Recovery and Resilience Plan',
-    allocation: 'total PNRR allocation',
-    listed: 'listed EU funding',
-    projects: 'Projects',
-    completed: (count: string) => `${count} marked as completed`,
-    completedShare: 'Share of value of projects marked as completed',
-    components: 'Top components',
+    who: 'Recovery plan: money from the EU',
+    euro: 'euros',
+    allocated: 'allocated to Romania',
+    listed: 'EU funding in the listed projects',
+    received: (date: string | null) => (date ? `received by ${date}` : 'received so far'),
+    missing: 'not received',
   },
 } as const
 
-/** The MIPE projects lane's date as the page header writes it (`formatPnrrSourceDate`): „15 oct. 2026", „15 Oct 2026". */
-function snapshotText(release: PnrrLiveRelease, locale: ShareImageLocale): string {
-  const asOf = release.lanes.find((lane) => lane.lane === 'mipe_projects')?.asOf
-  const match = asOf?.match(/^(\d{4})-(\d{2})-(\d{2})/u)
-  if (!match) return ''
+/**
+ * The day of MIPE's national totals, as the page header writes a day (`formatPnrrSourceDate`): „15 oct. 2026", „15 Oct 2026". The page
+ * prints the day of the project list only: where the totals carry another one, the card says none.
+ */
+function totalsDay(release: PnrrLiveRelease, locale: ShareImageLocale): string | null {
+  const dayOf = (name: string) => release.lanes.find(({ lane }) => lane === name)?.asOf?.match(/^(\d{4})-(\d{2})-(\d{2})/u)
+  const match = dayOf('mipe_indicators')
+  if (!match || dayOf('mipe_projects')?.[0] !== match[0]) return null
   const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
   return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(day)
 }
 
+/** What the plan still lacks, in the unit of the two amounts shown: the number a reader gets by taking one from the other, if it is also the true one. */
+function difference(allocated: number, received: number, locale: ShareImageLocale): string | null {
+  const unit = allocated >= 1e9 ? 1e9 : 1e6
+  if (received < unit) return null
+  const shown = Number((Number((allocated / unit).toPrecision(3)) - Number((received / unit).toPrecision(3))).toFixed(2))
+  const digits = String(shown).split('.')[1]?.length ?? 0
+  if (shown <= 0 || Number(((allocated - received) / unit).toFixed(digits)) !== shown) return null
+  return new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { maximumFractionDigits: 2 }).format(shown)
+}
+
+const isAmount = (value: number | null | undefined): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
+
 /**
- * The PNRR image's model: the overview tab's own figures (PnrrOverview), with its labels. The headline is the official
- * allocation in EUR or, without one, the listed EU funding in RON, as the page's first card; the completed share only
- * with listed funding to divide. Null (the static image) without facts or anything to headline.
+ * The PNRR card's model: the official allocation in euros or, without one, the listed EU funding in lei, as the page's header; with the
+ * allocation, what Romania has received of it. Null (the ready-made card) without facts or an amount.
  */
-export function pnrrShareModel({ facts, locale }: { readonly facts: PnrrShareImageFacts | null; readonly locale: ShareImageLocale }): ProfileShareModel | null {
+export function pnrrShareModel({ facts, locale }: { readonly facts: PnrrShareImageFacts | null; readonly locale: ShareImageLocale }): PnrrShareModel | null {
   if (!facts) return null
   const { meta, overview } = facts.overview
-  const { aggregates } = overview
+  const { officialAllocatedTotalEur: allocated, officialReceivedTotalEur: received } = meta
   const text = TEXT[locale]
-  const official = typeof meta.officialAllocatedTotalEur === 'number' && meta.officialAllocatedTotalEur > 0 ? meta.officialAllocatedTotalEur : null
-  if (official === null && !(aggregates.rawTotalValue > 0)) return null
-  const headline = official !== null
-    ? { value: compactMoney(official, locale, { currency: 'EUR' }), label: text.allocation }
-    : { value: compactMoney(aggregates.rawTotalValue, locale, { currency: 'RON', code: true }), label: text.listed }
-  const components = overview.topComponents.filter((component) => component.pct > 0).slice(0, RANKED_COMPONENTS)
+  // The ministry's short name says little and its full one has no room: its address.
+  const said = { source: 'mipe.gov.ro', who: text.who, name: 'PNRR' } as const
+  const inEuros = (amount: number) => {
+    const { figure, unit } = figureWords(amount, locale, 'EUR')
+    return { figure, unit: unit.replace(/EUR$/u, text.euro) }
+  }
+  if (!isAmount(allocated)) {
+    const listed = overview.aggregates.rawTotalValue
+    return isAmount(listed) ? { ...said, ...figureWords(listed, locale, 'RON'), line: text.listed, received: null, missing: null } : null
+  }
+  const known = isAmount(received) && received <= allocated
   return {
-    section: 'PNRR',
-    period: snapshotText(facts.release, locale),
-    source: text.source,
-    title: text.title,
-    headline,
-    ...(components.length > 0
-      ? {
-          ranking: {
-            caption: text.components,
-            items: components.map((component) => ({
-              label: [component.prefix, component.label].filter(Boolean).join(' '),
-              value: `${upToTwoDecimals(component.pct, locale)}%`,
-              share: component.pct,
-            })),
-          },
-        }
-      : {}),
-    figures: [
-      { label: text.projects, value: wholeNumber(aggregates.projectCount, locale), note: text.completed(wholeNumber(aggregates.completedCount, locale)) },
-      ...(aggregates.rawTotalValue > 0
-        ? [{ label: text.completedShare, value: `${upToTwoDecimals((aggregates.completedValue / aggregates.rawTotalValue) * 100, locale)}%`, wrap: true }]
-        : []),
-    ],
+    ...said,
+    ...inEuros(allocated),
+    line: text.allocated,
+    missing: known && received < allocated ? { figure: difference(allocated, received, locale), line: text.missing } : null,
+    received: known ? { share: received / allocated, ...inEuros(received), line: text.received(totalsDay(facts.release, locale)) } : null,
   }
 }
 
@@ -145,7 +138,7 @@ export async function readPnrrShareImageFacts(
 
 export async function loadPnrrCard({ params, locale, signal }: {
   readonly params: { readonly release: string | null }; readonly locale: ShareImageLocale; readonly signal: AbortSignal
-}, readFacts?: () => Promise<PnrrShareImageFacts | null>): Promise<ProfileShareModel | null> {
+}, readFacts?: () => Promise<PnrrShareImageFacts | null>): Promise<PnrrShareModel | null> {
   const facts = await (readFacts ? readFacts() : readPnrrShareImageFacts(undefined, signal))
   return facts && (params.release === null || params.release === facts.release.releaseId) ? pnrrShareModel({ facts, locale }) : null
 }

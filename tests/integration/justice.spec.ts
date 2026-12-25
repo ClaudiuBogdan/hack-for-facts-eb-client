@@ -92,7 +92,7 @@ test.describe('Justice pages', () => {
 
     expect(response?.status()).toBe(200)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Dosarele de faliment,\s*pe județe/u)
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow')
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow')
     await expect(page.locator('tbody tr').first()).toContainText('București')
   })
 
@@ -117,7 +117,7 @@ test.describe('Justice pages', () => {
     const response = await request.get('/justice/echr?an=2018&vedere=hotarari')
     expect(response.status()).toBe(200)
     const html = await response.text()
-    expect(html).toMatch(/<meta name="robots" content="noindex, follow"/u)
+    expect(html).toMatch(/<meta name="robots" content="noindex,follow"/u)
     expect(html).toContain('Hotărârile CEDO în cauze cu România, în 2018')
     const links = html.match(/href="https:\/\/hudoc\.echr\.coe\.int\/(?:eng|fre)\?i=001-\d+"/gu) ?? []
     // 82 judgments, one of them linked in both languages.

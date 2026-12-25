@@ -18,12 +18,13 @@ const pictures = new Map<string, Promise<PngBody>>()
 // `Response` would stringify, so the Node class is named explicitly.)
 const asBody = (bytes: Uint8Array<ArrayBufferLike>): PngBody => new NodeBlob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/png' }) as unknown as PngBody
 
-export function imageHeaders(seconds = 0): Record<string, string> {
+/** `stale`: how long an old picture may still be served while a new one is made. */
+export function imageHeaders(seconds = 0, stale = 86400): Record<string, string> {
   if (!seconds) return { 'content-type': 'image/png', 'cache-control': 'no-store' }
-  const edge = `max-age=${seconds}, stale-while-revalidate=86400`
+  const edge = `max-age=${seconds}, stale-while-revalidate=${stale}`
   return {
     'content-type': 'image/png',
-    'cache-control': `public, max-age=${seconds}, s-maxage=${seconds}, stale-while-revalidate=86400`,
+    'cache-control': `public, max-age=${seconds}, s-maxage=${seconds}, stale-while-revalidate=${stale}`,
     'cdn-cache-control': edge,
     'cloudflare-cdn-cache-control': edge,
   }
@@ -89,12 +90,13 @@ export class ShareImageService {
    */
   constructor(private readonly pool = new ShareWorkerPool(), private readonly deadlineMs = DEADLINE_MS, private readonly capacity = 60, private readonly places = 8) {}
 
-  async serve<Params, Id extends CardId>({ request, template, params, locale, seconds, memorySeconds = seconds, validateBeforeHit = false }: {
+  async serve<Params, Id extends CardId>({ request, template, params, locale, seconds, staleSeconds, memorySeconds = seconds, validateBeforeHit = false }: {
     readonly request: Request
     readonly template: Registered<Params, Id>
     readonly params: Params
     readonly locale: ShareImageLocale
     readonly seconds: number
+    readonly staleSeconds?: number
     readonly memorySeconds?: number
     readonly validateBeforeHit?: boolean
   }): Promise<Response> {
@@ -139,7 +141,7 @@ export class ShareImageService {
       return png === null || png === 'busy' ? png : { png, complete }
     })
     if (outcome === null || outcome === 'busy') return staticImage(request, template, { busy: outcome === 'busy' })
-    return new Response(request.method === 'HEAD' ? null : outcome.png, { headers: imageHeaders(outcome.complete ? seconds : 0) })
+    return new Response(request.method === 'HEAD' ? null : outcome.png, { headers: imageHeaders(outcome.complete ? seconds : 0, staleSeconds) })
   }
 
   /** One shared job per key, admitted at once or refused, and answered within the deadline, its wait for a place included. */

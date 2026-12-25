@@ -14,5 +14,5 @@ export const Route = createFileRoute('/legislation/search')({
   // Never stored by a shared cache, on every path (root, 25 November 2026; CACHE-001): the page renders in the
   // reader's language from their cookie, and the CDN does not key on `Vary: Cookie`.
   headers: () => ({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' }),
-  head: ({ match }) => buildLegislationSectionHead({ section: 'search', locale: match.context.locale, search: match.search as Record<string, unknown> }),
+  head: ({ match }) => buildLegislationSectionHead({ section: 'search', locale: match.context.locale, siteUrl: match.context.siteUrl, search: match.search as Record<string, unknown> }),
 })

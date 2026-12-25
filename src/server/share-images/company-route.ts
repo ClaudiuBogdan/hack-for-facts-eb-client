@@ -1,11 +1,11 @@
 import { imageLocale } from './locale'
 import { isShareCui } from './identifier'
 import { templates } from './registry'
-import type { ProfileShareModel } from './templates/profile'
+import type { CompanyShareModel } from './templates/company'
 import type { ShareTemplate } from './types'
 import { shareImages, staticImage } from './service'
 
-type CompanyLoad = ShareTemplate<{ cui: string }, ProfileShareModel>['load']
+type CompanyLoad = ShareTemplate<{ cui: string }, CompanyShareModel>['load']
 
 export async function handleCompanyShareImageRequest(request: Request, cui: string, load: CompanyLoad = templates.company.load) {
   if (!isShareCui(cui)) return staticImage(request, templates.company)

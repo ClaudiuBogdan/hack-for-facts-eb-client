@@ -1,4 +1,5 @@
 import { getPeriodLabels } from "@/lib/period-utils";
+import { functionalChapterOf } from "@/lib/functional-chapter";
 import { AnnualPopulationSchema } from './annual-population';
 import {
   EntityTerritorySchema as TerritorySchema,
@@ -1275,6 +1276,70 @@ async function fetchLineItemCategory(params: {
   throw new Error(
     `The redesign line-item result exceeded ${MAX_LINE_ITEMS_PER_CATEGORY} items`,
   );
+}
+
+const SPENDING_BY_CHAPTER_QUERY = /* GraphQL */ `
+  query GetEntitySpendingByChapter($filter: BudgetFactFilter!, $cui: CUI!, $reportType: BudgetReportType!, $year: Int!, $withMonths: Boolean!) {
+    budgetAggregateByClassification(filter: $filter, complete: true) {
+      functionalCode
+      amount
+    }
+    months: budgetEntitySummary(cui: $cui, reportType: $reportType, frequency: MONTH, yearFrom: $year, yearTo: $year) @include(if: $withMonths) {
+      reportType
+      mainCreditorCui
+      month
+    }
+  }
+`;
+
+const REPORTED_MONTHS_QUERY = /* GraphQL */ `
+  query GetEntityReportedMonths($cui: CUI!, $year: Int!) {
+    months: budgetEntitySummary(cui: $cui, frequency: MONTH, yearFrom: $year, yearTo: $year) {
+      reportType
+      mainCreditorCui
+      month
+    }
+  }
+`;
+
+const ReportedMonthsSchema = z.array(z.object({ reportType: BudgetReportTypeSchema, mainCreditorCui: z.string().nullable(), month: z.number().int().min(1).max(12) }));
+const SpendingByChapterResponseSchema = z.object({
+  budgetAggregateByClassification: z.array(z.object({ functionalCode: z.string(), amount: MoneySchema })),
+  months: ReportedMonthsSchema.optional(),
+});
+
+export type ReportedMonth = { readonly reportType: GqlReportType; readonly mainCreditorCui: string | null; readonly month: number };
+const toReportedMonths = (rows: z.infer<typeof ReportedMonthsSchema>): readonly ReportedMonth[] =>
+  rows.map((row) => ({ ...row, reportType: toLegacyReportType(row.reportType) }));
+
+/** The months of a year an institution has reported, for every report type at once: which one its page shows is known only from another read. */
+export async function fetchReportedMonths(params: { readonly cui: string; readonly year: number }, signal?: AbortSignal): Promise<readonly ReportedMonth[]> {
+  const raw = await graphqlQuery<unknown>(REPORTED_MONTHS_QUERY, params, { operationName: "entity-reported-months", auth: "none", signal });
+  return toReportedMonths(z.object({ months: ReportedMonthsSchema }).parse(raw).months);
+}
+
+/**
+ * An institution's spending in one period by functional chapter, in lei and largest first: the groups the page makes
+ * of its budget lines, added up by the API in one answer instead of read line by line. What has no chapter is under `null`,
+ * so that the amounts add up to the period's total. `withMonths`: in the same answer, the months of the period's year that were reported.
+ */
+export async function fetchSpendingByChapter(
+  params: { readonly cui: string; readonly reportPeriod: ReportPeriodInput; readonly reportType: GqlReportType; readonly mainCreditorCui?: string; readonly withMonths?: boolean },
+  signal?: AbortSignal,
+): Promise<{ readonly chapters: readonly { readonly chapter: string | null; readonly amount: number }[]; readonly months: readonly ReportedMonth[] }> {
+  const { cui, reportPeriod, mainCreditorCui, withMonths = false } = params;
+  const reportType = toBudgetReportType(params.reportType);
+  const filter = toLineItemFilter({ cui, reportPeriod, reportType, accountCategory: "EXPENSE", ...(mainCreditorCui ? { mainCreditorCui } : {}) });
+  const variables = { filter, cui, reportType, year: Number(latestPeriodValue(reportPeriod).slice(0, 4)), withMonths };
+  const raw = await graphqlQuery<unknown>(SPENDING_BY_CHAPTER_QUERY, variables, { operationName: "entity-spending-by-chapter", auth: "none", signal });
+  const amounts = new Map<string | null, number>();
+  const answer = SpendingByChapterResponseSchema.parse(raw);
+  for (const { functionalCode, amount } of answer.budgetAggregateByClassification) {
+    const chapter = functionalChapterOf(functionalCode);
+    amounts.set(chapter, (amounts.get(chapter) ?? 0) + amount);
+  }
+  const chapters = [...amounts].map(([chapter, amount]) => ({ chapter, amount })).sort((a, b) => b.amount - a.amount);
+  return { chapters, months: toReportedMonths(answer.months ?? []) };
 }
 
 function toExecutionLineItem(

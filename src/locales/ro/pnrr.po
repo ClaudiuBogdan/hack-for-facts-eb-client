@@ -222,7 +222,7 @@ msgstr "Înregistrări în selecție: {records}"
 msgid "{records} source records"
 msgstr "Înregistrări în sursă: {records}"
 
-#: src/features/pnrr/seo/pnrr-live-seo.ts:98
+#: src/features/pnrr/seo/pnrr-live-seo.ts:94
 msgid "{reportedProjectCount} projects as reported by MIPE in the active release."
 msgstr "{reportedProjectCount} proiecte raportate de MIPE în versiunea curentă."
 
@@ -1994,7 +1994,7 @@ msgstr "Listele păstrează atât identificatorul apelului din răspunsul platfo
 msgid "PNRR"
 msgstr "PNRR"
 
-#: src/features/pnrr/seo/pnrr-live-seo.ts:61
+#: src/features/pnrr/seo/pnrr-live-seo.ts:57
 msgid "PNRR - National Recovery and Resilience Plan | Transparenta.eu"
 msgstr "PNRR - Planul Național de Redresare și Reziliență | Transparenta.eu"
 
@@ -2049,6 +2049,10 @@ msgstr "Proiecte PNRR pentru filtrele selectate"
 #: src/features/pnrr/components/PnrrTabNav.tsx:75
 msgid "PNRR sections"
 msgstr "Secțiuni PNRR"
+
+#: src/features/pnrr/seo/pnrr-live-seo.ts:63
+msgid "PNRR: EU money allocated to Romania, and how much of it has been received"
+msgstr "PNRR: banii de la UE alocați României și cât s-a primit din ei"
 
 #: src/features/pnrr/components/PnrrQuickInvestigation.tsx:59
 msgid "Posibile duplicate"
@@ -2116,7 +2120,7 @@ msgstr "Progres peste 100%"
 msgid "Progress ratio reported by MIPE"
 msgstr "Procent de progres raportat de MIPE"
 
-#: src/features/pnrr/seo/pnrr-live-seo.ts:64
+#: src/features/pnrr/seo/pnrr-live-seo.ts:60
 msgid "Progress, national totals and county distribution for PNRR projects reported by MIPE. The MIPE snapshot and ORDS capture dates appear separately."
 msgstr "Progresul proiectelor PNRR, totalurile naționale publicate de MIPE și distribuția pe județe. Pagina afișează separat data situației MIPE și data capturii ORDS."
 
@@ -2541,7 +2545,7 @@ msgstr "Semnale de risc, nu verdict"
 msgid "risks"
 msgstr "riscuri"
 
-#: src/features/pnrr/seo/pnrr-live-seo.ts:80
+#: src/features/pnrr/seo/pnrr-live-seo.ts:76
 msgid "Romania PNRR projects reported by MIPE"
 msgstr "Proiectele PNRR din România raportate de MIPE"
 
@@ -2602,8 +2606,8 @@ msgid "Semnale de risc detectate"
 msgstr "Semnale de risc detectate"
 
 #: src/features/pnrr/components/PnrrTabNav.tsx:24
-msgid "Semnale de verificare"
-msgstr "Semnale de verificare"
+#~ msgid "Semnale de verificare"
+#~ msgstr "Semnale de verificare"
 
 #: src/features/pnrr/components/PnrrAnomalyInfoPanel.tsx:187
 msgid "Semnalele de risc sunt separate de problemele de calitate a datelor pentru a păstra clară diferența dintre execuție și raportare."
@@ -3051,9 +3055,9 @@ msgstr "Alocat total PNRR"
 msgid "Total value (RON)"
 msgstr "Valoare totală (RON)"
 
-#: src/features/pnrr/seo/pnrr-live-seo.ts:67
-msgid "Transparenta.eu preview for Romania PNRR projects"
-msgstr "Previzualizare Transparenta.eu pentru proiectele PNRR din România"
+#: src/features/pnrr/seo/pnrr-live-seo.ts:63
+#~ msgid "Transparenta.eu preview for Romania PNRR projects"
+#~ msgstr "Previzualizare Transparenta.eu pentru proiectele PNRR din România"
 
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:412
 msgid "Try changing the filters or searching for something else."
@@ -3160,6 +3164,7 @@ msgid "VAT status"
 msgstr "Statut TVA"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:3173
+#: src/features/pnrr/components/PnrrTabNav.tsx:24
 #: src/features/pnrr/components/tabs/PnrrAnomaliesView.tsx:119
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:304
 msgid "Verification signals"

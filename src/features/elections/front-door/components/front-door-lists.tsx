@@ -8,6 +8,7 @@ import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import type { ElectionEvent } from '@/schemas/elections-catalog'
 import type { ElectionsAnalyticsView } from '@/schemas/elections-search'
 import { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
+import { CountySeatLinks } from '../../place/components/county-seat-links'
 import { EVENT_SEARCH, KINDS, analyticsSearch, daysOf, familyName, isAnnulledEvent } from '../lib/front-door'
 import { BandPending } from './front-door-parts'
 
@@ -96,7 +97,7 @@ const START: readonly { readonly tip: ElectionsAnalyticsView; readonly dupa: str
   { tip: 'prezenta', dupa: 'strainatate', title: () => t`Votul din străinătate`, text: () => t`Câți au votat în afara țării și ce pondere au avut.` },
 ]
 
-/** Six places to start, each one view and section of the analytics page, as the legislation hub's. */
+/** Six places to start, each one view and section of the analytics page, as the legislation hub's; then the county seats, each its own page. */
 export function StartBand() {
   return (
     <section aria-labelledby="alegeri-start-titlu" className="border-b">
@@ -113,6 +114,7 @@ export function StartBand() {
             </li>
           ))}
         </ul>
+        <CountySeatLinks className="mt-8" />
       </RuledFrame>
     </section>
   )
