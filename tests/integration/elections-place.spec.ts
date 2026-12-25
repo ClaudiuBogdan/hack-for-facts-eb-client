@@ -1,26 +1,61 @@
 /**
  * Integration tests for the elections place page (`/alegeri/loc/<SIRUTA>`). The page renders on the server from the
- * recorded answers (tests/fixtures/ssr-api; record with SSR_API_MODE=record): the place's identity and its turnout,
- * name-free. The candidates' rows are the browser's read. The tests hold the page to its rules: each place is its
- * own page, no person's name in the server's HTML, an unknown place is a 404, and the search's CUI lands on it.
+ * recorded answers (tests/fixtures/ssr-api; record with SSR_API_MODE=record): the place's identity, its turnout and,
+ * of each ballot, who received the most votes here, as the ballot prints them (docs/design/elections/pages.md). The rest of
+ * a ballot is the browser's read. A recording holds stand-ins for names (tests/utils/ssr-api/redact.mjs). The tests
+ * hold the page to its rules: each place is its own page, the server's HTML names the first place of a ballot and
+ * nobody else on it, an unknown place is a 404, and the search's CUI lands on it.
  */
 
 import { test, expect } from '../utils/ssr-api/test'
 import { waitForPageReady } from '../utils/test-helpers'
 
-/** The surnames on the 2025, 2024 and 2019 ballots, and Cluj-Napoca's mayors: none may reach the server's HTML. */
+/**
+ * The surnames on the 2025, 2024 and 2019 ballots, and Cluj-Napoca's mayors. A recording holds none of them, so one
+ * in the server's HTML would not come from a ballot the page read.
+ */
 const NAMES = /nicu[sș]or|simion|ponta|lasconi|antonescu|georgescu|iohannis|dăncilă|boc\b|s[aă]rma[sș]/iu
 
+/** The recorder's stand-ins for a person's name: a candidate, and an independent's own label. */
+const PERSON = /candidat exemplu|~independent/iu
+
+/** What the server's HTML says of each ballot: who received the most votes here. */
+const firstPlaces = (html: string) => [...html.matchAll(/data-testid="loc-primul">([^<]*)</gu)].map(([, said]) => said ?? '')
+
+/**
+ * A person stands in the HTML only as a first place: once in the ballot's sentence and once in the data the browser
+ * takes over. A list's first place is the list, with nobody from inside it.
+ */
+function expectOnlyFirstPlaces(html: string) {
+  const said = firstPlaces(html)
+  const people = said.filter((sentence) => PERSON.test(sentence))
+  expect(people.length).toBeGreaterThan(0)
+  expect(html.match(new RegExp(PERSON.source, 'giu'))).toHaveLength(2 * people.length)
+  const lists = said.filter((sentence) => sentence.includes(': lista '))
+  expect(lists.length).toBeGreaterThan(0)
+  for (const sentence of lists) expect(sentence).not.toMatch(PERSON)
+}
+
 test.describe('Elections place page', () => {
-  test('each place is its own page, rendered by the server with no candidate’s name', async ({ page }) => {
+  test('each place is its own page; the server names the first place of a ballot and nobody else on it', async ({ page }) => {
     const cluj = await page.request.get('/alegeri/loc/54975')
     expect(cluj.status()).toBe(200)
     const clujHtml = await cluj.text()
     expect(clujHtml).toContain('Municipiul Cluj-Napoca')
     expect(clujHtml).toContain('Au votat la alegerile locale')
     expect(clujHtml).not.toMatch(NAMES)
-    // No vote row in any form: the recorder's own mark for an independent's name, or a competitor, would show one.
-    expect(clujHtml).not.toContain('~independent')
+    // The first place as the ballot prints it: a mayor with the party, a council's list by its name.
+    expect(firstPlaces(clujHtml)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^9 iunie 2024: Candidat Exemplu · PNL a primit cele mai multe voturi aici, 42,5/u),
+        expect.stringMatching(/^9 iunie 2024: lista PNL a primit cele mai multe voturi aici, 32,4/u),
+      ]),
+    )
+    expectOnlyFirstPlaces(clujHtml)
+    // Nobody else on a ballot, by label or by votes. In the recording the 2024 council's second and third are an
+    // alliance's list (22.976 votes) and UDMR (17.705); the 2024 mayor's are an independent (37.017) and UDMR (11.766).
+    for (const other of [/dreapta unită/iu, /maghiar|UDMR/iu, /22\.?976/u, /17\.?705/u, /37\.?017/u, /11\.?766/u]) expect(clujHtml).not.toMatch(other)
+    // No vote row in any form: a competitor would show one.
     expect(clujHtml).not.toContain('competitor')
     expect(clujHtml.match(/<link rel="canonical" href="[^"]*"/gu) ?? []).toEqual([expect.stringMatching(/\/alegeri\/loc\/54975"$/u)])
 
@@ -28,6 +63,8 @@ test.describe('Elections place page', () => {
     expect(sanger).toContain('Sânger')
     expect(sanger).not.toMatch(NAMES)
     expect(sanger).not.toContain('Municipiul Cluj-Napoca')
+    // In this recording the second and the third of a mayor's or a president's ballot carry a candidate as well.
+    expectOnlyFirstPlaces(sanger)
     // Indexed, titled with its county (many communes share a name), its breadcrumb in JSON-LD.
     expect(sanger).toMatch(/<title>Sânger \(Mureș\) — Alegeri — Transparenta\.eu<\/title>/u)
     expect(sanger).toContain('content="index,follow"')
@@ -39,7 +76,7 @@ test.describe('Elections place page', () => {
     expect((await page.request.get('/alegeri/loc/abc')).status()).toBe(404)
   })
 
-  test('the candidates’ rows are read in the browser, each race linked to its page', async ({ page }) => {
+  test('the rest of a ballot is read in the browser, each race linked to its page', async ({ page }) => {
     const asked: string[] = []
     page.on('request', (request) => {
       if (request.method() !== 'POST' || !request.url().includes('graphql')) return

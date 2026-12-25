@@ -504,6 +504,44 @@ describe('fetchProcurementBuyer', () => {
     expect(profile.nameUnread).toBe(nameUnread)
   })
 
+  describe('a buyer no register names (owner, 25 December 2026)', () => {
+    /** Neither the budget platform nor the label names it; the contract awards answer `summary`. */
+    function unnamed(summary: () => Promise<unknown>) {
+      const { entity: _entity, ...raw } = otopeni()
+      graphqlQuery.mockImplementation((_query: string, _variables: unknown, options: { readonly operationName: string }) => {
+        if (options.operationName === 'ProcurementBuyerIdentity') return Promise.resolve({ entity: null })
+        if (options.operationName === 'ProcurementBuyerExtras') return Promise.resolve({ ...extras(), labels: [{ cui: '4364446', canonicalName: null, status: 'placeholder' }] })
+        if (options.operationName === 'ProcurementBuyerSeapName') return summary()
+        return Promise.resolve(raw)
+      })
+      return fetchProcurementBuyer('4364446', 2025)
+    }
+    const named = (name: string | null, nameSource: string | null) => () => Promise.resolve({ summary: { buyer: { fiscalCode: '4364446', displayKind: 'authority', name, nameSource } } })
+
+    it('takes the name SEAP gives, in reading case, and says where it is from', async () => {
+      const profile = await unnamed(named('ASOCIATIA DE DEZVOLTARE ECONEAMT', 'portal'))
+      expect(profile.identity).toMatchObject({ name: 'Asociatia de Dezvoltare Econeamt', nameFromSeap: true })
+      expect(callOf('ProcurementBuyerSeapName')?.[1]).toEqual({ buyerFiscalCode: '4364446' })
+    })
+
+    it.each([
+      ['SEAP answers the code itself', named('4364446', null), false],
+      ['SEAP has no name either', named(null, null), false],
+      ['the read fails: served, never kept', () => Promise.reject(new Error('down')), true],
+    ])('keeps the code when %s', async (_when, summary, partial) => {
+      const profile = await unnamed(summary)
+      expect(profile.identity.name).toBe('4364446')
+      expect(profile.identity).not.toHaveProperty('nameFromSeap')
+      expect(profile.partial).toBe(partial)
+    })
+
+    it('is not asked for a buyer that has a name', async () => {
+      answer(otopeni(), () => Promise.resolve(extras()))
+      expect((await fetchProcurementBuyer('4364446', 2025)).identity).not.toHaveProperty('nameFromSeap')
+      expect(callOf('ProcurementBuyerSeapName')).toBeUndefined()
+    })
+  })
+
   it('reads the year in progress through the cutoff month, compared with nothing, its county likewise', async () => {
     cutoffRead.mockResolvedValue({ direct: '2026-06', contract: '2026-05' })
     answer(otopeni(), () => Promise.resolve(extras()))

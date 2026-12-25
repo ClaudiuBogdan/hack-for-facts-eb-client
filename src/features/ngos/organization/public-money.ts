@@ -79,9 +79,8 @@ export interface SupplierContracts {
 
 /**
  * What the supplier read established, part by part: the direct purchases and
- * the contract awards only where a part answered with records (a withheld code
- * answers nothing), and whether a part could not be read. A failed part never
- * stands for a record.
+ * the contract awards only where a part answered with records, and whether a
+ * part could not be read. A failed part never stands for a record.
  */
 export function supplierFacts(read: CompanyProcurementRead): {
   readonly direct: CompanyDirectRead | null
@@ -89,16 +88,13 @@ export function supplierFacts(read: CompanyProcurementRead): {
   readonly failed: boolean
 } {
   const directPart = read.directAcquisitions
-  const direct =
-    !read.directWithheld && directPart.status === 'ready' && ((directPart.value.stats.count ?? 0) > 0 || directPart.value.topAuthorities.length > 0 || directPart.value.recent.length > 0)
-      ? directPart.value
-      : null
+  const direct = directPart.status === 'ready' && (directPart.value.stats.count ?? 0) > 0 ? directPart.value : null
   const awards = read.contracts.status === 'ready' ? read.contracts.value : null
   const contracts: SupplierContracts | null =
     awards && awards.count > 0
       ? { records: awards.count, floor: awards.floor, dataAsOf: awards.dataAsOf }
       : null
-  const failed = (!read.directWithheld && directPart.status === 'failed') || read.contracts.status === 'failed'
+  const failed = directPart.status === 'failed' || read.contracts.status === 'failed'
   return { direct, contracts, failed }
 }
 

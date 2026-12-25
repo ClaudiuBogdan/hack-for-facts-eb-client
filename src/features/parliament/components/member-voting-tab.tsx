@@ -224,7 +224,6 @@ export function MemberVotingTab({ member, search }: Props) {
               heldAt={vote.heldAt}
               choice={vote.choice}
               positionStatus={vote.positionStatus}
-              divisionNumber={vote.divisionNumber}
               tally={vote.tally}
             />
           ))}

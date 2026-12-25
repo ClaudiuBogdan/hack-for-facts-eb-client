@@ -53,16 +53,9 @@ export function VoteDetailContent({
   onVoteTabChange,
 }: Props) {
   const locale = useParliamentLocale();
-  // The SOURCE division number when there is one; otherwise the vote's date. The
-  // old `?? 1` labelled every division-less vote "Divizare 1".
-  const { divisionNumber, heldAt } = detail;
-  const day = heldAt ? formatVoteDayLong(heldAt, locale) : undefined;
-  const divisionLabel =
-    divisionNumber !== undefined
-      ? t`Divizare ${divisionNumber}`
-      : day
-        ? t`Vot din ${day}`
-        : t`Vot`;
+  // The way back names the vote by its day. Never by `divisionNumber`: that is our own count (`formatVoteMoment`).
+  const day = detail.heldAt ? formatVoteDayLong(detail.heldAt, locale) : undefined;
+  const divisionLabel = day ? t`Vot din ${day}` : t`Vot`;
   const voteTabProps: VoteIndividualVotesTabStateProps =
     activeVoteTab !== undefined && onVoteTabChange !== undefined
       ? {

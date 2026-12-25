@@ -89,11 +89,6 @@ export interface CompanyProcurementRead {
   /** The months of the company's own first and newest direct purchases (`YYYY-MM`) — not the source's coverage. */
   readonly window: { readonly from: string | null; readonly to: string | null }
   readonly directAcquisitions: CompanyReadPart<CompanyDirectRead>
-  /**
-   * The API answered the firm's direct purchases as withheld (PROC-DG0B: served and empty, the scope echo naming another
-   * code). Nothing is said about them then — no "none", no count, no tab — as on the supplier page.
-   */
-  readonly directWithheld: boolean
   /** `null`: the API lists no contract awards for this code (none, or a code it does not list them for). */
   readonly contracts: CompanyReadPart<CompanyContractsRead | null>
 }
@@ -185,11 +180,9 @@ function contractsOf(awards: WinnerContractAwards): CompanyContractsRead {
   }
 }
 
-/** An analysis that abstained and a release that listed nothing: no answer about the firm, never an answer that it has none. */
+/** An analysis that gives no count of records: no answer about the firm, never an answer that it has none. */
 function directUnanswered(direct: CompanyProcurement['direct']): boolean {
-  if (direct.status !== 'ready') return true
-  const { analytics, newest } = direct.value
-  return analytics.stats.meta.answerability === 'abstained' && analytics.stats.recordCount === null && newest.length === 0
+  return direct.status !== 'ready' || direct.value.analytics.stats.recordCount === null
 }
 
 export function toCompanyProcurementRead(slice: CompanyProcurement): CompanyProcurementRead {
@@ -209,12 +202,10 @@ export function toCompanyProcurementRead(slice: CompanyProcurement): CompanyProc
     slice.contracts.status === 'ready'
       ? { status: 'ready', value: slice.contracts.value.kind === 'found' ? contractsOf(slice.contracts.value.awards) : null }
       : { status: 'failed' }
-  const directWithheld = slice.direct.status === 'ready' && slice.direct.value.withheld === true
   return {
-    window: directWithheld ? { from: null, to: null } : { from: direct?.analytics.stats.minMonth ?? null, to: direct?.analytics.stats.maxMonth ?? null },
+    window: { from: direct?.analytics.stats.minMonth ?? null, to: direct?.analytics.stats.maxMonth ?? null },
     directAcquisitions: directRead,
     contracts,
-    directWithheld,
   }
 }
 
@@ -225,15 +216,10 @@ export function toCompanyProcurementRead(slice: CompanyProcurement): CompanyProc
  */
 export function paymentGrainsOf(read: CompanyProcurementRead): readonly CompanyPaymentGrain[] {
   const { contracts, directAcquisitions: direct } = read
-  // Anything the part served counts: a count, a ranked payer or category, a listed record — an unknown count is not none.
+  // Anything the awards served counts: a count or a listed record.
   const hasContracts = contracts.status === 'failed' || (contracts.value !== null && (contracts.value.count > 0 || contracts.value.recent.length > 0))
-  const hasDirect =
-    !read.directWithheld &&
-    (direct.status === 'failed' ||
-    (direct.value.stats.count ?? 0) > 0 ||
-    direct.value.topAuthorities.length > 0 ||
-    direct.value.topCategories.length > 0 ||
-    direct.value.recent.length > 0)
+  // Direct purchases are listed only where the analysis itself counts records: nothing else served beside it opens the tab.
+  const hasDirect = direct.status === 'failed' || (direct.value.stats.count ?? 0) > 0
   return [...(hasContracts ? (['contracte'] as const) : []), ...(hasDirect ? (['achizitii-directe'] as const) : [])]
 }
 

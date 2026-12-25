@@ -1113,6 +1113,31 @@ under `src/development/prototypes/companies/` (`profile-head`,
   The selection the analysis groups by is said in one quiet line only where
   it differs („În analiza bilanțurilor e grupată la: …"). The owner found two
   activities side by side confusing. Root was told (a naming choice).
+- **Direct purchases are counted from 2018** (December 2026): the sums of
+  „Contracte, achiziții și PNRR" take them from the reviewed release, and the
+  API states the period (`directPurchaseCoverage`). The sentence beside the sums
+  and the note under the figure say it; the table's earlier years read
+  „neincluse". The number beside a sum counts only the purchases in it; under
+  the buyers' list, whose rows count records, a line says how many are in no
+  sum („refuzate, expirate sau fără valoare confirmată"). With no list and no
+  sum: „Nu arătăm achiziții directe ale firmei din 2018 încoace; …"; with
+  nothing at all, one text for every company. Pending or failed reads say
+  neither.
+- **„Contracte cu beneficiari PNRR"** (owner, 25 December 2026) closes the
+  public-money band in place of the old „Subcontracte PNRR" and its sum: the
+  contracts that beneficiaries of PNRR projects declared with the company
+  (`pnrrFirmContracts`), newest first, each with its buyer, date, the company's
+  part („singur câștigător", „una din N firme câștigătoare", …), the value of
+  the WHOLE contract as the buyer declared it, and the buyer's project page
+  where the contract ties to exactly one. Nothing is added up, here or in the
+  sums above, and the values say nothing of VAT. Read on its own in the
+  browser, only for an open company page; a company in no such contract has no
+  list, a failed read is said as failed.
+- **Without a tax answer, one sentence** (December 2026): where a whole
+  answer has no tax record (`fiscal` null), the registry band says „Nu afișăm
+  date fiscale ANAF pentru acest cod." in place of the VAT and
+  inactive-taxpayer lines, and the page shows no ANAF code, date, presumed
+  main activity or history of it. A failed read is never this sentence.
 - **„Ce face firma", designed**: the presumed activity's name large, one
   description that says what it is („Activitate principală (presupusă după
   ANAF). Codul CAEN din datele fiscale ANAF, potrivit cu activitățile din

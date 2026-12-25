@@ -10,6 +10,7 @@ import { rawAward, RECORD_ID } from '../../lib/contract-award.fixture'
 import { ProcurementContractAwardPage, type ProcurementContractAwardInitialData } from './procurement-contract-award-page'
 
 const navigate = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+const language = vi.hoisted(() => ({ locale: 'ro' }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, params, search: _search, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: unknown }) => {
     let href = to
@@ -20,6 +21,7 @@ vi.mock('@tanstack/react-router', () => ({
       </a>
     )
   },
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: language }]),
   useNavigate: () => navigate,
   useRouter: () => ({ routesById: {}, state: { matches: [] } }),
 }))
@@ -53,6 +55,13 @@ describe('ProcurementContractAwardPage', () => {
     read.mockImplementation(() => new Promise(() => undefined))
   })
   afterEach(cleanup)
+
+  it('says beside a buyer’s name taken from SEAP that it is, and beside no other (owner, 25 December 2026)', () => {
+    const raw = rawAward()
+    const withSource = (nameSource: string | null) => ({ ...raw, award: { ...raw.award, record: { ...raw.award.record, buyer: { fiscalCode: '24822890', displayKind: 'authority', name: 'ASOCIATIA ECONEAMT', nameSource } } } })
+    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: found(withSource('portal')) }))).toContain('Nume preluat din SEAP')
+    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: found(withSource('registry')) }))).not.toContain('Nume preluat din SEAP')
+  })
 
   it('server-renders the award: its amount as awarded, the buyer’s page, the winner’s, the lot’s estimate as an estimate, the notice', () => {
     const html = renderToStaticMarkup(page({ id: RECORD_ID, read: found() }))
@@ -176,5 +185,10 @@ describe('ProcurementContractAwardPage', () => {
   it('moves an earlier build’s id to the current one, the history entry replaced', async () => {
     render(page({ id: 'e_licitatie:ca:99:11', read: { ...found(), reanchored: true } }, 'e_licitatie:ca:99:11'))
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/procurement/contract-awards/$id', params: { id: RECORD_ID }, replace: true }))
+    navigate.mockClear()
+    language.locale = 'en'
+    render(page({ id: 'e_licitatie:ca:99:11', read: { ...found(), reanchored: true } }, 'e_licitatie:ca:99:11'))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/procurement/contract-awards/$id', params: { id: RECORD_ID }, search: { lang: 'en' }, replace: true }))
+    language.locale = 'ro'
   })
 })

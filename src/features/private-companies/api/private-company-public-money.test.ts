@@ -56,6 +56,7 @@ describe('the company page’s reads', () => {
           company: {
             cui: '2816464',
             publicMoney: { totalRon: '1500', flowCount: 3, byFlowType: [{ flowType: 'direct_acquisition', totalRon: '1500', count: 3 }], byYear: [{ year: 2025, flowType: 'direct_acquisition', totalRon: '1500', count: 3 }] },
+            directPurchaseCoverage: { from: '2018-01-01', through: '2026-12-16', state: 'COVERED' },
           },
         }),
       () => Promise.resolve({ company: { cui: '2816464', publicMoney: null } }),
@@ -67,6 +68,7 @@ describe('the company page’s reads', () => {
       flowCount: 3,
       byFlowType: [{ flowType: 'direct_acquisition', totalRon: 1500, count: 3 }],
       byYear: [{ year: 2025, flowType: 'direct_acquisition', totalRon: 1500, count: 3 }],
+      directPurchases: { from: '2018-01-01', through: '2026-12-16', shown: true },
     })
     await expect(fetchCompanyPublicMoneyLive('2816464')).resolves.toBeNull()
     await expect(fetchCompanyPublicMoneyLive('2816464')).resolves.toBeNull()

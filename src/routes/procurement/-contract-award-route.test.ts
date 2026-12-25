@@ -30,7 +30,7 @@ interface QueryClientStub {
   readonly getQueryData: ReturnType<typeof vi.fn>
 }
 const route = Route as unknown as {
-  readonly loader: (input: { readonly context: { readonly queryClient: QueryClientStub }; readonly params: { readonly id: string } }) => Promise<Record<string, unknown>>
+  readonly loader: (input: { readonly context: { readonly queryClient: QueryClientStub; readonly locale?: 'ro' | 'en' }; readonly params: { readonly id: string } }) => Promise<Record<string, unknown>>
   readonly headers: (input: { readonly loaderData?: Record<string, unknown> }) => Record<string, string>
   readonly head: (input: {
     readonly params: { readonly id: string }
@@ -66,6 +66,9 @@ describe('contract-award route', () => {
     await expect(asServerRender(() => route.loader({ context: { queryClient: queryClient() }, params: { id: 'e_licitatie:ca:99:11' } }))).rejects.toEqual({
       redirect: { to: '/procurement/contract-awards/$id', params: { id: RECORD_ID }, replace: true, statusCode: 302, headers: { 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' } },
     })
+    // In the reader's language: nothing else on the address belongs to the current id's page.
+    readForSsr.mockResolvedValueOnce(found('e_licitatie:ca:99:11'))
+    await expect(asServerRender(() => route.loader({ context: { queryClient: queryClient(), locale: 'en' }, params: { id: 'e_licitatie:ca:99:11' } }))).rejects.toMatchObject({ redirect: { search: { lang: 'en' } } })
   })
 
   it('reads nothing ahead in the browser: the page reads its award when it mounts', async () => {

@@ -385,15 +385,15 @@ describe('VoteChamberVoteCard — telling identical divisions apart', () => {
   it('gives same-title same-subject divisions DIFFERENT accessible names', () => {
     // Review measured 240 groups of same-title, same-subject, same-outcome
     // links covering 534 votes — worst case nine on one bill on one day. Title
-    // plus subject is not enough; chamber and the division meta are.
+    // plus subject is not enough; the printed hour is.
     render(
       <div>
         <VoteChamberVoteCard
-          vote={{ ...cameraProcedural, divisionNumber: 4 }}
+          vote={{ ...cameraProcedural, divisionNumber: 4, heldAtSourceText: '20.12.2023 16:16' }}
           billContext={{ linkRole: 'procedural' }}
         />
         <VoteChamberVoteCard
-          vote={{ ...cameraProcedural, voteId: 'cdep:22632', divisionNumber: 5 }}
+          vote={{ ...cameraProcedural, voteId: 'cdep:22632', divisionNumber: 5, heldAtSourceText: '20.12.2023 16:18' }}
           billContext={{ linkRole: 'procedural' }}
         />
       </div>,
@@ -401,8 +401,23 @@ describe('VoteChamberVoteCard — telling identical divisions apart', () => {
     const names = screen.getAllByRole('link').map((l) => l.getAttribute('aria-label'))
     expect(new Set(names).size).toBe(2)
     expect(names[0]).toContain('Camera Deputaților')
-    expect(names[0]).toContain('Divizare 4')
-    expect(names[1]).toContain('Divizare 5')
+    expect(names[0]).toContain('ora 16:16')
+    expect(names[1]).toContain('ora 16:18')
+    expect(names[0]).toMatch(/Pentru \d+, Împotrivă \d+/u)
+    expect(names.join()).not.toContain('Divizare')
+  })
+
+  it('tells two Senate votes of one day apart by their counts: the Senate prints no hour', () => {
+    const senate = { ...cameraProcedural, chamber: 'senat' as const, heldAtSourceText: undefined }
+    render(
+      <div>
+        <VoteChamberVoteCard vote={{ ...senate, voteId: 'senat:a', tally: { pentru: 70, impotriva: 27, abtinere: 0, nuAVotat: 0 } }} billContext={{ linkRole: 'procedural' }} />
+        <VoteChamberVoteCard vote={{ ...senate, voteId: 'senat:b', tally: { pentru: 68, impotriva: 29, abtinere: 0, nuAVotat: 0 } }} billContext={{ linkRole: 'procedural' }} />
+      </div>,
+    )
+    const names = screen.getAllByRole('link').map((link) => link.getAttribute('aria-label'))
+    expect(names[0]).toContain('Pentru 70, Împotrivă 27')
+    expect(names[1]).toContain('Pentru 68, Împotrivă 29')
   })
 
   it('says so when the source recorded no subject, instead of looking like one', () => {

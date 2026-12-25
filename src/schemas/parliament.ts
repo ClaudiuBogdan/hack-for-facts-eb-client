@@ -423,19 +423,15 @@ export const ParliamentVoteSummarySchema = z.object({
   /** Exact official cdep.ro / senat.ro vote page, when the source provides one. */
   sourceUrl: z.string().url().optional(),
   /**
-   * The OFFICIAL division number (`votes.division_number`), when the source
-   * recorded one. Optional and never synthesised: it is a checkable fact in the
-   * cdep.ro / senat.ro record, so a positional stand-in would be a false claim.
-   * Absent → the UI shows the date without a division label.
+   * OUR loader's count of the chamber's votes, the newest day first (PARL-6BHC), not a number of the chamber: it moves
+   * with every new vote and does not follow the hours of a day. Never printed (owner, 25 Dec 2026) and never an order.
    */
   divisionNumber: z.number().int().positive().optional(),
 });
 export type ParliamentVoteSummary = z.infer<typeof ParliamentVoteSummarySchema>;
 
 /**
- * A vote as rendered in a browse list. Identical to the summary — `divisionNumber`
- * lives on the summary now, and stays OPTIONAL here: the list used to force a
- * value (`?? 1`), which labelled every division-less Senate vote "Divizare 1".
+ * A vote as rendered in a browse list. Identical to the summary.
  */
 export const ParliamentVoteListItemSchema = ParliamentVoteSummarySchema;
 export type ParliamentVoteListItem = z.infer<
@@ -528,6 +524,8 @@ export const ParliamentVoteDetailSchema = ParliamentVoteSummarySchema.extend({
   /** The site of the record that says that this vote adopted the bill, the count agreeing; null where none says it (`adoptionRecordOf`). */
   adoptionRecord: z.enum(['cdep.ro', 'senat.ro']).nullish(),
   groupBreakdown: z.array(ParliamentGroupVoteBreakdownSchema),
+  /** Set when the API marks the list of names as not matching the published result (`voteListMismatchNote`). */
+  tallyMismatch: z.boolean().optional(),
   memberVotes: z.array(ParliamentMemberVoteRecordSchema),
 });
 export type ParliamentVoteDetail = z.infer<typeof ParliamentVoteDetailSchema>;

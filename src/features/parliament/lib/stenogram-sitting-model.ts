@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro'
 import type { ParliamentAgendaList, ParliamentChamber, ParliamentStenogramSegment, ParliamentStenogramSession, ParliamentVoteSummary } from '@/schemas/parliament'
 import { isJointSittingTitle } from './agenda-format'
+import { formatVotePrintedClock } from './formatting'
 import { compareRomanianNames } from './stenogram-speaker-filter'
 
 /**
@@ -294,15 +295,21 @@ export function voteChamberOf(chamber: string | undefined): 'camera' | 'senat' |
   return undefined
 }
 
-/** The day's votes in the order they were held: by division number when served, else the server's order reversed. */
+/**
+ * The day's votes, the earliest first where every one has the hour the chamber printed. The Senate prints none: its
+ * votes keep the server's order, which says nothing of when each was held. Never by `divisionNumber`: our loader's
+ * count does not follow the hours (9 Dec 2026: 10:35, 10:36, 10:18).
+ */
 export function inHeldOrder(votes: readonly ParliamentVoteSummary[]): readonly ParliamentVoteSummary[] {
-  if (votes.every((vote) => vote.divisionNumber !== undefined)) return [...votes].sort((a, b) => (a.divisionNumber ?? 0) - (b.divisionNumber ?? 0))
-  return [...votes].reverse()
+  const timed = votes.map((vote) => ({ vote, clock: formatVotePrintedClock(vote.heldAtSourceText) ?? '' }))
+  if (timed.some(({ clock }) => clock === '')) return votes
+  // The register comes latest first, so two votes of one minute are taken from its end.
+  return timed.reverse().sort((a, b) => a.clock.localeCompare(b.clock)).map(({ vote }) => vote)
 }
 
 /**
  * The same-day votes the card lists. Only a page that holds the whole day (a counted total, every row read) is put in
- * the order the votes were held; a partial page keeps the register's order, so its first rows never pass for the
+ * order by the printed hour; a partial page keeps the register's order, so its first rows never pass for the
  * day's first votes.
  */
 export function dayVotesShown(

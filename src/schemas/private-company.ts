@@ -330,7 +330,7 @@ export const privateCompanyFinancialTrajectorySchema = z.object({
 /**
  * Public money the company RECEIVED as a payee, split by the flow that carried
  * it. `flowType` is never surfaced raw: each is named for its actual source
- * (direct acquisition, procurement contract, PNRR subcontract).
+ * (direct acquisition, procurement contract, PNRR payment).
  */
 export const privateCompanyMoneyFlowSchema = z.object({
   flowType: z.string(),
@@ -354,6 +354,16 @@ export const privateCompanyMoneyPayerSchema = z.object({
   count: z.number().int(),
 })
 
+/** The period the company's direct purchases are read for, and whether any is shown in it. */
+export const privateCompanyDirectPurchasePeriodSchema = z.object({
+  /** The first day read. */
+  from: z.iso.date(),
+  /** The day of the newest purchase counted for any company: where the data ends, not a day said complete. */
+  through: z.iso.date(),
+  /** False: no direct purchase is shown for the company — said as that, never as zero or as none. */
+  shown: z.boolean(),
+})
+
 export const privateCompanyPublicMoneySchema = z.object({
   totalRon: z.number().nullable(),
   flowCount: z.number().int(),
@@ -364,13 +374,15 @@ export const privateCompanyPublicMoneySchema = z.object({
    * server's own `min(flow_year)`/`max(flow_year)` has the same blind spot.
    */
   byYear: z.array(privateCompanyMoneyYearSchema),
+  /** Null or absent when the API states no period: nothing is then said of it. */
+  directPurchases: privateCompanyDirectPurchasePeriodSchema.nullish(),
 })
 
 export const privateCompanyFiscalSchema = z.object({
   vatPayer: z.boolean().nullable(),
   inactive: z.boolean().nullable(),
-  /** ANAF itself answered for the company: a fiscal record or an ANAF-published statement. */
-  anafFound: z.boolean(),
+  /** The API served a tax record for the company; false only where a whole answer holds none. */
+  recorded: z.boolean(),
   /** ANAF's state date for the fiscal record; null when unknown, never another source's date. */
   asOfDate: z.string().nullable(),
   fiscalCaen: z
@@ -441,7 +453,10 @@ export const privateCompanyProfileSchema = z.object({
   /** IFRS-form years held only in the publisher's own file, oldest first. Null or absent: not served (nothing drawn). */
   ifrsFormYears: z.array(privateCompanyIfrsFormYearSchema).nullish(),
   financialTrajectory: privateCompanyFinancialTrajectorySchema.nullable(),
-  /** Null when the company received no public money at all — or when it was not read (`publicMoneyUnread`). */
+  /**
+   * Null when the API serves neither money nor the period of direct purchases for the company — or when it was not read
+   * (`publicMoneyUnread`). A company in no flow keeps the period, with no flow in it.
+   */
   publicMoney: privateCompanyPublicMoneySchema.nullable(),
   /**
    * Set when the profile was read without its public money (the company page's read, which reads it apart): its null
@@ -482,6 +497,7 @@ export type PrivateCompanyFinancialTrajectory = z.infer<
 export type PrivateCompanyPublicMoney = z.infer<
   typeof privateCompanyPublicMoneySchema
 >
+export type PrivateCompanyDirectPurchasePeriod = z.infer<typeof privateCompanyDirectPurchasePeriodSchema>
 export type PrivateCompanyMoneyFlow = z.infer<
   typeof privateCompanyMoneyFlowSchema
 >

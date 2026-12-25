@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { isValidToolName } from '@/lib/webmcp/model-context'
 import { toCompanyProcurementRead } from '../lib/company-procurement-read'
-import { companyProcurement, companyProfile, financialYear } from '../lib/company-profile.fixture'
+import { companyProcurement, companyProfile, financialYear, grainAnalytics } from '../lib/company-profile.fixture'
 import { admittedQualification } from '../mocks/fixtures/qualification'
 import { buildCompanyProfileModel } from '../lib/company-profile-model'
 import { statusText } from '../lib/company-profile-text'
@@ -106,11 +106,17 @@ describe('buildCompanyWebMcpTools', () => {
     expect(money).toMatchObject({ status: 'ready', payers: { status: 'loading' } })
   })
 
-  it('gives no direct-purchase fields when the API withholds them', async () => {
-    const read = toCompanyProcurementRead(companyProcurement({ withheld: true }))
+  it('gives no direct-purchase list where the page has no tab for one', async () => {
+    const read = toCompanyProcurementRead(companyProcurement())
     const money = await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read } })), 'get_company_public_money')
     expect(money.payers).toMatchObject({ status: 'ready' })
     expect(money.payers).not.toHaveProperty('directPurchases')
+  })
+
+  it('counts the records listed and those in the totals apart', async () => {
+    const read = toCompanyProcurementRead(companyProcurement({ directAcquisition: grainAnalytics('direct_acquisition', { records: 121, withValue: 97 }) }))
+    const money = await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read } })), 'get_company_public_money')
+    expect((money.payers as { directPurchases: unknown }).directPurchases).toMatchObject({ count: 121, countInTotals: 97 })
   })
 
   it('links each newest record to its record page, a framework agreement with no amount (webmcp-procurement-07)', async () => {
@@ -143,39 +149,43 @@ describe('buildCompanyWebMcpTools', () => {
   })
 
   it('reports the view the page shows, not the one asked, when it falls back', async () => {
-    const withheld = toCompanyProcurementRead(companyProcurement({ withheld: true, contracts: 'failed' }))
-    const result = await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read: withheld } })), 'show_company_payments', { plati: 'achizitii-directe' })
+    const contractsOnly = toCompanyProcurementRead(companyProcurement({ contracts: 'failed' }))
+    const result = await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read: contractsOnly } })), 'show_company_payments', { plati: 'achizitii-directe' })
     expect(result).toMatchObject({ shows: 'contracte' })
-    const none = toCompanyProcurementRead(companyProcurement({ withheld: true }))
+    const none = toCompanyProcurementRead(companyProcurement())
     expect(await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read: none } })), 'show_company_payments', { plati: 'contracte' })).toMatchObject({ shows: null })
   })
 
-  it('leaves out the profile’s direct purchases when the page’s SEAP read says the code is withheld (PROC-DG0B)', async () => {
-    const shown = companyProfile({
-      publicMoney: {
-        totalRon: null,
-        flowCount: 0,
-        byFlowType: [
-          { flowType: 'procurement_contract', totalRon: 514_500, count: 7 },
-          { flowType: 'direct_acquisition', totalRon: 3_400, count: 2 },
-        ],
-        byYear: [
-          { year: 2024, flowType: 'procurement_contract', totalRon: 514_500, count: 7 },
-          { year: 2025, flowType: 'direct_acquisition', totalRon: 3_400, count: 2 },
-        ],
-      },
+  it('gives the period direct purchases are counted for: null before it, never zero, and none shown said as that', async () => {
+    const money = (shown: boolean, rows: readonly [number, string, number][]) => ({
+      totalRon: null,
+      flowCount: 0,
+      byFlowType: [...new Set(rows.map(([, flowType]) => flowType))].map((flowType) => ({ flowType, totalRon: 1_000, count: 1 })),
+      byYear: rows.map(([year, flowType, totalRon]) => ({ year, flowType, totalRon, count: 1 })),
+      directPurchases: { from: '2018-01-01', through: '2026-12-16', shown },
     })
-    // The API's public money already drops a D6-withheld code's direct money: loading or failed, the figures stay.
-    for (const procurement of [{ status: 'pending' }, { status: 'failed' }, { status: 'ready', read: toCompanyProcurementRead(companyProcurement()) }] as const) {
-      const tools = buildCompanyWebMcpTools(context({ shown, procurement }))
-      expect((await run(tools, 'get_company_public_money')).byYear).toContainEqual(expect.objectContaining({ year: 2025, directPurchases: 3_400 }))
-      expect(JSON.stringify((await run(tools, 'get_company_summary')).publicMoney)).toContain('direct_acquisition')
+    const tools = (publicMoney: ReturnType<typeof money>, procurement: CompanyWebMcpContext['procurement'] = { status: 'pending' }) =>
+      buildCompanyWebMcpTools(context({ shown: companyProfile({ publicMoney }), procurement }))
+    const period = { from: 2018, through: '2026-12-16', note: 'earlier years are not in the totals' }
+    const some = tools(money(true, [[2016, 'procurement_contract', 500], [2025, 'direct_acquisition', 3_400]]))
+    const answer = await run(some, 'get_company_public_money')
+    expect(answer.directPurchasesPeriod).toEqual(period)
+    expect(answer.byYear).toContainEqual(expect.objectContaining({ year: 2016, contracts: 500, directPurchases: null }))
+    expect(answer.byYear).toContainEqual(expect.objectContaining({ year: 2020, directPurchases: 0 }))
+    expect(answer.byYear).toContainEqual(expect.objectContaining({ year: 2025, directPurchases: 3_400 }))
+
+    const contracts = money(false, [[2016, 'procurement_contract', 500]])
+    const none = tools(contracts, { status: 'ready', read: toCompanyProcurementRead(companyProcurement()) })
+    expect((await run(none, 'get_company_public_money')).directPurchasesPeriod).toEqual({
+      ...period,
+      note: 'no direct purchases are shown for this company in this period; earlier years are not included',
+    })
+    // The list not read, or listing records of which none is counted: not said to be none.
+    const listed = toCompanyProcurementRead(companyProcurement({ directAcquisition: grainAnalytics('direct_acquisition', { records: 1, withValue: 0 }) }))
+    for (const procurement of [{ status: 'pending' }, { status: 'failed' }, { status: 'ready', read: listed }] as const) {
+      expect((await run(tools(contracts, procurement), 'get_company_public_money')).directPurchasesPeriod).toEqual(period)
     }
-    const withheld = buildCompanyWebMcpTools(context({ shown, procurement: { status: 'ready', read: toCompanyProcurementRead(companyProcurement({ withheld: true })) } }))
-    const money = await run(withheld, 'get_company_public_money')
-    expect(JSON.stringify(money.byYear)).not.toContain('directPurchases')
-    expect(money.byYear).not.toContainEqual(expect.objectContaining({ year: 2025 }))
-    expect(JSON.stringify((await run(withheld, 'get_company_summary')).publicMoney)).not.toContain('direct_acquisition')
+    expect(JSON.stringify((await run(none, 'get_company_summary')).publicMoney)).not.toContain('direct_acquisition')
   })
 
   it('never calls an admitted profit the net result', async () => {

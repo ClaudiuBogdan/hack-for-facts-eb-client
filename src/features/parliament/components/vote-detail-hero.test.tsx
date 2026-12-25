@@ -46,11 +46,11 @@ describe('VoteDetailHero — which division is this?', () => {
     }
   })
 
-  it('still shows the counts and the division meta', () => {
+  it('shows the counts and the day, never our own count of the votes', () => {
     render(<VoteDetailHero detail={detail({ voteSubject: 'Vot final' })} />)
     expect(screen.getByText('7')).toBeInTheDocument()
     expect(screen.getByText('49')).toBeInTheDocument()
-    expect(screen.getByText(/Divizare 9/)).toBeInTheDocument()
+    expect(screen.queryByText(/Divizare/u)).not.toBeInTheDocument()
   })
 
   it('says which chamber adopted the bill, only where a record says it, with that record as its source', () => {

@@ -10,12 +10,13 @@ import { TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { useProcurementRecordAgentTools } from '../../agent/use-procurement-agent-tools'
 import { CaRecordsOffError, type ContractAwardRead } from '../../api/procurement-contract-award-api'
 import { useContractAward } from '../../hooks/use-procurement-contract-award'
 import { procurementContractAwardKeys } from '../../lib/contract-award-keys'
 import { authorityNameOf, caRecordNotes, type ContractAward } from '../../lib/contract-award-model'
-import { beforeFloorText, caAmountLabel, caAmountText, caKindText, caVatText, floorDayText, fullDayText as fullDay, lotEstimateText, signedLei, winnersUnnamedText } from '../../lib/contract-award-text'
+import { beforeFloorText, caAmountLabel, caAmountText, caKindText, caVatText, floorDayText, fullDayText as fullDay, lotEstimateText, seapNameText, signedLei, winnersUnnamedText } from '../../lib/contract-award-text'
 import { categoryOfCode } from '../../lib/home-categories'
 import { buildContractAwardDocumentTitle } from '../../lib/procurement-page-titles'
 import { CpvLabel } from '../cpv-label'
@@ -101,12 +102,13 @@ function useCurrentId(id: string, read: ContractAwardRead | undefined) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const target = read?.kind === 'found' && read.award.recordId !== id ? read.award.recordId : null
+  const lang = useLinkLanguage()?.lang
   useEffect(() => {
     if (!target) return
-    void navigate({ to: '/procurement/contract-awards/$id', params: { id: target }, replace: true }).then(() =>
+    void navigate({ to: '/procurement/contract-awards/$id', params: { id: target }, search: lang ? { lang } : undefined, replace: true }).then(() =>
       queryClient.removeQueries({ queryKey: procurementContractAwardKeys.award(id), exact: true }),
     )
-  }, [target, id, navigate, queryClient])
+  }, [target, id, lang, navigate, queryClient])
 }
 
 function AwardFrame({ back, children }: { readonly back?: ReactNode; readonly children: ReactNode }) {
@@ -185,7 +187,10 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
       </AwardFrame>
       <RuledFrame className="py-10 sm:py-14">
         <dl className="max-w-4xl border-b">
-          <Fact term={<Trans>Cumpărător</Trans>}>{buyer ? <CaPartyName shown={buyer} role="buyer" year={year} /> : <span className="text-muted-foreground">{t`Necunoscut`}</span>}</Fact>
+          <Fact term={<Trans>Cumpărător</Trans>}>
+            {buyer ? <CaPartyName shown={buyer} role="buyer" year={year} /> : <span className="text-muted-foreground">{t`Necunoscut`}</span>}
+            {buyer?.kind === 'company' && buyer.fromSeap ? <span className="mt-0.5 block text-sm text-muted-foreground">{seapNameText()}</span> : null}
+          </Fact>
           <Fact term={award.winners.length > 1 ? <Trans>Câștigători</Trans> : <Trans>Câștigător</Trans>}>
             {award.winners.length === 0 ? (
               <span className="text-muted-foreground">{t`Niciun câștigător publicat`}</span>

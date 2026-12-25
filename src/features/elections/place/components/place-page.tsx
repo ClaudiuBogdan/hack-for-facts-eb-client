@@ -23,11 +23,12 @@ import { cn } from '@/lib/utils'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { CountsNotes, NoteMarks } from '../../analytics/components/prezenta-charts'
 import { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
+import { lineLabel } from '../../analytics/lib/lines'
 import { NOTE_COUNT, distinctNotes } from '../../analytics/lib/turnout'
 import { BandPending, ShareBars, type ShareRow } from '../../front-door/components/front-door-parts'
 import { usePlaceBallots, usePlaceIdentity, usePlaceTurnouts } from '../hooks/use-place'
 import { placeDocumentTitle } from '../lib/place-head'
-import { COMPARISONS, EARLIER_EUROPEAN, EARLIER_PRESIDENT, firstOf, isPersonRace, placeBatchOf, placeElections, presidentialRound, rowsShown, shareIn, type PlaceBallot, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
+import { COMPARISONS, EARLIER_EUROPEAN, EARLIER_PRESIDENT, firstOf, isPersonRace, placeBatchOf, placeElections, presidentialRound, rowsShown, shareIn, type Contender, type PlaceBallot, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
 
 /**
  * `/alegeri/loc/<SIRUTA>`, one locality's elections (owner, 30 November 2026; design: `docs/design/elections/pages.md`,
@@ -40,6 +41,9 @@ import { COMPARISONS, EARLIER_EUROPEAN, EARLIER_PRESIDENT, firstOf, isPersonRace
  * link to its page. The browser reads the ballots, whose bars take the place of that sentence, the remaining turnout and
  * any identity the server could not resolve before its deadline.
  */
+
+/** A row's name as the ballot prints it; several independents counted together under the contest page's word for them. */
+const printedName = (contender: Contender) => (contender.bucket ? lineLabel('ind') : contender.name)
 
 type Turnouts = Readonly<Record<string, PlaceTurnout | null>>
 type Ballots = Readonly<Record<string, PlaceBallot | null>>
@@ -112,7 +116,7 @@ function Ballot({
   const shared = shown.every((contender) => contender.share !== null)
   const rows: readonly ShareRow[] = shown.map((contender, index) => ({
     key: `${index}-${contender.name}`,
-    name: contender.name,
+    name: printedName(contender),
     full: contender.full,
     line: contender.line,
     share: contender.share ?? 0,
@@ -140,7 +144,7 @@ function Ballot({
           <ol className="space-y-1.5 text-sm">
             {shown.map((contender, index) => (
               <li key={`${index}-${contender.name}`} className="flex items-baseline justify-between gap-4">
-                <span className="min-w-0 break-words text-foreground" title={contender.full ?? contender.name}>{contender.name}</span>
+                <span className="min-w-0 break-words text-foreground" title={contender.full ?? printedName(contender)}>{printedName(contender)}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">{t`${format.n(contender.votes)} voturi`}{referendum && contender.share !== null ? ` · ${format.pct(contender.share)}` : ''}</span>
               </li>
             ))}

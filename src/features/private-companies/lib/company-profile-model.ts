@@ -143,7 +143,7 @@ export interface MoneyYear {
   readonly year: number
   readonly contracts: number
   readonly direct: number
-  /** PNRR payments and subcontracts, budget execution: receipts outside SEAP. */
+  /** PNRR payments, budget execution: receipts outside SEAP. */
   readonly other: number
   readonly count: number
   /** Records of the year with no published amount: counted, never summed as zero. */
@@ -365,6 +365,8 @@ export interface CompanyProfileModel {
      * something, not where the source stops.
      */
     readonly openYear: number | null
+    /** The first year and the last day direct purchases are counted for, and whether any is shown; null when unstated. */
+    readonly directPurchases: { readonly fromYear: number; readonly through: string; readonly shown: boolean } | null
   }
 }
 
@@ -643,6 +645,9 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
     firstYear,
     lastYear,
     openYear: lastYear === currentYear ? lastYear : null,
+    directPurchases: money?.directPurchases
+      ? { fromYear: Number(money.directPurchases.from.slice(0, 4)), through: money.directPurchases.through, shown: money.directPurchases.shown }
+      : null,
   }
 }
 

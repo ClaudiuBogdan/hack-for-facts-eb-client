@@ -20,7 +20,7 @@ vi.mock('./bill-detail-hero', () => ({ BillDetailHero: () => <h1 tabIndex={-1}>P
 vi.mock('./bill-detail-tab-nav', () => ({ BillDetailTabNav: () => null }))
 vi.mock('./member-detail-hero', () => ({ MemberDetailHero: () => <h1 tabIndex={-1}>Ana Nord</h1> }))
 vi.mock('./member-detail-sidebar', () => ({ MemberDetailSidebar: () => null }))
-vi.mock('./vote-detail-hero', () => ({ VoteDetailHero: () => <h1 tabIndex={-1}>Divizare 12</h1> }))
+vi.mock('./vote-detail-hero', () => ({ VoteDetailHero: () => <h1 tabIndex={-1}>Vot din 7 decembrie 2026</h1> }))
 vi.mock('./vote-party-chart', () => ({ VotePartyChart: () => null }))
 vi.mock('./vote-individual-votes-section', () => ({ VoteIndividualVotesSection: () => null }))
 vi.mock('./agenda-item-row', () => ({ AgendaItemRow: () => null }))

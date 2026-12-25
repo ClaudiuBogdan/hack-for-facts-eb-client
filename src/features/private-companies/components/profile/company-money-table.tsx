@@ -12,8 +12,10 @@ import { flowLabel } from '../../lib/company-profile-text'
  */
 export function CompanyMoneyTable({ money }: { readonly money: CompanyProfileModel['money'] }) {
   const cell = (value: number) => (value ? moneyCell(value) : '—')
-  // A kind no year has is no column: a column of dashes would say "none", which a withheld supplier's answer is not
-  // (D6: the API drops its direct purchases from the profile's public money; CSEO-034).
+  // Before the direct purchases' first year their cell is not a "none": those years are not in the sums.
+  const directFrom = money.directPurchases?.fromYear ?? null
+  const directCell = (year: CompanyProfileModel['money']['byYear'][number]) => (directFrom !== null && year.year < directFrom ? t`neincluse` : cell(year.direct))
+  // A kind no year has is no column: a column of dashes would say "none" (CSEO-034).
   const direct = money.byYear.some((year) => year.direct !== 0)
   return (
     <details className="mt-4 rounded-lg border border-border/60 px-4 py-3 text-sm">
@@ -41,7 +43,7 @@ export function CompanyMoneyTable({ money }: { readonly money: CompanyProfileMod
                 {year.year === money.openYear ? t`${year.year} (parțial)` : String(year.year)}
               </TableHead>
               <TableCell className="text-right tabular-nums">{cell(year.contracts)}</TableCell>
-              {direct ? <TableCell className="text-right tabular-nums">{cell(year.direct)}</TableCell> : null}
+              {direct ? <TableCell className="text-right tabular-nums">{directCell(year)}</TableCell> : null}
               <TableCell className="text-right tabular-nums">{cell(year.other)}</TableCell>
             </TableRow>
           ))}

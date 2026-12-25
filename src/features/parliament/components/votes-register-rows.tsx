@@ -20,8 +20,8 @@ import { ListLaterPageFailed } from './list-later-page-failed'
 
 /**
  * The votes list's rows in design A, the register by day (owner, 9 Dec 2026): the main page's vote row (title, thumbs
- * in the voting colours) with what a list needs beside it: the division's number, the time the chamber printed, what
- * was voted, the kind, abstentions and those who did not vote. Day and chamber are said once, as headings.
+ * in the voting colours) with what a list needs beside it: the time the chamber printed, what was voted, the kind,
+ * abstentions and those who did not vote. Day and chamber are said once, as headings.
  */
 
 // ── what a vote says ────────────────────────────────────────────────────────
@@ -120,7 +120,7 @@ const TITLE_CLASS = 'text-sm font-medium leading-snug text-foreground group-hove
 const ROW_HOVER = 'transition-colors hover:bg-muted/40'
 
 /**
- * One vote. From `sm`: the division's number, the title with one grey line under it, and the thumbs over the tally bar
+ * One vote. From `sm`: the title with one grey line under it, and the thumbs over the tally bar
  * in a column of fixed width, so they line up down the list. On a phone the title takes the whole width and the tally
  * sits under it. `withDay` and `withChamber` are for rows with no day heading (a search, an order by identifier).
  */
@@ -128,7 +128,6 @@ export function VoteRegisterRow({ vote, withDay = false, withChamber = false }: 
   const { i18n } = useLingui()
   const locale = useParliamentLocale()
   const facts = useVoteFacts(vote, { withDay, withChamber })
-  const number = vote.divisionNumber
   const day = voteDay(vote)
   // Under a day's heading the row does not print its day or chamber; a screen reader moving from link to link still hears them.
   const hidden = [withDay ? null : day ? formatShortDay(day, locale) : t`fără dată publicată`, withChamber ? null : i18n._(CHAMBER_NAME[vote.chamber])].filter(Boolean).join(', ')
@@ -137,31 +136,13 @@ export function VoteRegisterRow({ vote, withDay = false, withChamber = false }: 
       to="/parlament/voturi/$chamber/$voteId"
       params={{ chamber: toVoteDetailChamberParam(vote.chamber), voteId: vote.voteId }}
       search={withParliamentSiteKeys({}) as never}
-      className={cn('group grid grid-cols-1 gap-x-4 gap-y-1.5 px-1 py-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_11rem] sm:py-2.5', ROW_HOVER)}
+      className={cn('group grid grid-cols-1 gap-x-4 gap-y-1.5 px-1 py-3 sm:grid-cols-[minmax(0,1fr)_11rem] sm:py-2.5', ROW_HOVER)}
       data-vote-row
     >
-      <span className="hidden pt-px text-xs tabular-nums leading-5 text-muted-foreground sm:block">
-        {number !== undefined ? (
-          <>
-            <span className="sr-only">{t`Divizare`} </span>
-            {number}
-          </>
-        ) : null}
-      </span>
       <span className="min-w-0">
         <span className={cn('line-clamp-4 sm:line-clamp-2', TITLE_CLASS)}>{getRecordTitle(vote)}</span>
         {hidden ? <span className="sr-only">, {hidden}</span> : null}
-        {facts.length > 0 || number !== undefined ? (
-          <span className={cn('mt-0.5 block text-xs text-muted-foreground', facts.length === 0 && 'sm:hidden')}>
-            {number !== undefined ? (
-              <span className="sm:hidden">
-                {t`Divizare ${number}`}
-                {facts.length > 0 ? ' · ' : ''}
-              </span>
-            ) : null}
-            {facts.join(' · ')}
-          </span>
-        ) : null}
+        {facts.length > 0 ? <span className="mt-0.5 block text-xs text-muted-foreground">{facts.join(' · ')}</span> : null}
       </span>
       <span className="flex min-w-0 items-center gap-x-4 sm:block">
         {/* A set width on a phone too, so the bars start on one line down the list. */}

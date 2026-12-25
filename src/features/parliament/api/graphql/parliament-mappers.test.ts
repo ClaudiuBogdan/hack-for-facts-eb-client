@@ -27,7 +27,6 @@ import type {
 import {
   __resetVoteSummaryCache,
   getMemberJudetCache,
-  lookupDivisionNumber,
   lookupVoteSummary,
 } from "./vote-summary-cache";
 
@@ -220,10 +219,15 @@ describe("mapVoteDetail (golden anchor)", () => {
     });
   });
 
+  it("carries the API's mark of a list that does not match the result, and only a set one", () => {
+    expect(mapVoteDetail({ ...goldenVoteDetail, tallyMismatch: true }).tallyMismatch).toBe(true);
+    expect(mapVoteDetail({ ...goldenVoteDetail, tallyMismatch: false })).not.toHaveProperty("tallyMismatch");
+    expect(mapVoteDetail(goldenVoteDetail)).not.toHaveProperty("tallyMismatch");
+  });
+
   it("primes the vote-summary cache so sync getters resolve", () => {
     mapVoteDetail(goldenVoteDetail);
     expect(lookupVoteSummary("camera", "cdep:29892")?.tally.pentru).toBe(275);
-    expect(lookupDivisionNumber("cdep:29892")).toBe(3629);
   });
 
   it("carries only a valid official vote source URL", () => {
@@ -322,15 +326,14 @@ describe("mapVoteListItem", () => {
     tally: { pentru: 1, impotriva: 2, abtinere: 0, nuAVotat: 0, present: 3 },
   };
 
-  it("carries the source divisionNumber when there is one", () => {
+  it("carries the served divisionNumber when there is one", () => {
     expect(mapVoteListItem({ ...node, divisionNumber: 7 }).divisionNumber).toBe(
       7,
     );
   });
 
   it("leaves divisionNumber ABSENT when the source has none (never falls back to 1)", () => {
-    // A division number is a checkable fact in the official record. The old
-    // `?? 1` labelled every division-less vote "Divizare 1".
+    // The old `?? 1` invented a number for every vote served without one.
     expect(mapVoteListItem(node).divisionNumber).toBeUndefined();
     expect(
       mapVoteListItem({ ...node, divisionNumber: 0 }).divisionNumber,
@@ -618,7 +621,6 @@ describe("mapBillDetail (golden anchor)", () => {
   it("primes related-vote summaries (tally 275) for the bill tabs", () => {
     mapBillDetail(goldenBill);
     expect(lookupVoteSummary("camera", "cdep:29892")?.tally.pentru).toBe(275);
-    expect(lookupDivisionNumber("cdep:29892")).toBe(3629);
   });
 });
 
@@ -914,6 +916,13 @@ describe("mapMemberInitiatives", () => {
  * browser-only summary cache the mapper primes.
  */
 describe("mapped records carry what their pages draw (server-rendered pages)", () => {
+  it("a bill's related vote carries the hour the chamber printed, and none where it printed none", () => {
+    const [vote] = goldenBill.relatedVotes;
+    const printed = mapBillDetail({ ...goldenBill, relatedVotes: [{ ...vote!, voteDateTimeText: " 04.05.2022 12:30 " }] });
+    expect(printed.relatedVotes[0]?.summary).toMatchObject({ heldAtSourceText: "04.05.2022 12:30" });
+    expect(mapBillDetail(goldenBill).relatedVotes[0]?.summary).not.toHaveProperty("heldAtSourceText");
+  });
+
   it("a bill's related vote carries its full summary: tally and division", () => {
     const detail = mapBillDetail(goldenBill);
     expect(detail.relatedVotes[0]?.summary).toMatchObject({

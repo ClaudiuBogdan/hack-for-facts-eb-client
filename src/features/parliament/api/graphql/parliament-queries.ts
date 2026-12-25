@@ -549,6 +549,8 @@ export const PARLIAMENT_VOTE_QUERY = /* GraphQL */ `
       title
       outcome
       divisionNumber
+      # The list of names and the published result do not add up to the same numbers.
+      tallyMismatch
       # DEPRECATED as the answer — kept only so nothing breaks mid-cutover.
       # resolutionStatus below is what says whether a bill may be shown at all.
       billKey
@@ -652,6 +654,8 @@ const rawVoteDetailSchema = rawVoteCoreSchema.extend({
    */
   voteDateTimeText: z.string().nullable().optional(),
   tally: rawTallySchema,
+  /** The list of names does not match the published result; absent on transports that omit the key (the mocks). */
+  tallyMismatch: z.boolean().nullish(),
   /**
    * Optional as a whole (transports that omit the key, e.g. the mocks) and
    * `bill` nullable within it (a link whose key resolves to no bill row).
@@ -1447,6 +1451,8 @@ export const PARLIAMENT_BILL_QUERY = /* GraphQL */ `
         voteSubject
         title
         outcome
+        # The chamber's printed clock (Camera and joint only): it tells a bill's votes of one day apart.
+        voteDateTimeText
         divisionNumber
         sourceUrl
         tally { pentru impotriva abtinere nuAVotat present }
@@ -1523,6 +1529,7 @@ const rawBillRelatedVoteSchema = z.object({
   voteSubject: z.string().nullable().optional(),
   title: z.string().nullable(),
   outcome: z.string().nullable(),
+  voteDateTimeText: z.string().nullish(),
   divisionNumber: z.number().nullable(),
   /** Official cdep.ro / senat.ro division page (server §6 traceability). */
   sourceUrl: z.string().nullable().optional(),

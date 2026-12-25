@@ -77,8 +77,8 @@ describe('VoteListRowCard', () => {
 
   it('tells two divisions of the SAME bill apart in the accessible label', () => {
     // Every division of a bill carries the BILL's title, so title + outcome
-    // announced identically across all of them. The subject and the division
-    // meta are what separate them.
+    // announced identically across all of them. The subject, the hour and the
+    // counts are what separate them, never our own count of the votes.
     render(
       <div>
         <VoteListRowCard
@@ -93,8 +93,9 @@ describe('VoteListRowCard', () => {
         />
       </div>,
     )
-    expect(screen.getByLabelText(/Vot final — Divizare 9/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Raport de respingere — Divizare 12/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Vot final — .*Pentru \d+, Împotrivă \d+/u)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Raport de respingere — .*Pentru \d+/u)).toBeInTheDocument()
+    expect(document.body.innerHTML).not.toContain('Divizare')
   })
 })
 

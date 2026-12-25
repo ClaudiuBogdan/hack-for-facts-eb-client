@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { ParliamentVoteDetail } from '@/schemas/parliament'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { formatVoteDivisionMeta, getAdoptionSentence, getRecordTitle, getVoteOutcomeSentence } from '../lib/formatting'
+import { formatVoteMoment, getAdoptionSentence, getRecordTitle, getVoteOutcomeSentence } from '../lib/formatting'
 import { cn } from '@/lib/utils'
 import {
   getVoteDetailHeroColor,
@@ -48,7 +48,7 @@ export function VoteDetailHero({ detail }: Props) {
             </p>
           ) : null}
           <p className="mt-3 text-base text-white/90">
-            {formatVoteDivisionMeta(detail, detail.divisionNumber, locale)}
+            {formatVoteMoment(detail, locale)}
           </p>
         </div>
 

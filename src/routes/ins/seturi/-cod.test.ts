@@ -297,6 +297,36 @@ describe('/ins/seturi/$cod loader', () => {
     expect(route.headers({ loaderData: seriesFailed })).toEqual({ 'Cache-Control': 'no-store' })
   })
 
+  it('answers a late read with a 503 too', async () => {
+    const route = await importRoute()
+    // Imported after the route: the loader tells a late read by this module's own class.
+    const { GraphQLRequestError } = await import('@/lib/graphql/graphql-client')
+    setResponseStatus.mockClear()
+    fetchDatasetTier0Mock.mockRejectedValue(new GraphQLRequestError('late', { timedOut: true }))
+    const late = await asServerRender(() => route.loader(input()))
+    expect(late).toEqual({ scopeKey: expect.any(String), failed: true, recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+  })
+
+  it('answers a place the API refused as an address it cannot apply: the set is named, served once, and no 503', async () => {
+    const route = await importRoute()
+    setResponseStatus.mockClear()
+    const place = { ...deps, teritoriu: 'siruta:999999' }
+    const tier0 = { ...detailTier0(), latest: null, territoryRefused: true }
+    const refused = { nativeContract: 'resolved-v1', series: null, representative: null, issues: ['territory'] }
+    fetchDatasetTier0Mock.mockResolvedValue(tier0)
+    resolveDatasetSeriesMock.mockResolvedValue(refused)
+    const data = await asServerRender(() => route.loader({ ...input(), deps: place }))
+    expect(fetchDatasetTier0Mock).toHaveBeenCalledWith(expect.objectContaining({ entity: { sirutaCode: '999999' } }))
+    expect(resolveDatasetSeriesMock).toHaveBeenCalledWith(expect.objectContaining({ search: place, latest: null, territoryRefused: true }))
+    expect(data).toEqual({ tier0, series: refused, scopeKey: expect.any(String), failed: false })
+    expect(setResponseStatus).not.toHaveBeenCalled()
+    expect(route.headers({ loaderData: data })).toEqual({ 'Cache-Control': 'no-store' })
+    const head = route.head({ loaderData: data, match: { ...ROMANIAN, search: { teritoriu: 'siruta:999999' } } })
+    expect(head.meta[0]).toEqual({ title: 'Populația după domiciliu (POP107D) — Transparenta.eu' })
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+  })
+
   it('does not cache a render that could show no series for the address', async () => {
     const route = await importRoute()
     const data: LoaderData = {

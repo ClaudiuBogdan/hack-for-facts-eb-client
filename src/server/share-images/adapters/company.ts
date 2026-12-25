@@ -117,11 +117,11 @@ export function companyShareModel({ profile, locale, now = new Date() }: {
 }
 
 /**
- * The profile as the page reads it: under the direct-purchase publication read first, and stamped. A read stamped with
+ * The profile as the page reads it, without the public money no card draws: under the direct-purchase publication read first, and stamped. A read stamped with
  * a publication older than one this process has seen says nothing about the company today (`isSeedCurrent`): it fails.
  */
 export async function readCompanyForShare(cui: string, signal: AbortSignal): Promise<PrivateCompanyProfile | null> {
-  const read = await seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui, signal) }))
+  const read = await seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui, signal, { publicMoney: false }) }))
   if (!isSeedCurrent(read)) throw new Error('Company profile read under an older publication')
   return read.profile
 }

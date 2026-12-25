@@ -11,6 +11,7 @@ import { activityRowStateText, activitySelectionTexts, truncatedObservationsText
 import { caenDescriptionLines } from '../../lib/company-analytics-text'
 import { mainBadgeText, sameCodeAsAnafText } from '../../lib/company-main-activity-text'
 import { mainShownAsCurrent } from '../../lib/company-main-activity-model'
+import { noTaxDataText } from '../../lib/company-registry-text'
 import { caenEdition, withAnafWithdrawnSeen, withOwningCompanyRefused, type ActivityGroup, type CompanyProfileModel } from '../../lib/company-profile-model'
 import { CaenDescription } from '../caen-description'
 import { CompanyMainActivity } from './company-main-activity'
@@ -24,7 +25,7 @@ function MainActivity({ model, className }: { readonly model: CompanyProfileMode
   if (!mainActivity) {
     return (
       <p className={cn('text-sm text-muted-foreground', className)}>
-        <Trans>ANAF nu are un cod CAEN fiscal pentru firmă.</Trans>
+        {model.profile.fiscal.recorded ? <Trans>ANAF nu are un cod CAEN fiscal pentru firmă.</Trans> : noTaxDataText()}
       </p>
     )
   }

@@ -2,7 +2,7 @@
  * The parliament API's synchronous getters, read at render — one at module
  * scope (the vote-detail route). They cannot await live data, so the live
  * implementations resolve from pure derivation (group colour) or a
- * module-level cache primed by the async fetchers (vote summaries / divisions,
+ * module-level cache primed by the async fetchers (vote summaries,
  * the members' counties). In mock mode they read the fixtures, which is why
  * this module, unlike `parliament-api.ts`, imports the mock module statically:
  * only the detail surfaces that call these getters load it.
@@ -20,21 +20,13 @@ import {
 } from '../lib/group-colors'
 import {
   getMemberJudetCache,
-  lookupDivisionNumber,
   lookupVoteSummary,
 } from './graphql/vote-summary-cache'
 import {
   getMemberJudetMapMock,
   getParliamentGroupColorMapMock,
   getParliamentVoteSummaryMock,
-  getVoteDivisionNumberMock,
 } from './parliament-api.mock'
-
-export function getVoteDivisionNumber(voteId: string): number | undefined {
-  return isParliamentMockEnabled()
-    ? getVoteDivisionNumberMock(voteId)
-    : lookupDivisionNumber(voteId)
-}
 
 export function getParliamentVoteSummary(
   chamber: ParliamentChamber,

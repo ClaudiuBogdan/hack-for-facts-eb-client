@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { usePagingGate, type PagingGateState } from '@/components/auth/use-paging-gate'
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
 import type { ParliamentVoteSummary, ParliamentVotesSearch } from '@/schemas/parliament'
 import { listReadFailure } from '../lib/list-read-failure'
 import { fetchVoteKindCounts } from '../api/graphql/votes-kind-counts'
@@ -55,16 +56,22 @@ export function useVotesRegisterList(search: ParliamentVotesSearch): VotesRegist
   }
 }
 
+/** How long the filters stay unchanged before the kinds are counted again. */
+export const KIND_COUNTS_SETTLE_MS = 600
+
 /**
  * The kinds' counts under the list's other filters, for the panel: read only while the panel is open (`enabled`), so
- * a visit that never opens it makes no count request.
+ * a visit that never opens it makes no count request. Six counts are heavy, so after a change they wait until the
+ * filters settle (owner, 24 Dec 2026): a row of quick picks is counted once, and no count of other filters stands in.
  */
 export function useVotesKindCounts(search: ParliamentVotesSearch, enabled: boolean) {
   const { tipVot: _kinds, page: _page, pageSize: _pageSize, ordine: _order, ...filters } = search
+  const key = JSON.stringify(filters)
+  const settled = useDebouncedValue(key, KIND_COUNTS_SETTLE_MS) === key
   return useQuery({
     queryKey: [...PARLIAMENT_QUERY_KEY, 'votes-kind-counts', filters],
     queryFn: () => fetchVoteKindCounts(filters),
-    enabled,
+    enabled: enabled && settled,
     staleTime: 10 * 60 * 1000,
   })
 }

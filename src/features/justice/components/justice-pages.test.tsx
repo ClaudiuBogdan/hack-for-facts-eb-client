@@ -265,6 +265,13 @@ describe('a case', () => {
     ])
   })
 
+  it('says beside the same file elsewhere that files can be missing, and nothing where it has no link', () => {
+    const sentence = 'Căutăm același număr de dosar doar între dosarele pe care le avem; pot lipsi dosare de la alte instanțe.'
+    expect(page).toContain(sentence)
+    const alone = { ...sheet, related: [], relatedUnlisted: 0 }
+    expect(text(wrap(<JusticeCasePage code={FIXTURE_CASE.code} number={FIXTURE_CASE.number} initialData={{ ...FIXTURE_CASE, sheet: alone }} />))).not.toContain(sentence)
+  })
+
   it('gives no day the portal’s data runs to, and asks of a missing case whether its court has moved', () => {
     expect(page).not.toContain('date până la')
     const missing = (code: string) => text(wrap(<JusticeCasePage code={code} number="1/2/2026" initialData={{ code, number: '1/2/2026', sheet: null }} />))

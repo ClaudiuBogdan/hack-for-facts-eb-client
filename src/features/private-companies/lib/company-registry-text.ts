@@ -31,6 +31,11 @@ export function registryStateText(state: CompanyRegistryState): string | null {
   }
 }
 
+/** The one sentence of a page without a tax answer (`fiscal.recorded` false). */
+export function noTaxDataText(): string {
+  return t`Nu afișăm date fiscale ANAF pentru acest cod.`
+}
+
 /** What the registry says of this CUI when it holds no profile for it; null when it does. */
 export function cuiStateText(cuiState: CompanyRegistryCuiState): string | null {
   if (cuiState === 'in_edition') return null

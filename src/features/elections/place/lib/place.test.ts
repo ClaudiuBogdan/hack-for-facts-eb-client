@@ -129,6 +129,17 @@ describe('the folds', () => {
     ])
   })
 
+  it('marks several independents counted together: they are no contestant, whatever the source labels them', () => {
+    const ballots = placeBallotsOf({
+      chamber2024Nation: { tallies: [vote('~independent', 500, '50.00', 'independents_bucket'), vote('~independent', 200, '20.00', 'independent'), vote('PARTIDUL SOCIAL DEMOCRAT', 300, '30.00', 'party')] },
+    })
+    expect(ballots['chamber2024Nation']?.contenders.map((row) => [row.votes, row.line, row.bucket, row.full])).toEqual([
+      [500, 'ind', true, undefined],
+      [300, 'psd', undefined, 'Partidul Social Democrat'],
+      [200, 'ind', undefined, undefined],
+    ])
+  })
+
   it('compares a party only with its own row, never with an alliance standing in for it', () => {
     const ballots = placeBallotsOf({
       now: { tallies: [vote('UNIUNEA SALVAȚI ROMÂNIA', 30, '30.00', 'party')] },
@@ -230,6 +241,10 @@ describe('the first place of a ballot', () => {
     ['a referendum', 'r2019a', {}, { race: { tied: false } }],
   ] as const)('is not named for %s', (_why, key, extra, result) => {
     expect(first(key, [person('ANA EXEMPLU', 7, '60', extra as Partial<Tally>), person('ION AL DOILEA', 5, '40', extra as Partial<Tally>)], result)).toBeUndefined()
+  })
+
+  it('is not named where several independents counted together have the most votes: no one of them is first', () => {
+    expect(first('council2024', [vote('~independent', 7, '60', 'independents_bucket'), vote('PARTIDUL NAȚIONAL LIBERAL', 5, '40')], { race: { tied: false } })).toBeUndefined()
   })
 
   it('has no share where the source gives none, and an independent under the ballot\'s own label', () => {

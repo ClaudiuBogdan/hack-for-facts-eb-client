@@ -87,6 +87,11 @@ export function resolveDetailSelection(params: {
    * guard: no row outside the entity may be shown.
    */
   territoryBesidePinnedGeography?: 'axis' | 'intersect'
+  /**
+   * The API refused the place the address names (`StatisticsDatasetTier0.territoryRefused`): the page refuses it as
+   * it refuses a malformed one, where it reads the place at all.
+   */
+  territoryRefused?: boolean
 }): {
   scope: EffectiveScope
   filter: InsObservationFilterInput | null
@@ -109,6 +114,7 @@ export function resolveDetailSelection(params: {
     latest,
     representative,
     territoryBesidePinnedGeography = 'axis',
+    territoryRefused = false,
   } = params
   const issues = new Set<SourceSelectionIssue>()
   const dimensions = dataset?.dimensions ?? []
@@ -144,7 +150,8 @@ export function resolveDetailSelection(params: {
   if (
     !axisNamesTerritory &&
     search.teritoriu !== undefined &&
-    (!territory ||
+    (territoryRefused ||
+      !territory ||
       !territoryEntity ||
       (territoryEntity.sirutaCode !== undefined &&
         !/^[1-9][0-9]*$/.test(territoryEntity.sirutaCode)))

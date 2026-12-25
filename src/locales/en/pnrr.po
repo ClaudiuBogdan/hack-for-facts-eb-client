@@ -13,16 +13,16 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:434
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:438
 msgid " · additional records are available"
 msgstr " · additional records are available"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:436
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:440
 msgid " · complete"
 msgstr " · complete"
 
 #. placeholder {0}: formatSourceDate(node.effectiveDate)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2874
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2890
 msgid " · effective {0}"
 msgstr " · effective {0}"
 
@@ -30,13 +30,13 @@ msgstr " · effective {0}"
 msgid "\"Project count\" is the distinct number of id_angajament. The main file has more records than projects, because the same project can have multiple rows on measures, components or funding sources. Project tables group these rows, and charts that distribute values sum the official rows."
 msgstr "\"Project count\" is the distinct number of id_angajament. The main file has more records than projects, because the same project can have multiple rows on measures, components or funding sources. Project tables group these rows, and charts that distribute values sum the official rows."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1252
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1256
 msgid "“Snapshot from” must not be after “Snapshot to”."
 msgstr "“Snapshot from” must not be after “Snapshot to”."
 
 #. placeholder {0}: formatExactMoney(place.paymentNetRon, "RON")
 #. placeholder {1}: formatInteger(place.paymentCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2612
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2628
 msgid "{0} · {1} rows"
 msgstr "{0} · {1} rows"
 
@@ -44,14 +44,14 @@ msgstr "{0} · {1} rows"
 #. placeholder {1}: formatInteger(commitments.additive)
 #. placeholder {2}: formatInteger(commitments.total)
 #. placeholder {3}: formatInteger(commitments.unresolved)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2620
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2636
 msgid "{0} · {1}/{2} additive · {3} unresolved"
 msgstr "{0} · {1}/{2} additive · {3} unresolved"
 
 #. placeholder {0}: verification.data.ruleSetVersion
 #. placeholder {1}: answerStateLabel(verification.data.meta.state)
 #. placeholder {2}: answerStateLabel(verification.data.meta.release.state)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3183
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3199
 msgid "{0} · answer: {1} · release: {2}"
 msgstr "{0} · answer: {1} · release: {2}"
 
@@ -68,25 +68,25 @@ msgstr "{0} / inhabitant"
 
 #. placeholder {0}: formatNumber(markedCompleteCount)
 #. placeholder {1}: formatNumber((100 * markedCompleteCount) / projectCount)
-#: src/features/pnrr/components/pnrr-headlines.tsx:117
+#: src/features/pnrr/components/pnrr-headlines.tsx:118
 msgid "{0} marked complete by MIPE ({1}%)"
 msgstr "{0} marked complete by MIPE ({1}%)"
 
 #. placeholder {0}: formatNumber(decemberComparison.absent)
 #. placeholder {1}: formatNumber(decemberComparison.added)
-#: src/features/pnrr/components/pnrr-headlines.tsx:248
+#: src/features/pnrr/components/pnrr-headlines.tsx:249
 msgid "{0} no longer appear and {1} were added. Absence from the list does not confirm cancellation."
 msgstr "{0} no longer appear and {1} were added. Absence from the list does not confirm cancellation."
 
 #. placeholder {0}: formatInteger(placePaymentCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2506
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2522
 msgid "{0} payment rows"
 msgstr "{0} payment rows"
 
 #. placeholder {0}: formatNumber(amount, 'compact')
 #. placeholder {0}: formatNumber(page.totalCount)
 #: src/features/pnrr/components/PnrrMapView.tsx:778
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:549
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:559
 msgid "{0} projects"
 msgstr "{0} projects"
 
@@ -102,7 +102,7 @@ msgstr "{0} projects"
 #~ msgstr "{0} projects marked as completed from {1}"
 
 #. placeholder {0}: formatNumber(missingFinProgressCount)
-#: src/features/pnrr/components/pnrr-headlines.tsx:261
+#: src/features/pnrr/components/pnrr-headlines.tsx:262
 msgid "{0} projects with at least one missing financial progress value"
 msgstr "{0} projects with at least one missing financial progress value"
 
@@ -113,7 +113,7 @@ msgstr "{0} projects with at least one missing financial progress value"
 
 #. placeholder {0}: formatNumber(noFinancialProgressCount)
 #. placeholder {1}: formatNumber(missingFinProgressCount - noFinancialProgressCount)
-#: src/features/pnrr/components/pnrr-headlines.tsx:262
+#: src/features/pnrr/components/pnrr-headlines.tsx:263
 msgid "{0} projects without reported financial progress and {1} with partial data."
 msgstr "{0} projects without reported financial progress and {1} with partial data."
 
@@ -123,52 +123,52 @@ msgstr "{0} projects without reported financial progress and {1} with partial da
 #~ msgstr "{0} records in the official dataset"
 
 #. placeholder {0}: formatInteger(overview.data.delivery.completedCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:684
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:688
 msgid "{0} reported at or above completion"
 msgstr "{0} reported at or above completion"
 
 #. placeholder {0}: formatInteger(place.paymentCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2691
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2707
 msgid "{0} reported-county rows"
 msgstr "{0} reported-county rows"
 
 #. placeholder {0}: formatInteger(place.sourceLocalityLabelCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2629
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2645
 msgid "{0} rows · count only"
 msgstr "{0} rows · count only"
 
 #. placeholder {0}: history.data.length
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1784
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1796
 msgid "{0} source updates available"
 msgstr "{0} source updates available"
 
 #. placeholder {0}: formatInteger(paymentCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:656
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:660
 msgid "{0} source-native payment rows"
 msgstr "{0} source-native payment rows"
 
 #. placeholder {0}: history.data.length
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1943
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1955
 msgid "{0} updates reported by MIPE"
 msgstr "{0} updates reported by MIPE"
 
 #. placeholder {0}: formatInteger(placeCommitmentCounts.additive)
 #. placeholder {1}: formatInteger(placeCommitmentCounts.total)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2519
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2535
 msgid "{0}/{1} additive"
 msgstr "{0}/{1} additive"
 
 #. placeholder {0}: formatInteger(commitments.additive)
 #. placeholder {1}: formatInteger(commitments.total)
 #. placeholder {2}: formatInteger(commitments.unresolved)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2713
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2729
 msgid "{0}/{1} additive · {2} unresolved"
 msgstr "{0}/{1} additive · {2} unresolved"
 
 #. placeholder {0}: formatInteger(commitmentCounts.additive)
 #. placeholder {1}: formatInteger(commitmentCounts.total)
 #. placeholder {2}: formatInteger(commitmentCounts.unresolved)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:672
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:676
 msgid "{0}/{1} envelopes additive; {2} unresolved"
 msgstr "{0}/{1} envelopes additive; {2} unresolved"
 
@@ -202,7 +202,7 @@ msgid "{activeCount} active filters"
 msgstr "{activeCount} active filters"
 
 #. placeholder {0}: verification.data.ruleSetVersion
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3203
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3219
 msgid "{explanation} · {0} · review state unavailable"
 msgstr "{explanation} · {0} · review state unavailable"
 
@@ -210,15 +210,15 @@ msgstr "{explanation} · {0} · review state unavailable"
 #~ msgid "{listed} in listed EU funding"
 #~ msgstr "{listed} in listed EU funding"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:253
+#: src/features/pnrr/components/pnrr-headlines.tsx:254
 msgid "{listed} in listed EU funding · {records} records"
 msgstr "{listed} in listed EU funding · {records} records"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:132
+#: src/features/pnrr/components/pnrr-headlines.tsx:133
 msgid "{records} records in this selection"
 msgstr "{records} records in this selection"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:162
+#: src/features/pnrr/components/pnrr-headlines.tsx:163
 msgid "{records} source records"
 msgstr "{records} source records"
 
@@ -226,7 +226,7 @@ msgstr "{records} source records"
 msgid "{reportedProjectCount} projects as reported by MIPE in the active release."
 msgstr "{reportedProjectCount} projects as reported by MIPE in the active release."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:432
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:436
 msgid "{shownCount} loaded records"
 msgstr "{shownCount} loaded records"
 
@@ -236,23 +236,23 @@ msgstr "100% technical, but under 80% financial"
 
 #. placeholder {0}: formatNumber(decemberComparison.previous)
 #. placeholder {1}: formatNumber(projectCount)
-#: src/features/pnrr/components/pnrr-headlines.tsx:247
+#: src/features/pnrr/components/pnrr-headlines.tsx:248
 msgid "15 October 2026: {0} projects · Current list: {1}"
 msgstr "15 October 2026: {0} projects · Current list: {1}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2774
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2790
 msgid "A release identifies a validated serving projection. Each source lane reports its own freshness and suspension state; suspended or legacy-unversioned lanes are never presented as fully served."
 msgstr "A release identifies a validated serving projection. Each source lane reports its own freshness and suspension state; suspended or legacy-unversioned lanes are never presented as fully served."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3146
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3162
 msgid "A source-reported physical or financial ratio is greater than 1; the value is retained, not silently clamped."
 msgstr "A source-reported physical or financial ratio is greater than 1; the value is retained, not silently clamped."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2338
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2354
 msgid "Active"
 msgstr "Active"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:399
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:403
 msgid "Additional records could not be loaded. The records already shown remain valid; use “Load more” to retry."
 msgstr "Additional records could not be loaded. The records already shown remain valid; use “Load more” to retry."
 
@@ -260,15 +260,15 @@ msgstr "Additional records could not be loaded. The records already shown remain
 msgid "Advanced filters"
 msgstr "Advanced filters"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2098
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2110
 msgid "Aggregation state"
 msgstr "Aggregation state"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1127
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1131
 msgid "All components"
 msgstr "All components"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1150
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1154
 msgid "All counties"
 msgstr "All counties"
 
@@ -276,7 +276,7 @@ msgstr "All counties"
 msgid "All local and central public institutions"
 msgstr "All local and central public institutions"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1136
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1140
 msgid "All measures"
 msgstr "All measures"
 
@@ -284,27 +284,27 @@ msgstr "All measures"
 msgid "All projects"
 msgstr "All projects"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:853
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:857
 msgid "All registries"
 msgstr "All registries"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:829
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:833
 msgid "All roles"
 msgstr "All roles"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1143
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1147
 msgid "All statuses"
 msgstr "All statuses"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1638
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1646
 msgid "Allocated"
 msgstr "Allocated"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:729
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:730
 msgid "Also published as:"
 msgstr "Also published as:"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1633
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1641
 msgid "Amount received"
 msgstr "Amount received"
 
@@ -312,7 +312,7 @@ msgstr "Amount received"
 msgid "Amounts received and payments"
 msgstr "Amounts received and payments"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2448
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2464
 msgid "ANAF registry"
 msgstr "ANAF registry"
 
@@ -325,15 +325,15 @@ msgstr "and Resilience Plan"
 msgid "Anomalii de date"
 msgstr "Data anomalies"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:835
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:839
 msgid "Applicant"
 msgstr "Applicant"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:886
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:890
 msgid "Apply"
 msgstr "Apply"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2794
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2810
 msgid "As of"
 msgstr "As of"
 
@@ -341,12 +341,12 @@ msgstr "As of"
 msgid "Avansate (70-99%)"
 msgstr "Advanced (70-99%)"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:774
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:775
 msgid "Average reported financial progress"
 msgstr "Average reported financial progress"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:198
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:770
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:199
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:771
 msgid "Average reported technical progress"
 msgstr "Average reported technical progress"
 
@@ -354,39 +354,39 @@ msgstr "Average reported technical progress"
 #~ msgid "Back to PNRR beneficiaries"
 #~ msgstr "Back to PNRR beneficiaries"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1684
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1692
 msgid "Back to PNRR projects"
 msgstr "Back to PNRR projects"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:231
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:235
 msgid "Back to the PNRR dashboard"
 msgstr "Back to the PNRR dashboard"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:326
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:327
 msgid "beneficiaries"
 msgstr "beneficiaries"
 
 #: src/features/pnrr/components/PnrrTabNav.tsx:22
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:322
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:323
 msgid "Beneficiaries"
 msgstr "Beneficiaries"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:791
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:795
 msgid "Beneficiaries, applicants, and procurement participants on the public organization identity spine."
 msgstr "Beneficiaries, applicants, and procurement participants on the public organization identity spine."
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:66
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:832
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1807
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2438
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:152
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:476
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:399
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:697
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:836
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1819
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2454
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:157
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:484
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:400
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:698
 msgid "Beneficiary"
 msgstr "Beneficiary"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1275
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1279
 msgid "Beneficiary and place"
 msgstr "Beneficiary and place"
 
@@ -396,12 +396,12 @@ msgstr "Beneficiary classification"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:78
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:468
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1164
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1168
 msgid "Beneficiary CUI"
 msgstr "Beneficiary CUI"
 
 #. placeholder {0}: search.beneficiaryCui
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1010
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1014
 msgid "Beneficiary CUI: {0}"
 msgstr "Beneficiary CUI: {0}"
 
@@ -409,53 +409,53 @@ msgstr "Beneficiary CUI: {0}"
 msgid "Beneficiary name..."
 msgstr "Beneficiary name..."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1404
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1412
 msgid "Beneficiary not reported"
 msgstr "Beneficiary not reported"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:651
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:660
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:655
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:664
 msgid "Beneficiary payment net"
 msgstr "Beneficiary payment net"
 
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:499
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:340
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:341
 msgid "Beneficiary search"
 msgstr "Beneficiary search"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:221
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:529
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1811
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:193
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1823
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:198
 msgid "Beneficiary type"
 msgstr "Beneficiary type"
 
 #. placeholder {0}: formatExactMoney(node.budgetRon, "RON")
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2928
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2944
 msgid "Budget {0}"
 msgstr "Budget {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2331
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2347
 msgid "CAEN code"
 msgstr "CAEN code"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2088
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2100
 msgid "Candidate commitment"
 msgstr "Candidate commitment"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:179
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:183
 msgid "Candidate link — not confirmed"
 msgstr "Candidate link — not confirmed"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2092
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2104
 msgid "Candidate relationship"
 msgstr "Candidate relationship"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2582
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2598
 msgid "Canonical counties provide the index. Each measure keeps its original geography role instead of implying that all facts describe the same location."
 msgstr "Canonical counties provide the index. Each measure keeps its original geography role instead of implying that all facts describe the same location."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:544
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:548
 msgid "Capability details are unavailable. The global abstention still prevents fact queries."
 msgstr "Capability details are unavailable. The global abstention still prevents fact queries."
 
@@ -463,11 +463,11 @@ msgstr "Capability details are unavailable. The global abstention still prevents
 msgid "Central agencies"
 msgstr "Central agencies"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:371
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:372
 msgid "Change the search or active filters and try again."
 msgstr "Change the search or active filters and try again."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1109
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1113
 msgid "Change the selected view"
 msgstr "Change the selected view"
 
@@ -543,30 +543,30 @@ msgstr "Choose UAT..."
 msgid "City halls, municipalities, towns, and communes"
 msgstr "City halls, municipalities, towns, and communes"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3041
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3057
 msgid "CKAN datastore active"
 msgstr "CKAN datastore active"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3016
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3032
 msgid "CKAN resources are discovery and provenance evidence until a workbook family is explicitly conformed into facts."
 msgstr "CKAN resources are discovery and provenance evidence until a workbook family is explicitly conformed into facts."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:893
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:897
 msgid "Clear"
 msgstr "Clear"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:329
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:372
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:744
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1092
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1096
 msgid "Clear all"
 msgstr "Clear all"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:421
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:429
 msgid "Clear all filters"
 msgstr "Clear all filters"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1235
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1239
 msgid "Clear filters"
 msgstr "Clear filters"
 
@@ -575,23 +575,23 @@ msgstr "Clear filters"
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:519
 #: src/features/pnrr/components/filters/PnrrProjectSearchInput.tsx:73
 #: src/features/pnrr/components/tabs/PnrrAnomaliesView.tsx:213
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:358
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:359
 msgid "Clear search"
 msgstr "Clear search"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:197
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:199
 msgid "Click a beneficiary to filter exactly by CUI."
 msgstr "Click a beneficiary to filter exactly by CUI."
 
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:588
 #: src/features/pnrr/components/PnrrAnomalyInfoPanel.tsx:375
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:325
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:468
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:852
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:327
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:473
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:854
 msgid "Close"
 msgstr "Close"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:456
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:464
 msgid "Close details"
 msgstr "Close details"
 
@@ -599,23 +599,23 @@ msgstr "Close details"
 msgid "Color scale clipped to the 5th–95th percentile"
 msgstr "Color scale clipped to the 5th–95th percentile"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2084
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2096
 msgid "Commitment business ID"
 msgstr "Commitment business ID"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:179
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:357
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:184
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:362
 msgid "Commitment date"
 msgstr "Commitment date"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:667
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:676
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2652
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:671
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:680
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2668
 msgid "Commitment envelopes"
 msgstr "Commitment envelopes"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:483
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:438
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:491
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:439
 msgid "Comp."
 msgstr "Comp."
 
@@ -631,8 +631,8 @@ msgstr "Companies, NGOs, religious organizations, and other non-public beneficia
 msgid "Company profile"
 msgstr "Company profile"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:859
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2446
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:863
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2462
 msgid "Company registry"
 msgstr "Company registry"
 
@@ -645,45 +645,46 @@ msgid "Compare variants and identify the current row before calculations about t
 msgstr "Compare variants and identify the current row before calculations about totals, progress, or beneficiary."
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:111
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1126
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1825
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:291
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1130
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1837
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:296
 msgid "Component"
 msgstr "Component"
 
 #. placeholder {0}: search.componentCode
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1000
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1004
 msgid "Component: {0}"
 msgstr "Component: {0}"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:239
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:241
 msgid "Components"
 msgstr "Components"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1389
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1464
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1731
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2286
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:347
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1397
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1472
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1743
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2298
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:352
 msgid "Contract"
 msgstr "Contract"
 
 #. placeholder {0}: project.contractNumber
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:133
+#: src/features/pnrr/lib/project-title.ts:21
+#: src/features/pnrr/lib/project-title.ts:26
 msgid "Contract {0}"
 msgstr "Contract {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1175
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:173
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1179
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:178
 msgid "Contract number"
 msgstr "Contract number"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1846
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1858
 msgid "Contract or commitment"
 msgstr "Contract or commitment"
 
 #. placeholder {0}: search.contractNumber
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1011
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1015
 msgid "Contract: {0}"
 msgstr "Contract: {0}"
 
@@ -691,8 +692,8 @@ msgstr "Contract: {0}"
 msgid "Contracts won"
 msgstr "Contracts won"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:163
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:708
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:168
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:709
 msgid "Copy CUI"
 msgstr "Copy CUI"
 
@@ -701,11 +702,11 @@ msgstr "Copy CUI"
 msgid "Could not load PNRR data"
 msgstr "Could not load PNRR data"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2729
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2745
 msgid "count only"
 msgstr "count only"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2530
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2546
 msgid "Count only; the source label is not treated as a resolved UAT"
 msgstr "Count only; the source label is not treated as a resolved UAT"
 
@@ -715,16 +716,16 @@ msgstr "Counties"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:123
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:272
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1149
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2646
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1153
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2662
 #: src/features/pnrr/components/PnrrCountyDetailsPanel.tsx:42
 #: src/features/pnrr/components/PnrrMapView.tsx:720
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:354
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:490
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:359
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:498
 msgid "County"
 msgstr "County"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2492
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2508
 msgid "County {countySiruta}"
 msgstr "County {countySiruta}"
 
@@ -732,26 +733,26 @@ msgstr "County {countySiruta}"
 msgid "County councils"
 msgstr "County councils"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2477
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2493
 msgid "County not found in the canonical territory directory."
 msgstr "County not found in the canonical territory directory."
 
 #. placeholder {0}: facets.data?.counties.find( (facet) => facet.value === search.countySiruta, )?.label ?? search.countySiruta
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1004
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1008
 msgid "County: {0}"
 msgstr "County: {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3232
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3248
 msgid "Coverage"
 msgstr "Coverage"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3226
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3242
 msgid "Covered"
 msgstr "Covered"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:172
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:202
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:352
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:207
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:357
 msgid "CRI"
 msgstr "CRI"
 
@@ -759,11 +760,11 @@ msgstr "CRI"
 msgid "CRI is the institution that coordinates implementation and reporting. The project beneficiary may be a different institution or entity."
 msgstr "CRI is the institution that coordinates implementation and reporting. The project beneficiary may be a different institution or entity."
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:353
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:358
 msgid "CRI name"
 msgstr "CRI name"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:155
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:160
 msgid "CUI"
 msgstr "CUI"
 
@@ -775,7 +776,7 @@ msgstr "Culture"
 msgid "Currency"
 msgstr "Currency"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2871
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2887
 msgid "Current adopted revision"
 msgstr "Current adopted revision"
 
@@ -788,7 +789,7 @@ msgstr "Data"
 msgid "Data anomalies"
 msgstr "Data anomalies"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:188
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:192
 msgid "Data available"
 msgstr "Data available"
 
@@ -821,26 +822,26 @@ msgstr "Data quality signal"
 msgid "Data source"
 msgstr "Data source"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:190
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:194
 msgid "Data unavailable"
 msgstr "Data unavailable"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:468
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:678
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2505
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2518
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2611
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2619
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2685
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2702
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:472
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:682
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2521
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2534
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2627
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2635
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2701
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2718
 msgid "Data unavailable for this release"
 msgstr "Data unavailable for this release"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:631
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:635
 msgid "date unavailable"
 msgstr "date unavailable"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:682
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:686
 msgid "Delivery observations"
 msgstr "Delivery observations"
 
@@ -852,11 +853,11 @@ msgstr "Details about {label}"
 msgid "Detection rule"
 msgstr "Detection rule"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3131
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3147
 msgid "Deterministic candidate groups still require a stratified review before payment totals are promoted."
 msgstr "Deterministic candidate groups still require a stratified review before payment totals are promoted."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:691
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:695
 msgid "Deterministic verification signal, not a finding"
 msgstr "Deterministic verification signal, not a finding"
 
@@ -888,18 +889,18 @@ msgstr "Display values in RON"
 msgid "Distribution"
 msgstr "Distribution"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3085
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3101
 msgid "document"
 msgstr "document"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3059
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3075
 msgid "Document references"
 msgstr "Document references"
 
 #. placeholder {0}: formatInteger(node.documentCount)
 #. placeholder {1}: formatInteger(node.textReadyDocumentCount)
 #. placeholder {2}: formatInteger(node.ocrRequiredDocumentCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2882
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2898
 msgid "Documents: {0} · text available: {1} · need OCR: {2}"
 msgstr "Documents: {0} · text available: {1} · need OCR: {2}"
 
@@ -907,7 +908,7 @@ msgstr "Documents: {0} · text available: {1} · need OCR: {2}"
 msgid "Done"
 msgstr "Done"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:618
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:622
 msgid "Each card keeps its source grain and currency. The explorer never adds allocation, receipts, payments, commitments, or procurement."
 msgstr "Each card keeps its source grain and currency. The explorer never adds allocation, receipts, payments, commitments, or procurement."
 
@@ -916,7 +917,7 @@ msgid "Education"
 msgstr "Education"
 
 #. placeholder {0}: formatExactMoney(node.totalEligibleValueRon, "RON")
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2933
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2949
 msgid "Eligible envelope: {0}"
 msgstr "Eligible envelope: {0}"
 
@@ -924,15 +925,15 @@ msgstr "Eligible envelope: {0}"
 msgid "Emblematic Projects"
 msgstr "Emblematic Projects"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2799
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2815
 msgid "Enabled"
 msgstr "Enabled"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:365
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:370
 msgid "End date"
 msgstr "End date"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3139
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3155
 msgid "End date before start date"
 msgstr "End date before start date"
 
@@ -952,20 +953,20 @@ msgstr "It is the sum of the valoare_fe field from the main file progres_tehnic_
 #~ msgid "Estimated currency conversion"
 #~ msgstr "Estimated currency conversion"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1613
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1621
 msgid "EU contribution"
 msgstr "EU contribution"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:497
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:459
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:505
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:460
 msgid "EU funding"
 msgstr "EU funding"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:378
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:383
 msgid "EU funds (RON)"
 msgstr "EU funds (RON)"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:634
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:638
 msgid "EU receipts"
 msgstr "EU receipts"
 
@@ -973,7 +974,7 @@ msgstr "EU receipts"
 msgid "Exact CUI..."
 msgstr "Exact CUI..."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1160
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1164
 msgid "Exact identifiers and snapshot dates"
 msgstr "Exact identifiers and snapshot dates"
 
@@ -1009,7 +1010,7 @@ msgstr "Exploration preset: reported technical progress = 100%, listed EU fundin
 msgid "Explore loan-funded non-public beneficiaries"
 msgstr "Explore loan-funded non-public beneficiaries"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2023
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2035
 msgid "Explore the beneficiary’s PNRR portfolio"
 msgstr "Explore the beneficiary’s PNRR portfolio"
 
@@ -1017,11 +1018,11 @@ msgstr "Explore the beneficiary’s PNRR portfolio"
 msgid "Explore the projects published in this MIPE snapshot, where EU funding is assigned, and automated signals that may merit verification. Signals are not findings of wrongdoing."
 msgstr "Explore the projects published in this MIPE snapshot, where EU funding is assigned, and automated signals that may merit verification. Signals are not findings of wrongdoing."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1047
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1051
 msgid "Explore the projects reported by MIPE, then open a profile for progress, dates, beneficiary, location, and source evidence."
 msgstr "Explore the projects reported by MIPE, then open a profile for progress, dates, beneficiary, location, and source evidence."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2538
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2554
 msgid "Explore this county’s project observations"
 msgstr "Explore this county’s project observations"
 
@@ -1030,27 +1031,27 @@ msgstr "Explore this county’s project observations"
 msgid "Export CSV"
 msgstr "Export CSV"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3194
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3210
 msgid "Export signals"
 msgstr "Export signals"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1072
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1076
 msgid "Export this page"
 msgstr "Export this page"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3223
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3239
 msgid "Field"
 msgstr "Field"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3210
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3226
 msgid "Field coverage"
 msgstr "Field coverage"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3215
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3231
 msgid "Field-level coverage for the current PNRR verification answer"
 msgstr "Field-level coverage for the current PNRR verification answer"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3042
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3058
 msgid "file resource"
 msgstr "file resource"
 
@@ -1063,7 +1064,7 @@ msgstr "Filter data"
 msgid "Filter data, {activeCount} active filters"
 msgstr "Filter data, {activeCount} active filters"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1100
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1104
 msgid "Filters"
 msgstr "Filters"
 
@@ -1076,14 +1077,14 @@ msgid "Filters are automatically calculated from reported data. They help with p
 msgstr "Filters are automatically calculated from reported data. They help with prioritization; they are not official conclusions."
 
 #: src/features/pnrr/components/charts/PnrrProgressHistogram.tsx:37
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1434
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1514
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1984
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:402
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1442
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1522
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1996
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:407
 msgid "Financial"
 msgstr "Financial"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1882
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1894
 msgid "Financial breakdown reported by the source"
 msgstr "Financial breakdown reported by the source"
 
@@ -1099,7 +1100,7 @@ msgstr "Financial percentage above usual threshold"
 msgid "Financial percentage above usual threshold; may be error, regularization, or change in reference value."
 msgstr "Financial percentage above usual threshold; may be error, regularization, or change in reference value."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1789
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1801
 msgid "Financial progress"
 msgstr "Financial progress"
 
@@ -1107,12 +1108,12 @@ msgstr "Financial progress"
 msgid "Financial progress well above technical progress"
 msgstr "Financial progress well above technical progress"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:512
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:746
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:520
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:756
 msgid "Financial reported"
 msgstr "Financial reported"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:258
+#: src/features/pnrr/components/pnrr-headlines.tsx:259
 msgid "Financial reporting"
 msgstr "Financial reporting"
 
@@ -1126,27 +1127,27 @@ msgstr "Financial-technical gap"
 msgid "Financiar raportat"
 msgstr "Reported financial"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1819
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1831
 msgid "Financing source"
 msgstr "Financing source"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2361
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2377
 msgid "First observed source"
 msgstr "First observed source"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:903
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1315
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:907
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1323
 msgid "First page"
 msgstr "First page"
 
 #. placeholder {0}: formatSourceDate(search.from)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1012
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1016
 msgid "From: {0}"
 msgstr "From: {0}"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:135
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:126
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:349
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:131
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:354
 msgid "Funding"
 msgstr "Funding"
 
@@ -1158,15 +1159,15 @@ msgstr "Funding"
 #~ msgid "Funding and data quality"
 #~ msgstr "Funding and data quality"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2439
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2455
 msgid "Funding applicant"
 msgstr "Funding applicant"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2950
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2966
 msgid "Funding application listings"
 msgstr "Funding application listings"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2904
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2920
 msgid "Funding calls"
 msgstr "Funding calls"
 
@@ -1180,7 +1181,7 @@ msgstr "Funding calls"
 msgid "Funding source"
 msgstr "Funding source"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:148
+#: src/features/pnrr/components/pnrr-headlines.tsx:149
 msgid "Funds received by Romania"
 msgstr "Funds received by Romania"
 
@@ -1188,14 +1189,14 @@ msgstr "Funds received by Romania"
 msgid "Geographic distribution"
 msgstr "Geographic distribution"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:622
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:632
 msgid "Go to project page {item}"
 msgstr "Go to project page {item}"
 
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:42
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:609
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:160
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:596
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:164
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:601
 #: src/features/pnrr/lib/filter-constants.ts:51
 msgid "Grant"
 msgstr "Grant"
@@ -1215,12 +1216,12 @@ msgstr "Grant %"
 
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:54
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:621
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:598
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:603
 #: src/features/pnrr/lib/filter-constants.ts:53
 msgid "Grant + loan"
 msgstr "Grant + loan"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:161
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:165
 msgid "Grant and loan"
 msgstr "Grant and loan"
 
@@ -1231,7 +1232,7 @@ msgstr "Grant, loan, or grant + loan. Project-row values in the MIPE source are 
 #. placeholder {0}: formatPnrrCurrency(stats.grantTotal, currency)
 #. placeholder {1}: formatPnrrCurrency(stats.loanTotal, currency)
 #. placeholder {2}: formatPnrrCurrency(stats.mixedTotal, currency)
-#: src/features/pnrr/components/pnrr-headlines.tsx:254
+#: src/features/pnrr/components/pnrr-headlines.tsx:255
 msgid "Grants {0} · Loans {1} · Mixed {2}"
 msgstr "Grants {0} · Loans {1} · Mixed {2}"
 
@@ -1264,7 +1265,7 @@ msgstr "How we interpret the filters"
 msgid "Identical title, CUI, component, and measure, but different value, progress, locality, funding, beneficiary, or CRI"
 msgstr "Identical title, CUI, component, and measure, but different value, progress, locality, funding, beneficiary, or CRI"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2049
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2061
 msgid "Identifiers and provenance"
 msgstr "Identifiers and provenance"
 
@@ -1276,18 +1277,18 @@ msgstr "If a project does not have published financial progress in the dataset, 
 msgid "If you select multiple filters, the table shows projects that match at least one of them. Values are calculated in the context of active filters."
 msgstr "If you select multiple filters, the table shows projects that match at least one of them. Values are calculated in the context of active filters."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1836
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:199
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:372
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1848
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:204
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:377
 msgid "Impact"
 msgstr "Impact"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2510
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2616
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2526
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2632
 msgid "Implementation commitments"
 msgstr "Implementation commitments"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:182
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:187
 msgid "Implementation period"
 msgstr "Implementation period"
 
@@ -1301,10 +1302,10 @@ msgid "Implemented %"
 msgstr "Implemented %"
 
 #: src/features/pnrr/components/PnrrEmblematicProjects.tsx:26
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:497
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:455
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:113
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:894
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:499
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:460
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:116
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:896
 #: src/features/pnrr/lib/filter-constants.ts:24
 msgid "In implementation (percentage not published)"
 msgstr "In implementation (percentage not published)"
@@ -1317,11 +1318,11 @@ msgstr "In progress (30-70%)"
 msgid "In short"
 msgstr "In short"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:43
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:44
 msgid "in total"
 msgstr "in total"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2339
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2355
 msgid "Inactive"
 msgstr "Inactive"
 
@@ -1329,15 +1330,15 @@ msgstr "Inactive"
 msgid "Include national projects"
 msgstr "Include national projects"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:155
+#: src/features/pnrr/components/pnrr-headlines.tsx:156
 msgid "Includes active and withdrawn projects"
 msgstr "Includes active and withdrawn projects"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1628
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1636
 msgid "Ineligible value"
 msgstr "Ineligible value"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:394
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:399
 msgid "Ineligible value (RON)"
 msgstr "Ineligible value (RON)"
 
@@ -1357,7 +1358,7 @@ msgstr "Information about percentages over 100%"
 msgid "Institution budget"
 msgstr "Institution budget"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:101
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:102
 msgid "Investment"
 msgstr "Investment"
 
@@ -1378,19 +1379,19 @@ msgstr "Large value without published financial progress"
 msgid "Large value, low progress"
 msgstr "Large value, low progress"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1863
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1875
 msgid "Last funding date"
 msgstr "Last funding date"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1854
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1866
 msgid "Latest MIPE update"
 msgstr "Latest MIPE update"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:382
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:387
 msgid "Legacy source value (EUR)"
 msgstr "Legacy source value (EUR)"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2841
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2857
 msgid "Legal revisions remain distinct. A proposal is not treated as the adopted plan merely because it is available. The last proven adopted revision and any newer pending Council amendment are shown separately."
 msgstr "Legal revisions remain distinct. A proposal is not treated as the adopted plan merely because it is available. The last proven adopted revision and any newer pending Council amendment are shown separately."
 
@@ -1403,12 +1404,12 @@ msgstr "Listed / contracted value"
 msgid "listed EU funding"
 msgstr "listed EU funding"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:129
+#: src/features/pnrr/components/pnrr-headlines.tsx:130
 #: src/features/pnrr/components/PnrrAnomalyInfoPanel.tsx:317
 #: src/features/pnrr/components/PnrrMapView.tsx:52
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:119
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:190
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:750
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:124
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:191
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:751
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:260
 msgid "Listed EU funding"
 msgstr "Listed EU funding"
@@ -1417,11 +1418,11 @@ msgstr "Listed EU funding"
 msgid "Listed project value"
 msgstr "Listed project value"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:160
+#: src/features/pnrr/components/pnrr-headlines.tsx:161
 msgid "Listed projects"
 msgstr "Listed projects"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:451
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:455
 msgid "Load more"
 msgstr "Load more"
 
@@ -1434,15 +1435,15 @@ msgstr "Load more"
 msgid "Loading map..."
 msgstr "Loading map..."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:304
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:308
 msgid "Loading PNRR data…"
 msgstr "Loading PNRR data…"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:720
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:721
 msgid "Loading the complete beneficiary workspace…"
 msgstr "Loading the complete beneficiary workspace…"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:435
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:443
 msgid "Loading the complete MIPE project record…"
 msgstr "Loading the complete MIPE project record…"
 
@@ -1450,28 +1451,28 @@ msgstr "Loading the complete MIPE project record…"
 msgid "Loading the full PNRR dataset for maps, charts, and project lists."
 msgstr "Loading the full PNRR dataset for maps, charts, and project lists."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:377
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:381
 msgid "Loading this section…"
 msgstr "Loading this section…"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:451
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:455
 msgid "Loading…"
 msgstr "Loading…"
 
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:48
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:615
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:159
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:597
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:163
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:602
 #: src/features/pnrr/lib/filter-constants.ts:52
 msgid "Loan"
 msgstr "Loan"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:355
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:360
 msgid "Locality"
 msgstr "Locality"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1833
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:188
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1845
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:193
 msgid "Location"
 msgstr "Location"
 
@@ -1497,8 +1498,8 @@ msgid "Marked as completed"
 msgstr "Marked as completed"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:147
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1135
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1829
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1139
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1841
 msgid "Measure"
 msgstr "Measure"
 
@@ -1507,7 +1508,7 @@ msgid "Measure code"
 msgstr "Measure code"
 
 #. placeholder {0}: search.measureCode
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1001
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1005
 msgid "Measure: {0}"
 msgstr "Measure: {0}"
 
@@ -1515,7 +1516,7 @@ msgstr "Measure: {0}"
 msgid "Measures can be investments (I) or reforms (R), each shown with the dated reference labels bundled with this client. These labels are navigation aids and are not a claim that this snapshot contains the latest adopted legal revision of the plan."
 msgstr "Measures can be investments (I) or reforms (R), each shown with the dated reference labels bundled with this client. These labels are navigation aids and are not a claim that this snapshot contains the latest adopted legal revision of the plan."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3062
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3078
 msgid "Metadata and extraction state only. Document text, claims, and OCR output remain unavailable until custody, quality, and PII gates are complete."
 msgstr "Metadata and extraction state only. Document text, claims, and OCR output remain unavailable until custody, quality, and PII gates are complete."
 
@@ -1535,11 +1536,11 @@ msgstr "Ministries and central institutions without local UAT"
 msgid "Ministry of Investments and European Projects"
 msgstr "Ministry of Investments and European Projects"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2449
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2465
 msgid "MIPE data service"
 msgstr "MIPE data service"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2072
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2084
 msgid "MIPE endpoint"
 msgstr "MIPE endpoint"
 
@@ -1548,34 +1549,34 @@ msgstr "MIPE endpoint"
 #~ msgstr "MIPE file set {PNRR_FILESET_ID}"
 
 #. placeholder {0}: overview.data.program.snapshotDate ?? t`date unavailable`
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:631
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:635
 msgid "MIPE national indicator · {0}"
 msgstr "MIPE national indicator · {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:639
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:643
 msgid "MIPE national indicator, not beneficiary payments"
 msgstr "MIPE national indicator, not beneficiary payments"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1959
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1971
 msgid "MIPE observations with the same source identity. This history does not prove a link to payments or procurement."
 msgstr "MIPE observations with the same source identity. This history does not prove a link to payments or procurement."
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:272
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:277
 msgid "MIPE PNRR project file set {PNRR_FILESET_ID}. This identifier does not claim a source observation date. The official record cards preserve the source unit and the published variants."
 msgstr "MIPE PNRR project file set {PNRR_FILESET_ID}. This identifier does not claim a source observation date. The official record cards preserve the source unit and the published variants."
 
 #. placeholder {0}: formatPnrrSourceDate(source)
-#: src/features/pnrr/components/pnrr-headlines.tsx:243
+#: src/features/pnrr/components/pnrr-headlines.tsx:244
 msgid "MIPE project list dated {0}"
 msgstr "MIPE project list dated {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2523
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2624
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2655
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2539
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2640
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2671
 msgid "MIPE project observations"
 msgstr "MIPE project observations"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1041
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1045
 msgid "MIPE project progress"
 msgstr "MIPE project progress"
 
@@ -1604,24 +1605,24 @@ msgstr "MIPE reports national totals in EUR. Project amounts are converted at an
 msgid "MIPE reports project amounts in RON. National totals are converted at an estimated rate of {euro} RON per EUR."
 msgstr "MIPE reports project amounts in RON. National totals are converted at an estimated rate of {euro} RON per EUR."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1967
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1979
 msgid "MIPE source updates associated with this project observation"
 msgstr "MIPE source updates associated with this project observation"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:647
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:651
 msgid "MIPE-reported national aggregate; distinct from accepted ORDS beneficiary payments"
 msgstr "MIPE-reported national aggregate; distinct from accepted ORDS beneficiary payments"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2988
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2989
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3004
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3005
 msgid "missing"
 msgstr "missing"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3149
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3165
 msgid "Missing accepted progress link"
 msgstr "Missing accepted progress link"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3134
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3150
 msgid "Missing commitment source URL"
 msgstr "Missing commitment source URL"
 
@@ -1629,7 +1630,7 @@ msgstr "Missing commitment source URL"
 msgid "Missing data and possible duplicates"
 msgstr "Missing data and possible duplicates"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:529
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:534
 msgid "Missing from dataset"
 msgstr "Missing from dataset"
 
@@ -1637,22 +1638,22 @@ msgstr "Missing from dataset"
 msgid "Missing published financial progress does not mean zero payments."
 msgstr "Missing published financial progress does not mean zero payments."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3126
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3142
 msgid "Multiple or conflicting source observations cannot yet be summed as one commitment value."
 msgstr "Multiple or conflicting source observations cannot yet be summed as one commitment value."
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:499
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:110
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:136
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:896
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:501
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:113
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:139
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:898
 msgid "N/A"
 msgstr "N/A"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2353
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2369
 msgid "Name source"
 msgstr "Name source"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1111
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1115
 msgid "Narrow the project list"
 msgstr "Narrow the project list"
 
@@ -1666,7 +1667,7 @@ msgstr "National"
 msgid "pnrr.header.title.national"
 msgstr "National"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:386
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:391
 msgid "National contribution (RON)"
 msgstr "National contribution (RON)"
 
@@ -1678,11 +1679,11 @@ msgstr "National indicators"
 msgid "National is a location or beneficiary category for rows without a unique local assignment; it is not a third main-level sector."
 msgstr "National is a location or beneficiary category for rows without a unique local assignment; it is not a third main-level sector."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:614
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:618
 msgid "National overview"
 msgstr "National overview"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:642
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:646
 msgid "National paid indicator"
 msgstr "National paid indicator"
 
@@ -1690,7 +1691,7 @@ msgstr "National paid indicator"
 msgid "national projects outside the map"
 msgstr "national projects outside the map"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1618
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1626
 msgid "National public contribution"
 msgstr "National public contribution"
 
@@ -1698,21 +1699,21 @@ msgstr "National public contribution"
 msgid "National ranking from the dedicated MIPE beneficiary-payment files."
 msgstr "National ranking from the dedicated MIPE beneficiary-payment files."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2398
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2414
 msgid "Net payments reported for the beneficiary"
 msgstr "Net payments reported for the beneficiary"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:644
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:614
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:654
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:615
 msgid "Next"
 msgstr "Next"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:355
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:359
 msgid "Next page"
 msgstr "Next page"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:581
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:639
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:591
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:649
 msgid "Next project page"
 msgstr "Next project page"
 
@@ -1724,11 +1725,11 @@ msgstr "NGO profile"
 msgid "NGOs / associations"
 msgstr "NGOs / associations"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2827
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2843
 msgid "No additional limitation."
 msgstr "No additional limitation."
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:368
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:369
 msgid "No beneficiaries found"
 msgstr "No beneficiaries found"
 
@@ -1736,15 +1737,15 @@ msgstr "No beneficiaries found"
 #: src/features/pnrr/components/PnrrMapPreview.tsx:285
 #: src/features/pnrr/components/PnrrMapView.tsx:437
 #: src/features/pnrr/components/PnrrMapView.tsx:447
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:450
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:455
 msgid "No data"
 msgstr "No data"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:295
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:300
 msgid "No description exists for this component."
 msgstr "No description exists for this component."
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:200
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:201
 msgid "No exact percentage"
 msgstr "No exact percentage"
 
@@ -1756,23 +1757,23 @@ msgstr "No exchange rate is applied. Compare figures only when their source curr
 msgid "No national projects"
 msgstr "No national projects"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:401
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:404
 msgid "No projects found"
 msgstr "No projects found"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1297
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1305
 msgid "No projects match these filters."
 msgstr "No projects match these filters."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2301
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2317
 msgid "No public MIPE project is available for this CUI."
 msgstr "No public MIPE project is available for this CUI."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:937
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:941
 msgid "No public organizations match this filter."
 msgstr "No public organizations match this filter."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2830
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2846
 msgid "no reason code"
 msgstr "no reason code"
 
@@ -1780,8 +1781,8 @@ msgstr "no reason code"
 msgid "No signal detected in the current data."
 msgstr "No signal detected in the current data."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2803
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3186
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2819
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3202
 msgid "None"
 msgstr "None"
 
@@ -1789,11 +1790,11 @@ msgstr "None"
 msgid "Not started"
 msgstr "Not started"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2872
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2888
 msgid "Not the current adopted revision"
 msgstr "Not the current adopted revision"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2349
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2365
 msgid "Not VAT registered"
 msgstr "Not VAT registered"
 
@@ -1801,7 +1802,7 @@ msgstr "Not VAT registered"
 msgid "Note about data"
 msgstr "Note about data"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3088
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3104
 msgid "object custody recorded"
 msgstr "object custody recorded"
 
@@ -1814,7 +1815,7 @@ msgstr "of"
 #~ msgid "Official data is published in EUR for national indicators and in RON for current MIPE project values. The client keeps those source units separate and does not estimate one from the other."
 #~ msgstr "Official data is published in EUR for national indicators and in RON for current MIPE project values. The client keeps those source units separate and does not estimate one from the other."
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:254
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:259
 msgid "Official records"
 msgstr "Official records"
 
@@ -1826,43 +1827,43 @@ msgstr "Only projects with risk signals"
 msgid "Only risk signals"
 msgstr "Only risk signals"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:819
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:820
 msgid "Only the largest projects are shown."
 msgstr "Only the largest projects are shown."
 
 #. placeholder {0}: b.name
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:103
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:104
 msgid "Open beneficiary details: {0}"
 msgstr "Open beneficiary details: {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1762
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1774
 msgid "Open MIPE source"
 msgstr "Open MIPE source"
 
-#. placeholder {0}: project.title
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:214
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:300
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:680
+#. placeholder {0}: pnrrProjectName(project)
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:217
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:303
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:690
 msgid "Open project details: {0}"
 msgstr "Open project details: {0}"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:221
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:226
 msgid "Open the complete project page"
 msgstr "Open the complete project page"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2109
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:284
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2121
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:289
 msgid "Open the official MIPE dashboard"
 msgstr "Open the official MIPE dashboard"
 
 #~ msgid "Open the original source observation"
 #~ msgstr "Open the original source observation"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1947
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1959
 msgid "Open to inspect source updates"
 msgstr "Open to inspect source updates"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3013
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3029
 msgid "Open-data catalog evidence"
 msgstr "Open-data catalog evidence"
 
@@ -1870,27 +1871,27 @@ msgstr "Open-data catalog evidence"
 msgid "ORDS payments capture"
 msgstr "ORDS payments capture"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2322
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2338
 msgid "Organization details"
 msgstr "Organization details"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:813
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:817
 msgid "Organization name"
 msgstr "Organization name"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2211
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2223
 msgid "Organization not found"
 msgstr "Organization not found"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2333
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2349
 msgid "Organization status"
 msgstr "Organization status"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2378
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2394
 msgid "Organization-level payments and procurement context. These records are not attributed to a specific project."
 msgstr "Organization-level payments and procurement context. These records are not attributed to a specific project."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2375
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2391
 msgid "Other PNRR activity"
 msgstr "Other PNRR activity"
 
@@ -1911,41 +1912,41 @@ msgstr "Over 100% financial"
 msgid "Overview"
 msgstr "Overview"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1643
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1651
 msgid "Paid"
 msgstr "Paid"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:192
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:196
 msgid "Partial coverage"
 msgstr "Partial coverage"
 
 #. placeholder {0}: node.callId ?? t`missing`
 #. placeholder {1}: node.sourceRequestCallId ?? t`missing`
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2987
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3003
 msgid "Payload call {0} · request call {1}"
 msgstr "Payload call {0} · request call {1}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2487
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2503
 msgid "Payment county and commitment implementation county are separate source roles."
 msgstr "Payment county and commitment implementation county are separate source roles."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2574
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2590
 msgid "Payment county, commitment implementation county, and MIPE source locality labels are different source roles."
 msgstr "Payment county, commitment implementation county, and MIPE source locality labels are different source roles."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2649
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2665
 msgid "Payment facts"
 msgstr "Payment facts"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2394
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2410
 msgid "Payment observations"
 msgstr "Payment observations"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:662
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:666
 msgid "Payment totals are unavailable for this release."
 msgstr "Payment totals are unavailable for this release."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2419
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2435
 msgid "Payment totals remain subject to duplicate review. Procurement is shown as relationship counts only because participant-level money is not available."
 msgstr "Payment totals remain subject to duplicate review. Procurement is shown as relationship counts only because participant-level money is not available."
 
@@ -1958,13 +1959,13 @@ msgstr "Per capita"
 msgid "Percentages over 100% come from reported data. They can appear from changes in reference value, delayed updates, or entry errors."
 msgstr "Percentages over 100% come from reported data. They can appear from changes in reference value, delayed updates, or entry errors."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1430
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1510
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1981
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1438
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1518
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1993
 msgid "Physical"
 msgstr "Physical"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1780
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1792
 msgid "Physical progress"
 msgstr "Physical progress"
 
@@ -1973,15 +1974,15 @@ msgstr "Physical progress"
 msgid "pnrr.header.title.plan"
 msgstr "The"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:626
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:630
 msgid "Plan allocation"
 msgstr "Plan allocation"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1859
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1871
 msgid "Planned end"
 msgstr "Planned end"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2953
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2969
 msgid "Platform listings preserve both the payload call ID and the request call ID so mismatches remain visible."
 msgstr "Platform listings preserve both the payload call ID and the request call ID so mismatches remain visible."
 
@@ -1998,12 +1999,12 @@ msgstr "PNRR"
 msgid "PNRR - National Recovery and Resilience Plan | Transparenta.eu"
 msgstr "PNRR - National Recovery and Resilience Plan | Transparenta.eu"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2224
-#: src/routes/pnrr_.organizatii_.$cui.tsx:30
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2236
+#: src/routes/pnrr_.organizatii_.$cui.tsx:31
 msgid "PNRR beneficiary"
 msgstr "PNRR beneficiary"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2579
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2595
 msgid "PNRR by county"
 msgstr "PNRR by county"
 
@@ -2019,7 +2020,7 @@ msgstr "PNRR components"
 msgid "PNRR components group thematic reforms and investments. They help with filtering, but alone they do not tell how much money was paid or what risk a project has."
 msgstr "PNRR components group thematic reforms and investments. They help with filtering, but alone they do not tell how much money was paid or what risk a project has."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:316
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:320
 msgid "PNRR details are temporarily unavailable."
 msgstr "PNRR details are temporarily unavailable."
 
@@ -2027,22 +2028,22 @@ msgstr "PNRR details are temporarily unavailable."
 msgid "PNRR Measure"
 msgstr "PNRR Measure"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:788
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:792
 msgid "PNRR organizations"
 msgstr "PNRR organizations"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:135
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1711
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1719
+#: src/features/pnrr/lib/project-title.ts:27
 #: src/routes/pnrr_.proiecte_.$projectKey.tsx:23
 msgid "PNRR project"
 msgstr "PNRR project"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1044
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:724
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1048
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:725
 msgid "PNRR projects"
 msgstr "PNRR projects"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1267
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1271
 msgid "PNRR projects for the selected filters"
 msgstr "PNRR projects for the selected filters"
 
@@ -2063,60 +2064,60 @@ msgstr "Possible duplicates"
 msgid "Possible duplicates with different data"
 msgstr "Possible duplicates with different data"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3129
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3145
 msgid "Potential duplicate payment groups"
 msgstr "Potential duplicate payment groups"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1653
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1661
 msgid "Prefinancing"
 msgstr "Prefinancing"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:603
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:574
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:613
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:575
 msgid "Previous"
 msgstr "Previous"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:569
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:597
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:579
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:607
 msgid "Previous project page"
 msgstr "Previous project page"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:602
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:607
 #: src/features/pnrr/lib/filter-constants.ts:62
 #: src/features/pnrr/lib/filter-constants.ts:75
 msgid "Private / non-public"
 msgstr "Private / non-public"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2440
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2456
 msgid "Procurement participant"
 msgstr "Procurement participant"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2405
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2421
 msgid "Procurement participant relationships"
 msgstr "Procurement participant relationships"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:838
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:842
 msgid "Procurement winner flag"
 msgstr "Procurement winner flag"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1278
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1282
 msgid "Program and status"
 msgstr "Program and status"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2838
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2854
 msgid "Program revisions"
 msgstr "Program revisions"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:159
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1284
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1288
 msgid "Progress"
 msgstr "Progress"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:687
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:691
 msgid "Progress over 100%"
 msgstr "Progress over 100%"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1791
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1803
 msgid "Progress ratio reported by MIPE"
 msgstr "Progress ratio reported by MIPE"
 
@@ -2128,17 +2129,17 @@ msgstr "Progress, national totals and county distribution for PNRR projects repo
 msgid "Proiecte"
 msgstr "Projects"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:124
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:222
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:125
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:224
 msgid "project"
 msgstr "project"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:57
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1272
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1276
 msgid "Project"
 msgstr "Project"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1803
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1815
 msgid "Project at a glance"
 msgstr "Project at a glance"
 
@@ -2147,15 +2148,15 @@ msgstr "Project at a glance"
 msgid "Project count"
 msgstr "Project count"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:225
+#: src/features/pnrr/components/pnrr-headlines.tsx:226
 msgid "Project data details"
 msgstr "Project data details"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2061
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2073
 msgid "Project key"
 msgstr "Project key"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2063
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2075
 msgid "Project key version"
 msgstr "Project key version"
 
@@ -2163,24 +2164,24 @@ msgstr "Project key version"
 msgid "Project marked as technically completed, but with reported financial progress under 80%; indicates a gap that needs verification."
 msgstr "Project marked as technically completed, but with reported financial progress under 80%; indicates a gap that needs verification."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1693
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1701
 msgid "Project not found"
 msgstr "Project not found"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:565
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:593
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:575
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:603
 msgid "Project pages"
 msgstr "Project pages"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:152
+#: src/features/pnrr/components/pnrr-headlines.tsx:153
 msgid "Project payments"
 msgstr "Project payments"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2247
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2259
 msgid "Project portfolio"
 msgstr "Project portfolio"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1710
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1718
 msgid "Project reported by MIPE"
 msgstr "Project reported by MIPE"
 
@@ -2194,11 +2195,11 @@ msgstr "Project search"
 msgid "Project table icon legend"
 msgstr "Project table icon legend"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1842
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1854
 msgid "Project timeline"
 msgstr "Project timeline"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:468
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:476
 msgid "Project Title"
 msgstr "Project Title"
 
@@ -2209,8 +2210,8 @@ msgstr "Project Title"
 
 #: src/features/pnrr/components/PnrrHeader.tsx:228
 #: src/features/pnrr/components/PnrrHeader.tsx:252
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:124
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:222
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:125
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:224
 #: src/features/pnrr/components/PnrrMapView.tsx:162
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:550
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:557
@@ -2219,25 +2220,25 @@ msgstr "Project Title"
 msgid "projects"
 msgstr "projects"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:132
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:40
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:133
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:41
 #: src/features/pnrr/components/PnrrTabNav.tsx:21
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:182
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:420
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:762
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:183
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:421
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:763
 #: src/features/pnrr/components/tabs/PnrrProjectsView.tsx:33
 msgid "Projects"
 msgstr "Projects"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:176
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:177
 msgid "Projects are ordered by listed EU funding."
 msgstr "Projects are ordered by listed EU funding."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2253
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2265
 msgid "Projects are taken from the MIPE dashboard and linked by the beneficiary’s CUI. Open any project for its dates, value breakdown and progress history."
 msgstr "Projects are taken from the MIPE dashboard and linked by the beneficiary’s CUI. Open any project for its dates, value breakdown and progress history."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1057
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1061
 msgid "projects in the selected view"
 msgstr "projects in the selected view"
 
@@ -2245,11 +2246,11 @@ msgstr "projects in the selected view"
 msgid "Projects marked complete by MIPE"
 msgstr "Projects marked complete by MIPE"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1210
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1214
 msgid "Projects per page"
 msgstr "Projects per page"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2250
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2262
 msgid "Projects reported for this beneficiary"
 msgstr "Projects reported for this beneficiary"
 
@@ -2273,11 +2274,11 @@ msgstr "projects without county mapping"
 msgid "projects without UAT mapping"
 msgstr "projects without UAT mapping"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:269
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:274
 msgid "Provenance"
 msgstr "Provenance"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:603
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:608
 msgid "Public"
 msgstr "Public"
 
@@ -2285,8 +2286,8 @@ msgstr "Public"
 msgid "Public companies"
 msgstr "Public companies"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:856
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2447
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:860
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2463
 msgid "Public entity registry"
 msgstr "Public entity registry"
 
@@ -2307,13 +2308,13 @@ msgstr "Public procurement"
 msgid "Quick analytical views. A preset is not, by itself, evidence of a problem."
 msgstr "Quick analytical views. A preset is not, by itself, evidence of a problem."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2802
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2818
 msgid "Reason codes"
 msgstr "Reason codes"
 
 #. placeholder {0}: verification.data.meta.reasonCodes.join(", ") || t`None`
 #. placeholder {1}: verification.data.meta.provenance.join(", ") || t`Unavailable`
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3186
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3202
 msgid "Reason codes: {0} · provenance: {1}"
 msgstr "Reason codes: {0} · provenance: {1}"
 
@@ -2329,11 +2330,11 @@ msgstr "Receipts are funds Romania received from the EU. MIPE reports payments f
 msgid "received"
 msgstr "received"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1648
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1656
 msgid "Received"
 msgstr "Received"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:145
+#: src/features/pnrr/components/pnrr-headlines.tsx:146
 msgid "Received from the EU"
 msgstr "Received from the EU"
 
@@ -2343,7 +2344,7 @@ msgstr "records"
 
 #: src/features/pnrr/components/charts/PnrrProgressHistogram.tsx:42
 #: src/features/pnrr/components/charts/PnrrProgressHistogram.tsx:219
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:176
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:181
 msgid "Records"
 msgstr "Records"
 
@@ -2356,7 +2357,7 @@ msgstr "records with complete data"
 msgid "pnrr.header.title.recovery"
 msgstr "Recovery"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:99
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:100
 msgid "Reform"
 msgstr "Reform"
 
@@ -2364,23 +2365,23 @@ msgstr "Reform"
 msgid "Reform/Investment Coordinator (CRI)"
 msgstr "Reform/Investment Coordinator (CRI)"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2798
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2814
 msgid "Refresh"
 msgstr "Refresh"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2326
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2342
 msgid "Registry evidence"
 msgstr "Registry evidence"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2020
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2032
 msgid "Related organization context"
 msgstr "Related organization context"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:269
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:273
 msgid "Release status could not be refreshed. Cached abstention remains in force, so no facts are displayed."
 msgstr "Release status could not be refreshed. Cached abstention remains in force, so no facts are displayed."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2525
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2541
 msgid "Release-scoped project observations with this source county role"
 msgstr "Release-scoped project observations with this source county role"
 
@@ -2403,18 +2404,18 @@ msgstr "Remove filter"
 msgid "Remove filter: {0}"
 msgstr "Remove filter: {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1504
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1512
 msgid "reported by the source"
 msgstr "reported by the source"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:524
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:529
 msgid "Reported category; exact percentage not published"
 msgstr "Reported category; exact percentage not published"
 
 #: src/features/pnrr/components/charts/PnrrProgressHistogram.tsx:31
 #: src/features/pnrr/components/PnrrEmblematicProjects.tsx:147
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:143
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:502
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:148
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:503
 msgid "Reported financial progress"
 msgstr "Reported financial progress"
 
@@ -2443,23 +2444,23 @@ msgstr "Reported implementation status"
 msgid "Reported progress difference"
 msgstr "Reported progress difference"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1939
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1951
 msgid "Reported progress history"
 msgstr "Reported progress history"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3144
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3160
 msgid "Reported progress over 100%"
 msgstr "Reported progress over 100%"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1422
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1775
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1430
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1787
 msgid "Reported project value"
 msgstr "Reported project value"
 
 #: src/features/pnrr/components/charts/PnrrProgressHistogram.tsx:30
 #: src/features/pnrr/components/PnrrEmblematicProjects.tsx:139
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:134
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:479
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:139
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:480
 msgid "Reported technical progress"
 msgstr "Reported technical progress"
 
@@ -2467,20 +2468,20 @@ msgstr "Reported technical progress"
 msgid "Reported technical progress = 100% and reported financial progress < 80%"
 msgstr "Reported technical progress = 100% and reported financial progress < 80%"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1281
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1285
 msgid "Reported value"
 msgstr "Reported value"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2497
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2608
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2513
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2624
 msgid "Reported-county payments"
 msgstr "Reported-county payments"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3176
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3192
 msgid "Reproducible rules over the current release. Counts describe what needs interpretation; they do not assign fault or intent."
 msgstr "Reproducible rules over the current release. Counts describe what needs interpretation; they do not assign fault or intent."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1815
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1827
 msgid "Responsible institution"
 msgstr "Responsible institution"
 
@@ -2492,7 +2493,7 @@ msgstr "Responsible institutions (CRI)"
 msgid "results"
 msgstr "results"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2080
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2092
 msgid "Retrieved at"
 msgstr "Retrieved at"
 
@@ -2500,7 +2501,7 @@ msgstr "Retrieved at"
 msgid "Retry"
 msgstr "Retry"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1663
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1671
 msgid "Revoked"
 msgstr "Revoked"
 
@@ -2521,7 +2522,7 @@ msgid "Risk signal type"
 msgstr "Risk signal type"
 
 #: src/features/pnrr/components/PnrrAnomalyInfoPanel.tsx:153
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:136
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:137
 msgid "Risk signals"
 msgstr "Risk signals"
 
@@ -2541,7 +2542,7 @@ msgstr "Risk signals indicate projects where reported financial progress, report
 msgid "Risk signals, not verdict"
 msgstr "Risk signals, not verdict"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:114
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:115
 msgid "risks"
 msgstr "risks"
 
@@ -2549,27 +2550,27 @@ msgstr "risks"
 msgid "Romania PNRR projects reported by MIPE"
 msgstr "Romania PNRR projects reported by MIPE"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:141
+#: src/features/pnrr/components/pnrr-headlines.tsx:142
 msgid "Romania’s approved budget"
 msgstr "Romania’s approved budget"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1885
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1897
 msgid "RON and EUR values stay separate and are never converted or added together."
 msgstr "RON and EUR values stay separate and are never converted or added together."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1777
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1789
 msgid "RON reported by MIPE; not added to payments or procurement"
 msgstr "RON reported by MIPE; not added to payments or procurement"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2528
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2544
 msgid "Rows with a source locality label"
 msgstr "Rows with a source locality label"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2658
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2674
 msgid "Rows with locality label"
 msgstr "Rows with locality label"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:341
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:342
 msgid "Search beneficiary..."
 msgstr "Search beneficiary..."
 
@@ -2577,19 +2578,19 @@ msgstr "Search beneficiary..."
 msgid "Search project..."
 msgstr "Search project..."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:817
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:821
 msgid "Search the resolved public name"
 msgstr "Search the resolved public name"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2026
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2038
 msgid "See the other projects associated with this beneficiary. Payments and procurement remain organization-level context and are not attributed to this project."
 msgstr "See the other projects associated with this beneficiary. Payments and procurement remain organization-level context and are not attributed to this project."
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:399
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:402
 msgid "Selected component and measure cannot match"
 msgstr "Selected component and measure cannot match"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:160
+#: src/features/pnrr/components/pnrr-headlines.tsx:161
 msgid "Selected projects"
 msgstr "Selected projects"
 
@@ -2601,7 +2602,7 @@ msgstr "Semnal de risc"
 msgid "Semnale de risc"
 msgstr "Semnale de risc"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:278
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:280
 msgid "Semnale de risc detectate"
 msgstr "Risk signals detected"
 
@@ -2617,7 +2618,7 @@ msgstr "Risk signals are separate from data quality issues to keep clear the dif
 msgid "Semnalele de risc sunt separate de problemele de calitate a datelor. Ele ajută verificarea, dar nu sunt verdict juridic sau financiar."
 msgstr "Risk signals are separate from data quality issues. They help verification, but are not a legal or financial verdict."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2811
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2827
 msgid "Serving capabilities"
 msgstr "Serving capabilities"
 
@@ -2646,18 +2647,18 @@ msgstr "Show all counties"
 msgid "Show less"
 msgstr "Show less"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1243
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1247
 msgid "Show projects"
 msgstr "Show projects"
 
 #. placeholder {0}: projects.data.edges.length
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1303
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1311
 msgid "Showing {0} projects on this page"
 msgstr "Showing {0} projects on this page"
 
 #. placeholder {0}: formatNumber(projects.length)
 #. placeholder {1}: formatNumber(stats.projectCount)
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:175
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:176
 msgid "Showing the {0} largest of {1} projects. Use “View projects” for the complete filtered list."
 msgstr "Showing the {0} largest of {1} projects. Use “View projects” for the complete filtered list."
 
@@ -2669,7 +2670,7 @@ msgstr "Showing the {0} largest of {1} projects. Use “View projects” for the
 msgid "Signal guide"
 msgstr "Signal guide"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:228
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:233
 msgid "Signals"
 msgstr "Signals"
 
@@ -2681,15 +2682,15 @@ msgstr "Similar rows are reported with different values, progress, or locations.
 msgid "Similar rows with different values or progress"
 msgstr "Similar rows with different values or progress"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1185
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1189
 msgid "Snapshot from"
 msgstr "Snapshot from"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2070
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2082
 msgid "Snapshot ID"
 msgstr "Snapshot ID"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1196
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1200
 msgid "Snapshot to"
 msgstr "Snapshot to"
 
@@ -2697,16 +2698,16 @@ msgstr "Snapshot to"
 msgid "Social"
 msgstr "Social"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:369
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:374
 msgid "Source beneficiary type"
 msgstr "Source beneficiary type"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2994
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3010
 msgid "Source call-ID mismatch"
 msgstr "Source call-ID mismatch"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:518
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:698
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:522
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:702
 msgid "Source capabilities"
 msgstr "Source capabilities"
 
@@ -2715,60 +2716,60 @@ msgstr "Source capabilities"
 msgid "Source currency units"
 msgstr "Source currency units"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2628
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2644
 msgid "Source locality labels"
 msgstr "Source locality labels"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2488
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2504
 msgid "Source locality labels are count-only; no locality value is attributed or published."
 msgstr "Source locality labels are count-only; no locality value is attributed or published."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2575
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2591
 msgid "Source locality labels are shown as counts only and are not treated as resolved UAT geography."
 msgstr "Source locality labels are shown as counts only and are not treated as resolved UAT geography."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2067
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2079
 msgid "Source observation ID"
 msgstr "Source observation ID"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3089
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3105
 msgid "source reference only"
 msgstr "source reference only"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2076
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2088
 msgid "Source system"
 msgstr "Source system"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1668
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1673
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1676
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1681
 msgid "Source total"
 msgstr "Source total"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:471
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:475
 msgid "Source-aware data"
 msgstr "Source-aware data"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2907
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2923
 msgid "Source-published call budgets and eligibility envelopes. These are not beneficiary payments."
 msgstr "Source-published call budgets and eligibility envelopes. These are not beneficiary payments."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1557
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1565
 msgid "Source-reported value outside the 0–100% range"
 msgstr "Source-reported value outside the 0–100% range"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2639
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2655
 msgid "Source-role-qualified PNRR facts by canonical county"
 msgstr "Source-role-qualified PNRR facts by canonical county"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2771
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2787
 msgid "Sources and freshness"
 msgstr "Sources and freshness"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1850
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1862
 msgid "Start"
 msgstr "Start"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:361
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:366
 msgid "Start date"
 msgstr "Start date"
 
@@ -2776,13 +2777,13 @@ msgstr "Start date"
 msgid "State and local-owned companies from the official 2023 public companies list"
 msgstr "State and local-owned companies from the official 2023 public companies list"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1142
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1978
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1146
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1990
 msgid "Status"
 msgstr "Status"
 
 #. placeholder {0}: search.status
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1002
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1006
 msgid "Status: {0}"
 msgstr "Status: {0}"
 
@@ -2790,21 +2791,21 @@ msgstr "Status: {0}"
 msgid "Sub 30%"
 msgstr "Sub 30%"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2441
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2457
 msgid "Subcontractor"
 msgstr "Subcontractor"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:841
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:845
 msgid "Subcontractor flag"
 msgstr "Subcontractor flag"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1658
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2799
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1666
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2815
 msgid "Suspended"
 msgstr "Suspended"
 
 #: src/features/pnrr/components/charts/PnrrProgressHistogram.tsx:36
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:398
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:403
 msgid "Technical"
 msgstr "Technical"
 
@@ -2824,12 +2825,12 @@ msgstr "Technical progress shows how advanced the reported work or activity is. 
 msgid "Technical progress vs reported financial progress"
 msgstr "Technical progress vs reported financial progress"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:505
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:737
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:513
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:747
 msgid "Technical reported"
 msgstr "Technical reported"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2052
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2064
 msgid "Technical source keys, retrieval details, and candidate relationships"
 msgstr "Technical source keys, retrieval details, and candidate relationships"
 
@@ -2855,7 +2856,7 @@ msgstr "territories omitted because exact technical progress is unavailable"
 msgid "territories omitted because population is unavailable"
 msgstr "territories omitted because population is unavailable"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:742
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:743
 msgid "The beneficiary detail could not be loaded. Summary values below may be incomplete."
 msgstr "The beneficiary detail could not be loaded. Summary values below may be incomplete."
 
@@ -2891,7 +2892,7 @@ msgstr "The percentage shows the component's share of displayed EU funding. It i
 msgid "The percentage shows the county's share of displayed EU funding. National projects can distort local comparisons."
 msgstr "The percentage shows the county's share of displayed EU funding. National projects can distort local comparisons."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3151
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3167
 msgid "The progress observation has no accepted commitment relationship and remains separately visible."
 msgstr "The progress observation has no accepted commitment relationship and remains separately visible."
 
@@ -2903,7 +2904,7 @@ msgstr "The project has a published-data issue, such as possible duplicate rows 
 msgid "The project matches at least one risk rule, such as high value with low progress, a financial-technical gap, or reported financial progress over 100%. It is a signal for verification, not a verdict."
 msgstr "The project matches at least one risk rule, such as high value with low progress, a financial-technical gap, or reported financial progress over 100%. It is a signal for verification, not a verdict."
 
-#: src/routes/pnrr_.organizatii_.$cui.tsx:31
+#: src/routes/pnrr_.organizatii_.$cui.tsx:32
 msgid "The projects of one beneficiary of the National Recovery and Resilience Plan (PNRR), as reported by MIPE."
 msgstr "The projects of one beneficiary of the National Recovery and Resilience Plan (PNRR), as reported by MIPE."
 
@@ -2915,15 +2916,15 @@ msgstr "The public / private or non-public classification is an operational rule
 msgid "The rest of the analyses use the official project list: projects grouped by id_angajament, official records at row level, and amounts listed separately from payments to beneficiaries."
 msgstr "The rest of the analyses use the official project list: projects grouped by id_angajament, official records at row level, and amounts listed separately from payments to beneficiaries."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3136
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3152
 msgid "The row lacks a direct human-openable evidence link."
 msgstr "The row lacks a direct human-openable evidence link."
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:406
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:409
 msgid "The selected measure belongs to another component. Remove one of these filters or choose a measure from the selected component."
 msgstr "The selected measure belongs to another component. Remove one of these filters or choose a measure from the selected component."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3141
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3157
 msgid "The two source-reported dates are internally inconsistent."
 msgstr "The two source-reported dates are internally inconsistent."
 
@@ -2931,12 +2932,12 @@ msgstr "The two source-reported dates are internally inconsistent."
 msgid "The value, stage and dates of a project in the National Recovery and Resilience Plan (PNRR), as reported by MIPE."
 msgstr "The value, stage and dates of a project in the National Recovery and Resilience Plan (PNRR), as reported by MIPE."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:202
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:506
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:206
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:510
 msgid "There is no active PNRR data release."
 msgstr "There is no active PNRR data release."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3167
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3183
 msgid "These deterministic signals describe data quality and coverage. They are not findings of wrongdoing."
 msgstr "These deterministic signals describe data quality and coverage. They are not findings of wrongdoing."
 
@@ -2968,27 +2969,27 @@ msgstr "This filter shows projects where reported financial progress exceeds 100
 msgid "This filter shows projects where reported financial progress is well above reported technical progress. It may have legitimate explanations, including advances or delayed technical reporting."
 msgstr "This filter shows projects where reported financial progress is well above reported technical progress. It may have legitimate explanations, including advances or delayed technical reporting."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2214
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2226
 msgid "This organization is not available in the current PNRR release."
 msgstr "This organization is not available in the current PNRR release."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1768
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1780
 msgid "This profile uses the current detailed-data release. Its MIPE update date may differ from the dashboard snapshot you opened."
 msgstr "This profile uses the current detailed-data release. Its MIPE update date may differ from the dashboard snapshot you opened."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1696
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1704
 msgid "This project is not available in the current data release."
 msgstr "This project is not available in the current data release."
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:446
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:454
 msgid "This project link is stale or the project is unavailable in the loaded MIPE snapshot."
 msgstr "This project link is stale or the project is unavailable in the loaded MIPE snapshot."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:384
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:388
 msgid "This section is temporarily unavailable. The other source sections remain usable."
 msgstr "This section is temporarily unavailable. The other source sections remain usable."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:470
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:474
 msgid "This view has partial coverage"
 msgstr "This view has partial coverage"
 
@@ -3002,11 +3003,11 @@ msgid "Titles that are not shown cannot be searched."
 msgstr "Titles that are not shown cannot be searched."
 
 #. placeholder {0}: formatSourceDate(search.to)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1013
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1017
 msgid "To: {0}"
 msgstr "To: {0}"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:196
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:198
 msgid "Top beneficiaries"
 msgstr "Top beneficiaries"
 
@@ -3026,11 +3027,11 @@ msgstr "Top Components"
 msgid "Top counties: listed EU funding"
 msgstr "Top counties: listed EU funding"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:172
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:173
 msgid "Top projects"
 msgstr "Top projects"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:816
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:817
 msgid "Top projects by value"
 msgstr "Top projects by value"
 
@@ -3038,7 +3039,7 @@ msgstr "Top projects by value"
 #~ msgid "Topul beneficiarilor după sume primite folosește fișierul oficial dedicat persoanelor/beneficiarilor cu plăți. Nu îl calculăm din progresul financiar al proiectelor, deoarece progresul financiar nu conține toate evenimentele de plată, prefinanțările, corecțiile sau tratamentul TVA/neeligibil."
 #~ msgstr "The top beneficiaries by amounts received uses the official dedicated file for persons/beneficiaries with payments. We do not calculate it from the financial progress of projects, because financial progress does not contain all payment events, pre-financing, corrections, or VAT/ineligible treatment."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3229
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3245
 msgid "Total"
 msgstr "Total"
 
@@ -3047,11 +3048,11 @@ msgid "total allocated"
 msgstr "total allocated"
 
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:113
-#: src/features/pnrr/components/pnrr-headlines.tsx:138
+#: src/features/pnrr/components/pnrr-headlines.tsx:139
 msgid "Total PNRR allocation"
 msgstr "Total PNRR allocation"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:374
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:379
 msgid "Total value (RON)"
 msgstr "Total value (RON)"
 
@@ -3059,7 +3060,7 @@ msgstr "Total value (RON)"
 #~ msgid "Transparenta.eu preview for Romania PNRR projects"
 #~ msgstr "Transparenta.eu preview for Romania PNRR projects"
 
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:412
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:415
 msgid "Try changing the filters or searching for something else."
 msgstr "Try changing the filters or searching for something else."
 
@@ -3076,19 +3077,19 @@ msgstr "UAT"
 msgid "UAT map"
 msgstr "UAT map"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3186
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3202
 msgid "Unavailable"
 msgstr "Unavailable"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:93
+#: src/features/pnrr/components/pnrr-headlines.tsx:94
 msgid "Unavailable for this release"
 msgstr "Unavailable for this release"
 
 #: src/features/pnrr/components/PnrrEmblematicProjects.tsx:23
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:495
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:452
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:111
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:892
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:497
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:457
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:114
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:894
 msgid "Under 30% (reported category)"
 msgstr "Under 30% (reported category)"
 
@@ -3096,33 +3097,33 @@ msgstr "Under 30% (reported category)"
 msgid "Unknown"
 msgstr "Unknown"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3039
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3055
 msgid "unknown format"
 msgstr "unknown format"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:141
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:142
 msgid "Unpublished data"
 msgstr "Unpublished data"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2411
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3124
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2427
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3140
 msgid "Unresolved commitment envelopes"
 msgstr "Unresolved commitment envelopes"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:194
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:198
 msgid "Unversioned historical data"
 msgstr "Unversioned historical data"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1785
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1797
 msgid "Update history loads independently"
 msgstr "Update history loads independently"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1751
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1975
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1763
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1987
 msgid "Updated"
 msgstr "Updated"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:232
+#: src/features/pnrr/components/pnrr-headlines.tsx:233
 msgid "Updated on {localTime} (Bucharest time)"
 msgstr "Updated on {localTime} (Bucharest time)"
 
@@ -3139,46 +3140,46 @@ msgstr "Value"
 msgid "value with complete data"
 msgstr "value with complete data"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1911
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1923
 msgid "Values reported in EUR"
 msgstr "Values reported in EUR"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1909
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1921
 msgid "Values reported in RON"
 msgstr "Values reported in RON"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1623
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1631
 msgid "VAT"
 msgstr "VAT"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:390
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:395
 msgid "VAT (RON)"
 msgstr "VAT (RON)"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2348
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2364
 msgid "VAT registered"
 msgstr "VAT registered"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2343
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2359
 msgid "VAT status"
 msgstr "VAT status"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3173
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3189
 #: src/features/pnrr/components/PnrrTabNav.tsx:24
 #: src/features/pnrr/components/tabs/PnrrAnomaliesView.tsx:119
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:304
 msgid "Verification signals"
 msgstr "Verification signals"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:808
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:809
 msgid "View all filtered projects"
 msgstr "View all filtered projects"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:50
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:51
 msgid "View all projects"
 msgstr "View all projects"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:164
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:165
 msgid "View beneficiaries in UAT"
 msgstr "View beneficiaries in UAT"
 
@@ -3186,11 +3187,11 @@ msgstr "View beneficiaries in UAT"
 msgid "View full map"
 msgstr "View full map"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:486
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:490
 msgid "View limitations"
 msgstr "View limitations"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2039
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2051
 msgid "View organization profile"
 msgstr "View organization profile"
 
@@ -3198,11 +3199,11 @@ msgstr "View organization profile"
 msgid "View PNRR profile"
 msgstr "View PNRR profile"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1443
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1451
 msgid "View project"
 msgstr "View project"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:155
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:156
 msgid "View projects in UAT"
 msgstr "View projects in UAT"
 
@@ -3210,7 +3211,7 @@ msgstr "View projects in UAT"
 msgid "We count a project once when all its records are marked FINALIZAT. Physical progress can reach 100% while the project is still in implementation."
 msgstr "We count a project once when all its records are marked FINALIZAT. Physical progress can reach 100% while the project is still in implementation."
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:225
+#: src/features/pnrr/components/pnrr-headlines.tsx:226
 msgid "What changed"
 msgstr "What changed"
 
@@ -3226,11 +3227,11 @@ msgstr "What is worth checking"
 msgid "What it means"
 msgstr "What it means"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:795
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:796
 msgid "with data anomalies"
 msgstr "with data anomalies"
 
-#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:786
+#: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:787
 msgid "with risk signals"
 msgstr "with risk signals"
 
