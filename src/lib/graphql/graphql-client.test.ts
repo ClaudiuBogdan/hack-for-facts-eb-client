@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const logError = vi.hoisted(() => vi.fn())
 const logInfo = vi.hoisted(() => vi.fn())
@@ -125,6 +125,83 @@ describe('graphqlQuery', () => {
         .catch((e: unknown) => e)
       expect(getSentryErrorContext(error)?.error_code).toBe(disclosurePoll ? 'graphql_disclosure_poll_network' : 'graphql_network_error')
     }
+  })
+
+  describe('on the server, one line for a failed read', () => {
+    // No line may hold this: it stands in the address's place, in the variables, in the label and in the answer.
+    const MARKER = 'zzmarkerzz'
+    let written: ReturnType<typeof vi.spyOn>
+    /** The read, run with `globalThis.window` removed, as in a server render. */
+    async function serverRead(options: Parameters<typeof graphqlQuery>[2] = {}, document = 'query GetEntityMetadata { ping }'): Promise<unknown> {
+      const realWindow = globalThis.window
+      Reflect.deleteProperty(globalThis, 'window')
+      try {
+        return await graphqlQuery(document, { cui: MARKER }, { operationName: MARKER, ...options }).catch((failure: unknown) => failure)
+      } finally {
+        Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
+      }
+    }
+    const lines = () => written.mock.calls.map((call: readonly unknown[]) => String(call[0]))
+
+    beforeEach(() => {
+      written = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    })
+    afterEach(() => written.mockRestore())
+
+    it('says the status, the app’s code, the operation and the duration, and nothing of the request or the answer', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ errors: [{ message: MARKER, extensions: { code: MARKER } }] }, { ok: false, status: 502, statusText: MARKER }))
+      expect(await serverRead()).toBeInstanceOf(GraphQLRequestError)
+      expect(lines()).toHaveLength(1)
+      expect(lines()[0]).not.toContain(MARKER)
+      expect(JSON.parse(lines()[0])).toEqual({ event: 'transparenta.api.read-failed', code: 'graphql_http_error', status: 502, operation: 'GetEntityMetadata', ms: expect.any(Number) })
+    })
+
+    it('covers a late read, a network failure, an answer that is no JSON, one without data and an error of the API', async () => {
+      const codes: string[] = []
+      const code = async (read: Promise<unknown>) => {
+        written.mockClear()
+        await read
+        expect(lines()).toHaveLength(1)
+        expect(lines()[0]).not.toContain(MARKER)
+        codes.push((JSON.parse(lines()[0]) as { code: string }).code)
+      }
+      fetchMock.mockImplementation(abortableFetch)
+      await code(serverRead({ signal: AbortSignal.abort(new DOMException(MARKER, 'TimeoutError')) }))
+      fetchMock.mockReset().mockRejectedValue(new Error(MARKER))
+      await code(serverRead())
+      fetchMock.mockReset().mockResolvedValue({ ok: true, status: 200, statusText: 'OK', text: vi.fn().mockResolvedValue(MARKER) } as unknown as Response)
+      await code(serverRead())
+      fetchMock.mockReset().mockResolvedValue(jsonResponse({ data: null }))
+      await code(serverRead())
+      fetchMock.mockReset().mockResolvedValue(jsonResponse({ data: null, errors: [{ message: MARKER, path: ['ping'], extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }))
+      await code(serverRead())
+      // A code the read expects, beside one it does not, is still a failure.
+      fetchMock.mockReset().mockResolvedValue(jsonResponse({ data: null, errors: [{ message: MARKER, extensions: { code: 'NOT_FOUND' } }, { message: MARKER, extensions: { code: 'OTHER' } }] }))
+      await code(serverRead({ expectedErrorCodes: ['NOT_FOUND'] }))
+      expect(codes).toEqual(['graphql_timeout', 'graphql_network_error', 'graphql_invalid_response', 'graphql_invalid_response', 'graphql_response_error', 'graphql_response_error'])
+    })
+
+    it('writes nothing for an answer that is no failure: a refused input, a sign-in refusal, an expected code, a caller who left', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ data: null, errors: [{ message: MARKER, path: ['ping'], extensions: { code: 'INVALID_INPUT' } }] }))
+      expect(isGraphQLInvalidInput(await serverRead())).toBe(true)
+      fetchMock.mockResolvedValue(jsonResponse({ data: null, errors: [{ message: 'AUTH_REQUIRED', extensions: { code: 'AUTH_REQUIRED' } }] }))
+      expect(isGraphQLAuthRequired(await serverRead())).toBe(true)
+      fetchMock.mockResolvedValue(jsonResponse({ code: 'AUTH_REQUIRED', message: MARKER }, { ok: false, status: 401, statusText: 'Unauthorized' }))
+      expect(isGraphQLAuthRequired(await serverRead())).toBe(true)
+      fetchMock.mockResolvedValue(jsonResponse({ data: null, errors: [{ message: MARKER, extensions: { code: 'NOT_FOUND' } }] }))
+      expect(await serverRead({ expectedErrorCodes: ['NOT_FOUND'] })).toBeInstanceOf(GraphQLRequestError)
+      fetchMock.mockImplementation(abortableFetch)
+      expect(isAbortError(await serverRead({ signal: AbortSignal.abort(new DOMException(MARKER, 'AbortError')) }))).toBe(true)
+      fetchMock.mockReset().mockResolvedValue(jsonResponse({ data: { ping: 'pong' } }))
+      expect(await serverRead()).toEqual({ ping: 'pong' })
+      expect(lines()).toEqual([])
+    })
+
+    it('writes nothing in the browser', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({}, { ok: false, status: 502 }))
+      await graphqlQuery('query GetEntityMetadata { ping }').catch(() => undefined)
+      expect(lines()).toEqual([])
+    })
   })
 
   it('starts public reads without invoking the token provider or waiting for Clerk', async () => {
