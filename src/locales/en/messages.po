@@ -11146,9 +11146,17 @@ msgstr "The analysis has no such filters; the answer below does not apply them: 
 msgid "Analiza nu s-a putut încărca"
 msgstr "The analysis could not be loaded"
 
+#: src/features/challenges/components/analysis/budget-item-analytics-modal.tsx:44
+msgid "Analiză pentru {resolvedTitle}."
+msgstr "Analytics for {resolvedTitle}."
+
 #: src/features/legal/components/analytics/analytics-notes.tsx:14
 msgid "Analiza se pregătește"
 msgstr "The analysis is being prepared"
+
+#: src/features/challenges/components/analysis/budget-item-analytics-modal.tsx:41
+msgid "Analiză: {resolvedTitle}"
+msgstr "Analytics: {resolvedTitle}"
 
 #. placeholder {0}: layer.layerId
 #. placeholder {1}: day(layer.builtAt)

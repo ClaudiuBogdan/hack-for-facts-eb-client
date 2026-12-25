@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import {
   Dialog,
   DialogContent,
@@ -37,10 +38,10 @@ export function BudgetItemAnalyticsModal({
         className="w-[min(96vw,1200px)] max-h-[92vh] max-w-6xl overflow-y-auto overscroll-contain p-0 gap-0"
       >
         <DialogTitle className="sr-only">
-          {`Analytics: ${resolvedTitle}`}
+          {t`Analiză: ${resolvedTitle}`}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          {`Analytics for ${resolvedTitle}.`}
+          {t`Analiză pentru ${resolvedTitle}.`}
         </DialogDescription>
         <BudgetItemAnalytics {...analyticsProps} />
       </DialogContent>
