@@ -211,6 +211,14 @@ describe('get_legislation_results', () => {
     expect(out['search']).toMatchObject({ engine: 'opensearch', searched: 'numbers-names-titles-and-text', totalMatches: 2, totalIsLowerBound: false, repealedActsIncluded: false })
   })
 
+  it('says with the lead which law rejected an ordinance, as the card does', async () => {
+    const rejected = { ...actHit('97858', 'OUG nr. 15/2000', 'iesit-din-vigoare'), rejectedBy: { actId: '144315', name: 'Legea nr. 117/2001' } }
+    const lead = { kind: 'act', value: '97858', label: 'OUG nr. 15/2000', score: 1, hint: 'iesit-din-vigoare' }
+    expect(await read({ q: 'OUG 15/2000', answer: { status: 'ready', data: answerOf([rejected]), stale: false }, resolveHits: [lead] })).toMatchObject({
+      lead: { reportedStatus: 'iesit-din-vigoare', repeal: null, rejectedBy: { citation: 'Legea nr. 117/2001', url: `${SITE}/legislation/acts/144315` } },
+    })
+  })
+
   it('gives no lead under a filter that narrows, and offers several acts under one citation as candidates', async () => {
     const data = answerOf([])
     const narrowed = await read({ q: 'Legea 98/2016', filters: { ...NO_SEARCH_FILTERS, tip: ['decret'] }, answer: { status: 'ready', data, stale: false }, resolveHits: [LAW_98] })
