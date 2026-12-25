@@ -158,7 +158,7 @@ describe('/justice/cases/$code/$', () => {
     await expect(asServerRender(() => caseRoute.loader({ context: { queryClient: queryClient() }, params }))).rejects.toBe(notFoundError)
   })
 
-  it('leaves the ÎCCJ’s cases, too slow to read within a render, to the browser', async () => {
+  it('leaves the ÎCCJ’s cases to the browser', async () => {
     const params = { code: 'InaltaCurtedeCasatiesiJustitie', _splat: '656/1/2025' }
     caseAbsent.mockResolvedValueOnce(false)
     await expect(asServerRender(() => caseRoute.loader({ context: { queryClient: queryClient() }, params }))).resolves.toEqual({ code: params.code, number: params._splat })
