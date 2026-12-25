@@ -160,6 +160,7 @@ export const Route = createFileRoute('/primarie/$cui/')({
       isStateVariant: false,
       // The share image states the budget: only on a view that shows it (review of Task 2, #1).
       showsBudget: isEntityBudgetView((match.search as ChallengeEntityAnalysisRouteSearch | undefined)?.view),
+      search: match.search as Readonly<Record<string, unknown>> | undefined,
     })
   },
   loader: async ({ context, params, location, abortController }: { context: { queryClient: import('@tanstack/react-query').QueryClient }; params: { cui: string }; location: { search: unknown }; abortController: AbortController }) => {

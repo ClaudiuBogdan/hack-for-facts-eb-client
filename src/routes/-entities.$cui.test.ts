@@ -308,6 +308,8 @@ describe('entities route', () => {
       showsBudget: true,
       // `lang` alone is the page itself, not a view-state variant (D1).
       isStateVariant: false,
+      // Whether the address names a period decides what the picture may show.
+      search: { lang: 'en' },
     })
 
     route.head({

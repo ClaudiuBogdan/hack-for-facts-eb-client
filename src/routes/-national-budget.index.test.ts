@@ -64,15 +64,22 @@ describe('/national-budget', () => {
     expect(headOf({ lang: 'en' }).links).toHaveLength(4)
   })
 
+  it('describes the picture: the 100 lei, or the total for the years whose bulletins have no lines', () => {
+    const alt = (search: Record<string, unknown>) => headOf(search).meta.find((entry) => entry.property === 'og:image:alt')?.content
+    expect(alt({})).toBe('Bugetul național: pe ce se duc 100 de lei cheltuiți din toate bugetele publice')
+    expect(alt({ an: 2012 })).toBe(alt({}))
+    for (const an of [2008, 2011, 2013]) expect(alt({ an })).toBe(`Bugetul național: cheltuielile din toate bugetele publice în ${an}`)
+  })
+
   it('shares the card of the year shown, in English only for an English page URL, never for a cookie (owner, 3 Dec 2026)', () => {
     // The root's search (`lang` passes through it) merges over the page's own, as the router does.
     const image = (search: Record<string, unknown>, locale = 'ro') =>
       route
         .head({ match: { context: { locale }, search: { ...route.validateSearch(search), ...(search.lang === undefined ? {} : { lang: search.lang }) } } })
         .meta.find((entry) => entry.property === 'og:image')?.content
-    expect(image({})).toMatch(/\/national-budget\/share-image\.png\?iv=2$/)
-    expect(image({ an: 2020 }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&iv=2$/)
-    expect(image({ an: 2020, lang: 'en' }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&lang=en&iv=2$/)
+    expect(image({})).toMatch(/\/national-budget\/share-image\.png\?iv=3$/)
+    expect(image({ an: 2020 }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&iv=3$/)
+    expect(image({ an: 2020, lang: 'en' }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&lang=en&iv=3$/)
     expect(headOf({}).meta).toContainEqual({ name: 'twitter:image', content: image({}) })
   })
 })

@@ -2050,6 +2050,10 @@ msgstr "Proiecte PNRR pentru filtrele selectate"
 msgid "PNRR sections"
 msgstr "Secțiuni PNRR"
 
+#: src/features/pnrr/seo/pnrr-live-seo.ts:63
+msgid "PNRR: EU money allocated to Romania, and how much of it has been received"
+msgstr "PNRR: banii de la UE alocați României și cât s-a primit din ei"
+
 #: src/features/pnrr/components/PnrrQuickInvestigation.tsx:59
 msgid "Posibile duplicate"
 msgstr "Posibile duplicate"
@@ -3052,8 +3056,8 @@ msgid "Total value (RON)"
 msgstr "Valoare totală (RON)"
 
 #: src/features/pnrr/seo/pnrr-live-seo.ts:63
-msgid "Transparenta.eu preview for Romania PNRR projects"
-msgstr "Previzualizare Transparenta.eu pentru proiectele PNRR din România"
+#~ msgid "Transparenta.eu preview for Romania PNRR projects"
+#~ msgstr "Previzualizare Transparenta.eu pentru proiectele PNRR din România"
 
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:412
 msgid "Try changing the filters or searching for something else."

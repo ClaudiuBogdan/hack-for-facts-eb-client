@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { at, AXIS, CARD_HEIGHT, CARD_WIDTH, fitted, Frame, GROUNDS, Line, measure, px, py } from './kit'
-import { layOut, type LaidOut } from './draw'
+import { at, AXIS, CARD_HEIGHT, CARD_WIDTH, fitted, Frame, GROUNDS, Line, measure, MONEY_STEPS, px, py, roomFor, SOFT } from './kit'
+import { layOut, type LaidOut } from '../../render'
 
 /** The boxes the renderer itself gives the words, with the real font. */
 async function boxes(children: Parameters<typeof Frame>[0]['children']): Promise<LaidOut[]> {
@@ -47,21 +47,40 @@ describe('the card kit', () => {
     const lines = (text: string, width = 540) => fitted({ text, weight: 700, width, lines: 2, max: 36, min: 32 }).lines
     expect(lines('Bani, legi, voturi și firme din România')).toEqual(['Bani, legi, voturi', 'și firme din România'])
     expect(lines('Proiecte de lege, voturi, parlamentari')).toEqual(['Proiecte de lege,', 'voturi, parlamentari'])
+    expect(lines('Casa de Asigurari si Pensii', 400)).toEqual(['Casa de Asigurari', 'si Pensii'])
     expect(lines('Companies of the state and of town halls')).toEqual(['Companies of the state', 'and of town halls'])
     // A text that breaks nowhere else still breaks.
     expect(lines('Seturile din România', 200)).toEqual(['Seturile din', 'România'])
   })
 
+  const channels = (hex: string) => [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16))
+  const contrast = (one: readonly number[], other: readonly number[]) => {
+    const [light, dark] = [one, other]
+      .map((colour) => colour.map((part) => part / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)))
+      .map((parts) => parts.reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index]!, 0))
+      .sort((a, b) => b - a)
+    return (light! + 0.05) / (dark! + 0.05)
+  }
+
   it.each(Object.entries(GROUNDS))('sets words on the %s ground at 4.5:1 or more, from its top to its foot', (_, { from, to, ink }) => {
-    const luminance = (hex: string) =>
-      [1, 3, 5]
-        .map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255)
-        .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
-        .reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index]!, 0)
-    for (const ground of [from, to]) {
-      const [dark, light] = [luminance(ground), luminance(ink)].sort((a, b) => a - b)
-      expect((light! + 0.05) / (dark! + 0.05), ground).toBeGreaterThanOrEqual(4.5)
+    for (const ground of [from, to]) expect(contrast(channels(ground), channels(ink)), ground).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('sets the words of a drawing with values where they can be read: large ones at 3:1, soft ones at 4.5:1', () => {
+    for (const step of MONEY_STEPS) expect(contrast(channels(step), channels('#ffffff')), step).toBeGreaterThanOrEqual(3)
+    for (const ground of [GROUNDS.money.from, GROUNDS.money.to]) {
+      const soft = channels(ground).map((part) => part * (1 - SOFT) + 255 * SOFT)
+      expect(contrast(channels(ground), soft), ground).toBeGreaterThanOrEqual(4.5)
     }
+  })
+
+  it('gives words a room wholly inside the centre square or wholly outside it', () => {
+    expect(roomFor(20, 228, 160)).toEqual({ x: 20, width: 208 })
+    expect(roomFor(264, 465, 160)).toEqual({ x: 288, width: 177 })
+    expect(roomFor(743, 945, 160)).toEqual({ x: 743, width: 169 })
+    expect(roomFor(823, 1188, 160)).toEqual({ x: 918, width: 270 })
+    // None is wide enough: the widest.
+    expect(roomFor(200, 400, 160)).toEqual({ x: 288, width: 112 })
   })
 
   it('holds every coordinate near the card, whatever it is given', () => {

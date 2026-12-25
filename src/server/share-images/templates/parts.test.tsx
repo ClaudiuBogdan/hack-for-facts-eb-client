@@ -8,9 +8,7 @@ const opentype = createRequire(import.meta.url)('@shuding/opentype.js') as {
 }
 import { describe, expect, it } from 'vitest'
 import { checkedTree } from '../render'
-import { shortMoney } from './format'
-import { SQUARE_SAFE_WIDTH, clipToLines } from './parts'
-import { renderProfileShare, type ProfileShareModel } from './profile'
+import { clipToLines, Figures, Headline, ShareCanvas, SQUARE_SAFE_WIDTH, Title, type Figure } from './parts'
 import { SHARE_THEMES } from './theme'
 
 const LOGO = 'data:image/png;base64,AA=='
@@ -29,21 +27,27 @@ function textRuns(node: ReactNode, inherited = 16): { readonly text: string; rea
 }
 
 const resolved = (element: ReactElement) => checkedTree(element)
-const runs = (model: ProfileShareModel) => textRuns(resolved(renderProfileShare({ model, theme, logo: LOGO })))
-
-const BASE: ProfileShareModel = {
-  section: 'Firme',
-  period: '2025',
-  source: 'ANAF',
+type Sample = { readonly title: string; readonly subtitle?: string; readonly headline: Figure; readonly figures: readonly Figure[] }
+const BASE: Sample = {
   title: 'OMV Petrom SA',
   subtitle: 'Societate pe acțiuni · Sectorul 1, București',
   headline: { value: '30,83\u00a0mld.\u00a0lei', label: 'cifra de afaceri în 2025' },
-  series: { caption: 'Cifra de afaceri, an de an', points: [2019, 2020, 2021, 2022, 2023, 2024, 2025].map((year, index) => ({ label: String(year), value: index + 1 })) },
   figures: [
     { label: 'Profit net', value: '3,07\u00a0mld.\u00a0lei' },
     { label: 'Salariați', value: '6.701' },
   ],
 }
+const CHROME = { theme, logo: LOGO, section: 'Firme', period: '2025', source: 'ANAF' }
+/** A card of the parts that the law's and the statistics' cards still use. */
+const Card = ({ title, subtitle, headline, figures }: Sample): ReactElement => (
+  <ShareCanvas chrome={CHROME}>
+    <Title theme={theme} title={title} subtitle={subtitle} />
+    <Headline theme={theme} width={SQUARE_SAFE_WIDTH} size={124} figure={headline} />
+    <Figures theme={theme} figures={figures} />
+  </ShareCanvas>
+)
+
+const runs = (sample: Sample) => textRuns(resolved(<Card {...sample} />))
 
 describe('share image parts: characterisation of rules the design already follows', () => {
   it('sets no readable text below 21px', () => {
@@ -55,16 +59,6 @@ describe('share image parts: characterisation of rules the design already follow
     const headline = runs({ ...BASE, headline: { value: '1.234.567.890\u00a0lei', label: 'x' } }).find((run) => run.text.startsWith('1.234.567.890'))
     expect(headline).toBeDefined()
     expect(headline!.fontSize * headline!.text.length * 0.56).toBeLessThanOrEqual(SQUARE_SAFE_WIDTH)
-  })
-
-  it('writes money with no-break spaces in both languages', () => {
-    expect(shortMoney(30_828_147_506, 'ro')).toBe('30,83\u00a0mld.\u00a0lei')
-    expect(shortMoney(30_828_147_506, 'en')).toBe('30.83\u00a0bn\u00a0RON')
-  })
-
-  it('draws no chart for fewer than three points', () => {
-    const texts = runs({ ...BASE, series: { caption: 'Seria scurtă', points: BASE.series!.points.slice(0, 2) } }).map((run) => run.text)
-    expect(texts).not.toContain('Seria scurtă')
   })
 })
 
@@ -128,7 +122,7 @@ describe('share image parts: where lines really break (review of Task 4, #4 and 
     return lines
   }
   /** The title's run: the first text run in the panel at a title size. */
-  const titleRun = (title: string) => runs({ ...BASE, title }).find((run) => run.fontSize >= 38 && run.text !== BASE.section && run.text !== BASE.period)!
+  const titleRun = (title: string) => runs({ ...BASE, title }).find((run) => run.fontSize >= 38 && run.text !== CHROME.section && run.text !== CHROME.period)!
 
   it('cuts a title of long words where its lines really end, with an ellipsis', () => {
     const title = Array.from({ length: 4 }, () => 'M'.repeat(14)).join(' ')
@@ -187,12 +181,6 @@ describe('share image parts: where lines really break (review of Task 4, #4 and 
 })
 
 describe('share image parts: new rules', () => {
-  it('draws no chart when every point is missing', () => {
-    const points = BASE.series!.points.map((point) => ({ ...point, value: null }))
-    const texts = runs({ ...BASE, series: { caption: 'Seria goală', points } }).map((run) => run.text)
-    expect(texts).not.toContain('Seria goală')
-  })
-
   it('cuts a 120-character name with no spaces to an ellipsis within three lines', () => {
     const title = 'X'.repeat(120)
     const shown = runs({ ...BASE, title }).find((run) => run.text.startsWith('XXXX'))

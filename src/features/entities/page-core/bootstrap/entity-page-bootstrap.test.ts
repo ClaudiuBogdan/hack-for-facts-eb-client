@@ -158,6 +158,13 @@ describe('entity-page-bootstrap', () => {
     })).toStrictEqual(baseSnapshot)
   })
 
+  it("carries the institution's own report only where the view shows another", () => {
+    const own = (entity_report_type?: 'DETAILED' | 'PRINCIPAL_AGGREGATED') => buildEntityPageSeoSnapshot({ executionContext: createExecutionContext(), entity: { ...createEntityDetails(), entity_report_type } })
+    expect(own('DETAILED')).toMatchObject({ defaultReportType: 'PRINCIPAL_AGGREGATED', ownReportType: 'DETAILED' })
+    expect(own('PRINCIPAL_AGGREGATED')).not.toHaveProperty('ownReportType')
+    expect(own()).not.toHaveProperty('ownReportType')
+  })
+
   it('returns SSR placeholder params consistently regardless of blocking query selection', async () => {
     const executionContext = createExecutionContext()
     const exactQueryInputs = resolveEntityPageQueryInputs({ context: executionContext })

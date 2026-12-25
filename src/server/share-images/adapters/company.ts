@@ -1,71 +1,44 @@
-// The company image's data adapter: the open company page's own read and gate, then the page's figure row, in the
+// The company image's data adapter: the open company page's own read and gate, then the page's turnover by year, in the
 // request's language. Legal persons only, rechecked on every request: a drawn picture is reused only after this read and
 // gate, and only for the same data, so whatever the template draws must be in the model below. Never kept at the edge.
-import type { MessageDescriptor } from '@lingui/core'
 import { fetchPrivateCompanyProfile } from '@/features/private-companies/api/private-company-api'
-import { legalFormName } from '@/features/private-companies/lib/company-legal-forms'
-import { moneyFigure as pageMoneyFigure } from '@/features/private-companies/lib/company-profile-format'
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { buildCompanyProfileModel, type CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
-import { yearRowsOf } from '@/features/private-companies/lib/company-years-rows'
+import { sharedTurnover } from '@/features/private-companies/lib/company-share-years'
 import { isPrivateCompanyMockEnabled } from '@/features/private-companies/lib/mock-mode'
-import { admittedNet, reportedNumber } from '@/features/private-companies/lib/financial-qualification'
 import { isCompanyProfileOpen } from '@/features/private-companies/seo/company-profile-access'
 import { seededUnder } from '@/features/procurement/api/procurement-da-release-status'
 import { isSeedCurrent } from '@/features/procurement/lib/disclosure-seed'
-import { loadedTranslatorFor } from '@/lib/i18n'
+import { isCardName, visibleName } from '@/lib/share-image-name'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { ShareImageLocale } from '../types'
-import { drawable, type Figure } from '../templates/parts'
-import type { ProfileShareModel } from '../templates/profile'
-import { wholeNumber } from '../templates/format'
+import type { CompanyShareModel } from '../templates/company'
+import { columnsOf, figureWords } from './words'
 
 /** More years than this between any two years the model walks is no company's history: no image, no model. */
 const MAX_SPAN_YEARS = 60
 /** More rows than this in any of the profile's yearly lists is no company's history either. */
 const MAX_ROWS = 1_000
-/** The chart's years: the newest seven of the page's turnover series. */
-const CHART_YEARS = 7
-
-/** The receipt instruments, in the order the page's public-money figure names them (`company-profile-text.ts`). */
-const SUMMED_FLOWS = ['procurement_contract', 'direct_acquisition', 'pnrr_payment', 'pnrr_subcontract', 'budget_execution'] as const
-
 const TEXT = {
   ro: {
-    section: 'Firme',
-    units: { billion: 'mld.\u00a0lei', million: 'mil.\u00a0lei', lei: 'lei' },
     publisher: { anaf: 'ANAF', mfp: 'Ministerul Finanțelor', unnamed: 'sursă nenumită' },
-    turnover: (year: number) => `cifra de afaceri în ${year}`,
-    series: 'Cifra de afaceri, an de an',
-    profit: 'Profit net',
-    loss: 'Pierdere netă',
-    zero: 'Rezultat net',
-    employees: 'Salariați',
-    flows: { procurement_contract: 'contracte', direct_acquisition: 'achiziții directe', pnrr_payment: 'plăți PNRR', pnrr_subcontract: 'subcontracte PNRR', budget_execution: 'plăți din buget' },
-    and: 'și',
-    money: (list: string) => `Valori din ${list}`,
-    undated: (range: string) => `${range} și fără an`,
-    onlyUndated: 'fără an în sursă',
+    turnover: (year: number) => `vânzări (cifra de afaceri) în ${year}`,
+    firm: 'Firmă',
+    from: (place: string) => `Firmă din ${place}`,
+    town: (town: string, county: string | null) => `${town}${county ? `, județul ${county}` : ''}`,
+    sector: (sector: string) => `București, sectorul ${sector}`,
+    county: (county: string) => (county === 'București' ? county : `județul ${county}`),
   },
   en: {
-    section: 'Companies',
-    units: { billion: 'bn\u00a0lei', million: 'M\u00a0lei', lei: 'lei' },
     publisher: { anaf: 'ANAF', mfp: 'Ministry of Finance', unnamed: 'unnamed source' },
-    turnover: (year: number) => `turnover in ${year}`,
-    series: 'Turnover, by year',
-    profit: 'Net profit',
-    loss: 'Net loss',
-    zero: 'Net result',
-    employees: 'Employees',
-    flows: { procurement_contract: 'contracts', direct_acquisition: 'direct purchases', pnrr_payment: 'PNRR payments', pnrr_subcontract: 'PNRR subcontracts', budget_execution: 'budget payments' },
-    and: 'and',
-    money: (list: string) => `Values from ${list}`,
-    undated: (range: string) => `${range} and undated`,
-    onlyUndated: 'no year in the source',
+    turnover: (year: number) => `sales (turnover) in ${year}`,
+    firm: 'Company',
+    from: (place: string) => `Company in ${place}`,
+    town: (town: string, county: string | null) => `${town === 'București' ? 'Bucharest' : town}${county ? `, ${county} County` : ''}`,
+    sector: (sector: string) => `Bucharest, sector ${sector}`,
+    county: (county: string) => (county === 'București' ? 'Bucharest' : `${county} County`),
   },
 } as const
-
-/** A legal form's name, or any page message, in the request's language. */
-export type ShareTranslate = (descriptor: MessageDescriptor) => string
 
 /**
  * True when every year the model would walk (statements, receipts, IFRS-file years) lies within `MAX_SPAN_YEARS` of the
@@ -91,80 +64,48 @@ function withinSpan(profile: PrivateCompanyProfile): boolean {
   return first > last || last - first <= MAX_SPAN_YEARS
 }
 
-/** An amount as the page's figures band writes it (`moneyFigure`: billions and millions to one decimal), in `locale`. */
-function figureMoney(amount: number, locale: ShareImageLocale): string {
-  const { value, digits } = pageMoneyFigure(amount)
-  const magnitude = Math.abs(amount)
-  const units = TEXT[locale].units
-  const unit = magnitude >= 1e9 ? units.billion : magnitude >= 1e6 ? units.million : units.lei
-  const number = new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
-  return `${number}\u00a0${unit}`
-}
-
-function listing(parts: readonly string[], locale: ShareImageLocale): string {
-  if (parts.length <= 1) return parts[0] ?? ''
-  return `${parts.slice(0, -1).join(', ')} ${TEXT[locale].and} ${parts[parts.length - 1]}`
-}
-
-/**
- * The page's public-money figure (`companyFigures`): the published receipts it sums, labelled by the instruments in it
- * (`moneyFigureLabel`, CSEO-011), with the receipts' period (`moneyPeriod`). None when no receipt has a published amount.
- */
-function publicMoneyFigure(model: CompanyProfileModel, locale: ShareImageLocale): Figure | null {
-  const { money } = model
-  if (!money.flows.some((flow) => flow.receipt && flow.total !== null)) return null
+/** The place the page names (`placeLabel`), in words: „Ploiești, județul Prahova"; null when it names none. */
+function placeOf({ place }: CompanyProfileModel, hasTown: boolean, locale: ShareImageLocale): string | null {
   const text = TEXT[locale]
-  const summed = new Set(money.flows.filter((flow) => flow.receipt && flow.total !== null).map((flow) => flow.flowType))
-  const label = text.money(listing(SUMMED_FLOWS.filter((flowType) => summed.has(flowType)).map((flowType) => text.flows[flowType]), locale))
-  const { firstYear, lastYear, undated } = money
-  const range = firstYear === null || lastYear === null ? null : firstYear === lastYear ? String(firstYear) : `${firstYear}–${lastYear}`
-  const period = range === null ? (undated.count > 0 ? text.onlyUndated : null) : undated.count > 0 ? text.undated(range) : range
-  return { label, value: figureMoney(money.received, locale), ...(period ? { note: period } : {}), wrap: true }
+  const { label, county } = place
+  if (!label) return null
+  if (!hasTown) return text.county(label)
+  const sector = /Sectorul\s+(\d)/u.exec(label)?.[1]
+  if (sector) return text.sector(sector)
+  // The label carries the county where the town's own name does not say it.
+  const named = county !== null && label.endsWith(`, ${county}`)
+  return text.town(formatEntityDisplayName(named ? label.slice(0, -county.length - 2) : label, locale), named ? county : null)
 }
 
 /**
  * The company image's model, or null (the static image): a profile the page does not open (`isCompanyProfileOpen`:
- * published and a legal person), an implausible span of years, or no turnover in the latest filed year.
+ * published and a legal person), a name not written out in full, an implausible span of years, no turnover filed for the latest year, or none above zero in any year shown.
  */
-export function companyShareModel({ profile, locale, translate, now = new Date() }: {
+export function companyShareModel({ profile, locale, now = new Date() }: {
   readonly profile: PrivateCompanyProfile | null
   readonly locale: ShareImageLocale
-  readonly translate: ShareTranslate
   readonly now?: Date
-}): ProfileShareModel | null {
-  if (!profile || !isCompanyProfileOpen(profile)) return null
+}): CompanyShareModel | null {
+  if (!profile || !isCompanyProfileOpen(profile) || !isCardName(profile.legalName, profile.cui)) return null
   // The model builds year arrays over these spans on the request side: bound them before building.
   if (!withinSpan(profile)) return null
   const model = buildCompanyProfileModel(profile, { now })
-  const { latest } = model
-  const turnover = latest ? reportedNumber(latest, 'turnover') : null
-  if (!latest || turnover === null) return null
+  const turnover = sharedTurnover(model)
+  if (!turnover) return null
   const text = TEXT[locale]
-  const net = admittedNet(latest)?.value ?? null
-  const employees = reportedNumber(latest, 'employees')
-  const money = publicMoneyFigure(model, locale)
-  const form = legalFormName(profile.legalForm, translate)
-  const subtitle = [form, model.place.label].filter(Boolean).join(' · ')
-  // The page's year rows (`yearRowsOf`): typed years and years held only in the IFRS file, so a filed year is no gap.
-  const rows = yearRowsOf(model).slice(-CHART_YEARS)
-  const points = rows.map((row) => ({ label: String(row.year), value: row.turnover }))
+  const { shown, isLatest, compared } = turnover
+  const columns = columnsOf(compared.map((row) => ({ label: String(row.year), value: row.turnover, own: !isLatest && row.year === shown.year })), locale, 'RON')
   // Every publisher of the figures shown, the headline's first: a Ministry IFRS file's year is never credited to ANAF.
-  const charted = drawable(points) ? rows.filter((row) => row.turnover !== null) : []
-  const publishers = [...new Set([latest.sourceSystem ?? null, ...charted.map((row) => row.publisher ?? null)])]
-  const figures: Figure[] = [
-    ...(net === null ? [] : [{ label: net > 0 ? text.profit : net < 0 ? text.loss : text.zero, value: figureMoney(Math.abs(net), locale) }]),
-    ...(employees === null ? [] : [{ label: text.employees, value: wholeNumber(employees, locale) }]),
-    ...(money ? [money] : []),
-  ]
+  const drawn = columns.length > 0 ? compared.filter((row) => row.turnover !== null) : []
+  const place = placeOf(model, Boolean(profile.geography?.uatName ?? profile.address.locality), locale)
+  const publishers = [...new Set([shown.publisher, ...drawn.map((row) => row.publisher ?? null)])]
   return {
-    section: text.section,
-    period: String(latest.fiscalYear),
-    source: publishers.map((publisher) => text.publisher[publisher ?? 'unnamed']).join(' · '),
-    title: model.displayName,
-    ...(subtitle ? { subtitle } : {}),
-    headline: { value: figureMoney(turnover, locale), label: text.turnover(latest.fiscalYear) },
-    series: { caption: text.series, points },
-    figures,
+    source: publishers.map((publisher) => text.publisher[publisher ?? 'unnamed']).join(', '),
+    ...(place ? { who: text.from(place), shortWho: place } : { who: text.firm }),
+    name: visibleName(model.displayName),
+    ...figureWords(shown.turnover, locale, 'RON'),
+    line: text.turnover(shown.year),
+    columns,
   }
 }
 
@@ -178,22 +119,11 @@ export async function readCompanyForShare(cui: string, signal: AbortSignal): Pro
   return read.profile
 }
 
-/** The request language's translator, its catalogs loaded first: the image has no page render to load them. */
-async function requestTranslator(locale: ShareImageLocale, cui: string): Promise<ShareTranslate> {
-  const i18n = await loadedTranslatorFor(locale, `/companies/${cui}`)
-  return (descriptor) => i18n._(descriptor)
-}
-
 export async function loadCompanyShare(
   { params, locale, signal }: { readonly params: { readonly cui: string }; readonly locale: ShareImageLocale; readonly signal: AbortSignal },
   read: (cui: string, signal: AbortSignal) => Promise<PrivateCompanyProfile | null> = readCompanyForShare,
-  { isMock = isPrivateCompanyMockEnabled, translator = (language) => requestTranslator(language, params.cui) }: {
-    /** Mocked companies data are no served truth: never drawn as a filing. */
-    readonly isMock?: () => boolean
-    readonly translator?: (locale: ShareImageLocale) => Promise<ShareTranslate>
-  } = {},
-): Promise<ProfileShareModel | null> {
-  if (isMock()) return null
-  const [profile, translate] = await Promise.all([read(params.cui, signal), translator(locale)])
-  return companyShareModel({ profile, locale, translate })
+  /** Mocked companies data are no served truth: never drawn as a filing. */
+  { isMock = isPrivateCompanyMockEnabled }: { readonly isMock?: () => boolean } = {},
+): Promise<CompanyShareModel | null> {
+  return isMock() ? null : companyShareModel({ profile: await read(params.cui, signal), locale })
 }

@@ -1121,6 +1121,53 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-24 — The national budget, the PNRR and a company have a share card each,
+  for one question a reader would ask.** Budget: „of 100 lei, how many go on what?" The
+  parts are the page's own whole lei, and the bar takes the height of the figure; the
+  year's total stands only where the lines are missing. A third part is named from 10
+  lei on, where its words fit at 28 px. „Asistență socială" reads
+  „pensii și alocații" and „Cheltuieli de personal" „salarii", after the page's own
+  explanations. PNRR: „how much of the money has come?" The plan's total, and what
+  Romania has received filling its part of the bar, with its day where that is the day
+  the page prints, and what is still missing quietly at the right; no project, component or beneficiary (the components are shares of the listed
+  funding, not of the plan). Company: „how large is it, and does it grow?" The turnover
+  („vânzări (cifra de afaceri)", for some read the page's term as profit) and five years
+  of it as columns, on the companies' ground; the sign where there is one year only.
+  The figure is of the last year with a turnover, and a firm with none in the years
+  shown has the section card. The amounts of one row of columns, an institution's too,
+  stand all in the unit of the largest: „984 mil." beside „3,85 mld." reads as the
+  larger. A year without data is quieter than a zero. No profit or loss, and no public money: a sum over „2007–2011 și fără an"
+  says nothing without the page's notes. Code: `src/server/share-images/{adapters,
+  templates}/{national-budget,pnrr,company}.*`, `templates/kit/statement.tsx`.
+  *Why:* the old cards set six figures beside one another, and at the size of a chat
+  none of them was read.
+- **2026-12-24 — An institution's share card draws its own figures; a place shows
+  what its money went to, any other institution its years.** The line above the name
+  says whose money it is („Primăria comunei · județul Ialomița") or where an
+  institution with a name of its own is. The amount has three digits and its size
+  written out („2,29 miliarde de lei"), and stands in full below a million: at the size
+  of a chat „mil." and „mld." look alike. A town hall or county council: its shape in
+  white among its neighbours, and across the foot a bar of 100%: up to three chapters
+  by a short plain name, the same on every card („educație", not the budget's own
+  „Învățământ"; „social" for „Asigurări și asistență socială"), the third only
+  from 12%, and „restul" at the right margin, smaller and softer, for it is the
+  largest share and says the least. A part that cannot hold its own words goes into
+  the rest, and where less than a fifth is left to name there is no bar. Any other
+  institution: five periods at most as columns from zero, each with its amount; the
+  unfinished year is hatched in a dashed frame, and the line names its months
+  („ianuarie–noiembrie 2026") or, when they are not known, says „până acum" (the
+  pages keep „(parțial)"); a quarter of the running year is whole only with its three
+  months. A view of a part of the money says so under the period: „doar o parte: un
+  singur finanțator", „fără instituțiile subordonate"; a part without figures has the
+  section's picture, for „no data" is said of an institution. The line under a figure
+  keeps 12 px from the tail of its comma. An address without a period shows the last
+  year with figures, never „no data" of an institution that closed. A crop to the centre square
+  never cuts a number. A drawing with values stands over a strip that holds the brand
+  and the source. Code: `src/server/share-images/{adapters,templates}/entity.*`,
+  `templates/kit/`; shapes: `yarn share:places`.
+  *Why:* a reader took the county's budget beside its city's for an error, because
+  nothing said whose it was. Nine in ten other institutions spend almost all in one
+  chapter, where a bar would say „100%".
 - **2026-12-23 — A share card is one strong flat ground, a few bold words and one
   large simple drawing.** The picture a shared link shows (Open Graph): the words
   start on one axis (x = 300, inside the centre square some apps crop to), in

@@ -445,6 +445,7 @@ export const Route = createFileRoute('/entities/$cui')({
         match.search,
         Object.keys(entitySearchSchema.schema().shape),
       ),
+      search: match.search,
     })
   },
   pendingComponent: EntityPagePending,

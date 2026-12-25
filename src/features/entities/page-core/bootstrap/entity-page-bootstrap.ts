@@ -25,6 +25,7 @@ type EntityPageSeoEntity = Pick<
   | 'is_uat'
   | 'is_territorial_executive'
   | 'default_report_type'
+  | 'entity_report_type'
   | 'uat'
   | 'totalIncome'
   | 'totalExpenses'
@@ -121,6 +122,7 @@ export function buildEntityPageSeoSnapshot(params: {
     entityType: params.entity.entity_type,
     ...(params.entity.unlisted ? { unlisted: true as const } : {}),
     defaultReportType: params.entity.default_report_type,
+    ...(params.entity.entity_report_type && params.entity.entity_report_type !== params.entity.default_report_type ? { ownReportType: params.entity.entity_report_type } : {}),
     countyName: params.entity.uat?.county_name,
     population: supportsEntityPopulation(params.entity)
       ? params.entity.uat?.population

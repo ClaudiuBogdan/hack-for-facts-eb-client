@@ -178,9 +178,10 @@ describe('the share picture in the server’s head', () => {
     expect(pnrr.image).toEqual([`https://transparenta.eu/pnrr/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS.pnrr}`])
     expect(pnrr.twitterImage).toEqual(pnrr.image)
 
-    const company = await shareTags('/companies/1590082', { cui: '1590082', seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true } })
+    const company = await shareTags('/companies/1590082', { cui: '1590082', seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true, pictured: true } })
     expect(company.image).toEqual([`https://transparenta.eu/companies/1590082/share-image.png?iv=${SHARE_IMAGE_VERSIONS.company}`])
     expect(company.alt[0]).toContain('Exemplu SA')
     expect(company.twitterAlt).toEqual(company.alt)
+    expectCard(await shareTags('/companies/1590082', { cui: '1590082', seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true, pictured: false } }), 'companies', 'ro')
   })
 })

@@ -60,7 +60,7 @@ export function buildPnrrLiveRouteHead({
     msg`Progress, national totals and county distribution for PNRR projects reported by MIPE. The MIPE snapshot and ORDS capture dates appear separately.`,
   );
   const imageAlt = translator._(
-    msg`Transparenta.eu preview for Romania PNRR projects`,
+    msg`PNRR: EU money allocated to Romania, and how much of it has been received`,
   );
   const reportedProjectCount = facts?.reportedProjectCount ?? null;
   // The card's figures are the overview with no data filter (the same key the server caches it under), on its tab.

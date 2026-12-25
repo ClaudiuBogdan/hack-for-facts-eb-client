@@ -3291,6 +3291,11 @@ msgstr "{0}: valoarea maximă"
 msgid "{0}: valoarea minimă"
 msgstr "{0}: valoarea minimă"
 
+#. placeholder {0}: seo.name
+#: src/features/private-companies/seo/private-company-seo.ts:158
+msgid "{0}: vânzări (cifra de afaceri), an de an"
+msgstr "{0}: vânzări (cifra de afaceri), an de an"
+
 #. placeholder {0}: formatSigned(pct, 1)
 #. placeholder {1}: from.period
 #: src/features/statistics/lib/hub-format.ts:133
@@ -4957,6 +4962,26 @@ msgstr "{name}: {label} {value}"
 msgid "{name}: {value}"
 msgstr "{name}: {value}"
 
+#: src/features/entities/seo/entity-share-seo.ts:312
+msgid "{name}: cheltuielile din {year}"
+msgstr "{name}: cheltuielile din {year}"
+
+#: src/features/entities/seo/entity-share-seo.ts:313
+msgid "{name}: cheltuielile din {year} (fără instituțiile subordonate)"
+msgstr "{name}: cheltuielile din {year} (fără instituțiile subordonate)"
+
+#: src/features/entities/seo/entity-share-seo.ts:315
+msgid "{name}: cheltuielile din {year} (un singur finanțator, fără subordonate)"
+msgstr "{name}: cheltuielile din {year} (un singur finanțator, fără subordonate)"
+
+#: src/features/entities/seo/entity-share-seo.ts:314
+msgid "{name}: cheltuielile din {year} (un singur finanțator)"
+msgstr "{name}: cheltuielile din {year} (un singur finanțator)"
+
+#: src/features/entities/seo/entity-share-seo.ts:336
+msgid "{name}: cheltuielile din buget"
+msgstr "{name}: cheltuielile din buget"
+
 #: src/routes/justice/courts/$code.tsx:76
 msgid "{name}: dosarele de pe portalul instanțelor, pe ani, materii și etape, și instanțele de sub ea. Persoanele nu sunt numite."
 msgstr "{name}: dosarele de pe portalul instanțelor, pe ani, materii și etape, și instanțele de sub ea. Persoanele nu sunt numite."
@@ -5450,15 +5475,15 @@ msgstr "{statementColumns, plural, one {Un bilanț cu valori.} few {# bilanțuri
 msgid "{stepCount, plural, one {etapă} few {etape} other {de etape}}"
 msgstr "{stepCount, plural, one {etapă} few {etape} other {de etape}}"
 
-#: src/features/entities/seo/entity-share-seo.ts:243
+#: src/features/entities/seo/entity-share-seo.ts:254
 msgid "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
 msgstr "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
 
-#: src/features/entities/seo/entity-share-seo.ts:229
+#: src/features/entities/seo/entity-share-seo.ts:240
 msgid "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
 msgstr "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
 
-#: src/features/entities/seo/entity-share-seo.ts:237
+#: src/features/entities/seo/entity-share-seo.ts:248
 msgid "{subject}: fără date de execuție bugetară pentru {year}."
 msgstr "{subject}: fără date de execuție bugetară pentru {year}."
 
@@ -7327,7 +7352,7 @@ msgstr "Abțineri"
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:205
 #: src/features/elections/place/lib/place-head.ts:76
 #: src/features/elections/results/components/result-frame.tsx:22
-#: src/features/entities/seo/entity-share-seo.ts:280
+#: src/features/entities/seo/entity-share-seo.ts:291
 #: src/features/legal/components/hub/legislation-hub.tsx:114
 #: src/features/legal/seo/legal-act-seo.ts:263
 #: src/features/national-budget/home/components/person-head.tsx:138
@@ -13965,7 +13990,7 @@ msgstr "Academia Bugetară"
 msgid "Buget"
 msgstr "Buget"
 
-#: src/features/entities/seo/entity-share-seo.ts:225
+#: src/features/entities/seo/entity-share-seo.ts:236
 msgid "Buget {year}"
 msgstr "Buget {year}"
 
@@ -14058,8 +14083,8 @@ msgid "Bugetul"
 msgstr "Bugetul"
 
 #: src/features/entities/seo/entity-share-seo.ts:315
-msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
-msgstr "Bugetul {name} în {year}: venituri, cheltuieli și sold"
+#~ msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
+#~ msgstr "Bugetul {name} în {year}: venituri, cheltuieli și sold"
 
 #: src/features/public-enterprises/components/authority/authority-hero.tsx:92
 msgid "Bugetul autorității"
@@ -14171,13 +14196,21 @@ msgstr "Bugetul național"
 msgid "Bugetul național / Analize avansate"
 msgstr "Bugetul național / Analize avansate"
 
-#: src/routes/national-budget.index.tsx:45
+#: src/routes/national-budget.index.tsx:59
+msgid "Bugetul național: cheltuielile din toate bugetele publice în {an}"
+msgstr "Bugetul național: cheltuielile din toate bugetele publice în {an}"
+
+#: src/routes/national-budget.index.tsx:48
 msgid "Bugetul național: de unde vin banii publici și pe ce se duc — Transparenta.eu"
 msgstr "Bugetul național: de unde vin banii publici și pe ce se duc — Transparenta.eu"
 
 #: src/routes/national-budget.analytics.tsx:50
 msgid "Bugetul național: execuția și legile bugetului, pe rânduri, bugete și ani — Transparenta.eu"
 msgstr "Bugetul național: execuția și legile bugetului, pe rânduri, bugete și ani — Transparenta.eu"
+
+#: src/routes/national-budget.index.tsx:60
+msgid "Bugetul național: pe ce se duc 100 de lei cheltuiți din toate bugetele publice"
+msgstr "Bugetul național: pe ce se duc 100 de lei cheltuiți din toate bugetele publice"
 
 #: src/features/budget-map/components/map-page-legend.tsx:69
 #: src/features/landing/components/budget-map/map-legend.tsx:60
@@ -24875,7 +24908,7 @@ msgstr "De unde vin banii"
 #~ msgid "De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS."
 #~ msgstr "De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS."
 
-#: src/routes/national-budget.index.tsx:47
+#: src/routes/national-budget.index.tsx:50
 msgid "De unde vin banii publici ai României, pe ce se duc și cât din cheltuieli revine fiecărui locuitor. Vezi și deficitul din 2006 încoace și anul în curs."
 msgstr "De unde vin banii publici ai României, pe ce se duc și cât din cheltuieli revine fiecărui locuitor. Vezi și deficitul din 2006 încoace și anul în curs."
 
@@ -29937,7 +29970,7 @@ msgstr "Execuția (buletinele MF)"
 msgid "Execuția bugetară {periodLabel}"
 msgstr "Execuția bugetară {periodLabel}"
 
-#: src/features/entities/seo/entity-share-seo.ts:218
+#: src/features/entities/seo/entity-share-seo.ts:229
 msgid "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
 msgstr "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
 
@@ -51171,8 +51204,8 @@ msgid "Partea din voturi: {0}"
 msgstr "Partea din voturi: {0}"
 
 #: src/routes/national-budget.index.tsx:54
-msgid "Partea fiecărui locuitor din cheltuielile publice ale anului"
-msgstr "Partea fiecărui locuitor din cheltuielile publice ale anului"
+#~ msgid "Partea fiecărui locuitor din cheltuielile publice ale anului"
+#~ msgstr "Partea fiecărui locuitor din cheltuielile publice ale anului"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:68
 msgid "Partea fiecărui răspuns din voturile valabile, cum o dă API-ul; validitatea, cum a fost publicată."
