@@ -165,6 +165,7 @@ export function datasetSeriesQueryOptions(params: {
   readonly search: StatisticsDatasetDetailSearch
   readonly dataset: InsDatasetDetails
   readonly latest: StatisticsLatestValue | null
+  readonly territoryRefused?: boolean
 }) {
   return queryOptions({
     queryKey: statisticsKeys.datasetSeries(params.code, detailScopeKey(params.search)),
@@ -174,6 +175,7 @@ export function datasetSeriesQueryOptions(params: {
         search: params.search,
         dataset: params.dataset,
         latest: params.latest,
+        territoryRefused: params.territoryRefused,
         signal,
       }),
     staleTime: STATISTICS_STALE_TIME.catalog,
@@ -186,6 +188,7 @@ export function useDatasetSeries(params: {
   readonly search: StatisticsDatasetDetailSearch
   readonly dataset: InsDatasetDetails | null
   readonly latest: StatisticsLatestValue | null
+  readonly territoryRefused?: boolean
   readonly enabled: boolean
   readonly initialData?: ResolvedDatasetSeries
 }) {
@@ -198,6 +201,7 @@ export function useDatasetSeries(params: {
       search: params.search,
       dataset: dataset ?? EMPTY_DATASET,
       latest: params.latest,
+      territoryRefused: params.territoryRefused,
     }),
     enabled: params.enabled && dataset !== null && params.code.trim().length > 0,
     ...(params.initialData?.nativeContract === 'resolved-v1'
@@ -258,6 +262,7 @@ export async function prefetchDatasetDetail(
         search: params.search,
         dataset,
         latest: tier0.latest,
+        territoryRefused: tier0.territoryRefused,
       }),
     ),
     dataset.context_code

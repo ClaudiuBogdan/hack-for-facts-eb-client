@@ -25,12 +25,12 @@ export async function loadInsDatasetShare({ params, locale, signal }: { readonly
   const search = parseStatisticsDatasetDetailSearch(params.search)
   const deps = { teritoriu: search.teritoriu, clasificari: search.clasificari, unitate: search.unitate }
   const read = async () => {
-    const { dataset, latest } = await fetchDatasetTier0({ code: params.code, entity: detailBootstrapEntity(deps), signal })
+    const { dataset, latest, territoryRefused } = await fetchDatasetTier0({ code: params.code, entity: detailBootstrapEntity(deps), signal })
     if (!dataset) return null
-    return { dataset, latest, resolved: getDatasetDataStatus(dataset) === 'catalog-only' ? null : await resolveDatasetSeries({ code: params.code, search: deps, dataset, latest, signal }) }
+    return { dataset, latest, resolved: getDatasetDataStatus(dataset) === 'catalog-only' ? null : await resolveDatasetSeries({ code: params.code, search: deps, dataset, latest, territoryRefused, signal }) }
   }
   const found = await read().catch((error: unknown) => {
-    // A place that INS does not know is refused, now and always: no answer to wait for.
+    // A selection the API refuses is refused now and always: no answer to wait for. (A refused place comes back from the first read as `territoryRefused`.)
     if (isGraphQLInvalidInput(error)) return null
     throw error
   })
