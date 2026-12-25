@@ -171,7 +171,7 @@ test.describe('Company profile', () => {
     await expect(page.getByText(/Nicio valoare din bilanțuri în datele de aici/)).toBeVisible()
     // An absence in the records read here — never a verified zero of contracts or payments.
     await expect(
-      page.getByText('Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR.', { exact: true }),
+      page.getByText(/^Nu arătăm contracte publice, plăți din PNRR sau achiziții directe ale firmei\./),
     ).toBeVisible()
     await expect(page.getByText(/Niciun contract și nicio plată din bani publici/)).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toHaveCount(0)
