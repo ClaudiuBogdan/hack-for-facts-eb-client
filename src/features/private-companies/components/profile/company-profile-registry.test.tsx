@@ -54,6 +54,7 @@ vi.mock('@/features/procurement/hooks/use-procurement-data', () => ({
 }))
 
 vi.mock('../../hooks/use-company-litigation-shown', () => ({ useCompanyLitigationShown: () => null }))
+vi.mock('../../api/company-pnrr-contracts', () => ({ fetchCompanyPnrrContracts: async () => ({ totalCount: 0, capturedAt: null, nodes: [] }) }))
 
 vi.mock('@/lib/utils', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/utils')>()),

@@ -105,6 +105,8 @@ vi.mock('../../api/company-registry-api', async () => {
 // SEAP's own cutoff, as the procurement pages read it: contracts a month behind direct purchases.
 const SEAP_CUTOFF = { direct: '2026-05', contract: '2026-04', build: 'test' } as const
 const seap = vi.hoisted(() => ({ cutoff: undefined as { readonly direct: string | null; readonly contract: string | null; readonly build: string } | undefined }))
+const pnrr = vi.hoisted(() => ({ fetch: vi.fn() }))
+vi.mock('../../api/company-pnrr-contracts', () => ({ fetchCompanyPnrrContracts: pnrr.fetch }))
 vi.mock('../../hooks/use-seap-cutoff', () => ({
   useSeapCutoff: () => ({ data: seap.cutoff }),
 }))
@@ -267,6 +269,7 @@ describe('CompanyProfilePage', () => {
     litigation.current = null
     moneyRead.current = 'answered'
     moneyRead.refetch = () => undefined
+    pnrr.fetch.mockReset().mockResolvedValue({ totalCount: 0, capturedAt: null, nodes: [] })
   })
 
   it('sends the company in the server HTML, its public money and SEAP names pending', () => {
@@ -533,6 +536,20 @@ describe('CompanyProfilePage', () => {
       }
     })
 
+    it('stands above the PNRR beneficiaries’ contracts, which change neither the sums nor the text', async () => {
+      pnrr.fetch.mockResolvedValue({
+        totalCount: 1,
+        capturedAt: '2026-05-19',
+        nodes: [{ contractorKey: 'c1', role: 'winning_bidder', signedAt: '2025-12-18', beneficiaryName: 'CUMPĂRĂTOR S.R.L.', fullContractValue: 900_000, winnerCount: 1, helperCount: 0, projectKey: null }],
+      })
+      slice.current = { data: companyProcurement(), isError: false, refetch: vi.fn() }
+      render(page(withPeriod(companyProfile({ cui: '47387800', legalName: 'A & B IDEATICA S.R.L.' }), false)))
+      await registryPinned()
+      expect(await band().findByText('CUMPĂRĂTOR S.R.L.')).toBeInTheDocument()
+      expect(band().getByText(/Nu arătăm contracte publice, plăți din PNRR sau achiziții directe ale firmei\./u)).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).toBeNull()
+    })
+
     it('is part of the one text of a company with nothing to show', async () => {
       slice.current = { data: companyProcurement(), isError: false, refetch: vi.fn() }
       render(page(withPeriod(companyProfile({ cui: '47387800', legalName: 'A & B IDEATICA S.R.L.' }), false)))
@@ -632,6 +649,8 @@ describe('CompanyProfilePage', () => {
     expect(screen.getAllByText('Gh*****he I*N PFA').length).toBeGreaterThanOrEqual(2)
     expect(within(document.getElementById('registru') as HTMLElement).getByText(/GH\*{5}HE I\*N PFA/u)).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe('Profil firmă — CUI 47387800 — Transparenta.eu'))
+    // A closed page asks nothing more by its code.
+    expect(pnrr.fetch).not.toHaveBeenCalled()
   })
 
   it('says nothing is shown only once the SEAP read answers: pending or failed is not none (PROC-001)', async () => {
@@ -682,6 +701,7 @@ describe('CompanyProfilePage — the head', () => {
 
   beforeEach(() => {
     slice.current = { data: undefined, isError: false, refetch: vi.fn() }
+    pnrr.fetch.mockReset().mockResolvedValue({ totalCount: 0, capturedAt: null, nodes: [] })
   })
 
   it('says the year ONRC recorded — registered then, not founded — and leads each fact to its filter or band', async () => {

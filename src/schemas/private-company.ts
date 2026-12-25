@@ -330,7 +330,7 @@ export const privateCompanyFinancialTrajectorySchema = z.object({
 /**
  * Public money the company RECEIVED as a payee, split by the flow that carried
  * it. `flowType` is never surfaced raw: each is named for its actual source
- * (direct acquisition, procurement contract, PNRR subcontract).
+ * (direct acquisition, procurement contract, PNRR payment).
  */
 export const privateCompanyMoneyFlowSchema = z.object({
   flowType: z.string(),

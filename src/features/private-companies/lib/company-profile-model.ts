@@ -143,7 +143,7 @@ export interface MoneyYear {
   readonly year: number
   readonly contracts: number
   readonly direct: number
-  /** PNRR payments and subcontracts, budget execution: receipts outside SEAP. */
+  /** PNRR payments, budget execution: receipts outside SEAP. */
   readonly other: number
   readonly count: number
   /** Records of the year with no published amount: counted, never summed as zero. */

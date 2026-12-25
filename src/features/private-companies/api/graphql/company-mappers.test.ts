@@ -318,7 +318,7 @@ describe('mapCompanyProfile — public money and trajectory', () => {
         totalRon: '100.00',
         flowCount: 5,
         // An empty string coerces to 0 in JS — the exact trap a `?? 0` hides.
-        byFlowType: [{ flowType: 'pnrr_subcontract', totalRon: '', count: 5 }],
+        byFlowType: [{ flowType: 'pnrr_payment', totalRon: '', count: 5 }],
         byYear: [],
       }),
     )

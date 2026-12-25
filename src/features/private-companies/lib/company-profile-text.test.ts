@@ -356,15 +356,14 @@ describe('public money', () => {
       const all = withMoney(
         [
           { flowType: 'budget_execution', totalRon: 10, count: 1 },
-          { flowType: 'pnrr_subcontract', totalRon: 20, count: 1 },
           { flowType: 'pnrr_payment', totalRon: 30, count: 1 },
           { flowType: 'direct_acquisition', totalRon: 40, count: 1 },
           { flowType: 'procurement_contract', totalRon: 50, count: 1 },
         ],
         [],
       )
-      expect(all.money.received).toBe(150)
-      expect(moneyFigureLabel(all)).toBe('Valori din contracte, achiziții directe, plăți PNRR, subcontracte PNRR și plăți din buget')
+      expect(all.money.received).toBe(130)
+      expect(moneyFigureLabel(all)).toBe('Valori din contracte, achiziții directe, plăți PNRR și plăți din buget')
       // A record with no published amount adds nothing to the sum, so it is not named; a reversal adds, so it is.
       const someUnvalued = withMoney(
         [

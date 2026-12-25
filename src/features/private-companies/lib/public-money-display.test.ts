@@ -29,14 +29,14 @@ describe('public money flow display', () => {
 
   it('sorts by value descending and puts unknown amounts last, not at zero', () => {
     const sorted = sortMoneyFlows([
-      { flowType: 'pnrr_subcontract', totalRon: null, count: 35 },
+      { flowType: 'pnrr_payment', totalRon: null, count: 35 },
       { flowType: 'procurement_contract', totalRon: 8_766_606, count: 172 },
       { flowType: 'direct_acquisition', totalRon: 415_603_318, count: 405_912 },
     ])
     expect(sorted.map((flow) => flow.flowType)).toEqual([
       'direct_acquisition',
       'procurement_contract',
-      'pnrr_subcontract',
+      'pnrr_payment',
     ])
   })
 
@@ -91,13 +91,13 @@ describe('getMoneyFlowCoverage', () => {
   })
 
   it('ignores other flow types entirely', () => {
-    expect(getMoneyFlowCoverage(byYear, 'pnrr_subcontract').firstYear).toBeNull()
+    expect(getMoneyFlowCoverage(byYear, 'pnrr_payment').firstYear).toBeNull()
   })
 
   it('treats an unreadable amount as zero for the undated sum, not NaN', () => {
     const coverage = getMoneyFlowCoverage(
-      [{ year: null, flowType: 'pnrr_subcontract', totalRon: null, count: 2 }],
-      'pnrr_subcontract',
+      [{ year: null, flowType: 'pnrr_payment', totalRon: null, count: 2 }],
+      'pnrr_payment',
     )
     expect(coverage.undatedRon).toBe(0)
     expect(coverage.undatedCount).toBe(2)

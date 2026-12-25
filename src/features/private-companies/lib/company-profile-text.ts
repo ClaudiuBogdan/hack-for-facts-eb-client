@@ -9,6 +9,7 @@ import type {
   PrivateCompanyPublicMoney,
   PrivateCompanyStatementPublisher,
 } from '@/schemas/private-company'
+import type { CompanyPnrrContract } from '../api/company-pnrr-contracts'
 import { caenDivisionLabel } from './caen-divisions'
 import type { ActivitySelector } from './company-analytics-url'
 import { legalFormIsFeminine } from './company-legal-forms'
@@ -442,8 +443,6 @@ export function flowLabel(flowType: string): string {
       return t`Achiziții directe`
     case 'pnrr_payment':
       return t`Plăți PNRR`
-    case 'pnrr_subcontract':
-      return t`Subcontracte PNRR`
     case 'budget_execution':
       return t`Plăți din execuția bugetară`
     case 'pnrr_commitment':
@@ -460,8 +459,6 @@ export function flowCount(flowType: string, value: number): string {
       return plural(value, { one: '# contract', few: '# contracte', other: '# de contracte' })
     case 'direct_acquisition':
       return plural(value, { one: '# achiziție directă', few: '# achiziții directe', other: '# de achiziții directe' })
-    case 'pnrr_subcontract':
-      return plural(value, { one: '# subcontract PNRR', few: '# subcontracte PNRR', other: '# de subcontracte PNRR' })
     case 'pnrr_commitment':
       return plural(value, { one: '# angajament PNRR', few: '# angajamente PNRR', other: '# de angajamente PNRR' })
     default:
@@ -576,7 +573,7 @@ export function recordsWindow(stats: Pick<ProcurementGrainStats, 'firstMonth' | 
 }
 
 /** The receipt instruments, in the order the public-money figure names them. */
-const SUMMED_FLOWS = ['procurement_contract', 'direct_acquisition', 'pnrr_payment', 'pnrr_subcontract', 'budget_execution'] as const
+const SUMMED_FLOWS = ['procurement_contract', 'direct_acquisition', 'pnrr_payment', 'budget_execution'] as const
 
 function summedFlowName(flowType: (typeof SUMMED_FLOWS)[number]): string {
   switch (flowType) {
@@ -586,8 +583,6 @@ function summedFlowName(flowType: (typeof SUMMED_FLOWS)[number]): string {
       return t`achiziții directe`
     case 'pnrr_payment':
       return t`plăți PNRR`
-    case 'pnrr_subcontract':
-      return t`subcontracte PNRR`
     case 'budget_execution':
       return t`plăți din buget`
   }
@@ -657,6 +652,23 @@ export function unvaluedNote(records: number): string {
     few: '# înregistrări fără valoare publicată',
     other: '# de înregistrări fără valoare publicată',
   })
+}
+
+/** The company's part in a contract; null for a role the page does not know. */
+export function contractRoleText({ role, winnerCount, helperCount }: Pick<CompanyPnrrContract, 'role' | 'winnerCount' | 'helperCount'>): string | null {
+  switch (role) {
+    case 'winning_bidder':
+      if (winnerCount > 1) return t`una din ${winnerCount} firme câștigătoare`
+      return helperCount > 0 ? t`singur câștigător, cu subcontractori sau terți susținători` : t`singur câștigător`
+    case 'association_leader':
+      return winnerCount > 1 ? t`lider de asociere, una din ${winnerCount} firme` : t`lider de asociere`
+    case 'subcontractor':
+      return t`subcontractor`
+    case 'third_party_support':
+      return t`terț susținător`
+    default:
+      return null
+  }
 }
 
 // ──────────────────────────────────────── qualification ──

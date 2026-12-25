@@ -96,7 +96,7 @@ export const danteInternationalProfile: PrivateCompanyProfile = {
       // An obligation, not money received — must never read as a receipt.
       { flowType: 'pnrr_commitment', totalRon: 4_100_000, count: 3 },
       // An amount the server sent unreadably: unknown, never rendered as 0.
-      { flowType: 'pnrr_subcontract', totalRon: null, count: 35 },
+      { flowType: 'pnrr_payment', totalRon: null, count: 35 },
     ],
     // Exercises both coverage holes: a gap year inside the contract interval,
     // and direct-acquisition money the source never dated.
@@ -107,7 +107,7 @@ export const danteInternationalProfile: PrivateCompanyProfile = {
       { year: 2022, flowType: 'procurement_contract', totalRon: 5_000_000, count: 100 },
       { year: 2024, flowType: 'procurement_contract', totalRon: 3_766_606, count: 72 },
       { year: 2024, flowType: 'pnrr_commitment', totalRon: 4_100_000, count: 3 },
-      { year: 2025, flowType: 'pnrr_subcontract', totalRon: null, count: 35 },
+      { year: 2025, flowType: 'pnrr_payment', totalRon: null, count: 35 },
     ],
   },
   sources: [

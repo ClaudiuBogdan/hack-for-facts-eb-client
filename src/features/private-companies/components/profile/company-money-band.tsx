@@ -77,6 +77,7 @@ export function CompanyMoneyBand({
   onGrain,
   onRetryMoney,
   language,
+  contracts,
 }: {
   readonly model: CompanyProfileModel
   /** The band's caption, when the page numbers its bands; none, and no offset beside the title for it. */
@@ -87,6 +88,8 @@ export function CompanyMoneyBand({
   readonly onRetryMoney?: () => void
   /** Kept by the links to the supplier's and the institutions' procurement pages. */
   readonly language?: LinkLanguage
+  /** A part of its own at the band's end, read apart from the sums: they neither wait for it nor count it. */
+  readonly contracts?: ReactNode
 }) {
   const title = <Trans>Contracte, achiziții și PNRR</Trans>
   const { money } = model
@@ -104,6 +107,8 @@ export function CompanyMoneyBand({
             <HubPending rows={6} />
           </div>
         )}
+        {/* Not under sums still to come, which would push it down. */}
+        {money.status === 'failed' ? contracts : null}
       </ProfileBand>
     )
   }
@@ -114,6 +119,7 @@ export function CompanyMoneyBand({
       <ProfileBand id="bani-publici" titleId={TITLE_ID}>
         <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} />
         <p className="mt-5 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">{noPublicMoneyText(model)}</p>
+        {contracts}
       </ProfileBand>
     )
   }
@@ -123,6 +129,7 @@ export function CompanyMoneyBand({
       <ProfileBand id="bani-publici" titleId={TITLE_ID}>
         <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} />
         <SeapDetail model={model} procurement={procurement} onGrain={onGrain} language={language} />
+        {contracts}
       </ProfileBand>
     )
   }
@@ -150,6 +157,7 @@ export function CompanyMoneyBand({
         ) : null}
       </div>
       {expectsSeap ? <SeapDetail model={model} procurement={procurement} onGrain={onGrain} language={language} /> : null}
+      {contracts}
     </ProfileBand>
   )
 }
@@ -217,7 +225,7 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
     },
     {
       key: 'other',
-      // PNRR payments and subcontracts, budget execution: named, not all called payments.
+      // PNRR payments and budget execution, named apart.
       label: t`PNRR și buget`,
       values: byYear.map((year) => year.other || null),
       fill: 'fill-violet-400 dark:fill-violet-300',
