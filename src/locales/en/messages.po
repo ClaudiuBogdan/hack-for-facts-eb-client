@@ -16284,6 +16284,10 @@ msgstr "Search: Budget"
 msgid "Caută…"
 msgstr "Search…"
 
+#: src/features/justice/components/case/justice-case-page.tsx:364
+msgid "Căutăm același număr de dosar doar între dosarele pe care le avem; pot lipsi dosare de la alte instanțe."
+msgstr "We look for the same case number only among the cases we have; cases from other courts may be missing."
+
 #: src/features/landing/components/search/deferred-landing-search.tsx:276
 #: src/features/landing/components/search/global-search-dialog.tsx:55
 #: src/features/landing/components/search/landing-search.tsx:492

@@ -29,6 +29,11 @@ interface View {
   readonly lng: number
   readonly zoom: number
 }
+interface Camera {
+  readonly view: View
+  /** Where the page itself put the map: the reader's way back, and the zoom up to which a finger scrolls the page. */
+  readonly opening: View
+}
 interface Size {
   readonly width: number
   readonly height: number
@@ -45,7 +50,11 @@ interface Drawn {
   readonly thinned?: boolean
 }
 
-const DRAG_FROM_PX = 4
+const DRAG_FROM_PX = { mouse: 4, finger: 10 }
+
+const sameView = (a: View, b: View) => shouldIgnoreViewportPropEcho(a, a.zoom, b, b.zoom)
+/** The camera of the last map taken away: a page that reads other figures builds its map again, at the reader's view. */
+let lastCamera: Camera | null = null
 
 // Web Mercator, as MapLibre: the world is 512 × 2^zoom pixels wide. Paths are in pixels at zoom 6, counted from the
 // middle of Romania, so that they keep their precision (a Path2D holds 32-bit numbers).
@@ -190,14 +199,22 @@ export function CanvasMap({
   const details = useRef<HTMLDivElement>(null)
   const press = useRef<{ readonly pointer: number; readonly x: number; readonly y: number; moved: boolean } | null>(null)
   const [size, setSize] = useState<Size>({ width: 0, height: 0 })
-  const [view, setView] = useState<View>({ lat: center.lat, lng: center.lng, zoom })
+  const [{ view, opening }, setCamera] = useState<Camera>(() => {
+    const asked = { lat: center.lat, lng: center.lng, zoom }
+    return lastCamera && sameView(lastCamera.view, asked) ? lastCamera : { view: asked, opening: asked }
+  })
   const [hover, setHover] = useState<{ readonly shape: Shape; readonly x: number; readonly y: number } | null>(null)
 
-  const [openedAt] = useState(zoom)
   // A new `center` with the same numbers still counts: the page asks for that place again.
+  useEffect(() => {
+    const asked = { lat: center.lat, lng: center.lng, zoom }
+    setCamera((previous) => (sameView(previous.view, asked) ? previous : { view: asked, opening: asked }))
+  }, [center, zoom])
   useEffect(
-    () => setView((previous) => (shouldIgnoreViewportPropEcho(previous, previous.zoom, center, zoom) ? previous : { lat: center.lat, lng: center.lng, zoom })),
-    [center, zoom],
+    () => () => {
+      lastCamera = { view, opening }
+    },
+    [view, opening],
   )
   useLayoutEffect(() => {
     const element = frame.current
@@ -263,6 +280,8 @@ export function CanvasMap({
         style.interactive !== false && px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3] && context.isPointInPath(path, px, py, 'evenodd'),
     )?.shape
   }
+  // Zooms are decimals: 8.3 - 1 is a hair over 7.3.
+  const zoomsOutToOpening = view.zoom > opening.zoom && view.zoom - opening.zoom < 1.01
   const moveTo = (next: View) => {
     const [[west, south], [east, north]] = maxBounds ?? [
       [-180, -85],
@@ -270,12 +289,14 @@ export function CanvasMap({
     ]
     const kept = { lat: Math.min(north, Math.max(south, next.lat)), lng: Math.min(east, Math.max(west, next.lng)), zoom: Math.min(maxZoom, Math.max(minZoom, next.zoom)) }
     setHover(null)
-    setView(kept)
+    setCamera((previous) => ({ ...previous, view: kept }))
     onViewChange?.([kept.lat, kept.lng], kept.zoom)
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || press.current) return
+    // A second finger pinches, which this map does not follow: the first one lets go of it.
+    if (press.current) return letGo()
+    if (event.button !== 0) return
     event.currentTarget.setPointerCapture?.(event.pointerId)
     press.current = { pointer: event.pointerId, ...at(event), moved: false }
   }
@@ -290,7 +311,7 @@ export function CanvasMap({
     }
     if (event.pointerId !== pressed.pointer) return
     const [dx, dy] = [point.x - pressed.x, point.y - pressed.y]
-    if (!pressed.moved && Math.hypot(dx, dy) < DRAG_FROM_PX) return
+    if (!pressed.moved && Math.hypot(dx, dy) < DRAG_FROM_PX[event.pointerType === 'mouse' ? 'mouse' : 'finger']) return
     pressed.moved = true
     setHover(null)
     // The drawn map follows the pointer; it is drawn again once, where the drag ends.
@@ -341,7 +362,7 @@ export function CanvasMap({
         aria-label={t`Hartă`}
         className="absolute inset-0 cursor-grab active:cursor-grabbing"
         // Zoomed in, one finger moves the map; before that, it scrolls the page.
-        style={{ touchAction: view.zoom > openedAt ? 'none' : 'pan-y' }}
+        style={{ touchAction: view.zoom > opening.zoom ? 'none' : 'pan-y' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -352,7 +373,7 @@ export function CanvasMap({
         <ZoomButton label={t`Apropie`} disabled={view.zoom >= maxZoom} onClick={() => moveTo({ ...view, zoom: view.zoom + 1 })}>
           <Plus className="size-4" aria-hidden="true" />
         </ZoomButton>
-        <ZoomButton label={t`Depărtează`} disabled={view.zoom <= minZoom} onClick={() => moveTo({ ...view, zoom: view.zoom - 1 })}>
+        <ZoomButton label={t`Depărtează`} disabled={view.zoom <= minZoom} onClick={() => moveTo(zoomsOutToOpening ? opening : { ...view, zoom: view.zoom - 1 })}>
           <Minus className="size-4" aria-hidden="true" />
         </ZoomButton>
       </div>

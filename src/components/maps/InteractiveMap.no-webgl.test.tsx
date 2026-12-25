@@ -288,6 +288,79 @@ describe('InteractiveMap in a browser without WebGL 2', () => {
     expect(onViewChange).not.toHaveBeenCalled()
   })
 
+  describe('under a finger', () => {
+    const slide = (map: HTMLElement, by: number, pointerType = 'touch') => {
+      fireEvent.pointerDown(map, { clientX: 400, clientY: 300, button: 0, pointerId: 1, pointerType })
+      fireEvent.pointerMove(map, { clientX: 400 + by, clientY: 300, pointerId: 1, pointerType })
+      fireEvent.pointerUp(map, { clientX: 400 + by, clientY: 300, button: 0, pointerId: 1, pointerType })
+    }
+
+    it('opens a place when the finger slips a little, where a mouse drags', () => {
+      const onFeatureClick = vi.fn()
+      renderMap({ onFeatureClick })
+      const map = screen.getByRole('img')
+      slide(map, 6)
+      expect(onFeatureClick).toHaveBeenCalledTimes(1)
+      slide(map, 6, 'mouse')
+      expect(onFeatureClick).toHaveBeenCalledTimes(1)
+    })
+
+    it('stays where it is under a pinch', () => {
+      const onViewChange = vi.fn()
+      const onFeatureClick = vi.fn()
+      renderMap({ onViewChange, onFeatureClick })
+      const map = screen.getByRole('img')
+      fireEvent.pointerDown(map, { clientX: 300, clientY: 300, button: 0, pointerId: 1, pointerType: 'touch' })
+      fireEvent.pointerDown(map, { clientX: 500, clientY: 300, button: 0, pointerId: 2, pointerType: 'touch' })
+      fireEvent.pointerMove(map, { clientX: 200, clientY: 300, pointerId: 1, pointerType: 'touch' })
+      fireEvent.pointerMove(map, { clientX: 600, clientY: 300, pointerId: 2, pointerType: 'touch' })
+      fireEvent.pointerUp(map, { clientX: 200, clientY: 300, button: 0, pointerId: 1, pointerType: 'touch' })
+      fireEvent.pointerUp(map, { clientX: 600, clientY: 300, button: 0, pointerId: 2, pointerType: 'touch' })
+      expect(onViewChange).not.toHaveBeenCalled()
+      expect(onFeatureClick).not.toHaveBeenCalled()
+    })
+
+    // 8.3 - 1 is a hair over 7.3.
+    it.each([7, 7.3])('goes back to where it opened when zoomed back out to %s', (zoom) => {
+      const onViewChange = vi.fn()
+      renderMap({ onViewChange, zoom })
+      fireEvent.click(screen.getByRole('button', { name: 'Apropie' }))
+      slide(screen.getByRole('img'), -200)
+      expect(onViewChange.mock.lastCall?.[0][1]).toBeGreaterThan(25.1)
+      fireEvent.click(screen.getByRole('button', { name: 'Depărtează' }))
+      expect(onViewChange).toHaveBeenLastCalledWith([46, 25], zoom)
+      expect(screen.getByRole('img').style.touchAction).toBe('pan-y')
+    })
+
+    // The entity page shows a spinner while it reads other figures, then builds the map again at the reader's view. A
+    // dialog of the page can have had a map of its own in between.
+    it('still moves, and still knows the way back, when the page builds it again zoomed in', () => {
+      const onViewChange = vi.fn()
+      const page = renderMap({ onViewChange })
+      fireEvent.click(screen.getByRole('button', { name: 'Apropie' }))
+      slide(screen.getByRole('img'), -200)
+      const [center, zoom] = onViewChange.mock.lastCall as [[number, number], number]
+      renderMap({ center: [45, 24], zoom: 6 }).unmount()
+      page.unmount()
+
+      renderMap({ onViewChange, center, zoom })
+      expect(screen.getByRole('img').style.touchAction).toBe('none')
+      slide(screen.getByRole('img'), -200)
+      expect(onViewChange.mock.lastCall?.[0][1]).toBeGreaterThan(center[1] + 0.1)
+      fireEvent.click(screen.getByRole('button', { name: 'Depărtează' }))
+      expect(onViewChange).toHaveBeenLastCalledWith([46, 25], 7)
+      expect(screen.getByRole('img').style.touchAction).toBe('pan-y')
+    })
+
+    // The PNRR page fits its map to the places with projects once it has read them.
+    it('leaves the page its scroll when the page itself moves the map closer', () => {
+      const props = { onFeatureClick: vi.fn(), getFeatureStyle: () => ({}), heatmapData: [], geoJsonData: GEOMETRY, mapViewType: 'UAT' as const, filters: defaultMapFilters }
+      const { rerender } = render(<InteractiveMap {...props} center={[46, 25]} zoom={6} />)
+      rerender(<InteractiveMap {...props} center={[46.5, 25.5]} zoom={9} />)
+      expect(screen.getByRole('img').style.touchAction).toBe('pan-y')
+    })
+  })
+
   it('leaves the page without a crash when WebGL is there but MapLibre still fails to start', () => {
     vi.mocked(supportsWebGl2).mockReturnValueOnce(true)
     const { unmount } = renderMap()
