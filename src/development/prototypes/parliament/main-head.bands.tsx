@@ -87,7 +87,7 @@ export function AgendaOpenBand() {
 
 /**
  * The latest votes as the votes list draws them (`VoteRegister`): under their day, then under the chamber, each row
- * with its division number, title, abstentions and the thumbs over the tally bar. One light read, the newest
+ * with its title, abstentions and the thumbs over the tally bar. One light read, the newest
  * {VOTES_SHOWN} of all chambers together; the list's own read (fifty rows, the paging gate) is left to the list.
  */
 export function VotesRegisterBand() {

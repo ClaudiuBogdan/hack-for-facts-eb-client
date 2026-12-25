@@ -326,8 +326,8 @@ export function formatSeatSharePercent(
 
 /**
  * A vote's day and, where the chamber printed one, its hour: „29 aprilie 2020, ora 13:20". With the title, this is how a
- * vote is named (owner, 25 Dec 2026). `divisionNumber` is never printed: our loader counts it, newest vote first, so
- * the same vote gets another number with every new one, and no chamber knows it.
+ * vote is named (owner, 25 Dec 2026). The API's `divisionNumber` is not read: our loader counts it, newest vote first,
+ * so the same vote gets another number with every new one, and no chamber knows it.
  *
  * The day is a DATE column; the hour comes from the timestamp the chamber PRINTED (`heldAtSourceText`), read as text
  * (`formatVotePrintedClock`), never through a `Date`. Without the source text the day stands alone, and a vote the API

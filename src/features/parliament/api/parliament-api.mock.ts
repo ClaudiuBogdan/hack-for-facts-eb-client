@@ -284,23 +284,6 @@ function paginateMembers(
   })
 }
 
-function getDivisionNumbersByChamber(): Map<string, number> {
-  const map = new Map<string, number>()
-  for (const chamber of ['camera', 'senat'] as const) {
-    const sorted = voteSummaries
-      .filter((v) => v.chamber === chamber)
-      .sort(
-        (a, b) => new Date(servedDay(b)).getTime() - new Date(servedDay(a)).getTime(),
-      )
-    sorted.forEach((vote, index) => {
-      map.set(vote.voteId, sorted.length - index)
-    })
-  }
-  return map
-}
-
-const divisionNumbersByVoteId = getDivisionNumbersByChamber()
-
 function parseDateBoundary(
   value: string | undefined,
   endOfDay: boolean,
@@ -376,11 +359,7 @@ function paginateVotes(
   const hasNextPage = nextStart < filtered.length
 
   return ParliamentVotesListSchema.parse({
-    votes: slice.map((vote) => {
-      const divisionNumber = divisionNumbersByVoteId.get(vote.voteId)
-      // Only when the fixture actually has one — never a positional stand-in.
-      return divisionNumber === undefined ? vote : { ...vote, divisionNumber }
-    }),
+    votes: slice,
     pageSize,
     hasNextPage,
     ...(hasNextPage ? { endCursor: String(nextStart) } : {}),
@@ -409,7 +388,6 @@ function buildMemberVotingHistory(
       observationCount: memberVote.observationCount,
       observedChoices: memberVote.observedChoices,
       outcome: detail.outcome,
-      divisionNumber: divisionNumbersByVoteId.get(voteId),
       tally: detail.tally,
     })
   }

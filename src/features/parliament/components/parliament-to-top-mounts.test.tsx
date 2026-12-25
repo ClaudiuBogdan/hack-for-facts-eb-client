@@ -80,7 +80,6 @@ describe('the way back to the top is mounted', () => {
   it('on a vote', () => {
     const detail = {
       voteId: 'v1',
-      divisionNumber: 12,
       billLinks: [],
       resolutionStatus: 'unresolved',
       groupBreakdown: [],

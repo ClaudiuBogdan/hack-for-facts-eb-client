@@ -53,7 +53,7 @@ export function VoteDetailContent({
   onVoteTabChange,
 }: Props) {
   const locale = useParliamentLocale();
-  // The way back names the vote by its day. Never by `divisionNumber`: that is our own count (`formatVoteMoment`).
+  // The way back names the vote by its day: no chamber numbers its votes (`formatVoteMoment`).
   const day = detail.heldAt ? formatVoteDayLong(detail.heldAt, locale) : undefined;
   const divisionLabel = day ? t`Vot din ${day}` : t`Vot`;
   const voteTabProps: VoteIndividualVotesTabStateProps =
