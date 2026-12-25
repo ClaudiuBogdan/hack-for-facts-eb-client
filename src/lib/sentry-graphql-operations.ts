@@ -309,6 +309,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'PublicEnterpriseProfile',
   'PublicEnterpriseShare',
   'SearchEntities',
+  'SearchFieldLaws',
   'StatisticsContextTree',
   'StatisticsDatasetTier0',
   'StatisticsLandingCatalog',
