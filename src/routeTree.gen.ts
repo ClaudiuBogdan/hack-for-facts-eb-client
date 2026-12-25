@@ -178,6 +178,7 @@ import { Route as ProcurementDirectAcquisitionsIdRouteImport } from './routes/pr
 import { Route as ProcurementInstitutionsCuiRouteImport } from './routes/procurement/institutions/$cui'
 import { Route as ProcurementProceduresIdRouteImport } from './routes/procurement/procedures/$id'
 import { Route as ProcurementSuppliersCuiRouteImport } from './routes/procurement/suppliers/$cui'
+import { Route as PublicEnterprisesCuiShareImageDotpngRouteImport } from './routes/public-enterprises/$cui_.share-image[.]png'
 import { Route as PublicEnterprisesAuthoritiesIndexRouteImport } from './routes/public-enterprises/authorities/index'
 import { Route as PublicEnterprisesAuthoritiesCuiRouteImport } from './routes/public-enterprises/authorities/$cui'
 import { Route as StudiiSlugIndexRouteImport } from './routes/studii/$slug/index'
@@ -196,6 +197,7 @@ import { Route as AdminCampaignsCampaignKeyNotificationsRouteImport } from './ro
 import { Route as AdminCampaignsCampaignKeyUserInteractionsRouteImport } from './routes/admin/campaigns/$campaignKey/user-interactions'
 import { Route as AdminCampaignsCampaignKeyUsersRouteImport } from './routes/admin/campaigns/$campaignKey/users'
 import { Route as InsSeturiCodShareImageDotpngRouteImport } from './routes/ins/seturi/$cod_.share-image[.]png'
+import { Route as InsTeritoriiSirutaShareImageDotpngRouteImport } from './routes/ins/teritorii/$siruta_.share-image[.]png'
 import { Route as JusticeCasesCodeSplatRouteImport } from './routes/justice/cases/$code/$'
 import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId_.share-image[.]png'
 import { Route as LegislationActsActIdTextRouteImport } from './routes/legislation/acts/$actId_.text'
@@ -220,6 +222,7 @@ import { Route as ParlamentProiecteBillIdIndexRouteImport } from './routes/parla
 import { Route as ParlamentProiecteBillIdDocumenteRouteImport } from './routes/parlament/proiecte/$billId/documente'
 import { Route as ParlamentProiecteBillIdEtapeRouteImport } from './routes/parlament/proiecte/$billId/etape'
 import { Route as ParlamentProiecteBillIdVoturiRouteImport } from './routes/parlament/proiecte/$billId/voturi'
+import { Route as ParlamentProiecteBillIdShareImageDotpngRouteImport } from './routes/parlament/proiecte/$billId_.share-image[.]png'
 import { Route as ParlamentStenogrameSedinteSessionKeyRouteImport } from './routes/parlament/stenograme/sedinte.$sessionKey'
 import { Route as ParlamentVoturiChamberVoteIdRouteImport } from './routes/parlament/voturi/$chamber/$voteId'
 import { Route as PrimarieCuiBugetIndexRouteImport } from './routes/primarie/$cui/buget/index'
@@ -231,6 +234,7 @@ import { Route as PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRouteImport } f
 import { Route as LangLearningPathIdModuleIdLessonIdRouteImport } from './routes/$lang/learning/$pathId/$moduleId/$lessonId'
 import { Route as AdminCampaignsCampaignKeyEntitiesEntityCuiRouteImport } from './routes/admin/campaigns/$campaignKey/entities.$entityCui'
 import { Route as AdminCampaignsCampaignKeyUsersUserIdRouteImport } from './routes/admin/campaigns/$campaignKey/users.$userId'
+import { Route as ParlamentVoturiChamberVoteIdShareImageDotpngRouteImport } from './routes/parlament/voturi/$chamber/$voteId_.share-image[.]png'
 import { Route as PrimarieCuiBugetProvocariIndexRouteImport } from './routes/primarie/$cui/buget/provocari/index'
 import { Route as PrimarieCuiBugetProvocariModuleSlugIndexRouteImport } from './routes/primarie/$cui/buget/provocari/$moduleSlug/index'
 import { Route as PrimarieCuiBugetProvocariModuleSlugChallengeSlugStepSlugRouteImport } from './routes/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug'
@@ -1285,6 +1289,12 @@ const ProcurementSuppliersCuiRoute = ProcurementSuppliersCuiRouteImport.update({
 } as any).lazy(() =>
   import('./routes/procurement/suppliers/$cui.lazy').then((d) => d.Route),
 )
+const PublicEnterprisesCuiShareImageDotpngRoute =
+  PublicEnterprisesCuiShareImageDotpngRouteImport.update({
+    id: '/public-enterprises/$cui_/share-image.png',
+    path: '/public-enterprises/$cui/share-image.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PublicEnterprisesAuthoritiesIndexRoute =
   PublicEnterprisesAuthoritiesIndexRouteImport.update({
     id: '/public-enterprises/authorities/',
@@ -1431,6 +1441,12 @@ const InsSeturiCodShareImageDotpngRoute =
   InsSeturiCodShareImageDotpngRouteImport.update({
     id: '/ins/seturi/$cod_/share-image.png',
     path: '/ins/seturi/$cod/share-image.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const InsTeritoriiSirutaShareImageDotpngRoute =
+  InsTeritoriiSirutaShareImageDotpngRouteImport.update({
+    id: '/ins/teritorii/$siruta_/share-image.png',
+    path: '/ins/teritorii/$siruta/share-image.png',
     getParentRoute: () => rootRouteImport,
   } as any)
 const JusticeCasesCodeSplatRoute = JusticeCasesCodeSplatRouteImport.update({
@@ -1648,6 +1664,12 @@ const ParlamentProiecteBillIdVoturiRoute =
       (d) => d.Route,
     ),
   )
+const ParlamentProiecteBillIdShareImageDotpngRoute =
+  ParlamentProiecteBillIdShareImageDotpngRouteImport.update({
+    id: '/parlament/proiecte/$billId_/share-image.png',
+    path: '/parlament/proiecte/$billId/share-image.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ParlamentStenogrameSedinteSessionKeyRoute =
   ParlamentStenogrameSedinteSessionKeyRouteImport.update({
     id: '/parlament/stenograme/sedinte/$sessionKey',
@@ -1742,6 +1764,12 @@ const AdminCampaignsCampaignKeyUsersUserIdRoute =
       (d) => d.Route,
     ),
   )
+const ParlamentVoturiChamberVoteIdShareImageDotpngRoute =
+  ParlamentVoturiChamberVoteIdShareImageDotpngRouteImport.update({
+    id: '/parlament/voturi/$chamber/$voteId_/share-image.png',
+    path: '/parlament/voturi/$chamber/$voteId/share-image.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PrimarieCuiBugetProvocariIndexRoute =
   PrimarieCuiBugetProvocariIndexRouteImport.update({
     id: '/',
@@ -1927,6 +1955,7 @@ export interface FileRoutesByFullPath {
   '/procurement/institutions/$cui': typeof ProcurementInstitutionsCuiRoute
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
+  '/public-enterprises/$cui/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
@@ -1960,6 +1989,7 @@ export interface FileRoutesByFullPath {
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
   '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
+  '/ins/teritorii/$siruta/share-image.png': typeof InsTeritoriiSirutaShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
@@ -1976,6 +2006,7 @@ export interface FileRoutesByFullPath {
   '/parlament/proiecte/$billId/documente': typeof ParlamentProiecteBillIdDocumenteRoute
   '/parlament/proiecte/$billId/etape': typeof ParlamentProiecteBillIdEtapeRoute
   '/parlament/proiecte/$billId/voturi': typeof ParlamentProiecteBillIdVoturiRoute
+  '/parlament/proiecte/$billId/share-image.png': typeof ParlamentProiecteBillIdShareImageDotpngRoute
   '/parlament/stenograme/sedinte/$sessionKey': typeof ParlamentStenogrameSedinteSessionKeyRoute
   '/parlament/voturi/$chamber/$voteId': typeof ParlamentVoturiChamberVoteIdRoute
   '/primarie/$cui/buget/calendar': typeof PrimarieCuiBugetCalendarRoute
@@ -1996,6 +2027,7 @@ export interface FileRoutesByFullPath {
   '/$lang/learning/$pathId/$moduleId/$lessonId': typeof LangLearningPathIdModuleIdLessonIdRoute
   '/admin/campaigns/$campaignKey/entities/$entityCui': typeof AdminCampaignsCampaignKeyEntitiesEntityCuiRoute
   '/admin/campaigns/$campaignKey/users/$userId': typeof AdminCampaignsCampaignKeyUsersUserIdRoute
+  '/parlament/voturi/$chamber/$voteId/share-image.png': typeof ParlamentVoturiChamberVoteIdShareImageDotpngRoute
   '/primarie/$cui/buget/provocari/': typeof PrimarieCuiBugetProvocariIndexRoute
   '/primarie/$cui/buget/provocari/$moduleSlug/': typeof PrimarieCuiBugetProvocariModuleSlugIndexRoute
   '/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug': typeof PrimarieCuiBugetProvocariModuleSlugChallengeSlugStepSlugRoute
@@ -2135,6 +2167,7 @@ export interface FileRoutesByTo {
   '/procurement/institutions/$cui': typeof ProcurementInstitutionsCuiRoute
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
+  '/public-enterprises/$cui/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
@@ -2167,6 +2200,7 @@ export interface FileRoutesByTo {
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
   '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
+  '/ins/teritorii/$siruta/share-image.png': typeof InsTeritoriiSirutaShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
@@ -2183,6 +2217,7 @@ export interface FileRoutesByTo {
   '/parlament/proiecte/$billId/documente': typeof ParlamentProiecteBillIdDocumenteRoute
   '/parlament/proiecte/$billId/etape': typeof ParlamentProiecteBillIdEtapeRoute
   '/parlament/proiecte/$billId/voturi': typeof ParlamentProiecteBillIdVoturiRoute
+  '/parlament/proiecte/$billId/share-image.png': typeof ParlamentProiecteBillIdShareImageDotpngRoute
   '/parlament/stenograme/sedinte/$sessionKey': typeof ParlamentStenogrameSedinteSessionKeyRoute
   '/parlament/voturi/$chamber/$voteId': typeof ParlamentVoturiChamberVoteIdRoute
   '/primarie/$cui/buget/calendar': typeof PrimarieCuiBugetCalendarRoute
@@ -2203,6 +2238,7 @@ export interface FileRoutesByTo {
   '/$lang/learning/$pathId/$moduleId/$lessonId': typeof LangLearningPathIdModuleIdLessonIdRoute
   '/admin/campaigns/$campaignKey/entities/$entityCui': typeof AdminCampaignsCampaignKeyEntitiesEntityCuiRoute
   '/admin/campaigns/$campaignKey/users/$userId': typeof AdminCampaignsCampaignKeyUsersUserIdRoute
+  '/parlament/voturi/$chamber/$voteId/share-image.png': typeof ParlamentVoturiChamberVoteIdShareImageDotpngRoute
   '/primarie/$cui/buget/provocari': typeof PrimarieCuiBugetProvocariIndexRoute
   '/primarie/$cui/buget/provocari/$moduleSlug': typeof PrimarieCuiBugetProvocariModuleSlugIndexRoute
   '/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug': typeof PrimarieCuiBugetProvocariModuleSlugChallengeSlugStepSlugRoute
@@ -2362,6 +2398,7 @@ export interface FileRoutesById {
   '/procurement/institutions/$cui': typeof ProcurementInstitutionsCuiRoute
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
+  '/public-enterprises/$cui_/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
@@ -2395,6 +2432,7 @@ export interface FileRoutesById {
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
   '/ins/seturi/$cod_/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
+  '/ins/teritorii/$siruta_/share-image.png': typeof InsTeritoriiSirutaShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId_/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId_/text': typeof LegislationActsActIdTextRoute
@@ -2411,6 +2449,7 @@ export interface FileRoutesById {
   '/parlament/proiecte/$billId/documente': typeof ParlamentProiecteBillIdDocumenteRoute
   '/parlament/proiecte/$billId/etape': typeof ParlamentProiecteBillIdEtapeRoute
   '/parlament/proiecte/$billId/voturi': typeof ParlamentProiecteBillIdVoturiRoute
+  '/parlament/proiecte/$billId_/share-image.png': typeof ParlamentProiecteBillIdShareImageDotpngRoute
   '/parlament/stenograme/sedinte/$sessionKey': typeof ParlamentStenogrameSedinteSessionKeyRoute
   '/parlament/voturi/$chamber/$voteId': typeof ParlamentVoturiChamberVoteIdRoute
   '/primarie/$cui/buget/calendar': typeof PrimarieCuiBugetCalendarRoute
@@ -2431,6 +2470,7 @@ export interface FileRoutesById {
   '/$lang/learning/$pathId/$moduleId/$lessonId': typeof LangLearningPathIdModuleIdLessonIdRoute
   '/admin/campaigns/$campaignKey/entities/$entityCui': typeof AdminCampaignsCampaignKeyEntitiesEntityCuiRoute
   '/admin/campaigns/$campaignKey/users/$userId': typeof AdminCampaignsCampaignKeyUsersUserIdRoute
+  '/parlament/voturi/$chamber/$voteId_/share-image.png': typeof ParlamentVoturiChamberVoteIdShareImageDotpngRoute
   '/primarie/$cui/buget/provocari/': typeof PrimarieCuiBugetProvocariIndexRoute
   '/primarie/$cui/buget/provocari/$moduleSlug/': typeof PrimarieCuiBugetProvocariModuleSlugIndexRoute
   '/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug': typeof PrimarieCuiBugetProvocariModuleSlugChallengeSlugStepSlugRoute
@@ -2591,6 +2631,7 @@ export interface FileRouteTypes {
     | '/procurement/institutions/$cui'
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
+    | '/public-enterprises/$cui/share-image.png'
     | '/public-enterprises/authorities/$cui'
     | '/studii/$slug/demografie'
     | '/studii/$slug/editii'
@@ -2624,6 +2665,7 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
     | '/ins/seturi/$cod/share-image.png'
+    | '/ins/teritorii/$siruta/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
@@ -2640,6 +2682,7 @@ export interface FileRouteTypes {
     | '/parlament/proiecte/$billId/documente'
     | '/parlament/proiecte/$billId/etape'
     | '/parlament/proiecte/$billId/voturi'
+    | '/parlament/proiecte/$billId/share-image.png'
     | '/parlament/stenograme/sedinte/$sessionKey'
     | '/parlament/voturi/$chamber/$voteId'
     | '/primarie/$cui/buget/calendar'
@@ -2660,6 +2703,7 @@ export interface FileRouteTypes {
     | '/$lang/learning/$pathId/$moduleId/$lessonId'
     | '/admin/campaigns/$campaignKey/entities/$entityCui'
     | '/admin/campaigns/$campaignKey/users/$userId'
+    | '/parlament/voturi/$chamber/$voteId/share-image.png'
     | '/primarie/$cui/buget/provocari/'
     | '/primarie/$cui/buget/provocari/$moduleSlug/'
     | '/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug'
@@ -2799,6 +2843,7 @@ export interface FileRouteTypes {
     | '/procurement/institutions/$cui'
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
+    | '/public-enterprises/$cui/share-image.png'
     | '/public-enterprises/authorities/$cui'
     | '/studii/$slug/demografie'
     | '/studii/$slug/editii'
@@ -2831,6 +2876,7 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
     | '/ins/seturi/$cod/share-image.png'
+    | '/ins/teritorii/$siruta/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
@@ -2847,6 +2893,7 @@ export interface FileRouteTypes {
     | '/parlament/proiecte/$billId/documente'
     | '/parlament/proiecte/$billId/etape'
     | '/parlament/proiecte/$billId/voturi'
+    | '/parlament/proiecte/$billId/share-image.png'
     | '/parlament/stenograme/sedinte/$sessionKey'
     | '/parlament/voturi/$chamber/$voteId'
     | '/primarie/$cui/buget/calendar'
@@ -2867,6 +2914,7 @@ export interface FileRouteTypes {
     | '/$lang/learning/$pathId/$moduleId/$lessonId'
     | '/admin/campaigns/$campaignKey/entities/$entityCui'
     | '/admin/campaigns/$campaignKey/users/$userId'
+    | '/parlament/voturi/$chamber/$voteId/share-image.png'
     | '/primarie/$cui/buget/provocari'
     | '/primarie/$cui/buget/provocari/$moduleSlug'
     | '/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug'
@@ -3025,6 +3073,7 @@ export interface FileRouteTypes {
     | '/procurement/institutions/$cui'
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
+    | '/public-enterprises/$cui_/share-image.png'
     | '/public-enterprises/authorities/$cui'
     | '/studii/$slug/demografie'
     | '/studii/$slug/editii'
@@ -3058,6 +3107,7 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
     | '/ins/seturi/$cod_/share-image.png'
+    | '/ins/teritorii/$siruta_/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId_/share-image.png'
     | '/legislation/acts/$actId_/text'
@@ -3074,6 +3124,7 @@ export interface FileRouteTypes {
     | '/parlament/proiecte/$billId/documente'
     | '/parlament/proiecte/$billId/etape'
     | '/parlament/proiecte/$billId/voturi'
+    | '/parlament/proiecte/$billId_/share-image.png'
     | '/parlament/stenograme/sedinte/$sessionKey'
     | '/parlament/voturi/$chamber/$voteId'
     | '/primarie/$cui/buget/calendar'
@@ -3094,6 +3145,7 @@ export interface FileRouteTypes {
     | '/$lang/learning/$pathId/$moduleId/$lessonId'
     | '/admin/campaigns/$campaignKey/entities/$entityCui'
     | '/admin/campaigns/$campaignKey/users/$userId'
+    | '/parlament/voturi/$chamber/$voteId_/share-image.png'
     | '/primarie/$cui/buget/provocari/'
     | '/primarie/$cui/buget/provocari/$moduleSlug/'
     | '/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug'
@@ -3203,6 +3255,7 @@ export interface RootRouteChildren {
   PnrrJudeteCountySirutaRoute: typeof PnrrJudeteCountySirutaRoute
   PnrrOrganizatiiCuiRoute: typeof PnrrOrganizatiiCuiRoute
   PnrrProiecteProjectKeyRoute: typeof PnrrProiecteProjectKeyRoute
+  PublicEnterprisesCuiShareImageDotpngRoute: typeof PublicEnterprisesCuiShareImageDotpngRoute
   PublicEnterprisesAuthoritiesCuiRoute: typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   ClassificationsEconomicIndexRoute: typeof ClassificationsEconomicIndexRoute
   ClassificationsFunctionalIndexRoute: typeof ClassificationsFunctionalIndexRoute
@@ -3215,12 +3268,15 @@ export interface RootRouteChildren {
   PrimarieHartaIndexRoute: typeof PrimarieHartaIndexRoute
   PublicEnterprisesAuthoritiesIndexRoute: typeof PublicEnterprisesAuthoritiesIndexRoute
   InsSeturiCodShareImageDotpngRoute: typeof InsSeturiCodShareImageDotpngRoute
+  InsTeritoriiSirutaShareImageDotpngRoute: typeof InsTeritoriiSirutaShareImageDotpngRoute
   LegislationActsActIdShareImageDotpngRoute: typeof LegislationActsActIdShareImageDotpngRoute
   LegislationActsActIdTextRoute: typeof LegislationActsActIdTextRoute
   MapsDatasetsPublicPublicIdRoute: typeof MapsDatasetsPublicPublicIdRoute
   MapsPublicMapIdShareImageRoute: typeof MapsPublicMapIdShareImageRoute
+  ParlamentProiecteBillIdShareImageDotpngRoute: typeof ParlamentProiecteBillIdShareImageDotpngRoute
   ParlamentStenogrameSedinteSessionKeyRoute: typeof ParlamentStenogrameSedinteSessionKeyRoute
   ParlamentVoturiChamberVoteIdRoute: typeof ParlamentVoturiChamberVoteIdRoute
+  ParlamentVoturiChamberVoteIdShareImageDotpngRoute: typeof ParlamentVoturiChamberVoteIdShareImageDotpngRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -4408,6 +4464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProcurementSuppliersCuiRouteImport
       parentRoute: typeof ProcurementRouteRoute
     }
+    '/public-enterprises/$cui_/share-image.png': {
+      id: '/public-enterprises/$cui_/share-image.png'
+      path: '/public-enterprises/$cui/share-image.png'
+      fullPath: '/public-enterprises/$cui/share-image.png'
+      preLoaderRoute: typeof PublicEnterprisesCuiShareImageDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/public-enterprises/authorities/': {
       id: '/public-enterprises/authorities/'
       path: '/public-enterprises/authorities'
@@ -4532,6 +4595,13 @@ declare module '@tanstack/react-router' {
       path: '/ins/seturi/$cod/share-image.png'
       fullPath: '/ins/seturi/$cod/share-image.png'
       preLoaderRoute: typeof InsSeturiCodShareImageDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ins/teritorii/$siruta_/share-image.png': {
+      id: '/ins/teritorii/$siruta_/share-image.png'
+      path: '/ins/teritorii/$siruta/share-image.png'
+      fullPath: '/ins/teritorii/$siruta/share-image.png'
+      preLoaderRoute: typeof InsTeritoriiSirutaShareImageDotpngRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/justice/cases/$code/$': {
@@ -4702,6 +4772,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParlamentProiecteBillIdVoturiRouteImport
       parentRoute: typeof ParlamentProiecteBillIdRouteRoute
     }
+    '/parlament/proiecte/$billId_/share-image.png': {
+      id: '/parlament/proiecte/$billId_/share-image.png'
+      path: '/parlament/proiecte/$billId/share-image.png'
+      fullPath: '/parlament/proiecte/$billId/share-image.png'
+      preLoaderRoute: typeof ParlamentProiecteBillIdShareImageDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/parlament/stenograme/sedinte/$sessionKey': {
       id: '/parlament/stenograme/sedinte/$sessionKey'
       path: '/parlament/stenograme/sedinte/$sessionKey'
@@ -4778,6 +4855,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/campaigns/$campaignKey/users/$userId'
       preLoaderRoute: typeof AdminCampaignsCampaignKeyUsersUserIdRouteImport
       parentRoute: typeof AdminCampaignsCampaignKeyUsersRoute
+    }
+    '/parlament/voturi/$chamber/$voteId_/share-image.png': {
+      id: '/parlament/voturi/$chamber/$voteId_/share-image.png'
+      path: '/parlament/voturi/$chamber/$voteId/share-image.png'
+      fullPath: '/parlament/voturi/$chamber/$voteId/share-image.png'
+      preLoaderRoute: typeof ParlamentVoturiChamberVoteIdShareImageDotpngRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/primarie/$cui/buget/provocari/': {
       id: '/primarie/$cui/buget/provocari/'
@@ -5433,6 +5517,8 @@ const rootRouteChildren: RootRouteChildren = {
   PnrrJudeteCountySirutaRoute: PnrrJudeteCountySirutaRoute,
   PnrrOrganizatiiCuiRoute: PnrrOrganizatiiCuiRoute,
   PnrrProiecteProjectKeyRoute: PnrrProiecteProjectKeyRoute,
+  PublicEnterprisesCuiShareImageDotpngRoute:
+    PublicEnterprisesCuiShareImageDotpngRoute,
   PublicEnterprisesAuthoritiesCuiRoute:
     PublicEnterprisesAuthoritiesCuiRouteWithChildren,
   ClassificationsEconomicIndexRoute: ClassificationsEconomicIndexRoute,
@@ -5447,25 +5533,21 @@ const rootRouteChildren: RootRouteChildren = {
   PublicEnterprisesAuthoritiesIndexRoute:
     PublicEnterprisesAuthoritiesIndexRoute,
   InsSeturiCodShareImageDotpngRoute: InsSeturiCodShareImageDotpngRoute,
+  InsTeritoriiSirutaShareImageDotpngRoute:
+    InsTeritoriiSirutaShareImageDotpngRoute,
   LegislationActsActIdShareImageDotpngRoute:
     LegislationActsActIdShareImageDotpngRoute,
   LegislationActsActIdTextRoute: LegislationActsActIdTextRoute,
   MapsDatasetsPublicPublicIdRoute: MapsDatasetsPublicPublicIdRoute,
   MapsPublicMapIdShareImageRoute: MapsPublicMapIdShareImageRoute,
+  ParlamentProiecteBillIdShareImageDotpngRoute:
+    ParlamentProiecteBillIdShareImageDotpngRoute,
   ParlamentStenogrameSedinteSessionKeyRoute:
     ParlamentStenogrameSedinteSessionKeyRoute,
   ParlamentVoturiChamberVoteIdRoute: ParlamentVoturiChamberVoteIdRoute,
+  ParlamentVoturiChamberVoteIdShareImageDotpngRoute:
+    ParlamentVoturiChamberVoteIdShareImageDotpngRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

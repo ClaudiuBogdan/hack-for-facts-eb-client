@@ -77,9 +77,9 @@ describe('/national-budget', () => {
       route
         .head({ match: { context: { locale }, search: { ...route.validateSearch(search), ...(search.lang === undefined ? {} : { lang: search.lang }) } } })
         .meta.find((entry) => entry.property === 'og:image')?.content
-    expect(image({})).toMatch(/\/national-budget\/share-image\.png\?iv=3$/)
-    expect(image({ an: 2020 }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&iv=3$/)
-    expect(image({ an: 2020, lang: 'en' }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&lang=en&iv=3$/)
+    expect(image({})).toMatch(/\/national-budget\/share-image\.png\?iv=4$/)
+    expect(image({ an: 2020 }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&iv=4$/)
+    expect(image({ an: 2020, lang: 'en' }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&lang=en&iv=4$/)
     expect(headOf({}).meta).toContainEqual({ name: 'twitter:image', content: image({}) })
   })
 })

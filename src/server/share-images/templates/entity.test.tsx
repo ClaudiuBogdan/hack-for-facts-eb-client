@@ -52,7 +52,7 @@ describe('the card of a real institution', () => {
 
   it('a hospital: where it is, and its years as columns, the currency said once', async () => {
     expect((await wordsOf(card(modelOf('spital-cluj-2026')))).slice(0, -2)).toEqual([
-      'Cluj-Napoca', 'Spitalul Clinic Judetean', 'de Urgenta Cluj', '832', 'milioane de lei', 'cheltuiți în ianuarie–noiembrie 2026',
+      'Cluj-Napoca', 'Spitalul Clinic Judetean', 'de Urgenta Cluj', '832', 'de milioane de lei', 'cheltuiți în ianuarie–noiembrie 2026',
       '2022', '2023', '2024', '2025', 'ian.–nov. 2026', '570 mil. lei', '634 mil.', '781 mil.', '916 mil.', '832 mil.',
     ])
   })
@@ -235,12 +235,12 @@ describe('any other content', () => {
 
   it('gives the roof of a capital, as in „Î", its own room under the line above', async () => {
     const bar = { named: [{ share: 53, name: 'transport' }], rest: { share: 47, name: 'restul' } }
-    for (const name of ['Însurăței', 'Întorsura Buzăului', 'Ădămuș', 'Ő']) {
+    for (const name of ['Înexemplu', 'Întâmplarea Exemplului', 'Ăxemplu', 'Ő']) {
       for (const model of [{ ...TOWN, bar }, { ...TOWN, bar, notes: ['fără instituțiile subordonate'] }, { ...TOWN, bar: null }, { ...PLAIN, columns: columns([5, 9]) }]) {
-        expectClean(await wordBoxes(card({ ...model, name, who: 'Primăria orașului · județul Brăila' })), name)
+        expectClean(await wordBoxes(card({ ...model, name, who: 'Primăria orașului · județul Exemplu' })), name)
       }
     }
-    for (const name of ['Energoterm Întorsura SRL', 'Inspectoratul Școlar Județean Învățământ Profesional Exemplu din Județul Întregalde']) expectClean(await wordBoxes(card({ ...PLAIN, name, columns: columns([5, 9]) })), name)
+    for (const name of ['Exempluterg Întâmplarea SRL', 'Inspectoratul Exemplelor Județene Învățământ Profesional Exemplu din Județul Întâmplarea']) expectClean(await wordBoxes(card({ ...PLAIN, name, columns: columns([5, 9]) })), name)
   })
 
   it('holds long names, long words, long amounts and none', async () => {

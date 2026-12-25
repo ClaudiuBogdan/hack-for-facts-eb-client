@@ -234,7 +234,7 @@ describe('buildEntityRouteHead', () => {
     expect(image('en').searchParams.get('lang')).toBe('en')
     // The page's view stays in the image's query, versioned.
     expect(image('en').searchParams.get('year')).toBe('2025')
-    expect(image('en').searchParams.get('iv')).toBe('3')
+    expect(image('en').searchParams.get('iv')).toBe('5')
   })
 
   it('lets the picture go back to the last year with figures only when the page\'s address names no period', () => {

@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
+import { shareImageLang } from '@/lib/share-image-version'
 import { ParliamentVoteNotFoundPage } from '@/features/parliament/components/parliament-not-found-page'
 import { FILTERED_VIEW, parliamentRecordHeaders, parliamentRecordRouteHead } from '@/features/parliament/seo/parliament-head'
 import {
@@ -29,7 +30,7 @@ export const Route = createFileRoute('/parlament/voturi/$chamber/$voteId')({
   },
   headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
   head: ({ loaderData, match }) =>
-    parliamentRecordRouteHead({ load: loaderData, siteUrl: match.context.siteUrl, locale: match.context.locale, view: match.search.alegere ? FILTERED_VIEW : null }),
+    parliamentRecordRouteHead({ load: loaderData, siteUrl: match.context.siteUrl, locale: match.context.locale, imageLang: shareImageLang(match.search), view: match.search.alegere ? FILTERED_VIEW : null }),
 })
 
 function ParliamentVoteRouteNotFound() {

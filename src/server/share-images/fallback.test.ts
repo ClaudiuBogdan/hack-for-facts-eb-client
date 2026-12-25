@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { handleEntityShareImageRequest } from '../handlers/entity-share-image'
 import { handlePnrrShareImageRequest } from '../handlers/pnrr-share-image'
 import { handleCompanyShareImageRequest } from './company-route'
+import { handleEnterpriseShareImageRequest } from './enterprise-route'
 import { handleInsDatasetShareImageRequest } from './ins-dataset-route'
+import { handleInsPlaceShareImageRequest } from './ins-place-route'
 import { handleLegalActShareImageRequest } from './legal-act-route'
 import { handleMapShareImage } from './map-route'
 import { staticImage } from './service'
@@ -40,8 +42,10 @@ describe('the fallback picture of a kind', () => {
 
   it.each([
     ['company', () => handleCompanyShareImageRequest(at('x'), 'no-code'), () => handleCompanyShareImageRequest(at('x'), '12345678', async () => null)],
+    ['enterprise', () => handleEnterpriseShareImageRequest(at('x'), 'no-code'), () => handleEnterpriseShareImageRequest(at('x'), '12345678', async () => null)],
     ['legal-act', () => handleLegalActShareImageRequest(at('x'), 'no-id'), () => handleLegalActShareImageRequest(at('x'), '103524', async () => null)],
     ['ins-dataset', () => handleInsDatasetShareImageRequest(at('x'), 'no-code!'), () => handleInsDatasetShareImageRequest(at('x'), 'POP107D', async () => null)],
+    ['ins-place', () => handleInsPlaceShareImageRequest(at('x'), 'no-code'), () => handleInsPlaceShareImageRequest(at('x'), '54975', async () => null)],
     ['pnrr', () => handlePnrrShareImageRequest(at('x?release=bad%2Fid')), () => handlePnrrShareImageRequest(at('x'), { readFacts: async () => null })],
     ['entity', () => handleEntityShareImageRequest({ request: at('x'), cui: 'no-code' }), () => handleEntityShareImageRequest({ request: at('x?iv=0'), cui: '4305857' })],
     ['map', () => handleMapShareImage(at('x'), 'no-id'), () => handleMapShareImage(at('x?iv=0'), 'abcdefghijkl')],
@@ -57,7 +61,7 @@ describe('the section card each kind falls back to', () => {
     const { templates } = await vi.importActual<typeof import('./registry')>('./registry')
     const sections = Object.fromEntries(Object.entries(templates).map(([id, { fallback }]) => [id, /share\/(.+)-ro\.png$/u.exec(fallback.ro)?.[1]]))
     expect(sections).toEqual({
-      map: 'general', company: 'companies', entity: 'institutions', 'national-budget': 'general', pnrr: 'general', 'legal-act': 'legislation', 'ins-dataset': 'ins',
+      map: 'general', company: 'companies', entity: 'institutions', 'national-budget': 'general', pnrr: 'general', 'legal-act': 'legislation', 'ins-dataset': 'ins', 'ins-place': 'ins', vote: 'parliament', bill: 'parliament', enterprise: 'public-enterprises',
     })
     for (const { fallback } of Object.values(templates)) {
       expect(fallback.en).toBe(fallback.ro.replace('-ro.png', '-en.png'))

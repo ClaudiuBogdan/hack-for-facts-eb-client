@@ -10,6 +10,10 @@ vi.mock('@/config/env', () => ({ getSiteUrl: () => 'https://transparenta.eu' }))
 import { buildPublicEnterpriseHead } from './enterprise-head'
 import { enterpriseName, publicEnterpriseSeo } from './enterprise-seo'
 import { TURSIB_PROFILE, enterpriseReadFixture } from './test/enterprise-fixture'
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
+import type { PrivateCompanyProfile } from '@/schemas/private-company'
+import type { PublicEnterpriseProfile } from '@/schemas/public-enterprise-profile'
+import READS from '@/server/share-images/templates/enterprise-reads.fixture.json'
 
 const meta = (head: ReturnType<typeof buildPublicEnterpriseHead>, key: string) => {
   const entry = head.meta.find((item) => ('name' in item && item.name === key) || ('property' in item && item.property === key))
@@ -37,6 +41,27 @@ describe('the enterprise page’s head', () => {
       { rel: 'alternate', hrefLang: 'en', href: 'https://transparenta.eu/public-enterprises/789401?lang=en' },
       { rel: 'alternate', hrefLang: 'x-default', href: 'https://transparenta.eu/public-enterprises/789401' },
     ])
+  })
+
+  it('names the enterprise\u2019s own share picture only where it has one, in English when the address says so', () => {
+    const seo = { ...publicEnterpriseSeo(enterpriseReadFixture(), null), pictured: true }
+    const image = (head: ReturnType<typeof buildPublicEnterpriseHead>) => [meta(head, 'og:image'), meta(head, 'twitter:image'), meta(head, 'og:image:alt')]
+    const [url, alt] = [`https://transparenta.eu/public-enterprises/789401/share-image.png?iv=${SHARE_IMAGE_VERSIONS.enterprise}`, 'Tursib SA: vânzări (cifra de afaceri), an de an, și profitul sau pierderea']
+    expect(image(buildPublicEnterpriseHead(seo, 'ro'))).toEqual([url, url, alt])
+    expect(meta(buildPublicEnterpriseHead(seo, 'en', undefined, 'en'), 'og:image')).toBe(url.replace('?', '?lang=en&'))
+    // Its section's card, which the root names and describes: the name of an enterprise never stands beside it.
+    expect(image(buildPublicEnterpriseHead({ ...seo, pictured: false }, 'ro'))).toEqual([undefined, undefined, undefined])
+  })
+
+  it('has a picture by the picture\u2019s own rule', () => {
+    const reads = READS.cfrCalatori as unknown as { readonly profile: PublicEnterpriseProfile; readonly company: PrivateCompanyProfile }
+    vi.useFakeTimers({ now: new Date('2026-12-24T12:00:00Z'), toFake: ['Date'] })
+    const read = enterpriseReadFixture({ cui: '11054545', profile: reads.profile })
+    expect(publicEnterpriseSeo(read, reads.company).pictured).toBe(true)
+    expect(publicEnterpriseSeo({ ...read, profile: { ...reads.profile, isCurrentMember: false } }, reads.company).pictured).toBe(false)
+    expect(publicEnterpriseSeo(read, null).pictured).toBe(false)
+    expect(publicEnterpriseSeo(read, undefined).pictured).toBe(false)
+    vi.useRealTimers()
   })
 
   it('does not index an enterprise no list holds any more', () => {

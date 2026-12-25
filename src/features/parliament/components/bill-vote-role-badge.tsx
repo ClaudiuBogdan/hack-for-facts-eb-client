@@ -4,15 +4,14 @@ import { cn } from '@/lib/utils'
 import type { VoteChamber, VoteOutcome } from '@/schemas/parliament'
 import {
   getFinalBillVoteVerdict,
-  isFinalBillVote,
 } from '../api/graphql/parliament-mappers'
 import {
   BILL_VOTE_ROLE_NEUTRAL_BADGE_CLASS_NAME,
   BILL_VOTE_VERDICT_BADGE_CLASS_NAMES,
 } from '../lib/bill-detail-theme'
 import { getBillVoteVerdictLabel } from '../lib/bill-labels'
+import { roleContradictsSubject } from '../lib/final-vote-record'
 import { getVoteChamberLabel } from '../lib/formatting'
-import { foldText } from '../lib/text-fold'
 
 /**
  * What a bill↔vote edge was FOR, in the bill's own procedure.
@@ -151,41 +150,4 @@ export function getVoteTallySubjectNote(
     return i18n._(msg`„Pentru” = pentru respingerea proiectului`)
   }
   return undefined
-}
-
-/**
- * Does the edge's role contradict what the division itself says it was?
- *
- * `bill_vote_links.role` is derived, and its derivation has been wrong: on 15
- * live links it read a rejection off a dossier row describing the OTHER
- * chamber's act, while the division's own subject said 'Vot final adoptare'.
- * cdep:18768 carried 184-0 FOR the bill and the role called it a rejection.
- *
- * The upstream derivation is being fixed, but this surface must not depend on
- * that landing first. Where the two disagree the card asserts NEITHER: it keeps
- * the chamber and the subject, which are the chamber's own words, and drops the
- * verdict chip and the ballot-direction note. Silence is the only honest output
- * when the two witnesses contradict each other.
- *
- * Both witnesses are read as MOTIONS, which is the only way the comparison is
- * meaningful: the role names what was put on the floor and so does the subject.
- * Comparing the subject against the composed verdict would fire on every one of
- * the 441 adoption motions that were voted down — where role and subject agree
- * perfectly and it is the tally that turned them into a rejection.
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export function roleContradictsSubject(
-  linkRole: string | undefined,
-  voteSubject: string | undefined,
-): boolean {
-  if (!isFinalBillVote({ linkRole }) || voteSubject === undefined) return false
-  const folded = foldText(voteSubject)
-  // Only a subject that states a final motion can contradict; anything else
-  // (an amendment, an article, a document version) simply says nothing.
-  const saysAdopted = /\badopta/.test(folded) && !/\brespinger|respins/.test(folded)
-  const saysRejected = /\brespinger|\brespins/.test(folded)
-  return (
-    (linkRole === 'final_rejection' && saysAdopted) ||
-    (linkRole === 'final_adoption' && saysRejected)
-  )
 }

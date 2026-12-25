@@ -1,0 +1,923 @@
+{
+ "adoptat": {
+  "voteKey": "cdep:35923",
+  "chamber": "camera_deputatilor",
+  "voteDate": "2025-11-26",
+  "voteSubject": "PL-x 339/2024",
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 209,
+   "impotriva": 0,
+   "abtinere": 84,
+   "nuAVotat": 1
+  },
+  "voteLinks": [
+   {
+    "billKey": "21808",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de Lege privind aprobarea Ordonanţei de urgenţă a Guvernului nr.43/2024 pentru modificarea şi completarea unor acte normative",
+     "dossierBillKeys": [
+      "21808",
+      "senat:262-2024"
+     ],
+     "canonicalBillKey": null,
+     "lawCharacter": "ordinar",
+     "events": [
+      {
+       "eventDate": "2024-05-27",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2025-11-26",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=209, contra=0, abtineri=84, nu au votat=1 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:8957"
+        },
+        {
+         "targetKey": "cdep:35923"
+        }
+       ]
+      },
+      {
+       "eventDate": "2024-05-27",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senatrezultat vot pentru= 75 contra=8 abțineri=23 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere",
+       "links": [
+        {
+         "targetKey": "senat:6BFF34F6-A0D0-48E8-867D-98CF685F9482"
+        }
+       ]
+      },
+      {
+       "eventDate": "2025-11-26",
+       "chamberCode": null,
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=209, contra=0, abtineri=84, nu au votat=1 Forma adoptată de Cameră Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:35923"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "billKey": "senat:262-2024",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de lege privind aprobarea Ordonanţei de urgenţã a Guvernului nr.43/2024 pentru modificarea și completarea unor acte normative",
+     "dossierBillKeys": [
+      "senat:262-2024",
+      "21808"
+     ],
+     "canonicalBillKey": "21808",
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2024-05-27",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senatrezultat vot pentru= 75 contra=8 abțineri=23 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere",
+       "links": [
+        {
+         "targetKey": "senat:6BFF34F6-A0D0-48E8-867D-98CF685F9482"
+        }
+       ]
+      },
+      {
+       "eventDate": "2025-11-26",
+       "chamberCode": null,
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=209, contra=0, abtineri=84, nu au votat=1 Forma adoptată de Cameră Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:35923"
+        }
+       ]
+      },
+      {
+       "eventDate": "2024-05-27",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2025-11-26",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=209, contra=0, abtineri=84, nu au votat=1 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:8957"
+        },
+        {
+         "targetKey": "cdep:35923"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "respinsPrinRaport": {
+  "voteKey": "senat:AA314B6E-F709-4979-B64E-7BB95F7354AB",
+  "chamber": "senat",
+  "voteDate": "2025-11-24",
+  "voteSubject": "Proiect de lege de aprobare",
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 84,
+   "impotriva": 5,
+   "abtinere": 19,
+   "nuAVotat": 0
+  },
+  "voteLinks": [
+   {
+    "billKey": "senat:442-2025",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de lege privind aprobarea Ordonanţei de urgenţã a Guvernului nr.56/2025 pentru modificarea și completarea Ordonanței de urgență a Guvernului nr.60/2022 privind stabilirea cadrului instituțional și financiar de implementare și gestionare a fondurilor alocate României prin Fondul pentru modernizare, precum și pentru modificarea și completarea unor acte normative și pentru stabilirea unor măsuri bugetare",
+     "dossierBillKeys": [
+      "senat:442-2025",
+      "22785"
+     ],
+     "canonicalBillKey": "22785",
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2025-11-24",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senatrezultat vot pentru= 84 contra=5 abțineri=19 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere",
+       "links": [
+        {
+         "targetKey": "senat:AA314B6E-F709-4979-B64E-7BB95F7354AB"
+        }
+       ]
+      },
+      {
+       "eventDate": "2026-04-08",
+       "chamberCode": null,
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=206, contra=0, abtineri=24, nu au votat=50 Forma adoptata de Camera Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:36862"
+        }
+       ]
+      },
+      {
+       "eventDate": "2025-11-24",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2026-04-08",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=206, contra=0, abtineri=24, nu au votat=50 consultati stenograma sedintei Forma adoptată de Cameră Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:9000"
+        },
+        {
+         "targetKey": "cdep:36862"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "respinsLaVot": {
+  "voteKey": "senat:2AC78D15-0DB4-4216-BDF5-67F367420338",
+  "chamber": "senat",
+  "voteDate": "2025-10-15",
+  "voteSubject": "Vot final",
+  "outcome": "respins",
+  "tally": {
+   "pentru": 45,
+   "impotriva": 72,
+   "abtinere": 1,
+   "nuAVotat": 0
+  },
+  "voteLinks": [
+   {
+    "billKey": "senat:260-2025",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Propunere legislativă pentru modificarea și completarea Legii nr.196/2003 privind prevenirea și combaterea pornografiei",
+     "dossierBillKeys": [
+      "senat:260-2025",
+      "22670"
+     ],
+     "canonicalBillKey": "22670",
+     "events": [
+      {
+       "eventDate": "2025-10-15",
+       "chamberCode": "SE",
+       "stepKind": "rejected",
+       "voteIdv": null,
+       "links": [
+        {
+         "targetKey": "senat:2AC78D15-0DB4-4216-BDF5-67F367420338"
+        }
+       ]
+      },
+      {
+       "eventDate": "2025-10-15",
+       "chamberCode": "SE",
+       "stepKind": "rejected",
+       "voteIdv": null,
+       "links": []
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "faraRezultat": {
+  "voteKey": "cdep:37452",
+  "chamber": "camera_deputatilor",
+  "voteDate": "2026-10-28",
+  "voteSubject": "Vot final adoptare",
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 205,
+   "impotriva": 29,
+   "abtinere": 1,
+   "nuAVotat": 0
+  },
+  "voteLinks": [
+   {
+    "billKey": "23052",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Propunere legislativă pentru modificarea şi completarea Legii nr.506/2004 privind prelucrarea datelor cu caracter personal şi protecţia vieţii private în sectorul comunicaţiilor electronice",
+     "dossierBillKeys": [
+      "23052",
+      "senat:256-2026"
+     ],
+     "canonicalBillKey": null,
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2026-06-02",
+       "chamberCode": "SE",
+       "stepKind": "rejected",
+       "voteIdv": null,
+       "description": "respinsa de catre Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2026-06-02",
+       "chamberCode": "SE",
+       "stepKind": "rejected",
+       "voteIdv": null,
+       "description": "respins de Senatrezultat vot pentru= 96 contra=9 abțineri=0 adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere",
+       "links": [
+        {
+         "targetKey": "senat:C494F5C2-764E-4AE1-B880-67CA2D09548F"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "multeAbtineri": {
+  "voteKey": "cdep:37560",
+  "chamber": "camera_deputatilor",
+  "voteDate": "2026-12-09",
+  "voteSubject": null,
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 176,
+   "impotriva": 1,
+   "abtinere": 50,
+   "nuAVotat": 2
+  },
+  "voteLinks": [
+   {
+    "billKey": "23342",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de Lege privind modificarea art.II din Legea nr.254/2022 pentru modificarea şi completarea Legii fondului funciar nr.18/1991 şi a altor acte normative",
+     "dossierBillKeys": [
+      "23342",
+      "senat:296-2026"
+     ],
+     "canonicalBillKey": null,
+     "lawCharacter": "organic",
+     "events": [
+      {
+       "eventDate": "2026-06-08",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(1) din Constitutia României Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2026-06-08",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senatrezultat vot pentru= 74 contra=2 abțineri=30 cu titlul: \"Propunere legislativă privind modificarea art.II din Legea nr.254/2022 pentru modificarea și completarea Legii fondului funciar nr.18/1991 și a altor acte normative\" forma adoptată de Sen",
+       "links": [
+        {
+         "targetKey": "senat:3023E0EF-07CE-4D20-AEA3-E2E373F39C06"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "faraMajoritate": {
+  "voteKey": "senat:44E5EB51-54C9-4842-A070-ACFBD0DB6C42",
+  "chamber": "senat",
+  "voteDate": "2026-11-23",
+  "voteSubject": null,
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 59,
+   "impotriva": 1,
+   "abtinere": 46,
+   "nuAVotat": 0
+  },
+  "voteLinks": [
+   {
+    "billKey": "senat:592-2026",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Propunere legislativă pentru completarea art.25 şi pentru modificarea art.52 din Legea nr.334/2006 privind finanţarea activităţii partidelor politice şi a campaniilor electorale",
+     "dossierBillKeys": [
+      "senat:592-2026",
+      "23448"
+     ],
+     "canonicalBillKey": "23448",
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2026-11-23",
+       "chamberCode": "SE",
+       "stepKind": "rejected",
+       "voteIdv": null,
+       "description": "respinsa de catre Senat",
+       "links": []
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "douaProiecte": {
+  "voteKey": "senat:7CCEBF6C-E2EA-4B66-91F4-D9CD5D83A7FE",
+  "chamber": "senat",
+  "voteDate": "2011-10-31",
+  "voteSubject": null,
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 73,
+   "impotriva": 33,
+   "abtinere": 4,
+   "nuAVotat": 2
+  },
+  "voteLinks": [
+   {
+    "billKey": "senat:450-2011",
+    "role": "final_rejection",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de lege - Proiectul legii asistenţei sociale",
+     "dossierBillKeys": [
+      "senat:450-2011",
+      "12334"
+     ],
+     "canonicalBillKey": "12334",
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2011-11-03",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senat ( adoptată în condiţiile art.115 alin.5 teza a III-a din Constitutie ) forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere",
+       "links": []
+      },
+      {
+       "eventDate": "2011-11-22",
+       "chamberCode": null,
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Camera Deputatilorrezultat vot pentru=168, contra=5, abtineri=0Forma adoptată de Cameră",
+       "links": []
+      },
+      {
+       "eventDate": "2011-11-07",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senat ca urmare a depasirii termenului de adoptare, potrivit art.75 alin.(2) teza a III-a din Constitutia României republicata Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2011-11-22",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Camera Deputatilor rezultat vot pentru=168, contra=5, abtineri=0 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră",
+       "links": [
+        {
+         "targetKey": "cdep:7068"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "billKey": "senat:459-2011",
+    "role": "final_rejection",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Propunere legislativă pentru modificarea şi completarea art.10 din Legea nr.458/2002 privind calitatea apei potabile",
+     "dossierBillKeys": [
+      "senat:459-2011",
+      "11905"
+     ],
+     "canonicalBillKey": "11905",
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2011-10-31",
+       "chamberCode": "SE",
+       "stepKind": "rejected",
+       "voteIdv": null,
+       "description": "respins de Senatrezultat vot pentru= 73 contra=33 abțineri=4 adresa prin care se comunică respingerea iniţiativei legislative adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere",
+       "links": [
+        {
+         "targetKey": "senat:7CCEBF6C-E2EA-4B66-91F4-D9CD5D83A7FE"
+        }
+       ]
+      },
+      {
+       "eventDate": "2013-03-12",
+       "chamberCode": "CD",
+       "stepKind": "rejected",
+       "voteIdv": null,
+       "description": "respinsa de catre Camera Deputatilorrezultat vot (pentru respingere): pentru=218, contra=46, abtineri=5, nu au votat=1",
+       "links": []
+      },
+      {
+       "eventDate": "2011-10-31",
+       "chamberCode": "SE",
+       "stepKind": "rejected",
+       "voteIdv": null,
+       "description": "respinsa de catre Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2013-03-12",
+       "chamberCode": "CD",
+       "stepKind": "rejected",
+       "voteIdv": null,
+       "description": "respinsa de catre Camera Deputatilor rezultat vot (pentru respingere): pentru=218, contra=46, abtineri=5, nu au votat=1 consultati stenograma sedintei sau înregistrarea video",
+       "links": [
+        {
+         "targetKey": "cdep:7238"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "subJumatate": {
+  "voteKey": "senat:75433741-E4E1-4571-9CD9-361B91385269",
+  "chamber": "senat",
+  "voteDate": "2026-11-23",
+  "voteSubject": null,
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 40,
+   "impotriva": 37,
+   "abtinere": 24,
+   "nuAVotat": 0
+  },
+  "voteLinks": [
+   {
+    "billKey": "senat:562-2026",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Propunere legislativă pentru modificarea și completarea Legii nr.303/2022 privind statutul judecătorilor și procurorilor și a Legii nr.304/2022 privind organizarea judiciară",
+     "dossierBillKeys": [
+      "senat:562-2026",
+      "23086"
+     ],
+     "canonicalBillKey": "23086",
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2026-09-08",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Camera Deputaților (adoptat în condiţiile art.75 alin.(2) teza a III-a din Constituţia României, republicată) adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere forma adoptată de Camera Deputaţilor",
+       "links": []
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "legePentruRespingere": {
+  "voteKey": "senat:B46CDBFE-86E2-4AB2-A80E-84BBB92FBDF2",
+  "chamber": "senat",
+  "voteDate": "2020-02-03",
+  "voteSubject": "Proiect de lege de respingere",
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 94,
+   "impotriva": 13,
+   "abtinere": 0,
+   "nuAVotat": 0
+  },
+  "voteLinks": [
+   {
+    "billKey": "18317",
+    "role": "final_rejection",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de Lege privind respingerea Ordonanţei de urgenţă a Guvernului nr.2/2020 pentru prorogarea intrării în vigoare a art.I pct.1 din Legea nr.14/2020 privind aprobarea Ordonanţei de urgenţă a Guvernului nr.9/2019 pentru modificarea şi completarea Legii nr.61/1993 privind alocaţia de stat pentru copii, precum şi pentru modificarea art.58 alin.(1) din Legea nr.448/2006 privind protecţia şi promovarea drepturilor persoanelor cu handicap",
+     "dossierBillKeys": [
+      "18317",
+      "senat:2-2020"
+     ],
+     "canonicalBillKey": null,
+     "lawCharacter": "organic",
+     "events": [
+      {
+       "eventDate": "2020-02-03",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru respingerea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(1) din Constitutia României Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2020-06-03",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru respingerea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=209, contra=3, abtineri=98, nu au votat=1 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:8162"
+        }
+       ]
+      },
+      {
+       "eventDate": "2020-02-03",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senatrezultat vot pentru= 94 contra=13 abțineri=0 Cu titlul: \"Lege privind respingerea Ordonanţei de urgenţă a Guvernului nr.2/2020 pentru prorogarea intrării în vigoare a art.I pct.1 din Legea nr.14/2020 ...\" forma adoptată de Senat adresa prin car",
+       "links": [
+        {
+         "targetKey": "senat:B46CDBFE-86E2-4AB2-A80E-84BBB92FBDF2"
+        }
+       ]
+      },
+      {
+       "eventDate": "2020-06-03",
+       "chamberCode": null,
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru respingerea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=209, contra=3, abtineri=98, nu au votat=1 Forma adoptata de Camera Forma pentru promulgare",
+       "links": []
+      }
+     ]
+    }
+   },
+   {
+    "billKey": "senat:2-2020",
+    "role": "final_rejection",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de lege privind aprobarea Ordonanţei de urgenţã a Guvernului nr.2/2020 pentru prorogarea intrării în vigoare a art.I pct.1 din Legea nr.14/2020 privind aprobarea Ordonanței de urgență a Guvernului nr.9/2019 pentru modificarea și completarea Legii nr.61/1993 privind alocația de stat pentru copii, precum și pentru modificarea art.58 alin.(1) din Legea nr.448/2006 privind protecția și promovarea drepturilor persoanelor cu handicap",
+     "dossierBillKeys": [
+      "senat:2-2020",
+      "18317"
+     ],
+     "canonicalBillKey": "18317",
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2020-02-03",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senatrezultat vot pentru= 94 contra=13 abțineri=0 Cu titlul: \"Lege privind respingerea Ordonanţei de urgenţă a Guvernului nr.2/2020 pentru prorogarea intrării în vigoare a art.I pct.1 din Legea nr.14/2020 ...\" forma adoptată de Senat adresa prin car",
+       "links": [
+        {
+         "targetKey": "senat:B46CDBFE-86E2-4AB2-A80E-84BBB92FBDF2"
+        }
+       ]
+      },
+      {
+       "eventDate": "2020-06-03",
+       "chamberCode": null,
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru respingerea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=209, contra=3, abtineri=98, nu au votat=1 Forma adoptata de Camera Forma pentru promulgare",
+       "links": []
+      },
+      {
+       "eventDate": "2020-02-03",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru respingerea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(1) din Constitutia României Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2020-06-03",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru respingerea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=209, contra=3, abtineri=98, nu au votat=1 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:8162"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "amendament": {
+  "voteKey": "senat:9F16E27E-DFA9-4EC6-9C78-ECB86CD5C97E",
+  "chamber": "senat",
+  "voteDate": "2007-11-14",
+  "voteSubject": "Anexa 1 - pct. 2 - amendament",
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 17,
+   "impotriva": 9,
+   "abtinere": 11,
+   "nuAVotat": 1
+  },
+  "voteLinks": [
+   {
+    "billKey": "senat:717-2007",
+    "role": "amendment",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de lege pentru aprobarea Ordonanţei de urgenţã a Guvernului nr. 97/2007 pentru modificarea şi completarea Legii nr.61/1993 privind alocaţia de stat pentru copii",
+     "dossierBillKeys": [
+      "senat:717-2007",
+      "8991"
+     ],
+     "canonicalBillKey": "8991",
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2007-11-27",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senatrezultat vot pentru= 63 contra=1 abțineri=8 (cu titlul: Proiect de lege pentru respingerea Ordonanţei de urgenţă a Guvernului nr. 97/2007…) forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre d",
+       "links": []
+      },
+      {
+       "eventDate": "2008-09-23",
+       "chamberCode": null,
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatiloradoptare cu respectarea prevederilor art.76 alin.(1) din Constitutia Românieirezultat vot pentru=228, contra=1, abtineri=2Forma adoptata de Camera",
+       "links": []
+      },
+      {
+       "eventDate": "2007-11-27",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru respingerea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2008-09-23",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor adoptare cu respectarea prevederilor art.76 alin.(1) din Constitutia României rezultat vot pentru=228, contra=1, abtineri=2 consultati stenograma sedintei sau înregistrarea ",
+       "links": [
+        {
+         "targetKey": "cdep:6530"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "ordonantaRespinsa": {
+  "voteKey": "cdep:28163",
+  "chamber": "camera_deputatilor",
+  "voteDate": "2021-05-18",
+  "voteSubject": null,
+  "outcome": "adoptat",
+  "tally": {
+   "pentru": 277,
+   "impotriva": 2,
+   "abtinere": 1,
+   "nuAVotat": 2
+  },
+  "voteLinks": [
+   {
+    "billKey": "17405",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de Lege privind aprobarea Ordonanţei de urgenţã a Guvernului nr.75/2018 pentru modificarea şi completarea unor acte normative în domeniul protecţiei mediului şi al regimului străinilor",
+     "dossierBillKeys": [
+      "17405",
+      "senat:482-2018"
+     ],
+     "canonicalBillKey": null,
+     "lawCharacter": "ordinar",
+     "events": [
+      {
+       "eventDate": "2018-10-16",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2019-02-06",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=153, contra=99, abtineri=8, nu au votat=1 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:8014"
+        },
+        {
+         "targetKey": "cdep:21325"
+        }
+       ]
+      },
+      {
+       "eventDate": "2018-10-16",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senat pentru= 69, contra=22, abțineri=0 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere",
+       "links": []
+      },
+      {
+       "eventDate": "2019-02-06",
+       "chamberCode": null,
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=153, contra=99, abtineri=8, nu au votat=1 Forma adoptata de Camera Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:21325"
+        }
+       ]
+      },
+      {
+       "eventDate": "2019-07-03",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senatrezultat vot pentru= 60 contra=0 abțineri=6 cu titlul:Lege privind respingerea Ordonanţei de urgenţă a Guvernului nr.75/2018 pentru modificarea şi completarea unor acte normative în domeniul protecţiei mediului şi al regimului străinilor adresa",
+       "links": [
+        {
+         "targetKey": "senat:4A5FF8BA-6950-41B4-AF45-EE4B79804AEE"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "billKey": "senat:482-2018",
+    "role": "final_adoption",
+    "resolutionStatus": "linked",
+    "bill": {
+     "title": "Proiect de lege privind aprobarea Ordonanţei de urgenţã a Guvernului nr.75/2018 pentru modificarea şi completarea unor acte normative în domeniul protecţiei mediului şi al regimului străinilor",
+     "dossierBillKeys": [
+      "senat:482-2018",
+      "17405"
+     ],
+     "canonicalBillKey": "17405",
+     "lawCharacter": null,
+     "events": [
+      {
+       "eventDate": "2018-10-16",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senat pentru= 69, contra=22, abțineri=0 forma adoptată de Senat adresa prin care iniţiativa legislativă este transmisă la cealaltă Cameră spre dezbatere",
+       "links": []
+      },
+      {
+       "eventDate": "2019-02-06",
+       "chamberCode": null,
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei adoptat de Camera Deputatilorrezultat vot pentru=153, contra=99, abtineri=8, nu au votat=1 Forma adoptata de Camera Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:21325"
+        }
+       ]
+      },
+      {
+       "eventDate": "2019-07-03",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "adoptat de Senatrezultat vot pentru= 60 contra=0 abțineri=6 cu titlul:Lege privind respingerea Ordonanţei de urgenţă a Guvernului nr.75/2018 pentru modificarea şi completarea unor acte normative în domeniul protecţiei mediului şi al regimului străinilor adresa",
+       "links": [
+        {
+         "targetKey": "senat:4A5FF8BA-6950-41B4-AF45-EE4B79804AEE"
+        }
+       ]
+      },
+      {
+       "eventDate": "2018-10-16",
+       "chamberCode": "SE",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Senat adoptare cu respectarea prevederilor art.76 alin.(2) din Constitutia României Forma adoptată de Senat",
+       "links": []
+      },
+      {
+       "eventDate": "2019-02-06",
+       "chamberCode": "CD",
+       "stepKind": "adopted",
+       "voteIdv": null,
+       "description": "proiectul de lege pentru aprobarea ordonantei de urgenta adoptat de Camera Deputatilor rezultat vot pentru=153, contra=99, abtineri=8, nu au votat=1 consultati stenograma sedintei sau înregistrarea video Forma adoptată de Cameră Forma pentru promulgare",
+       "links": [
+        {
+         "targetKey": "cdep:8014"
+        },
+        {
+         "targetKey": "cdep:21325"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

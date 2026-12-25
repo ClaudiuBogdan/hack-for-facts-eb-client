@@ -82,6 +82,15 @@ describe('the company card: how large is the firm, and does it grow', () => {
     expect(boxes.map(({ textContent }) => textContent)).toEqual(['Firmă din Exemplu, județul Exemplu', 'Atelierul Exemplu SRL', '184.320', 'lei', 'vânzări (cifra de afaceri) în 2025', 'Transparenta.eu', 'Sursa: ANAF'])
   })
 
+  it('names two publishers whole, in the plural, clear of the brand', async () => {
+    for (const [locale, other, foot] of [['ro', 'Ministerul Finanțelor', 'Surse: ANAF, Ministerul Finanțelor'], ['en', 'Ministry of Finance', 'Sources: ANAF, Ministry of Finance']] as const) {
+      const boxes = await wordBoxes(card({ ...FIRST, source: 'ANAF', otherSource: other }, locale))
+      expectClean(boxes, foot)
+      const [brand, sources] = ['Transparenta.eu', foot].map((words) => boxes.find(({ textContent }) => textContent === words)!)
+      expect(sources!.left - (brand!.left + brand!.width)).toBeGreaterThan(40)
+    }
+  })
+
   it('keeps its words clean for names of any length and columns of any shape, the tallest in any place', async () => {
     const names = ['A SRL', 'Societatea Exemplu pentru Producție și Comerț SRL', 'Compania Exemplu de Transport, Depozitare, Distribuție și Comerț cu Ridicata al Produselor Alimentare SA', 'Dezinstituționalizarea'.repeat(6)]
     const amounts = [23.6, 9.99, 984, 1.08, 902]
@@ -89,7 +98,7 @@ describe('the company card: how large is the firm, and does it grow', () => {
       for (let count = 2; count <= 5; count += 1) {
         for (let tallest = 0; tallest < count; tallest += 1) {
           const columns = Array.from({ length: count }, (_, index) => ({ label: String(2026 - count + index), value: index === tallest ? 100 : 8 + index * 9, amount: `${amounts[index]} mil.${index === 0 ? ' lei' : ''}` }))
-          expectClean(await wordBoxes(card({ ...FIRST, name, source: 'ANAF, Ministerul Finanțelor', columns })), `${name.slice(0, 12)} ${count} ${tallest}`)
+          expectClean(await wordBoxes(card({ ...FIRST, name, source: 'ANAF', otherSource: 'Ministerul Finanțelor', columns })), `${name.slice(0, 12)} ${count} ${tallest}`)
         }
       }
     }

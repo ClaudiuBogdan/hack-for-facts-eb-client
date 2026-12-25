@@ -1121,6 +1121,108 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-24 — A final vote's page says which chamber adopted the bill, and on whose
+  word.** In the line under the counts: „Adoptat de Senat, potrivit fișei proiectului pe
+  senat.ro", by the rule of the share card (`features/parliament/lib/final-vote-record.ts`).
+  A bill has a record in each chamber; the site named is the one whose record holds the
+  step, the voting chamber's own first. Everywhere else the sentence of the counts
+  stands, for a joint sitting too: no third wording. It stays as wide as that sentence,
+  so nothing beside it moves.
+  *Why:* the counts do not say whether a law had the majority it needs, and one chamber's
+  vote makes no law.
+- **2026-12-24 — A public enterprise's share card says whose it is, its sales by year
+  and what was left of them.** The sales are the company card's own, under the company
+  page's gate; the profit or the loss stands under them in the same size and colour, for
+  it is half of what a reader wants, and nobody is judged; one of zero is neither. An enterprise of a ministry
+  names it as everybody does, from a list by hand; any other says where it is. No share
+  of the state: the sources give a control, not an ownership. The section's card comes
+  where any source has the enterprise out of business (one list: the register's code
+  „funcțiune"; of the notes in its file only those pass that say nothing of a firm's end,
+  by the register's own list), where the sales are older than
+  two years, and where the result is larger than the sales, which wants an explanation.
+  An authority with enterprises keeps the section's card: nine in ten control one or two,
+  and nothing may be summed. Code: `src/server/share-images/{adapters,templates}/
+  enterprise.*`, `src/features/public-enterprises/lib/enterprise-share.ts`.
+  *Why:* the sales alone do not say how a firm of the state does, and the figures of one
+  in insolvency would read as those of a firm at work.
+- **2026-12-24 — A place's INS share card: its shape and three counts, each with its own
+  time.** Its population by domicile stands large, with INS's own limit under it
+  („inclusiv cei plecați din țară"); below, the employees who work there, by INS's rule
+  not those who live there, and its homes. All three or the section's card: one that is
+  missing, marked by INS or old takes the card with it. The registered unemployed, a share
+  that wants an explanation, stay on the page. No figure stands for another year than it
+  says, none is set against another, and no place is compared with one. Code:
+  `src/server/share-images/{adapters,templates}/ins-place.*`.
+  *Why:* a shared place says where and how large it is, before anybody opens the page.
+- **2026-12-24 — An INS set's share card says one figure that needs no explanation;
+  every other set keeps the section's card.** The titles are written by hand, for the
+  sets that the site's own pages lead to and some more (178): INS's own name up to its
+  breakdowns, with the letters it leaves out, but for a word that is untrue of the
+  country; a set INS renames loses its card until somebody reads the new name. One
+  figure for the whole, or for the part the address names, never one the page had to
+  pick; what it was a year before, and one slim column a year from edge to edge, all
+  from zero. The drawing begins where the figures are of one kind: after the last change
+  of rule INS's notes tell of, and for money after the old leu. Without two such years
+  there is no drawing, and the figure is larger. A note in INS's sense stands under a
+  figure that is read as another one without it („inclusiv cei plecați din țară",
+  „estimare dintr-o anchetă statistică", „în prețurile fiecărui an"). Code:
+  `src/server/share-images/adapters/{ins-dataset,ins-set-*}.ts`,
+  `templates/{ins-dataset,kit/series}.tsx`.
+  *Why:* INS's names are long and its sets have up to eight axes: a card made from any
+  of them by rule named a part as the whole, or drew a new way of counting as a fall.
+- **2026-12-24 — Above a share card's name stands what the name does not tell.** Over
+  „PNRR" that it is the recovery plan and the EU's money; its source is the ministry's
+  address, for the short name says little and the full one has no room. Over a ministry
+  that the sum holds the institutions under it, where its main report is shown; over any
+  other central institution what it is („Agenție", „Instituție publică"). An account of
+  the state's that the register lists among them has no such line. Code:
+  `src/server/share-images/adapters/{entity,pnrr}.ts`.
+  *Why:* a reader who knew nothing of the site could not tell what the four letters
+  were, nor whether the money was the ministry's own.
+- **2026-12-24 — A final vote's share card draws the hall, a bill's its way; and where
+  the steps, the title and the count do not tell one story, the section's card comes.**
+  Both open with what the bill is about, in the words of its own title without those
+  every title begins with, at the fullest length that fits. An article is left out only
+  where its act is changed: to repeal an article is not to repeal the act; and never
+  where the words between hold another verb or another act. An ordinance keeps its
+  official name, and is approved or rejected by the text that was adopted, which may say
+  the other thing than the title; where the Chamber's record is silent its committees
+  are the witness, if they asked for the approval in the ninety days before. The vote: a
+  bar as wide as the hall, those for at the left and those against at the right, in
+  tones of one colour; the larger side carries every count in words („205 pentru", „29
+  împotrivă, 1 abținere"), so a crop to the centre square loses none, and a zero is left
+  out where there are others. An outcome stands over it only where it is sure: „Respins"
+  by the count, „Adoptat" where the chamber's own record of the bill says it of this
+  vote and the count agrees (`features/parliament/lib/final-vote-record.ts`); of a bill
+  on an ordinance only where the record says that the adopted text does what the title
+  says, and never beside „Respingerea", which at a glance would read as the opposite.
+  Nor over the filed title where the record prints another one of the adopted text, cut
+  off or in words the card cannot show: „Anularea amenzilor" is not what was adopted.
+  Where only the other chamber's record holds that step, the foot names both sites
+  („Surse: senat.ro, cdep.ro"), the voting chamber's own first.
+  Without the chamber's record more than half of all seats must be for; a change of the
+  Constitution always needs the record. The bill: where it is now or how it ended, and
+  three steps, the first chamber, the deciding one, the law, in the order they happened;
+  the step it is at has a dashed frame, as an unfinished year has. A law that came back,
+  asked by the President or challenged at the Constitutional Court, has its chambers by
+  name and no more: of a second round the source writes the decisions in words, late, or
+  not at all. A chamber that let its term pass is „fără vot" on the day the term ran
+  out. Two chambers that wanted opposite things of an ordinance say what: „aprobare",
+  „respingere"; that a text changed on the way is left out. A law is about the title
+  that was adopted, where the record gives it whole; where the card can show neither
+  that one nor its beginning, the section's card comes. A small figure the source prints as
+  a plain one („art. 29 1") names no article. A bill the Chamber handed to the Senate is
+  „Trimis la Senat", with no word of what came of it: the Senate takes it up under
+  another number. Without a step in twelve months the card says when the last one was,
+  for an old status reads like news; and of a bill on its way whose record was read more
+  than thirty days ago, on which day („la 17 iun. 2026: în comisii"). A final vote later
+  than the last step: the section's card, unless the bill has a law's number. No
+  forecast, no initiator, no group and no party colour. Code:
+  `src/server/share-images/{adapters,templates}/{vote,bill}.*`,
+  `adapters/{bill-steps,bill-subject}.ts`.
+  *Why:* compared with the records of 6,060 bills and 5,632 votes, the title alone said
+  „aprobarea" over 86 laws that rejected the ordinance, and a count alone is wrong for
+  laws that need more than half of all seats. A card that is missing costs nothing.
 - **2026-12-24 — The national budget, the PNRR and a company have a share card each,
   for one question a reader would ask.** Budget: „of 100 lei, how many go on what?" The
   parts are the page's own whole lei, and the bar takes the height of the figure; the

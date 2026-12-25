@@ -7,6 +7,7 @@ import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { createLogger } from '@/lib/logger'
 import { buildRouteHead } from '@/lib/page-head'
+import { SHARE_IMAGE_VERSIONS, shareImageLang } from '@/lib/share-image-version'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import { parseStatisticsTerritoryHubSearch } from '@/schemas/statistics-search'
@@ -86,14 +87,21 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
     }
     const place = comparisonPlaceName(hub.identity.name)
     const where = hub.identity.countyName ? `${place.name}, ${hub.identity.countyName}` : place.name
+    const siteUrl = match.context.siteUrl ?? getSiteUrl()
+    const path = `/ins/teritorii/${encodeURIComponent(hub.identity.siruta)}`
+    const title = `${place.name} · ${t`Statistici INS`} — Transparenta.eu`
+    const latest = parseStatisticsTerritoryHubSearch(match.search).period === undefined
+    const lang = shareImageLang(match.search)
     return buildRouteHead({
-      siteUrl: match.context.siteUrl ?? getSiteUrl(),
-      path: `/ins/teritorii/${encodeURIComponent(hub.identity.siruta)}`,
+      siteUrl,
+      path,
       locale: match.context.locale,
       // Without the county's and the country's references it is still this place: only a period leaves the index.
-      indexable: parseStatisticsTerritoryHubSearch(match.search).period === undefined,
-      title: `${place.name} · ${t`Statistici INS`} — Transparenta.eu`,
+      indexable: latest,
+      title,
       description: t`Indicatorii INS Tempo pentru ${where}: populație, salariați, șomaj, locuințe și seriile lor istorice, lângă județ și țară.`,
+      // The place's share card tells its latest figures: a page about a period keeps the section's.
+      ...(latest ? { image: { url: `${siteUrl}${path}/share-image.png?${lang ? `lang=${lang}&` : ''}iv=${SHARE_IMAGE_VERSIONS['ins-place']}`, alt: title, width: 1200, height: 630 } } : {}),
       breadcrumb: { above: [{ name: t`Statistici INS`, path: '/ins' }], name: place.name },
     })
   },

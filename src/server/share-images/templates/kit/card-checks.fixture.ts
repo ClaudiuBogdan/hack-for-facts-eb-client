@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from 'react'
 import { expect } from 'vitest'
 import { layOut, type LaidOut } from '../../render'
 import type { DrawingAssets } from '../../types'
-import { AXIS, CARD_HEIGHT, CARD_WIDTH, FOOT } from './kit'
+import { AXIS, CARD_HEIGHT, CARD_WIDTH, FOOT, savedIn } from './kit'
 import { KIT_FONT } from './metrics'
 import { readPlaces, type PlacesFile } from './places'
 
@@ -39,7 +39,12 @@ export type WordBox = LaidOut & { readonly size: number; readonly line: number; 
 /** The boxes that hold words, as the renderer laid them out. */
 export async function wordBoxes(element: ReactElement): Promise<WordBox[]> {
   const boxes: LaidOut[] = []
-  await layOut(element, (box) => boxes.push(box))
+  await layOut(element, (box) => {
+    const last = boxes[boxes.length - 1]
+    // A line may be drawn in parts: it is one box of words.
+    if (last?.textContent && box.type === 'span' && last.type === 'span' && last.top === box.top && last.height === box.height) boxes[boxes.length - 1] = { ...last, width: box.left + box.width - last.left, textContent: `${last.textContent} ${box.textContent}` }
+    else boxes.push(box)
+  })
   return Promise.all(
     boxes.filter((box) => box.textContent).map(async (box) => {
       const size = box.height / 1.1
@@ -51,14 +56,15 @@ export async function wordBoxes(element: ReactElement): Promise<WordBox[]> {
 }
 export const wordsOf = async (element: ReactElement) => (await wordBoxes(element)).map((box) => box.textContent!.replace(/\u00a0/g, ' '))
 
-const seen = ({ left, width, ink }: WordBox) => ({ x0: left, x1: left + width, y0: ink.top, y1: ink.bottom })
+/** Where a box's letters are seen: „7." and „.1" are drawn closer than they are laid out. */
+const seen = ({ left, width, ink, textContent, size }: WordBox) => ({ x0: left, x1: left + width - savedIn(textContent!, size), y0: ink.top, y1: ink.bottom })
 /** The least air between a large figure, the tail of its comma included, and the letters under it. */
 const AIR = 10
 const isFigure = ({ size, textContent }: WordBox) => size >= 40 && /^[−\d.,]+$/u.test(textContent!)
 
 /** Words are 28 px at least; the source, which names who publishes the figure, is smaller on every card. */
 export function expectReadable(boxes: readonly LaidOut[], card: string, least = 28) {
-  for (const box of boxes) if (!/^(Sursa|Source): /u.test(box.textContent!)) expect(box.height / 1.1, `${card}: ${box.textContent}`).toBeGreaterThanOrEqual(least - 0.5)
+  for (const box of boxes) if (!/^(Sursa|Surse|Sources?): /u.test(box.textContent!)) expect(box.height / 1.1, `${card}: ${box.textContent}`).toBeGreaterThanOrEqual(least - 0.5)
 }
 
 /** Words that lie wholly inside the card and off one another, a large figure well off the line under it, no number of a drawing cut by a square crop. */

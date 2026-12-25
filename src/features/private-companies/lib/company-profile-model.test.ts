@@ -29,6 +29,28 @@ describe('displayCompanyName', () => {
     )
   })
 
+  it('writes the short words of the language as words inside a name, and the short forms beside them as they are', () => {
+    const names = {
+      'COMPANIA NATIONALA DE CAI FERATE CFR SA': 'Compania Nationala de Cai Ferate CFR SA',
+      'COMPANIA DE APA ORADEA SA': 'Compania de Apa Oradea SA',
+      'AEROPORTUL ŞTEFAN CEL MARE SUCEAVA RA': 'Aeroportul Ștefan cel Mare Suceava RA',
+      'GOSPODĂRIE COMUNALĂ VALU LUI TRAIAN SRL': 'Gospodărie Comunală Valu lui Traian SRL',
+      'SERVICIUL DE APĂ, CANAL ȘI CĂI SRL': 'Serviciul de Apă, Canal și Căi SRL',
+      'TERMOFICARE GAZ SATUL NOU S.R.L.': 'Termoficare Gaz Satul Nou S.R.L.',
+    }
+    for (const [name, written] of Object.entries(names)) expect(displayCompanyName(name)).toBe(written)
+    // Often a brand or the initials of somebody: as the registry has them.
+    expect(displayCompanyName('BLUE AIR TOP ECO BUS SUD SRL')).toBe('Blue AIR TOP ECO BUS SUD SRL')
+  })
+
+  it('takes a short word that stands first for initials, but a small word or „apă” before another name', () => {
+    expect(displayCompanyName('LA SALA PARC SRL')).toBe('La Sala Parc SRL')
+    expect(displayCompanyName('APA PROD SA')).toBe('Apa Prod SA')
+    expect(displayCompanyName('APĂ-CANAL S.A.')).toBe('Apă-Canal S.A.')
+    for (const name of ['APA SRL', 'APĂ S.R.L.', 'APA S.A.', 'APA', 'LA SRL', 'CAI SRL', 'GAZ SA']) expect(displayCompanyName(name)).toBe(name)
+    expect(displayCompanyName('CAI FERATE SRL')).toBe('CAI Ferate SRL')
+  })
+
   it('capitalises each part of a hyphenated name, in comma-below letters', () => {
     expect(displayCompanyName('ABC-CON-INTERNAŢIONAL SRL')).toBe('ABC-CON-Internațional SRL')
   })

@@ -6,6 +6,8 @@ import { AXIS, Brand, Figure, figureSet, fitted, Frame, hasRoof, Line, Lines, me
 /** What a card says, in finished words and numbers: whose figures they are, the name, the amount, and what the amount is. */
 export type Statement = {
   readonly source: string
+  /** Whoever else publishes a figure of the drawing. */
+  readonly otherSource?: string
   /** Above the name: whose money or whose figures („Primăria comunei · județul Vrancea"). */
   readonly who?: string
   /** The same in fewer words, for a place with a long name. */
@@ -17,14 +19,20 @@ export type Statement = {
   /** What the amount is, or that there is none; `shortLine` says the same where that is too long. */
   readonly line: string
   readonly shortLine?: string
+  /** A second line that says as much as the first, in its size: what an enterprise was left with. */
+  readonly second?: string
   /** Under it, smaller, a line each: what part of the money it is, the prices it is in. */
   readonly notes?: readonly string[]
 }
 
-/** What the figure is, in one line, in its short form if the full one were small; where there is no figure, that is what the card says, larger. */
-function lineOf({ figure, line, shortLine }: Statement): Fitted {
+/** What the figure is, in one line, in its short form if the full one were small, with the second line under it; where there is no figure, that is what the card says, larger. */
+function lineOf({ figure, line, shortLine, second }: Statement): Fitted {
   if (!figure) return fitted({ text: line, weight: 700, width: 540, lines: 2, max: 40, min: 30 })
   const inOne = (text: string, min: number) => fitted({ text, weight: 700, width: MEASURE, lines: 1, max: 36, min })
+  if (second) {
+    const both = [inOne(line, 28), inOne(second, 28)]
+    return { size: Math.min(...both.map(({ size }) => size)), lines: both.flatMap(({ lines }) => lines) }
+  }
   const full = inOne(line, 32)
   return shortLine && full.lines.join(' ') !== line ? inOne(shortLine, 28) : inOne(line, 28)
 }
@@ -120,7 +128,7 @@ export function ColumnsCard({ ground, sign, statement, columns, locale, assets }
       <Notes notes={notes} y={noted} />
       <ColumnWords columns={set} />
       <Brand logo={assets.logo} />
-      {figure || set.length > 0 ? <Source locale={locale} name={statement.source} /> : null}
+      {figure || set.length > 0 ? <Source locale={locale} name={statement.source} other={statement.otherSource} /> : null}
     </Frame>
   )
 }

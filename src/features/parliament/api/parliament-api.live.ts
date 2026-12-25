@@ -135,6 +135,7 @@ import {
 import { serverReadSignal } from './server-read-deadline'
 import { resolveGroupColor } from '../lib/group-colors'
 import { isCurrentLegislature } from '../lib/group-roster'
+import { adoptionRecordOf } from '../lib/final-vote-record'
 import { toVoteSortArgs, type VotesListScope } from '../lib/votes-filter-state'
 
 const DEFAULT_MEMBERS_PAGE_SIZE = 20
@@ -608,10 +609,14 @@ export async function fetchParliamentVoteDetailLive(
   // `comun` (joint) votes collapse to `camera` in the UI — so the mapped
   // detail's chamber is authoritative; the route param is for routing only.
   void chamber
-  return mapVoteDetail({
-    ...vote,
-    ballots: { edges: allBallotEdges, pageInfo },
-  })
+  return {
+    ...mapVoteDetail({
+      ...vote,
+      ballots: { edges: allBallotEdges, pageInfo },
+    }),
+    // Only the answer: the steps it is read from stay here.
+    adoptionRecord: adoptionRecordOf(vote),
+  }
 }
 
 const MEMBER_VOTES_PAGE_SIZE = 50

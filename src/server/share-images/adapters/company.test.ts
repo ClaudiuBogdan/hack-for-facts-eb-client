@@ -55,7 +55,7 @@ describe('companyShareModel: what the open company page shows, in the request\'s
       shortWho: 'Gherla, județul Cluj',
       name: 'Fabrica de Test SA',
       figure: '26',
-      unit: 'miliarde de lei',
+      unit: 'de miliarde de lei',
       line: 'vânzări (cifra de afaceri) în 2025',
       columns: [2021, 2022, 2023, 2024, 2025].map((year, index) => ({ label: String(year), value: (22 + index) * 1e9, amount: `${22 + index},0\u00a0mld.${index === 0 ? '\u00a0lei' : ''}` })),
     })
@@ -87,7 +87,8 @@ describe('companyShareModel: what the open company page shows, in the request\'s
 
   it('credits the publisher of the year it states first', () => {
     const two = profile({ financials: [financialYear(2018, { turnover: 7_000 }), financialYear(2019, { turnover: 0 })] })
-    expect(model({ profile: two, locale: 'ro' })?.source).toBe('Ministerul Finanțelor, ANAF')
+    expect(model({ profile: two, locale: 'ro' })).toMatchObject({ source: 'Ministerul Finanțelor', otherSource: 'ANAF' })
+    expect(model({ profile: profile(), locale: 'ro' })).not.toHaveProperty('otherSource')
   })
 
   it('says whose figures they are by the place the page names, as far as it is known', () => {
@@ -154,7 +155,7 @@ describe('companyShareModel: what the open company page shows, in the request\'s
       ifrsFormYears: [{ fiscalYear: 2018, publisher: 'mfp', turnover: '18000000', netResult: null, employees: null, sourceUrl: null }],
     })
     // The source names every publisher of the years shown, the headline's first (final review, #6).
-    expect(model({ profile: filed, locale: 'ro' })?.source).toBe('ANAF, Ministerul Finanțelor')
+    expect(model({ profile: filed, locale: 'ro' })).toMatchObject({ source: 'ANAF', otherSource: 'Ministerul Finanțelor' })
     expect(model({ profile: filed, locale: 'ro' })?.columns.map(({ label, value }) => [label, value])).toEqual([['2016', 16_000_000], ['2017', 17_000_000], ['2018', 18_000_000], ['2019', 19_000_000]])
   })
 

@@ -1,0 +1,3148 @@
+{
+ "transportPublic": {
+  "profile": {
+   "cui": "10158084",
+   "isCurrentMember": true,
+   "currentFamilies": [
+    "json_apt",
+    "s1001"
+   ],
+   "organization": {
+    "name": "TRANSPORT PUBLIC SA"
+   },
+   "registryObservations": [
+    {
+     "sourceFamily": "s1001",
+     "observedYear": null,
+     "statusRaw": "ACTIV",
+     "sourceUrl": "http://static.anaf.ro/static/10/Anaf/Declaratii_R/S1001/Lista%20finala%20a%20IP%20care%20aplica%20OMFP%202873%20si%202874%20%2026%20august%202026%20.pdf"
+    }
+   ],
+   "authorityEdges": [
+    {
+     "sourceFamily": "json_apt",
+     "authorityCui": "4278337",
+     "authorityName": "CONSILIUL LOCAL BACAU",
+     "authorityLevel": "unknown",
+     "enterpriseStatusRaw": null
+    },
+    {
+     "sourceFamily": "s1001",
+     "authorityCui": "4278337",
+     "authorityName": "CONSILIUL LOCAL BACAU",
+     "authorityLevel": "local",
+     "enterpriseStatusRaw": "ACTIV"
+    }
+   ],
+   "sources": [
+    {
+     "family": "amepip",
+     "laneStatus": "available",
+     "observedAt": "2026-06-18T19:46:38.921000Z",
+     "sourceLastModifiedAt": "2026-01-13T14:23:50.041841Z",
+     "sourceUrl": "https://data.gov.ro/dataset/5a4d4fdb-1e06-4ea6-a3b5-aef01ebba168/resource/8865d8b1-e5db-4a14-8721-9048af14cafe/download/datecompanii_ind-finnefin.xlsx"
+    },
+    {
+     "family": "s1001",
+     "laneStatus": "partial",
+     "observedAt": "2026-10-06T17:29:46.914000Z",
+     "sourceLastModifiedAt": null,
+     "sourceUrl": "http://static.anaf.ro/static/10/Anaf/Declaratii_R/S1001/Lista%20finala%20a%20IP%20care%20aplica%20OMFP%202873%20si%202874%20%2026%20august%202026%20.pdf"
+    },
+    {
+     "family": "json_apt",
+     "laneStatus": "partial",
+     "observedAt": "2026-10-06T17:40:39.472000Z",
+     "sourceLastModifiedAt": null,
+     "sourceUrl": "https://amepip.gov.ro/anunturi-de-selectie/"
+    }
+   ]
+  },
+  "company": {
+   "organizationId": "org:8019",
+   "cui": "10158084",
+   "codInmatriculare": "J1998000079041",
+   "legalName": "TRANSPORT PUBLIC SA",
+   "nameSource": "onrc_edition",
+   "legalForm": "SA",
+   "registrationDate": "1998-01-22",
+   "status": null,
+   "address": {
+    "display": "",
+    "county": "Bacău",
+    "locality": null
+   },
+   "geography": {
+    "uatSirutaCode": "20297",
+    "uatName": "Municipiul Bacău",
+    "countyName": "Bacău",
+    "matchConfidence": "safe"
+   },
+   "caenActivities": [],
+   "activitySelection": {
+    "basis": "onrc_multiple_classes",
+    "classKeyCount": 5,
+    "unqualifiedObservationCount": 0,
+    "observationCount": 5,
+    "caenCoverage": "complete",
+    "editionId": "1",
+    "editionSourceDate": "2026-09-02",
+    "anafCode": "4931",
+    "anafCodeForm": "four_digit",
+    "anafCodeUsable": true,
+    "anafCaenFormPolicy": "anaf-caen-form-policy-v1",
+    "anafStatusDate": "2026-06-15",
+    "agreement": "match_multiple_revisions",
+    "source": null,
+    "code": null,
+    "revision": null,
+    "label": null,
+    "descriptionStatus": null,
+    "descriptions": []
+   },
+   "mainActivity": {
+    "availability": "ASSIGNED",
+    "reason": null,
+    "activity": {
+     "policy": "anaf-assumed-main-caen-v1",
+     "basis": "ANAF_ASSUMED_MAIN",
+     "currentness": "PENDING_REFRESH",
+     "status": "RESOLVED_LATEST_REVISION",
+     "matchBasis": "EXACT",
+     "revisionBasis": "LATEST_MATCHING_ONRC_REVISION",
+     "resolved": {
+      "revision": "rev3",
+      "code": "4931",
+      "label": "Transporturi terestre de pasageri, pe bază de grafic",
+      "labelSource": "frozen_at_derivation"
+     },
+     "candidates": [
+      {
+       "revision": "rev3",
+       "code": "4931"
+      },
+      {
+       "revision": "rev2",
+       "code": "4931"
+      }
+     ],
+     "correctionId": null,
+     "anaf": {
+      "originalToken": "4931",
+      "jsonType": "STRING",
+      "tokenForm": "FOUR_DIGIT",
+      "canonicalDigits": "4931",
+      "assumedCode": "4931",
+      "v3Form": "four_digit",
+      "statusDate": "2026-06-15",
+      "retrievedAt": "2026-07-03T01:04:34.757825Z",
+      "sourceUrl": null,
+      "sourceSnapshotId": "anaf:tva:2026-06-15:10158084",
+      "sourceHash": "402c1d9f6ee208eb7d02c22716a2f80faf5d478c5d771b0c85ba80ea61488bb1",
+      "rawCaptureId": null,
+      "rawCustodyId": null,
+      "evidenceCustody": "POINTER_BOUND_AT_DERIVATION"
+     },
+     "anafWithdrawn": false,
+     "integrityHeld": false,
+     "edition": {
+      "editionId": "1",
+      "sourcePublishedAt": "2026-09-02",
+      "caenCoverage": "complete"
+     },
+     "derivedAt": "2026-10-16T20:39:46.138582Z",
+     "evidenceAt": "2026-10-16T20:41:17.737182Z",
+     "refreshedAt": "2026-11-30T22:12:17.283405Z",
+     "resolutionId": "8019",
+     "supportId": "8019",
+     "refreshId": "4",
+     "contentEpoch": "1",
+     "cacheKey": "main-v2:a:2d91f40b1ae0c8caf79773b6188919527ffa5b0ed6716ed1466f11e347b5a59c"
+    }
+   },
+   "fiscal": {
+    "vatPayer": true,
+    "inactive": false,
+    "anafFound": true,
+    "asOfDate": "2026-06-15",
+    "fiscalCaen": {
+     "code": "4931",
+     "rev": null
+    }
+   },
+   "financials": [
+    {
+     "fiscalYear": 2025,
+     "sourceSystem": "anaf",
+     "turnover": 24081544,
+     "netProfit": 361528,
+     "netLoss": 0,
+     "employees": 124,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 24523622,
+      "totalExpenses": 24085750,
+      "grossProfit": 437872,
+      "grossLoss": 0,
+      "receivables": 2072991,
+      "currentAssets": 6054112,
+      "fixedAssets": 25610660,
+      "cashAndBank": 3496041,
+      "prepaidExpenses": 117081,
+      "deferredIncome": 0,
+      "subscribedCapital": 17815060,
+      "inventories": 485080,
+      "debts": 7967696,
+      "provisions": 0,
+      "totalEquity": 23814157,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "24081544",
+      "net_profit": "361528",
+      "net_loss": "0",
+      "employees": "124",
+      "total_revenue": "24523622",
+      "total_expenses": "24085750",
+      "gross_profit": "437872",
+      "gross_loss": "0",
+      "receivables": "2072991",
+      "current_assets": "6054112",
+      "fixed_assets": "25610660",
+      "cash_and_bank": "3496041",
+      "prepaid_expenses": "117081",
+      "deferred_income": "0",
+      "subscribed_capital": "17815060",
+      "inventories": "485080",
+      "debts": "7967696",
+      "provisions": "0",
+      "total_equity": "23814157",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "361528"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2024,
+     "sourceSystem": "anaf",
+     "turnover": 22593086,
+     "netProfit": 18114168,
+     "netLoss": 0,
+     "employees": 122,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 49566266,
+      "totalExpenses": 28797668,
+      "grossProfit": 20768598,
+      "grossLoss": 0,
+      "receivables": 16976450,
+      "currentAssets": 25853059,
+      "fixedAssets": 25399964,
+      "cashAndBank": 8608844,
+      "prepaidExpenses": 78299,
+      "deferredIncome": 0,
+      "subscribedCapital": 17815060,
+      "inventories": 267765,
+      "debts": 15769107,
+      "provisions": 0,
+      "totalEquity": 35562215,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "22593086",
+      "net_profit": "18114168",
+      "net_loss": "0",
+      "employees": "122",
+      "total_revenue": "49566266",
+      "total_expenses": "28797668",
+      "gross_profit": "20768598",
+      "gross_loss": "0",
+      "receivables": "16976450",
+      "current_assets": "25853059",
+      "fixed_assets": "25399964",
+      "cash_and_bank": "8608844",
+      "prepaid_expenses": "78299",
+      "deferred_income": "0",
+      "subscribed_capital": "17815060",
+      "inventories": "267765",
+      "debts": "15769107",
+      "provisions": "0",
+      "total_equity": "35562215",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "18114168"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2023,
+     "sourceSystem": "anaf",
+     "turnover": 22407984,
+     "netProfit": 411998,
+     "netLoss": 0,
+     "employees": 117,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 23584642,
+      "totalExpenses": 23172644,
+      "grossProfit": 411998,
+      "grossLoss": 0,
+      "receivables": 1766677,
+      "currentAssets": 2162321,
+      "fixedAssets": 25131089,
+      "cashAndBank": 80640,
+      "prepaidExpenses": 126909,
+      "deferredIncome": 0,
+      "subscribedCapital": 22268825,
+      "inventories": 315004,
+      "debts": 5518506,
+      "provisions": 0,
+      "totalEquity": 21901813,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "22407984",
+      "net_profit": "411998",
+      "net_loss": "0",
+      "employees": "117",
+      "total_revenue": "23584642",
+      "total_expenses": "23172644",
+      "gross_profit": "411998",
+      "gross_loss": "0",
+      "receivables": "1766677",
+      "current_assets": "2162321",
+      "fixed_assets": "25131089",
+      "cash_and_bank": "80640",
+      "prepaid_expenses": "126909",
+      "deferred_income": "0",
+      "subscribed_capital": "22268825",
+      "inventories": "315004",
+      "debts": "5518506",
+      "provisions": "0",
+      "total_equity": "21901813",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "411998"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2022,
+     "sourceSystem": "anaf",
+     "turnover": 19759272,
+     "netProfit": 0,
+     "netLoss": 1557616,
+     "employees": 121,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 20138665,
+      "totalExpenses": 21696281,
+      "grossProfit": 0,
+      "grossLoss": 1557616,
+      "receivables": 1308181,
+      "currentAssets": 1706241,
+      "fixedAssets": 28691121,
+      "cashAndBank": 124892,
+      "prepaidExpenses": 1698,
+      "deferredIncome": 0,
+      "subscribedCapital": 22268825,
+      "inventories": 273168,
+      "debts": 8909246,
+      "provisions": 0,
+      "totalEquity": 21489814,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "19759272",
+      "net_profit": "0",
+      "net_loss": "1557616",
+      "employees": "121",
+      "total_revenue": "20138665",
+      "total_expenses": "21696281",
+      "gross_profit": "0",
+      "gross_loss": "1557616",
+      "receivables": "1308181",
+      "current_assets": "1706241",
+      "fixed_assets": "28691121",
+      "cash_and_bank": "124892",
+      "prepaid_expenses": "1698",
+      "deferred_income": "0",
+      "subscribed_capital": "22268825",
+      "inventories": "273168",
+      "debts": "8909246",
+      "provisions": "0",
+      "total_equity": "21489814",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-1557616"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2021,
+     "sourceSystem": "anaf",
+     "turnover": 17133000,
+     "netProfit": 0,
+     "netLoss": 856324,
+     "employees": 125,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 17239586,
+      "totalExpenses": 18095910,
+      "grossProfit": 0,
+      "grossLoss": 856324,
+      "receivables": 802643,
+      "currentAssets": 1326252,
+      "fixedAssets": 31096674,
+      "cashAndBank": 189053,
+      "prepaidExpenses": 20241,
+      "deferredIncome": 0,
+      "subscribedCapital": 22268825,
+      "inventories": 334556,
+      "debts": 9395737,
+      "provisions": 0,
+      "totalEquity": 23047430,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "17133000",
+      "net_profit": "0",
+      "net_loss": "856324",
+      "employees": "125",
+      "total_revenue": "17239586",
+      "total_expenses": "18095910",
+      "gross_profit": "0",
+      "gross_loss": "856324",
+      "receivables": "802643",
+      "current_assets": "1326252",
+      "fixed_assets": "31096674",
+      "cash_and_bank": "189053",
+      "prepaid_expenses": "20241",
+      "deferred_income": "0",
+      "subscribed_capital": "22268825",
+      "inventories": "334556",
+      "debts": "9395737",
+      "provisions": "0",
+      "total_equity": "23047430",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-856324"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2020,
+     "sourceSystem": "anaf",
+     "turnover": 14157165,
+     "netProfit": 0,
+     "netLoss": 863920,
+     "employees": 121,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 14638383,
+      "totalExpenses": 15502303,
+      "grossProfit": 0,
+      "grossLoss": 863920,
+      "receivables": 1028198,
+      "currentAssets": 1419952,
+      "fixedAssets": 33490847,
+      "cashAndBank": 136389,
+      "prepaidExpenses": 84449,
+      "deferredIncome": 64992,
+      "subscribedCapital": 22268825,
+      "inventories": 255365,
+      "debts": 11026502,
+      "provisions": 0,
+      "totalEquity": 23903754,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "14157165",
+      "net_profit": "0",
+      "net_loss": "863920",
+      "employees": "121",
+      "total_revenue": "14638383",
+      "total_expenses": "15502303",
+      "gross_profit": "0",
+      "gross_loss": "863920",
+      "receivables": "1028198",
+      "current_assets": "1419952",
+      "fixed_assets": "33490847",
+      "cash_and_bank": "136389",
+      "prepaid_expenses": "84449",
+      "deferred_income": "64992",
+      "subscribed_capital": "22268825",
+      "inventories": "255365",
+      "debts": "11026502",
+      "provisions": "0",
+      "total_equity": "23903754",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-863920"
+     },
+     "reportingForm": null
+    }
+   ],
+   "longFormStatements": [],
+   "ifrsFormYears": [],
+   "financialTrajectory": {
+    "fromYear": 2024,
+    "toYear": 2025,
+    "turnoverDelta": 1488458,
+    "netResultDelta": -17752640,
+    "employeesDelta": 2,
+    "turnoverDeltaReason": null,
+    "netResultDeltaReason": null,
+    "employeesDeltaReason": null
+   },
+   "publicMoney": {
+    "totalRon": null,
+    "flowCount": 62,
+    "byFlowType": [],
+    "byYear": []
+   },
+   "sources": [
+    {
+     "id": "onrc",
+     "snapshotDate": "2026-09-02"
+    },
+    {
+     "id": "anaf",
+     "snapshotDate": "2026-06-15"
+    }
+   ],
+   "registry": {
+    "registry": {
+     "mode": "live",
+     "state": "published",
+     "editionId": "1",
+     "sourceSnapshotId": "onrc:937617a7-6070-4edc-9d39-e790596dca37",
+     "sourcePublishedAt": "2026-09-02",
+     "interpretationVersion": "onrc-edition-v1",
+     "dimensionPolicyVersion": "onrc-dimensions-v1",
+     "eligibilityPolicyVersion": "public-legal-person-v1",
+     "publicationEpoch": "1",
+     "accessEpoch": "38",
+     "reason": null,
+     "scopeKey": "onrc:published:1:1:38"
+    },
+    "cuiState": "in_edition",
+    "profile": {
+     "legalForm": {
+      "value": "SA",
+      "basis": "single_observation"
+     },
+     "recordedDate": {
+      "value": "1998-01-22",
+      "basis": "single_observation"
+     },
+     "countyCode": {
+      "value": "BC",
+      "basis": "single_observation"
+     },
+     "uatSirutaCode": {
+      "value": "20297",
+      "basis": "single_observation"
+     },
+     "statusCode": {
+      "value": null,
+      "basis": "multiple_values"
+     },
+     "legalPersonEligibility": "eligible"
+    },
+    "identifiers": [
+     {
+      "id": "1:J1998000079041",
+      "identifierKey": "J1998000079041",
+      "statusCodes": [
+       "1048",
+       "2065",
+       "2081"
+      ],
+      "hasActiveObservation": true,
+      "countyCodes": [
+       "BC"
+      ]
+     }
+    ],
+    "observationsTruncated": false
+   }
+  }
+ },
+ "cfrCalatori": {
+  "profile": {
+   "cui": "11054545",
+   "isCurrentMember": true,
+   "currentFamilies": [
+    "amepip_company_year",
+    "amepip_form_group",
+    "json_apt",
+    "s1001"
+   ],
+   "organization": {
+    "name": "SOCIETATEA NATIONALA DE TRANSPORT FEROVIAR DE CALATORI - CFR - CALATORI SA"
+   },
+   "registryObservations": [
+    {
+     "sourceFamily": "amepip_company_year",
+     "observedYear": 2023,
+     "statusRaw": "funcţiune",
+     "sourceUrl": "https://data.gov.ro/dataset/5a4d4fdb-1e06-4ea6-a3b5-aef01ebba168/resource/8865d8b1-e5db-4a14-8721-9048af14cafe/download/datecompanii_ind-finnefin.xlsx"
+    },
+    {
+     "sourceFamily": "amepip_company_year",
+     "observedYear": 2024,
+     "statusRaw": "funcţiune",
+     "sourceUrl": "https://data.gov.ro/dataset/5a4d4fdb-1e06-4ea6-a3b5-aef01ebba168/resource/8865d8b1-e5db-4a14-8721-9048af14cafe/download/datecompanii_ind-finnefin.xlsx"
+    },
+    {
+     "sourceFamily": "s1001",
+     "observedYear": null,
+     "statusRaw": "ACTIV",
+     "sourceUrl": "http://static.anaf.ro/static/10/Anaf/Declaratii_R/S1001/Lista%20finala%20a%20IP%20care%20aplica%20OMFP%202873%20si%202874%20%2026%20august%202026%20.pdf"
+    }
+   ],
+   "authorityEdges": [
+    {
+     "sourceFamily": "json_apt",
+     "authorityCui": "13633330",
+     "authorityName": "MINISTERUL TRANSPORTURILOR SI INFRASTRUCTURII",
+     "authorityLevel": "unknown",
+     "enterpriseStatusRaw": null
+    },
+    {
+     "sourceFamily": "s1001",
+     "authorityCui": "13633330",
+     "authorityName": "MINISTERUL TRANSPORTURILOR SI INFRASTRUCTURII",
+     "authorityLevel": "central",
+     "enterpriseStatusRaw": "ACTIV"
+    }
+   ],
+   "sources": [
+    {
+     "family": "amepip",
+     "laneStatus": "available",
+     "observedAt": "2026-06-18T19:46:38.921000Z",
+     "sourceLastModifiedAt": "2026-01-13T14:23:50.041841Z",
+     "sourceUrl": "https://data.gov.ro/dataset/5a4d4fdb-1e06-4ea6-a3b5-aef01ebba168/resource/8865d8b1-e5db-4a14-8721-9048af14cafe/download/datecompanii_ind-finnefin.xlsx"
+    },
+    {
+     "family": "s1001",
+     "laneStatus": "partial",
+     "observedAt": "2026-10-06T17:29:46.914000Z",
+     "sourceLastModifiedAt": null,
+     "sourceUrl": "http://static.anaf.ro/static/10/Anaf/Declaratii_R/S1001/Lista%20finala%20a%20IP%20care%20aplica%20OMFP%202873%20si%202874%20%2026%20august%202026%20.pdf"
+    },
+    {
+     "family": "json_apt",
+     "laneStatus": "partial",
+     "observedAt": "2026-10-06T17:40:39.472000Z",
+     "sourceLastModifiedAt": null,
+     "sourceUrl": "https://amepip.gov.ro/anunturi-de-selectie/"
+    }
+   ]
+  },
+  "company": {
+   "organizationId": "org:70588",
+   "cui": "11054545",
+   "codInmatriculare": "J1998009764401",
+   "legalName": "SOCIETATEA NATIONALA DE TRANSPORT FEROVIAR DE CALATORI - CFR - CALATORI SA",
+   "nameSource": "onrc_edition",
+   "legalForm": "SA",
+   "registrationDate": "1998-09-29",
+   "status": {
+    "code": "1048",
+    "label": "funcțiune"
+   },
+   "address": {
+    "display": "",
+    "county": "București",
+    "locality": null
+   },
+   "geography": {
+    "uatSirutaCode": "179141",
+    "uatName": "Sectorul 1",
+    "countyName": "București",
+    "matchConfidence": "safe"
+   },
+   "caenActivities": [],
+   "activitySelection": {
+    "basis": "onrc_class_anaf_numeric_match",
+    "classKeyCount": 144,
+    "unqualifiedObservationCount": 0,
+    "observationCount": 144,
+    "caenCoverage": "complete",
+    "editionId": "1",
+    "editionSourceDate": "2026-09-02",
+    "anafCode": "4911",
+    "anafCodeForm": "four_digit",
+    "anafCodeUsable": true,
+    "anafCaenFormPolicy": "anaf-caen-form-policy-v1",
+    "anafStatusDate": "2026-06-15",
+    "agreement": "match_one_key",
+    "source": "onrc",
+    "code": "4911",
+    "revision": "rev3",
+    "label": "Transport de pasageri pe căi ferate grele/magistrale",
+    "descriptionStatus": "exact",
+    "descriptions": []
+   },
+   "mainActivity": {
+    "availability": "ASSIGNED",
+    "reason": null,
+    "activity": {
+     "policy": "anaf-assumed-main-caen-v1",
+     "basis": "ANAF_ASSUMED_MAIN",
+     "currentness": "PENDING_REFRESH",
+     "status": "RESOLVED",
+     "matchBasis": "EXACT",
+     "revisionBasis": "UNIQUE_ONRC_MATCH",
+     "resolved": {
+      "revision": "rev3",
+      "code": "4911",
+      "label": "Transport de pasageri pe căi ferate grele/magistrale",
+      "labelSource": "frozen_at_derivation"
+     },
+     "candidates": [
+      {
+       "revision": "rev3",
+       "code": "4911"
+      }
+     ],
+     "correctionId": null,
+     "anaf": {
+      "originalToken": "4911",
+      "jsonType": "STRING",
+      "tokenForm": "FOUR_DIGIT",
+      "canonicalDigits": "4911",
+      "assumedCode": "4911",
+      "v3Form": "four_digit",
+      "statusDate": "2026-06-15",
+      "retrievedAt": "2026-07-03T02:48:06.445521Z",
+      "sourceUrl": null,
+      "sourceSnapshotId": "anaf:tva:2026-06-15:11054545",
+      "sourceHash": "bbc72cf3271ea29bcea57c7a2a4b5cedd1da27e254a04af8869208eb3c6f5df3",
+      "rawCaptureId": null,
+      "rawCustodyId": null,
+      "evidenceCustody": "POINTER_BOUND_AT_DERIVATION"
+     },
+     "anafWithdrawn": false,
+     "integrityHeld": false,
+     "edition": {
+      "editionId": "1",
+      "sourcePublishedAt": "2026-09-02",
+      "caenCoverage": "complete"
+     },
+     "derivedAt": "2026-10-16T20:39:46.783560Z",
+     "evidenceAt": "2026-10-16T20:41:18.123683Z",
+     "refreshedAt": "2026-11-30T22:12:17.283405Z",
+     "resolutionId": "50588",
+     "supportId": "50588",
+     "refreshId": "4",
+     "contentEpoch": "1",
+     "cacheKey": "main-v2:a:224a3502ca1e65b6d60324850dd86604eaa7362132d15938d1a5dfa320206e8b"
+    }
+   },
+   "fiscal": {
+    "vatPayer": true,
+    "inactive": false,
+    "anafFound": true,
+    "asOfDate": "2026-06-15",
+    "fiscalCaen": {
+     "code": "4911",
+     "rev": null
+    }
+   },
+   "financials": [
+    {
+     "fiscalYear": 2025,
+     "sourceSystem": "anaf",
+     "turnover": 3238451236,
+     "netProfit": 0,
+     "netLoss": 43401881,
+     "employees": 10192,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 3458321067,
+      "totalExpenses": 3485690845,
+      "grossProfit": 0,
+      "grossLoss": 27369778,
+      "receivables": 225790441,
+      "currentAssets": 451926791,
+      "fixedAssets": 2654737994,
+      "cashAndBank": 142049347,
+      "prepaidExpenses": 282177,
+      "deferredIncome": 1193748544,
+      "subscribedCapital": 2211087855,
+      "inventories": 84087003,
+      "debts": 1294801883,
+      "provisions": 5744627,
+      "totalEquity": 612651908,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "3238451236",
+      "net_profit": "0",
+      "net_loss": "43401881",
+      "employees": "10192",
+      "total_revenue": "3458321067",
+      "total_expenses": "3485690845",
+      "gross_profit": "0",
+      "gross_loss": "27369778",
+      "receivables": "225790441",
+      "current_assets": "451926791",
+      "fixed_assets": "2654737994",
+      "cash_and_bank": "142049347",
+      "prepaid_expenses": "282177",
+      "deferred_income": "1193748544",
+      "subscribed_capital": "2211087855",
+      "inventories": "84087003",
+      "debts": "1294801883",
+      "provisions": "5744627",
+      "total_equity": "612651908",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-43401881"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2024,
+     "sourceSystem": "anaf",
+     "turnover": 3486819881,
+     "netProfit": 29326513,
+     "netLoss": 0,
+     "employees": 10597,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 3678438064,
+      "totalExpenses": 3632398001,
+      "grossProfit": 46040063,
+      "grossLoss": 0,
+      "receivables": 393323580,
+      "currentAssets": 518239180,
+      "fixedAssets": 2197893967,
+      "cashAndBank": 33153709,
+      "prepaidExpenses": 229762,
+      "deferredIncome": 735250240,
+      "subscribedCapital": 2211087855,
+      "inventories": 91761891,
+      "debts": 1274386231,
+      "provisions": 28812705,
+      "totalEquity": 677913733,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "3486819881",
+      "net_profit": "29326513",
+      "net_loss": "0",
+      "employees": "10597",
+      "total_revenue": "3678438064",
+      "total_expenses": "3632398001",
+      "gross_profit": "46040063",
+      "gross_loss": "0",
+      "receivables": "393323580",
+      "current_assets": "518239180",
+      "fixed_assets": "2197893967",
+      "cash_and_bank": "33153709",
+      "prepaid_expenses": "229762",
+      "deferred_income": "735250240",
+      "subscribed_capital": "2211087855",
+      "inventories": "91761891",
+      "debts": "1274386231",
+      "provisions": "28812705",
+      "total_equity": "677913733",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "29326513"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2023,
+     "sourceSystem": "anaf",
+     "turnover": 2817931453,
+     "netProfit": 0,
+     "netLoss": 210841467,
+     "employees": 10876,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 2984440223,
+      "totalExpenses": 3194540793,
+      "grossProfit": 0,
+      "grossLoss": 210100570,
+      "receivables": 216538449,
+      "currentAssets": 372107805,
+      "fixedAssets": 2129063765,
+      "cashAndBank": 63622131,
+      "prepaidExpenses": 322550,
+      "deferredIncome": 508576427,
+      "subscribedCapital": 2210878240,
+      "inventories": 91947225,
+      "debts": 1247554764,
+      "provisions": 96842932,
+      "totalEquity": 648519997,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "2817931453",
+      "net_profit": "0",
+      "net_loss": "210841467",
+      "employees": "10876",
+      "total_revenue": "2984440223",
+      "total_expenses": "3194540793",
+      "gross_profit": "0",
+      "gross_loss": "210100570",
+      "receivables": "216538449",
+      "current_assets": "372107805",
+      "fixed_assets": "2129063765",
+      "cash_and_bank": "63622131",
+      "prepaid_expenses": "322550",
+      "deferred_income": "508576427",
+      "subscribed_capital": "2210878240",
+      "inventories": "91947225",
+      "debts": "1247554764",
+      "provisions": "96842932",
+      "total_equity": "648519997",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-210841467"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2022,
+     "sourceSystem": "anaf",
+     "turnover": 2431562521,
+     "netProfit": 0,
+     "netLoss": 176348661,
+     "employees": 11157,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 2608304460,
+      "totalExpenses": 2799277763,
+      "grossProfit": 0,
+      "grossLoss": 190973303,
+      "receivables": 132830817,
+      "currentAssets": 300065885,
+      "fixedAssets": 2227731850,
+      "cashAndBank": 86289717,
+      "prepaidExpenses": 132059,
+      "deferredIncome": 662135504,
+      "subscribedCapital": 2199431765,
+      "inventories": 80945351,
+      "debts": 899285701,
+      "provisions": 103467029,
+      "totalEquity": 863041560,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "2431562521",
+      "net_profit": "0",
+      "net_loss": "176348661",
+      "employees": "11157",
+      "total_revenue": "2608304460",
+      "total_expenses": "2799277763",
+      "gross_profit": "0",
+      "gross_loss": "190973303",
+      "receivables": "132830817",
+      "current_assets": "300065885",
+      "fixed_assets": "2227731850",
+      "cash_and_bank": "86289717",
+      "prepaid_expenses": "132059",
+      "deferred_income": "662135504",
+      "subscribed_capital": "2199431765",
+      "inventories": "80945351",
+      "debts": "899285701",
+      "provisions": "103467029",
+      "total_equity": "863041560",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-176348661"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2021,
+     "sourceSystem": "anaf",
+     "turnover": 2027480245,
+     "netProfit": 0,
+     "netLoss": 272679744,
+     "employees": 11541,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 2210138771,
+      "totalExpenses": 2535933645,
+      "grossProfit": 0,
+      "grossLoss": 325794874,
+      "receivables": 67950939,
+      "currentAssets": 159238284,
+      "fixedAssets": 2483580102,
+      "cashAndBank": 30456294,
+      "prepaidExpenses": 4610787,
+      "deferredIncome": 824870511,
+      "subscribedCapital": 1728603765,
+      "inventories": 60831051,
+      "debts": 1140972200,
+      "provisions": 112103996,
+      "totalEquity": 569482466,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "2027480245",
+      "net_profit": "0",
+      "net_loss": "272679744",
+      "employees": "11541",
+      "total_revenue": "2210138771",
+      "total_expenses": "2535933645",
+      "gross_profit": "0",
+      "gross_loss": "325794874",
+      "receivables": "67950939",
+      "current_assets": "159238284",
+      "fixed_assets": "2483580102",
+      "cash_and_bank": "30456294",
+      "prepaid_expenses": "4610787",
+      "deferred_income": "824870511",
+      "subscribed_capital": "1728603765",
+      "inventories": "60831051",
+      "debts": "1140972200",
+      "provisions": "112103996",
+      "total_equity": "569482466",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-272679744"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2020,
+     "sourceSystem": "anaf",
+     "turnover": 1820790350,
+     "netProfit": 0,
+     "netLoss": 354943253,
+     "employees": 12084,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 2022097816,
+      "totalExpenses": 2398585834,
+      "grossProfit": 0,
+      "grossLoss": 376488018,
+      "receivables": 100961777,
+      "currentAssets": 285489176,
+      "fixedAssets": 2703248815,
+      "cashAndBank": 119560890,
+      "prepaidExpenses": 76369,
+      "deferredIncome": 991695030,
+      "subscribedCapital": 1728603765,
+      "inventories": 64966509,
+      "debts": 1069980682,
+      "provisions": 91819252,
+      "totalEquity": 835319396,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "1820790350",
+      "net_profit": "0",
+      "net_loss": "354943253",
+      "employees": "12084",
+      "total_revenue": "2022097816",
+      "total_expenses": "2398585834",
+      "gross_profit": "0",
+      "gross_loss": "376488018",
+      "receivables": "100961777",
+      "current_assets": "285489176",
+      "fixed_assets": "2703248815",
+      "cash_and_bank": "119560890",
+      "prepaid_expenses": "76369",
+      "deferred_income": "991695030",
+      "subscribed_capital": "1728603765",
+      "inventories": "64966509",
+      "debts": "1069980682",
+      "provisions": "91819252",
+      "total_equity": "835319396",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-354943253"
+     },
+     "reportingForm": "ifrs"
+    }
+   ],
+   "longFormStatements": [],
+   "ifrsFormYears": [],
+   "financialTrajectory": {
+    "fromYear": 2024,
+    "toYear": 2025,
+    "turnoverDelta": -248368645,
+    "netResultDelta": -72728394,
+    "employeesDelta": -405,
+    "turnoverDeltaReason": null,
+    "netResultDeltaReason": null,
+    "employeesDeltaReason": null
+   },
+   "publicMoney": {
+    "totalRon": null,
+    "flowCount": 288,
+    "byFlowType": [],
+    "byYear": []
+   },
+   "sources": [
+    {
+     "id": "onrc",
+     "snapshotDate": "2026-09-02"
+    },
+    {
+     "id": "anaf",
+     "snapshotDate": "2026-06-15"
+    }
+   ],
+   "registry": {
+    "registry": {
+     "mode": "live",
+     "state": "published",
+     "editionId": "1",
+     "sourceSnapshotId": "onrc:937617a7-6070-4edc-9d39-e790596dca37",
+     "sourcePublishedAt": "2026-09-02",
+     "interpretationVersion": "onrc-edition-v1",
+     "dimensionPolicyVersion": "onrc-dimensions-v1",
+     "eligibilityPolicyVersion": "public-legal-person-v1",
+     "publicationEpoch": "1",
+     "accessEpoch": "38",
+     "reason": null,
+     "scopeKey": "onrc:published:1:1:38"
+    },
+    "cuiState": "in_edition",
+    "profile": {
+     "legalForm": {
+      "value": "SA",
+      "basis": "single_observation"
+     },
+     "recordedDate": {
+      "value": "1998-09-29",
+      "basis": "single_observation"
+     },
+     "countyCode": {
+      "value": "B",
+      "basis": "single_observation"
+     },
+     "uatSirutaCode": {
+      "value": "179141",
+      "basis": "single_observation"
+     },
+     "statusCode": {
+      "value": "1048",
+      "basis": "single_observation"
+     },
+     "legalPersonEligibility": "eligible"
+    },
+    "identifiers": [
+     {
+      "id": "1:J1998009764401",
+      "identifierKey": "J1998009764401",
+      "statusCodes": [
+       "1048"
+      ],
+      "hasActiveObservation": true,
+      "countyCodes": [
+       "B"
+      ]
+     }
+    ],
+    "observationsTruncated": false
+   }
+  }
+ },
+ "urbanIncerc": {
+  "profile": {
+   "cui": "26752660",
+   "isCurrentMember": true,
+   "currentFamilies": [
+    "s1001"
+   ],
+   "organization": {
+    "name": "INSTITUTUL NAŢIONAL DE CERCETARE-DEZVOLTARE ÎN CONSTRUCŢII, URBANISM ŞI DEZVOLTARE TERITORIALĂ DURABILĂ URBAN-INCERC"
+   },
+   "registryObservations": [
+    {
+     "sourceFamily": "s1001",
+     "observedYear": null,
+     "statusRaw": "ACTIV",
+     "sourceUrl": "http://static.anaf.ro/static/10/Anaf/Declaratii_R/S1001/Lista%20finala%20a%20IP%20care%20aplica%20OMFP%202873%20si%202874%20%2026%20august%202026%20.pdf"
+    }
+   ],
+   "authorityEdges": [
+    {
+     "sourceFamily": "s1001",
+     "authorityCui": "13729380",
+     "authorityName": "MINISTERUL EDUCATIEI SI CERCETARII",
+     "authorityLevel": "central",
+     "enterpriseStatusRaw": "ACTIV"
+    }
+   ],
+   "sources": [
+    {
+     "family": "amepip",
+     "laneStatus": "available",
+     "observedAt": "2026-06-18T19:46:38.921000Z",
+     "sourceLastModifiedAt": "2026-01-13T14:23:50.041841Z",
+     "sourceUrl": "https://data.gov.ro/dataset/5a4d4fdb-1e06-4ea6-a3b5-aef01ebba168/resource/8865d8b1-e5db-4a14-8721-9048af14cafe/download/datecompanii_ind-finnefin.xlsx"
+    },
+    {
+     "family": "s1001",
+     "laneStatus": "partial",
+     "observedAt": "2026-10-06T17:29:46.914000Z",
+     "sourceLastModifiedAt": null,
+     "sourceUrl": "http://static.anaf.ro/static/10/Anaf/Declaratii_R/S1001/Lista%20finala%20a%20IP%20care%20aplica%20OMFP%202873%20si%202874%20%2026%20august%202026%20.pdf"
+    },
+    {
+     "family": "json_apt",
+     "laneStatus": "partial",
+     "observedAt": "2026-10-06T17:40:39.472000Z",
+     "sourceLastModifiedAt": null,
+     "sourceUrl": "https://amepip.gov.ro/anunturi-de-selectie/"
+    }
+   ]
+  },
+  "company": {
+   "organizationId": "org:1378400",
+   "cui": "26752660",
+   "codInmatriculare": "J40/3660/2010",
+   "legalName": "INSTITUTUL NAŢIONAL DE CERCETARE-DEZVOLTARE ÎN CONSTRUCŢII, URBANISM ŞI DEZVOLTARE TERITORIALĂ DURABILĂ URBAN-INCERC",
+   "nameSource": "onrc_edition",
+   "legalForm": "INCD",
+   "registrationDate": "2010-04-07",
+   "status": null,
+   "address": {
+    "display": "",
+    "county": "București",
+    "locality": null
+   },
+   "geography": {
+    "uatSirutaCode": "179150",
+    "uatName": "Sectorul 2",
+    "countyName": "București",
+    "matchConfidence": "safe"
+   },
+   "caenActivities": [],
+   "activitySelection": {
+    "basis": "onrc_class_anaf_numeric_match",
+    "classKeyCount": 24,
+    "unqualifiedObservationCount": 0,
+    "observationCount": 24,
+    "caenCoverage": "complete",
+    "editionId": "1",
+    "editionSourceDate": "2026-09-02",
+    "anafCode": "7219",
+    "anafCodeForm": "four_digit",
+    "anafCodeUsable": true,
+    "anafCaenFormPolicy": "anaf-caen-form-policy-v1",
+    "anafStatusDate": "2026-06-15",
+    "agreement": "match_one_key",
+    "source": "onrc",
+    "code": "7219",
+    "revision": "rev2",
+    "label": "Cercetare- dezvoltare în alte științe naturale și inginerie",
+    "descriptionStatus": "exact",
+    "descriptions": []
+   },
+   "mainActivity": {
+    "availability": "ASSIGNED",
+    "reason": null,
+    "activity": {
+     "policy": "anaf-assumed-main-caen-v1",
+     "basis": "ANAF_ASSUMED_MAIN",
+     "currentness": "PENDING_REFRESH",
+     "status": "RESOLVED",
+     "matchBasis": "EXACT",
+     "revisionBasis": "UNIQUE_ONRC_MATCH",
+     "resolved": {
+      "revision": "rev2",
+      "code": "7219",
+      "label": "Cercetare- dezvoltare în alte științe naturale și inginerie",
+      "labelSource": "frozen_at_derivation"
+     },
+     "candidates": [
+      {
+       "revision": "rev2",
+       "code": "7219"
+      }
+     ],
+     "correctionId": null,
+     "anaf": {
+      "originalToken": "7219",
+      "jsonType": "STRING",
+      "tokenForm": "FOUR_DIGIT",
+      "canonicalDigits": "7219",
+      "assumedCode": "7219",
+      "v3Form": "four_digit",
+      "statusDate": "2026-06-15",
+      "retrievedAt": "2026-07-05T00:39:26.015886Z",
+      "sourceUrl": null,
+      "sourceSnapshotId": "anaf:tva:2026-06-15:26752660",
+      "sourceHash": "5c3efcec3f61b817fbc4a7a72af2d6b09f17aeb028f638873521de434df93723",
+      "rawCaptureId": null,
+      "rawCustodyId": null,
+      "evidenceCustody": "POINTER_BOUND_AT_DERIVATION"
+     },
+     "anafWithdrawn": false,
+     "integrityHeld": false,
+     "edition": {
+      "editionId": "1",
+      "sourcePublishedAt": "2026-09-02",
+      "caenCoverage": "complete"
+     },
+     "derivedAt": "2026-10-16T20:40:05.438884Z",
+     "evidenceAt": "2026-10-16T20:41:28.075805Z",
+     "refreshedAt": "2026-11-30T22:12:17.283405Z",
+     "resolutionId": "1261084",
+     "supportId": "1261084",
+     "refreshId": "4",
+     "contentEpoch": "1",
+     "cacheKey": "main-v2:a:0b60c46daf1d3997698d76bc19302f0149bf656c1a74762bd4750640296e0f4a"
+    }
+   },
+   "fiscal": {
+    "vatPayer": true,
+    "inactive": false,
+    "anafFound": true,
+    "asOfDate": "2026-06-15",
+    "fiscalCaen": {
+     "code": "7219",
+     "rev": null
+    }
+   },
+   "financials": [
+    {
+     "fiscalYear": 2025,
+     "sourceSystem": "anaf",
+     "turnover": 15424872,
+     "netProfit": 18406,
+     "netLoss": 0,
+     "employees": 109,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 16429849,
+      "totalExpenses": 16411443,
+      "grossProfit": 18406,
+      "grossLoss": 0,
+      "receivables": 3516484,
+      "currentAssets": 11927282,
+      "fixedAssets": 146250638,
+      "cashAndBank": 5996571,
+      "prepaidExpenses": 4827,
+      "deferredIncome": 3736329,
+      "subscribedCapital": 0,
+      "inventories": 2414227,
+      "debts": 17078945,
+      "provisions": 234750,
+      "totalEquity": 137132723,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "15424872",
+      "net_profit": "18406",
+      "net_loss": "0",
+      "employees": "109",
+      "total_revenue": "16429849",
+      "total_expenses": "16411443",
+      "gross_profit": "18406",
+      "gross_loss": "0",
+      "receivables": "3516484",
+      "current_assets": "11927282",
+      "fixed_assets": "146250638",
+      "cash_and_bank": "5996571",
+      "prepaid_expenses": "4827",
+      "deferred_income": "3736329",
+      "subscribed_capital": "0",
+      "inventories": "2414227",
+      "debts": "17078945",
+      "provisions": "234750",
+      "total_equity": "137132723",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "18406"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2024,
+     "sourceSystem": "anaf",
+     "turnover": 16489454,
+     "netProfit": 94683,
+     "netLoss": 0,
+     "employees": 107,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 16418244,
+      "totalExpenses": 16311707,
+      "grossProfit": 106537,
+      "grossLoss": 0,
+      "receivables": 3160510,
+      "currentAssets": 11620467,
+      "fixedAssets": 210266270,
+      "cashAndBank": 6774283,
+      "prepaidExpenses": 22073,
+      "deferredIncome": 2556005,
+      "subscribedCapital": 0,
+      "inventories": 1685674,
+      "debts": 17286342,
+      "provisions": 489750,
+      "totalEquity": 201576713,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "16489454",
+      "net_profit": "94683",
+      "net_loss": "0",
+      "employees": "107",
+      "total_revenue": "16418244",
+      "total_expenses": "16311707",
+      "gross_profit": "106537",
+      "gross_loss": "0",
+      "receivables": "3160510",
+      "current_assets": "11620467",
+      "fixed_assets": "210266270",
+      "cash_and_bank": "6774283",
+      "prepaid_expenses": "22073",
+      "deferred_income": "2556005",
+      "subscribed_capital": "0",
+      "inventories": "1685674",
+      "debts": "17286342",
+      "provisions": "489750",
+      "total_equity": "201576713",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "94683"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2023,
+     "sourceSystem": "anaf",
+     "turnover": 15186794,
+     "netProfit": 31144,
+     "netLoss": 0,
+     "employees": 98,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 15231936,
+      "totalExpenses": 15200792,
+      "grossProfit": 31144,
+      "grossLoss": 0,
+      "receivables": 5888203,
+      "currentAssets": 14427002,
+      "fixedAssets": 210909772,
+      "cashAndBank": 6668564,
+      "prepaidExpenses": 15156,
+      "deferredIncome": 1599959,
+      "subscribedCapital": 0,
+      "inventories": 1870235,
+      "debts": 18166135,
+      "provisions": 1820808,
+      "totalEquity": 203765028,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "15186794",
+      "net_profit": "31144",
+      "net_loss": "0",
+      "employees": "98",
+      "total_revenue": "15231936",
+      "total_expenses": "15200792",
+      "gross_profit": "31144",
+      "gross_loss": "0",
+      "receivables": "5888203",
+      "current_assets": "14427002",
+      "fixed_assets": "210909772",
+      "cash_and_bank": "6668564",
+      "prepaid_expenses": "15156",
+      "deferred_income": "1599959",
+      "subscribed_capital": "0",
+      "inventories": "1870235",
+      "debts": "18166135",
+      "provisions": "1820808",
+      "total_equity": "203765028",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "31144"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2022,
+     "sourceSystem": "anaf",
+     "turnover": 13930615,
+     "netProfit": 0,
+     "netLoss": 271167,
+     "employees": 100,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 14279697,
+      "totalExpenses": 14550864,
+      "grossProfit": 0,
+      "grossLoss": 271167,
+      "receivables": 4832692,
+      "currentAssets": 12572946,
+      "fixedAssets": 212909672,
+      "cashAndBank": 5870942,
+      "prepaidExpenses": 7296,
+      "deferredIncome": 1315542,
+      "subscribedCapital": 0,
+      "inventories": 1869312,
+      "debts": 18865927,
+      "provisions": 1271434,
+      "totalEquity": 204037011,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "13930615",
+      "net_profit": "0",
+      "net_loss": "271167",
+      "employees": "100",
+      "total_revenue": "14279697",
+      "total_expenses": "14550864",
+      "gross_profit": "0",
+      "gross_loss": "271167",
+      "receivables": "4832692",
+      "current_assets": "12572946",
+      "fixed_assets": "212909672",
+      "cash_and_bank": "5870942",
+      "prepaid_expenses": "7296",
+      "deferred_income": "1315542",
+      "subscribed_capital": "0",
+      "inventories": "1869312",
+      "debts": "18865927",
+      "provisions": "1271434",
+      "total_equity": "204037011",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-271167"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2021,
+     "sourceSystem": "anaf",
+     "turnover": 11286884,
+     "netProfit": 0,
+     "netLoss": 3910823,
+     "employees": 115,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 10134935,
+      "totalExpenses": 14045758,
+      "grossProfit": 0,
+      "grossLoss": 3910823,
+      "receivables": 5254238,
+      "currentAssets": 14535180,
+      "fixedAssets": 172398110,
+      "cashAndBank": 4687160,
+      "prepaidExpenses": 5679,
+      "deferredIncome": 1179271,
+      "subscribedCapital": 0,
+      "inventories": 4593782,
+      "debts": 20574568,
+      "provisions": 0,
+      "totalEquity": 165185130,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "11286884",
+      "net_profit": "0",
+      "net_loss": "3910823",
+      "employees": "115",
+      "total_revenue": "10134935",
+      "total_expenses": "14045758",
+      "gross_profit": "0",
+      "gross_loss": "3910823",
+      "receivables": "5254238",
+      "current_assets": "14535180",
+      "fixed_assets": "172398110",
+      "cash_and_bank": "4687160",
+      "prepaid_expenses": "5679",
+      "deferred_income": "1179271",
+      "subscribed_capital": "0",
+      "inventories": "4593782",
+      "debts": "20574568",
+      "provisions": "0",
+      "total_equity": "165185130",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "-3910823"
+     },
+     "reportingForm": null
+    },
+    {
+     "fiscalYear": 2020,
+     "sourceSystem": "anaf",
+     "turnover": 12111450,
+     "netProfit": 12502,
+     "netLoss": 0,
+     "employees": 130,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 14228766,
+      "totalExpenses": 14211308,
+      "grossProfit": 17458,
+      "grossLoss": 0,
+      "receivables": 5782867,
+      "currentAssets": 16232672,
+      "fixedAssets": 175278504,
+      "cashAndBank": 4628104,
+      "prepaidExpenses": 5292,
+      "deferredIncome": 1247514,
+      "subscribedCapital": 0,
+      "inventories": 5821701,
+      "debts": 19669852,
+      "provisions": 0,
+      "totalEquity": 170599102,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "12111450",
+      "net_profit": "12502",
+      "net_loss": "0",
+      "employees": "130",
+      "total_revenue": "14228766",
+      "total_expenses": "14211308",
+      "gross_profit": "17458",
+      "gross_loss": "0",
+      "receivables": "5782867",
+      "current_assets": "16232672",
+      "fixed_assets": "175278504",
+      "cash_and_bank": "4628104",
+      "prepaid_expenses": "5292",
+      "deferred_income": "1247514",
+      "subscribed_capital": "0",
+      "inventories": "5821701",
+      "debts": "19669852",
+      "provisions": "0",
+      "total_equity": "170599102",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "12502"
+     },
+     "reportingForm": null
+    }
+   ],
+   "longFormStatements": [],
+   "ifrsFormYears": [],
+   "financialTrajectory": {
+    "fromYear": 2024,
+    "toYear": 2025,
+    "turnoverDelta": -1064582,
+    "netResultDelta": -76277,
+    "employeesDelta": 2,
+    "turnoverDeltaReason": null,
+    "netResultDeltaReason": null,
+    "employeesDeltaReason": null
+   },
+   "publicMoney": {
+    "totalRon": 9307413.99,
+    "flowCount": 42,
+    "byFlowType": [],
+    "byYear": []
+   },
+   "sources": [
+    {
+     "id": "onrc",
+     "snapshotDate": "2026-09-02"
+    },
+    {
+     "id": "anaf",
+     "snapshotDate": "2026-06-15"
+    }
+   ],
+   "registry": {
+    "registry": {
+     "mode": "live",
+     "state": "published",
+     "editionId": "1",
+     "sourceSnapshotId": "onrc:937617a7-6070-4edc-9d39-e790596dca37",
+     "sourcePublishedAt": "2026-09-02",
+     "interpretationVersion": "onrc-edition-v1",
+     "dimensionPolicyVersion": "onrc-dimensions-v1",
+     "eligibilityPolicyVersion": "public-legal-person-v1",
+     "publicationEpoch": "1",
+     "accessEpoch": "38",
+     "reason": null,
+     "scopeKey": "onrc:published:1:1:38"
+    },
+    "cuiState": "in_edition",
+    "profile": {
+     "legalForm": {
+      "value": "INCD",
+      "basis": "single_observation"
+     },
+     "recordedDate": {
+      "value": "2010-04-07",
+      "basis": "single_observation"
+     },
+     "countyCode": {
+      "value": "B",
+      "basis": "single_observation"
+     },
+     "uatSirutaCode": {
+      "value": "179150",
+      "basis": "single_observation"
+     },
+     "statusCode": {
+      "value": null,
+      "basis": "multiple_values"
+     },
+     "legalPersonEligibility": "eligible"
+    },
+    "identifiers": [
+     {
+      "id": "1:J40/3660/2010",
+      "identifierKey": "J40/3660/2010",
+      "statusCodes": [
+       "1048",
+       "2065"
+      ],
+      "hasActiveObservation": true,
+      "countyCodes": [
+       "B"
+      ]
+     }
+    ],
+    "observationsTruncated": false
+   }
+  }
+ },
+ "hidroelectrica": {
+  "profile": {
+   "cui": "13267213",
+   "isCurrentMember": true,
+   "currentFamilies": [
+    "amepip_company_year",
+    "amepip_form_group",
+    "json_apt",
+    "s1001"
+   ],
+   "organization": {
+    "name": "SOCIETATEA DE PRODUCERE A ENERGIEI ELECTRICE IN HIDROCENTRALE  HIDROELECTRICA S.A."
+   },
+   "registryObservations": [
+    {
+     "sourceFamily": "amepip_company_year",
+     "observedYear": 2023,
+     "statusRaw": "funcţiune",
+     "sourceUrl": "https://data.gov.ro/dataset/5a4d4fdb-1e06-4ea6-a3b5-aef01ebba168/resource/8865d8b1-e5db-4a14-8721-9048af14cafe/download/datecompanii_ind-finnefin.xlsx"
+    },
+    {
+     "sourceFamily": "amepip_company_year",
+     "observedYear": 2024,
+     "statusRaw": "funcţiune",
+     "sourceUrl": "https://data.gov.ro/dataset/5a4d4fdb-1e06-4ea6-a3b5-aef01ebba168/resource/8865d8b1-e5db-4a14-8721-9048af14cafe/download/datecompanii_ind-finnefin.xlsx"
+    },
+    {
+     "sourceFamily": "s1001",
+     "observedYear": null,
+     "statusRaw": "ACTIV",
+     "sourceUrl": "http://static.anaf.ro/static/10/Anaf/Declaratii_R/S1001/Lista%20finala%20a%20IP%20care%20aplica%20OMFP%202873%20si%202874%20%2026%20august%202026%20.pdf"
+    }
+   ],
+   "authorityEdges": [
+    {
+     "sourceFamily": "json_apt",
+     "authorityCui": "43507695",
+     "authorityName": "MINISTERUL ENERGIEI",
+     "authorityLevel": "unknown",
+     "enterpriseStatusRaw": null
+    },
+    {
+     "sourceFamily": "s1001",
+     "authorityCui": "43507695",
+     "authorityName": "MINISTERUL ENERGIEI",
+     "authorityLevel": "central",
+     "enterpriseStatusRaw": "ACTIV"
+    }
+   ],
+   "sources": [
+    {
+     "family": "amepip",
+     "laneStatus": "available",
+     "observedAt": "2026-06-18T19:46:38.921000Z",
+     "sourceLastModifiedAt": "2026-01-13T14:23:50.041841Z",
+     "sourceUrl": "https://data.gov.ro/dataset/5a4d4fdb-1e06-4ea6-a3b5-aef01ebba168/resource/8865d8b1-e5db-4a14-8721-9048af14cafe/download/datecompanii_ind-finnefin.xlsx"
+    },
+    {
+     "family": "s1001",
+     "laneStatus": "partial",
+     "observedAt": "2026-10-06T17:29:46.914000Z",
+     "sourceLastModifiedAt": null,
+     "sourceUrl": "http://static.anaf.ro/static/10/Anaf/Declaratii_R/S1001/Lista%20finala%20a%20IP%20care%20aplica%20OMFP%202873%20si%202874%20%2026%20august%202026%20.pdf"
+    },
+    {
+     "family": "json_apt",
+     "laneStatus": "partial",
+     "observedAt": "2026-10-06T17:40:39.472000Z",
+     "sourceLastModifiedAt": null,
+     "sourceUrl": "https://amepip.gov.ro/anunturi-de-selectie/"
+    }
+   ]
+  },
+  "company": {
+   "organizationId": "org:171308",
+   "cui": "13267213",
+   "codInmatriculare": "J2000007426409",
+   "legalName": "SOCIETATEA DE PRODUCERE A ENERGIEI ELECTRICE IN HIDROCENTRALE  HIDROELECTRICA S.A.",
+   "nameSource": "onrc_edition",
+   "legalForm": "SA",
+   "registrationDate": "2000-08-10",
+   "status": null,
+   "address": {
+    "display": "",
+    "county": "București",
+    "locality": null
+   },
+   "geography": {
+    "uatSirutaCode": "179141",
+    "uatName": "Sectorul 1",
+    "countyName": "București",
+    "matchConfidence": "safe"
+   },
+   "caenActivities": [],
+   "activitySelection": {
+    "basis": "onrc_multiple_classes",
+    "classKeyCount": 15,
+    "unqualifiedObservationCount": 0,
+    "observationCount": 15,
+    "caenCoverage": "complete",
+    "editionId": "1",
+    "editionSourceDate": "2026-09-02",
+    "anafCode": "3512",
+    "anafCodeForm": "four_digit",
+    "anafCodeUsable": true,
+    "anafCaenFormPolicy": "anaf-caen-form-policy-v1",
+    "anafStatusDate": "2026-06-15",
+    "agreement": "differs",
+    "source": null,
+    "code": null,
+    "revision": null,
+    "label": null,
+    "descriptionStatus": null,
+    "descriptions": []
+   },
+   "mainActivity": {
+    "availability": "ASSIGNED",
+    "reason": null,
+    "activity": {
+     "policy": "anaf-assumed-main-caen-v1",
+     "basis": "ANAF_ASSUMED_MAIN",
+     "currentness": "PENDING_REFRESH",
+     "status": "NO_ONRC_MATCH",
+     "matchBasis": null,
+     "revisionBasis": null,
+     "resolved": null,
+     "candidates": [],
+     "correctionId": null,
+     "anaf": {
+      "originalToken": "3512",
+      "jsonType": "STRING",
+      "tokenForm": "FOUR_DIGIT",
+      "canonicalDigits": "3512",
+      "assumedCode": "3512",
+      "v3Form": "four_digit",
+      "statusDate": "2026-06-15",
+      "retrievedAt": "2026-07-03T06:33:20.242836Z",
+      "sourceUrl": null,
+      "sourceSnapshotId": "anaf:tva:2026-06-15:13267213",
+      "sourceHash": "c778570e83840534a2ddb61b4443f9a92b771a001bba527c096d60d2eab94392",
+      "rawCaptureId": null,
+      "rawCustodyId": null,
+      "evidenceCustody": "POINTER_BOUND_AT_DERIVATION"
+     },
+     "anafWithdrawn": false,
+     "integrityHeld": false,
+     "edition": {
+      "editionId": "1",
+      "sourcePublishedAt": "2026-09-02",
+      "caenCoverage": "complete"
+     },
+     "derivedAt": "2026-10-16T20:39:48.286187Z",
+     "evidenceAt": "2026-10-16T20:41:18.968214Z",
+     "refreshedAt": "2026-11-30T22:12:17.283405Z",
+     "resolutionId": "149486",
+     "supportId": "149486",
+     "refreshId": "4",
+     "contentEpoch": "1",
+     "cacheKey": "main-v2:a:d7eb5032e795534f2979eac2d4294271a80c6b69ef7328db00937df555ff9972"
+    }
+   },
+   "fiscal": {
+    "vatPayer": true,
+    "inactive": false,
+    "anafFound": true,
+    "asOfDate": "2026-06-15",
+    "fiscalCaen": {
+     "code": "3512",
+     "rev": null
+    }
+   },
+   "financials": [
+    {
+     "fiscalYear": 2025,
+     "sourceSystem": "anaf",
+     "turnover": 9758404582,
+     "netProfit": 3337517121,
+     "netLoss": 0,
+     "employees": 3554,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 10109194020,
+      "totalExpenses": 6193751383,
+      "grossProfit": 3915442637,
+      "grossLoss": 0,
+      "receivables": 1808480516,
+      "currentAssets": 6482215902,
+      "fixedAssets": 20065052100,
+      "cashAndBank": 871867290,
+      "prepaidExpenses": 10698013,
+      "deferredIncome": 200628608,
+      "subscribedCapital": 4498025670,
+      "inventories": 69851954,
+      "debts": 3091384669,
+      "provisions": 1155395582,
+      "totalEquity": 22110557156,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "9758404582",
+      "net_profit": "3337517121",
+      "net_loss": "0",
+      "employees": "3554",
+      "total_revenue": "10109194020",
+      "total_expenses": "6193751383",
+      "gross_profit": "3915442637",
+      "gross_loss": "0",
+      "receivables": "1808480516",
+      "current_assets": "6482215902",
+      "fixed_assets": "20065052100",
+      "cash_and_bank": "871867290",
+      "prepaid_expenses": "10698013",
+      "deferred_income": "200628608",
+      "subscribed_capital": "4498025670",
+      "inventories": "69851954",
+      "debts": "3091384669",
+      "provisions": "1155395582",
+      "total_equity": "22110557156",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "3337517121"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2024,
+     "sourceSystem": "anaf",
+     "turnover": 9659879145,
+     "netProfit": 4071551582,
+     "netLoss": 0,
+     "employees": 3537,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 10137982399,
+      "totalExpenses": 5357553588,
+      "grossProfit": 4780428811,
+      "grossLoss": 0,
+      "receivables": 1772335793,
+      "currentAssets": 6694546218,
+      "fixedAssets": 20249589279,
+      "cashAndBank": 1377580711,
+      "prepaidExpenses": 13808203,
+      "deferredIncome": 254406824,
+      "subscribedCapital": 4498025670,
+      "inventories": 68696719,
+      "debts": 2819221826,
+      "provisions": 1067887420,
+      "totalEquity": 22816427630,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "9659879145",
+      "net_profit": "4071551582",
+      "net_loss": "0",
+      "employees": "3537",
+      "total_revenue": "10137982399",
+      "total_expenses": "5357553588",
+      "gross_profit": "4780428811",
+      "gross_loss": "0",
+      "receivables": "1772335793",
+      "current_assets": "6694546218",
+      "fixed_assets": "20249589279",
+      "cash_and_bank": "1377580711",
+      "prepaid_expenses": "13808203",
+      "deferred_income": "254406824",
+      "subscribed_capital": "4498025670",
+      "inventories": "68696719",
+      "debts": "2819221826",
+      "provisions": "1067887420",
+      "total_equity": "22816427630",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "4071551582"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2023,
+     "sourceSystem": "anaf",
+     "turnover": 12342326973,
+     "netProfit": 6352326530,
+     "netLoss": 0,
+     "employees": 3461,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 12737380041,
+      "totalExpenses": 5294431478,
+      "grossProfit": 7442948563,
+      "grossLoss": 0,
+      "receivables": 3348523832,
+      "currentAssets": 8238150638,
+      "fixedAssets": 20812171940,
+      "cashAndBank": 479347211,
+      "prepaidExpenses": 14370969,
+      "deferredIncome": 165848330,
+      "subscribedCapital": 4498025670,
+      "inventories": 60797743,
+      "debts": 2837836458,
+      "provisions": 1024007762,
+      "totalEquity": 25037000997,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "12342326973",
+      "net_profit": "6352326530",
+      "net_loss": "0",
+      "employees": "3461",
+      "total_revenue": "12737380041",
+      "total_expenses": "5294431478",
+      "gross_profit": "7442948563",
+      "gross_loss": "0",
+      "receivables": "3348523832",
+      "current_assets": "8238150638",
+      "fixed_assets": "20812171940",
+      "cash_and_bank": "479347211",
+      "prepaid_expenses": "14370969",
+      "deferred_income": "165848330",
+      "subscribed_capital": "4498025670",
+      "inventories": "60797743",
+      "debts": "2837836458",
+      "provisions": "1024007762",
+      "total_equity": "25037000997",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "6352326530"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2022,
+     "sourceSystem": "anaf",
+     "turnover": 9220668081,
+     "netProfit": 4394378205,
+     "netLoss": 0,
+     "employees": 3388,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 9893210892,
+      "totalExpenses": 4757226741,
+      "grossProfit": 5135984151,
+      "grossLoss": 0,
+      "receivables": 1656208658,
+      "currentAssets": 5497463082,
+      "fixedAssets": 19898289282,
+      "cashAndBank": 742763358,
+      "prepaidExpenses": 7992425,
+      "deferredIncome": 226290848,
+      "subscribedCapital": 4484594820,
+      "inventories": 63746004,
+      "debts": 2578777005,
+      "provisions": 972363705,
+      "totalEquity": 21626313231,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "9220668081",
+      "net_profit": "4394378205",
+      "net_loss": "0",
+      "employees": "3388",
+      "total_revenue": "9893210892",
+      "total_expenses": "4757226741",
+      "gross_profit": "5135984151",
+      "gross_loss": "0",
+      "receivables": "1656208658",
+      "current_assets": "5497463082",
+      "fixed_assets": "19898289282",
+      "cash_and_bank": "742763358",
+      "prepaid_expenses": "7992425",
+      "deferred_income": "226290848",
+      "subscribed_capital": "4484594820",
+      "inventories": "63746004",
+      "debts": "2578777005",
+      "provisions": "972363705",
+      "total_equity": "21626313231",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "4394378205"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2021,
+     "sourceSystem": "anaf",
+     "turnover": 6335390471,
+     "netProfit": 3019511168,
+     "netLoss": 0,
+     "employees": 3300,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 6647972118,
+      "totalExpenses": 3109486923,
+      "grossProfit": 3538485195,
+      "grossLoss": 0,
+      "receivables": 890299249,
+      "currentAssets": 4311759691,
+      "fixedAssets": 18369170988,
+      "cashAndBank": 1038653741,
+      "prepaidExpenses": 5334551,
+      "deferredIncome": 240609244,
+      "subscribedCapital": 4484474670,
+      "inventories": 56749414,
+      "debts": 2401765004,
+      "provisions": 890984647,
+      "totalEquity": 19152906335,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "6335390471",
+      "net_profit": "3019511168",
+      "net_loss": "0",
+      "employees": "3300",
+      "total_revenue": "6647972118",
+      "total_expenses": "3109486923",
+      "gross_profit": "3538485195",
+      "gross_loss": "0",
+      "receivables": "890299249",
+      "current_assets": "4311759691",
+      "fixed_assets": "18369170988",
+      "cash_and_bank": "1038653741",
+      "prepaid_expenses": "5334551",
+      "deferred_income": "240609244",
+      "subscribed_capital": "4484474670",
+      "inventories": "56749414",
+      "debts": "2401765004",
+      "provisions": "890984647",
+      "total_equity": "19152906335",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "3019511168"
+     },
+     "reportingForm": "ifrs"
+    },
+    {
+     "fiscalYear": 2020,
+     "sourceSystem": "anaf",
+     "turnover": 3839908817,
+     "netProfit": 1451575383,
+     "netLoss": 0,
+     "employees": 3354,
+     "currency": "RON",
+     "summary": {
+      "totalRevenue": 3934092701,
+      "totalExpenses": 2151738141,
+      "grossProfit": 1782354560,
+      "grossLoss": 0,
+      "receivables": 562537076,
+      "currentAssets": 2705927499,
+      "fixedAssets": 13933358007,
+      "cashAndBank": 353667169,
+      "prepaidExpenses": 2572885,
+      "deferredIncome": 223836998,
+      "subscribedCapital": 4484474670,
+      "inventories": 59652131,
+      "debts": 1067464855,
+      "provisions": 823504959,
+      "totalEquity": 14527051579,
+      "patrimonyRegie": 0
+     },
+     "originals": {
+      "turnover": "3839908817",
+      "net_profit": "1451575383",
+      "net_loss": "0",
+      "employees": "3354",
+      "total_revenue": "3934092701",
+      "total_expenses": "2151738141",
+      "gross_profit": "1782354560",
+      "gross_loss": "0",
+      "receivables": "562537076",
+      "current_assets": "2705927499",
+      "fixed_assets": "13933358007",
+      "cash_and_bank": "353667169",
+      "prepaid_expenses": "2572885",
+      "deferred_income": "223836998",
+      "subscribed_capital": "4484474670",
+      "inventories": "59652131",
+      "debts": "1067464855",
+      "provisions": "823504959",
+      "total_equity": "14527051579",
+      "patrimony_regie": "0"
+     },
+     "source": {
+      "url": null,
+      "urlKind": null
+     },
+     "qualification": {
+      "assessment": "assessed",
+      "reason": null,
+      "releaseId": "22",
+      "policyVersion": "companies-analytics-admission-2026-11-27-q1",
+      "policySha256": "9c522fe34c8539311c0751b2a0941aa709127d6f3316e589c61386079d47f62b",
+      "policyApprovedOn": "2026-11-27",
+      "evaluatorVersion": "sql-v1",
+      "holdReason": null,
+      "statuses": {
+       "turnover": "reported",
+       "net_profit": "reported",
+       "net_loss": "reported",
+       "employees": "reported",
+       "total_revenue": "reported",
+       "total_expenses": "reported",
+       "gross_profit": "reported",
+       "gross_loss": "reported",
+       "receivables": "reported",
+       "current_assets": "reported",
+       "fixed_assets": "reported",
+       "cash_and_bank": "reported",
+       "prepaid_expenses": "reported",
+       "deferred_income": "reported",
+       "subscribed_capital": "reported",
+       "inventories": "reported",
+       "debts": "reported",
+       "provisions": "reported",
+       "total_equity": "reported",
+       "patrimony_regie": "reported",
+       "net_result": "reported"
+      },
+      "netResult": "1451575383"
+     },
+     "reportingForm": "ifrs"
+    }
+   ],
+   "longFormStatements": [],
+   "ifrsFormYears": [],
+   "financialTrajectory": {
+    "fromYear": 2024,
+    "toYear": 2025,
+    "turnoverDelta": 98525437,
+    "netResultDelta": -734034461,
+    "employeesDelta": 17,
+    "turnoverDeltaReason": null,
+    "netResultDeltaReason": null,
+    "employeesDeltaReason": null
+   },
+   "publicMoney": {
+    "totalRon": null,
+    "flowCount": 820,
+    "byFlowType": [],
+    "byYear": []
+   },
+   "sources": [
+    {
+     "id": "onrc",
+     "snapshotDate": "2026-09-02"
+    },
+    {
+     "id": "anaf",
+     "snapshotDate": "2026-06-15"
+    }
+   ],
+   "registry": {
+    "registry": {
+     "mode": "live",
+     "state": "published",
+     "editionId": "1",
+     "sourceSnapshotId": "onrc:937617a7-6070-4edc-9d39-e790596dca37",
+     "sourcePublishedAt": "2026-09-02",
+     "interpretationVersion": "onrc-edition-v1",
+     "dimensionPolicyVersion": "onrc-dimensions-v1",
+     "eligibilityPolicyVersion": "public-legal-person-v1",
+     "publicationEpoch": "1",
+     "accessEpoch": "38",
+     "reason": null,
+     "scopeKey": "onrc:published:1:1:38"
+    },
+    "cuiState": "in_edition",
+    "profile": {
+     "legalForm": {
+      "value": "SA",
+      "basis": "single_observation"
+     },
+     "recordedDate": {
+      "value": "2000-08-10",
+      "basis": "single_observation"
+     },
+     "countyCode": {
+      "value": "B",
+      "basis": "single_observation"
+     },
+     "uatSirutaCode": {
+      "value": "179141",
+      "basis": "single_observation"
+     },
+     "statusCode": {
+      "value": null,
+      "basis": "multiple_values"
+     },
+     "legalPersonEligibility": "eligible"
+    },
+    "identifiers": [
+     {
+      "id": "1:J2000007426409",
+      "identifierKey": "J2000007426409",
+      "statusCodes": [
+       "1048",
+       "2072",
+       "2104"
+      ],
+      "hasActiveObservation": true,
+      "countyCodes": [
+       "B"
+      ]
+     }
+    ],
+    "observationsTruncated": false
+   }
+  }
+ }
+}

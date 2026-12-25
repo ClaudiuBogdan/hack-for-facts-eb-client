@@ -4,6 +4,7 @@ import type { SupportedLocale } from "@/lib/i18n";
 import type {
   ParliamentMember,
   MemberVoteChoice,
+  VoteChamber,
   VoteOutcome,
   VoteType,
 } from "@/schemas/parliament";
@@ -199,6 +200,13 @@ export function getVoteOutcomeSentence(outcome: VoteOutcome): string {
     case "necunoscut":
       return i18n._(msg`Rezultatul votului nu a fost publicat`);
   }
+}
+
+/** Which chamber adopted the bill, for one chamber's vote makes no law, and whose record says it (`adoptionRecordOf`). */
+export function getAdoptionSentence(chamber: VoteChamber, site: string): string {
+  return chamber === "senat"
+    ? i18n._(msg`Adoptat de Senat, potrivit fișei proiectului pe ${site}`)
+    : i18n._(msg`Adoptat de Camera Deputaților, potrivit fișei proiectului pe ${site}`);
 }
 
 /** Accent / border color for vote cards — adoptat vs respins vs no result. */
