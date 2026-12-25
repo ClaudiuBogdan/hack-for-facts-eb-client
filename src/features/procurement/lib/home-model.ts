@@ -255,7 +255,8 @@ export function tidyName(name: string): string {
       // Initials with their dots („C.N.I.", „I.S.P.C.F.") stay initials.
       if (KEEP_UPPER.has(upper) || /^(?:\p{L}\.){2,}\p{L}?$/u.test(upper)) return upper
       if (index > 0 && KEEP_LOWER.has(word)) return word
-      return word.charAt(0).toLocaleUpperCase('ro-RO') + word.slice(1)
+      // The first letter, past an opening quote („ECONEAMT”).
+      return word.replace(/^[„“”"'«]*\p{L}/u, (start) => start.toLocaleUpperCase('ro-RO'))
     })
     .join('')
 }

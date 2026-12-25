@@ -317,10 +317,10 @@ function groupOf(alias: string): BuyerFieldGroup {
   return 'figures'
 }
 
-/** The buyer's name in the budget platform's record of it; null without one. */
-function recordedName(raw: RawBuyerProfile): string | null {
+/** The buyer's name in the budget platform's record of it; null without one, or where the record is named by the code itself. */
+function recordedName(raw: RawBuyerProfile, cui: string): string | null {
   const entity = buyerEntitySchema.parse(raw.entity ?? null)
-  const own = entity?.organization?.name ?? entity?.reference?.name ?? ''
+  const own = [entity?.organization?.name, entity?.reference?.name].find((name) => name && name !== cui) ?? ''
   return buyerName(own, entity?.territory ?? null, entity?.reference?.isTerritorialExecutive ?? false) || null
 }
 
@@ -378,7 +378,7 @@ export function mapBuyerProfile(
   const population = entity?.annualPopulation?.population ?? null
   const identity: BuyerIdentity = {
     cui,
-    name: recordedName(raw) ?? cui,
+    name: recordedName(raw, cui) ?? cui,
     entityType: reference?.entityType ?? null,
     isTownHall: townHall,
     place: territory,
@@ -625,7 +625,7 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   const keysSeen = keysRead.catch(() => null).then((raw) => ({ raw, seen: newestKey() }))
   const extrasRead = Promise.all([keysSeen, identityRead]).then(async ([{ raw: keysRaw, seen: seenWithKeys }, identity]): Promise<BuyerExtras | null> => {
     if (keysRaw === null) return null
-    const recorded = recordedName(identity.raw)
+    const recorded = recordedName(identity.raw, cui)
     const found = buyerKeysOf({ ...keysRaw, ...identity.raw })
     // The buyer's own label rides along: it names the page when the budget platform has no record of the buyer.
     // The registry names the buyer itself only (its identity's fallback): no supplier, on either grain.
@@ -652,13 +652,13 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   })
   // Read by a server render whose profile failed, and by nobody else. The budget record alone: it says that the code is an
   // institution's. A label says only how a code is called, buyer or not, and without the profile nothing says which.
-  const naming = identityRead.then((identity) => recordedName(identity.raw))
+  const naming = identityRead.then((identity) => recordedName(identity.raw, cui))
   naming.catch(() => undefined)
   onNaming?.(naming)
 
   // No register names it — neither the budget record nor the label, both read: the name SEAP gives, beside the other reads.
   const seapRead = Promise.all([identityRead, extrasRead]).then(([identity, extras]) =>
-    extras && !identity.failed && !recordedName(identity.raw) && !extras.names.get(cui) ? readSeapName(cui, signal) : NO_SEAP_NAME,
+    extras && !identity.failed && !recordedName(identity.raw, cui) && !extras.names.get(cui) ? readSeapName(cui, signal) : NO_SEAP_NAME,
   )
   seapRead.catch(() => undefined)
 

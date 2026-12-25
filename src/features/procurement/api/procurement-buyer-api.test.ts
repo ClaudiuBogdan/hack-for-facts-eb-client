@@ -506,10 +506,10 @@ describe('fetchProcurementBuyer', () => {
 
   describe('a buyer no register names (owner, 25 December 2026)', () => {
     /** Neither the budget platform nor the label names it; the contract awards answer `summary`. */
-    function unnamed(summary: () => Promise<unknown>) {
+    function unnamed(summary: () => Promise<unknown>, record: unknown = null) {
       const { entity: _entity, ...raw } = otopeni()
       graphqlQuery.mockImplementation((_query: string, _variables: unknown, options: { readonly operationName: string }) => {
-        if (options.operationName === 'ProcurementBuyerIdentity') return Promise.resolve({ entity: null })
+        if (options.operationName === 'ProcurementBuyerIdentity') return Promise.resolve({ entity: record })
         if (options.operationName === 'ProcurementBuyerExtras') return Promise.resolve({ ...extras(), labels: [{ cui: '4364446', canonicalName: null, status: 'placeholder' }] })
         if (options.operationName === 'ProcurementBuyerSeapName') return summary()
         return Promise.resolve(raw)
@@ -522,6 +522,12 @@ describe('fetchProcurementBuyer', () => {
       const profile = await unnamed(named('ASOCIATIA DE DEZVOLTARE ECONEAMT', 'portal'))
       expect(profile.identity).toMatchObject({ name: 'Asociatia de Dezvoltare Econeamt', nameFromSeap: true })
       expect(callOf('ProcurementBuyerSeapName')?.[1]).toEqual({ buyerFiscalCode: '4364446' })
+    })
+
+    it('takes it also where the budget platform’s record is named by the code itself, as dev serves these buyers', async () => {
+      const record = { cui: '4364446', organization: { name: '4364446' }, reference: null, territory: null, budget: null }
+      const profile = await unnamed(named('ASOCIATIA DE DEZVOLTARE ECONEAMT', 'portal'), record)
+      expect(profile.identity).toMatchObject({ name: 'Asociatia de Dezvoltare Econeamt', nameFromSeap: true })
     })
 
     it.each([

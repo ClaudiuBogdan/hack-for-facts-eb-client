@@ -76,6 +76,9 @@ describe('labels', () => {
     expect(tidyName('SPEDITION UMB S.R.L.')).toBe('Spedition Umb S.R.L.')
     expect(tidyName('COMPANIA NATIONALA DE INVESTITII C.N.I. SA')).toBe('Compania Nationala de Investitii C.N.I. SA')
     expect(tidyName('Institutul Clinic Fundeni')).toBe('Institutul Clinic Fundeni')
+    // A name in quotes opens with a capital of its own.
+    expect(tidyName('ASOCIATIA DE DEZVOLTARE „ECONEAMT”')).toBe('Asociatia de Dezvoltare „Econeamt”')
+    expect(tidyName('COLEGIUL NATIONAL "MIHAI EMINESCU" IASI')).toBe('Colegiul National "Mihai Eminescu" Iasi')
   })
 
   it('sets a title shouted in capitals in sentence case, and leaves a written one alone', () => {
