@@ -750,7 +750,7 @@ msgid "{0, plural, one {# intervenție} few {# intervenții} other {# de interve
 msgstr "{0, plural, one {# speech} other {# speeches}}"
 
 #. placeholder {0}: notes.length
-#: src/features/legal/components/act-provenance-notes.tsx:210
+#: src/features/legal/components/act-provenance-notes.tsx:216
 msgid "{0, plural, one {# limită} few {# limite} other {# de limite}}"
 msgstr "{0, plural, one {# limitation} other {# limitations}}"
 
@@ -7316,15 +7316,15 @@ msgstr "partial repeal"
 msgid "abrogare totală"
 msgstr "full repeal"
 
-#: src/features/legal/components/act-provenance-notes.tsx:91
+#: src/features/legal/components/act-provenance-notes.tsx:97
 msgid "Abrogarea este citită direct în {repealingLaw}, {clause}, nu dedusă din legăturile dintre acte."
 msgstr "The repeal was read directly in {repealingLaw}, {clause}, not derived from the links between acts."
 
-#: src/features/legal/components/act-provenance-notes.tsx:96
+#: src/features/legal/components/act-provenance-notes.tsx:102
 msgid "Abrogarea este citită direct în textul care o dispune, nu dedusă din legăturile dintre acte."
 msgstr "The repeal is read directly in the text that orders it, not inferred from the links between acts."
 
-#: src/features/legal/components/act-provenance-notes.tsx:115
+#: src/features/legal/components/act-provenance-notes.tsx:121
 msgid "Abrogarea este preluată din mențiunea Portalului Legislativ pentru acest act, nu citită în textul care o dispune."
 msgstr "The repeal is taken from Portal Legislativ’s own mark on this act, not read in the text that orders it."
 
@@ -7397,7 +7397,7 @@ msgstr "Abstentions"
 #: src/features/elections/results/components/result-frame.tsx:22
 #: src/features/entities/seo/entity-share-seo.ts:291
 #: src/features/legal/components/hub/legislation-hub.tsx:114
-#: src/features/legal/seo/legal-act-seo.ts:263
+#: src/features/legal/seo/legal-act-seo.ts:267
 #: src/features/national-budget/home/components/person-head.tsx:138
 #: src/features/parliament/components/parliament-way-back-line.tsx:47
 #: src/features/parliament/seo/parliament-head.ts:221
@@ -7491,7 +7491,7 @@ msgstr "This measure is available by county only."
 #~ msgid "Această pagină nu există pentru filtrele alese."
 #~ msgstr "This page does not exist for the chosen filters."
 
-#: src/features/legal/components/act-provenance-notes.tsx:75
+#: src/features/legal/components/act-provenance-notes.tsx:76
 msgid "Această pagină rulează pe date demonstrative: două acte reale, copiate din producție la 1 august 2026. Cifrele și statutul erau corecte atunci, nu neapărat astăzi."
 msgstr "This page runs on demonstration data: two real acts, copied from production on 1 August 2026. The figures and status were correct then, not necessarily today."
 
@@ -8322,7 +8322,7 @@ msgstr "Acts by the act's year"
 #~ msgid "Acte găsite"
 #~ msgstr "Acts found"
 
-#: src/features/legal/components/legislation-act-finder.tsx:912
+#: src/features/legal/components/legislation-act-finder.tsx:913
 msgid "Acte identificate"
 msgstr "Identified acts"
 
@@ -16211,7 +16211,7 @@ msgstr "Caută obiective"
 #~ msgid "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 #~ msgstr "Search any company in Romania by name or CUI: its status, county and activities from the published edition of the trade register (ONRC), ANAF’s fiscal data and the financial statements filed, each with its source and date."
 
-#: src/features/legal/components/legislation-act-finder.tsx:898
+#: src/features/legal/components/legislation-act-finder.tsx:899
 msgid "Caută pe Portalul Legislativ"
 msgstr "Search the Legislative Portal"
 
@@ -16999,7 +16999,7 @@ msgstr "What you cannot find yet"
 msgid "Ce nu spune cifra"
 msgstr "Ce nu spune cifra"
 
-#: src/features/legal/components/act-provenance-notes.tsx:208
+#: src/features/legal/components/act-provenance-notes.tsx:214
 msgid "Ce nu vă putem spune despre acest act"
 msgstr "What we cannot tell you about this act"
 
@@ -23514,7 +23514,7 @@ msgid "Cunoaștem structura acestei matrice din catalogul INS, dar nu i-am înc�
 msgstr "We know this matrix's structure from the INS catalog, but its data has not been loaded yet. You can request that it be prioritized."
 
 #. placeholder {0}: act.aliases.join(', ')
-#: src/features/legal/components/act-detail-header.tsx:247
+#: src/features/legal/components/act-detail-header.tsx:252
 msgid "cunoscut și ca {0}"
 msgstr "also known as {0}"
 
@@ -25834,7 +25834,7 @@ msgstr "Open {0}"
 msgid "Deschide achizițiile din județ"
 msgstr "Open the county's purchases"
 
-#: src/features/legal/components/legislation-act-finder.tsx:875
+#: src/features/legal/components/legislation-act-finder.tsx:876
 msgid "Deschide actul"
 msgstr "Open the act"
 
@@ -30379,7 +30379,7 @@ msgstr "Extraction of crude petroleum and natural gas"
 msgid "Extraction confidence"
 msgstr "Extraction confidence"
 
-#: src/features/legal/components/act-provenance-notes.tsx:157
+#: src/features/legal/components/act-provenance-notes.tsx:163
 msgid "Extragerea acestui document a fost marcată ca suspectă, deci titlul, datele sau structura pot fi incomplete."
 msgstr "The extraction of this document was flagged as suspect, so its title, dates or structure may be incomplete."
 
@@ -38782,7 +38782,7 @@ msgstr "Included in totals."
 msgid "intră în vigoare la {0}"
 msgstr "enters into force on {0}"
 
-#: src/features/legal/seo/legal-act-seo.ts:151
+#: src/features/legal/seo/legal-act-seo.ts:155
 msgid "Intrare în vigoare: {inForce}."
 msgstr "Entry into force: {inForce}."
 
@@ -40453,7 +40453,7 @@ msgstr "Links to the law's documents are pending; each document has its SHA-256 
 msgid "Legăturile nu sunt disponibile pentru acest act."
 msgstr "Links are not available for this act."
 
-#: src/features/legal/components/act-detail-header.tsx:257
+#: src/features/legal/components/act-detail-header.tsx:262
 msgid "Legăturile și rezumatul provin din corpusul anterior."
 msgstr "The links and summary come from the earlier corpus."
 
@@ -40801,7 +40801,7 @@ msgstr "Romania's<0/>legislation"
 #: src/features/legal/components/hub/legislation-hub-head.tsx:41
 #: src/features/legal/components/hub/legislation-hub.tsx:118
 #: src/features/legal/components/legislation-shell.tsx:83
-#: src/features/legal/seo/legal-act-seo.ts:264
+#: src/features/legal/seo/legal-act-seo.ts:268
 msgid "Legislație"
 msgstr "Legislation"
 
@@ -41027,7 +41027,7 @@ msgstr "Limite UAT"
 msgid "Limite UAT: ANCPI, prin"
 msgstr "UAT boundaries: ANCPI, via"
 
-#: src/features/legal/components/act-provenance-notes.tsx:217
+#: src/features/legal/components/act-provenance-notes.tsx:223
 msgid "Limitele acestor date, spuse pe față."
 msgstr "The limits of this data, stated plainly."
 
@@ -41090,7 +41090,7 @@ msgstr "Political line in {year} (result derived from votes)"
 msgid "Linie"
 msgstr "Line"
 
-#: src/features/legal/components/act-provenance-notes.tsx:174
+#: src/features/legal/components/act-provenance-notes.tsx:180
 msgid "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din Portalul Legislativ."
 msgstr "The act's heading lines are not repeated in the body of the text above where the page header already shows the same information. The rest of the text is reproduced exactly as on the Legislative Portal."
 
@@ -42770,7 +42770,7 @@ msgstr "More acts"
 msgid "Mai multe acte poartă acest număr: emitentul le deosebește."
 msgstr "Several acts bear this number: the issuer tells them apart."
 
-#: src/features/legal/components/legislation-act-finder.tsx:910
+#: src/features/legal/components/legislation-act-finder.tsx:911
 msgid "Mai multe acte poartă acest nume: alege actul"
 msgstr "Several acts bear this name: choose the act"
 
@@ -44470,7 +44470,7 @@ msgstr "Changes"
 #~ msgid "Modificările citite din titluri, pe actele pe care le schimbă."
 #~ msgstr "Amendments read from titles, on the acts they change."
 
-#: src/features/legal/components/act-detail-header.tsx:171
+#: src/features/legal/components/act-detail-header.tsx:176
 msgid "Modificările și unele abrogări publicate după {changesLimit} pot lipsi de pe această pagină."
 msgstr "Amendments and some repeals published after {changesLimit} may be missing from this page."
 
@@ -47661,7 +47661,7 @@ msgstr "We do not show a consolidated form without the Legislative Portal's labe
 msgid "Nu am eliminat suprapunerile: ambele sunt înregistrări oficiale."
 msgstr "We have not removed the overlaps: both are official records."
 
-#: src/features/legal/components/legislation-act-finder.tsx:890
+#: src/features/legal/components/legislation-act-finder.tsx:891
 msgid "Nu am găsit „{q}\" în datele noastre"
 msgstr "We could not find “{q}” in our data"
 
@@ -47936,7 +47936,7 @@ msgstr "We could not read the group's revenue and spending."
 msgid "Nu am putut citi voturile."
 msgstr "We couldn't read the votes."
 
-#: src/features/legal/components/act-provenance-notes.tsx:143
+#: src/features/legal/components/act-provenance-notes.tsx:149
 msgid "Nu am putut confirma în ce număr din Monitorul Oficial a apărut acest act."
 msgstr "We could not confirm in which issue of the Official Gazette this act appeared."
 
@@ -48253,7 +48253,7 @@ msgstr "We have no financial statements for this NGO. Their absence does not mea
 msgid "Nu avem un link public functional pentru aceasta resursa; lacuna este pastrata ca dovada, nu completata cu zero."
 msgstr "Nu avem un link public functional pentru aceasta resursa; lacuna este pastrata ca dovada, nu completata cu zero."
 
-#: src/features/legal/components/act-provenance-notes.tsx:193
+#: src/features/legal/components/act-provenance-notes.tsx:199
 msgid "Nu avem un rezumat generat pentru acest act — stratul explicativ lipsește; textul și fișa rămân complete."
 msgstr "We do not have a generated summary for this act — the explanatory layer is missing; the text and the act page remain complete."
 
@@ -48917,7 +48917,7 @@ msgstr "The number of meetings of this committee is not yet available."
 msgid "Numărul de voturi pe grup poate diferi de totalul votului atunci când unii membri nu au participat sau nu au votat în mod explicit."
 msgstr "Group totals may differ from the vote total if some members did not take part or did not record an explicit choice."
 
-#: src/features/legal/components/act-provenance-notes.tsx:139
+#: src/features/legal/components/act-provenance-notes.tsx:145
 msgid "Numărul din Monitorul Oficial de mai sus este cel indicat de Portalul Legislativ; arhiva noastră nu îl confirmă."
 msgstr "The Official Gazette issue named above is the one given by the Legislative Portal; our archive does not confirm it."
 
@@ -50991,7 +50991,7 @@ msgstr "The locality page"
 msgid "Pagină negăsită"
 msgstr "Page not found"
 
-#: src/features/legal/components/act-provenance-notes.tsx:101
+#: src/features/legal/components/act-provenance-notes.tsx:107
 msgid "Pagina nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 msgstr "This page does not take Constitutional Court decisions into account. An article declared unconstitutional may still appear as in force. Check the Court’s decisions separately."
 
@@ -56053,11 +56053,11 @@ msgstr "Published in"
 #~ msgid "Publicat în Monitorul Oficial {moCitation}"
 #~ msgstr "Published in the Official Gazette {moCitation}"
 
-#: src/features/legal/seo/legal-act-seo.ts:153
+#: src/features/legal/seo/legal-act-seo.ts:157
 msgid "Publicat în Monitorul Oficial nr. {issueNumber} din {issueDay}."
 msgstr "Published in Monitorul Oficial no. {issueNumber} of {issueDay}."
 
-#: src/features/legal/seo/legal-act-seo.ts:153
+#: src/features/legal/seo/legal-act-seo.ts:157
 msgid "Publicat în Monitorul Oficial nr. {issueNumber}."
 msgstr "Published in Monitorul Oficial no. {issueNumber}."
 
@@ -58067,6 +58067,10 @@ msgstr "rejects"
 msgid "respinge o ordonanță"
 msgstr "rejects an ordinance"
 
+#: src/features/legal/components/act-provenance-notes.tsx:92
+msgid "Respingerea este citită direct în {rejectingLaw}, nu dedusă din legăturile dintre acte."
+msgstr "The rejection is read directly in {rejectingLaw}, not inferred from the links between acts."
+
 #: src/features/parliament/lib/bill-labels.ts:85
 msgid "Respingerea nu a trecut"
 msgstr "Rejection failed"
@@ -58082,6 +58086,10 @@ msgstr "Rejection failed"
 #: src/features/parliament/lib/bills-list-labels.ts:31
 msgid "Respins"
 msgstr "Rejected"
+
+#: src/features/legal/components/act-repeal-line.tsx:53
+msgid "Respinsă prin <0>{name}</0>."
+msgstr "Rejected by <0>{name}</0>."
 
 #: src/features/parliament/lib/bills-list-labels.ts:13
 msgid "Respinse"
@@ -59710,7 +59718,7 @@ msgstr "only the essentials apply"
 msgid "Se așteaptă traducerea"
 msgstr "Awaiting translation"
 
-#: src/features/legal/components/legislation-act-finder.tsx:931
+#: src/features/legal/components/legislation-act-finder.tsx:932
 msgid "Se caută"
 msgstr "Searching"
 
@@ -63265,13 +63273,17 @@ msgstr "System status"
 msgid "stare:"
 msgstr "status:"
 
-#: src/features/legal/seo/legal-act-seo.ts:150
+#: src/features/legal/seo/legal-act-seo.ts:154
 msgid "Stare: {statusWord} (schimbările de după {changesLimit} pot lipsi)."
 msgstr "Status: {statusWord} (changes after {changesLimit} may be missing)."
 
-#: src/features/legal/seo/legal-act-seo.ts:149
+#: src/features/legal/seo/legal-act-seo.ts:153
 msgid "Stare: {statusWord}."
 msgstr "Status: {statusWord}."
+
+#: src/features/legal/seo/legal-act-seo.ts:151
+msgid "Stare: respinsă prin {rejectedBy}."
+msgstr "Status: rejected by {rejectedBy}."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:398
 msgid "starea"
@@ -63342,11 +63354,11 @@ msgstr "The enterprises’ status, by each source"
 msgid "Starea ta"
 msgstr "Your status"
 
-#: src/features/legal/components/act-detail-header.tsx:263
+#: src/features/legal/components/act-detail-header.tsx:268
 msgid "Starea, legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
 msgstr "The status, links and summary are not available for this act: the earlier corpus does not contain it."
 
-#: src/features/legal/components/act-detail-header.tsx:259
+#: src/features/legal/components/act-detail-header.tsx:264
 msgid "Starea, legăturile și rezumatul provin din corpusul anterior."
 msgstr "The status, links and summary come from the earlier corpus."
 
@@ -63597,11 +63609,11 @@ msgstr "The status shows whether an official answer is recorded in the parliamen
 #~ msgid "Statut, date cheie și dovada publicării în Monitorul Oficial."
 #~ msgstr "Status, key dates and proof of publication in the Official Gazette."
 
-#: src/features/legal/components/act-provenance-notes.tsx:107
+#: src/features/legal/components/act-provenance-notes.tsx:113
 msgid "Statutul afișat este citit în textele actelor care privesc acest act, nu dedus din legăturile dintre acte. Poate lipsi totuși o abrogare pe care nu o cunoaștem. Statutul nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 msgstr "The status shown was read in the texts of the acts that concern this one, not derived from the links between acts. A repeal we do not know of may still be missing. The status does not take Constitutional Court decisions into account. An article declared unconstitutional may still appear as in force. Check the Court’s decisions separately."
 
-#: src/features/legal/components/act-provenance-notes.tsx:120
+#: src/features/legal/components/act-provenance-notes.tsx:126
 msgid "Statutul afișat este dedus din legăturile dintre acte și din mențiunile Portalului Legislativ: „În vigoare” înseamnă doar că nu cunoaștem o abrogare, nu că am verificat acest lucru. Statutul nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 msgstr "The status shown is derived from the links between acts and from Portal Legislativ’s own marks: “In force” only means that we know of no repeal, not that we have checked. The status does not take Constitutional Court decisions into account. An article declared unconstitutional may still appear as in force. Check the Court’s decisions separately."
 
@@ -71190,11 +71202,11 @@ msgstr "Check the link or search for the speech in the transcript list."
 msgid "Verifică numărul și anul actului, de exemplu „Legea 98/2016\"."
 msgstr "Check the act's number and year, for example “Legea 98/2016”."
 
-#: src/features/legal/components/legislation-act-finder.tsx:895
+#: src/features/legal/components/legislation-act-finder.tsx:896
 msgid "Verifică numărul și anul. Dacă sunt corecte, actul poate exista, dar lipsește de aici."
 msgstr "Check the number and the year. If they are right, the act may exist but be missing here."
 
-#: src/features/legal/components/legislation-act-finder.tsx:894
+#: src/features/legal/components/legislation-act-finder.tsx:895
 msgid "Verifică numărul și anul. Dacă sunt corecte, actul poate exista, dar lipsește de aici. Mai jos sunt acte găsite după cuvinte."
 msgstr "Check the number and the year. If they are right, the act may exist but be missing here. Below are acts found by words."
 

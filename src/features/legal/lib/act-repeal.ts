@@ -1,4 +1,4 @@
-import type { LegalActRepeal, LegalActStatus } from '@/schemas/legal'
+import type { LegalActRejectedBy, LegalActRepeal, LegalActStatus } from '@/schemas/legal'
 import { actName } from './act-name'
 import { repealingLawName } from './act-reviewed-repeals'
 import { localIsoDate } from './legal-format'
@@ -25,6 +25,9 @@ export function mapRepeal(value: unknown): LegalActRepeal | null {
   const from = text(raw['from'])
   return from !== null && ISO_DAY.test(from) ? { from, by: mapRepealingAct(raw['by']) } : null
 }
+
+/** `LegalAct.rejectedBy` as the pages use it: the law that rejected the ordinance, under its name. */
+export const mapRejectedBy = (value: unknown): LegalActRejectedBy | null => mapRepealingAct(value)
 
 /**
  * What the page may say of a repeal: it `happened` for an act shown as repealed, it is `ahead` for any other act while

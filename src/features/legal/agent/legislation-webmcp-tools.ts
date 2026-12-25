@@ -119,14 +119,14 @@ function actAddress(siteUrl: string, lang: Locale | undefined, actId: string, se
 }
 
 /**
- * Where the act's status comes from: a text that repeals the act; the reading of the texts that name it, which found no
+ * Where the act's status comes from: a text that repeals the act or rejects it; the reading of the texts that name it, which found no
  * whole repeal in force (the status then rests on its recorded changes); or the links between acts and the Portal's
  * marks, on legal_v2 read from the previous corpus where that corpus holds the act.
  */
 function statusOrigin(act: LegalActDetail) {
   if (act.dataSource === 'legal') return 'legal-corpus' as const
   if (act.bridgedFields.includes('status')) return 'bridged-from-previous-corpus' as const
-  if (repealSaid(act.repeal, act.status) === 'happened') return 'stated-in-legal-text' as const
+  if (act.rejectedBy || repealSaid(act.repeal, act.status) === 'happened') return 'stated-in-legal-text' as const
   return act.statusEvidence?.signal === 'reviewed_text' ? ('reviewed-against-legal-texts' as const) : ('not-held' as const)
 }
 
@@ -609,6 +609,8 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
         origin: statusOrigin(act),
         contradictedAbrogations: act.statusEvidence?.contradictedAbrogations ?? null,
         repeal: repealOut(act.repeal, act.status, siteUrl, lang),
+        // Parliament rejected this ordinance: out of force, and not repealed.
+        rejectedBy: act.rejectedBy ? { citation: act.rejectedBy.name, url: actAddress(siteUrl, lang, act.rejectedBy.actId) } : null,
       },
       // Set when the page leaves out the act's summary, status, days, links and text: `several_acts` means several different
       // acts are held under this number, and the editions and gazette issues below belong to different ones.

@@ -48,6 +48,14 @@ describe('the repeal at the head of the act’s page', () => {
     expect(screen.getByText('Modificat')).toBeInTheDocument()
   })
 
+  it('says of an ordinance that Parliament rejected it, by which law, and never that it was repealed', () => {
+    const note = noteOf({ actId: '97858', status: 'iesit-din-vigoare', repeal: null, rejectedBy: { actId: '144315', name: 'Legea nr. 117/2001' } })
+    expect(note?.textContent).toBe('Respinsă prin Legea nr. 117/2001.')
+    expect(screen.getByRole('link', { name: 'Legea nr. 117/2001' })).toHaveAttribute('href', '/legislation/acts/144315')
+    expect(screen.getByText('Ieșit din vigoare')).toBeInTheDocument()
+    expect(screen.queryByText(/abrogat/i)).not.toBeInTheDocument()
+  })
+
   it('says nothing when no text states a repeal', () => {
     expect(noteOf({ actId: '147778', status: 'abrogat', repeal: null })).toBeNull()
     expect(noteOf({ actId: '147778', status: 'abrogat' })).toBeNull()

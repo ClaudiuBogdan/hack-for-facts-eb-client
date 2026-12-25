@@ -367,7 +367,14 @@ describe('get_legal_act', () => {
       repeal: { state: 'repeal-ahead', from: '2999-12-31', by: null },
     })
     expect((await read({ act: { ...stated, status: null, repeal: null } }))['reportedStatus']).toMatchObject({ origin: 'not-held', repeal: null })
-    expect((await read())['reportedStatus']).toMatchObject({ repeal: null })
+    expect((await read())['reportedStatus']).toMatchObject({ repeal: null, rejectedBy: null })
+    // An ordinance that Parliament rejected: out of force, with the law that says so, and no repeal.
+    expect((await read({ act: { ...stated, status: 'iesit-din-vigoare', statusEvidence: reviewed, repeal: null, rejectedBy: { actId: '144315', name: 'Legea nr. 117/2001' } } }))['reportedStatus']).toMatchObject({
+      value: 'iesit-din-vigoare',
+      origin: 'stated-in-legal-text',
+      repeal: null,
+      rejectedBy: { citation: 'Legea nr. 117/2001', url: `${SITE}/legislation/acts/144315` },
+    })
   })
 
   it('lists the editions newest first, with on-site links only for those with text here', async () => {
