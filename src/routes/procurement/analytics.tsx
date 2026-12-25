@@ -94,7 +94,7 @@ export const Route = createFileRoute('/procurement/analytics')({
     const title = landing ? landingTitle(translator, landing, name) : pageTitle(translator)
     const description = landing
       ? landingDescription(translator, landing, name)
-      : translator._(msg`Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2019.`)
+      : translator._(msg`Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2018.`)
     return buildRouteHead({
       siteUrl: match.context.siteUrl ?? getSiteUrl(),
       path: landing ? `/procurement/analytics?${landing.search}` : '/procurement/analytics',

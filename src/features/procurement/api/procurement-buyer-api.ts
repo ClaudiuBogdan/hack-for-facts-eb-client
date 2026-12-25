@@ -61,7 +61,7 @@ import { isPersonCode } from '../lib/buyer-links'
  *
  * 1. The profile, three requests side by side (the API resolves one
  *    request's fields one after another): the keys (the year's suppliers,
- *    the top sellers since 2019, the buyer's county on its records), the
+ *    the top sellers since 2018, the buyer's county on its records), the
  *    figures (the year's populations and the year before, the years since
  *    2019, the months, supplier counties, procedures), and the contract
  *    awards' CPV levels for the reader's categories — and beside them the budget platform's
@@ -101,7 +101,7 @@ const CPV_LEVELS = [
   ['Categories', 'cpvCategory'],
 ] as const
 
-/** Top direct-purchase sellers since 2019 in the years matrix. */
+/** Top direct-purchase sellers since 2018 in the years matrix. */
 const SPAN_SUPPLIERS = 8
 
 // ──────────────────────────────────────────────────────────── mapping ──
@@ -211,7 +211,7 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
   // The contract awards' years from as early as an address may name: the API counts them from its floor, and the page
   // keeps the years from its own first one (`profileFirstYear`), so a floor moved earlier needs no change here.
   const awardSpan = { from: `${PROCUREMENT_CONTRACT_AWARD_ADDRESS_MIN_YEAR}-01`, to: `${part}-12` }
-  // A year before 2019 has contract awards only (owner, 1 December 2026): none of its direct purchases is read.
+  // A year before 2018 has contract awards only (owner, 1 December 2026): none of its direct purchases is read.
   const direct = directPublishedIn(period)
   const fields: BuyerField[] = [
     ...(direct ? [{ alias: 'direct', kind: 'stats' as const, scope: { ...inPeriod, ...DIRECT } }] : []),
@@ -229,7 +229,7 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
     { alias: 'directPartValue', kind: 'series', scope: { ...own, year: part, ...DIRECT }, args: 'bucket: month, measure: valueAwardedSum' },
     { alias: 'directPartCount', kind: 'series', scope: { ...own, year: part, ...DIRECT }, args: 'bucket: month, measure: recordCount' },
     { alias: 'awardPartCount', kind: 'series', scope: { ...own, year: part, ...AWARDS }, args: 'bucket: month, measure: recordCount' },
-    // Every month since 2019 through the year in progress, whatever the period: the months grid and the typical year.
+    // Every month since 2018 through the year in progress, whatever the period: the months grid and the typical year.
     { alias: 'directSpanValue', kind: 'series', scope: { ...own, ...DIRECT, ...span }, args: 'bucket: month, measure: valueAwardedSum' },
     { alias: 'directSpanCount', kind: 'series', scope: { ...own, ...DIRECT, ...span }, args: 'bucket: month, measure: recordCount' },
     ...(direct
@@ -480,7 +480,7 @@ export function mapBuyerExtras(
 
 const FIRM_YEARS_ALIAS = 'firmsByYear'
 
-/** The distinct firms the buyer bought from directly, per calendar year since 2019 (`partyYearFields`). */
+/** The distinct firms the buyer bought from directly, per calendar year since 2018 (`partyYearFields`). */
 export function buyerFirmYearFields(cui: string, latest: number, partThrough: string | null): BuyerField[] {
   return partyYearFields({ alias: FIRM_YEARS_ALIAS, scope: { authorityCui: cui }, measure: 'distinctSuppliers', latest, partThrough })
 }

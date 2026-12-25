@@ -44,22 +44,22 @@ describe('the analytics period menu', () => {
     expect(asked()).toBe('2026-01..2026-08')
   })
 
-  it('starts the contracts and frameworks tabs at the API’s floor year, the direct purchases at 2019 (owner, 1 December 2026)', () => {
+  it('starts the contracts and frameworks tabs at the API’s floor year, the direct purchases at 2018 (owner, 1 December 2026)', () => {
     const floored = (floor: string | null): AnalyticsCutoff => ({ ...cutoffAt('2026-10'), contractFloor: floor })
     for (const tip of ['contracte', 'acorduri']) {
-      const { asked } = openMenu({ tip }, floored('2018-01-01'))
-      fireEvent.click(screen.getByRole('button', { name: '2018' }))
-      expect(asked()).toBe('2018')
+      const { asked } = openMenu({ tip }, floored('2017-01-01'))
+      fireEvent.click(screen.getByRole('button', { name: '2017' }))
+      expect(asked()).toBe('2017')
       cleanup()
     }
-    openMenu({ tip: 'directe' }, floored('2018-01-01'))
-    expect(screen.getByRole('button', { name: '2019' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '2018' })).toBeNull()
+    openMenu({ tip: 'directe' }, floored('2017-01-01'))
+    expect(screen.getByRole('button', { name: '2018' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '2017' })).toBeNull()
     cleanup()
-    // A floor after 2019, or none read, keeps 2019.
+    // A floor after 2018, or none read, keeps 2018.
     openMenu({ tip: 'contracte' }, floored('2021-01-01'))
-    expect(screen.queryByRole('button', { name: '2018' })).toBeNull()
-    expect(screen.getByRole('button', { name: '2019' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '2017' })).toBeNull()
+    expect(screen.getByRole('button', { name: '2018' })).toBeInTheDocument()
   })
 
   it('dims what runs past the data, and says the data’s own year is partial', () => {

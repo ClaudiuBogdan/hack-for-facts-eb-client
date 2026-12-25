@@ -23,7 +23,7 @@ const cuiSchema = z
 
 /**
  * One firm's procurement page. What it describes comes from the URL: a
- * `year` from 2019 through the year in progress; without one, or out of
+ * `year` from 2018 through the year in progress; without one, or out of
  * range, the last twelve months SEAP has complete. It is fixed here, in the
  * loader, so the server and the browser agree.
  *
@@ -100,7 +100,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
           .find(([, data]) => data !== undefined)?.[1]
     const found = profile?.name ?? loaderData?.named?.name ?? cached?.name ?? null
     const name = found && found !== params.cui ? found : null
-    // A CUI with neither a direct purchase since 2019 nor a published contract award (a buyer's, a mistyped one) is not a
+    // A CUI with neither a direct purchase since 2018 nor a published contract award (a buyer's, a mistyped one) is not a
     // page for a search engine. A firm with awards alone is indexed as any supplier's page (owner, D5, via root 28 November
     // 2026); the server asks only whether it has any (`awarded`), and a code the API refuses (withheld, a person's) has none.
     // A code the API answers as withheld (D6, or not shown by its names view: PROC-DG0B) is never indexed, whatever it won.

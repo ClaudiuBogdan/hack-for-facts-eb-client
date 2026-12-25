@@ -30,7 +30,7 @@ export interface ProcurementDirectPurchaseServerRead {
   readonly id: string
   /** `null`: SEAP has no such record. Absent: the read failed, and the browser reads it again. */
   readonly purchase?: DirectPurchase | null
-  /** `null`: the purchase has none to read (no CUI for a side, no date, before 2019). Absent: not read, or the read failed. */
+  /** `null`: the purchase has none to read (no CUI for a side, no date, before 2018). Absent: not read, or the read failed. */
   readonly context?: DpContext | null
   /** Absent: the supplier is never linked, or the read failed (the browser then reads it). */
   readonly supplierOwnPage?: SupplierOwnPage
@@ -59,7 +59,7 @@ export async function readProcurementDirectPurchaseForSsr(id: string): Promise<P
   }
   if (!purchase) return { id, purchase }
   const input = contextInputOf(purchase)
-  // Its own condition: a purchase with no context to read (no date, before 2019) can still have a supplier to link.
+  // Its own condition: a purchase with no context to read (no date, before 2018) can still have a supplier to link.
   const code = supplierOwnPageCodeOf(purchase.supplier)
   const [context, supplierOwnPage] = await Promise.all([
     input ? fetchDirectPurchaseContext(input, purchase, deadline()).catch(() => undefined) : null,

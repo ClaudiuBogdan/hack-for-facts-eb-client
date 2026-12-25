@@ -184,6 +184,14 @@ describe('NgoPublicMoneyBand', () => {
     expect(within(supplier).queryByTestId('ngo-supplier-frameworks')).not.toBeInTheDocument()
   })
 
+  it('says beside a number of purchases that holds January to March 2018 why it does not compare (owner, 25 December 2026)', () => {
+    const early: CompanyProcurementRead = { ...SUPPLIER, directAcquisitions: { status: 'ready', value: { ...DIRECT, stats: { ...DIRECT.stats, firstMonth: '2018-02' } } } }
+    const { rerender } = render(<NgoPublicMoneyBand cui={CUI} money={{ ...ALL, supplier: { status: 'ready', value: early }, buyer: { status: 'ready', value: { ...BUYER, years: [2018, 2026] } } }} />)
+    expect(screen.getAllByText(/portalul vechi SEAP/u)).toHaveLength(2)
+    rerender(<NgoPublicMoneyBand cui={CUI} money={ALL} />)
+    expect(screen.queryByText(/portalul vechi SEAP/u)).toBeNull()
+  })
+
   it('names no supplier in the buyer block: its own purchases are counted and summed, never listed (D6, privacy)', () => {
     render(<NgoPublicMoneyBand cui={CUI} money={{ ...NONE, buyer: { status: 'ready', value: BUYER } }} />)
     const buyer = block('Cumpărător în achiziții publice')

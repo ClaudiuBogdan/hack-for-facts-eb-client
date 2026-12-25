@@ -106,8 +106,8 @@ describe('a catalogue purchase', () => {
   it('then, apart, the context: the other purchases between the two', () => {
     const context = page.indexOf('Context Alte achiziții între ele')
     expect(context).toBeGreaterThan(page.indexOf('Sursa:'))
-    expect(page).toContain('Ce a mai cumpărat Banca Nationala a Romaniei de la Floraria Iris SRL , din 2019 încoace.')
-    expect(page).toContain('Din 2019 încoace, au fost 17 achiziții directe între ele; prima, în 2023.')
+    expect(page).toContain('Ce a mai cumpărat Banca Nationala a Romaniei de la Floraria Iris SRL , din 2018 încoace.')
+    expect(page).toContain('Din 2018 încoace, au fost 17 achiziții directe între ele; prima, în 2023.')
     expect(page).toContain('În 2026 (până în mai), firma e al șaselea furnizor al instituției din 47, cu 5,6% din banii achizițiilor ei directe.')
     expect(page).toContain('Pentru firmă, instituția e al doilea client din 7: 27,9% din vânzările ei directe.')
     expect(page).toContain('Diferite aranjamente florale nefinalizată')
@@ -117,7 +117,7 @@ describe('a catalogue purchase', () => {
 
   it('leaves out a part of the context it could not read — never a zero — and says so', () => {
     const partial = html(directPurchase(), dpContext({ years: null, buyer: null, seller: null, partial: true }))
-    expect(partial).not.toContain('Din 2019 încoace')
+    expect(partial).not.toContain('Din 2018 încoace')
     expect(partial).not.toContain('nicio achiziție')
     expect(partial).not.toContain('Între ele, pe ani, lei')
     expect(partial).not.toContain('firma e al șaselea furnizor')
@@ -286,13 +286,13 @@ describe('the other kinds of record', () => {
     expect(page).toContain('fără CUI în SEAP')
   })
 
-  it('a record with no date, and one from before 2019: each says why there is no context', () => {
+  it('a record with no date, and one from before 2018: each says why there is no context', () => {
     const undated = html(directPurchase({ sourceSystem: 'seap_da', status: 'unknown', publicationDate: null, finalizationDate: null }, null), null)
     expect(undated).toContain(', cu 98.448 lei fără TVA , la o dată nepublicată.')
     expect(undated).toContain('SEAP nu publică data acestei achiziții')
     expect(undated).not.toContain('codul fiscal')
     const legacy = html(directPurchase({ sourceSystem: 'seap_da', status: 'unknown', publicationDate: '2017-04-03', finalizationDate: '2017-04-05' }, null), null)
-    expect(legacy).toContain('Achiziția e dinainte de 2019')
+    expect(legacy).toContain('Achiziția e dinainte de 2018')
   })
 
   it('a report row from before 2019: started, its end unknown — never bought, never finalised', () => {
@@ -404,7 +404,7 @@ describe('direct acquisitions release 1', () => {
   it('a release page between two named parties has its context, read as it is read for any page', () => {
     const page = html(mapReleasePurchase(RELEASE_CASES.countedAsReported(), NO_NAMES), dpContext())
     expect(page).toContain('Context Alte achiziții între ele')
-    expect(page).toContain('Din 2019 încoace, au fost 17 achiziții directe între ele')
+    expect(page).toContain('Din 2018 încoace, au fost 17 achiziții directe între ele')
   })
 })
 
@@ -481,7 +481,7 @@ describe('direct acquisitions release 1 — suppliers shown masked or by code (r
     const purchase = mapReleasePurchase(RELEASE_CASES.countedAsReported(), NO_NAMES)
     const page = markup(purchase, dpContext(), 'company')
     expect(supplierHrefs(page)).toEqual(expect.arrayContaining(['/procurement/suppliers/14837428', '/companies/14837428']))
-    expect(html(purchase, dpContext())).toContain('Din 2019 încoace, au fost 17 achiziții directe între ele')
+    expect(html(purchase, dpContext())).toContain('Din 2018 încoace, au fost 17 achiziții directe între ele')
   })
 
   /** The supplier's block in the context band: its heading, its text and where its links go. */
@@ -526,7 +526,7 @@ describe('direct acquisitions release 1 — suppliers shown masked or by code (r
       expect(supplierHrefs(page)).toEqual([])
       expect(text).not.toContain('Vânzările firmei')
       expect(text).toContain('Ce a mai cumpărat')
-      expect(text).toContain('Din 2019 încoace, au fost 17 achiziții directe între ele')
+      expect(text).toContain('Din 2018 încoace, au fost 17 achiziții directe între ele')
     }
   })
 

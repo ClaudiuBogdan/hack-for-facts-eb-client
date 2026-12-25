@@ -176,7 +176,7 @@ describe('readProcurementAnalyticsForSsr', () => {
   })
 
   it('shares an identical annual series within a render only and never combines unequal windows', async () => {
-    const full = { tip: 'directe', dupa: 'an', perioada: `2019-01..${homeYear()}-12` }
+    const full = { tip: 'directe', dupa: 'an', perioada: `2018-01..${homeYear()}-12` }
     const calls = () => analysis().filter((call) => call.op === 'AnalyticsSeries').length
     const read = await readProcurementAnalyticsForSsr(full)
     expect(calls()).toBe(1)

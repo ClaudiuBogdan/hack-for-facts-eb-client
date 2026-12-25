@@ -61,6 +61,26 @@ msgstr " on "
 msgid " și "
 msgstr " and "
 
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:397
+msgid "Achiziția e dinainte de {FIRST_YEAR}, iar datele SEAP de atunci nu despart achizițiile făcute de ofertele refuzate, așa că pagina nu le adună."
+msgstr "The purchase predates {FIRST_YEAR}, and SEAP's data from then does not tell purchases apart from refused offers, so the page does not add them up."
+
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:337
+msgid "Ce a mai cumpărat {authority} de la {supplier}, din {FIRST_YEAR} încoace."
+msgstr "What else {authority} bought from {supplier}, since {FIRST_YEAR}."
+
+#: src/features/procurement/lib/analytics-questions.ts:99
+msgid "Cum au evoluat achizițiile directe din 2018?"
+msgstr "How have direct purchases evolved since 2018?"
+
+#: src/features/procurement/lib/home-format.ts:121
+msgid "Numărul achizițiilor din ianuarie–martie 2018 nu se compară cu alte perioade: portalul vechi SEAP înregistra fiecare produs ca achiziție separată."
+msgstr "The number of purchases in January–March 2018 does not compare with other periods: SEAP's old portal recorded each product as a separate purchase."
+
+#: src/routes/procurement/analytics.tsx:97
+msgid "Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2018."
+msgstr "How many direct purchases, contracts and framework agreements, for how many lei, by institution, company, category and place, from SEAP, since 2018."
+
 #: src/features/statistics/components/detail/detail-accordion.tsx:224
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (no observations for the current selection)"
@@ -6192,6 +6212,10 @@ msgstr "{year} is a year in progress (layer computed on {computed})."
 msgid "{year} nu este ajustat la inflație: indicele pentru {year} nu este publicat încă."
 msgstr "{year} is not adjusted for inflation: the {year} price index is not published yet."
 
+#: src/features/procurement/lib/supplier-text.ts:361
+msgid "{year} sau mai devreme"
+msgstr "{year} or earlier"
+
 #: src/features/procurement/lib/analytics-text.ts:355
 msgid "{year}, până în {month}"
 msgstr "{year}, through {month}"
@@ -7941,6 +7965,7 @@ msgstr "direct purchases are published from {DIRECT_COMPARABLE_FROM}"
 msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 msgstr "Direct purchases are published from {DIRECT_COMPARABLE_FROM}: an earlier year is unknown, not empty. The current year runs to SEAP's last complete month. Amounts are in each year's lei, not adjusted for inflation."
 
+#: src/features/procurement/lib/analytics-text.ts:161
 #: src/features/procurement/lib/buyer-text.ts:107
 msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}."
 msgstr "Direct purchases are published from {DIRECT_COMPARABLE_FROM}."
@@ -26509,6 +26534,22 @@ msgstr "since {echrFrom}, documents up to {0}"
 #: src/features/justice/components/hub/justice-hub-bands.tsx:93
 #~ msgid "din {echrFrom}, una pentru fiecare hotărâre"
 #~ msgstr "since {echrFrom}, one per judgment"
+
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:118
+msgid "Din {FIRST_YEAR} încoace, au fost {total} între ele; prima, în {since}."
+msgstr "Since {FIRST_YEAR}, there have been {total} between them; the first in {since}."
+
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:114
+msgid "Din {FIRST_YEAR} încoace, e singura achiziție directă între ele."
+msgstr "Since {FIRST_YEAR}, it is the only direct purchase between them."
+
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:116
+msgid "Din {FIRST_YEAR} încoace, între ele s-a finalizat o singură achiziție directă, în {since}."
+msgstr "Since {FIRST_YEAR}, a single direct purchase between them has been completed, in {since}."
+
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:112
+msgid "Din {FIRST_YEAR} încoace, nicio achiziție directă între ele nu s-a finalizat."
+msgstr "Since {FIRST_YEAR}, no direct purchase between them has been completed."
 
 #: src/features/legal/lib/analytics-years-band.ts:98
 msgid "Din {first}"

@@ -22,6 +22,7 @@ import { NotesMarker, ShareIcon } from './analytics-answer'
 import { FiltersButton } from './analytics-filters'
 import { cpvLabel, droppedCountText, headline, headlineParts, kindSplitNote, moneyText, monthsText, buyerFilterLabel, periodText, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
 import { figuresOf, filterChipLabel, type Figure } from './analytics-view'
+import { OldPortalNote } from '../profile/old-portal-note'
 
 /**
  * The page's head, on the procurement profiles' grid: the head band (the
@@ -363,7 +364,10 @@ export function AnalyticsFigures({ query, answer }: { readonly query: Query; rea
         ) : facts.length === 0 ? (
           <div className="h-32 animate-pulse" aria-hidden="true" />
         ) : (
-          <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
+          <>
+            <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
+            {query.tip === 'directe' && answer.period ? <OldPortalNote from={answer.period.from} to={answer.period.to} className="pt-2 pb-6" /> : null}
+          </>
         )}
       </RuledFrame>
     </section>

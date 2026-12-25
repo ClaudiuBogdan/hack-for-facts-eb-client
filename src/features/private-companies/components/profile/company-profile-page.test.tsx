@@ -379,7 +379,7 @@ describe('CompanyProfilePage', () => {
     expect(within(money).getByText('Lucrări de construcții (en)')).toBeInTheDocument()
     expect(within(money).getByRole('link', { name: /Materiale de construcții/ }).getAttribute('href')).toBe(`/procurement/direct-acquisitions/${PURCHASE_ID}`)
     // Further: the firm's direct purchases on the analytics page, from the year it compares from (a digits-only value travels as a number).
-    const records = within(money).getByRole('link', { name: /Achizițiile directe ale firmei din 2019/ })
+    const records = within(money).getByRole('link', { name: /Achizițiile directe ale firmei din 2018/ })
     expect(JSON.parse(records.getAttribute('data-search') ?? '{}')).toMatchObject({ furnizor: 23617561, dupa: 'inregistrari' })
     // 20 of 29 carry a value: the sums are a lower bound. The months are the company's records, not SEAP's coverage.
     expect(within(money).getByText(/Valoarea e publicată pentru 20 din 29 de achiziții directe/)).toBeInTheDocument()

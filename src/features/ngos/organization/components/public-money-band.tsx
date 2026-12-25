@@ -5,6 +5,7 @@ import { Trans } from '@lingui/react/macro'
 import { WithheldTitle, WithheldTitleLegend } from '@/components/data-trust/withheld-title'
 import { pnrrTitleState } from '@/features/pnrr/lib/withheld-title'
 import { supplierRecordsSearch } from '@/features/procurement/lib/home-links'
+import { OldPortalNote } from '@/features/procurement/components/profile/old-portal-note'
 import { DIRECT_COMPARABLE_FROM } from '@/features/procurement/lib/home-model'
 import { isCaWinnerCode } from '@/features/procurement/lib/contract-award-model'
 import { BAND_GRID_CLASS, ProfileBand, ROW_LINK_CLASS } from '@/features/private-companies/components/profile/company-profile-band'
@@ -191,6 +192,7 @@ function SupplierBlock({ cui, part }: { readonly cui: string; readonly part: Par
             testId="ngo-supplier-direct"
           />
         ) : null}
+        {direct?.stats.count && direct.stats.firstMonth && direct.stats.lastMonth ? <OldPortalNote from={direct.stats.firstMonth} to={direct.stats.lastMonth} /> : null}
         {contracts ? (
           <Figure value={count(contracts.records)} words={recordWords(contracts.records)} note={<Trans>Din {since}, după data atribuirii.</Trans>} testId="ngo-supplier-contracts" />
         ) : null}
@@ -301,6 +303,7 @@ function BuyerFigures({ cui, read }: { readonly cui: string; readonly read: NgoB
           <Trans>Achizițiile directe ale organizației în SEAP, {span}.</Trans>
         </p>
       ) : null}
+      {years ? <OldPortalNote from={String(years[0])} to={String(years[1])} className="mt-2" /> : null}
       {countedValue !== null && counted < purchases ? (
         <p className="mt-2 text-xs text-muted-foreground">
           <Trans>

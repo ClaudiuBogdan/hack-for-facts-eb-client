@@ -14,9 +14,9 @@ import { EMPTY_CLASS } from '../supplier/supplier-parts'
  * supplier page's with the roles swapped (`profile-time-charts.tsx`).
  *
  * „Pe ani": the years start at the page's first year (the contract awards'
- * floor, which can be before 2019); a year before 2019 has no published
+ * floor, which can be before 2018); a year before 2018 has no published
  * direct purchases, so its direct column is hatched, never drawn as none.
- * „Pe luni": every month since 2019. Under either, the institution's typical
+ * „Pe luni": every month since 2018. Under either, the institution's typical
  * year: whether December is its month, over all complete years.
  */
 

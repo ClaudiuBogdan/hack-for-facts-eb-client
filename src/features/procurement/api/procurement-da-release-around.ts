@@ -8,7 +8,7 @@ import { aroundQuery, procurementDaAroundSchema, type RawDaAround, type RawDaAro
 
 /**
  * The purchases between a release purchase's buyer and supplier, from the
- * release itself (direct acquisitions release 1): how many since 2019, and a
+ * release itself (direct acquisitions release 1): how many since 2018, and a
  * few either side of its day — by finalization, the day the release dates a
  * purchase by. A legacy list beside a release page would count and value
  * other rows.
@@ -16,7 +16,7 @@ import { aroundQuery, procurementDaAroundSchema, type RawDaAround, type RawDaAro
 
 export interface ReleaseAround {
   readonly searchSnapshot?: true
-  /** Purchases between the two since 2019; `estimated` when the list stops counting (10,000). */
+  /** Purchases between the two since 2018; `estimated` when the list stops counting (10,000). */
   readonly records: { readonly count: number; readonly estimated: boolean }
   readonly newer: readonly DpOther[]
   readonly older: readonly DpOther[]

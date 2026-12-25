@@ -20,9 +20,9 @@ describe('analyticsLinkOf', () => {
       [{ tip: 'directe', furnizor: FIRM, period: year, dupa: 'institutie' }, { perioada: 2025, furnizor: 9813902 }],
       [{ tip: 'contracte', furnizor: FIRM, period: year, dupa: 'inregistrari' }, { tip: 'contracte', perioada: 2025, furnizor: 9813902, dupa: 'inregistrari' }],
       // The head's ways out: every year, per population.
-      [{ tip: 'acorduri', furnizor: FIRM, period: 'all', dupa: 'inregistrari' }, { tip: 'acorduri', perioada: '2019-01..2026-12', furnizor: 9813902, dupa: 'inregistrari' }],
+      [{ tip: 'acorduri', furnizor: FIRM, period: 'all', dupa: 'inregistrari' }, { tip: 'acorduri', perioada: '2018-01..2026-12', furnizor: 9813902, dupa: 'inregistrari' }],
       // The sales band: the years, a year's months.
-      [{ tip: 'directe', furnizor: FIRM, period: comparableYears('2026-10'), dupa: 'an' }, { perioada: '2019-01..2026-10', furnizor: 9813902, dupa: 'an' }],
+      [{ tip: 'directe', furnizor: FIRM, period: comparableYears('2026-10'), dupa: 'an' }, { perioada: '2018-01..2026-10', furnizor: 9813902, dupa: 'an' }],
       [{ tip: 'directe', furnizor: FIRM, period: yearThrough(2026, '2026-10'), dupa: 'luna' }, { perioada: '2026-01..2026-10', furnizor: 9813902, dupa: 'luna' }],
       [{ tip: 'directe', furnizor: FIRM, period: yearThrough(2024, '2026-10'), dupa: 'luna' }, { perioada: 2024, furnizor: 9813902, dupa: 'luna' }],
       // An institution's row: what it bought from the firm.

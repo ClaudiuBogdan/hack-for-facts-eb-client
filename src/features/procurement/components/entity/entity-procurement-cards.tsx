@@ -21,6 +21,7 @@ import { daSuppliersUnavailableText } from '../../lib/withheld-party'
 import { AwardRow } from '../buyer/buyer-awards-band'
 import { SupplierRankRows } from '../buyer/buyer-rows'
 import { institutionColumnsOf } from '../../lib/buyer-years'
+import { OldPortalNote } from '../profile/old-portal-note'
 import { YearsChart } from '../profile/profile-time-charts'
 import { AnalyticsLink, CAPTION_CLASS, CONTRACT_FILL, DIRECT_FILL, EMPTY_CLASS, QUIET_NOTE_CLASS, Stat } from '../supplier/supplier-parts'
 import { CARD_CLASS, Card, Door, QUIET_DOOR_CLASS } from './entity-procurement-parts'
@@ -44,7 +45,7 @@ function useNewestAwards(profile: BuyerProfile, enabled = true) {
 }
 
 /**
- * The contract awards' first published year, when the page's year is before 2019 (the only way a year before the
+ * The contract awards' first published year, when the page's year is before 2018 (the only way a year before the
  * floor reaches the chart): from the awards read the period's card makes too, so no request is added. Null until
  * that read answers, and when the year is later: only the read's own floor marks a year unpublished.
  */
@@ -156,6 +157,7 @@ export function FiguresCard({ profile }: { readonly profile: BuyerProfile }) {
           />
         ) : null}
       </div>
+      {hasDirect ? <OldPortalNote from={period.from} to={period.through ?? String(period.year)} className="mt-4" /> : null}
     </Card>
   )
 }

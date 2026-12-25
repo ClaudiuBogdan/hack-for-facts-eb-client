@@ -28,7 +28,7 @@ export interface ProcurementSupplierServerRead {
   readonly named?: SupplierNamed
   readonly direct?: readonly RecentRecord[]
   /**
-   * Whether a firm with no direct purchase since 2019 won any published contract award: read for the robots line only
+   * Whether a firm with no direct purchase since 2018 won any published contract award: read for the robots line only
    * (owner, D5, via root 28 November 2026), after the profile and only for such a firm, kept an hour per code and capped
    * in flight (`procurement-supplier-award-probe.ts`). Absent when not read, when the read failed or when its turn did not come.
    */

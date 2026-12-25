@@ -71,7 +71,7 @@ function TopRow({ profile, choice, onChoice }: { readonly profile: BuyerProfile 
         recent={recentOptionOf(profile ? { period: profile.period, cutoff: profile.cutoff, directValue: profile.direct.value, contracts: profile.awards.count ?? 0 } : null)}
         emptyLabel={t`fără achiziții`}
         first={profile?.firstYear}
-        // A year before 2019 holds contract awards only: one with none has no contract, not „no purchases".
+        // A year before 2018 holds contract awards only: one with none has no contract, not „no purchases".
         uncovered={(year) => year < DIRECT_COMPARABLE_FROM}
         uncoveredLabel={t`fără contracte atribuite`}
         onChoice={onChoice}

@@ -18,7 +18,7 @@ describe('institutionLinkOf', () => {
       perioada: 2025,
       dupa: 'inregistrari',
     })
-    expect(institutionLinkOf(BUYER, { tip: 'directe', period: comparableYears('2026-10'), dupa: 'an' }, NOW)).toEqual({ cumparator: 4364446, perioada: '2019-01..2026-10', dupa: 'an' })
+    expect(institutionLinkOf(BUYER, { tip: 'directe', period: comparableYears('2026-10'), dupa: 'an' }, NOW)).toEqual({ cumparator: 4364446, perioada: '2018-01..2026-10', dupa: 'an' })
     expect(institutionLinkOf(BUYER, { tip: 'acorduri', period: awardYears(2018, 2026), dupa: 'inregistrari' }, NOW)).toEqual({
       tip: 'acorduri',
       cumparator: 4364446,

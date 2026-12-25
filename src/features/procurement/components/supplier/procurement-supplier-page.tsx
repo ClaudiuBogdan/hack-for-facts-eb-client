@@ -50,6 +50,7 @@ import { HomeBand } from '../home/home-chrome'
 import { HomeSectionNav } from '../home/home-section-nav'
 import { ProfileFallbackNotice } from '../profile/profile-fallback-notice'
 import { moneyFact } from '../profile/profile-facts'
+import { OldPortalNote } from '../profile/old-portal-note'
 import { SupplierFirmBand, SupplierHowBand, SupplierLargestBand, SupplierPartnersBand, SupplierWhatBand, SupplierWhereBand } from './supplier-bands'
 import { SupplierClientsBand } from './supplier-clients'
 import { SupplierHead, SupplierHeadPending } from './supplier-head'
@@ -113,7 +114,7 @@ function supplierFacts(profile: SupplierView): HubFact[] {
   )
   const facts: HubFact[] = []
   if (profile.direct.value !== null && (profile.direct.count ?? 0) > 0) {
-    // No change for 2019 (the year before is legacy SEAP) nor for the year in progress (its last months may still be filling).
+    // No change for the first year nor for the year in progress (its last months may still be filling).
     const change = profile.directPrev ? changeText(profile.direct.value, profile.directPrev.value) : null
     facts.push({
       key: 'direct',
@@ -421,6 +422,7 @@ function SupplierBody({
             <section className="border-b" aria-label={t`Cifre-cheie`}>
               <RuledFrame>
                 <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} plain arrow="down" />
+                {(view.direct.count ?? 0) > 0 ? <OldPortalNote from={view.period.from} to={view.period.through ?? String(view.period.year)} className="pt-2 pb-6" /> : null}
               </RuledFrame>
             </section>
           ) : null}

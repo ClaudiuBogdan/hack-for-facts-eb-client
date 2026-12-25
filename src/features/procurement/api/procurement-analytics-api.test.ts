@@ -737,7 +737,7 @@ describe('the contract populations’ first year', () => {
     expect(planAnswer(query, { ...CUTOFF, contractFloor: '2018-01-01' }, { topN: 25, years: true }).scopes.years).toMatchObject({ from: '2018-01' })
     expect(planAnswer(query, { ...CUTOFF, contractFloor: null }, { topN: 25, years: true }).scopes.years).toMatchObject({ from: '2021-01' })
     // Direct purchases keep their own first year whatever the contract floor.
-    expect(planAnswer(queryOf({ tip: 'directe', perioada: '2025' }), { ...CUTOFF, contractFloor: '2018-01-01' }, { topN: 25, years: true }).scopes.years).toMatchObject({ from: '2019-01' })
+    expect(planAnswer(queryOf({ tip: 'directe', perioada: '2025' }), { ...CUTOFF, contractFloor: '2017-01-01' }, { topN: 25, years: true }).scopes.years).toMatchObject({ from: '2018-01' })
   })
 
   it('says the floor the API names in the caveat, and 2021 while it names none', async () => {

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { partyYearFields, partyYearsOf } from './procurement-party-years'
 
 describe('partyYearFields', () => {
-  it('reads one side’s distinct parties per year since 2019, through SEAP’s cutoff', () => {
+  it('reads one side’s distinct parties per year since 2018, through SEAP’s cutoff', () => {
     expect(partyYearFields({ alias: 'firmsByYear', scope: { authorityCui: '4364446' }, measure: 'distinctSuppliers', latest: 2025, partThrough: '2026-10' })).toEqual([
       {
         alias: 'firmsByYear',
         kind: 'series',
-        scope: { authorityCui: '4364446', grain: 'direct_acquisition', from: '2019-01', to: '2026-10' },
+        scope: { authorityCui: '4364446', grain: 'direct_acquisition', from: '2018-01', to: '2026-10' },
         args: 'bucket: year, measure: distinctSuppliers',
       },
     ])
@@ -15,7 +15,7 @@ describe('partyYearFields', () => {
     expect(partyYearFields({ alias: 'buyersByYear', scope: { supplierCui: '9813902' }, measure: 'distinctAuthorities', latest: 2025, partThrough: null })[0]?.scope).toEqual({
       supplierCui: '9813902',
       grain: 'direct_acquisition',
-      from: '2019-01',
+      from: '2018-01',
       to: '2025-12',
     })
   })

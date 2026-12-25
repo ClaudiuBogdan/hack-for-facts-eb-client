@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
@@ -101,6 +102,19 @@ describe('an association’s contract', () => {
       'Firma',
       'Vânzările firmei',
     ])
+  })
+})
+
+describe('the way to all the contracts between the two', () => {
+  it('opens them from 2019, as the context counts them: the direct purchases’ first year is not theirs', () => {
+    const other = (id: string) => ({ id, title: 'Alt contract', date: '2021-03-01', value: 1000, accepted: true, framework: false, rows: 1, contractNo: null })
+    const sheet = contractSheetOf(cniRead())
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <ProcurementContractPage id={sheet.id} initialData={{ id: sheet.id, contract: sheet, context: ctContext({ around: [other('a'), other('b')] }) }} />
+      </QueryClientProvider>,
+    )
+    expect(screen.getByRole('link', { name: 'Toate contractele dintre ele' }).getAttribute('data-search')).toContain('"perioada":"2019-01..')
   })
 })
 

@@ -141,10 +141,10 @@ describe('ProcurementBuyerPage', () => {
     expect(directCategories).not.toHaveBeenCalled()
   })
 
-  it('shows a year before 2019 by its contract awards, its direct purchases said published from 2019, never „none" (owner, 1 December 2026)', () => {
+  it('shows a year before 2018 by its contract awards, its direct purchases said published from 2018, never „none" (owner, 1 December 2026)', () => {
     const profile = buyerProfile({
-      period: yearPeriod(2018),
-      firstYear: 2018,
+      period: yearPeriod(2017),
+      firstYear: 2017,
       directPublished: false,
       direct: { count: null, valued: null, value: null, suppliers: null },
       directPrev: null,
@@ -154,30 +154,30 @@ describe('ProcurementBuyerPage', () => {
       supplierPlaces: false,
       countyShare: null,
       awardYears: [
-        { year: 2018, value: null, count: 40 },
-        { year: 2019, value: null, count: 9 },
+        { year: 2017, value: null, count: 40 },
+        { year: 2018, value: null, count: 9 },
       ],
     })
-    render(page({}, { choice: 2018, profile, records: { direct: [] } }))
+    render(page({}, { choice: 2017, profile, records: { direct: [] } }))
     const html = visibleText(document.body)
-    expect(html).toContain('Achizițiile directe sunt publicate din 2019.')
-    expect(html).not.toMatch(/Nicio achiziție directă în 2018/u)
+    expect(html).toContain('Achizițiile directe sunt publicate din 2018.')
+    expect(html).not.toMatch(/Nicio achiziție directă în 2017/u)
     // No band of the largest direct purchases for a year that has none published.
     expect(document.getElementById('cele-mai-mari')).toBeNull()
-    expect(html).not.toContain('Toate achizițiile directe din 2018')
+    expect(html).not.toContain('Toate achizițiile directe din 2017')
     expect(html).toContain('a atribuit 12 contracte')
-    // The years start at the page's first year: 2018's direct column hatched as unpublished, never drawn as none.
-    expect(yearColumn(2018)).toHaveAttribute('aria-label', '2018, achiziții directe nepublicate, 40 de contracte')
-    expect(yearColumn(2018)).toHaveAttribute('aria-pressed', 'true')
-    expect(yearColumn(2019).getAttribute('aria-label')).not.toContain('nepublicate')
-    expect(document.getElementById('ani')!.textContent).toContain('achiziții directe nepublicate (înainte de 2019)')
+    // The years start at the page's first year: 2017's direct column hatched as unpublished, never drawn as none.
+    expect(yearColumn(2017)).toHaveAttribute('aria-label', '2017, achiziții directe nepublicate, 40 de contracte')
+    expect(yearColumn(2017)).toHaveAttribute('aria-pressed', 'true')
+    expect(yearColumn(2018).getAttribute('aria-label')).not.toContain('nepublicate')
+    expect(document.getElementById('ani')!.textContent).toContain('achiziții directe nepublicate (înainte de 2018)')
     expect(directCategories).not.toHaveBeenCalled()
   })
 
-  it('says a year before 2019 with no contract award as none of those, its direct purchases published from 2019', () => {
+  it('says a year before 2018 with no contract award as none of those, its direct purchases published from 2018', () => {
     const profile = buyerProfile({
-      period: yearPeriod(2018),
-      firstYear: 2018,
+      period: yearPeriod(2017),
+      firstYear: 2017,
       directPublished: false,
       direct: { count: null, valued: null, value: null, suppliers: null },
       directPrev: null,
@@ -185,10 +185,10 @@ describe('ProcurementBuyerPage', () => {
       frameworks: 0,
       directMonths: [],
     })
-    const html = renderToStaticMarkup(page({}, { choice: 2018, profile, records: { direct: [] } }))
-    expect(html).toContain('Niciun contract atribuit în 2018')
-    expect(html).toContain('SEAP nu are contracte atribuite ale instituției în 2018. Achizițiile directe sunt publicate din 2019.')
-    expect(html).not.toContain('Nicio achiziție în 2018')
+    const html = renderToStaticMarkup(page({}, { choice: 2017, profile, records: { direct: [] } }))
+    expect(html).toContain('Niciun contract atribuit în 2017')
+    expect(html).toContain('SEAP nu are contracte atribuite ale instituției în 2017. Achizițiile directe sunt publicate din 2018.')
+    expect(html).not.toContain('Nicio achiziție în 2017')
   })
 
   it('shows the direct purchases by category once their read lands, for the profile’s own period', async () => {
@@ -369,13 +369,20 @@ describe('ProcurementBuyerPage', () => {
     expect(document.getElementById('contracte')!.textContent).toContain('Sus, analiza numără 12 contracte în aceeași perioadă; lista e o citire separată.')
   })
 
-  it('says how many contracts the contract money covers, and compares 2019 with no year before it', () => {
+  it('says beside the figures of 2018 why its number of purchases is high, and nothing for another year (owner, 25 December 2026)', () => {
+    const facts = (year: number) => renderToStaticMarkup(page({}, { choice: year, profile: buyerProfile({ period: yearPeriod(year) }) }))
+    // Under the figures, and in „Cum cumpără" beside the number and its average.
+    expect(facts(2018).match(/portalul vechi SEAP înregistra fiecare produs ca achiziție separată/gu)).toHaveLength(2)
+    expect(facts(2019)).not.toContain('portalul vechi SEAP')
+  })
+
+  it('says how many contracts the contract money covers, and compares 2018 with no year before it', () => {
     const html = renderToStaticMarkup(page())
     // 5 of the 12 awards carry a value: the sum is theirs.
     expect(html).toContain('15,1 mil. lei la 5 contracte, provizoriu')
     expect(html).toContain('+44% față de 2024')
-    const first = renderToStaticMarkup(page({}, { choice: 2019, profile: buyerProfile({ period: yearPeriod(2019), directPrev: null }) }))
-    expect(first).not.toContain('față de 2018')
+    const first = renderToStaticMarkup(page({}, { choice: 2018, profile: buyerProfile({ period: yearPeriod(2018), directPrev: null }) }))
+    expect(first).not.toContain('față de 2017')
   })
 
   it('orders the bands as the owner approved, unnumbered, the institution last, and no firms’ county anywhere', () => {
@@ -412,12 +419,12 @@ describe('ProcurementBuyerPage', () => {
     expect(yearColumn(2026)).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('shows every month since 2019 in the grid, the months after SEAP’s cutoff left open, with one tab stop on its largest month', () => {
+  it('shows every month since 2018 in the grid, the months after SEAP’s cutoff left open, with one tab stop on its largest month', () => {
     render(page({ timp: 'luni' }, { choice: 2026, profile: buyerProfile({ period: yearPeriod(2026, '2026-05'), directPrev: null }) }))
     const grid = within(document.getElementById('ani')!).getByRole('table', { name: /pe ani și luni/u })
     const months = within(grid).getAllByRole('button')
-    // 2019 through 2026: eight rows of twelve.
-    expect(months).toHaveLength(96)
+    // 2018 through 2026: nine rows of twelve.
+    expect(months).toHaveLength(108)
     expect(months.filter((month) => month.tabIndex === 0).map((month) => month.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^mai 202[45]: /u)])
     expect(months.filter((month) => /^(iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie) 2026: date incomplete$/u.test(month.getAttribute('aria-label') ?? ''))).toHaveLength(7)
     // A month with no purchase is said as none, never as unknown.
@@ -513,9 +520,9 @@ describe('ProcurementBuyerPage', () => {
     expect(JSON.parse(upper.getAttribute('data-search') ?? '{}')).toEqual({ year: 2025 })
     expect(analyticsSearches(who)).toContainEqual({ cumparator: 4364446, furnizor: 30153499, perioada: 2025, dupa: 'inregistrari' })
     expect(analyticsSearches(who)).toContainEqual({ tip: 'contracte', cumparator: 4364446, furnizor: 16634489, perioada: 2025, dupa: 'inregistrari' })
-    // Every year's lists: the direct purchases from 2019 through SEAP's cutoff, the contracts from the page's first year.
+    // Every year's lists: the direct purchases from 2018 through SEAP's cutoff, the contracts from the page's first year.
     const head = screen.getByRole('heading', { level: 1 }).closest('section')!
-    expect(analyticsSearches(head)).toContainEqual({ tip: 'contracte', cumparator: 4364446, perioada: '2019-01..2026-12', dupa: 'inregistrari' })
+    expect(analyticsSearches(head)).toContainEqual({ tip: 'contracte', cumparator: 4364446, perioada: '2018-01..2026-12', dupa: 'inregistrari' })
   })
 
   describe('in the page’s language', () => {
@@ -784,7 +791,7 @@ describe('ProcurementBuyerPage', () => {
     expect(select).toHaveTextContent('2025')
     fireEvent.keyDown(select, { key: 'ArrowDown' })
     const options = await screen.findAllByRole('option')
-    expect(options.map((option) => option.textContent?.slice(0, 4))).toEqual(['Ulti', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'])
+    expect(options.map((option) => option.textContent?.slice(0, 4))).toEqual(['Ulti', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018'])
     expect(options[1]).toHaveTextContent('în curs')
     fireEvent.click(screen.getByRole('option', { name: /^2019/ }))
     expect(lastSearch()).toEqual({ year: 2019 })

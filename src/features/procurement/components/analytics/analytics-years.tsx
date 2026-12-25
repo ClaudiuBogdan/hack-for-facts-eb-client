@@ -10,10 +10,12 @@ import { cn } from '@/lib/utils'
 import { bucketStart, comparableFromOf, POPULATIONS, type Measure, type PopulationId, type Query } from '../../lib/analytics-model'
 import type { Point } from '../../api/procurement-analytics-api'
 import type { Answer } from '../../hooks/use-procurement-analytics'
+import { holdsOldPortal } from '../../lib/direct-years'
 import { changeText, measureLabel, moneyText, recordsCount } from '../../lib/analytics-text'
+import { OldPortalNote } from '../profile/old-portal-note'
 
 /**
- * The selection's years since 2019, in a band of its own: a bar a year with
+ * The selection's years, in a band of its own: a bar a year with
  * its figure on it, the unit said once above; the page's window solid, a year
  * the data does not finish (or whose sources mix) dashed. Pointing at a year,
  * or focusing it, gives its figures — the count, the lei, the change on the
@@ -117,10 +119,13 @@ function YearsChart({
     const point = points[index]!
     const before = points[index - 1]
     if (!population.changes || !before || point.bucket === partYear) return null
+    // No change in the number against SEAP's old portal (owner, 25 December 2026).
+    if (!byValue && query.tip === 'directe' && holdsOldPortal(before.bucket, before.bucket)) return null
     const change = changeText(figure(point), figure(before))
     if (change === null) return null
     return change.startsWith('+') || change.startsWith('−') ? t`${change} față de ${before.bucket}` : t`la fel ca în ${before.bucket}`
   }
+  const oldPortal = (year: string) => query.tip === 'directe' && holdsOldPortal(year, year)
   const choose = (year: string) => onChange({ ...query, period: { kind: 'year', year: Number(year) } })
   return (
     <figure aria-labelledby={labelledBy}>
@@ -200,6 +205,7 @@ function YearsChart({
                     {part ? <span className="font-normal text-muted-foreground">{` · ${t`până în ${partMonth}`}`}</span> : null}
                   </p>
                   <p className="tabular-nums">{recordsCount(query.tip, point.count ?? 0)}</p>
+                  {byValue && oldPortal(point.bucket) ? <OldPortalNote from={point.bucket} /> : null}
                   {money ? <p className="tabular-nums">{money}</p> : null}
                   {change ? <p className="tabular-nums text-muted-foreground">{change}</p> : null}
                   {mixed(point.bucket) ? (
@@ -225,6 +231,7 @@ function YearsChart({
           </li>
         ))}
       </ol>
+      {!byValue && points.some((point) => oldPortal(point.bucket)) ? <OldPortalNote from="2018" className="mt-4" /> : null}
     </figure>
   )
 }

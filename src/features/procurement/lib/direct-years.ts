@@ -1,0 +1,13 @@
+/**
+ * The first year of direct purchases on every page (owner, 25 December 2026): the release tells a purchase from a
+ * refused offer in 2018 as in the years after, and its sums compare. Its numbers do not (`holdsOldPortal`).
+ */
+export const DIRECT_COMPARABLE_FROM = 2018
+
+/**
+ * Whether a span of months (`2018-01`) or years (`2018`) holds January to March 2018. SEAP's old portal recorded each
+ * product as a purchase of its own until then: a number of purchases there is about twice a later one, a sum is not.
+ */
+export function holdsOldPortal(from: string, to: string): boolean {
+  return from.slice(0, 7) <= '2018-03' && (to.length === 4 ? `${to}-12` : to) >= '2018-01'
+}

@@ -5,6 +5,7 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
 import { contractsCount, directPurchasesCount, moneyText, monthText } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM, type YearPoint } from '../../lib/home-model'
+import { OldPortalNote } from './old-portal-note'
 
 /**
  * A procurement profile's head chart (a buyer's, a firm's): direct purchases
@@ -39,7 +40,7 @@ export function ProfileYearsChart({
   readonly cutoff: { readonly direct: string | null; readonly contract: string | null }
   /** The line's name: „Contracte atribuite" on a buyer's page, „Contracte câștigate" on a firm's. */
   readonly contractLabel: string
-  /** The first year drawn: 2019, or a buyer's earlier contract-award year (`BuyerProfile.firstYear`), its direct-purchase bar empty. */
+  /** The first year drawn: 2018, or a buyer's earlier contract-award year (`BuyerProfile.firstYear`), its direct-purchase bar empty. */
   readonly first?: number
   readonly onYear: (year: number) => void
   readonly className?: string
@@ -110,6 +111,7 @@ export function ProfileYearsChart({
         {isPartShown && cutoff.contract && cutoff.contract !== cutoff.direct && shownContracts?.count ? ` ${t`până în ${monthText(cutoff.contract)}`}` : ''}
       </p>
       )}
+      {shownDirect?.count ? <OldPortalNote from={String(shown)} className="mt-1" /> : null}
       <div className="mt-2 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3">
         {hasLine ? (
           <>

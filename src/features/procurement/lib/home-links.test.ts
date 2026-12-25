@@ -68,12 +68,12 @@ describe('the analytics answers a profile page opens', () => {
     expect(supplierRecordsSearch('9813902', recentPeriod('2026-05'), 'contract')).toMatchObject({ perioada: '2025-06..2026-05' })
   })
 
-  it('opens every year of a party from 2019', () => {
+  it('opens every year of a party from 2018', () => {
     const now = new Date('2026-09-29T12:00:00Z')
-    expect(allYears(now)).toBe('2019-01..2026-12')
+    expect(allYears(now)).toBe('2018-01..2026-12')
     // From an earlier first year when the API's floor is earlier (owner, 1 December 2026).
-    expect(allYears(now, 2018)).toBe('2018-01..2026-12')
-    expect(supplierRecordsSearch('9813902', null, 'direct', now)).toMatchObject({ perioada: '2019-01..2026-12' })
+    expect(allYears(now, 2017)).toBe('2017-01..2026-12')
+    expect(supplierRecordsSearch('9813902', null, 'direct', now)).toMatchObject({ perioada: '2018-01..2026-12' })
   })
 })
 

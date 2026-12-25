@@ -67,10 +67,10 @@ describe('the head', () => {
     expect(buyerKind({ ...identity, isTownHall: false, entityType: null, name: 'Regia Nationala a Padurilor Romsilva RA' })).toBe('Regie autonomă')
   })
 
-  it('does not call a CUI with no record since 2019 a buyer', () => {
+  it('does not call a CUI with no record since 2018 a buyer', () => {
     const none = { count: 0, valued: 0, value: null, suppliers: 0 }
     const supplier = buyerProfile({ identity: { ...buyerProfile().identity, entityType: null, isTownHall: false }, direct: none, awards: none, frameworks: 0, directYears: [], awardYears: [] })
-    expect(headSentence(supplier)).toBe('Nu apare ca cumpărător în SEAP din 2019 încoace.')
+    expect(headSentence(supplier)).toBe('Nu apare ca cumpărător în SEAP din 2018 încoace.')
   })
 
   it('writes „de" before a count ending in 20–99 or 00 and not before 01–19', () => {
@@ -172,7 +172,7 @@ describe('who sells', () => {
 
   it('names one steady seller, and counts them when they are many', () => {
     const profile = buyerProfile()
-    expect(steadyLede(profile, profile.supplierYears, 2025)).toBe('Costalex Construct SRL i-a vândut aproape în fiecare an din 2019 încoace.')
+    expect(steadyLede(profile, profile.supplierYears, 2025)).toBe('Costalex Construct SRL i-a vândut aproape în fiecare an din 2018 încoace.')
     expect(steadyLede(profile, profile.supplierYears.slice(1), 2025)).toBeNull()
   })
 })

@@ -190,7 +190,7 @@ describe('analytics records', () => {
 describe('comparableFromOf', () => {
   it('takes the contract populations’ first year from the API’s floor, their fallback while it is unknown', async () => {
     const { comparableFromOf } = await import('./analytics-model')
-    expect(comparableFromOf(POPULATIONS.directe, '2018-01-01')).toBe(2019)
+    expect(comparableFromOf(POPULATIONS.directe, '2021-01-01')).toBe(2018)
     expect(comparableFromOf(POPULATIONS.contracte, '2018-01-01')).toBe(2018)
     expect(comparableFromOf(POPULATIONS.acorduri, '2018-01-01')).toBe(2018)
     // A floor inside a year: that year is partial, the next is the first whole one.

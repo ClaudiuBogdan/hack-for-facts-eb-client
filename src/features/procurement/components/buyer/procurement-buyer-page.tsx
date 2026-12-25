@@ -33,6 +33,7 @@ import { ProfileFallbackNotice } from '../profile/profile-fallback-notice'
 import { moneyFact } from '../profile/profile-facts'
 import { TimeToggle } from '../profile/profile-time-charts'
 import { AnalyticsLink } from '../supplier/supplier-parts'
+import { OldPortalNote } from '../profile/old-portal-note'
 import { BuyerAwardsBand } from './buyer-awards-band'
 import { AboutBand, HowBand, InstitutionBand, LargestDirectBand, WhatBand, WhoBand, type ReadState } from './buyer-bands'
 import { BuyerHead, BuyerHeadPending } from './buyer-head'
@@ -88,7 +89,7 @@ function institutionFacts(profile: BuyerProfile): HubFact[] {
   )
   const facts: HubFact[] = []
   if (profile.direct.value !== null && (profile.direct.count ?? 0) > 0) {
-    // No change for 2019 (the year before is legacy SEAP) nor for the year in progress (its last months may still be filling).
+    // No change for the first year nor for the year in progress (its last months may still be filling).
     const change = profile.directPrev ? changeText(profile.direct.value, profile.directPrev.value) : null
     facts.push({
       key: 'direct',
@@ -294,7 +295,7 @@ function BuyerBody({
           { id: 'cum', label: t`Cum cumpără`, icon: Gavel },
           { id: 'ce', label: t`Ce cumpără`, icon: Package },
           { id: 'contracte', label: t`Contracte`, icon: FileText },
-          // A year before 2019 has no published direct purchase: no band of the largest ones.
+          // A year before 2018 has no published direct purchase: no band of the largest ones.
           ...(profile.directPublished ? [{ id: 'cele-mai-mari', label: t`Cele mai mari`, icon: ListOrdered }] : []),
         ]),
     { id: 'despre', label: t`Instituția`, icon: Landmark },
@@ -312,6 +313,7 @@ function BuyerBody({
             <section className="border-b" aria-label={t`Cifre-cheie`}>
               <RuledFrame>
                 <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} plain arrow="down" />
+                {(profile.direct.count ?? 0) > 0 ? <OldPortalNote from={profile.period.from} to={profile.period.through ?? String(profile.period.year)} className="pt-2 pb-6" /> : null}
               </RuledFrame>
             </section>
           ) : null}
@@ -405,7 +407,7 @@ function EmptyYearBand({ profile }: { readonly profile: BuyerProfile }) {
       <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
         {anyYear || !profile.directPublished ? (
           <>
-            {/* A year before 2019 has contract awards only (owner, 1 December 2026): its direct purchases are said unpublished, never none. */}
+            {/* A year before 2018 has contract awards only (owner, 1 December 2026): its direct purchases are said unpublished, never none. */}
             {profile.directPublished ? (
               <Trans>SEAP nu are achiziții directe sau contracte ale instituției în {periodText(profile.period)}.</Trans>
             ) : (

@@ -116,6 +116,11 @@ export function directPurchasesBig(value: number): string {
   return t`${figure} de achiziții directe`
 }
 
+/** Beside a number of direct purchases that holds January to March 2018 (`holdsOldPortal`; owner, 25 December 2026). */
+export function oldPortalText(): string {
+  return t`Numărul achizițiilor din ianuarie–martie 2018 nu se compară cu alte perioade: portalul vechi SEAP înregistra fiecare produs ca achiziție separată.`
+}
+
 /** A population's records, counted: contracts or direct purchases. */
 export function unitCount(grain: HomeGrain, value: number): string {
   return grain === 'contract' ? contractsCount(value) : directPurchasesCount(value)

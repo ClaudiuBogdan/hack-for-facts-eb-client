@@ -224,7 +224,7 @@ export interface DpOther {
 /**
  * The institution and the firm over the purchase's year (the year in
  * progress through SEAP's cutoff month, or the purchase's month if later),
- * and the pair every year from 2019 to the year in progress. A part whose
+ * and the pair every year from 2018 to the year in progress. A part whose
  * read failed is null — never a zero — and the context `partial`.
  */
 export interface DpContext {
@@ -235,7 +235,7 @@ export interface DpContext {
   readonly years: readonly DpYear[] | null
   /** The last year the pair's years run to — the year in progress when its months are read, else the last complete one — and, in progress, its last month read. */
   readonly last: { readonly year: number; readonly through: string | null }
-  /** The purchases between them in the explorer's list from 2019 (which leaves out the cancelled); `estimated` when the API only estimates the count. */
+  /** The purchases between them in the explorer's list from 2018 (which leaves out the cancelled); `estimated` when the API only estimates the count. */
   readonly records: { readonly count: number; readonly estimated: boolean } | null
   /** The pair in the purchase's year. */
   readonly pair: { readonly count: number; readonly value: number | null } | null
@@ -260,6 +260,9 @@ export function familyOf(sourceSystem: string): DpFamily {
 
 const PURCHASE_STATUSES: ReadonlySet<string> = new Set(['finalized', 'awarded', 'closed'])
 
+/** The first year whose rows of SEAP's quarterly report are purchases: before it, the report lists refused offers beside them. */
+const EXPORT_TELLS_OUTCOME_FROM = 2019
+
 /**
  * How a record ended, from SEAP's status and — for a cancelled catalogue
  * purchase — its detail: a reason names who refused; without one, the side
@@ -269,7 +272,7 @@ const PURCHASE_STATUSES: ReadonlySet<string> = new Set(['finalized', 'awarded', 
  * dated then (`day`, as `dayOf`) says neither.
  */
 export function outcomeOf(status: string, family: DpFamily, detail: DaDetail | null, day: string | null = null): DpOutcome {
-  if (family === 'export' && status !== 'cancelled' && day !== null && Number(day.slice(0, 4)) < DIRECT_COMPARABLE_FROM) return { kind: 'unknown' }
+  if (family === 'export' && status !== 'cancelled' && day !== null && Number(day.slice(0, 4)) < EXPORT_TELLS_OUTCOME_FROM) return { kind: 'unknown' }
   if (family !== 'catalog') return status === 'cancelled' ? { kind: 'stopped' } : { kind: 'reported' }
   if (PURCHASE_STATUSES.has(status)) return { kind: 'accepted' }
   if (status !== 'cancelled') return { kind: 'unknown' }
@@ -541,7 +544,7 @@ export function linkYearOf(purchase: Pick<DirectPurchase, 'finalized' | 'publish
 
 // ─────────────────────────────────────────────────────────── the context ──
 
-/** The explorer's list between the two from 2019, as the band counts: the legacy rows before it do not compare. */
+/** The explorer's list between the two from the first year of direct purchases, as the band counts: the legacy rows before it do not compare. */
 export const LISTED_FROM = `${DIRECT_COMPARABLE_FROM}-01-01`
 
 /** What the context reads need from the record: both parties and its dates. */
@@ -557,7 +560,7 @@ export interface DpContextInput {
 
 /**
  * Why a purchase has no context to read: SEAP gives no CUI for one side, no
- * date at all, or a date before 2019 (the legacy rows cannot tell a purchase
+ * date at all, or a date before 2018 (the legacy rows cannot tell a purchase
  * from a refused offer). Null when it has one.
  */
 export type DpContextGap = 'withheld' | 'listed-only' | 'no-cui' | 'no-date' | 'before-comparable'
@@ -600,7 +603,7 @@ export function contextPeriodOf(day: string, latest: number, cutoff: string | nu
   return { year, from: `${year}-01`, to: through, through }
 }
 
-/** Every purchase between them since 2019, and the first year with one; null when the years were not read. */
+/** Every purchase between them since 2018, and the first year with one; null when the years were not read. */
 export function purchasesSince(context: DpContext): { readonly count: number; readonly since: number | null } | null {
   if (context.years === null) return null
   const done = context.years.filter((year) => year.count > 0)

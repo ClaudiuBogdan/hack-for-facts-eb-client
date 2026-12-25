@@ -43,29 +43,29 @@ describe('the page’s cutoff', () => {
 })
 
 describe('periodChoice', () => {
-  it('takes a year from 2019 through the year in progress; anything else, and none, is the last twelve months', () => {
+  it('takes a year from 2018 through the year in progress; anything else, and none, is the last twelve months', () => {
     expect(periodChoice(2023, 2025)).toBe(2023)
-    expect(periodChoice(2019, 2025)).toBe(2019)
+    expect(periodChoice(2018, 2025)).toBe(2018)
     expect(periodChoice(2026, 2025)).toBe(2026)
-    expect(periodChoice(2018, 2025)).toBe('recent')
+    expect(periodChoice(2017, 2025)).toBe('recent')
     expect(periodChoice(2027, 2025)).toBe('recent')
     expect(periodChoice(undefined, 2025)).toBe('recent')
   })
 
   it('takes a buyer’s earlier first year from the contract awards’ floor, never one of its own (owner, 1 December 2026)', () => {
-    expect(periodChoice(2018, 2025, profileFirstYear('2018-01-01'))).toBe(2018)
-    expect(periodChoice(2017, 2025, profileFirstYear('2018-01-01'))).toBe('recent')
-    // A floor inside a year still offers it; a floor after 2019, or none, keeps 2019.
-    expect(profileFirstYear('2018-07-01')).toBe(2018)
-    expect(profileFirstYear('2021-01-01')).toBe(2019)
-    expect(profileFirstYear(null)).toBe(2019)
-    expect(profileFirstYear('2018')).toBe(2019)
-    expect(periodChoice(2018, 2025, profileFirstYear(null))).toBe('recent')
+    expect(periodChoice(2017, 2025, profileFirstYear('2017-01-01'))).toBe(2017)
+    expect(periodChoice(2016, 2025, profileFirstYear('2017-01-01'))).toBe('recent')
+    // A floor inside a year still offers it; a floor after 2018, or none, keeps 2018.
+    expect(profileFirstYear('2017-07-01')).toBe(2017)
+    expect(profileFirstYear('2021-01-01')).toBe(2018)
+    expect(profileFirstYear(null)).toBe(2018)
+    expect(profileFirstYear('2017')).toBe(2018)
+    expect(periodChoice(2017, 2025, profileFirstYear(null))).toBe('recent')
   })
 
-  it('says a year before 2019 has no direct purchase published; the last twelve months always have', () => {
-    expect(directPublishedIn({ kind: 'year', year: 2018 })).toBe(false)
-    expect(directPublishedIn({ kind: 'year', year: 2019 })).toBe(true)
+  it('says a year before 2018 has no direct purchase published; the last twelve months always have', () => {
+    expect(directPublishedIn({ kind: 'year', year: 2017 })).toBe(false)
+    expect(directPublishedIn({ kind: 'year', year: 2018 })).toBe(true)
     expect(directPublishedIn({ kind: 'recent', year: 2026 })).toBe(true)
   })
 
@@ -94,7 +94,7 @@ describe('periodOf', () => {
     expect(periodOf('recent', 2025, null)).toMatchObject({ kind: 'year', year: 2025, through: null, scope: { year: 2025 } })
   })
 
-  it('reads a complete year whole, against the whole year before; 2019 against nothing', () => {
+  it('reads a complete year whole, against the whole year before; 2018 against nothing', () => {
     expect(periodOf(2025, 2025, CUTOFF)).toMatchObject({
       kind: 'year',
       year: 2025,
@@ -105,7 +105,7 @@ describe('periodOf', () => {
       range: { gte: '2025-01-01', lte: '2025-12-31' },
     })
     expect(periodOf(2025, 2025, CUTOFF).months[11]).toBe('2025-12')
-    expect(periodOf(2019, 2025, null).before).toBeNull()
+    expect(periodOf(2018, 2025, null).before).toBeNull()
   })
 
   it('reads the year in progress through the cutoff, compared with nothing: its last months may still be filling', () => {

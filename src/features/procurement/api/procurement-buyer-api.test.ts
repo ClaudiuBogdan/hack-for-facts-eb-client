@@ -329,28 +329,28 @@ describe('fetchProcurementBuyer', () => {
     expect(profile.county).toBe('B')
   })
 
-  it('reads no year before 2019, which does not compare', async () => {
-    answer(emptyProfile('4364446', 2019, 2025), () => Promise.resolve(extras()))
-    const profile = await fetchProcurementBuyer('4364446', 2019)
+  it('reads no year before 2018, which does not compare', async () => {
+    answer(emptyProfile('4364446', 2018, 2025), () => Promise.resolve(extras()))
+    const profile = await fetchProcurementBuyer('4364446', 2018)
     expect(callOf('ProcurementBuyerFigures')?.[1]).not.toHaveProperty('directPrev')
     expect(profile.directPrev).toBeNull()
   })
 
-  it('reads a year before 2019 for its contract awards only, from the API’s floor (owner, 1 December 2026)', async () => {
-    cutoffRead.mockResolvedValue({ ...CUTOFF, contractFloor: '2018-01-01' } as Cutoff)
+  it('reads a year before 2018 for its contract awards only, from the API’s floor (owner, 1 December 2026)', async () => {
+    cutoffRead.mockResolvedValue({ ...CUTOFF, contractFloor: '2017-01-01' } as Cutoff)
     answer(
       {
-        ...emptyProfile('4364446', 2018, 2025),
+        ...emptyProfile('4364446', 2017, 2025),
         awards: { blocks: [{ recordCount: '40', withValueCount: '31', valueAwardedSum: '9100000.00' }] },
         // A year the money build holds before the floor is not the page's: the floor is read, not assumed.
-        awardYearsCount: series({ '2017': '5', '2018': '40', '2019': '50' }),
+        awardYearsCount: series({ '2016': '5', '2017': '40', '2018': '50' }),
         spanSuppliers: [{ rankedBy: 'value', buckets: [] }],
         entity: otopeni().entity,
       },
       // As the API answers: no county share, which the follow-up did not ask for.
       () => Promise.resolve({ ...extras(), county: undefined }),
     )
-    const profile = await fetchProcurementBuyer('4364446', 2018)
+    const profile = await fetchProcurementBuyer('4364446', 2017)
     // Every read asked answered: the page is whole, not partial.
     expect(profile).toMatchObject({ partial: false, namesUnread: false, countyShare: null })
     const figures = callOf('ProcurementBuyerFigures')?.[1] ?? {}
@@ -358,13 +358,13 @@ describe('fetchProcurementBuyer', () => {
     const asked = graphqlQuery.mock.calls.flatMap(([, variables]) => Object.keys((variables ?? {}) as Record<string, unknown>))
     for (const alias of ['direct', 'directPrev', 'directSellers', 'directMonthsValue', 'directMonthsCount', 'directSuppliers', 'directCounties']) expect(asked).not.toContain(alias)
     expect(asked).toContain('directYearsCount')
-    // The months since 2019 are the grid's, whatever the period: none of them before 2019.
-    expect(figures.directSpanValue).toMatchObject({ from: '2019-01', to: '2026-12' })
-    expect(figures.awards).toEqual({ authorityCui: '4364446', year: 2018, grain: 'contract', recordKind: 'contract_award' })
+    // The months since 2018 are the grid's, whatever the period: none of them before 2018.
+    expect(figures.directSpanValue).toMatchObject({ from: '2018-01', to: '2026-12' })
+    expect(figures.awards).toEqual({ authorityCui: '4364446', year: 2017, grain: 'contract', recordKind: 'contract_award' })
     // The contract awards' years from as early as an address may name; the page keeps the floor's on.
     expect(figures.awardYearsCount).toMatchObject({ from: '2007-01' })
-    expect(profile).toMatchObject({ directPublished: false, firstYear: 2018, direct: { count: null, value: null }, directMonths: [], directSuppliers: null, supplierPlaces: false })
-    expect(profile.awardYears.map((point) => point.year)).toEqual([2018, 2019])
+    expect(profile).toMatchObject({ directPublished: false, firstYear: 2017, direct: { count: null, value: null }, directMonths: [], directSuppliers: null, supplierPlaces: false })
+    expect(profile.awardYears.map((point) => point.year)).toEqual([2017, 2018])
     // No county share for a year with no direct purchase published.
     expect(callOf('ProcurementBuyerExtras')?.[1]).not.toHaveProperty('county')
   })
@@ -395,11 +395,11 @@ describe('fetchProcurementBuyer', () => {
     expect(JSON.stringify(callOf('ProcurementBuyerExtras')?.[1])).not.toContain(person)
   })
 
-  it('reads every month since 2019 for the grid, whatever the period, and keeps the period’s twelve apart', async () => {
+  it('reads every month since 2018 for the grid, whatever the period, and keeps the period’s twelve apart', async () => {
     answer({ ...otopeni(), directSpanValue: series({ '2019-03': '100', '2025-12': '4000000', '2026-02': '50' }), directSpanCount: series({ '2019-03': '1', '2026-01': '3' }) }, () => Promise.resolve(extras()))
     const profile = await fetchProcurementBuyer('4364446', 2025)
     const figures = callOf('ProcurementBuyerFigures')?.[1] ?? {}
-    expect(figures.directSpanValue).toEqual({ authorityCui: '4364446', grain: 'direct_acquisition', from: '2019-01', to: '2026-12' })
+    expect(figures.directSpanValue).toEqual({ authorityCui: '4364446', grain: 'direct_acquisition', from: '2018-01', to: '2026-12' })
     expect(figures.directSpanCount).toEqual(figures.directSpanValue)
     expect(profile.directMonthsAll).toEqual([
       { month: '2019-03', value: 100, count: 1 },
@@ -417,7 +417,7 @@ describe('fetchProcurementBuyer', () => {
     const call = callOf('ProcurementBuyerFirmYears')
     expect(Object.keys(call?.[1] ?? {})).toEqual(['firmsByYear'])
     // A distinct count cannot be cut after the read: the year in progress stops at the cutoff month.
-    expect(call?.[1].firmsByYear).toEqual({ authorityCui: '4364446', grain: 'direct_acquisition', from: '2019-01', to: '2026-02' })
+    expect(call?.[1].firmsByYear).toEqual({ authorityCui: '4364446', grain: 'direct_acquisition', from: '2018-01', to: '2026-02' })
     expect(call?.[0]).toContain('firmsByYear: procurementSeries(scope: $firmsByYear, bucket: year, measure: distinctSuppliers)')
     expect(profile.firmsByYear).toEqual([
       { year: 2019, count: 50 },
@@ -465,12 +465,12 @@ describe('fetchProcurementBuyer', () => {
     expect(profile).toMatchObject({ partial: false, countyShare: null, supplierYears: [{ cui: '9813902' }] })
   })
 
-  it('starts the years at 2019 when the API serves no earlier floor, and keeps direct purchases from 2019 on', async () => {
+  it('starts the years at 2018 when the API serves no earlier floor, and keeps direct purchases from 2018 on', async () => {
     cutoffRead.mockResolvedValue({ ...CUTOFF, contractFloor: '2021-01-01' } as Cutoff)
-    answer({ ...otopeni(), awardYearsCount: series({ '2018': '3', '2019': '9', '2025': '12' }) }, () => Promise.resolve(extras()))
+    answer({ ...otopeni(), awardYearsCount: series({ '2017': '3', '2018': '9', '2025': '12' }) }, () => Promise.resolve(extras()))
     const profile = await fetchProcurementBuyer('4364446', 2025)
-    expect(profile).toMatchObject({ directPublished: true, firstYear: 2019, direct: { count: 293 } })
-    expect(profile.awardYears.map((point) => point.year)).toEqual([2019, 2025])
+    expect(profile).toMatchObject({ directPublished: true, firstYear: 2018, direct: { count: 293 } })
+    expect(profile.awardYears.map((point) => point.year)).toEqual([2018, 2025])
   })
 
   it('stands without the budget platform: a failed identity read names the buyer by its label, and is not kept', async () => {
@@ -846,9 +846,9 @@ describe('fetchProcurementBuyerRecords', () => {
     expect(records.direct[0]?.winners).toEqual([{ cui: null, name: '', withheld: true }])
   })
 
-  it('reads no direct purchase for a year before 2019, which has contract awards only', async () => {
+  it('reads no direct purchase for a year before 2018, which has contract awards only', async () => {
     graphqlQuery.mockResolvedValue({ procurementContracts: { items: [] } })
-    const records = await fetchProcurementBuyerRecords('4364446', 2018, 8)
+    const records = await fetchProcurementBuyerRecords('4364446', 2017, 8)
     expect(records.direct).toEqual([])
     expect(graphqlQuery.mock.calls.map(([, variables]) => (variables as { s?: unknown }).s).filter(Boolean)).toEqual([])
   })

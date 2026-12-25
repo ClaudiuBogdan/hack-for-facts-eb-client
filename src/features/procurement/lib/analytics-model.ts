@@ -11,6 +11,8 @@
  * single-valued), so multi-select is a number change, not a URL migration.
  */
 
+import { DIRECT_COMPARABLE_FROM } from './direct-years'
+
 // ─────────────────────────────────────────────────────────── populations ──
 
 export type PopulationId = 'directe' | 'contracte' | 'acorduri'
@@ -33,8 +35,7 @@ export interface Population {
    */
   readonly money: 'clean' | 'provisional' | 'none'
   /**
-   * The first year whose records compare with today's: direct purchases before 2019 cannot tell a purchase from a refused
-   * offer. For contracts and frameworks this is only the fallback: their first year is the API's floor
+   * The first year whose records compare with today's: direct purchases' own (`DIRECT_COMPARABLE_FROM`). For contracts and frameworks this is only the fallback: their first year is the API's floor
    * (`AnalyticsCutoff.contractFloor`, `comparableFromOf`), 2021 while the API does not say it.
    */
   readonly comparableFrom: number
@@ -68,13 +69,13 @@ export interface Population {
 export const FRAMEWORKS_SCOPE = { grain: 'contract', recordKind: 'framework_agreement', frameworkRole: 'framework_ceiling' } as const
 
 export const POPULATIONS: Readonly<Record<PopulationId, Population>> = {
-  directe: { id: 'directe', grain: 'direct_acquisition', money: 'clean', comparableFrom: 2019, changes: true, cutoff: 'direct', defaultMeasure: 'lei' },
+  directe: { id: 'directe', grain: 'direct_acquisition', money: 'clean', comparableFrom: DIRECT_COMPARABLE_FROM, changes: true, cutoff: 'direct', defaultMeasure: 'lei' },
   contracte: { id: 'contracte', grain: 'contract', recordKind: 'contract_award', money: 'provisional', comparableFrom: 2021, kindSplitUntil: '2025-12', changes: false, cutoff: 'contract', defaultMeasure: 'numar' },
   acorduri: { id: 'acorduri', ...FRAMEWORKS_SCOPE, money: 'none', comparableFrom: 2021, kindSplitUntil: '2025-12', changes: false, cutoff: 'contract', defaultMeasure: 'numar' },
 }
 
 /**
- * The first year a population compares with itself: direct purchases' own (2019); for contracts and frameworks the
+ * The first year a population compares with itself: direct purchases' own; for contracts and frameworks the
  * year of the API's floor (`contractFloor`, the first award day the contract figures count), the year after when the
  * floor falls inside a year; the population's fallback while the floor is unknown.
  */

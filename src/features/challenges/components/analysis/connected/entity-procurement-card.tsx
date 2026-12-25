@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SupplierRankRows } from '@/features/procurement/components/buyer/buyer-rows'
+import { OldPortalNote } from '@/features/procurement/components/profile/old-portal-note'
 import type { BuyerProfile } from '@/features/procurement/lib/buyer-model'
 import { awardsNote, changeText, directFromText, frameworksCount } from '@/features/procurement/lib/buyer-text'
 import { countText, directPurchasesCount, moneyFigure, monthText } from '@/features/procurement/lib/home-format'
@@ -32,6 +33,7 @@ export function ProcurementCard({ profile, onOpen }: { readonly profile: BuyerPr
       onAction={onOpen}
     >
       <CardFigures facts={procurementFacts(profile)} />
+      {profile.direct.count ? <OldPortalNote from={profile.period.from} to={profile.period.through ?? String(profile.period.year)} /> : null}
       {ranking && ranking.rows.length > 0 ? (
         <TooltipProvider delayDuration={0} disableHoverableContent>
           <div className="space-y-2" data-testid="procurement-card-suppliers">
@@ -45,7 +47,7 @@ export function ProcurementCard({ profile, onOpen }: { readonly profile: BuyerPr
 }
 
 /**
- * As the procurement view's figures (`FiguresCard`): direct purchases by value; for a year before 2019 a dash and when
+ * As the procurement view's figures (`FiguresCard`): direct purchases by value; for a year before 2018 a dash and when
  * they are published from; a confirmed zero as „0"; purchases with no value served left out, never „none". Contract
  * awards counted (their value is provisional), framework agreements named apart.
  */

@@ -18,7 +18,7 @@ function shadeOf(value: number, max: number): string {
 }
 
 /**
- * The other side's largest parties since 2019 — a buyer's firms, a firm's
+ * The other side's largest parties since 2018 — a buyer's firms, a firm's
  * institutions — a row each and a cell per year shaded by the direct-purchase
  * money: who keeps coming back, and since when. A year with nothing is a dot.
  * Pointing at (or tapping) a cell gives its money; each cell also carries it

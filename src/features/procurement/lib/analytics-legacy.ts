@@ -1,5 +1,6 @@
 import { parseProcurementHubSearch, type ProcurementHubState } from '@/schemas/procurement-hub'
 import { linkSearchOf, SEARCH_KEYS, type AnalyticsSearch, type AnalyticsUrlSearch } from './analytics-model'
+import { DIRECT_COMPARABLE_FROM } from './direct-years'
 import { allYears } from './home-links'
 import { EXPLORER_KEYS } from './legacy-links'
 
@@ -51,7 +52,7 @@ function cpvOf(state: ProcurementHubState): string | undefined {
 function periodOf(state: ProcurementHubState, now: Date): string {
   if (state.period === 'all') return allYears(now)
   if (state.dateFrom || state.dateTo) {
-    const from = (state.dateFrom ?? '2019-01-01').slice(0, 7)
+    const from = (state.dateFrom ?? `${DIRECT_COMPARABLE_FROM}-01-01`).slice(0, 7)
     const to = (state.dateTo ?? `${now.getFullYear()}-12-31`).slice(0, 7)
     return `${from}..${to}`
   }

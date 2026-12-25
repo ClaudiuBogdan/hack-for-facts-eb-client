@@ -198,7 +198,7 @@ describe('EntityProcurementView', () => {
     // Nothing said about the contracts while their read is on its way.
     expect(empty.textContent).not.toContain('Niciun contract')
     await waitFor(() => expect(empty.textContent).toContain('Contractele atribuite înainte de 1 ianuarie 2018 nu sunt încă publicate.'))
-    expect(empty.textContent).toContain('Achizițiile directe sunt publicate din 2019.')
+    expect(empty.textContent).toContain('Achizițiile directe sunt publicate din 2018.')
     expect(empty.textContent).not.toContain('Niciun contract')
     // The chart says the years before the floor unpublished, never none; one read for the card and the chart.
     const chart = card('ani')!

@@ -22,7 +22,7 @@ const cuiSchema = z
 
 /**
  * One buyer's procurement page. What it describes comes from the URL: a
- * `year` from 2019 through the year in progress — or from the contract
+ * `year` from 2018 through the year in progress — or from the contract
  * awards' floor year when the API serves an earlier one (owner, 1 December
  * 2026); without one, or out of range, the last twelve months SEAP has
  * complete (they end at its cutoff, which the reads wait for). It is fixed
@@ -100,7 +100,7 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
           .find(([, data]) => data !== undefined)?.[1]
     const found = profile?.identity.name ?? loaderData?.name ?? cached?.identity.name ?? null
     const name = found && found !== params.cui ? found : null
-    // A CUI with no record since 2019 (a supplier's, a mistyped one) is not a page for a search engine.
+    // A CUI with no record since 2018 (a supplier's, a mistyped one) is not a page for a search engine.
     // Contracts unread (the API abstaining), or no figure read at all, are unknown: never a reason to keep the page from search engines.
     const noRecords = profile ? profile.awards.count !== null && ![...profile.directYears, ...profile.awardYears].some((point) => (point.count ?? 0) > 0) && !profile.frameworks : false
     // The SSR loader resolved the buyer's name — a CUI-only title is a useless

@@ -8,7 +8,7 @@ import { daCompanyBucketName, daSupplierBucketName } from './withheld-party'
  * the page reads and the pure helpers that name and place the buyer.
  *
  * Money rules as on the front door: direct purchases are the clean money
- * (accepted values, excl. VAT, comparable from 2019); contract money is
+ * (accepted values, excl. VAT, comparable from 2018); contract money is
  * provisional; a count or a sum the API withheld is null — unknown, never 0.
  */
 
@@ -84,7 +84,7 @@ export interface MonthFigure {
 
 export interface SupplierYears {
   readonly cui: string
-  /** Direct-purchase money per year from 2019 through the last complete year; null when the firm sold nothing that year. */
+  /** Direct-purchase money per year from 2018 through the last complete year; null when the firm sold nothing that year. */
   readonly years: readonly { readonly year: number; readonly value: number | null }[]
   readonly total: number
 }
@@ -107,7 +107,7 @@ export interface BuyerProfile {
    */
   readonly awards: GrainFigures
   readonly frameworks: number | null
-  /** Direct purchases per year from 2019, the year in progress through its cutoff month. */
+  /** Direct purchases per year from 2018, the year in progress through its cutoff month. */
   readonly directYears: readonly YearPoint[]
   /** Contract awards per year from the page's first year (`firstYear`, counts), the year in progress likewise. */
   readonly awardYears: readonly YearPoint[]
@@ -117,19 +117,19 @@ export interface BuyerProfile {
    */
   readonly firstYear: number
   /**
-   * Whether the period's direct purchases are published (`directPublishedIn`): not for a year before 2019, which has
-   * contract awards only. Such a year reads no direct purchase and says they are published from 2019, never „none".
+   * Whether the period's direct purchases are published (`directPublishedIn`): not for a year before 2018, which has
+   * contract awards only. Such a year reads no direct purchase and says they are published from 2018, never „none".
    */
   readonly directPublished: boolean
   /** The year in progress, when the read kept a column for it. */
   readonly partYear: number | null
   /** The newest month SEAP is complete enough to read, nationally, per population. */
   readonly cutoff: { readonly direct: string | null; readonly contract: string | null }
-  /** The period's twelve months of direct purchases (none for a year before 2019). */
+  /** The period's twelve months of direct purchases (none for a year before 2018). */
   readonly directMonths: readonly MonthFigure[]
-  /** Every month of direct purchases since 2019 through the year in progress, whatever the period: the months grid and the typical year. */
+  /** Every month of direct purchases since 2018 through the year in progress, whatever the period: the months grid and the typical year. */
   readonly directMonthsAll: readonly MonthFigure[]
-  /** The distinct firms it bought from directly, per calendar year since 2019; null when that read failed, was late or was not made. */
+  /** The distinct firms it bought from directly, per calendar year since 2018; null when that read failed, was late or was not made. */
   readonly firmsByYear: readonly { readonly year: number; readonly count: number }[] | null
   /** Null while D6 is enforced and the release is off: the API refuses direct purchases' supplier rankings (said, never blank). */
   readonly directSuppliers: SupplierRanking | null
@@ -163,7 +163,7 @@ export interface BuyerProfile {
    * PROC-KR9T). A masked or code-only seller is plain text: its pages name a sole trader in full.
    */
   readonly daLinked: ReadonlySet<string>
-  /** The top direct-purchase sellers since 2019, year by year; empty when that read failed. */
+  /** The top direct-purchase sellers since 2018, year by year; empty when that read failed. */
   readonly supplierYears: readonly SupplierYears[]
   /** The buyer's direct purchases against its county's: no longer read (the page shows none), always null; kept for the `/development` prototype. */
   readonly countyShare: { readonly county: string; readonly share: number } | null
@@ -240,7 +240,7 @@ export function perResident(profile: BuyerProfile): number | null {
 }
 
 /**
- * Any record since 2019: a direct purchase or a contract award in any year,
+ * Any record since 2018: a direct purchase or a contract award in any year,
  * or a framework agreement in the year shown. A CUI without one (a supplier's,
  * a mistyped one) is not a buyer's page.
  */
@@ -255,7 +255,7 @@ export function isEmptyYear(profile: BuyerProfile): boolean {
 }
 
 /**
- * The firms that sold to the buyer in (nearly) every year since 2019 — all
+ * The firms that sold to the buyer in (nearly) every year since 2018 — all
  * but one year at most. A standing relationship, stated, not judged.
  */
 export function steadySellers(rows: readonly SupplierYears[], through: number): readonly SupplierYears[] {

@@ -3,6 +3,7 @@ import { withoutLeadingZeros } from './fiscal-code'
 import { i18n } from '@lingui/core'
 import { cpvDivisionLabelEn, cpvDivisionLabelRo } from './cpv-labels'
 import { bigCountText, countText, lowerFirst, moneyText, monthText, percentText } from './home-format'
+import { DIRECT_COMPARABLE_FROM } from './direct-years'
 import { procedureLabel, tidyName } from './home-model'
 import { cpvKey, cpvPrefix, POPULATIONS, type AxisId, type GroupBy, type Measure, type PopulationId, type Query, type ResolvedPeriod } from './analytics-model'
 import { floorDayText } from './floor-day-text'
@@ -157,7 +158,7 @@ export function populationGloss(tip: PopulationId): string {
 
 /** Said where a window reaches before the population compares with itself. */
 export function beforeComparableNote(tip: PopulationId, contractFloor: string | null): string {
-  if (tip === 'directe') return t`Înainte de 2019, achizițiile directe din SEAP le cuprind și pe cele refuzate: numărul și banii acelor ani nu se compară cu anii de după.`
+  if (tip === 'directe') return t`Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}.`
   // Contracts and frameworks are counted from the API's floor (`meta.caAwardDayFrom`); the records before it exist, unpublished.
   if (contractFloor === null) return t`Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după.`
   const day = floorDayText(contractFloor)

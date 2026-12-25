@@ -5,7 +5,7 @@ import { DIRECT_COMPARABLE_FROM, type YearPoint } from './home-model'
  * year by year, counties with their share, contract awards by procedure.
  */
 
-/** One party's direct purchases per year since 2019, with its total. */
+/** One party's direct purchases per year since 2018, with its total. */
 export interface PartyYears {
   readonly cui: string
   readonly years: readonly { readonly year: number; readonly value: number | null }[]
