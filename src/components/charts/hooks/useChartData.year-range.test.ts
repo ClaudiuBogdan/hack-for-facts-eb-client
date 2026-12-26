@@ -267,7 +267,8 @@ describe('the year range of a total-per-series chart', () => {
   })
 
   it('draws a chart whose saved range has a bound outside 1900–2100 as open on that side, as its slider reads it', () => {
-    const chart = { ...totalsChart([budget('a')], { yearRange: { start: 2101, end: 2025 } }), config: { ...totalsChart([budget('a')]).config, chartType: 'line' as const, yearRange: { start: 2101, end: 2025 } } }
+    const twoYears = { ...budget('a'), filter: { account_category: 'ch', report_period: { type: 'YEAR', selection: { dates: ['2020', '2025'] } } } } as Series
+    const chart = totalsChart([twoYears], { chartType: 'line', yearRange: { start: 2101, end: 2025 } })
     const result = convertToTimeSeriesData(new Map([['a', served('a', { '2020': 1, '2025': 2 })]]), chart)
     expect(result.data.map((row) => row.year ?? row.x ?? row.label)).toHaveLength(2)
   })

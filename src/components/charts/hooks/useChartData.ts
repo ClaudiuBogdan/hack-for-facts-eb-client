@@ -17,9 +17,10 @@ import {
     InsSeriesConfiguration,
     StaticSeriesConfiguration,
 } from "@/schemas/charts";
-import { normalizeAnalyticsFilter, prepareCommitmentsFilterForServer } from "@/lib/filterUtils";
+import { ensureReportPeriod, normalizeAnalyticsFilter, prepareCommitmentsFilterForServer } from "@/lib/filterUtils";
+import { getPeriodLabels } from "@/lib/period-utils";
 import { generateHash, convertDaysToMs, getUserLocale } from "@/lib/utils";
-import { calculateAllSeriesData, getCompleteOperandSeriesIds } from "@/lib/chart-calculation-utils";
+import { calculateAllSeriesData, getAllDependencies, getCompleteOperandSeriesIds } from "@/lib/chart-calculation-utils";
 import { companiesSeriesRefusedBy, companiesSeriesWithdrawn, mapCompaniesSeriesToAnalyticsSeries } from "@/lib/companies-chart-series";
 import { COMPANIES_CHART_QUERY_KEY, knownRefusedReleases, rememberRefusedRelease, useRefusedReleases } from "@/features/private-companies/lib/company-release-refusals";
 import { companiesAggregateProblem, companiesChartProblems, getCompaniesDependentSeriesIds } from "@/lib/companies-chart-guards";
@@ -538,8 +539,22 @@ export function convertToTimeSeriesData(
         });
     });
 
+    // Every period a budget series asks for keeps its place, also one that its filter leaves empty and its source does
+    // not name as missing; a drawn calculation keeps those of the budget series it reads. No series draws in a place
+    // opened only here: the period is empty, not 0.
+    const emptyBuckets = new Set<string>();
+    chart.series.filter((series) => drawnSeriesMap.has(series.id)).forEach((series) => {
+        getAllDependencies(series, chart).forEach((source) => {
+            if (source.type !== "line-items-aggregated-yearly" || !dataSeriesMap.has(source.id)) return;
+            getPeriodLabels(ensureReportPeriod(source.filter)).forEach((period) => {
+                const label = transformXLabel(series.id, period);
+                if (!buckets.has(label)) emptyBuckets.add(label);
+            });
+        });
+    });
+
     // Sort buckets depending on unit
-    const sortedBuckets = Array.from(buckets).sort((a, b) => {
+    const sortedBuckets = [...buckets, ...emptyBuckets].sort((a, b) => {
         if (isYear) return Number(a) - Number(b);
         if (isQuarter) {
             const quarterA = parseQuarter(a);
@@ -593,6 +608,7 @@ export function convertToTimeSeriesData(
         const row: Record<SeriesId, DataPointPayload> = Object.create(null);
 
         drawnSeriesMap.forEach((seriesData, seriesId) => {
+            if (emptyBuckets.has(bucketLabel)) return;
             const indexed = indexedSeries.get(seriesId);
             if (indexed?.missing.has(bucketLabel)) return;
             const match = indexed?.points.get(bucketLabel);
