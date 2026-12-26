@@ -239,12 +239,15 @@ export function ContributorGrid({ className }: { readonly className?: string }) 
           ) : (
             <img
               src={contributor.avatar}
-              alt=""
+              // Seen only when the picture does not arrive, small enough for a name to fit the circle. A screen reader
+              // has the name from the link.
+              alt={label}
+              aria-hidden="true"
               width={160}
               height={160}
               loading="lazy"
               decoding="async"
-              className="size-full object-cover"
+              className="size-full object-cover text-[10px] leading-tight"
             />
           )
 

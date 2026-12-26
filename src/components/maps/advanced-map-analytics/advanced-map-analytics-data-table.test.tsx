@@ -1,6 +1,7 @@
 import { populationMethodologyReference } from '@/lib/population-methodology';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as mapDecimals from '@/lib/map-series/decimal';
 import {
   AdvancedMapAnalyticsDataTable,
 } from './advanced-map-analytics-data-table';
@@ -10,6 +11,12 @@ import type {
   AdvancedMapAnalyticsTableRow,
   AdvancedMapAnalyticsTableSeriesColumn,
 } from './advanced-map-analytics-table-types';
+
+vi.mock('@/lib/map-series/decimal', { spy: true });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('AdvancedMapAnalyticsDataTable', () => {
   const seriesColumns: AdvancedMapAnalyticsTableSeriesColumn[] = [
@@ -872,5 +879,154 @@ describe('AdvancedMapAnalyticsDataTable', () => {
     fireEvent.pointerDown(screen.getByRole('button', { name: 'View' }));
     fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Groups' }));
     expect(onRowModeChange).toHaveBeenCalledWith('group_rows');
+  });
+
+  describe('order of the rows', () => {
+    // The columns a reader hid are remembered in the browser; an earlier test hides the code column.
+    beforeEach(() => localStorage.clear());
+
+    const COLUMN_BUTTONS = { uat_name: 'UAT', county_name: 'County', siruta_code: 'SIRUTA' } as const;
+    // Romanian letters with a comma and with a cedilla, both cases, equal names, names that differ only in letter
+    // case or accent, numbers inside names and codes, and a row with no code.
+    const places: ReadonlyArray<readonly [name: string, county: string, sirutaCode: string | undefined]> = [
+      ['Știuca', 'Timiș', '159446'],
+      ['Stiuca', 'Timiș', '9'],
+      ['ștIuca', 'Timis', '10'],
+      ['Şcheia', 'Suceava', '100'],
+      ['Țifești', 'Vrancea', '178019'],
+      ['Tifesti', 'Vrancea', '20'],
+      ['Ăbrud', 'Alba', '3'],
+      ['Abrud', 'Alba', '2'],
+      ['Âncești', 'Alba', '1'],
+      ['Întorsura Buzăului', 'Covasna', '64096'],
+      ['Intorsura', 'Dolj', '71956'],
+      ['Mihai Viteazu', 'Cluj', '57902'],
+      ['Mihai Viteazu', 'Constanta', '7000'],
+      ['Mihai Viteazu', 'Constanța', '62547'],
+      ['Sector 10', 'București', '110'],
+      ['Sector 2', 'București', '12'],
+      ['Zerind', 'Arad', undefined],
+    ];
+    const placeRows: AdvancedMapAnalyticsTableRow[] = places.map(([uatName, countyName, sirutaCode], index) => ({
+      sirutaCode,
+      uatName,
+      countyName,
+      rowId: `row-${index}`,
+      valuesBySeriesId: { 'series-active': index % 5 === 4 ? undefined : String(Math.floor(index / 6)) },
+    }));
+
+    // The order the table has always had, written out with the browser's own comparison: text columns read numbers as
+    // numbers, equal ones fall back to the name without that, then to the code with the default rules.
+    function byNameThenCode(left: AdvancedMapAnalyticsTableRow, right: AdvancedMapAnalyticsTableRow): number {
+      return (
+        left.uatName.localeCompare(right.uatName, undefined, { sensitivity: 'base' }) ||
+        (left.sirutaCode ?? '').localeCompare(right.sirutaCode ?? '')
+      );
+    }
+    function expectedOrder(columnId: keyof typeof COLUMN_BUTTONS, desc: boolean): string[] {
+      const valueOf = (row: AdvancedMapAnalyticsTableRow) =>
+        ({ uat_name: row.uatName, county_name: row.countyName, siruta_code: row.sirutaCode ?? '' })[columnId] ?? '';
+      return [...placeRows]
+        .sort((left, right) => {
+          const [a, b] = [valueOf(left), valueOf(right)];
+          if (!a || !b) return a === b ? byNameThenCode(left, right) : a ? -1 : 1;
+          const order = a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }) || byNameThenCode(left, right);
+          return desc ? -order : order;
+        })
+        .map((row) => `${row.uatName}|${row.sirutaCode ?? '-'}`);
+    }
+    function renderPlaces(activeSeriesId?: string) {
+      render(
+        <AdvancedMapAnalyticsDataTable
+          rows={placeRows}
+          seriesColumns={[seriesColumns[0]!]}
+          mapTitle="Demo map"
+          showExportCsv={false}
+          activeSeriesId={activeSeriesId}
+          binsFilterSections={binsFilterSections}
+          onToggleBinFilter={vi.fn()}
+          onClearPresetBinFilters={vi.fn()}
+          onClearAllBinFilters={vi.fn()}
+          hasActiveBinFilters={false}
+        />
+      );
+    }
+    function visibleCells(): string[][] {
+      return screen
+        .getAllByRole('row')
+        .map((row) => within(row).queryAllByRole('cell').map((cell) => cell.textContent?.trim() ?? ''))
+        .filter((cells) => cells.length > 1);
+    }
+    const visibleOrder = () => visibleCells().map((cells) => `${cells[1]}|${cells[3] || '-'}`);
+
+    it.each(['uat_name', 'county_name', 'siruta_code'] as const)('sorts %s with Romanian letters, numbers and equal names, both ways', (columnId) => {
+      renderPlaces();
+      const button = () => screen.getByRole('button', { name: COLUMN_BUTTONS[columnId] });
+
+      fireEvent.click(button());
+      expect(visibleOrder()).toEqual(expectedOrder(columnId, false));
+      fireEvent.click(button());
+      expect(visibleOrder()).toEqual(expectedOrder(columnId, true));
+    });
+
+    it('ranks equal values by name, then by code', () => {
+      renderPlaces('series-active');
+
+      const expected = placeRows
+        .filter((row) => row.valuesBySeriesId['series-active'] !== undefined)
+        .sort((left, right) => Number(right.valuesBySeriesId['series-active']) - Number(left.valuesBySeriesId['series-active']) || byNameThenCode(left, right))
+        .map((row, index) => `${index + 1}|${row.uatName}|${row.sirutaCode ?? '-'}`);
+      // On screen equal values stand the other way round: descending turns the whole comparison, names included.
+      const ranked = visibleCells().filter((cells) => cells[0] !== '-').sort((left, right) => Number(left[0]) - Number(right[0]));
+      expect(ranked.map((cells) => `${cells[0]}|${cells[1]}|${cells[3] || '-'}`)).toEqual(expected);
+    });
+
+    it('builds no comparison rules for each pair of names', () => {
+      const compare = vi.spyOn(String.prototype, 'localeCompare');
+      renderPlaces();
+      fireEvent.click(screen.getByRole('button', { name: 'County' }));
+
+      expect(compare.mock.calls.filter(([, , options]) => options !== undefined)).toHaveLength(0);
+    });
+
+    it('does not rank all rows again for each letter typed in the search', () => {
+      renderPlaces('series-active');
+      vi.mocked(mapDecimals.compareMapDecimals).mockClear();
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search entity name' }), { target: { value: 'zerind' } });
+
+      expect(visibleOrder()).toEqual(['Zerind|-']);
+      expect(mapDecimals.compareMapDecimals).not.toHaveBeenCalled();
+    });
+
+    it('counts the ranks of a grouped table over the rows on screen', () => {
+      const group = (id: string, value: string, members: readonly string[]): AdvancedMapAnalyticsTableRow[] => [
+        { kind: 'group', rowId: id, uatName: id, countyName: '', memberCount: members.length, valuesBySeriesId: { 'series-active': value } },
+        ...members.map((name): AdvancedMapAnalyticsTableRow => ({
+          kind: 'group-member', rowId: `${id}-${name}`, parentRowId: id, uatName: name, countyName: 'Alba', valuesBySeriesId: { 'series-active': '1' },
+        })),
+      ];
+      render(
+        <AdvancedMapAnalyticsDataTable
+          rows={[...group('Vale', '30', ['Abrud']), ...group('Munte', '20', ['Știuca', 'Zerind'])]}
+          seriesColumns={[seriesColumns[0]!]}
+          mapTitle="Demo map"
+          showExportCsv={false}
+          activeSeriesId="series-active"
+          rowMode="group_rows_with_members"
+          groupedRowModesAvailable
+          binsFilterSections={binsFilterSections}
+          onToggleBinFilter={vi.fn()}
+          onClearPresetBinFilters={vi.fn()}
+          onClearAllBinFilters={vi.fn()}
+          hasActiveBinFilters={false}
+        />
+      );
+      const ranks = () => ['Vale', 'Abrud', 'Munte', 'Știuca', 'Zerind'].filter((name) => screen.queryByText(name)).map((name) => `${getRankValueByUatName(name)} ${name}`);
+
+      expect(ranks()).toEqual(['1 Vale', '1.1 Abrud', '2 Munte', '2.1 Știuca', '2.2 Zerind']);
+      fireEvent.change(screen.getByRole('textbox', { name: /search/i }), { target: { value: 'zerind' } });
+      expect(ranks()).toEqual(['1 Munte', '1.1 Zerind']);
+    });
   });
 });
