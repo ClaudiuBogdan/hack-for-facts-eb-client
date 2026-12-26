@@ -9,6 +9,7 @@ import type { Chart } from '@/schemas/charts'
 import { ChartCoverageNotice } from '../components/chart-coverage-notice'
 import { ChartDataError } from '../components/ChartDataError'
 import type { AnnotationPositionChange } from '../components/chart-renderer/components/interfaces'
+import { filteredSeriesIds } from '../hooks/filtered-series'
 import { useChartStore } from '../hooks/useChartStore'
 import { useCopyPasteChart } from '../hooks/useCopyPaste'
 import { useCopyPasteAnnotations } from '../hooks/useCopyPasteAnnotations'
@@ -114,7 +115,7 @@ function Separator() {
 
 /** What the reader must know before trusting the picture: periods missing, data problems, and reads that can be retried. */
 function Notices({ chart, data, className }: { readonly chart: Chart; readonly data: ChartViewData; readonly className?: string }) {
-  const { isLoadingData, coverage, validation, canRetryInsData, retryInsData, isRetryingInsData, canRetryCompaniesData, retryCompaniesData, isRetryingCompaniesData } = data
+  const { isLoadingData, dataError, coverage, validation, canRetryInsData, retryInsData, isRetryingInsData, canRetryCompaniesData, retryCompaniesData, isRetryingCompaniesData } = data
   const hasMissingPeriods = !isLoadingData && coverage != null && [...coverage.values()].some((series) => series.missingPeriods?.length)
   const hasProblems = !isLoadingData && validation != null && (!validation.isValid || validation.warnings.length > 0)
   if (!hasMissingPeriods && !hasProblems && !canRetryInsData && !canRetryCompaniesData) return null
@@ -123,7 +124,12 @@ function Notices({ chart, data, className }: { readonly chart: Chart; readonly d
       {hasMissingPeriods ? <ChartCoverageNotice dataSeriesMap={coverage} /> : null}
       {hasProblems && validation ? (
         <div className="w-full">
-          <ChartDataError validationResult={validation} seriesNames={new Map(chart.series.map((series) => [series.id, series.label]))} />
+          <ChartDataError
+            validationResult={validation}
+            seriesNames={new Map(chart.series.map((series) => [series.id, series.label]))}
+            // After a failed read an empty series says nothing about its filters.
+            filteredSeriesIds={dataError ? undefined : filteredSeriesIds(chart)}
+          />
         </div>
       ) : null}
       {canRetryInsData ? (
