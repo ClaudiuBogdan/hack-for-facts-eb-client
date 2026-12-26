@@ -51076,6 +51076,10 @@ msgstr "Pagina localității"
 msgid "Pagină negăsită"
 msgstr "Pagină negăsită"
 
+#: src/components/app/start-recovery-script.tsx:8
+msgid "Pagina nu s-a încărcat complet."
+msgstr "Pagina nu s-a încărcat complet."
+
 #: src/features/legal/components/act-provenance-notes.tsx:101
 msgid "Pagina nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 msgstr "Pagina nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
@@ -57677,6 +57681,7 @@ msgstr "Regulile de folosire a platformei Transparenta.eu: conturi, forum, func�
 msgid "Regulile: populație {0}, admitere {1}, schemă {2}."
 msgstr "Regulile: populație {0}, admitere {1}, schemă {2}."
 
+#: src/components/app/start-recovery-script.tsx:8
 #: src/components/errors/GlobalErrorPage.tsx:164
 msgid "Reîncarcă pagina"
 msgstr "Reîncarcă pagina"

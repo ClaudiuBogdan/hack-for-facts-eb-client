@@ -51080,6 +51080,10 @@ msgstr "The locality page"
 msgid "Pagină negăsită"
 msgstr "Page not found"
 
+#: src/components/app/start-recovery-script.tsx:8
+msgid "Pagina nu s-a încărcat complet."
+msgstr "The page did not load completely."
+
 #: src/features/legal/components/act-provenance-notes.tsx:101
 msgid "Pagina nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 msgstr "This page does not take Constitutional Court decisions into account. An article declared unconstitutional may still appear as in force. Check the Court’s decisions separately."
@@ -57681,6 +57685,7 @@ msgstr "The rules for using Transparenta.eu: accounts, the forum, AI features, c
 msgid "Regulile: populație {0}, admitere {1}, schemă {2}."
 msgstr "Rules: population {0}, admission {1}, schema {2}."
 
+#: src/components/app/start-recovery-script.tsx:8
 #: src/components/errors/GlobalErrorPage.tsx:164
 msgid "Reîncarcă pagina"
 msgstr "Reload the page"
