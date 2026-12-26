@@ -24,6 +24,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'BudgetApprovedRecords',
   'BudgetApprovedSeries',
   'BudgetApprovedTotals',
+  'BudgetAsOf',
   'BudgetCountyOptions',
   'BudgetEntityOptions',
   'BudgetExecutionObservations',

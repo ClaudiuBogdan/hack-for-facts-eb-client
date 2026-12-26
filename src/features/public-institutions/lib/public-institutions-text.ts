@@ -2,6 +2,7 @@ import { plural, t } from '@lingui/core/macro'
 import { getClassificationName } from '@/lib/classifications'
 import { getEconomicChapterName } from '@/lib/economic-classifications'
 import type { AnalyticsFilterType } from '@/schemas/charts'
+import type { Coverage } from '../hooks/use-public-institutions-page'
 
 /**
  * The page's words, computed from the selection so they hold for any address:
@@ -162,10 +163,16 @@ export function readyQuestions(): readonly Question[] {
   ]
 }
 
-/** „date pentru tot anul 2025”, „date până în octombrie 2026”: how far the selected year's reports reach. */
-export function coverageText(coverage: { readonly year: number; readonly complete: boolean; readonly lastMonth: string | null }, locale: string): string {
-  if (coverage.complete) return t`date pentru tot anul ${coverage.year}`
-  if (!coverage.lastMonth) return t`anul ${coverage.year} e în curs`
+/** Why a year is not compared: „anul 2026 e în curs”, or, once it is over, „datele pentru 2026 nu sunt încă complete”. */
+export function partialYearText({ year, ended }: { readonly year: number; readonly ended: boolean }): string {
+  return ended ? t`datele pentru ${year} nu sunt încă complete` : t`anul ${year} e în curs`
+}
+
+/** „date pentru tot anul 2025”, „date până în octombrie 2026”: how far the selected year's reports reach; null when that is not known. */
+export function coverageText(coverage: Coverage | null, locale: string): string | null {
+  if (coverage?.status === 'complete') return t`date pentru tot anul ${coverage.year}`
+  if (coverage?.status !== 'partial') return null
+  if (!coverage.lastMonth) return partialYearText(coverage)
   const [year, month] = coverage.lastMonth.split('-').map(Number)
   const monthName = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 1)))
   return t`date până în ${monthName} ${year}`

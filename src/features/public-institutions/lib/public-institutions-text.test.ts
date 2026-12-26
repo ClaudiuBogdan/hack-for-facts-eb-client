@@ -83,8 +83,19 @@ describe('the ready questions', () => {
 
 describe('how far the data reaches', () => {
   it('says a whole year, the last month of a year in progress, or only that it is in progress', () => {
-    expect(coverageText({ year: 2025, complete: true, lastMonth: null }, 'ro')).toBe('date pentru tot anul 2025')
-    expect(coverageText({ year: 2026, complete: false, lastMonth: '2026-10' }, 'ro')).toBe('date până în octombrie 2026')
-    expect(coverageText({ year: 2026, complete: false, lastMonth: null }, 'ro')).toBe('anul 2026 e în curs')
+    expect(coverageText({ year: 2025, status: 'complete' }, 'ro')).toBe('date pentru tot anul 2025')
+    expect(coverageText({ year: 2026, status: 'partial', ended: false, lastMonth: '2026-10' }, 'ro')).toBe('date până în octombrie 2026')
+    expect(coverageText({ year: 2026, status: 'partial', ended: false, lastMonth: null }, 'ro')).toBe('anul 2026 e în curs')
+  })
+
+  it('never says that a year already over is in progress', () => {
+    expect(coverageText({ year: 2026, status: 'partial', ended: true, lastMonth: null }, 'ro')).toBe('datele pentru 2026 nu sunt încă complete')
+    expect(coverageText({ year: 2026, status: 'partial', ended: true, lastMonth: '2026-11' }, 'ro')).toBe('date până în noiembrie 2026')
+  })
+
+  it('says nothing while it is not known, or for a period that is not one year', () => {
+    expect(coverageText({ year: 2026, status: 'pending' }, 'ro')).toBeNull()
+    expect(coverageText({ year: 2026, status: 'unknown' }, 'ro')).toBeNull()
+    expect(coverageText(null, 'ro')).toBeNull()
   })
 })
