@@ -37287,7 +37287,7 @@ msgstr "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 #: src/features/legal/components/reader/legal-reader-page.tsx:900
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:443
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:90
-#: src/features/ngos/organization/components/public-money-band.tsx:75
+#: src/features/ngos/organization/components/public-money-band.tsx:76
 #: src/features/ngos/registry/components/filter-parts.tsx:165
 #: src/features/ngos/registry/components/registry-answer.tsx:431
 #: src/features/parliament/components/agenda-list-ledger.tsx:130
