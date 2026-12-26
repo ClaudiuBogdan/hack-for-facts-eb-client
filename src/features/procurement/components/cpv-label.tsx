@@ -31,7 +31,7 @@ export function CpvLabel({ code, name, className, variant = 'full' }: Props) {
     <span className={cn('inline-flex items-center gap-1', className)}>
       <Tag className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
       <span className={said ? 'font-medium' : undefined}>{said ?? <Trans>Denumirea categoriei nu este disponibilă</Trans>}</span>
-      <span className="text-xs text-muted-foreground">{variant === 'full' ? `(${code})` : code}</span>
+      <span className="whitespace-nowrap text-xs text-muted-foreground">{variant === 'full' ? `(${code})` : code}</span>
     </span>
   )
 
