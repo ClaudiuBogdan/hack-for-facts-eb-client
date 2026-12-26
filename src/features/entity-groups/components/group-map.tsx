@@ -7,6 +7,7 @@ import { lazy, Suspense, useCallback, useId, useMemo, useState } from 'react'
 import { plural, t } from '@lingui/core/macro'
 import { useNavigate } from '@tanstack/react-router'
 import { Minus, Plus } from 'lucide-react'
+import { useInView } from 'react-intersection-observer'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -14,6 +15,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import type { PublicMapViewport } from '@/features/advanced-map-analytics/hooks/use-public-map-viewport'
 import type { MapEntitySelection } from '@/features/advanced-map-analytics/types/map-entity-selection'
 import { CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME } from '@/features/challenges/components/analysis/challenge-entity-analysis-frames'
+import { MAP_START_MARGIN } from '@/features/challenges/components/analysis/challenge-entity-deferred-section-gate'
 import { getLocalizedMapPreviewLabel, MAP_PREVIEW_MISC_COPY } from '@/features/challenges/components/analysis/challenge-entity-analysis-copy'
 import {
   CHALLENGE_ENTITY_MAP_PREVIEW_DEFINITIONS,
@@ -42,11 +44,13 @@ type Locale = 'ro' | 'en'
 
 // ───────────────────────────────────────────────────────────── section ──
 
+/** As tall as the map card (its 84px header and the map), so nothing below moves when the map arrives. */
 function MapFallback({ description }: { readonly description?: string }) {
-  const text = description?.replace(/\*\*/g, '').trim()
+  // Its first line, a sentence; the settings and lists after it are Markdown, for the card's own description window.
+  const text = description?.split('\n', 1).join('').replace(/\*\*/g, '').trim()
   return (
     <Card className="overflow-hidden rounded-[28px] border-border/50">
-      <CardContent className="flex h-[420px] flex-col items-center justify-center gap-1 p-6 sm:h-[460px]">
+      <CardContent className="flex h-[504px] flex-col items-center justify-center gap-1 p-6 sm:h-[544px]">
         <LoadingSpinner />
         {text ? <p className="line-clamp-3 max-w-md text-center text-sm text-muted-foreground">{text}</p> : <span className="sr-only">{t`Loading map...`}</span>}
       </CardContent>
@@ -104,11 +108,12 @@ type GroupMapSectionProps = {
   readonly onMapKeyChange: (key: ChallengeEntityMapPreviewKey) => void
 }
 
-/** With no member on the map, the line naming them stands in its place; the GeoJSON is read only when one could be. */
+/** With no member on the map, the line naming them stands in its place; the GeoJSON is read only when one could be, once the section is near the screen. */
 export function GroupMapSection({ members, title, view, reportPeriod, periodLabel, locale, onMapKeyChange }: GroupMapSectionProps) {
   const navigate = useNavigate()
   const possible = members.some(isMapUat)
-  const geo = useGeoJsonData('UAT', { enabled: possible })
+  const { ref: nearRef, inView: near } = useInView({ rootMargin: MAP_START_MARGIN, triggerOnce: true })
+  const geo = useGeoJsonData('UAT', { enabled: possible && near })
   const codes = useMemo(() => geoJsonSirutaCodes(geo.data), [geo.data])
   const { on, off } = useMemo(() => splitMembersByMap(members, codes), [members, codes])
   const sirutaKey = on.map((member) => member.territorialSirutaCode).join(',')
@@ -116,9 +121,10 @@ export function GroupMapSection({ members, title, view, reportPeriod, periodLabe
 
   // The section's own width, read once it is in the page: the frame the group is fitted to.
   const [mapWidth, setMapWidth] = useState<number | null>(null)
-  const measureWidth = useCallback((node: HTMLDivElement | null) => {
+  const sectionRef = useCallback((node: HTMLDivElement | null) => {
+    nearRef(node)
     if (node) setMapWidth(node.clientWidth > 0 ? node.clientWidth : VIEWPORT_WIDTH)
-  }, [])
+  }, [nearRef])
   const fitted = useMemo(() => (mapWidth === null ? null : groupViewport(geo.data, sirutaCodes, mapWidth)), [geo.data, sirutaCodes, mapWidth])
   // The fitted frame until the reader pans or zooms; theirs then wins (the section remounts per group).
   const [readerViewport, setReaderViewport] = useState<PublicMapViewport | null>(null)
@@ -149,14 +155,19 @@ export function GroupMapSection({ members, title, view, reportPeriod, periodLabe
 
   // No member could be on the map (none is a UAT with a code), or none has a shape there: the line says so, no map.
   if (!possible || (geo.data !== undefined && on.length === 0)) return <OffMapLine off={off} total={members.length} locale={locale} />
-  if (geo.isError) return <GroupSectionError text={t`Nu am putut încărca harta.`} onRetry={() => void geo.refetch()} />
+  // Only once near: a failure left by another page's map is read again when the reader comes here.
+  if (near && geo.isError) return <GroupSectionError text={t`Nu am putut încărca harta.`} onRetry={() => void geo.refetch()} />
 
-  const ready = geo.data !== undefined && viewport !== null
+  // The borders may be here already, from another page's map: the map itself still waits.
+  const ready = near && geo.data !== undefined && viewport !== null
+  // Until the borders say who is off the map, the members known to be hold the line's place, unseen: nothing below moves.
+  const waiting = geo.data === undefined
+  const offLine = waiting ? members.filter((member) => !isMapUat(member)) : off
   const visible = expanded ? CHALLENGE_ENTITY_MAP_PREVIEW_DEFINITIONS : [definition]
 
   return (
     <div
-      ref={measureWidth}
+      ref={sectionRef}
       className="space-y-3"
       data-testid="entity-group-map"
       data-map-zoom={viewport?.mapZoom ?? ''}
@@ -188,7 +199,11 @@ export function GroupMapSection({ members, title, view, reportPeriod, periodLabe
         <MapFallback description={fallbackDescription} />
       )}
 
-      {off.length > 0 && geo.data !== undefined ? <OffMapLine off={off} total={members.length} locale={locale} /> : null}
+      {offLine.length > 0 ? (
+        <div className={waiting ? 'invisible' : undefined}>
+          <OffMapLine off={offLine} total={members.length} locale={locale} />
+        </div>
+      ) : null}
 
       <div id={switcherId} className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
         {visible.map((entry) => (

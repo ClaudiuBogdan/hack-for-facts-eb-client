@@ -335,6 +335,8 @@ test.describe('Entity Details - redesign transport boundary', () => {
       page.getByText(/Instituții subordonate|Subordinate institutions/i).first(),
     ).toBeVisible({ timeout: 10000 })
 
+    // The jump to the end passed the map, which starts only near the screen: go to it.
+    await page.locator('#challenge-entity-map-preview-switcher').scrollIntoViewIfNeeded()
     await expect.poll(() => nativeMapRequests.length).toBeGreaterThan(0)
     expect(forbiddenRequests).toEqual([])
     expect(redesignRankingRequests.length).toBeGreaterThan(0)
