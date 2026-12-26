@@ -26,6 +26,8 @@ import {
   type ParliamentVotesFilterInput,
 } from '../api/graphql/parliament-filters'
 import type { ParliamentAgendaFilterInput } from '../api/parliament-agenda-api.live'
+import { fetchParliamentPromulgatedLaws, type ParliamentPromulgatedLaws } from '../api/parliament-promulgated-laws-api'
+import { parliamentWindowEnd } from '../lib/parliament-main-window'
 
 /**
  * The reads behind the parliament hub's first screen, each defined ONCE: its
@@ -186,6 +188,20 @@ export function hubBillStatusCountsQuery(
 }
 
 /**
+ * The main page's laws figure (owner, 26 Dec 2026): the laws promulgated in the window. `retry: false`: the band does
+ * without it when it fails.
+ */
+export function hubPromulgatedLawsQuery(
+  windowStart: string,
+): ParliamentQuery<ParliamentPromulgatedLaws | null> {
+  return {
+    queryKey: [...PARLIAMENT_QUERY_KEY, 'promulgated-laws', windowStart],
+    queryFn: () => fetchParliamentPromulgatedLaws({ from: windowStart, to: parliamentWindowEnd(windowStart) }),
+    retry: false,
+  }
+}
+
+/**
  * The newest agenda's first debate points, under the key of `useAgendaPoints` (`use-agenda-list.ts`, which imports
  * this module): the seed test holds the two keys equal.
  */
@@ -201,7 +217,7 @@ export function parliamentAgendaPointsQuery(
 
 /**
  * Every read the main page's first screen makes (owner, 10 Dec 2026, variant b): the head (hub aggregate for the
- * seats and the members band, freshness, the two chambers' latest votes), the two figures of the window that starts
+ * seats and the members band, freshness, the two chambers' latest votes), the three figures of the window that starts
  * on `windowStart`, the order of the day, the votes band and the bills band. The newest agenda's points depend on the
  * agendas' answer: `parliamentHubFollowUpQuery`.
  */
@@ -213,6 +229,7 @@ export function parliamentHubScreenQueries(windowStart: string): ReadonlyArray<P
     parliamentVotesQuery(hubChamberVotesSearch('senat')),
     parliamentVotesQuery(hubVotesCountSearch(windowStart)),
     hubBillStatusCountsQuery(windowStart),
+    hubPromulgatedLawsQuery(windowStart),
     parliamentAgendasQuery(1),
     parliamentVotesQuery(HUB_VOTES_BAND_SEARCH),
     parliamentBillsQuery(HUB_BILLS_SEARCH),

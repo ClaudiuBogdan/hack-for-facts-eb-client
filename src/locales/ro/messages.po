@@ -943,7 +943,7 @@ msgid "{0, plural, one {din # act} few {din # acte} other {din # de acte}}"
 msgstr "{0, plural, one {din # act} few {din # acte} other {din # de acte}}"
 
 #. placeholder {0}: counts.total
-#: src/features/parliament/hooks/use-parliament-main-figures.tsx:78
+#: src/features/parliament/hooks/use-parliament-main-figures.tsx:83
 msgid "{0, plural, one {din # proiect cu o etapă nouă} few {din # proiecte cu o etapă nouă} other {din # de proiecte cu o etapă nouă}}"
 msgstr "{0, plural, one {din # proiect cu o etapă nouă} few {din # proiecte cu o etapă nouă} other {din # de proiecte cu o etapă nouă}}"
 
@@ -6169,6 +6169,10 @@ msgstr "{who} a primit cele mai multe voturi: {much}."
 #~ msgid "{withData} din {total} primării de pe hartă au date."
 #~ msgstr "{withData} din {total} primării de pe hartă au date."
 
+#: src/features/parliament/hooks/use-parliament-main-figures.tsx:100
+msgid "{withoutDate, plural, one {încă o lege nu are ziua promulgării} few {alte # legi nu au ziua promulgării} other {alte # de legi nu au ziua promulgării}}"
+msgstr "{withoutDate, plural, one {încă o lege nu are ziua promulgării} few {alte # legi nu au ziua promulgării} other {alte # de legi nu au ziua promulgării}}"
+
 #: src/features/elections/analytics/components/curse-view.tsx:133
 msgid "{withoutRace} fără clasament disponibil"
 msgstr "{withoutRace} fără clasament disponibil"
@@ -9142,7 +9146,7 @@ msgstr ""
 #~ msgid "Actualizat: {formatted}"
 #~ msgstr ""
 
-#: src/features/parliament/components/bill-detail-hero.tsx:88
+#: src/features/parliament/components/bill-detail-hero.tsx:96
 msgid "Actualizat: {updated}"
 msgstr "Actualizat: {updated}"
 
@@ -24845,7 +24849,7 @@ msgstr "de la {issuer}"
 msgid "de la {name}"
 msgstr "de la {name}"
 
-#: src/features/parliament/hooks/use-parliament-main-figures.tsx:67
+#: src/features/parliament/hooks/use-parliament-main-figures.tsx:72
 msgid "de la {sinceText}"
 msgstr "de la {sinceText}"
 
@@ -32532,7 +32536,7 @@ msgstr "Filtre intervenții"
 #~ msgid "Filtre servicii"
 #~ msgstr ""
 
-#: src/features/landing/components/search/landing-search.tsx:850
+#: src/features/landing/components/search/landing-search.tsx:857
 msgid "Filtre sugerate"
 msgstr "Filtre sugerate"
 
@@ -37759,11 +37763,11 @@ msgstr "Inițiale {initials}"
 #~ msgid "Inițiat în {0}"
 #~ msgstr "Inițiat în {0}"
 
-#: src/features/parliament/components/bill-detail-hero.tsx:83
+#: src/features/parliament/components/bill-detail-hero.tsx:91
 msgid "Inițiat în Camera Deputaților"
 msgstr "Inițiat în Camera Deputaților"
 
-#: src/features/parliament/components/bill-detail-hero.tsx:83
+#: src/features/parliament/components/bill-detail-hero.tsx:91
 msgid "Inițiat în Senat"
 msgstr "Inițiat în Senat"
 
@@ -40794,6 +40798,10 @@ msgstr "Legi noi și ordonanțe aprobate"
 msgid "Legi noi și OUG aprobate"
 msgstr "Legi noi și OUG aprobate"
 
+#: src/features/parliament/hooks/use-parliament-main-figures.tsx:97
+msgid "Legi promulgate în ultimele 12 luni"
+msgstr "Legi promulgate în ultimele 12 luni"
+
 #: src/features/legal/lib/analytics-labels.ts:130
 msgid "legi și ordonanțe"
 msgstr "legi și ordonanțe"
@@ -40885,7 +40893,7 @@ msgstr "Legislația<0/>României"
 #: src/components/sidebar/nav-main.tsx:78
 #: src/features/entity-search/lib/doc-type-meta.ts:68
 #: src/features/landing/components/landing-page.tsx:80
-#: src/features/landing/components/search/landing-search.tsx:870
+#: src/features/landing/components/search/landing-search.tsx:877
 #: src/features/landing/lib/landing-groups.ts:127
 #: src/features/landing/lib/search-filters.ts:115
 #: src/features/legal/components/analytics/analysis-head.tsx:94
@@ -55725,7 +55733,7 @@ msgstr "Proiecte de lege în Parlament"
 #~ msgid "proiecte din împrumuturile externe ale ministerelor"
 #~ msgstr "proiecte din împrumuturile externe ale ministerelor"
 
-#: src/features/parliament/hooks/use-parliament-main-figures.tsx:77
+#: src/features/parliament/hooks/use-parliament-main-figures.tsx:82
 msgid "Proiecte în dezbatere cu activitate în ultimele 12 luni"
 msgstr "Proiecte în dezbatere cu activitate în ultimele 12 luni"
 
@@ -55908,6 +55916,10 @@ msgstr "Promulgat"
 #: src/features/parliament/components/bill-outcome-summary.tsx:76
 msgid "Promulgată ca lege"
 msgstr "Promulgată ca lege"
+
+#: src/features/parliament/components/bill-detail-hero.tsx:72
+msgid "Promulgată la {promulgatedDay}"
+msgstr "Promulgată la {promulgatedDay}"
 
 #: src/routes/justitie.dosare.$caseId.tsx:245
 #~ msgid "Pronunțare"
@@ -58625,7 +58637,7 @@ msgstr "rezultate"
 #: src/features/elections/analytics/lib/analytics-views.ts:68
 #: src/features/entity-groups/components/institution-picker.tsx:361
 #: src/features/landing/components/search/landing-search.tsx:763
-#: src/features/landing/components/search/landing-search.tsx:874
+#: src/features/landing/components/search/landing-search.tsx:881
 #: src/features/legal/components/legislation-act-finder.tsx:677
 #: src/features/private-companies/components/profile/company-main-activity.tsx:379
 #: src/features/private-companies/components/profile/company-years-band.tsx:233
@@ -63255,7 +63267,7 @@ msgstr "Stabiliri: {0} · plecări: {1}"
 msgid "Stadiu"
 msgstr "Stadiu"
 
-#: src/features/parliament/components/bill-detail-hero.tsx:96
+#: src/features/parliament/components/bill-detail-hero.tsx:104
 #: src/features/parliament/components/bill-detail-skeleton.tsx:77
 #: src/features/parliament/components/bill-detail-skeleton.tsx:126
 #: src/features/parliament/components/bill-details-tab.tsx:223
@@ -72105,7 +72117,7 @@ msgstr "Voturi în Parlament"
 msgid "Voturi în plen în aceeași zi"
 msgstr "Voturi în plen în aceeași zi"
 
-#: src/features/parliament/hooks/use-parliament-main-figures.tsx:66
+#: src/features/parliament/hooks/use-parliament-main-figures.tsx:71
 msgid "Voturi în plen în ultimele 12 luni"
 msgstr "Voturi în plen în ultimele 12 luni"
 
@@ -73069,6 +73081,10 @@ msgstr "Ziua de vot"
 #: src/features/elections/results/components/contest-list.tsx:129
 msgid "Ziua de vot nu are scrutine în date."
 msgstr "Ziua de vot nu are scrutine în date."
+
+#: src/features/parliament/components/bill-detail-hero.tsx:74
+msgid "Ziua promulgării nu apare în etapele pe care le avem de la Camera Deputaților."
+msgstr "Ziua promulgării nu apare în etapele pe care le avem de la Camera Deputaților."
 
 #: src/features/parliament/components/bills-stages-controls.tsx:250
 msgid "Ziua ultimei etape publicate pentru fiecare proiect."

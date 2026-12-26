@@ -54,6 +54,7 @@ vi.mock('../hooks/use-parliament-data', () => ({
 const api = vi.hoisted(() => ({
   fetchParliamentVotes: vi.fn(),
   fetchParliamentBillStatusCounts: vi.fn(),
+  fetchParliamentPromulgatedLaws: vi.fn(),
 }))
 vi.mock('../api/parliament-api', async () => ({
   ...(await vi.importActual<typeof import('../api/parliament-api')>('../api/parliament-api')),
@@ -63,17 +64,19 @@ vi.mock('../api/parliament-bills-list-api', async () => ({
   ...(await vi.importActual<typeof import('../api/parliament-bills-list-api')>('../api/parliament-bills-list-api')),
   fetchParliamentBillStatusCounts: api.fetchParliamentBillStatusCounts,
 }))
+vi.mock('../api/parliament-promulgated-laws-api', () => ({ fetchParliamentPromulgatedLaws: api.fetchParliamentPromulgatedLaws }))
 
-import { hubBillStatusCountsQuery, hubVotesCountSearch, parliamentVotesQuery } from '../hooks/parliament-hub-queries'
+import { hubBillStatusCountsQuery, hubPromulgatedLawsQuery, hubVotesCountSearch, parliamentVotesQuery } from '../hooks/parliament-hub-queries'
 import { ParliamentMainPage } from './parliament-main-page'
 
 const COUNTS = { total: 1252, in_progress: 954, promulgated: 236, rejected: 40, withdrawn: 10, lapsed: 12, unknown: 0 }
 
-/** A client holding the two figures' answers under the keys of `windowStart`, as the server's seed leaves them. */
-function seeded(windowStart: string, votes: Record<string, unknown> | null, counts: typeof COUNTS | null = COUNTS): QueryClient {
+/** A client holding the figures' answers under the keys of `windowStart`, as the server's seed leaves them. No laws: the days are not loaded. */
+function seeded(windowStart: string, votes: Record<string, unknown> | null, counts: typeof COUNTS | null = COUNTS, laws: { laws: number; withoutDate: number } | null = null): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
   if (votes) client.setQueryData(parliamentVotesQuery(hubVotesCountSearch(windowStart)).queryKey, { votes: [], pageSize: 1, hasNextPage: true, ...votes })
   client.setQueryData(hubBillStatusCountsQuery(windowStart).queryKey, counts)
+  client.setQueryData(hubPromulgatedLawsQuery(windowStart).queryKey, laws)
   return client
 }
 
@@ -84,6 +87,7 @@ beforeEach(() => {
   state.loader = { complete: true, windowStart: '2025-12-10' }
   api.fetchParliamentVotes.mockReset().mockReturnValue(new Promise(() => undefined))
   api.fetchParliamentBillStatusCounts.mockReset().mockReturnValue(new Promise(() => undefined))
+  api.fetchParliamentPromulgatedLaws.mockReset().mockResolvedValue(null)
 })
 
 describe('ParliamentMainPage', () => {
@@ -114,7 +118,7 @@ describe('ParliamentMainPage', () => {
     expect(document.getElementById('parlament-band-votes-title')).toBeNull()
   })
 
-  it('prints the two figures of the loader’s window, each linked to its list with the window, keeping the language', () => {
+  it('prints the figures of the loader’s window, each linked to its list with the window, keeping the language', () => {
     render(<ParliamentMainPage />, { queryClient: seeded('2025-12-10', { total: 1613, totalEstimated: false }) })
     const band = figures()
     const values = within(band).getAllByRole('definition').map((cell) => cell.querySelector('.sr-only')?.textContent)
@@ -127,10 +131,33 @@ describe('ParliamentMainPage', () => {
     const bills = within(band).getByRole('link', { name: 'Proiecte în dezbatere cu activitate în ultimele 12 luni' })
     expect(bills).toHaveAttribute('href', '/parlament/proiecte?from=2025-12-10&billLocation=camera&lang=en')
     expect(band).toHaveTextContent('din 1.252 de proiecte cu o etapă nouă')
-    // The API has no promulgation date: no laws figure (owner, 10 Dec 2026).
+    // Where the promulgation days are not loaded there is no laws figure, and never a 0.
     expect(band).not.toHaveTextContent(/promulgat/u)
     expect(api.fetchParliamentVotes).not.toHaveBeenCalled()
     expect(api.fetchParliamentBillStatusCounts).not.toHaveBeenCalled()
+  })
+
+  it('adds the laws promulgated in the window, with those whose day is missing under it', () => {
+    const votes = { total: 1613, totalEstimated: false }
+    const { unmount } = render(<ParliamentMainPage />, { queryClient: seeded('2025-12-10', votes, COUNTS, { laws: 237, withoutDate: 6 }) })
+    expect(within(figures()).getAllByRole('definition').map((cell) => cell.querySelector('.sr-only')?.textContent)).toEqual(['1.613', '954', '237'])
+    expect(figures()).toHaveTextContent('alte 6 legi nu au ziua promulgării')
+    // No list shows these laws: the bills list counts bills, by their last step.
+    expect(within(figures()).getAllByRole('link')).toHaveLength(2)
+    unmount()
+
+    render(<ParliamentMainPage />, { queryClient: seeded('2025-12-10', votes, COUNTS, { laws: 243, withoutDate: 0 }) })
+    expect(figures()).toHaveTextContent('Legi promulgate în ultimele 12 luni')
+    expect(figures()).not.toHaveTextContent(/ziua promulgării/u)
+  })
+
+  it('prints the other two figures while the laws are still being read', () => {
+    api.fetchParliamentPromulgatedLaws.mockReturnValue(new Promise(() => undefined))
+    const client = seeded('2025-12-10', { total: 1613, totalEstimated: false })
+    client.removeQueries({ queryKey: hubPromulgatedLawsQuery('2025-12-10').queryKey })
+    render(<ParliamentMainPage />, { queryClient: client })
+    expect(within(figures()).getAllByRole('definition')).toHaveLength(2)
+    expect(api.fetchParliamentPromulgatedLaws).toHaveBeenCalledTimes(1)
   })
 
   it('takes the window from the loader’s data: the reads are asked under its day', () => {
@@ -175,8 +202,9 @@ describe('ParliamentMainPage', () => {
     await waitFor(() => expect(api.fetchParliamentVotes).toHaveBeenCalledTimes(2))
   })
 
-  it('keeps the figure that answered when the other read fails', async () => {
+  it('keeps the figure that answered when the other reads fail', async () => {
     api.fetchParliamentVotes.mockRejectedValue(new Error('down'))
+    api.fetchParliamentPromulgatedLaws.mockRejectedValue(new Error('down'))
     api.fetchParliamentBillStatusCounts.mockResolvedValue(COUNTS)
     render(<ParliamentMainPage />, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) })
     await waitFor(() => expect(within(figures()).getAllByRole('definition')).toHaveLength(1))

@@ -17,3 +17,8 @@ export function parliamentWindowStart(now: Date): string {
   const lastDay = new Date(Date.UTC(year - 1, month, 0)).getUTCDate()
   return `${String(year - 1)}-${String(month).padStart(2, '0')}-${String(Math.min(day, lastDay)).padStart(2, '0')}`
 }
+
+/** The window's last day: twelve months after its first, which is never 29 February (see above). */
+export function parliamentWindowEnd(windowStart: string): string {
+  return `${String(Number(windowStart.slice(0, 4)) + 1)}${windowStart.slice(4)}`
+}

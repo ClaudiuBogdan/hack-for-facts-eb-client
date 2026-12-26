@@ -6,18 +6,21 @@ import type { HubFact } from '@/features/statistics/components/hub/hub-figures'
 import type { BillCurrentLocation } from '@/schemas/parliament'
 import { formatParliamentVoteDay } from '../lib/freshness-format'
 import { withParliamentSiteKeys } from '../lib/parliament-list-address'
-import { hubBillStatusCountsQuery, hubVotesCountSearch, parliamentVotesQuery } from './parliament-hub-queries'
+import { hubBillStatusCountsQuery, hubPromulgatedLawsQuery, hubVotesCountSearch, parliamentVotesQuery } from './parliament-hub-queries'
 import { useParliamentLocale } from './use-parliament-locale'
 
 /**
- * The main page's two figures (owner, 10 Dec 2026), each exact and each linked to the list that shows it:
+ * The main page's three figures (owner, 10 and 26 Dec 2026), each exact, the first two linked to the list that shows them:
  *
  *   votes   the plenary votes of all chambers since the window's first day, printed only when the server says the
  *           count is exact (`totalEstimated === false`; it caps at 10,000 and says so)
  *   bills   the bills still in progress whose last step falls in the window
  *           (`parliamentBillStatusCounts(filter: { lastEventDate: { gte } }).inProgress`)
  *
- * No "laws promulgated": the API serves no promulgation date (owner, 10 Dec 2026); that figure returns when it does.
+ *   laws    the laws promulgated in the window, with those that have no day of promulgation under it. No link: the
+ *           bills list counts bills by their last step, so it would show another number. It joins the other two when
+ *           it answers and never holds them
+ *
  * The window's first day comes from the route's loader, never from a clock here.
  */
 
@@ -31,7 +34,7 @@ export type ParliamentMainFigures =
   | { readonly state: 'ready'; readonly facts: readonly HubFact[]; readonly retry: () => void }
   /** Nothing to print because a read failed: say so, with a retry. */
   | { readonly state: 'failed'; readonly retry: () => void }
-  /** Both reads answered and neither gave an exact figure: print nothing. */
+  /** Every read answered and none gave an exact figure: print nothing. */
   | { readonly state: 'empty'; readonly retry: () => void }
 
 function linkTo(to: '/parlament/voturi' | '/parlament/proiecte', own: Readonly<Record<string, string>>): HubFact['link'] {
@@ -49,9 +52,11 @@ export function useParliamentMainFigures(windowStart: string): ParliamentMainFig
   // `from` only: no chamber is all chambers, joint sittings included.
   const votes = useQuery(parliamentVotesQuery(hubVotesCountSearch(windowStart)))
   const bills = useQuery(hubBillStatusCountsQuery(windowStart))
+  const laws = useQuery(hubPromulgatedLawsQuery(windowStart))
   const retry = () => {
     if (votes.isError) void votes.refetch()
     if (bills.isError) void bills.refetch()
+    if (laws.isError) void laws.refetch()
   }
   if (votes.isPending || bills.isPending) return { state: 'pending', retry }
 
@@ -83,6 +88,24 @@ export function useParliamentMainFigures(windowStart: string): ParliamentMainFig
       link: linkTo('/parlament/proiecte', { from: windowStart, billLocation: IN_PROGRESS_ADDRESS }),
     })
   }
+  if (laws.data) {
+    const { withoutDate } = laws.data
+    facts.push({
+      key: 'laws',
+      value: laws.data.laws,
+      digits: 0,
+      label: t`Legi promulgate în ultimele 12 luni`,
+      note:
+        withoutDate > 0
+          ? plural(withoutDate, {
+              one: 'încă o lege nu are ziua promulgării',
+              few: 'alte # legi nu au ziua promulgării',
+              other: 'alte # de legi nu au ziua promulgării',
+            })
+          : null,
+      link: (label) => label,
+    })
+  }
   if (facts.length > 0) return { state: 'ready', facts, retry }
-  return { state: votes.isError || bills.isError ? 'failed' : 'empty', retry }
+  return { state: votes.isError || bills.isError || laws.isError ? 'failed' : 'empty', retry }
 }

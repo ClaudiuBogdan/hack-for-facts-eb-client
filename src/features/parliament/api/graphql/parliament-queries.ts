@@ -1397,6 +1397,9 @@ export const PARLIAMENT_BILL_QUERY = /* GraphQL */ `
       title
       finalLawNumber
       finalLawYear
+      # The day of the promulgation decree, not of the Official Gazette; null with the reason in promulgatedAtBasis.
+      promulgatedAt
+      promulgatedAtBasis
       statusText
       billType
       lastEventDate
@@ -1615,6 +1618,9 @@ const rawBillDetailSchema = rawBillSummarySchema.merge(rawBillSourceFactsSchema)
   // Optional for transports that omit the key, NOT for older servers — see
   // `rawBillSourceFactsSchema` for why that distinction matters.
   dossierBillKeys: z.array(z.string()).nullable().optional(),
+  promulgatedAt: z.string().nullish(),
+  /** `decree_event` | `twin_decree_event` | `undated_decree` | `no_decree`, null where the dates are not loaded. */
+  promulgatedAtBasis: z.string().nullish(),
   canonicalBillKey: z.string().nullable().optional(),
   events: z.array(rawBillEventSchema),
   documents: z.array(rawBillDocumentSchema),
