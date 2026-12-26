@@ -108,6 +108,28 @@ describe('fetchContractAward', () => {
     await expect(fetchContractAward(RECORD_ID)).rejects.toBeInstanceOf(CaRecordsOffError)
   })
 
+  it('asks once for the official names of the award’s category and of its untitled lots’, by the code without its check digit (PROC-008)', async () => {
+    const lot = rawAward().award.lots[0]!
+    const raw = rawAward({ record: { cpvCode: '66113000-5' }, lots: [{ ...lot, title: null, cpvCode: '43325000-7' }, { ...lot, lotOrder: 2, title: null, cpvCode: '66113000-5' }, { ...lot, lotOrder: 3, cpvCode: '45214200-2' }] })
+    graphqlQuery.mockResolvedValueOnce(raw).mockResolvedValueOnce({ names: [{ cpvCode: '66113000', labelRo: 'Servicii de acordare de credit', labelEn: 'Credit granting services' }] })
+    await expect(fetchContractAward(RECORD_ID)).resolves.toMatchObject({
+      award: { cpvName: { ro: 'Servicii de acordare de credit', en: 'Credit granting services' }, lots: [{ cpvName: null }, { cpvName: { ro: 'Servicii de acordare de credit' } }, { cpvName: null }] },
+    })
+    expect(graphqlQuery).toHaveBeenCalledTimes(2)
+    expect(graphqlQuery.mock.calls[1]?.[1]).toEqual({ codes: ['66113000', '43325000'] })
+  })
+
+  it('shows the award without its category’s name when the names cannot be read, and gives up with its reader', async () => {
+    graphqlQuery.mockResolvedValueOnce(rawAward()).mockRejectedValueOnce(refused('INTERNAL_ERROR'))
+    await expect(fetchContractAward(RECORD_ID)).resolves.toMatchObject({ kind: 'found', award: { cpvName: null } })
+    const reader = new AbortController()
+    graphqlQuery.mockResolvedValueOnce(rawAward()).mockImplementationOnce(() => {
+      reader.abort()
+      return Promise.reject(new DOMException('left', 'AbortError'))
+    })
+    await expect(fetchContractAward(RECORD_ID, reader.signal)).rejects.toMatchObject({ name: 'AbortError' })
+  })
+
   it('asks nothing for an id that is no award’s', async () => {
     await expect(fetchContractAward('123456')).resolves.toEqual({ kind: 'missing' })
     expect(graphqlQuery).not.toHaveBeenCalled()

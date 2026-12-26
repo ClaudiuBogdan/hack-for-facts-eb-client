@@ -1,12 +1,15 @@
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { graphqlQuery, GraphQLRequestError } from '@/lib/graphql/graphql-client'
+import { throwIfCancelled, withDeadline } from '@/lib/ssr/deadline-signal'
 import {
   contractAwardResponseSchema,
   contractAwardsResponseSchema,
   contractAwardTotalsResponseSchema,
+  cpvNamesResponseSchema,
   PROCUREMENT_CONTRACT_AWARD_QUERY,
   PROCUREMENT_CONTRACT_AWARD_TOTALS_QUERY,
   PROCUREMENT_CONTRACT_AWARDS_QUERY,
+  PROCUREMENT_CPV_NAMES_QUERY,
   PROCUREMENT_WINNER_CONTRACT_AWARDS_QUERY,
   winnerContractAwardsResponseSchema,
 } from './graphql/procurement-contract-award-queries'
@@ -25,6 +28,7 @@ import {
   type ContractAward,
   type WinnerContractAwards,
 } from '../lib/contract-award-model'
+import { cpvKey, type DpLabel } from '../lib/direct-purchase-model'
 
 /**
  * Contract awards from procurement v3 (PROC-KB0Z step 1), read from the
@@ -238,6 +242,24 @@ function outsideFloorOf(error: unknown): string | null {
  */
 const AWARD_ANSWER_CODES = ['NOT_FOUND'] as const
 
+/** The names may keep the award waiting no longer than this. */
+const CPV_NAMES_DEADLINE_MS = 1_500
+/** The most codes the API names in one read. */
+const CPV_NAMES_MAX = 200
+
+/** The codes' official names, by `cpvKey`. A failed or late read names none: the award stands without them. */
+async function readCpvNames(codes: readonly (string | null)[], signal: AbortSignal | undefined): Promise<ReadonlyMap<string, DpLabel>> {
+  const keys = [...new Set(codes.map(cpvKey))].filter((key) => key !== null)
+  if (keys.length === 0) return new Map()
+  try {
+    const raw = await graphqlQuery<unknown>(PROCUREMENT_CPV_NAMES_QUERY, { codes: keys.slice(0, CPV_NAMES_MAX) }, { operationName: 'ProcurementCpvNames', signal: withDeadline(signal, CPV_NAMES_DEADLINE_MS) })
+    return new Map(cpvNamesResponseSchema.parse(raw).names.map((name) => [name.cpvCode, { ro: name.labelRo, en: name.labelEn }]))
+  } catch {
+    throwIfCancelled(signal)
+    return new Map()
+  }
+}
+
 export async function fetchContractAward(id: string, signal?: AbortSignal): Promise<ContractAwardRead> {
   // Not an award's id: nothing is asked, as the API would refuse it.
   if (!isContractAwardId(id)) return { kind: 'missing' }
@@ -254,7 +276,9 @@ export async function fetchContractAward(id: string, signal?: AbortSignal): Prom
     if (!signal?.aborted && (hasCode(error, 'NOT_FOUND') || hasCode(error, 'INVALID_INPUT'))) return { kind: 'missing' }
     throw error instanceof CaReadSpentError ? error : offOr(error, signal)
   }
-  return { kind: 'found', award: mapContractAward(raw.award), reanchored: raw.award.reanchored || raw.award.record.recordId !== id }
+  // A lot with a title is said by it: only the others need their category's name.
+  const cpvNames = await readCpvNames([raw.award.record, ...raw.award.lots.filter((lot) => !lot.title?.trim())].map((part) => part.cpvCode), signal)
+  return { kind: 'found', award: mapContractAward(raw.award, cpvNames), reanchored: raw.award.reanchored || raw.award.record.recordId !== id }
 }
 
 export interface BuyerContractAwardTotalsRequest {

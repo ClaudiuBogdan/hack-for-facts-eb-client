@@ -15770,9 +15770,8 @@ msgstr "Category: {0}"
 msgid "Categorie"
 msgstr "Category"
 
-#: src/features/procurement/components/cpv-label.tsx:31
 #: src/features/procurement/lib/cpv-labels.ts:34
-#: src/features/procurement/lib/cpv-labels.ts:54
+#: src/features/procurement/lib/cpv-labels.ts:43
 msgid "Categorie CPV"
 msgstr "Categorie CPV"
 
@@ -19709,7 +19708,6 @@ msgid "Cod copiat"
 msgstr "Code copied"
 
 #: src/features/procurement/components/contract/contract-block.tsx:169
-#: src/features/procurement/components/cpv-label.tsx:41
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:252
 #: src/features/procurement/components/procedure/procedure-block.tsx:224
 msgid "Cod CPV"
@@ -22536,7 +22534,7 @@ msgstr "CPV"
 
 #: src/features/procurement/components/cpv-label.tsx:65
 msgid "CPV — Vocabularul comun privind achizițiile. Cod: {code}, diviziune: {division}."
-msgstr "CPV — Vocabularul comun privind achizițiile. Cod: {code}, diviziune: {division}."
+msgstr "CPV — Common Procurement Vocabulary. Code: {code}, division: {division}."
 
 #: src/features/procurement/lib/value-basis-meta.ts:100
 #~ msgid "CPV below division level"
@@ -22577,7 +22575,7 @@ msgstr "CPV division"
 
 #: src/features/procurement/components/cpv-label.tsx:25
 msgid "CPV indisponibil"
-msgstr "CPV indisponibil"
+msgstr "CPV not available"
 
 #: src/features/procurement/components/procurement-rankings-view.tsx:264
 #~ msgid "CPV level"
@@ -25688,6 +25686,10 @@ msgstr "the name"
 #~ msgid "denumirea actului — „Codul muncii”, „Codul fiscal”, „Codul administrativ”"
 #~ msgstr "the act’s name — “Codul muncii” (Labour Code), “Codul fiscal” (Tax Code), “Codul administrativ” (Administrative Code)"
 
+#: src/features/procurement/components/cpv-label.tsx:33
+msgid "Denumirea categoriei nu este disponibilă"
+msgstr "The category’s name is not available"
+
 #: src/features/private-companies/components/activity-description.tsx:27
 msgid "denumiri diferite între reviziile nomenclatorului"
 msgstr "names differ between catalog revisions"
@@ -27559,8 +27561,8 @@ msgid "Divizat frecvent"
 msgstr "Often divided"
 
 #: src/features/procurement/components/cpv-label.tsx:41
-msgid "diviziune"
-msgstr "diviziune"
+#~ msgid "diviziune"
+#~ msgstr "diviziune"
 
 #: src/features/private-companies/lib/company-profile-model.ts:323
 #~ msgid "Diviziunea {division}"
@@ -29814,8 +29816,8 @@ msgstr "Stages with no chamber stated"
 #~ msgstr "The exact label, e.g. tur1"
 
 #: src/features/procurement/components/cpv-label.tsx:48
-msgid "etichetă oficială RO indisponibilă"
-msgstr "etichetă oficială RO indisponibilă"
+#~ msgid "etichetă oficială RO indisponibilă"
+#~ msgstr "etichetă oficială RO indisponibilă"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:181
 msgid "Etichetele sunt ale dicționarului Ministerului Finanțelor din acel an. „—\" e o celulă goală în sursă; 0 e un zero raportat."

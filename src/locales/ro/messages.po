@@ -15770,9 +15770,8 @@ msgstr "Categoria: {0}"
 msgid "Categorie"
 msgstr "Categorie"
 
-#: src/features/procurement/components/cpv-label.tsx:31
 #: src/features/procurement/lib/cpv-labels.ts:34
-#: src/features/procurement/lib/cpv-labels.ts:54
+#: src/features/procurement/lib/cpv-labels.ts:43
 msgid "Categorie CPV"
 msgstr ""
 
@@ -19709,7 +19708,6 @@ msgid "Cod copiat"
 msgstr "Cod copiat"
 
 #: src/features/procurement/components/contract/contract-block.tsx:169
-#: src/features/procurement/components/cpv-label.tsx:41
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:252
 #: src/features/procurement/components/procedure/procedure-block.tsx:224
 msgid "Cod CPV"
@@ -25688,6 +25686,10 @@ msgstr "denumirea"
 #~ msgid "denumirea actului — „Codul muncii”, „Codul fiscal”, „Codul administrativ”"
 #~ msgstr "denumirea actului — „Codul muncii”, „Codul fiscal”, „Codul administrativ”"
 
+#: src/features/procurement/components/cpv-label.tsx:33
+msgid "Denumirea categoriei nu este disponibilă"
+msgstr "Denumirea categoriei nu este disponibilă"
+
 #: src/features/private-companies/components/activity-description.tsx:27
 msgid "denumiri diferite între reviziile nomenclatorului"
 msgstr "denumiri diferite între reviziile nomenclatorului"
@@ -27559,8 +27561,8 @@ msgid "Divizat frecvent"
 msgstr "Divizat frecvent"
 
 #: src/features/procurement/components/cpv-label.tsx:41
-msgid "diviziune"
-msgstr ""
+#~ msgid "diviziune"
+#~ msgstr ""
 
 #: src/features/private-companies/lib/company-profile-model.ts:323
 #~ msgid "Diviziunea {division}"
@@ -29814,8 +29816,8 @@ msgstr "Etape fără cameră indicată"
 #~ msgstr "Eticheta exactă, de ex. tur1"
 
 #: src/features/procurement/components/cpv-label.tsx:48
-msgid "etichetă oficială RO indisponibilă"
-msgstr ""
+#~ msgid "etichetă oficială RO indisponibilă"
+#~ msgstr ""
 
 #: src/features/ngos/organization/components/profile-parts.tsx:181
 msgid "Etichetele sunt ale dicționarului Ministerului Finanțelor din acel an. „—\" e o celulă goală în sursă; 0 e un zero raportat."

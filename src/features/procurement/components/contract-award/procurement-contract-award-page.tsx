@@ -207,7 +207,7 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
           <Fact term={<Trans>Data atribuirii</Trans>}>{award.awardDay ? fullDay(award.awardDay) : <span className="text-muted-foreground">{t`nepublicată`}</span>}</Fact>
           {award.publicationDay ? <Fact term={<Trans>Data publicării</Trans>}>{fullDay(award.publicationDay)}</Fact> : null}
           <Fact term={<Trans>Categoria (CPV)</Trans>}>
-            <CpvLabel code={award.cpvCode} />
+            <CpvLabel code={award.cpvCode} name={award.cpvName} />
           </Fact>
           {award.noticeNo ? <Fact term={<Trans>Anunțul de atribuire</Trans>}>{award.noticeNo}</Fact> : null}
           {award.changeLei !== null ? (
@@ -278,7 +278,7 @@ function AwardLots({ award }: { readonly award: ContractAward }) {
           <li key={lot.order} className="border-t py-3 text-sm">
             <p className="font-medium text-foreground">
               {lot.number ? <span className="text-muted-foreground">{t`Lotul ${lot.number}`} · </span> : null}
-              {lot.title ?? <CpvLabel code={lot.cpvCode} variant="compact" />}
+              {lot.title ?? <CpvLabel code={lot.cpvCode} name={lot.cpvName} variant="compact" />}
             </p>
             {lot.description ? <p className="mt-1 whitespace-pre-line break-words text-sm text-foreground">{lot.description}</p> : null}
             <p className="mt-1 text-xs text-muted-foreground">

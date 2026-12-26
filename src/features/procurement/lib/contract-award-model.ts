@@ -4,6 +4,7 @@ import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import type { RawCaBuyer, RawCaRow, RawCaWinner, RawContractAward, RawContractAwardTotal, RawContractAwards, RawWinnerContractAwards } from '../api/graphql/procurement-contract-award-queries'
 import { COUNTRY_NAMES } from './country-names'
+import { cpvKey, type DpLabel } from './direct-purchase-model'
 import { toElicitatieClientUrl } from './elicitatie-client-url'
 import { lastDayOf, type ProfilePeriod } from './profile-period'
 
@@ -321,6 +322,7 @@ export interface CaLot {
   readonly number: string | null
   readonly title: string | null
   readonly cpvCode: string | null
+  readonly cpvName: DpLabel | null
   /** An estimate as published: never a total, never an award. */
   readonly estimatedValue: number | null
   readonly currency: string | null
@@ -330,6 +332,8 @@ export interface CaLot {
 }
 
 export interface ContractAward extends CaRecordRow {
+  /** The category's official name; null when the API gives none, or did not answer. */
+  readonly cpvName: DpLabel | null
   readonly dataAsOf: string
   /** The names view was not readable for the read: no winner carries a code or a name. */
   readonly winnersUnnamed: boolean
@@ -361,11 +365,13 @@ function portalUrl(raw: string | null): string | null {
   }
 }
 
-export function mapContractAward(raw: RawContractAward): ContractAward {
+export function mapContractAward(raw: RawContractAward, cpvNames: ReadonlyMap<string, DpLabel> = new Map()): ContractAward {
   const { record } = raw
+  const cpvNameOf = (code: string | null) => cpvNames.get(cpvKey(code) ?? '') ?? null
   const descriptions = new Map(raw.descriptions?.map(({ lotOrder, text }) => [lotOrder, clean(text)]))
   return {
     ...rowOf(record),
+    cpvName: cpvNameOf(record.cpvCode),
     dataAsOf: raw.dataAsOf,
     winnersUnnamed: raw.disclosureKey === CA_NAMES_UNAVAILABLE,
     vatBasis: record.vatBasis,
@@ -385,6 +391,7 @@ export function mapContractAward(raw: RawContractAward): ContractAward {
       number: clean(lot.lotNumber),
       title: clean(lot.title),
       cpvCode: clean(lot.cpvCode),
+      cpvName: cpvNameOf(lot.cpvCode),
       estimatedValue: amountOf(lot.estimatedValue),
       currency: clean(lot.currency),
       euFunded: lot.isEuFunded,

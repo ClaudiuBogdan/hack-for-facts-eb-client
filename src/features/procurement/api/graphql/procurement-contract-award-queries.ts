@@ -114,6 +114,15 @@ export const PROCUREMENT_CONTRACT_AWARD_QUERY = /* GraphQL */ `
   }
 `
 
+/** The official names of CPV codes, by their eight digits (no check digit): one read for the page, its lots included. */
+export const PROCUREMENT_CPV_NAMES_QUERY = /* GraphQL */ `
+  query ProcurementCpvNames($codes: [String!]!) {
+    names: procurementCpvCodes(codes: $codes) { cpvCode labelRo labelEn }
+  }
+`
+
+export const cpvNamesResponseSchema = z.object({ names: z.array(z.object({ cpvCode: z.string(), labelRo: z.string().nullable(), labelEn: z.string().nullable() })) })
+
 export const caWindowSchema = z.object({ floor: z.string(), from: z.string(), to: z.string().nullable() })
 
 export const caBuyerSchema = z.object({

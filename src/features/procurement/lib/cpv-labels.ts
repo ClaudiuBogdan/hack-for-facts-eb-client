@@ -34,17 +34,6 @@ export function cpvDivisionLabelEn(code: string): string {
   return CPV_DIVISION_EN[code] ?? t`Categorie CPV`
 }
 
-export function resolveCpvLabel(
-  code: string | null,
-  fallback?: { readonly labelRo: string | null; readonly labelEn: string } | null,
-): { readonly code: string; readonly labelRo: string | null; readonly labelEn: string } | null {
-  if (!code) return null
-  const division = code.length >= 2 ? code.slice(0, 2) : code
-  const labelRo = fallback?.labelRo ?? cpvDivisionLabelRo(division)
-  const labelEn = fallback?.labelEn ?? cpvDivisionLabelEn(division)
-  return { code, labelRo, labelEn }
-}
-
 export function categoryRowLabel(row: CategoryRow): string {
   return (
     row.cpvDivisionLabelRo ??
