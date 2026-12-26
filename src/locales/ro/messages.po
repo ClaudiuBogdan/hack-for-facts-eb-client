@@ -11632,15 +11632,15 @@ msgstr "Anul {0} din adresă este în afara seriei; se arată tot intervalul {1}
 
 #. placeholder {0}: coverage.year
 #: src/features/public-institutions/lib/public-institutions-text.ts:168
-msgid "anul {0} e în curs"
-msgstr "anul {0} e în curs"
+#~ msgid "anul {0} e în curs"
+#~ msgstr "anul {0} e în curs"
 
 #. placeholder {0}: view.year
 #: src/features/national-budget/home/components/home-balance.tsx:93
 #~ msgid "Anul {0} nu s-a încheiat: lunile lui sunt în secțiunea „Anul în curs\"."
 #~ msgstr "Anul {0} nu s-a încheiat: lunile lui sunt în secțiunea „Anul în curs\"."
 
-#: src/features/public-institutions/components/public-institutions-figures.tsx:65
+#: src/features/public-institutions/lib/public-institutions-text.ts:168
 msgid "anul {year} e în curs"
 msgstr "anul {year} e în curs"
 
@@ -24523,6 +24523,10 @@ msgstr "Datele nu s-au putut actualiza. Se afișează ultimul răspuns primit."
 #: src/features/studies/components/study-figure.tsx:64
 msgid "Datele nu se pot descărca încă: verificăm condițiile de reutilizare ale surselor."
 msgstr "Datele nu se pot descărca încă: verificăm condițiile de reutilizare ale surselor."
+
+#: src/features/public-institutions/lib/public-institutions-text.ts:168
+msgid "datele pentru {year} nu sunt încă complete"
+msgstr "datele pentru {year} nu sunt încă complete"
 
 #: src/components/provenance/source-provenance.tsx:604
 #~ msgid "Datele pot fi depășite"

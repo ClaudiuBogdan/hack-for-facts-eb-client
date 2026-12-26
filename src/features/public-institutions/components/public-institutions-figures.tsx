@@ -7,6 +7,7 @@ import { changeOf, figuresRead, largestRead } from '../lib/public-institutions-s
 import type { PublicInstitutionsState } from '../hooks/use-public-institutions-page'
 import { percentText } from '../lib/public-institutions-format'
 import { BREAKDOWN_ID, jumpTo, partsOf, RANKING_ID } from '../lib/public-institutions-anchors'
+import { partialYearText } from '../lib/public-institutions-text'
 
 /** The selection in a line, and the two parts of the answer to jump between. */
 /** `sections`: off when the page has no ranking and no breakdown to jump to (an empty selection). */
@@ -62,7 +63,7 @@ export function PublicInstitutionsFigures({ page }: { readonly page: PublicInsti
   }
   const change = (): FigureCell => {
     const label = t`Față de ${year - 1}`
-    if (coverage?.status === 'partial') return { key: 'change', value: '—', label, detail: t`anul ${year} e în curs` }
+    if (coverage?.status === 'partial') return { key: 'change', value: '—', label, detail: partialYearText(coverage) }
     if (pending || coverage?.status === 'pending') return { key: 'change', value: null, label }
     const ratio = coverage?.status === 'complete' ? changeOf(current, valueOf(measure, year - 1)) : null
     return { key: 'change', value: ratio == null ? '—' : percentText(ratio, locale, true), label }

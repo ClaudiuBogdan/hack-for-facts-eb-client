@@ -188,40 +188,34 @@ export function withTransfers<T extends Pick<AggregatedLineItem, 'ec_c'>>(nodes:
 // ───────────────────────────────────────────────────── how far the data reaches ──
 
 /**
- * How to learn whether a year's reports are whole. A year whose December
- * report has had three months to arrive is whole without asking. The year
- * just ended, in its first three months, reads its December report and,
- * when that is missing, its months. The year in progress reads its months:
- * the last one with an amount says how far the data reaches.
+ * How to learn whether a year's reports are whole. The year just ended is
+ * asked of the API, whose newest whole year moves only when December is
+ * loaded and checked: a month arrives institution by institution, over hours,
+ * so December's first amounts prove nothing. The years before it are whole
+ * without asking. The year in progress reads its months: the last one with an
+ * amount says how far the data reaches.
  */
-export function coveragePlan(year: number, now: Date): 'whole' | 'december' | 'months' {
+export function coveragePlan(year: number, now: Date): 'whole' | 'ended' | 'months' {
   const current = now.getUTCFullYear()
   if (year >= current) return 'months'
-  if (year === current - 1 && now.getUTCMonth() < 3) return 'december'
-  return 'whole'
+  return year === current - 1 ? 'ended' : 'whole'
 }
 
-/** One month of the whole budget, for the coverage reads: December, or the whole year when December is not there. */
-export function coverageRead(year: number, months: 'december' | 'months', base: { readonly account_category: AnalyticsFilterType['account_category']; readonly report_type?: string }): readonly AnalyticsInput[] {
-  const interval = months === 'december' ? { start: `${year}-12`, end: `${year}-12` } : { start: `${year}-01`, end: `${year}-12` }
+/** The year's months of the whole budget: how far its reports reach. */
+export function coverageRead(year: number, base: { readonly account_category: AnalyticsFilterType['account_category']; readonly report_type?: string }): readonly AnalyticsInput[] {
   return [
     {
-      seriesId: `coverage-${months}`,
+      seriesId: 'coverage-months',
       filter: {
         account_category: base.account_category,
         report_type: (base.report_type ?? PRINCIPAL_REPORT) as AnalyticsFilterType['report_type'],
         normalization: 'total',
         currency: 'RON',
         inflation_adjusted: false,
-        report_period: { type: 'MONTH', selection: { interval } } as AnalyticsFilterType['report_period'],
+        report_period: { type: 'MONTH', selection: { interval: { start: `${year}-01`, end: `${year}-12` } } } as AnalyticsFilterType['report_period'],
       },
     },
   ]
-}
-
-/** Whether a series has an amount for the month „YYYY-MM” itself (a later or earlier month says nothing of it). */
-export function hasMonth(points: readonly { readonly x: string | number; readonly y: number }[], month: string): boolean {
-  return points.some((point) => String(point.x) === month && point.y !== 0)
 }
 
 /** The last month a series has an amount for, as „YYYY-MM”, or null. Only month points count: a year's never names a month. */

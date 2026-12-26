@@ -19,6 +19,8 @@ test.describe('Public institutions page', () => {
     await mockApi.mockGraphQL('EntityAnalytics', 'entity-analytics')
     await mockApi.mockGraphQL('AggregatedLineItems', 'aggregated-line-items')
     await mockApi.mockGraphQL('GetExecutionLineItemsAnalytics', 'execution-analytics')
+    // Read only while the page shows the year just ended.
+    await mockApi.mockGraphQL('BudgetAsOf', 'budget-as-of')
   })
 
   test('says the selection as its headline and ranks the institutions', async ({ page }) => {

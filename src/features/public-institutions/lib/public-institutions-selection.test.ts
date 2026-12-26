@@ -7,7 +7,6 @@ import {
   coverageRead,
   figuresRead,
   largestRead,
-  hasMonth,
   lastMonthOf,
   previousYearRead,
   rankingRead,
@@ -167,22 +166,20 @@ describe('transfers between budgets', () => {
 
 describe('how far the data reaches', () => {
   const at = (iso: string) => new Date(iso)
-  it('asks nothing of a year whose December report has had three months to arrive', () => {
-    expect(coveragePlan(2024, at('2026-11-25T00:00:00Z'))).toBe('whole')
-    expect(coveragePlan(2025, at('2026-04-01T00:00:00Z'))).toBe('whole')
+  it('asks about the year just ended, all year long, and nothing of the years before it', () => {
+    expect(coveragePlan(2025, at('2027-01-15T00:00:00Z'))).toBe('whole')
+    expect(coveragePlan(2026, at('2027-01-01T00:00:00Z'))).toBe('ended')
+    expect(coveragePlan(2026, at('2027-12-31T23:00:00Z'))).toBe('ended')
   })
 
-  it('reads December for the year just ended, in its first three months, and the months for the year in progress', () => {
-    expect(coveragePlan(2025, at('2026-01-15T00:00:00Z'))).toBe('december')
-    expect(coveragePlan(2025, at('2026-03-31T23:00:00Z'))).toBe('december')
-    expect(coveragePlan(2026, at('2026-11-25T00:00:00Z'))).toBe('months')
+  it('reads the months for the year in progress', () => {
+    expect(coveragePlan(2026, at('2026-12-31T23:00:00Z'))).toBe('months')
   })
 
-  it('reads the whole budget, in lei, for December or the twelve months', () => {
-    const [december] = coverageRead(2025, 'december', { account_category: 'vn', report_type: 'Executie bugetara detaliata' })
-    expect(december.filter).toMatchObject({ account_category: 'vn', report_type: 'Executie bugetara detaliata', normalization: 'total', currency: 'RON' })
-    expect(december.filter.report_period).toEqual({ type: 'MONTH', selection: { interval: { start: '2025-12', end: '2025-12' } } })
-    expect(coverageRead(2026, 'months', { account_category: 'ch' })[0].filter.report_period).toEqual({ type: 'MONTH', selection: { interval: { start: '2026-01', end: '2026-12' } } })
+  it('reads the whole budget, in lei, for the twelve months', () => {
+    const [months] = coverageRead(2026, { account_category: 'vn', report_type: 'Executie bugetara detaliata' })
+    expect(months.filter).toMatchObject({ account_category: 'vn', report_type: 'Executie bugetara detaliata', normalization: 'total', currency: 'RON' })
+    expect(months.filter.report_period).toEqual({ type: 'MONTH', selection: { interval: { start: '2026-01', end: '2026-12' } } })
   })
 
   it('takes the last month with an amount', () => {
@@ -193,14 +190,6 @@ describe('how far the data reaches', () => {
 
   // An answer labelled by year, not month, says nothing of how far the months reach: it never names a month
   // (formatting „2025” as a month threw and broke the whole page, 6 Dec 2026).
-  // The December probe proves a year whole only by December itself: an answer reaching November does not.
-  it('finds a month only by its own point with an amount', () => {
-    expect(hasMonth([{ x: '2026-12', y: 5 }], '2026-12')).toBe(true)
-    expect(hasMonth([{ x: '2026-11', y: 5 }], '2026-12')).toBe(false)
-    expect(hasMonth([{ x: '2026-12', y: 0 }], '2026-12')).toBe(false)
-    expect(hasMonth([], '2026-12')).toBe(false)
-  })
-
   it('names no month from points that are not months', () => {
     expect(lastMonthOf([{ x: '2024', y: 5 }, { x: '2025', y: 7 }])).toBeNull()
     expect(lastMonthOf([{ x: '2026-Q3', y: 5 }, { x: '2026-02', y: 3 }])).toBe('2026-02')
