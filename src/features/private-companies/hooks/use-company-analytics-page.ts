@@ -36,8 +36,8 @@ export function useCompanyAnalyticsPage(address: CompanyAnalyticsAddress) {
   const live = withdrawn ? undefined : release.data
   const stats = useCompanyAnalysisStats(question)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  // Localities by name only once one is on screen or being looked for (the map's files weigh 3 MB).
-  const uats = useUatIndex(filtersOpen || Boolean(state.scope.uat?.in?.length))
+  // Localities by name only once one is on screen (the map's files weigh 2 MB); the filters read them for themselves.
+  const uats = useUatIndex(Boolean(state.scope.uat?.in?.length))
   // Status labels for the headline and the ONRC observations, from the year's own population.
   const statuses = useCompanyAnalysisOptions(question, 'OBSERVED_STATUS', Boolean(state.scope.observedStatus?.in?.length || state.scope.onrc?.status?.length || state.scope.onrc?.exclude?.status?.length))
   const statusNames: ReadonlyMap<string, string> = new Map((statuses.data?.groups ?? []).flatMap((group) => (group.key && group.label ? [[group.key, group.label] as const] : [])))

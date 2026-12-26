@@ -4,7 +4,7 @@ import { aggregate, breakdownFixture, bucket, releaseFixture, seriesFixture } fr
 import { drillScope, nextDimension } from './company-analytics-drill'
 import { boundOf } from './company-analytics-filter-model'
 import { placeName } from './company-analytics-text'
-import { breakdownRows, cohortSentence, companiesCountText, groupLabel, metricFact, partialYears, pointText, severalPlacesText } from './company-analytics-view'
+import { breakdownRows, cohortSentence, companiesCountText, groupLabel, partialYears, pointText, severalPlacesText } from './company-analytics-view'
 
 /**
  * What the page draws from the answers: nothing reported is said as such
@@ -13,27 +13,6 @@ import { breakdownRows, cohortSentence, companiesCountText, groupLabel, metricFa
  * statements is partial, and a click narrows exactly to what was counted.
  */
 
-
-describe('figures band', () => {
-  it('scales a sum past 2^53 and keeps its exact digits under it', () => {
-    const fact = metricFact(aggregate('TURNOVER', '9007199254741973.32', '900000'), 'ro')
-    expect(fact.value).toBe('9.007.199,3')
-    expect(fact.unit).toBe('mld. lei')
-    expect(fact.notes).toContain('9.007.199.254.741.973,32 lei')
-  })
-
-  it('says a sum nobody reported, and never shows it as 0', () => {
-    const fact = metricFact(aggregate('EMPLOYEES', null, '0'), 'ro')
-    expect(fact.value).toBe('—')
-    expect(fact.notes).toEqual(['nicio firmă nu a raportat o valoare'])
-  })
-
-  it('shows an explicit zero as a zero', () => {
-    const fact = metricFact(aggregate('NET_RESULT', '0.00', '3'), 'ro')
-    expect(fact.value).toBe('0')
-    expect(fact.notes).toContain('0,00 lei')
-  })
-})
 
 /** Romanian counts agree with their noun: one, a few (2–19, and 101–119…), or „de" from 20 on. */
 describe('company counts (CQA-12)', () => {
@@ -125,11 +104,6 @@ describe('place words', () => {
     expect(placeName('COMUNA BAIA DE ARIEȘ')).toBe('Baia de Arieș')
     expect(placeName('MUNICIPIUL TÂRGU MUREȘ')).toBe('Târgu Mureș')
   })
-
-  it('says who reported a sum with the count’s own noun form', () => {
-    expect(metricFact(aggregate('TURNOVER', '9007199254741973.32', '900000'), 'ro').notes[0]).toBe('raportat de 900.000 de firme')
-  })
-
 })
 
 describe('years', () => {

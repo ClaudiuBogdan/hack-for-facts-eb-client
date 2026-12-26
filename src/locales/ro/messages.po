@@ -7533,6 +7533,7 @@ msgstr "Această măsură este disponibilă numai pe județe."
 msgid "Această pagină rulează pe date demonstrative: două acte reale, copiate din producție la 1 august 2026. Cifrele și statutul erau corecte atunci, nu neapărat astăzi."
 msgstr "Această pagină rulează pe date demonstrative: două acte reale, copiate din producție la 1 august 2026. Cifrele și statutul erau corecte atunci, nu neapărat astăzi."
 
+#: src/components/errors/late-part.tsx:10
 #: src/features/legal/components/hub/legislation-hub-parts.tsx:48
 msgid "Această parte nu s-a încărcat."
 msgstr "Această parte nu s-a încărcat."
@@ -28309,16 +28310,16 @@ msgid "Dovezi"
 msgstr ""
 
 #: src/features/private-companies/lib/company-analytics-text.ts:308
-msgid "dovezi complete"
-msgstr "dovezi complete"
+#~ msgid "dovezi complete"
+#~ msgstr "dovezi complete"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:310
-msgid "dovezi complete, fără coduri"
-msgstr "dovezi complete, fără coduri"
+#~ msgid "dovezi complete, fără coduri"
+#~ msgstr "dovezi complete, fără coduri"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:312
-msgid "dovezi incomplete"
-msgstr "dovezi incomplete"
+#~ msgid "dovezi incomplete"
+#~ msgstr "dovezi incomplete"
 
 #: src/features/ngos/components/ngo-landing-page.tsx:121
 #~ msgid "Dovezi sursa"
@@ -37122,6 +37123,7 @@ msgid "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 msgstr "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 
 #: src/components/entities/FloatingEntitySearch.tsx:138
+#: src/components/errors/late-part.tsx:12
 #: src/components/filters/filter-sheet/filter-sheet-parts.tsx:137
 #: src/components/maps/county/use-county-map-geometry.tsx:26
 #: src/features/budget-map/components/map-page-map.tsx:157
@@ -37149,7 +37151,7 @@ msgstr "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 #: src/features/legal/components/reader/legal-reader-page.tsx:900
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:443
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:90
-#: src/features/ngos/organization/components/public-money-band.tsx:75
+#: src/features/ngos/organization/components/public-money-band.tsx:76
 #: src/features/ngos/registry/components/filter-parts.tsx:165
 #: src/features/ngos/registry/components/registry-answer.tsx:431
 #: src/features/parliament/components/agenda-list-ledger.tsx:130
@@ -45788,8 +45790,7 @@ msgstr "nicio firmă din selecție, sau printre „altele\""
 msgid "Nicio firmă în această selecție."
 msgstr "Nicio firmă în această selecție."
 
-#: src/features/private-companies/components/analytics/analytics-answer.tsx:93
-#: src/features/private-companies/lib/company-analytics-view.ts:63
+#: src/features/private-companies/components/analytics/analytics-answer.tsx:98
 msgid "nicio firmă nu a raportat o valoare"
 msgstr "nicio firmă nu a raportat o valoare"
 
@@ -56679,8 +56680,7 @@ msgstr "Raportat de"
 
 #. placeholder {0}: companiesCountText(aggregate.contributors, locale)
 #. placeholder {0}: companiesCountText(selected.contributors, locale)
-#: src/features/private-companies/components/analytics/analytics-answer.tsx:102
-#: src/features/private-companies/lib/company-analytics-view.ts:70
+#: src/features/private-companies/components/analytics/analytics-answer.tsx:107
 msgid "raportat de {0}"
 msgstr "raportat de {0}"
 

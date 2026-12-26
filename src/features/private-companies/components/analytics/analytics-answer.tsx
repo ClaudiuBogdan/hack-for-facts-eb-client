@@ -1,11 +1,14 @@
+import { lazy } from 'react'
 import { t } from '@lingui/core/macro'
 import { ChartColumn, Download, Map as MapIcon, Table2, type LucideIcon } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
+import { LatePart } from '@/components/errors/late-part'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
 import { downloadMapDataCsv } from '@/lib/map-data-csv'
+import { quietImport } from '@/lib/quiet-chunk-load'
 import { cn } from '@/lib/utils'
 import type { CompanyAnalysisCohortMode } from '@/schemas/company-analytics'
 import { useCompanyAnalysisSeries } from '../../hooks/use-company-analytics'
@@ -21,8 +24,10 @@ import { RankedAxis } from './analytics-axis'
 import { ShareChart, TopCompaniesChart } from './analytics-charts'
 import { ChartButton } from './analytics-chart-button'
 import { AnalyticsEvolution } from './analytics-evolution'
-import { MapAnswer } from './analytics-maps'
 import { AnalyticsRecords } from './analytics-records'
+
+/** The map's drawing, loaded when the map is first shown. */
+const MapAnswer = lazy(() => quietImport(() => import('./analytics-maps')).then((module) => ({ default: module.MapAnswer })))
 
 /**
  * The answer, in the procurement analytics page's language: a pinned bar
@@ -200,7 +205,9 @@ export function Answer({ page }: { readonly page: CompanyAnalyticsPageData }) {
     <section className="border-b" aria-label={modeLabel(mode)}>
       <RuledFrame className="py-10 sm:py-14">
         {mode === 'harta' ? (
-          <MapAnswer page={page} />
+          <LatePart pending={<div className="h-[28rem] animate-pulse bg-muted/30" aria-hidden="true" />}>
+            <MapAnswer page={page} />
+          </LatePart>
         ) : (
           // Each tab is a read, so an arrow key moves the focus only; Enter, Space or a click opens the tab.
           <Tabs
