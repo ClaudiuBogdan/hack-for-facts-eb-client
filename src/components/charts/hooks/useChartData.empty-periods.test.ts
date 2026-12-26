@@ -145,6 +145,17 @@ describe('periods a chart asks for and has no figure in', () => {
     ])
   })
 
+  it('keeps its own places when a series was a calculation before', () => {
+    // The editor changes only the type: the old calculation stays on the series, read by nothing.
+    const changed = budget('changed', years(2019, 2021), { calculation: { op: 'sum', args: ['old'] } })
+    const chart = [changed, budget('old', years(2010, 2012), { enabled: false })]
+    expect(drawn(chart, [served('changed', { '2019': 1, '2021': 3 }), served('old', { '2010': 5 })])).toEqual([
+      [2019, { changed: 1 }],
+      [2020, {}],
+      [2021, { changed: 3 }],
+    ])
+  })
+
   it('takes no places from a disabled series nothing reads', () => {
     const chart = [budget('a', years(2020, 2021)), budget('off', years(2010, 2024), { enabled: false })]
     expect(drawn(chart, [served('a', { '2020': 1, '2021': 2 }), served('off', { '2012': 3 })]).map(([year]) => year)).toEqual([2020, 2021])

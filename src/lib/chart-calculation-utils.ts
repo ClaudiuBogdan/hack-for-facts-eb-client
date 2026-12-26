@@ -712,6 +712,11 @@ export function getCalculationDependencies(calculation: Calculation, series: Ser
   return Array.from(dependencies).filter(id => series.find(s => s.id === id));
 }
 
+/** The calculation a series makes. The editor changes only a series' type, so an earlier calculation can stay on it, read by nothing. */
+function calculationOf(series: Series): Calculation | undefined {
+  return series.type === 'aggregated-series-calculation' ? series.calculation : undefined;
+}
+
 /**
  * Get all dependencies of a series
  * @param series - The series to get the dependencies of
@@ -719,7 +724,7 @@ export function getCalculationDependencies(calculation: Calculation, series: Ser
  * @returns All dependencies of the series
  */
 export function getAllDependencies(series: Series, chart: Pick<Chart, 'series'>): Series[] {
-  const seriesCalculation = series.calculation as Calculation;
+  const seriesCalculation = calculationOf(series);
   if (!seriesCalculation) return [series];
 
   const visited = new Set<string>([series.id]);
@@ -733,12 +738,12 @@ export function getAllDependencies(series: Series, chart: Pick<Chart, 'series'>)
     if (!dep || visited.has(dep.id)) continue;
     visited.add(dep.id);
     collected.push(dep);
-    if (dep.calculation) stack.push(dep);
+    if (calculationOf(dep)) stack.push(dep);
   }
 
   while (stack.length > 0) {
     const current = stack.pop()!;
-    const currentCalculation = current.calculation as Calculation | undefined;
+    const currentCalculation = calculationOf(current);
     if (!currentCalculation) continue;
 
     const depIds = getCalculationDependencies(currentCalculation, chart.series)
@@ -749,7 +754,7 @@ export function getAllDependencies(series: Series, chart: Pick<Chart, 'series'>)
       if (!dep) continue;
       visited.add(dep.id);
       collected.push(dep);
-      if (dep.calculation) stack.push(dep);
+      if (calculationOf(dep)) stack.push(dep);
     }
   }
 
