@@ -53,7 +53,7 @@ function Notices({ page }: { readonly page: CompanyAnalyticsPageData }) {
 }
 
 function Foot({ page }: { readonly page: CompanyAnalyticsPageData }) {
-  const { state, live, question, stats, uats, statusNames, locale, withdrawn, filtersOpen, setFiltersOpen, move } = page
+  const { state, live, question, stats, statusNames, locale, withdrawn, filtersOpen, setFiltersOpen, move } = page
   return (
     <>
       {page.answerable && live && question ? <YearsBand state={state} release={live} question={question} onChange={move} /> : null}
@@ -69,7 +69,6 @@ function Foot({ page }: { readonly page: CompanyAnalyticsPageData }) {
           release={live}
           question={question}
           stats={stats.data}
-          uats={uats}
           statusNames={statusNames}
           locale={locale}
           open={filtersOpen}

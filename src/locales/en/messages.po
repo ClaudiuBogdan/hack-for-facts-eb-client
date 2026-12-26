@@ -7533,6 +7533,7 @@ msgstr "This measure is available by county only."
 msgid "Această pagină rulează pe date demonstrative: două acte reale, copiate din producție la 1 august 2026. Cifrele și statutul erau corecte atunci, nu neapărat astăzi."
 msgstr "This page runs on demonstration data: two real acts, copied from production on 1 August 2026. The figures and status were correct then, not necessarily today."
 
+#: src/components/errors/late-part.tsx:10
 #: src/features/legal/components/hub/legislation-hub-parts.tsx:48
 msgid "Această parte nu s-a încărcat."
 msgstr "This part did not load."
@@ -37126,6 +37127,7 @@ msgid "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 msgstr "Try another legislature, another chamber or another committee type."
 
 #: src/components/entities/FloatingEntitySearch.tsx:138
+#: src/components/errors/late-part.tsx:12
 #: src/components/filters/filter-sheet/filter-sheet-parts.tsx:137
 #: src/components/maps/county/use-county-map-geometry.tsx:26
 #: src/features/budget-map/components/map-page-map.tsx:157
@@ -37153,7 +37155,7 @@ msgstr "Try another legislature, another chamber or another committee type."
 #: src/features/legal/components/reader/legal-reader-page.tsx:900
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:443
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:90
-#: src/features/ngos/organization/components/public-money-band.tsx:75
+#: src/features/ngos/organization/components/public-money-band.tsx:76
 #: src/features/ngos/registry/components/filter-parts.tsx:165
 #: src/features/ngos/registry/components/registry-answer.tsx:431
 #: src/features/parliament/components/agenda-list-ledger.tsx:130

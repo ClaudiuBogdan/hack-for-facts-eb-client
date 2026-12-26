@@ -39,7 +39,7 @@ function Notices({ page }: { readonly page: AnalyticsPageData }) {
 }
 
 function Foot({ page }: { readonly page: AnalyticsPageData }) {
-  const { state, live, question, stats, uats, locale, withdrawn, filtersOpen, setFiltersOpen, move } = page
+  const { state, live, question, stats, locale, withdrawn, filtersOpen, setFiltersOpen, move } = page
   return (
     <>
       {page.answerable && live && question ? <YearsBand state={state} release={live} question={question} onChange={move} /> : null}
@@ -50,7 +50,7 @@ function Foot({ page }: { readonly page: AnalyticsPageData }) {
       ) : null}
       {withdrawn ? null : (
         // The filter sheet names the register's statuses since this prototype was written; it lists their codes here.
-        <AnalyticsFilterSheet state={state} release={live} question={question} stats={stats.data} uats={uats} statusNames={new Map()} locale={locale} open={filtersOpen} onOpenChange={setFiltersOpen} onChange={move} />
+        <AnalyticsFilterSheet state={state} release={live} question={question} stats={stats.data} statusNames={new Map()} locale={locale} open={filtersOpen} onOpenChange={setFiltersOpen} onChange={move} />
       )}
     </>
   )
