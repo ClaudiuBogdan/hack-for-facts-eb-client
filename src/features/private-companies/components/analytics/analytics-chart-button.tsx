@@ -1,35 +1,16 @@
-import { useNavigate } from '@tanstack/react-router'
-import { LineChart } from 'lucide-react'
-import type { CompanyAnalysisRelease } from '@/schemas/company-analytics'
-import type { ResolvedQuestion } from '../../api/company-analytics-plan'
-import { companiesChartLinkOf } from '../../lib/company-analytics-chart'
-import type { CompanyAnalyticsState } from '../../lib/company-analytics-url'
+import { lazy, type ComponentProps } from 'react'
+import { LatePart } from '@/components/errors/late-part'
+import { quietImport } from '@/lib/quiet-chunk-load'
+import type { ChartLinkButton } from './analytics-chart-link-button'
 
-/**
- * Opens the chart builder on the question: the chart is made on the click,
- * not written into the page (its address carries the whole chart, and its
- * time of making). The chart's own address is the shareable one.
- */
-export function ChartButton({
-  state,
-  question,
-  release,
-  uatNames,
-  label,
-  className,
-}: {
-  readonly state: CompanyAnalyticsState
-  readonly question: ResolvedQuestion
-  readonly release: CompanyAnalysisRelease
-  readonly uatNames?: ReadonlyMap<string, string>
-  readonly label: string
-  readonly className?: string
-}) {
-  const navigate = useNavigate()
+const LinkButton = lazy(() => quietImport(() => import('./analytics-chart-link-button')).then((module) => ({ default: module.ChartLinkButton })))
+
+/** The way to the chart builder. Its code, with the address's compression, loads when the years are first shown. */
+export function ChartButton(props: ComponentProps<typeof ChartLinkButton>) {
   return (
-    <button type="button" onClick={() => void navigate(companiesChartLinkOf(state, question, release, uatNames))} className={className}>
-      <LineChart className="size-3.5" aria-hidden="true" />
-      {label}
-    </button>
+    // On a phone the button has a row of its own: its height is kept, so nothing under it moves.
+    <LatePart pending={<span className="h-11 sm:h-4" aria-hidden="true" />}>
+      <LinkButton {...props} />
+    </LatePart>
   )
 }

@@ -11,7 +11,6 @@ import {
   type CompanyAnalysisGapReason,
   type CompanyAnalysisMetric,
   type CompanyAnalysisOnrcBasis,
-  type CompanyAnalysisOnrcCoverage,
   type CompanyAnalysisRankBy,
   type CompanyAnalysisScope,
   type CompanyAnalysisSizeBand,
@@ -299,20 +298,6 @@ export function basisGroupLabel(dimension: CompanyAnalysisDimension, basis: Comp
   if (dimension === 'UAT') return t`Fără localitate comună — ${phrase}`
   if (dimension === 'OBSERVED_STATUS') return t`Fără stare comună — ${phrase}`
   return t`Fără valoare comună — ${phrase}`
-}
-
-/** Whether the edition's status / CAEN evidence for a company can prove an absence. */
-export function onrcCoverageLabel(coverage: CompanyAnalysisOnrcCoverage): string {
-  switch (coverage) {
-    case 'COMPLETE':
-      return t`dovezi complete`
-    case 'COMPLETE_EMPTY':
-      return t`dovezi complete, fără coduri`
-    case 'PARTIAL':
-      return t`dovezi incomplete`
-    case 'UNRESOLVED':
-      return t`înscrieri nerezolvate`
-  }
 }
 
 /** Where a county, locality, status or activity name came from, in plain words. */

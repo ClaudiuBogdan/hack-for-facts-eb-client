@@ -6,7 +6,6 @@ import { useWindowSize } from '@/hooks/useWindowSize'
 import { cn } from '@/lib/utils'
 import { offeredMetricsIn, releaseOffersActivity, type CompanyAnalysisRelease, type CompanyAnalysisScope, type CompanyAnalysisStats } from '@/schemas/company-analytics'
 import type { ResolvedQuestion } from '../../api/company-analytics-plan'
-import type { UatIndex } from '../../hooks/use-uat-index'
 import { keyToggled, toggled } from '../../lib/company-analytics-filter-model'
 import { localeOf } from '../../lib/company-analytics-format'
 import { caenRuleOf } from '../../lib/company-analytics-text'
@@ -40,7 +39,6 @@ export function AnalyticsFilterSheet({
   release,
   question,
   stats,
-  uats,
   statusNames,
   locale,
   open,
@@ -51,7 +49,6 @@ export function AnalyticsFilterSheet({
   readonly release: CompanyAnalysisRelease | undefined
   readonly question: ResolvedQuestion | null
   readonly stats: CompanyAnalysisStats | undefined
-  readonly uats: UatIndex
   /** Observed status names by code, where read (the year's population). */
   readonly statusNames: ReadonlyMap<string, string>
   readonly locale: string
@@ -103,7 +100,7 @@ export function AnalyticsFilterSheet({
           </Group>
           <Group title={t`Unde au sediul (valoarea comună din ediția ONRC)`}>
             <CountyField scope={scope} onChange={set} />
-            <UatField scope={scope} uats={uats} onChange={set} />
+            <UatField scope={scope} onChange={set} />
           </Group>
           <Group title={t`Ce sunt`}>
             <CodesField label={t`Formă juridică`} dimension="LEGAL_FORM" question={question} open={open} values={scope.legalForms ?? []} onToggle={(code) => set({ ...scope, legalForms: toggled(scope.legalForms, code) })} />

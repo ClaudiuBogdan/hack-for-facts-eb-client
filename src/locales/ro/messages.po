@@ -7522,6 +7522,7 @@ msgstr "Această măsură este disponibilă numai pe județe."
 msgid "Această pagină rulează pe date demonstrative: două acte reale, copiate din producție la 1 august 2026. Cifrele și statutul erau corecte atunci, nu neapărat astăzi."
 msgstr "Această pagină rulează pe date demonstrative: două acte reale, copiate din producție la 1 august 2026. Cifrele și statutul erau corecte atunci, nu neapărat astăzi."
 
+#: src/components/errors/late-part.tsx:10
 #: src/features/legal/components/hub/legislation-hub-parts.tsx:48
 msgid "Această parte nu s-a încărcat."
 msgstr "Această parte nu s-a încărcat."
@@ -15776,9 +15777,8 @@ msgstr "Categoria: {0}"
 msgid "Categorie"
 msgstr "Categorie"
 
-#: src/features/procurement/components/cpv-label.tsx:31
 #: src/features/procurement/lib/cpv-labels.ts:34
-#: src/features/procurement/lib/cpv-labels.ts:54
+#: src/features/procurement/lib/cpv-labels.ts:43
 msgid "Categorie CPV"
 msgstr ""
 
@@ -19719,7 +19719,6 @@ msgid "Cod copiat"
 msgstr "Cod copiat"
 
 #: src/features/procurement/components/contract/contract-block.tsx:169
-#: src/features/procurement/components/cpv-label.tsx:41
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:252
 #: src/features/procurement/components/procedure/procedure-block.tsx:224
 msgid "Cod CPV"
@@ -22546,7 +22545,7 @@ msgstr ""
 
 #: src/features/procurement/components/cpv-label.tsx:65
 msgid "CPV — Vocabularul comun privind achizițiile. Cod: {code}, diviziune: {division}."
-msgstr ""
+msgstr "CPV — Vocabularul comun privind achizițiile. Cod: {code}, diviziune: {division}."
 
 #: src/features/procurement/lib/value-basis-meta.ts:100
 #~ msgid "CPV below division level"
@@ -22587,7 +22586,7 @@ msgstr "Diviziune CPV"
 
 #: src/features/procurement/components/cpv-label.tsx:25
 msgid "CPV indisponibil"
-msgstr ""
+msgstr "CPV indisponibil"
 
 #: src/features/procurement/components/procurement-rankings-view.tsx:264
 #~ msgid "CPV level"
@@ -25706,6 +25705,10 @@ msgstr "denumirea"
 #~ msgid "denumirea actului — „Codul muncii”, „Codul fiscal”, „Codul administrativ”"
 #~ msgstr "denumirea actului — „Codul muncii”, „Codul fiscal”, „Codul administrativ”"
 
+#: src/features/procurement/components/cpv-label.tsx:33
+msgid "Denumirea categoriei nu este disponibilă"
+msgstr "Denumirea categoriei nu este disponibilă"
+
 #: src/features/private-companies/components/activity-description.tsx:27
 msgid "denumiri diferite între reviziile nomenclatorului"
 msgstr "denumiri diferite între reviziile nomenclatorului"
@@ -27582,8 +27585,8 @@ msgid "Divizat frecvent"
 msgstr "Divizat frecvent"
 
 #: src/features/procurement/components/cpv-label.tsx:41
-msgid "diviziune"
-msgstr ""
+#~ msgid "diviziune"
+#~ msgstr ""
 
 #: src/features/private-companies/lib/company-profile-model.ts:323
 #~ msgid "Diviziunea {division}"
@@ -28332,16 +28335,16 @@ msgid "Dovezi"
 msgstr ""
 
 #: src/features/private-companies/lib/company-analytics-text.ts:308
-msgid "dovezi complete"
-msgstr "dovezi complete"
+#~ msgid "dovezi complete"
+#~ msgstr "dovezi complete"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:310
-msgid "dovezi complete, fără coduri"
-msgstr "dovezi complete, fără coduri"
+#~ msgid "dovezi complete, fără coduri"
+#~ msgstr "dovezi complete, fără coduri"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:312
-msgid "dovezi incomplete"
-msgstr "dovezi incomplete"
+#~ msgid "dovezi incomplete"
+#~ msgstr "dovezi incomplete"
 
 #: src/features/ngos/components/ngo-landing-page.tsx:121
 #~ msgid "Dovezi sursa"
@@ -29837,8 +29840,8 @@ msgstr "Etape fără cameră indicată"
 #~ msgstr "Eticheta exactă, de ex. tur1"
 
 #: src/features/procurement/components/cpv-label.tsx:48
-msgid "etichetă oficială RO indisponibilă"
-msgstr ""
+#~ msgid "etichetă oficială RO indisponibilă"
+#~ msgstr ""
 
 #: src/features/ngos/organization/components/profile-parts.tsx:181
 msgid "Etichetele sunt ale dicționarului Ministerului Finanțelor din acel an. „—\" e o celulă goală în sursă; 0 e un zero raportat."
@@ -37145,6 +37148,7 @@ msgid "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 msgstr "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 
 #: src/components/entities/FloatingEntitySearch.tsx:138
+#: src/components/errors/late-part.tsx:12
 #: src/components/filters/filter-sheet/filter-sheet-parts.tsx:137
 #: src/components/maps/county/use-county-map-geometry.tsx:26
 #: src/features/budget-map/components/map-page-map.tsx:157
@@ -40105,6 +40109,10 @@ msgstr "La Cameră, „Alte partide\" cuprinde mandatele minorităților națion
 #: src/features/legal/components/analytics/analysis-acts.tsx:33
 msgid "La câte date a listat Portalul o versiune consolidată"
 msgstr "La câte date a listat Portalul o versiune consolidată"
+
+#: src/features/procurement/lib/contract-award-text.ts:56
+msgid "La contractele subsecvente, SEAP repetă adesea numărul de la acordul-cadru."
+msgstr "La contractele subsecvente, SEAP repetă adesea numărul de la acordul-cadru."
 
 #: src/features/justice/lib/analysis-text.ts:143
 msgid "la curțile de apel"
@@ -45820,8 +45828,7 @@ msgstr "nicio firmă din selecție, sau printre „altele\""
 msgid "Nicio firmă în această selecție."
 msgstr "Nicio firmă în această selecție."
 
-#: src/features/private-companies/components/analytics/analytics-answer.tsx:93
-#: src/features/private-companies/lib/company-analytics-view.ts:63
+#: src/features/private-companies/components/analytics/analytics-answer.tsx:98
 msgid "nicio firmă nu a raportat o valoare"
 msgstr "nicio firmă nu a raportat o valoare"
 
@@ -49620,6 +49627,10 @@ msgstr "O ședință comună păstrată de ambele camere apare o singură dată;
 msgid "o singură observație"
 msgstr "o singură observație"
 
+#: src/features/procurement/lib/contract-award-text.ts:57
+msgid "O singură ofertă nu arată de ce nu au fost mai multe."
+msgstr "O singură ofertă nu arată de ce nu au fost mai multe."
+
 #: src/features/ngos/hub/ngo-hub-page.tsx:426
 #: src/features/ngos/hub/ngo-hub-page.tsx:429
 msgid "o situație"
@@ -49846,6 +49857,7 @@ msgstr "Oferta raportată în SEAP"
 msgid "Oferta, fără TVA"
 msgstr "Oferta, fără TVA"
 
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:210
 #: src/features/procurement/components/contract/contract-block.tsx:174
 #: src/features/procurement/components/procedure/procedure-block.tsx:126
 #: src/features/procurement/components/procedure/procedure-block.tsx:136
@@ -51115,6 +51127,10 @@ msgstr "Pagina localității"
 #: src/features/parliament/components/stenogram-not-found-page.tsx:16
 msgid "Pagină negăsită"
 msgstr "Pagină negăsită"
+
+#: src/components/app/start-recovery-script.tsx:8
+msgid "Pagina nu s-a încărcat complet."
+msgstr "Pagina nu s-a încărcat complet."
 
 #: src/features/legal/components/act-provenance-notes.tsx:107
 msgid "Pagina nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
@@ -56723,8 +56739,7 @@ msgstr "Raportat de"
 
 #. placeholder {0}: companiesCountText(aggregate.contributors, locale)
 #. placeholder {0}: companiesCountText(selected.contributors, locale)
-#: src/features/private-companies/components/analytics/analytics-answer.tsx:102
-#: src/features/private-companies/lib/company-analytics-view.ts:70
+#: src/features/private-companies/components/analytics/analytics-answer.tsx:107
 msgid "raportat de {0}"
 msgstr "raportat de {0}"
 
@@ -57721,6 +57736,7 @@ msgstr "Regulile de folosire a platformei Transparenta.eu: conturi, forum, func�
 msgid "Regulile: populație {0}, admitere {1}, schemă {2}."
 msgstr "Regulile: populație {0}, admitere {1}, schemă {2}."
 
+#: src/components/app/start-recovery-script.tsx:8
 #: src/components/errors/GlobalErrorPage.tsx:164
 msgid "Reîncarcă pagina"
 msgstr "Reîncarcă pagina"

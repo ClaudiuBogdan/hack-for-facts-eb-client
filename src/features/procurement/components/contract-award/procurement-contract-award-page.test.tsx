@@ -74,6 +74,34 @@ describe('ProcurementContractAwardPage', () => {
     expect(html).toContain('href="https://www.e-licitatie.ro/pub/notices/contract-award-notices/view/100234"')
   })
 
+  it('says how many offers the contract had, what the number does not say, and nothing when it is not known', () => {
+    const one = 'O singură ofertă nu arată de ce nu au fost mai multe.'
+    const callOff = 'La contractele subsecvente, SEAP repetă adesea numărul de la acordul-cadru.'
+    const offers = (offersReceived: number | null, offersReceivedNote: string | null = null) => {
+      const { container, unmount } = render(page({ id: RECORD_ID, read: found(rawAward({ record: { offersReceived, offersReceivedNote } })) }))
+      const term = [...container.querySelectorAll('dt')].find((item) => item.textContent === 'Oferte primite')
+      const said = term?.nextElementSibling?.textContent ?? null
+      unmount()
+      return said
+    }
+    expect(offers(4)).toBe('4')
+    expect(offers(1)).toBe(`1${one}`)
+    expect(offers(52, 'often_framework_number')).toBe(`52${callOff}`)
+    // A call-off with one offer: its own hint alone.
+    expect(offers(1, 'often_framework_number')).toBe(`1${callOff}`)
+    expect(offers(null)).toBeNull()
+  })
+
+  it('says a category by its official name, and that there is none only when the API gave none (PROC-008)', () => {
+    const raw = rawAward({ record: { cpvCode: '66113000-5' }, lots: [] })
+    const award = mapContractAward(raw.award, new Map([['66113000', { ro: 'Servicii de acordare de credit', en: 'Credit granting services' }]]))
+    const named = renderToStaticMarkup(page({ id: RECORD_ID, read: { kind: 'found', award, reanchored: false } }))
+    expect(named).toContain('Servicii de acordare de credit')
+    expect(named).toContain('66113000-5')
+    expect(named).not.toContain('Denumirea categoriei nu este disponibilă')
+    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: found(raw) }))).toContain('Denumirea categoriei nu este disponibilă')
+  })
+
   it('names the SEAP notice as text when its address is an API read without a page (owner, 5 Dec 2026)', () => {
     const html = renderToStaticMarkup(page({ id: RECORD_ID, read: found(rawAward({ record: { sourceUrl: 'https://e-licitatie.ro/api-pub/NoticeCommon/GetCANoticeList/' } })) }))
     expect(html).toContain('Sursa')

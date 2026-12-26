@@ -282,6 +282,28 @@ describe('CompanyAnalyticsPage', () => {
     expect(search(router.search)).toEqual({ lang: 'ro', mod: 'harta', editie: 7 })
   })
 
+  it('reads the localities’ files once the reader reaches their field, not for an opened panel', async () => {
+    const files = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('{"type":"FeatureCollection","features":[]}')))
+    renderPage()
+    await screen.findByText(FIGURES)
+    fireEvent.click(screen.getByRole('button', { name: /^Filtre/u }))
+    const field = within(await screen.findByRole('dialog')).getByRole('combobox', { name: 'Adaugă o localitate' })
+    expect(files).not.toHaveBeenCalled()
+    fireEvent.focus(field)
+    await waitFor(() => expect(files.mock.calls.map(([url]) => url)).toEqual([expect.stringContaining('/geojson/uat-'), expect.stringContaining('/geojson/judete-')]))
+    files.mockRestore()
+  })
+
+  it('draws the map asked for by the address, and offers the chart builder beside the years', async () => {
+    router.search = { mod: 'harta' }
+    const { rerender } = renderPage()
+    expect(await screen.findByText(/Cifrele unei firme stau toate în județul sediului/u)).toBeInTheDocument()
+    router.search = { vedere: 'evolutie' }
+    rerender()
+    fireEvent.click(await screen.findByRole('button', { name: 'Adaugă seria într-un grafic' }))
+    expect(router.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/charts/$chartId' }))
+  })
+
   it('answers the first pinned question from the release it already read: nothing is read again, nothing empties', async () => {
     const { rerender } = renderPage()
     await screen.findByText(FIGURES)

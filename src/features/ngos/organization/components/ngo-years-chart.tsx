@@ -10,7 +10,7 @@ import { needsReview, resultOf, type YearPoint } from '../model'
 import { money, resultLabel, yearReading } from '../year-reading'
 
 /**
- * The NGO's years as the company profile draws its own (`CombinedYears`):
+ * The NGO's years as the company profile draws its own (`CompanyYearsChart`):
  * revenue a wide pale bar, the year's result a narrow solid bar in front of it
  * from the same zero — a surplus above it, a deficit red and below it. Built
  * on the INS charts' parts (ticks in the gutter, HTML over a stretched SVG, a

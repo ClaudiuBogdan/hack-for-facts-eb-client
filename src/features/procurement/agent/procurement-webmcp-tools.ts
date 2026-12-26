@@ -2,6 +2,7 @@ import { contractAwardPath } from '../lib/record-path'
 import { z } from 'zod'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
 import { caPartyLabel, caWinnerLinkOf, type CaPartyShown, type ContractAward } from '../lib/contract-award-model'
+import { offersHintText } from '../lib/contract-award-text'
 import { isPurchase, type DirectPurchase, type DpParty } from '../lib/direct-purchase-model'
 import { reportedApartOf } from '../lib/direct-purchase-value'
 
@@ -143,6 +144,9 @@ export function buildProcurementRecordTools(context: ProcurementRecordToolsConte
       // The names could not be read for this answer: no winner carries a code or a name.
       winnersUnnamed: award.winnersUnnamed,
       consortium,
+      // Offers received for the whole contract, as SEAP reports them (null: not known), and the page's hint on the number.
+      offersReceived: award.offersReceived,
+      offersNote: offersHintText(award),
       awardDate: award.awardDay,
       publicationDate: award.publicationDay,
       noticeNumber: award.noticeNo,

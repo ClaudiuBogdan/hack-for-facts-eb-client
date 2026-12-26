@@ -1,7 +1,7 @@
 # ERR-004: A request on a connection the server is closing gets a 503
 
-**Status:** open, no change planned (filed 22 December 2026). **Owner:** client (the server's start), if it is ever changed.
-**Priority:** P3; about 1 request in 60,000 on production, a reload helps. **Related:** `vite.config.ts` (`nitro({ preset: 'node_server' })`),
+**Status:** changed for dev on 26 December 2026, not yet on production (filed 22 December 2026). **Owner:** client.
+**Priority:** P2. **Related:** `vite.config.ts` (`nitro({ preset: 'node_server' })`),
 `Dockerfile` (`CMD ["node", ".output/server/index.mjs"]`), `k8s/base/virtual-service.yaml` (a retry the chronos overlays
 leave out). Found during the live check of the contest page on dev. It is older than that release: the page's changes do
 not touch the server's start, and every address shows it.
@@ -54,12 +54,24 @@ in 181,414**, about 1 in 60,000. The proxy beside each pod already repeats a req
 - That the gateway hit exactly this moment. It fits the text, and requests every 2 seconds do reach 6 seconds of idleness.
 - The gateway's own idle timeout. Istio's usual default is one hour; it was not read from the cluster.
 
-## What to do
+## Measured again, 23 to 25 December 2026
 
-Nothing now: 3 in 181,414 does not justify a change. If the server's start is ever touched for another reason, set a longer
-`keepAliveTimeout` there (and `headersTimeout` above it), ideally above the gateway's idle timeout; a lower value only makes
-the moment rarer. Nitro's `node_server` preset passes no such option, so it needs a small start file of our own; not tried.
-No new gateway rule: the proxy's own retry already covers most cases.
+With a proxy in front of the built server, 64 of 2,400 requests sent about 6 seconds after the last answer got a 503. With
+3,700 seconds in the server and the proxy's own hour, none of 2,400 did. A longer time that is still shorter than the proxy's
+only moves the moment: at 75 seconds, 5 of 180 failed after 76.
+
+On dev, 23 script files got a 503 in seven minutes. A page that misses one of the files it starts with stays as the server wrote
+it: its text is there, nothing works.
+
+## What was changed
+
+- `src/server/keep-alive.ts`: the server keeps an unused connection for 3,700 seconds, longer than the proxies in front.
+  If a proxy's hour is ever raised, this value goes above it.
+- `src/components/app/start-recovery.ts`: a page that misses a start file opens its address once more, at most once in five
+  minutes; if a file is missing again, it says so.
+
+A release is a second cause: on the stop signal the server stops accepting connections at once, while requests are still sent to
+it. A wait of 10 seconds before the signal removed the failures in a local test. It is not part of this change.
 
 ## The API server
 
@@ -69,8 +81,7 @@ Not the same default. It runs on Fastify, which waits 72 seconds (`keepAliveTime
 
 ## Look at it again
 
-If the count grows well above 1 in 10,000, or a page reports plain 503 answers without a rollout. A fix is done when the test
-below shows no dropped request at any pause up to the gateway's idle timeout.
+Once the change is on production: the count of answers dropped on a closed connection, outside releases, should stay at 0.
 
 ## How to repeat it
 
