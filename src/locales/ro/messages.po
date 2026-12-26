@@ -22534,7 +22534,7 @@ msgstr ""
 
 #: src/features/procurement/components/cpv-label.tsx:65
 msgid "CPV — Vocabularul comun privind achizițiile. Cod: {code}, diviziune: {division}."
-msgstr ""
+msgstr "CPV — Vocabularul comun privind achizițiile. Cod: {code}, diviziune: {division}."
 
 #: src/features/procurement/lib/value-basis-meta.ts:100
 #~ msgid "CPV below division level"
@@ -22575,7 +22575,7 @@ msgstr "Diviziune CPV"
 
 #: src/features/procurement/components/cpv-label.tsx:25
 msgid "CPV indisponibil"
-msgstr ""
+msgstr "CPV indisponibil"
 
 #: src/features/procurement/components/procurement-rankings-view.tsx:264
 #~ msgid "CPV level"
