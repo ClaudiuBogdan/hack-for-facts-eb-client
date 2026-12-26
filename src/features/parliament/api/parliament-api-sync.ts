@@ -1,11 +1,9 @@
 /**
  * The parliament API's synchronous getters, read at render — one at module
- * scope (the vote-detail route). They cannot await live data, so the live
- * implementations resolve from pure derivation (group colour) or a
- * module-level cache primed by the async fetchers (vote summaries,
- * the members' counties). In mock mode they read the fixtures, which is why
- * this module, unlike `parliament-api.ts`, imports the mock module statically:
- * only the detail surfaces that call these getters load it.
+ * scope (the vote-detail route). They cannot await data, so they resolve from
+ * pure derivation (group colour) or a module-level cache primed by the live
+ * fetchers (vote summaries, the members' counties). The mock answers carry both
+ * themselves, so nothing here imports the fixtures.
  */
 import type {
   ParliamentChamber,
@@ -13,7 +11,6 @@ import type {
   ParliamentVoteSummary,
 } from '@/schemas/parliament'
 import { neutralizeSpreadsheetFormula } from '@/lib/spreadsheet-formula'
-import { isParliamentMockEnabled } from '../lib/mock-mode'
 import {
   PARLIAMENT_GROUP_FALLBACK_COLOR,
   resolveGroupColor,
@@ -22,32 +19,21 @@ import {
   getMemberJudetCache,
   lookupVoteSummary,
 } from './graphql/vote-summary-cache'
-import {
-  getMemberJudetMapMock,
-  getParliamentGroupColorMapMock,
-  getParliamentVoteSummaryMock,
-} from './parliament-api.mock'
 
 export function getParliamentVoteSummary(
   chamber: ParliamentChamber,
   voteId: string,
 ): ParliamentVoteSummary | undefined {
-  return isParliamentMockEnabled()
-    ? getParliamentVoteSummaryMock(chamber, voteId)
-    : lookupVoteSummary(chamber, voteId)
+  return lookupVoteSummary(chamber, voteId)
 }
 
 /**
  * Group → colour map. Group colour is not a stored field, so this returns a
  * derive-on-access object: any `groupId` (`<slug>-<chamber>`) resolves to its
  * party brand colour via the single `resolveGroupColor` resolver (the chamber
- * suffix is folded there — colour is per party). Mock mode returns the fixture
- * map unchanged.
+ * suffix is folded there — colour is per party).
  */
 export function getParliamentGroupColorMap(): Readonly<Record<string, string>> {
-  if (isParliamentMockEnabled()) {
-    return getParliamentGroupColorMapMock()
-  }
   return new Proxy<Record<string, string>>(
     {},
     {
@@ -60,14 +46,13 @@ export function getParliamentGroupColorMap(): Readonly<Record<string, string>> {
 }
 
 /**
- * Member → county map, used to label ballot rows on the vote-detail page. In
- * live mode it's primed from the vote's ballots (each resolved ballot now
- * carries the member's `constituencyName`) when the vote detail is fetched, so
- * the județ column is populated for the votes the user opens. Mock mode returns
- * the fixture map.
+ * Member → county map, used to label ballot rows on the vote-detail page. It is
+ * primed from the vote's ballots (each resolved ballot now carries the member's
+ * `constituencyName`) when the vote detail is fetched, so the județ column is
+ * populated for the votes the user opens.
  */
 export function getMemberJudetMap(): Readonly<Record<string, string>> {
-  return isParliamentMockEnabled() ? getMemberJudetMapMock() : getMemberJudetCache()
+  return getMemberJudetCache()
 }
 
 /** Pure CSV serialiser — identical in both modes. The names are guarded against spreadsheet formulas. */
