@@ -345,6 +345,10 @@ export interface ContractAward extends CaRecordRow {
   readonly noticeNo: string | null
   readonly sourceUrl: string | null
   readonly lotCount: number
+  /** Offers received for the whole contract, as the portal reports them; null: not known, and nothing is said. */
+  readonly offersReceived: number | null
+  /** A call-off, where the portal often repeats the framework agreement's number. */
+  readonly offersOftenFrameworks: boolean
   readonly lots: readonly CaLot[]
   readonly description?: string | null
 }
@@ -378,6 +382,8 @@ export function mapContractAward(raw: RawContractAward): ContractAward {
     noticeNo: clean(record.noticeNo),
     sourceUrl: portalUrl(record.sourceUrl),
     lotCount: record.lotCount,
+    offersReceived: record.offersReceived,
+    offersOftenFrameworks: record.offersReceivedNote === 'often_framework_number',
     description: descriptions.get(null) ?? null,
     lots: raw.lots.map((lot) => ({
       order: lot.lotOrder,

@@ -75,6 +75,8 @@ export function rawAward(overrides: { readonly record?: Partial<RawContractAward
         noticeNo: 'CAN1123456',
         sourceUrl: 'https://www.e-licitatie.ro/pub/notices/contract-award-notices/view/100234',
         lotCount: 1,
+        offersReceived: 4,
+        offersReceivedNote: null,
         ...overrides.record,
       },
       lots: overrides.lots ?? [{ lotOrder: 1, lotNumber: '1', title: 'Lucrări de reabilitare', cpvCode: '45214200-2', estimatedValue: '1300000', currency: 'RON', isEuFunded: true, cancelledStatus: null }],

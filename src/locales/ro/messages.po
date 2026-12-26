@@ -40083,6 +40083,10 @@ msgstr "La Cameră, „Alte partide\" cuprinde mandatele minorităților națion
 msgid "La câte date a listat Portalul o versiune consolidată"
 msgstr "La câte date a listat Portalul o versiune consolidată"
 
+#: src/features/procurement/lib/contract-award-text.ts:56
+msgid "La contractele subsecvente, SEAP repetă adesea numărul de la acordul-cadru."
+msgstr "La contractele subsecvente, SEAP repetă adesea numărul de la acordul-cadru."
+
 #: src/features/justice/lib/analysis-text.ts:143
 msgid "la curțile de apel"
 msgstr "la curțile de apel"
@@ -49580,6 +49584,10 @@ msgstr "O ședință comună păstrată de ambele camere apare o singură dată;
 msgid "o singură observație"
 msgstr "o singură observație"
 
+#: src/features/procurement/lib/contract-award-text.ts:57
+msgid "O singură ofertă nu arată de ce nu au fost mai multe."
+msgstr "O singură ofertă nu arată de ce nu au fost mai multe."
+
 #: src/features/ngos/hub/ngo-hub-page.tsx:426
 #: src/features/ngos/hub/ngo-hub-page.tsx:429
 msgid "o situație"
@@ -49806,6 +49814,7 @@ msgstr "Oferta raportată în SEAP"
 msgid "Oferta, fără TVA"
 msgstr "Oferta, fără TVA"
 
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:210
 #: src/features/procurement/components/contract/contract-block.tsx:174
 #: src/features/procurement/components/procedure/procedure-block.tsx:126
 #: src/features/procurement/components/procedure/procedure-block.tsx:136

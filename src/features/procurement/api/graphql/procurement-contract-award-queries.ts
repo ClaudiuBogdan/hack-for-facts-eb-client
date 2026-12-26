@@ -107,6 +107,8 @@ export const PROCUREMENT_CONTRACT_AWARD_QUERY = /* GraphQL */ `
         noticeNo
         sourceUrl
         lotCount
+        offersReceived
+        offersReceivedNote
       }
       lots { lotOrder lotNumber title cpvCode estimatedValue currency isEuFunded cancelledStatus }
       descriptions { lotOrder text }
@@ -224,6 +226,10 @@ export const contractAwardResponseSchema = z.object({
       noticeNo: z.string().nullable(),
       sourceUrl: clientSourceUrlSchema,
       lotCount: z.number(),
+      /** Offers the portal reports for the whole contract; null: not known. */
+      offersReceived: z.number().nullable(),
+      /** `often_framework_number`: a call-off, where the portal often repeats the framework agreement's number. */
+      offersReceivedNote: z.string().nullable(),
     }),
     descriptions: z.array(z.object({ lotOrder: z.number().nullable(), text: z.string() })).optional(),
     lots: z.array(

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { formatHubNumber, hubNumberLocale } from '@/features/private-companies/lib/hub-format'
-import type { CaLot, CaRecordRow } from './contract-award-model'
+import type { CaLot, CaRecordRow, ContractAward } from './contract-award-model'
 import { leiExact } from './direct-purchase-text'
 import { floorDayText } from './floor-day-text'
 import { moneyText } from './home-format'
@@ -46,6 +46,16 @@ export function caVatText(vatBasis: string): string {
   if (vatBasis === 'excluded') return t`fără TVA`
   if (vatBasis === 'included') return t`cu TVA`
   return t`SEAP nu spune dacă include TVA`
+}
+
+/**
+ * What the number of offers does not say (owner, 24 December 2026): on a call-off, that it is often the framework
+ * agreement's; on any other contract with one offer, that it gives no reason. Never both.
+ */
+export function offersHintText(award: Pick<ContractAward, 'offersReceived' | 'offersOftenFrameworks'>): string | null {
+  if (award.offersOftenFrameworks) return t`La contractele subsecvente, SEAP repetă adesea numărul de la acordul-cadru.`
+  if (award.offersReceived === 1) return t`O singură ofertă nu arată de ce nu au fost mai multe.`
+  return null
 }
 
 /** A change in lei with its sign: „+12.000 lei", „−3.500 lei". */
