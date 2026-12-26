@@ -1,6 +1,6 @@
 # Create and change a group of institutions (design, 22 Dec 2026)
 
-Status: The first version is live since 23 Dec 2026, about 15:00Z. The redesign (last section) is built and reviewed, 24 Dec 2026; it waits for the owner's word for dev.
+Status: Live. The first version since 23 Dec 2026, about 15:00Z; the redesign (last section) since 24 Dec 2026, about 09:15Z, approved by the owner for dev, then production.
 Extends `2026-12-05-entity-groups-design.md` (the group page). Prototype: `src/development/prototypes/entities/group-editor.*`
 (`/development/entities/group-editor`, variants `creare`, `modifica`, `intrare`), with its `group-editor.RATIONALE.md`.
 
