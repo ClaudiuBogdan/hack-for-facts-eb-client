@@ -283,6 +283,7 @@ export default defineConfig(({ mode }) => {
           path.resolve(__dirname, "src/server/crawl-guard/nitro-plugin.ts"),
           path.resolve(__dirname, "src/server/tdm-reservation/nitro-plugin.ts"),
           path.resolve(__dirname, "src/server/http-error-log.ts"),
+          path.resolve(__dirname, "src/server/keep-alive.ts"),
         ],
         // Start handles these routes before Vite's proxy. Opt in using the
         // existing dev proxy setting; Nitro never includes devProxy in builds.
