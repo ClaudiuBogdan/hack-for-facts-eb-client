@@ -17,12 +17,13 @@ import {
 
 /**
  * sha256 of `public/robots.txt`, pinned so a change is always deliberate. Last
- * changed 2026-12-01 (owner): the TDM reservation noted, and eight more training
- * crawlers disallowed (docs/seo-agent-readiness/tdm-reservation.md). Before that,
+ * changed 2026-12-26 to exclude MirendilBot and slow ShapBot to one request
+ * every five seconds. On 2026-12-01 the owner added the TDM notice and eight more
+ * training exclusions (docs/seo-agent-readiness/tdm-reservation.md). Before that,
  * 2026-11-28 (SEO pilot): the AI policy as a Content-Signal line.
  */
 const PUBLIC_ROBOTS_SHA256 =
-  '74b098364b3108397efaa0487d2f1c4ff179b9b215f116cddf35e5298231619e'
+  'c2bc72866df0bcc1380bac480aa05992db4484006acc6ccafdc47cafb05ff6d7'
 
 const OFF = crawlGuardOf({})
 const NOINDEX_ONLY = crawlGuardOf({ ROBOTS_DISALLOW_ALL: 'true' })
@@ -53,6 +54,15 @@ describe('both switches off', () => {
   it('leaves the public robots.txt as it was, byte for byte', () => {
     const file = readFileSync(resolve(__dirname, '../../../public/robots.txt'))
     expect(createHash('sha256').update(file).digest('hex')).toBe(PUBLIC_ROBOTS_SHA256)
+  })
+
+  it('excludes MirendilBot and asks only ShapBot to slow down', () => {
+    const policy = readFileSync(resolve(__dirname, '../../../public/robots.txt'), 'utf8')
+    const groups = policy.replace(/^#.*$/gmu, '').trim().split(/\n\s*\n/u)
+    expect(groups).toContain('User-agent: MirendilBot\nDisallow: /')
+    expect(groups.filter((group) => /crawl-delay:/iu.test(group))).toEqual([
+      'User-agent: ShapBot\nAllow: /\nCrawl-delay: 5',
+    ])
   })
 
   it('returns the app handler itself, untouched', () => {
