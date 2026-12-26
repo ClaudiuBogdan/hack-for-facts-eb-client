@@ -10,6 +10,7 @@ import {
 import {
   DEFAULT_PREFETCH_MARGIN,
   DEFAULT_RENDER_MARGIN,
+  MAP_START_MARGIN,
 } from './challenge-entity-deferred-section-gate'
 import type { MapEntitySelection } from '@/features/advanced-map-analytics/types/map-entity-selection'
 import type { EntityDetailsData, ExecutionLineItem } from '@/lib/api/entities'
@@ -57,6 +58,7 @@ const prefetchQueryMock = vi.fn()
 const deferredSectionInViewState = {
   prefetch: true,
   render: true,
+  map: true,
 }
 let mockGeoJsonData = {
   data: {
@@ -119,7 +121,9 @@ vi.mock('react-intersection-observer', () => ({
         ? deferredSectionInViewState.prefetch
         : rootMargin === DEFAULT_RENDER_MARGIN
           ? deferredSectionInViewState.render
-          : true,
+          : rootMargin === MAP_START_MARGIN
+            ? deferredSectionInViewState.map
+            : true,
   }),
 }))
 
@@ -821,6 +825,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     runtimeApiMode.value = 'legacy'
     deferredSectionInViewState.prefetch = true
     deferredSectionInViewState.render = true
+    deferredSectionInViewState.map = true
     ;({ ChallengeEntityAnalysisPage } = await import(
       './challenge-entity-analysis-page'
     ))
@@ -1545,6 +1550,40 @@ describe('ChallengeEntityAnalysisPage', () => {
         mapCenterOverride: [45.69134, 25.01306],
       })
     })
+  })
+
+  it('starts the map only near the screen, and opens it on the entity, never on the fallback centre', async () => {
+    deferredSectionInViewState.map = false
+    // As the query answers: not started is not loading either, then loading, then the borders.
+    let borders: unknown = null
+    useGeoJsonDataMock.mockImplementation((_type: string, options: { enabled: boolean }) => ({ data: borders ?? undefined, isLoading: options.enabled && borders === null, error: null }))
+    // A new element each time, as React skips the same one.
+    const page = () => <ChallengeEntityAnalysisPage entityCui="12345678" state={DEFAULT_PAGE_STATE} onStateChange={vi.fn()} />
+    const { rerender } = render(page())
+    const again = () => rerender(page())
+
+    // Its place, one clean sentence and its buttons are there; nothing is asked for.
+    expect(await screen.findByRole('button', { name: 'Arată opțiunile hărții' })).toBeInTheDocument()
+    expect(screen.getByText('Harta prezintă cheltuielile UAT din România pentru perioada 2025.')).toBeInTheDocument()
+    expect(useGeoJsonDataMock.mock.calls.every(([, options]) => options.enabled === false)).toBe(true)
+
+    deferredSectionInViewState.map = true
+    again()
+    expect(useGeoJsonDataMock).toHaveBeenLastCalledWith('UAT', { enabled: true })
+    expect(mapAnalyticsPublicPreviewCardMock).not.toHaveBeenCalled()
+
+    borders = { type: 'FeatureCollection', features: [] }
+    again()
+    await screen.findByTestId('public-map-preview')
+    expect(mapAnalyticsPublicPreviewCardMock.mock.calls[0]?.[0]).toMatchObject({ mapZoomOverride: 8.1, mapCenterOverride: [46.77, 23.59] })
+  })
+
+  it('draws no map far from the screen, even with its borders already here', async () => {
+    deferredSectionInViewState.map = false
+    renderAnalysisPage()
+
+    expect(await screen.findByRole('button', { name: 'Arată opțiunile hărții' })).toBeInTheDocument()
+    expect(mapAnalyticsPublicPreviewCardMock).not.toHaveBeenCalled()
   })
 
   it('updates the auto-seeded fallback viewport when switching preview maps', async () => {

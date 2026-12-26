@@ -21,6 +21,11 @@ type DeferredSectionGateProps = {
 
 export const DEFAULT_PREFETCH_MARGIN = '0px 0px 3000px 0px'
 export const DEFAULT_RENDER_MARGIN = '0px 0px 2000px 0px'
+/**
+ * A page's map starts (borders, code, figures) this far from the screen. Its section begins about 1550px down the page,
+ * so the wider margins above, or 500px on a 1080px tall window, would start it with the page.
+ */
+export const MAP_START_MARGIN = '400px 0px'
 
 export function DeferredSectionGate({
   fallback,

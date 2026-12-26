@@ -9,6 +9,7 @@ import { t } from '@lingui/core/macro'
 import { AlertTriangle, Minus, Plus, RefreshCw, ShoppingBasket, Tag, Users } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useInView } from 'react-intersection-observer'
 import { getEntityFeatureInfo } from '@/components/entities/utils'
 import { EntityFinancialSummary, type EntityFinancialSummaryTrend } from '@/components/entities/EntityFinancialSummary'
 import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
@@ -109,7 +110,7 @@ import {
   type ChallengeEntitySubordinateCardItem,
 } from './challenge-entity-subordinates-section'
 import { quietChunkLoad } from '@/lib/quiet-chunk-load'
-import { DeferredSectionGate } from './challenge-entity-deferred-section-gate'
+import { DeferredSectionGate, MAP_START_MARGIN } from './challenge-entity-deferred-section-gate'
 import { useEntityTransfersView } from './use-entity-transfers-view'
 import { useEntityConnectedPresence } from './connected/use-entity-connected-presence'
 import {
@@ -697,13 +698,16 @@ function toChallengeEntityReportType(
 /**
  * The map's frame while its code and data load. With the map's own description
  * as its words, a reader without JavaScript (or an agent) learns what the map
- * shows instead of a "loading" note that never ends (QA SEO-014).
+ * shows instead of a "loading" note that never ends (QA SEO-014). As tall as
+ * the map card (its 84px header and the map), so nothing below moves when the
+ * map arrives.
  */
 function MapPreviewSectionFallback({ description }: { readonly description?: string }) {
-  const text = description?.replace(/\*\*/g, '').trim()
+  // Its first line, a sentence; the settings and lists after it are Markdown, for the card's own description window.
+  const text = description?.split('\n', 1).join('').replace(/\*\*/g, '').trim()
   return (
     <Card className="overflow-hidden rounded-[28px] border-border/50">
-      <CardContent className="flex h-[420px] flex-col items-center justify-center gap-1 p-6 sm:h-[460px]">
+      <CardContent className="flex h-[504px] flex-col items-center justify-center gap-1 p-6 sm:h-[544px]">
         {/* The spinner is the status; the description is plain text a screen reader reads once, not a live region. */}
         <LoadingSpinner />
         {text ? <p className="max-w-md text-center text-sm text-muted-foreground">{text}</p> : <span className="sr-only">{t`Loading map...`}</span>}
@@ -1201,8 +1205,10 @@ export function ChallengeEntityAnalysisPage({
 
     return 'UAT'
   }, [isCountyLevelMapEntity])
+  // The map starts when its section comes near the screen; the other views have no section, so they never start it.
+  const { ref: mapSectionRef, inView: isMapNear } = useInView({ rootMargin: MAP_START_MARGIN, triggerOnce: true })
   const entityGeoJsonQuery = useGeoJsonData(entityMapViewType, {
-    enabled: supportsEntityMapPreview,
+    enabled: supportsEntityMapPreview && isMapNear,
   })
   const entityGeoJsonData = entityGeoJsonQuery.data
   const parentMainCreditorEntities = useMemo(
@@ -1639,6 +1645,8 @@ export function ChallengeEntityAnalysisPage({
   const isEntityPublicMapViewportReady = useMemo(
     () =>
       supportsEntityMapPreview &&
+      // A query that has not started is not loading either: without this the map would open on the fallback centre.
+      isMapNear &&
       Boolean(entityDetailsQuery.data) &&
       !entityDetailsQuery.isFetching &&
       (
@@ -1652,6 +1660,7 @@ export function ChallengeEntityAnalysisPage({
       entityGeoJsonData,
       entityGeoJsonQuery.error,
       entityGeoJsonQuery.isLoading,
+      isMapNear,
       supportsEntityMapPreview,
     ],
   )
@@ -2649,7 +2658,7 @@ export function ChallengeEntityAnalysisPage({
             </div>
 
             {supportsEntityMapPreview ? (
-              <div className="space-y-3">
+              <div ref={mapSectionRef} className="space-y-3">
                 {isPublicMapPreviewReady ? (
                   <Suspense fallback={<MapPreviewSectionFallback description={locale === 'ro' ? selectedMapPreviewCopy.mapDescription : undefined} />}>
                     <DeferredMapAnalyticsPublicPreviewCard
