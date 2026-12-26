@@ -8,14 +8,13 @@ import {
   type CompanyAnalysisBucket,
   type CompanyAnalysisCoverage,
   type CompanyAnalysisDimension,
-  type CompanyAnalysisMetricAggregate,
   type CompanyAnalysisRelease,
   type CompanyAnalysisSeries,
   type CompanyAnalysisSeriesPoint,
   type CompanyAnalysisSizeBand,
 } from '@/schemas/company-analytics'
 import { activityText, unclassifiedActivityLabel, unclassifiedBasisOf } from './company-activity-text'
-import { compactValue, countText, exactValueText, shareText } from './company-analytics-format'
+import { countText, exactValueText, shareText } from './company-analytics-format'
 import { isUnresolvedMainActivity, mainActivityBucketText, unresolvedMainLabel, unresolvedMainStatusOf } from './company-analytics-main-activity'
 import { orderedGroups } from './company-analytics-order'
 import { basisGroupLabel, caenText, flagLabel, gapReasonLabel, labelSourceText, metricLabel, placeName, sizeBandLabel } from './company-analytics-text'
@@ -28,14 +27,6 @@ import { basisGroupLabel, caenText, flagLabel, gapReasonLabel, labelSourceText, 
  */
 
 // ─────────────────────────────────────────────────────────────── figures ──
-
-export interface Fact {
-  readonly key: string
-  readonly value: string
-  readonly unit?: string
-  readonly label: string
-  readonly notes: readonly string[]
-}
 
 export function heldOf(coverage: CompanyAnalysisCoverage): string {
   return sumDecimals([coverage.heldProfile, coverage.heldObservation, coverage.heldQuality, coverage.heldComponent]) ?? '0'
@@ -55,20 +46,6 @@ export function cohortSentence(count: string, year: number, locale: DecimalLocal
     few: `Fiecare an arată aceleași ${text} firme, selectate în ${year}.`,
     other: `Fiecare an arată aceleași ${text} de firme, selectate în ${year}.`,
   })
-}
-
-/** A measure's figure: its sum on one scale with the exact value under it, or why there is none — never a 0 for nothing reported. */
-export function metricFact(aggregate: CompanyAnalysisMetricAggregate, locale: DecimalLocale): Fact {
-  const label = metricLabel(aggregate.metric)
-  if (aggregate.sum === null) return { key: aggregate.metric, value: '—', label, notes: [t`nicio firmă nu a raportat o valoare`] }
-  const compact = compactValue(aggregate.sum, aggregate.unit, locale)
-  return {
-    key: aggregate.metric,
-    value: compact.value,
-    unit: compact.unit,
-    label,
-    notes: [t`raportat de ${companiesCountText(aggregate.contributors, locale)}`, exactValueText(aggregate.sum, aggregate.unit, locale)],
-  }
 }
 
 // ────────────────────────────────────────────────────────────── breakdown ──

@@ -28309,16 +28309,16 @@ msgid "Dovezi"
 msgstr ""
 
 #: src/features/private-companies/lib/company-analytics-text.ts:308
-msgid "dovezi complete"
-msgstr "dovezi complete"
+#~ msgid "dovezi complete"
+#~ msgstr "dovezi complete"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:310
-msgid "dovezi complete, fără coduri"
-msgstr "dovezi complete, fără coduri"
+#~ msgid "dovezi complete, fără coduri"
+#~ msgstr "dovezi complete, fără coduri"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:312
-msgid "dovezi incomplete"
-msgstr "dovezi incomplete"
+#~ msgid "dovezi incomplete"
+#~ msgstr "dovezi incomplete"
 
 #: src/features/ngos/components/ngo-landing-page.tsx:121
 #~ msgid "Dovezi sursa"
@@ -45788,8 +45788,7 @@ msgstr "nicio firmă din selecție, sau printre „altele\""
 msgid "Nicio firmă în această selecție."
 msgstr "Nicio firmă în această selecție."
 
-#: src/features/private-companies/components/analytics/analytics-answer.tsx:93
-#: src/features/private-companies/lib/company-analytics-view.ts:63
+#: src/features/private-companies/components/analytics/analytics-answer.tsx:98
 msgid "nicio firmă nu a raportat o valoare"
 msgstr "nicio firmă nu a raportat o valoare"
 
@@ -56679,8 +56678,7 @@ msgstr "Raportat de"
 
 #. placeholder {0}: companiesCountText(aggregate.contributors, locale)
 #. placeholder {0}: companiesCountText(selected.contributors, locale)
-#: src/features/private-companies/components/analytics/analytics-answer.tsx:102
-#: src/features/private-companies/lib/company-analytics-view.ts:70
+#: src/features/private-companies/components/analytics/analytics-answer.tsx:107
 msgid "raportat de {0}"
 msgstr "raportat de {0}"
 
