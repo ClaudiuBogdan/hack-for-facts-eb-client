@@ -113,21 +113,23 @@ export function MemberIntrebariTab({ member }: Props) {
                 title={getRecordTitle(entry)}
                 meta={[
                   submitted ? t`Depusă ${submitted}` : undefined,
-                  getQuestionStatusLabel(entry.status),
+                  entry.status ? getQuestionStatusLabel(entry.status) : undefined,
                   entry.answerSummary,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
                 trailing={
-                  <span
-                    className={`rounded-none px-2 py-1 text-xs font-semibold ${
-                      entry.status === "raspuns"
-                        ? "bg-parliament-success/10 text-parliament-commons"
-                        : "bg-parliament-surface text-parliament-muted"
-                    }`}
-                  >
-                    {getQuestionStatusLabel(entry.status)}
-                  </span>
+                  entry.status ? (
+                    <span
+                      className={`rounded-none px-2 py-1 text-xs font-semibold ${
+                        entry.status === "raspuns"
+                          ? "bg-parliament-success/10 text-parliament-commons"
+                          : "bg-parliament-surface text-parliament-muted"
+                      }`}
+                    >
+                      {getQuestionStatusLabel(entry.status)}
+                    </span>
+                  ) : undefined
                 }
               />
               {entry.sourceUrl ? (
