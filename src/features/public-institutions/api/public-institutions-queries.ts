@@ -1,7 +1,9 @@
 import { queryOptions, skipToken } from '@tanstack/react-query'
+import { z } from 'zod'
 import { getChartAnalytics } from '@/lib/api/charts'
 import { entityRankingFilter, fetchEntityAnalytics } from '@/lib/api/entity-analytics'
 import { entityAnalyticsQueryOptions } from '@/lib/entity-analytics-query'
+import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { generateHash } from '@/lib/utils'
 import type { AnalyticsFilterType, AnalyticsInput } from '@/schemas/charts'
 import { coverageRead, figuresRead, largestRead, previousYearRead, rankingRead, type Selection } from '../lib/public-institutions-selection'
@@ -53,7 +55,23 @@ export function previousYearQueryOptions(selection: Selection, cuis: readonly st
   return rowsOptions('previous-year', wholeYear ? previousYearRead(selection, cuis) : null)
 }
 
-/** December, or a year of months, of the whole budget: how far the reports reach. Skipped when `year` is null. */
-export function coverageQueryOptions(year: number | null, months: 'december' | 'months', base: { readonly account_category: AnalyticsFilterType['account_category']; readonly report_type?: string }) {
-  return seriesOptions(`coverage-${months}`, year == null ? null : coverageRead(year, months, base), 30 * MINUTE)
+const BUDGET_AS_OF_QUERY = /* GraphQL */ `
+  query BudgetAsOf {
+    budgetAsOf { latestCompleteYear }
+  }
+`
+const BudgetAsOfSchema = z.object({ budgetAsOf: z.object({ latestCompleteYear: z.number().int().nullish() }).nullish() })
+
+/** The newest year whose twelve months are loaded and checked, the same for every selection; null when the API does not say. */
+export function latestCompleteYearQueryOptions() {
+  return queryOptions({
+    queryKey: ['public-institutions', 'latest-complete-year'],
+    queryFn: async ({ signal }) => BudgetAsOfSchema.parse(await graphqlQuery<unknown>(BUDGET_AS_OF_QUERY, {}, { signal, auth: 'none' })).budgetAsOf?.latestCompleteYear ?? null,
+    staleTime: 30 * MINUTE,
+  })
+}
+
+/** The year's months of the whole budget: how far the reports reach. Skipped when `year` is null. */
+export function coverageQueryOptions(year: number | null, base: { readonly account_category: AnalyticsFilterType['account_category']; readonly report_type?: string }) {
+  return seriesOptions('coverage-months', year == null ? null : coverageRead(year, base), 30 * MINUTE)
 }

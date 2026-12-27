@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import orbit from '@/assets/images/people/orbit.svg'
-import dashes from '@/assets/images/people/dashes.svg'
+import orbit from '@/assets/images/people/orbit.svg?no-inline'
+import dashes from '@/assets/images/people/dashes.svg?no-inline'
 import { cn } from '@/lib/utils'
 import { PICTURE_ATTR, PICTURE_STATE_ATTR } from '@/features/landing/components/image-reveal'
 import { ShardBackdrop, type ShardCut } from '@/features/landing/components/shards'

@@ -93,12 +93,16 @@ full filter panel.
   The headline and the ready question say which.
 - **Per inhabitant** is the API's own aggregate: the selection's amount over its
   territories' population, not a mean of rates (Cluj 2025: about 745,000 people).
-- **A whole year** is one whose December report exists. A year two or more back,
-  or the year just ended from April on, is whole without asking; the year just
-  ended in January–March reads its December report; the year in progress reads
-  its months (the last with an amount is the data's reach). Nothing is compared
-  with a year that is not whole. The month reads are slow: they run after the
-  ranking, in the browser (see the API request below).
+- **A whole year** is one the API calls whole: `budgetAsOf.latestCompleteYear`
+  moves only when December is loaded and checked. December's first amounts prove
+  nothing, because a month arrives institution by institution, over hours
+  (BUD-9CKR, 26 December 2026). Only the year just ended is asked about; a year
+  two or more back is whole without asking. The year in progress, and the year
+  just ended until the API calls it whole, read their months (the last with an
+  amount is the data's reach). For a year already over, December is never named
+  as that reach: the page says „datele pentru 2026 nu sunt încă complete”.
+  Nothing is compared with a year that is not whole. The month reads are slow:
+  they run after the ranking, in the browser (see the API request below).
 - **Transfers** are the economic titles 51.01 and 51.02 (the entity page's
   rule). The entity page's income codes (functional 36.02.05, 37.02.03, 37.02.04,
   47.02.04) are not in the principal-level reports (all four sum to 0 in 2025),
@@ -155,7 +159,7 @@ rounds (2026-11-25).
 
 Known and left: a reader whose saved currency in the browser differs from the
 currency cookie gets one extra read after hydration (the old page behaves the
-same); a page rendered just before 1 April UTC and hydrated just after can
+same); a page rendered just before the new year (UTC) and hydrated just after can
 change its coverage line once; a population bound may choose slightly different
 institutions in the breakdown than in the ranking (the API compares the
 breakdown with a territory's snapshot population, the ranking with the year's).

@@ -10,13 +10,14 @@ import { TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
+import { formatHubNumber } from '@/features/private-companies/lib/hub-format'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { useProcurementRecordAgentTools } from '../../agent/use-procurement-agent-tools'
 import { CaRecordsOffError, type ContractAwardRead } from '../../api/procurement-contract-award-api'
 import { useContractAward } from '../../hooks/use-procurement-contract-award'
 import { procurementContractAwardKeys } from '../../lib/contract-award-keys'
 import { authorityNameOf, caRecordNotes, type ContractAward } from '../../lib/contract-award-model'
-import { beforeFloorText, caAmountLabel, caAmountText, caKindText, caVatText, floorDayText, fullDayText as fullDay, lotEstimateText, seapNameText, signedLei, winnersUnnamedText } from '../../lib/contract-award-text'
+import { beforeFloorText, caAmountLabel, caAmountText, caKindText, caVatText, floorDayText, fullDayText as fullDay, lotEstimateText, offersHintText, seapNameText, signedLei, winnersUnnamedText } from '../../lib/contract-award-text'
 import { categoryOfCode } from '../../lib/home-categories'
 import { buildContractAwardDocumentTitle } from '../../lib/procurement-page-titles'
 import { CpvLabel } from '../cpv-label'
@@ -159,6 +160,7 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
   const title = award.title ?? (award.cpvCode ? i18n._(categoryOfCode(award.cpvCode).label) : t`Contract atribuit`)
   const notes = award.winnersUnnamed ? [winnersUnnamedText(), ...caRecordNotes(award)] : caRecordNotes(award)
   const buyer = award.buyer
+  const offersHint = offersHintText(award)
   const back =
     buyer && buyer.kind === 'company' && buyer.authority && buyer.code ? (
       <Link
@@ -204,10 +206,16 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
               </ul>
             )}
           </Fact>
+          {award.offersReceived === null ? null : (
+            <Fact term={<Trans>Oferte primite</Trans>}>
+              <span className="tabular-nums">{formatHubNumber(award.offersReceived)}</span>
+              {offersHint ? <span className="mt-0.5 block text-sm text-muted-foreground">{offersHint}</span> : null}
+            </Fact>
+          )}
           <Fact term={<Trans>Data atribuirii</Trans>}>{award.awardDay ? fullDay(award.awardDay) : <span className="text-muted-foreground">{t`nepublicată`}</span>}</Fact>
           {award.publicationDay ? <Fact term={<Trans>Data publicării</Trans>}>{fullDay(award.publicationDay)}</Fact> : null}
           <Fact term={<Trans>Categoria (CPV)</Trans>}>
-            <CpvLabel code={award.cpvCode} />
+            <CpvLabel code={award.cpvCode} name={award.cpvName} />
           </Fact>
           {award.noticeNo ? <Fact term={<Trans>Anunțul de atribuire</Trans>}>{award.noticeNo}</Fact> : null}
           {award.changeLei !== null ? (
@@ -278,7 +286,7 @@ function AwardLots({ award }: { readonly award: ContractAward }) {
           <li key={lot.order} className="border-t py-3 text-sm">
             <p className="font-medium text-foreground">
               {lot.number ? <span className="text-muted-foreground">{t`Lotul ${lot.number}`} · </span> : null}
-              {lot.title ?? <CpvLabel code={lot.cpvCode} variant="compact" />}
+              {lot.title ?? <CpvLabel code={lot.cpvCode} name={lot.cpvName} variant="compact" />}
             </p>
             {lot.description ? <p className="mt-1 whitespace-pre-line break-words text-sm text-foreground">{lot.description}</p> : null}
             <p className="mt-1 text-xs text-muted-foreground">

@@ -142,6 +142,42 @@ test.describe('Landing Page', () => {
     expect(page.url()).toContain('/entities/4305857')
   })
 
+  test('keeps the contributors\' pictures out of the page, their places fixed and their names readable without them', async ({ page }) => {
+    // Written into the page as text they are part of its first download, although they sit at its foot.
+    const html = await (await page.request.get('/')).text()
+    expect(html.match(/src="[^"]*\/assets\/contributor-[^"]*"/g)).toHaveLength(7)
+    expect(html.match(/src="[^"]*\/assets\/(?:orbit|dashes)-[^"]*"/g)).toHaveLength(2)
+
+    // Without the entrance, which moves each seat as it appears.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.reload()
+    const seats = page.locator('li a:has(img[width="160"])')
+    const places = async () => {
+      await seats.first().scrollIntoViewIfNeeded()
+      return seats.evaluateAll((links) => links.map((link) => {
+        const seat = link.getBoundingClientRect()
+        const row = link.closest('ul')!.getBoundingClientRect()
+        return [seat.left - row.left, seat.top - row.top, seat.width, seat.height, row.height]
+      }))
+    }
+    const withPictures = await places()
+    await expect.poll(() => seats.locator('img').evaluateAll((pictures: HTMLImageElement[]) => pictures.every((picture) => picture.naturalWidth > 0))).toBe(true)
+    expect(await places()).toEqual(withPictures)
+
+    await page.route(/\/assets\/contributor-/, (route) => route.abort())
+    await page.reload()
+    await places()
+    await expect.poll(() => seats.locator('img').evaluateAll((pictures: HTMLImageElement[]) => pictures.every((picture) => picture.complete && picture.naturalWidth === 0))).toBe(true)
+    expect(await places()).toEqual(withPictures)
+    await expect(seats).toHaveCount(7)
+    for (const seat of await seats.all()) {
+      const name = await seat.getAttribute('title')
+      expect(name).toMatch(/\p{L}+ \p{L}+/u)
+      await expect(seat).toHaveAccessibleName(name!)
+      await expect(seat.locator('img')).toHaveAttribute('alt', name!)
+    }
+  })
+
   test('footer contains expected links', async ({ page }) => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     const footerNav = page.getByRole('navigation', { name: /navigare footer|footer navigation/i })

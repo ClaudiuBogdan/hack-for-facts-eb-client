@@ -168,7 +168,7 @@ describe('buildPublicInstitutionsWebMcpTools', () => {
   })
 
   it('marks a year whose reports are not whole as partial, with the last month reported', async () => {
-    expect(await read(fixture({ coverage: { year: 2026, status: 'partial', lastMonth: '2026-10' } }))).toMatchObject({ coverage: { year: 2026, status: 'partial', lastMonth: '2026-10' } })
+    expect(await read(fixture({ coverage: { year: 2026, status: 'partial', ended: false, lastMonth: '2026-10' } }))).toMatchObject({ coverage: { year: 2026, status: 'partial', lastMonth: '2026-10' } })
   })
 
   it('says "loading", "sign-in-required" or "error" with no rows, never another selection’s', async () => {

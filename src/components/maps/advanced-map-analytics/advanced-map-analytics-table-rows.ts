@@ -43,7 +43,8 @@ export interface AdvancedMapAnalyticsTableRowsResult {
 
 const EMPTY_TABLE_ROWS: AdvancedMapAnalyticsTableRow[] = [];
 const EMPTY_GROUP_AGGREGATES: AdvancedMapAnalyticsGroupAggregatesByRowId = new Map();
-const TABLE_ROW_NAME_COLLATOR = new Intl.Collator(undefined, {
+/** Built once: the same comparison through `localeCompare` builds its rules again for each pair of names. */
+export const TABLE_ROW_NAME_COLLATOR = new Intl.Collator(undefined, {
   sensitivity: 'base',
 });
 

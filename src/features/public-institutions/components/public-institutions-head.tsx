@@ -172,9 +172,9 @@ function headlineSize(length: number): string {
 }
 
 export function PublicInstitutionsHead({ page, onFilters }: { readonly page: PublicInstitutionsState; readonly onFilters: () => void }) {
-  const { topic, coverage } = page
+  const { topic } = page
   const when = page.periodLabel ? `, ${t`în ${page.periodLabel}`}` : ''
-  const reach = coverage && coverage.status !== 'pending' && coverage.status !== 'unknown' ? coverageText({ year: coverage.year, complete: coverage.status === 'complete', lastMonth: coverage.status === 'partial' ? coverage.lastMonth : null }, page.locale) : null
+  const reach = coverageText(page.coverage, page.locale)
   const measure = page.selection.measure === 'other' ? null : page.selection.measure
   return (
     <section className="relative border-b" aria-labelledby="public-institutions-title">

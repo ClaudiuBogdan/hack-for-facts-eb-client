@@ -11,8 +11,8 @@ import { useUserCurrency } from '@/lib/hooks/useUserCurrency'
 import { useUserInflationAdjusted } from '@/lib/hooks/useUserInflationAdjusted'
 import { getNormalizationUnit } from '@/lib/utils'
 import type { ReportPeriodInput } from '@/schemas/reporting'
-import { coverageQueryOptions, rankingQueryOptions } from '../api/public-institutions-queries'
-import { coveragePlan, DETAILED_REPORT, hasMonth, lastMonthOf, SECONDARY_REPORT, selectionOf, type Preferences } from '../lib/public-institutions-selection'
+import { coverageQueryOptions, latestCompleteYearQueryOptions, rankingQueryOptions } from '../api/public-institutions-queries'
+import { coveragePlan, DETAILED_REPORT, lastMonthOf, SECONDARY_REPORT, selectionOf, type Preferences } from '../lib/public-institutions-selection'
 import { chipsOf, sentenceOf, subjectOf, topicOf, whoOf } from '../lib/public-institutions-text'
 
 /**
@@ -78,30 +78,28 @@ export type PublicInstitutionsState = ReturnType<typeof usePublicInstitutionsPag
 
 export type Coverage =
   | { readonly year: number; readonly status: 'complete' }
-  | { readonly year: number; readonly status: 'partial'; readonly lastMonth: string | null }
+  /** `ended`: the year is over, but its reports are not all in. `lastMonth` is null while it is read, and when December is only partly in. */
+  | { readonly year: number; readonly status: 'partial'; readonly ended: boolean; readonly lastMonth: string | null }
   | { readonly year: number; readonly status: 'pending' | 'unknown' }
 
 /**
  * Whether the selected year's reports are whole, and if not how far they
- * reach: derived from the reports, read only when the calendar leaves it in
- * doubt, after the ranking (the reads are slow: about 2 s a month, 6 s a
- * year). Only the year just ended, in its first three months, is ever
- * pending: the page compares nothing until its December report is found.
+ * reach: read only when the calendar leaves it in doubt, the months after the
+ * ranking (they take about 6 s). Only the year just ended is ever pending or
+ * unknown: the page compares nothing until the API calls it whole.
  */
 function useYearCoverage(year: number | null, filter: { readonly account_category: 'ch' | 'vn'; readonly report_type?: string }, rankingReady: boolean): Coverage | null {
   const plan = year == null ? null : coveragePlan(year, new Date())
+  const ended = plan === 'ended'
+  const wholeYear = useQuery({ ...latestCompleteYearQueryOptions(), enabled: ended })
+  const partial = plan === 'months' || (ended && year != null && wholeYear.data != null && wholeYear.data < year)
   const base = { account_category: filter.account_category, report_type: filter.report_type }
-  const december = useQuery({ ...coverageQueryOptions(plan === 'december' ? year : null, 'december', base), enabled: rankingReady })
-  const decemberHere = december.data && year != null ? hasMonth(december.data[0]?.data ?? [], `${year}-12`) : null
-  const months = useQuery({ ...coverageQueryOptions(plan === 'months' || (plan === 'december' && decemberHere === false) ? year : null, 'months', base), enabled: rankingReady })
-  if (year == null || plan == null) return null
-  if (plan === 'whole' || decemberHere === true) return { year, status: 'complete' }
-  // A year not yet over is never whole: the months only say how far it reaches.
-  if (plan === 'months') return { year, status: 'partial', lastMonth: months.data ? lastMonthOf(months.data[0]?.data ?? []) : null }
-  if (months.data) {
-    const last = lastMonthOf(months.data[0]?.data ?? [])
-    return last === `${year}-12` ? { year, status: 'complete' } : { year, status: 'partial', lastMonth: last }
+  const months = useQuery({ ...coverageQueryOptions(partial ? year : null, base), enabled: rankingReady })
+  if (year == null) return null
+  if (partial) {
+    const last = months.data ? lastMonthOf(months.data[0]?.data ?? []) : null
+    return { year, status: 'partial', ended, lastMonth: ended && last === `${year}-12` ? null : last }
   }
-  if (december.isError || months.isError) return { year, status: 'unknown' }
-  return { year, status: 'pending' }
+  if (!ended || wholeYear.data != null) return { year, status: 'complete' }
+  return { year, status: wholeYear.isPending ? 'pending' : 'unknown' }
 }

@@ -41,6 +41,7 @@ import {
   getAdvancedMapAnalyticsTableRowKind,
   getAdvancedMapAnalyticsTableRowSearchText,
   isAdvancedMapAnalyticsGroupedTableRowMode,
+  TABLE_ROW_NAME_COLLATOR,
 } from './advanced-map-analytics-table-rows';
 import {
   countAdvancedMapAnalyticsTablePaginationRows,
@@ -194,13 +195,14 @@ function buildCsvExportFileName(mapTitle: string): string {
   return `map-${normalizedTitle}-${timestamp}.csv`;
 }
 
+/** For the text columns, where "Sector 2" comes before "Sector 10". Equal texts then follow the plain name order. */
+const TEXT_COLUMN_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
 function compareRowsByNameAndSiruta(
   left: Pick<AdvancedMapAnalyticsTableRow, 'uatName' | 'sirutaCode'>,
   right: Pick<AdvancedMapAnalyticsTableRow, 'uatName' | 'sirutaCode'>
 ): number {
-  const nameCompare = left.uatName.localeCompare(right.uatName, undefined, {
-    sensitivity: 'base',
-  });
+  const nameCompare = TABLE_ROW_NAME_COLLATOR.compare(left.uatName, right.uatName);
   if (nameCompare !== 0) {
     return nameCompare;
   }
@@ -256,10 +258,7 @@ function compareTableRowsByColumn(
   if (getSeriesIdFromColumnId(columnId)) {
     result = compareMapDecimals(String(leftValue), String(rightValue));
   } else {
-    result = String(leftValue).localeCompare(String(rightValue), undefined, {
-      numeric: true,
-      sensitivity: 'base',
-    });
+    result = TEXT_COLUMN_COLLATOR.compare(String(leftValue), String(rightValue));
   }
 
   if (result === 0) {
@@ -568,6 +567,8 @@ export function AdvancedMapAnalyticsDataTable({
     }));
   }, [pagination.pageIndex, pagination.pageSize, paginationTotalCount]);
 
+  // Groups are numbered as they stand on screen; places keep their rank among all rows, whatever the search shows.
+  const rowsToRank = isGroupedRowMode ? sortedRows : rows;
   const displayRankByRowId = useMemo(() => {
     const rankMap = new Map<string, string>();
 
@@ -576,7 +577,7 @@ export function AdvancedMapAnalyticsDataTable({
       let memberRank = 0;
       let currentParentRowId: string | undefined;
 
-      for (const row of sortedRows) {
+      for (const row of rowsToRank) {
         const rowId = getAdvancedMapAnalyticsTableRowId(row);
         const kind = getAdvancedMapAnalyticsTableRowKind(row);
         if (kind === 'group-member') {
@@ -596,7 +597,7 @@ export function AdvancedMapAnalyticsDataTable({
       return rankMap;
     }
 
-    const rankableRows = rows.filter((row) =>
+    const rankableRows = rowsToRank.filter((row) =>
       getAdvancedMapAnalyticsTableRowKind(row) !== 'group-member'
     );
     const hasValidActiveSeries =
@@ -635,7 +636,7 @@ export function AdvancedMapAnalyticsDataTable({
     }
 
     return rankMap;
-  }, [activeSeriesId, rowMode, rows, seriesColumns, sortedRows]);
+  }, [activeSeriesId, rowMode, rowsToRank, seriesColumns]);
 
   const columns = useMemo<ColumnDef<AdvancedMapAnalyticsTableRow>[]>(() => {
     const renderSortIcon = (sortState: false | 'asc' | 'desc') => {

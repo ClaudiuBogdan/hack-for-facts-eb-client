@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createTestQueryClient, renderHook, waitFor } from '@/test/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, createTestQueryClient, renderHook, waitFor } from '@/test/test-utils'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { EntityAnalyticsAddressContext } from '@/hooks/useEntityAnalyticsFilter'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
@@ -17,7 +17,15 @@ const SIGNED_IN = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { i
 const ANONYMOUS = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
 const PENDING = { isEnabled: true, isLoaded: false, isSignedIn: false, user: null, signOut: async () => {} }
 const auth = vi.hoisted(() => ({ value: null as unknown }))
-const api = vi.hoisted(() => ({ refuse: (() => false) as (offset: number) => boolean, offsets: [] as number[] }))
+const api = vi.hoisted(() => ({
+  refuse: (() => false) as (offset: number) => boolean,
+  offsets: [] as number[],
+  /** The API's newest whole year; „fails” refuses the read. */
+  wholeYear: 2025 as number | null | 'fails',
+  wholeYearReads: 0,
+  /** The months with an amount, as the analytics answer them. */
+  months: [] as string[],
+}))
 
 vi.mock('@/lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth')>()),
@@ -30,7 +38,17 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 vi.mock('@/lib/api/charts', () => ({
-  getChartAnalytics: vi.fn(async () => []),
+  getChartAnalytics: vi.fn(async () => [{ data: api.months.map((x) => ({ x, y: 1 })) }]),
+}))
+
+vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()),
+  graphqlQuery: vi.fn(async (query: string) => {
+    if (!query.includes('budgetAsOf')) throw new Error('not mocked')
+    api.wholeYearReads += 1
+    if (api.wholeYear === 'fails') throw new Error('down')
+    return { budgetAsOf: { latestCompleteYear: api.wholeYear } }
+  }),
 }))
 
 function row(cui: string): EntityAnalyticsDataPoint {
@@ -57,6 +75,7 @@ vi.mock('@/lib/api/entity-analytics', async (importOriginal) => ({
 }))
 
 const { usePublicInstitutionsPage } = await import('./use-public-institutions-page')
+const { yearPeriod } = await import('../lib/public-institutions-selection')
 
 function renderPage(search: Record<string, unknown>) {
   const client = createTestQueryClient()
@@ -66,13 +85,16 @@ function renderPage(search: Record<string, unknown>) {
       <EntityAnalyticsAddressContext value={address}>{children}</EntityAnalyticsAddressContext>
     </QueryClientProvider>
   )
-  return renderHook(() => usePublicInstitutionsPage({ currency: 'RON', inflationAdjusted: false }), { wrapper })
+  return { ...renderHook(() => usePublicInstitutionsPage({ currency: 'RON', inflationAdjusted: false }), { wrapper }), client }
 }
 
 beforeEach(() => {
   auth.value = SIGNED_IN
   api.refuse = () => false
   api.offsets = []
+  api.wholeYear = 2025
+  api.wholeYearReads = 0
+  api.months = []
 })
 
 describe('usePublicInstitutionsPage and the paging rule', () => {
@@ -111,5 +133,69 @@ describe('usePublicInstitutionsPage and the paging rule', () => {
     expect(result.current.ranking.isError).toBe(false)
     // Refused once, never retried.
     expect(api.offsets.filter((offset) => offset === 50)).toHaveLength(1)
+  })
+})
+
+describe('usePublicInstitutionsPage and whether the year is whole', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const monthsTo = (last: number) => Array.from({ length: last }, (_, index) => `2026-${String(index + 1).padStart(2, '0')}`)
+  function renderYear(year: number, today: string) {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(today) })
+    const { result, client } = renderPage({ filter: { report_period: yearPeriod(year, year) } })
+    expect(result.current.selection.year).toBe(year)
+    /** Until the months are read and drawn: before that, `lastMonth` is null for every year. */
+    const monthsRead = async () => {
+      await waitFor(() => expect(client.getQueryCache().findAll({ queryKey: ['public-institutions', 'coverage-months'] }).some((query) => query.state.status === 'success')).toBe(true))
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    }
+    return { result, monthsRead }
+  }
+
+  // December arrives institution by institution, over hours: its first amounts prove nothing.
+  it.each(['2027-01-15T12:00:00Z', '2027-04-15T12:00:00Z'])('does not call 2026 whole while December is only partly loaded, nor names December (%s)', async (today) => {
+    api.months = monthsTo(12)
+    const { result, monthsRead } = renderYear(2026, today)
+    await monthsRead()
+    expect(result.current.coverage).toEqual({ year: 2026, status: 'partial', ended: true, lastMonth: null })
+  })
+
+  it('names the last month when December has not started', async () => {
+    api.months = monthsTo(11)
+    const { result } = renderYear(2026, '2027-01-15T12:00:00Z')
+    await waitFor(() => expect(result.current.coverage).toEqual({ year: 2026, status: 'partial', ended: true, lastMonth: '2026-11' }))
+  })
+
+  it('calls 2026 whole once the API does', async () => {
+    api.wholeYear = 2026
+    const { result } = renderYear(2026, '2027-01-15T12:00:00Z')
+    expect(result.current.coverage).toEqual({ year: 2026, status: 'pending' })
+    await waitFor(() => expect(result.current.coverage).toEqual({ year: 2026, status: 'complete' }))
+  })
+
+  it.each(['fails', null] as const)('says nothing of 2026 when the API does not answer (%s), and keeps the years before whole without asking', async (answer) => {
+    api.wholeYear = answer
+    api.months = monthsTo(12)
+    const { result } = renderYear(2026, '2027-01-15T12:00:00Z')
+    await waitFor(() => expect(result.current.coverage).toEqual({ year: 2026, status: 'unknown' }))
+    const reads = api.wholeYearReads
+    const { result: older } = renderYear(2025, '2027-01-15T12:00:00Z')
+    await waitFor(() => expect(older.current.ranking.data).toBeDefined())
+    expect(older.current.coverage).toEqual({ year: 2025, status: 'complete' })
+    expect(api.wholeYearReads).toBe(reads)
+  })
+
+  it('answers though the ranking fails, so no figure waits for ever', async () => {
+    api.refuse = () => true
+    const { result } = renderYear(2026, '2027-01-15T12:00:00Z')
+    await waitFor(() => expect(result.current.ranking.isError).toBe(true))
+    await waitFor(() => expect(result.current.coverage).toEqual({ year: 2026, status: 'partial', ended: true, lastMonth: null }))
+  })
+
+  it('reads only the months of a year in progress', async () => {
+    api.months = monthsTo(10)
+    const { result } = renderYear(2026, '2026-12-26T12:00:00Z')
+    await waitFor(() => expect(result.current.coverage).toEqual({ year: 2026, status: 'partial', ended: false, lastMonth: '2026-10' }))
+    expect(api.wholeYearReads).toBe(0)
   })
 })

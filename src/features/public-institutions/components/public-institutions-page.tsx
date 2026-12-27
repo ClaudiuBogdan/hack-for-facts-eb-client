@@ -28,14 +28,13 @@ import { PublicInstitutionsRanking } from './public-institutions-ranking'
 
 /** Where the figures come from, once, at the foot. */
 function SourceLine({ page }: { readonly page: PublicInstitutionsState }) {
-  const { coverage } = page
   const reports =
     page.reports === 'detailed'
       ? t`raportul fiecărei instituții`
       : page.reports === 'secondary'
         ? t`rapoartele ordonatorilor secundari de credite, cu instituțiile din subordine la un loc`
         : t`rapoartele ordonatorilor principali de credite, cu instituțiile din subordine la un loc`
-  const reach = coverage && (coverage.status === 'complete' || coverage.status === 'partial') ? coverageText({ year: coverage.year, complete: coverage.status === 'complete', lastMonth: coverage.status === 'partial' ? coverage.lastMonth : null }, page.locale) : null
+  const reach = coverageText(page.coverage, page.locale)
   return (
     <RuledFrame className="border-t py-8">
       <p className="text-xs leading-5 text-muted-foreground">

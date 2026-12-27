@@ -667,19 +667,29 @@ export async function fetchParliamentBillsMock(
   return paginateBills(search, filtered)
 }
 
+// A bill's votes carry their summary and a vote's ballots their member's county, as in the live answers.
+function withVoteSummaries(relatedVotes: readonly ParliamentBillRelatedVote[]): ParliamentBillRelatedVote[] {
+  return relatedVotes.map((vote) => ({ ...vote, summary: voteSummaries.find(({ voteId, chamber }) => voteId === vote.voteId && chamber === vote.chamber) }))
+}
+
+const judetByMemberId = new Map(members.map((member) => [member.memberId, member.judetName]))
+function withCounties(detail: ParliamentVoteDetail): ParliamentVoteDetail {
+  return { ...detail, memberVotes: detail.memberVotes.map((vote) => ({ ...vote, judet: judetByMemberId.get(vote.memberId ?? '') })) }
+}
+
 export async function fetchParliamentBillDetailMock(
   billId: string,
 ): Promise<ParliamentBillDetail | null> {
   const summary = bills.find((bill) => bill.billId === billId)
   if (!summary) return null
 
-  const relatedVotes = buildBillRelatedVotes(billId)
+  const relatedVotes = withVoteSummaries(buildBillRelatedVotes(billId))
   const raw = billDetailsMap[billId]
   if (raw) {
     const detail = ParliamentBillDetailSchema.parse(raw)
     return relatedVotes.length > 0 && detail.relatedVotes.length === 0
       ? { ...detail, relatedVotes }
-      : detail
+      : { ...detail, relatedVotes: withVoteSummaries(detail.relatedVotes) }
   }
 
   return resolveParliamentBillDetail(summary, relatedVotes)
@@ -704,37 +714,16 @@ export async function fetchParliamentVoteDetailMock(
       detail.groupBreakdown.length > 0 &&
       voteDetailBreakdownMatchesTally(detail)
     ) {
-      return detail
+      return withCounties(detail)
     }
-    return synthesizeVoteDetail(detail, members, groups)
+    return withCounties(synthesizeVoteDetail(detail, members, groups))
   }
 
   const summary = voteSummaries.find(
     (v) => v.voteId === voteId && v.chamber === chamber,
   )
   if (!summary) return null
-  return synthesizeVoteDetail(summary, members, groups)
-}
-
-export function getParliamentVoteSummaryMock(
-  chamber: ParliamentChamber,
-  voteId: string,
-): ParliamentVoteSummary | undefined {
-  return voteSummaries.find(
-    (vote) => vote.voteId === voteId && vote.chamber === chamber,
-  )
-}
-
-export function getParliamentGroupColorMapMock(): Readonly<
-  Record<string, string>
-> {
-  return groupColorMap
-}
-
-export function getMemberJudetMapMock(): Readonly<Record<string, string>> {
-  return Object.fromEntries(
-    members.map((member) => [member.memberId, member.judetName]),
-  )
+  return withCounties(synthesizeVoteDetail(summary, members, groups))
 }
 
 const MOCK_MEMBER_VOTES_PAGE_SIZE = 50
