@@ -32,6 +32,7 @@ function titleOf(meta: readonly HeadMetaEntry[]) {
 
 const BUCHAREST: EntitySeoSnapshot = {
   cui: '4267117',
+  defaultReportType: 'PRINCIPAL_AGGREGATED',
   name: 'MUNICIPIUL BUCURESTI',
   entityType: 'uat',
   countyName: 'MUNICIPIUL BUCUREȘTI',
@@ -254,8 +255,8 @@ describe('buildEntityRouteHead', () => {
 
   it('says what part of the money the picture shows, and describes none where a part has no figures', () => {
     const view = (shown: string, totalExpenses: number | null, mainCreditorCui?: string, search: Record<string, unknown> = { year: 2025 }) => {
-      const snapshot = { ...BUCHAREST, ownReportType: 'PRINCIPAL_AGGREGATED', defaultReportType: shown, totalExpenses, filterContext: { ...BUCHAREST.filterContext, ...(mainCreditorCui ? { mainCreditorCui } : {}) } }
-      const { meta } = headFor({ snapshot, search })
+      const snapshot = { ...BUCHAREST, ownReportType: 'PRINCIPAL_AGGREGATED', defaultReportType: shown, totalExpenses, filterContext: { ...BUCHAREST.filterContext, reportType: shown, ...(mainCreditorCui ? { mainCreditorCui } : {}) } }
+      const { meta } = headFor({ snapshot, search: { ...search, report_type: shown, main_creditor_cui: mainCreditorCui } })
       return [metaContent(meta, { property: 'og:image:alt' }), metaContent(meta, { property: 'og:image' }) !== undefined]
     }
     const said = 'Municipiul Bucuresti: cheltuielile din 2025'
@@ -295,12 +296,129 @@ describe('buildEntityRouteHead', () => {
     expect(scripts).toEqual([])
   })
 
+  function expectGeneric(head: ReturnType<typeof headFor>) {
+    for (const property of ['og:image', 'og:image:alt']) expect(metaContent(head.meta, { property })).toBeUndefined()
+    for (const name of ['twitter:image', 'twitter:image:alt']) expect(metaContent(head.meta, { name })).toBeUndefined()
+    const description = metaContent(head.meta, { name: 'description' })
+    expect(description).toContain('din datele oficiale')
+    expect(description).not.toContain('fără date')
+    expect(metaContent(head.meta, { property: 'og:description' })).toBe(description)
+    expect(metaContent(head.meta, { name: 'twitter:description' })).toBe(description)
+  }
+
+  it.each(['ro', 'en'])('omits full amounts and artwork when transfers are excluded (%s)', (lang) => {
+    for (const routeId of ['entities', 'primarie'] as const) {
+      // The alias is otherwise fully pinned. The transfer switch must still win.
+      const snapshot = { ...BUCHAREST, defaultReportType: 'DETAILED', filterContext: { ...BUCHAREST.filterContext, reportType: 'DETAILED', mainCreditorCui: '99' } }
+      const search = { year: 2025, report_type: 'DETAILED', main_creditor_cui: '99' }
+      const options = { snapshot, routeId, urlLang: lang, locale: lang, isStateVariant: true }
+      const image = metaContent(headFor({ ...options, search }).meta, { property: 'og:image' })
+      expect(image).toContain('report_type=DETAILED')
+      expect(image).toContain('main_creditor_cui=99')
+      expectGeneric(headFor({ ...options, search: { ...search, transferFilter: 'no-transfers' } }))
+    }
+    for (const totalExpenses of [BUCHAREST.totalExpenses, 0, null]) {
+      const snapshot = { ...BUCHAREST, totalExpenses }
+      expectGeneric(headFor({ snapshot, locale: lang, search: { transferFilter: 'no-transfers' } }))
+    }
+  })
+
+  it('pins the report used for the headline even when it came from the institution default', () => {
+    const snapshot = { ...BUCHAREST, defaultReportType: 'SECONDARY_AGGREGATED' }
+    const head = headFor({ snapshot })
+    expect(metaContent(head.meta, { property: 'og:image' })).toContain('report_type=SECONDARY_AGGREGATED')
+    expect(metaContent(head.meta, { name: 'twitter:image' })).toBe(metaContent(head.meta, { property: 'og:image' }))
+  })
+
+  it('withholds amounts when the page and snapshot differ or the requested slice has no evidence', () => {
+    const detail = { ...BUCHAREST, defaultReportType: 'DETAILED', ownReportType: 'PRINCIPAL_AGGREGATED' }
+    expectGeneric(headFor({ snapshot: detail, search: { report_type: 'PRINCIPAL_AGGREGATED' } }))
+    expectGeneric(headFor({ snapshot: detail, search: { main_creditor_cui: '99' } }))
+    expectGeneric(headFor({ snapshot: { ...detail, filterContext: { ...detail.filterContext, reportType: 'SECONDARY_AGGREGATED' } } }))
+    for (const mainCreditorCui of ['00', '01234', '', 'invalid']) {
+      expectGeneric(headFor({ snapshot: { ...detail, filterContext: { ...detail.filterContext, mainCreditorCui } } }))
+    }
+    const funded = { ...detail, filterContext: { ...detail.filterContext, mainCreditorCui: '99' } }
+    expectGeneric(headFor({ snapshot: funded, search: { main_creditor_cui: '77' } }))
+    expectGeneric(headFor({ snapshot: { ...funded, totalIncome: null, totalExpenses: null, budgetBalance: null } }))
+    expectGeneric(headFor({ snapshot: { ...detail, defaultReportType: 'SECONDARY_AGGREGATED' } }))
+    const scoped = headFor({ snapshot: { ...funded, totalExpenses: 0 }, search: { report_type: 'DETAILED', main_creditor_cui: '99' } })
+    expect(metaContent(scoped.meta, { property: 'og:image' })).toContain('main_creditor_cui=99')
+    expect(metaContent(scoped.meta, { property: 'og:image:alt' })).toContain('un singur finanțator')
+    expect(metaContent(scoped.meta, { name: 'description' })).toContain('din datele oficiale')
+  })
+
+  it('does not carry a previously selected report or creditor over to an unfiltered address', () => {
+    const snapshot = {
+      ...BUCHAREST, defaultReportType: 'DETAILED', ownReportType: 'PRINCIPAL_AGGREGATED',
+      filterContext: { ...BUCHAREST.filterContext, reportType: 'DETAILED', mainCreditorCui: '99' },
+    }
+    for (const routeId of ['entities', 'primarie'] as const) {
+      for (const search of [{}, { report_type: 'DETAILED' }, { main_creditor_cui: '99' }]) {
+        expectGeneric(headFor({ routeId, snapshot, search }))
+      }
+    }
+    expectGeneric(headFor({ snapshot: { ...snapshot, filterContext: BUCHAREST.filterContext }, search: {} }))
+    expectGeneric(headFor({ snapshot: { ...BUCHAREST, defaultReportType: undefined }, search: {} }))
+  })
+
+  it.each([
+    ['DETAILED', undefined],
+    ['PRINCIPAL_AGGREGATED', '99'],
+    [undefined, '99'],
+  ] as const)('uses the alias fallback for report %s and creditor %s even when the snapshot matches', (reportType, mainCreditorCui) => {
+    const snapshot = {
+      ...BUCHAREST,
+      defaultReportType: reportType ?? 'DETAILED',
+      filterContext: { ...BUCHAREST.filterContext, reportType, mainCreditorCui },
+    }
+    const search = { report_type: reportType, main_creditor_cui: mainCreditorCui }
+    expectGeneric(headFor({ snapshot, search, routeId: 'primarie' }))
+    const entity = headFor({ snapshot, search, routeId: 'entities' })
+    expect(metaContent(entity.meta, { property: 'og:image' })).toContain('report_type=' + snapshot.defaultReportType)
+  })
+
+  describe('/primarie, where the page can take the report and creditor of an institution above', () => {
+    const cityHall = (over: Partial<EntitySeoSnapshot> = {}, context: Partial<EntitySeoSnapshot['filterContext']> = {}): EntitySeoSnapshot => ({
+      ...BUCHAREST, standsAlone: true, filterContext: { ...BUCHAREST.filterContext, reportType: 'PRINCIPAL_AGGREGATED', ...context }, ...over,
+    })
+    const imageOf = (head: ReturnType<typeof headFor>) => metaContent(head.meta, { property: 'og:image' })
+
+    it.each(['ro', 'en'])('shows the picture of its page on /entities when none stands above (%s)', (lang) => {
+      const options = { locale: lang, urlLang: lang, search: {} }
+      const head = headFor({ ...options, snapshot: cityHall(), routeId: 'primarie' })
+      expect(imageOf(head)).toContain('/entities/4267117/share-image.png?')
+      expect(imageOf(head)).toContain('report_type=PRINCIPAL_AGGREGATED')
+      const own = headFor({ ...options, snapshot: BUCHAREST, routeId: 'entities' })
+      for (const property of ['og:image', 'og:image:alt', 'og:description']) expect(metaContent(head.meta, { property }), property).toBe(metaContent(own.meta, { property }))
+      expect(metaContent(head.meta, { name: 'robots' })).toBe('noindex,follow')
+    })
+
+    it('shows the general one when an institution stands above, or when it is not known', () => {
+      expectGeneric(headFor({ snapshot: cityHall({ standsAlone: undefined }), routeId: 'primarie', search: {} }))
+    })
+
+    it('shows its own money alone when the address asks for the detailed report', () => {
+      const snapshot = cityHall({ defaultReportType: 'DETAILED', ownReportType: 'PRINCIPAL_AGGREGATED' }, { reportType: 'DETAILED' })
+      const head = headFor({ snapshot, routeId: 'primarie', search: { report_type: 'DETAILED' } })
+      expect(imageOf(head)).toContain('report_type=DETAILED')
+      expect(metaContent(head.meta, { property: 'og:image:alt' })).toContain('fără instituțiile subordonate')
+      // Read for another address than this one.
+      expectGeneric(headFor({ snapshot, routeId: 'primarie', search: {} }))
+    })
+
+    it('still shows the general one with transfers excluded, or on a view without the budget', () => {
+      expectGeneric(headFor({ snapshot: cityHall(), routeId: 'primarie', search: { transferFilter: 'no-transfers' } }))
+      expect(imageOf(headFor({ snapshot: cityHall(), routeId: 'primarie', search: {}, showsBudget: false }))).toBeUndefined()
+    })
+  })
+
   it('never indexes /primarie, which shares the builder', () => {
     const head = headFor({ snapshot: BUCHAREST, routeId: 'primarie' })
 
     expect(metaContent(head.meta, { name: 'robots' })).toBe('noindex,follow')
     expect(head.links).toEqual([])
-    expect(metaContent(head.meta, { property: 'og:image' })).toContain('/entities/4267117/share-image.png?')
+    expectGeneric(head)
   })
 
   it('serves a nameless placeholder as noindex (the shell past the SSR deadline)', () => {

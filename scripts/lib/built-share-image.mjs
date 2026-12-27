@@ -30,14 +30,16 @@ export function sectionCards(outputDir) {
 /**
  * One picture, asked without a cookie and with one. While the API answers, a 503 is asked again (`tries`, `waitMs`: the
  * PNRR release loads for some seconds after a start, one slow read is refused) and is a failure if it stays.
- * Returns what was seen, and whether that is right.
+ * An expectedCard is intentional, so it must be served immediately with status 200 even during an outage.
  */
-export async function checkBuiltShareImage({ base, path, cookie, apiUp, cards, tries = 6, waitMs = 5_000 }) {
+export async function checkBuiltShareImage({ base, path, cookie, apiUp, cards, expectedCard, tries = 6, waitMs = 5_000 }) {
+  const staticView = expectedCard !== undefined;
+  const outage = !apiUp && !staticView;
   const read = async (cookieHeader) => {
     for (let attempt = 1; ; attempt += 1) {
       const response = await fetch(`${base}${path}`, { headers: { accept: "image/png,text/html", ...(cookieHeader ? { cookie: cookieHeader } : {}) }, signal: AbortSignal.timeout(90_000) });
       const bytes = Buffer.from(await response.arrayBuffer());
-      if (!(apiUp && response.status === 503 && attempt < tries)) return { status: response.status, headers: response.headers, bytes };
+      if (staticView || !apiUp || response.status !== 503 || attempt >= tries) return { status: response.status, headers: response.headers, bytes };
       await sleep(waitMs);
     }
   };
@@ -47,14 +49,15 @@ export async function checkBuiltShareImage({ base, path, cookie, apiUp, cards, t
   const header = ({ headers }, name) => headers.get(name) ?? "";
   const drawn = both.every((picture) => header(picture, "cache-control").startsWith("public"));
   const wrong = [
-    !both.every((picture) => picture.status === (apiUp ? 200 : 503)) && `expected HTTP ${apiUp ? "200: the API answers" : "503: the API does not answer"}`,
+    !both.every((picture) => picture.status === (outage ? 503 : 200)) && `expected HTTP ${outage ? "503: the API does not answer" : staticView ? "200: intentional fallback" : "200: the API answers"}`,
+    staticView && !both.every((picture) => picture.bytes.equals(expectedCard)) && "wrong fallback picture",
     !both.every((picture) => header(picture, "content-type") === "image/png") && "expected image/png",
     both.some((picture) => /cookie/iu.test(header(picture, "vary")) || picture.headers.has("set-cookie")) && "a cookie in Vary or Set-Cookie",
     // Two pictures with figures, or two section cards. A read too slow for one request draws a card without figures (no-store): it says nothing.
     (drawn || !apiUp) && !plain.bytes.equals(withCookie.bytes) && "other bytes with a cookie",
-    !apiUp && !both.every((picture) => /^\d+$/u.test(header(picture, "retry-after"))) && "no Retry-After",
-    !apiUp && !both.every((picture) => header(picture, "cache-control") === "no-store" && !picture.headers.has("cloudflare-cdn-cache-control") && !picture.headers.has("cdn-cache-control")) && "a 503 a cache may keep",
-    !apiUp && !cards.some((card) => card.equals(plain.bytes)) && "not a section's card",
+    outage && !both.every((picture) => /^\d+$/u.test(header(picture, "retry-after"))) && "no Retry-After",
+    (staticView || outage) && !both.every((picture) => header(picture, "cache-control") === "no-store" && !picture.headers.has("cloudflare-cdn-cache-control") && !picture.headers.has("cdn-cache-control")) && "a fallback a cache may keep",
+    outage && !cards.some((card) => card.equals(plain.bytes)) && "not a section's card",
   ].filter(Boolean);
   const said = `${path}: HTTP ${plain.status}/${withCookie.status}, ${plain.bytes.length}/${withCookie.bytes.length} bytes, Cache-Control "${header(plain, "cache-control")}"/"${header(withCookie, "cache-control")}"`;
   return { ok: wrong.length === 0, said: wrong.length === 0 ? said : `${said}: ${wrong.join("; ")}` };

@@ -121,13 +121,17 @@ describe('the card\'s figure and line: the page\'s selected view, nothing more',
   })
 
   it('names the prices of an inflation-adjusted view on a line of their own, but not for a year the price index does not reach yet', () => {
-    const lines = (entity: Partial<EntityShareSnapshotData>, year: number, locale: 'ro' | 'en' = 'ro') => {
-      const view = model(entity, { inflationAdjusted: true, year }, locale)
+    const lines = (entity: Partial<EntityShareSnapshotData>, year: number, locale: 'ro' | 'en' = 'ro', period: object = {}) => {
+      const view = model(entity, { inflationAdjusted: true, year, ...period }, locale)
       return [view?.line, ...(view?.notes ?? [])]
     }
     expect(lines({ cpiBaseYear: 2025 }, 2024)).toEqual(['cheltuiți în 2024', 'la prețurile din 2025'])
     expect(lines({ cpiBaseYear: 2025 }, 2024, 'en')).toEqual(['spent in 2024', 'in 2025 prices'])
     expect(lines({ notInflationAdjustedYear: 2025 }, 2025)).toEqual(['cheltuiți în 2025'])
+    // Nor for a quarter of that year; one of an earlier year has them.
+    const quarter = { period: 'QUARTER', quarter: 'Q1' }
+    expect(lines({ cpiBaseYear: 2025, notInflationAdjustedYear: 2026 }, 2026, 'ro', quarter)).toEqual(['cheltuiți în trimestrul 1 din 2026'])
+    expect(lines({ cpiBaseYear: 2025 }, 2024, 'ro', quarter)).toEqual(['cheltuiți în trimestrul 1 din 2024', 'la prețurile din 2025'])
   })
 
   it('says of a view that holds only a part of the money that it is a part, in the words of what is left out', () => {
@@ -408,6 +412,14 @@ describe('the columns: the periods up to the page\'s own', () => {
 describe('the reads', () => {
   afterEach(() => vi.restoreAllMocks())
   const load = (query: string, signal = AbortSignal.timeout(5000)) => loadEntityCard({ params: { cui: '12345678', context: parseEntityShareFilterContext(new URLSearchParams(query)) }, locale: 'ro', signal })
+
+  it('does not draw a different report than the one the page requested', async () => {
+    const snapshot = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue({ ...TOWN, default_report_type: 'PRINCIPAL_AGGREGATED' })
+    const chapters = vi.spyOn(redesignApi, 'fetchSpendingByChapter')
+    expect(await load('year=2025&report_type=DETAILED&main_creditor_cui=99')).toBeNull()
+    expect(snapshot.mock.calls[0]?.[0]).toMatchObject({ reportType: 'DETAILED', mainCreditorCui: '99' })
+    expect(chapters).not.toHaveBeenCalled()
+  })
 
   it('asks for the five periods in amounts, also on a growth view, and for a place\'s chapters in the headline\'s own scope', async () => {
     const snapshot = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue({ ...TOWN, totalExpenses: 1000, default_report_type: 'DETAILED' })

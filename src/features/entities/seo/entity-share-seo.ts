@@ -1,5 +1,6 @@
 import { FOREXEBUG_REPORTS_URL } from "../lib/execution-source";
-import { sharedBudgetPart, type BudgetPart } from './budget-part';
+import { canonicalEntityCui } from '../lib/entity-page-views';
+import { isExecutionReport, pinnedCityHallScope, sharedBudgetPart, type BudgetPart } from './budget-part';
 import { isCardName } from '@/lib/share-image-name'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { msg } from "@lingui/core/macro";
@@ -40,6 +41,8 @@ export type EntitySeoSnapshot = {
   readonly entityType?: string | null;
   /** A budget reporter that is not on the public institutions list (`EntityDetailsData.unlisted`): never indexed. */
   readonly unlisted?: true;
+  /** No other institution stands above it (`EntityDetailsData.stands_alone`); absent when one does, or it is not known. */
+  readonly standsAlone?: true;
   /** The report the view shows. */
   readonly defaultReportType?: string | null;
   /** The institution's own report, which the page opens with, where the view shows another. */
@@ -231,6 +234,26 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
     });
   }
 
+  // The card fetches its own data. Pin the actual report and never advertise
+  // a gross amount for the page's client-side transfer exclusion.
+  const { mainCreditorCui, reportType } = snapshot.filterContext;
+  const shown = snapshot.defaultReportType;
+  // An address that names no report: /primarie opens the aggregated one, /entities the institution's own.
+  const onPrimarie = contract.routePolicy.routeId === 'primarie';
+  const requestedReport = search?.report_type ?? (onPrimarie ? 'PRINCIPAL_AGGREGATED' : undefined);
+  const matchesReport = requestedReport === undefined
+    ? reportType === undefined && (snapshot.ownReportType == null || snapshot.ownReportType === shown)
+    : requestedReport === shown && (reportType === undefined || reportType === shown);
+  const matches = showsBudget && snapshot.cui === contract.cui &&
+    search?.transferFilter !== 'no-transfers' &&
+    isExecutionReport(shown) && matchesReport &&
+    search?.main_creditor_cui === mainCreditorCui &&
+    (mainCreditorCui === undefined || canonicalEntityCui(mainCreditorCui) === mainCreditorCui) &&
+    (!onPrimarie || snapshot.standsAlone === true || pinnedCityHallScope(requestedReport, mainCreditorCui));
+  const part = matches ? sharedBudgetPart({
+    ownReport: snapshot.ownReportType, shownReport: shown, mainCreditorCui, spent: snapshot.totalExpenses,
+  }) : null;
+
   const name = formatEntityDisplayName(sourceName, locale);
   const { year, currency } = snapshot.filterContext;
   const title = `${name} — ${translator._(msg`Buget ${year}`)} — ${SITE_NAME}`;
@@ -240,7 +263,7 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
     translator._(msg`${subject}: execuția bugetară în ${year}, veniturile, cheltuielile și evoluția lor, din datele oficiale.`);
   // A partial year covers only the months reported so far: its totals are never quoted as the year's. The page's own
   // rule (`partial-year.ts`): the data's newest complete year, else the calendar.
-  const quotable = showsBudget && isPlainYearView(snapshot) && !isPartialYear(String(year), 'YEAR', now, snapshot.latestCompleteYear);
+  const quotable = part === 'whole' && isPlainYearView(snapshot) && !isPartialYear(String(year), 'YEAR', now, snapshot.latestCompleteYear);
   let description: string;
   if (quotable && hasReadNoYearFigures(snapshot)) {
     // The page shows "N/A" for the year: say so, never imply figures it does not have.
@@ -307,7 +330,6 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
       ]
     : [];
 
-  const part = sharedBudgetPart({ ownReport: snapshot.ownReportType, shownReport: snapshot.defaultReportType, mainCreditorCui: snapshot.filterContext.mainCreditorCui, spent: snapshot.totalExpenses });
   const altOf: Readonly<Record<BudgetPart, () => string>> = {
     whole: () => translator._(msg`${name}: cheltuielile din ${year}`),
     own: () => translator._(msg`${name}: cheltuielile din ${year} (fără instituțiile subordonate)`),
@@ -325,12 +347,12 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
     // The share image states the budget; a view that shows other data (contracts, INS, profile) keeps the site's
     // generic image (engine review #3), and so does an institution whose name the card would not show, or a part of its
     // money without figures.
-    image: showsBudget && part !== null && isCardName(sourceName, contract.cui) ? {
+    image: part !== null && isCardName(sourceName, contract.cui) ? {
       url: buildEntityShareImageUrlFromPath({
         siteUrl,
         shareImagePathname: contract.routePolicy.shareImagePathname,
         // English only when the page's URL says so, never by the request's language (owner, 3 Dec 2026).
-        context: { ...snapshot.filterContext, ...(namesPeriod ? {} : { orLastYear: true }), lang: contract.localeSearchContext.lang === "en" ? "en" : undefined },
+        context: { ...snapshot.filterContext, reportType: shown ?? undefined, ...(namesPeriod ? {} : { orLastYear: true }), lang: contract.localeSearchContext.lang === "en" ? "en" : undefined },
       }),
       // An empty year gives way to the last one with figures, which only the picture's own read knows: no year is said then.
       alt: !namesPeriod && hasReadNoYearFigures(snapshot) ? translator._(msg`${name}: cheltuielile din buget`) : altOf[part](),
