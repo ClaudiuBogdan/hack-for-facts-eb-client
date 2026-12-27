@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ChevronDown, RefreshCw } from 'lucide-react'
 import { total, edition, findLine, publicBudget, state } from './api/proposal'
+import { verifyTotals } from './api/verify-totals'
 import { exact } from './numbers'
 import { Outbound, Section, sectionTitle } from './shared'
 
@@ -13,10 +14,7 @@ import { Outbound, Section, sectionTitle } from './shared'
 function CheckTotals() {
   const { refetch, isFetching, isError, isSuccess, data } = useQuery({
     queryKey: ['national-budget', 'proposal', 'verify', edition.release],
-    queryFn: async ({ signal }) => {
-      const { verifyTotals } = await import('./api/verify-totals')
-      return verifyTotals(signal)
-    },
+    queryFn: ({ signal }) => verifyTotals(signal),
     enabled: false,
     retry: false,
   })

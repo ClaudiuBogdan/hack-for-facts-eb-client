@@ -54,7 +54,7 @@ export function Trace({ focus }: { readonly focus: Focus }) {
     return (
       <>
         {label(focus.pair.left)} · {label(focus.pair.right)} · <strong>{amount(focus.size)}</strong>
-        {delta !== null && <> · {sign(delta)}{amount(Math.abs(delta))} {t`față de`} {comparisonLabel(base)}</>}
+        {delta !== null && <> · {sign(delta)}{amount(Math.abs(delta))} {t({ message: 'față de', context: 'budget comparison' })} {comparisonLabel(base)}</>}
       </>
     )
   }

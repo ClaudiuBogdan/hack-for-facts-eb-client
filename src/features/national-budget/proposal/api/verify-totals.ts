@@ -1,5 +1,4 @@
 import type { BudgetApprovedTotalCell } from '@/schemas/national-budget-api'
-import { fetchApprovedTotals, NationalBudgetApiError } from '../../analytics/api/national-budget-api'
 import { env } from '@/config/env'
 import { budgetEdition } from './edition-2027'
 import { institutions, total } from './proposal'
@@ -42,6 +41,8 @@ export function reconcileTotals(cells: readonly BudgetApprovedTotalCell[], expec
 }
 
 export async function verifyTotals(signal: AbortSignal) {
+  // The page already uses the proposal data. Only the API client needs loading on demand.
+  const { fetchApprovedTotals, NationalBudgetApiError } = await import('../../analytics/api/national-budget-api')
   const read = (token: string) =>
     fetchApprovedTotals(
       {
