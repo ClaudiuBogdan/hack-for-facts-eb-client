@@ -32,6 +32,7 @@ import {
   type BillCurrentLocation,
   type BillType,
   type MemberVoteChoice,
+  type MemberWrittenQuestion,
   type ParliamentAiBillMetadata,
   type ParliamentAiControlItemMetadata,
   type ParliamentBillDetail,
@@ -1657,6 +1658,13 @@ function buildBillTimeline(
 
 // ── member profile (speeches / questions / initiatives → UI shape) ──────────
 
+/** Whether an answer is recorded, from the evidence of our reading; a question not read, or not read whole, says nothing. */
+function questionStatus(evidence: string | null | undefined): Pick<MemberWrittenQuestion, "status"> {
+  if (evidence === "observed_response") return { status: "raspuns" };
+  if (evidence === "no_response_observed") return { status: "fara_raspuns_inregistrat" };
+  return {};
+}
+
 export function mapMemberProfile(raw: {
   mandateKey: string;
   fullName: string | null;
@@ -1668,7 +1676,7 @@ export function mapMemberProfile(raw: {
       itemKey: string;
       title: string | null;
       itemDate: string | null;
-      responseStatus: string | null;
+      responseEvidenceState?: string | null;
       sourceUrl?: string | null;
       aiMetadata?: RawParliamentAiControlItemMetadata | null;
     }>;
@@ -1681,18 +1689,14 @@ export function mapMemberProfile(raw: {
   }>;
 }): ParliamentMemberProfile {
   // Control items (questions/interpellations) map to the "written questions"
-  // surface. `responseStatus` is the RAW source response string — non-null
-  // means a response is recorded; null only means none is RECORDED, which must
-  // not be shown as a verified "waiting" state. aiMetadata (when present)
-  // carries the AI summary shown in a collapsed <details> per item.
+  // surface. aiMetadata (when present) carries the AI summary shown in a
+  // collapsed <details> per item.
   const writtenQuestions = raw.controlItems.items.map((c) => ({
     questionId: c.itemKey,
     ...(c.itemDate ? { submittedAt: toIsoDate(c.itemDate, c.itemDate) } : {}),
     title: c.title ?? UNTITLED,
     ...(c.title == null ? { titleMissing: true } : {}),
-    status: c.responseStatus
-      ? ("raspuns" as const)
-      : ("fara_raspuns_inregistrat" as const),
+    ...questionStatus(c.responseEvidenceState),
     ...(httpUrl(c.sourceUrl) ? { sourceUrl: httpUrl(c.sourceUrl) } : {}),
     ...(c.aiMetadata
       ? { aiMetadata: mapControlItemAiMetadata(c.aiMetadata) }

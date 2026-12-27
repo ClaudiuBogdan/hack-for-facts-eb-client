@@ -1185,7 +1185,7 @@ export const PARLIAMENT_MEMBER_PROFILE_QUERY = /* GraphQL */ `
       controlItems(page: 1, pageSize: $controlPageSize) {
         total
         items {
-          itemKey controlType title recipient itemDate responseStatus sourceUrl
+          itemKey controlType title recipient itemDate responseEvidenceState sourceUrl
           aiMetadata { ${AI_CONTROL_ITEM_METADATA_FIELDS} }
         }
       }
@@ -1203,7 +1203,11 @@ const rawControlItemSchema = z.object({
   title: z.string().nullable(),
   recipient: z.string().nullable(),
   itemDate: z.string().nullable(),
-  responseStatus: z.string().nullable(),
+  /**
+   * What our reading of the question's page found: `observed_response`, `no_response_observed`, `parse_incomplete` or
+   * `not_extracted`. Not `responseStatus`, which holds how the question was put („în scris”).
+   */
+  responseEvidenceState: z.string().nullish(),
   /** Official interpelări/întrebări page (server §6 traceability). */
   sourceUrl: z.string().nullable().optional(),
   aiMetadata: rawAiControlItemMetadataSchema.nullable().optional(),
