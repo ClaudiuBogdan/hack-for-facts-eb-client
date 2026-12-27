@@ -1290,12 +1290,12 @@ export const MemberWrittenQuestionSchema = z.object({
   /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
   titleMissing: z.boolean().optional(),
   /**
-   * Whether a response is RECORDED in the source (cdep/senat). The server's
-   * `responseStatus` is a raw source string, not an answered/unanswered fact:
-   * a null only means no response document is recorded — it must never be
-   * presented as "waiting for an answer" as if that were verified.
+   * Whether a response is RECORDED in the source (cdep/senat), as our reading of
+   * the question's page found it. Absent when that page was not read, or not read
+   * whole: then neither may be said. No recorded response must never be presented
+   * as "waiting for an answer" as if that were verified.
    */
-  status: z.enum(["raspuns", "fara_raspuns_inregistrat"]),
+  status: z.enum(["raspuns", "fara_raspuns_inregistrat"]).optional(),
   answerSummary: z.string().optional(),
   /** Official cdep.ro / senat.ro page for this question (server §6 traceability). */
   sourceUrl: z.string().url().optional(),

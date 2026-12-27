@@ -29,6 +29,8 @@ interface ChartDataErrorProps {
   showDetails?: boolean;
   /** The series' names by id: a reader knows a series by its label, not by its id. */
   seriesNames?: ReadonlyMap<string, string>;
+  /** The series that hold what their filters pick: empty, they say that nothing matches. */
+  filteredSeriesIds?: ReadonlySet<string>;
 }
 
 type IssueGroup = Record<DataValidationError["type"], DataValidationError[]>;
@@ -191,6 +193,7 @@ export function ChartDataError({
   onDismiss,
   showDetails = false,
   seriesNames,
+  filteredSeriesIds,
 }: ChartDataErrorProps) {
   const [isExpanded, setIsExpanded] = useState(showDetails);
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
@@ -208,6 +211,8 @@ export function ChartDataError({
   const hasUnavailableSeries = validationResult.warnings.some(issue => issue.type === 'missing_data');
   // Years without a value are a fact about the data, not a problem the page resolved.
   const hasMissingYears = validationResult.warnings.some(issue => issue.type === 'incomplete_years');
+  // Nor is a filter that matches nothing, when that is all there is to say.
+  const hasOnlyEmptyFilters = hasWarnings && validationResult.warnings.every(issue => issue.type === 'empty_series' && filteredSeriesIds?.has(issue.seriesId));
 
   const copyReport = useCallback(async () => {
     try {
@@ -245,7 +250,9 @@ export function ChartDataError({
                     ? t`Some series are unavailable. Review the details before using this chart.`
                     : hasMissingYears
                       ? t`Unele serii nu au date în toți anii graficului.`
-                      : t`Some data issues were automatically resolved`}
+                      : hasOnlyEmptyFilters
+                        ? t`Unele serii nu au nicio sumă pentru filtrele alese.`
+                        : t`Some data issues were automatically resolved`}
               </CardDescription>
             </div>
           </div>
@@ -328,7 +335,7 @@ export function ChartDataError({
                 title={t`Warnings`}
                 issues={validationResult.warnings}
                 colorScheme={COLORS.WARNING}
-                showAutoFixNote={!hasErrors && !hasUnavailableSeries && !hasMissingYears}
+                showAutoFixNote={!hasErrors && !hasUnavailableSeries && !hasMissingYears && !hasOnlyEmptyFilters}
                 seriesNames={seriesNames}
               />
             )}

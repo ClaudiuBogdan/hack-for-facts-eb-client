@@ -303,6 +303,8 @@ export interface CaWinnerRow extends CaRecordRow {
 
 /** A winner code's contract awards in a window: the winner as its records show it, its counts and one page. */
 export interface WinnerContractAwards extends Omit<BuyerContractAwards, 'rows'> {
+  /** The day the award data is from (`YYYY-MM-DD`), or null when the API does not say it. */
+  readonly awardsAsOf: string | null
   readonly winner: CaWinner
   readonly window: { readonly from: string; readonly to: string | null }
   readonly rows: readonly CaWinnerRow[]
@@ -311,6 +313,7 @@ export interface WinnerContractAwards extends Omit<BuyerContractAwards, 'rows'> 
 export function mapWinnerContractAwards(raw: RawWinnerContractAwards): WinnerContractAwards {
   return {
     ...mapCaPair(raw),
+    awardsAsOf: raw.summary.awardsAsOf ?? null,
     winner: winnerOf(raw.summary.winner),
     window: { from: raw.summary.window.from, to: raw.summary.window.to },
     rows: raw.records.items.map((item) => ({ ...rowOf(item), buyer: item.buyer ? caBuyerShown(item.buyer) : null })),
@@ -334,7 +337,8 @@ export interface CaLot {
 export interface ContractAward extends CaRecordRow {
   /** The category's official name; null when the API gives none, or did not answer. */
   readonly cpvName: DpLabel | null
-  readonly dataAsOf: string
+  /** The day the award data is from (`YYYY-MM-DD`), or null when the API does not say it. */
+  readonly awardsAsOf: string | null
   /** The names view was not readable for the read: no winner carries a code or a name. */
   readonly winnersUnnamed: boolean
   /** `excluded` | `included` | `unknown`. */
@@ -376,7 +380,7 @@ export function mapContractAward(raw: RawContractAward, cpvNames: ReadonlyMap<st
   return {
     ...rowOf(record),
     cpvName: cpvNameOf(record.cpvCode),
-    dataAsOf: raw.dataAsOf,
+    awardsAsOf: raw.awardsAsOf ?? null,
     winnersUnnamed: raw.disclosureKey === CA_NAMES_UNAVAILABLE,
     vatBasis: record.vatBasis,
     fxSource: record.fxSource,

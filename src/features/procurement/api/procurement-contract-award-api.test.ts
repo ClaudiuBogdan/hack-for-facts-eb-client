@@ -82,6 +82,12 @@ describe('fetchBuyerContractAwards', () => {
 describe('fetchContractAward', () => {
   beforeEach(() => graphqlQuery.mockReset())
 
+  it('names the day the award data is from, never the day of the API’s last write', async () => {
+    graphqlQuery.mockResolvedValueOnce(rawAward())
+    await expect(fetchContractAward(RECORD_ID)).resolves.toMatchObject({ kind: 'found', award: { awardsAsOf: '2026-11-20' } })
+    expect((graphqlQuery.mock.calls[0]?.[0] as string).replace(/\s+/gu, ' ')).toContain('award: procurementContractAward(recordId: $recordId) { awardsAsOf ')
+  })
+
   it('reads an award, and says when the API resolved an earlier build’s id', async () => {
     graphqlQuery.mockResolvedValueOnce(rawAward())
     await expect(fetchContractAward(RECORD_ID)).resolves.toMatchObject({ kind: 'found', reanchored: false, award: { recordId: RECORD_ID } })
@@ -213,7 +219,7 @@ describe('fetchWinnerContractAwards', () => {
     await fetchWinnerContractAwards({ ...ALL, year: 2024, sort: 'amountDesc', page: 3 })
     expect(graphqlQuery.mock.calls[1]?.[1]).toEqual({ winnerFiscalCode: WINNER_CODE, from: '2024-01-01', to: '2024-12-31', sort: 'amountDesc', page: 3, pageSize: 20 })
     const document = graphqlQuery.mock.calls[0]?.[0] as string
-    expect(document.replace(/\s+/gu, ' ')).toContain('summary: procurementContractAwardWinnerSummary(winnerFiscalCode: $winnerFiscalCode, from: $from, to: $to)')
+    expect(document.replace(/\s+/gu, ' ')).toContain('summary: procurementContractAwardWinnerSummary(winnerFiscalCode: $winnerFiscalCode, from: $from, to: $to) { dataAsOf awardsAsOf ')
     expect(document.replace(/\s+/gu, ' ')).toContain('records: procurementContractAwardsByWinner(winnerFiscalCode: $winnerFiscalCode, from: $from, to: $to, sort: $sort, page: $page, pageSize: $pageSize)')
   })
 

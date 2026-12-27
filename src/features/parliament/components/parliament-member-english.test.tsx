@@ -346,6 +346,8 @@ describe('the member profile in English', () => {
         writtenQuestions: [
           { questionId: 'q-1', title: 'Roads', submittedAt: '2026-03-04', status: 'fara_raspuns_inregistrat', sourceUrl: 'https://www.cdep.ro/q/1' },
           { questionId: 'q-2', title: 'Schools', status: 'raspuns', aiMetadata: { issueTypes: [], keywords: [], policyDomains: [] } },
+          // A question whose page we have not read: neither answered nor unanswered.
+          { questionId: 'q-3', title: 'Bridges', submittedAt: '2026-03-05' },
         ],
         interestDeclarations: [{ declarationId: 'd-1', category: 'Interests', registeredAt: '2026-03-04', fileUrl: 'https://www.cdep.ro/d/1.pdf' }],
       }),
@@ -360,9 +362,11 @@ describe('the member profile in English', () => {
 
     const questions = render(<MemberIntrebariTab member={formerDeputy} />)
     expect(screen.getByRole('heading', { name: 'Questions and interpellations' })).toBeInTheDocument()
-    expect(screen.getByText(/^Showing the latest/u)).toHaveTextContent('Showing the latest 2 of 30 recorded questions and interpellations.')
+    expect(screen.getByText(/^Showing the latest/u)).toHaveTextContent('Showing the latest 3 of 30 recorded questions and interpellations.')
     expect(screen.getByText('Submitted 4 March 2026 · No answer recorded')).toBeInTheDocument()
     expect(screen.getAllByText('Answer received')).toHaveLength(2)
+    expect(screen.getByText('Submitted 5 March 2026')).toBeInTheDocument()
+    expect(screen.getAllByText('No answer recorded')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Official source' })).toBeInTheDocument()
     expect(screen.getByText('AI-generated summary')).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)

@@ -69499,6 +69499,10 @@ msgstr "Some results did not load."
 msgid "Unele serii nu au date în toți anii graficului."
 msgstr "Some series have no data for some of the chart's years."
 
+#: src/components/charts/components/ChartDataError.tsx:254
+msgid "Unele serii nu au nicio sumă pentru filtrele alese."
+msgstr "Some series have no amounts for the chosen filters."
+
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:106
 msgid "Unele valori din adresă nu au putut fi citite"
 msgstr "Some values in the address could not be read"

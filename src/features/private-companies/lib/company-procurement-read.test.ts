@@ -96,7 +96,7 @@ describe('toCompanyProcurementRead: contract awards (PROC-001)', () => {
     const read = toCompanyProcurementRead(companyProcurement({ contracts: rawWinnerAwards({ summary: { recordCount: 170, valuedCount: 150 } }) }))
     expect(read.contracts.status).toBe('ready')
     const contracts = read.contracts.status === 'ready' ? read.contracts.value : null
-    expect(contracts).toMatchObject({ count: 170, withValue: 150, dataAsOf: '2026-11-25T01:00:00Z', floor: '2021-01-01' })
+    expect(contracts).toMatchObject({ count: 170, withValue: 150, awardsAsOf: '2026-11-20', floor: '2021-01-01' })
     expect(contracts?.recent).toEqual([
       { id: 'e_licitatie:ca:100234:550011', grain: 'contract', title: 'Reabilitare școala gimnazială nr. 2', authority: { cui: '4364446', name: 'ORAȘUL OTOPENI' }, valueRon: 1250000.5, date: '2024-03-08' },
       // A masked buyer is named as served, and has no page to link to.
