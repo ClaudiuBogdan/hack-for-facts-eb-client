@@ -25,13 +25,17 @@ const changed = ([status, headers, body], over) => [over.status ?? status, { ...
 
 /** Checks a server that gives these answers in turn (the last one stays). */
 async function check(t, apiUp, ...answers) {
+  return checkCard(t, apiUp, undefined, ...answers);
+}
+
+async function checkCard(t, apiUp, expectedCard, ...answers) {
   let asked = 0;
   const base = await serving(t, (_, response) => {
     const [status, headers, body] = answers[Math.min(asked, answers.length - 1)];
     asked += 1;
     response.writeHead(status, headers).end(body);
   });
-  return checkBuiltShareImage({ base, path: "/x/share-image.png", cookie: "ui-theme=dark", apiUp, cards: [Buffer.from("another card"), CARD], tries: 3, waitMs: 5 });
+  return checkBuiltShareImage({ base, path: "/x/share-image.png", cookie: "ui-theme=dark", apiUp, expectedCard, cards: [Buffer.from("another card"), CARD], tries: 3, waitMs: 5 });
 }
 
 test("the API answers: the picture is owed", async (t) => {
@@ -77,4 +81,18 @@ test("an API answers when GraphQL does, not when a gateway refuses, fails or is 
   assert.equal(await apiAnswers(await api(200, "text/html", "<p>maintenance</p>")), false);
   assert.equal(await apiAnswers(await api(200, "application/json", '{"errors":[{"message":"down"}]}')), false);
   assert.equal(await apiAnswers("http://127.0.0.1:9"), false);
+});
+
+test("an intentional fallback always returns the exact uncached section card, with or without the API", async (t) => {
+  const generic = [200, { "content-type": "image/png", "cache-control": "no-store" }, CARD];
+  for (const apiUp of [true, false]) {
+    const probe = (...answers) => checkCard(t, apiUp, CARD, ...answers);
+    assert.equal((await probe(generic)).ok, true);
+    for (const wrong of [
+      REFUSED, DRAWN, changed(generic, { body: "another card" }),
+      changed(generic, { headers: { "cache-control": "public" } }),
+      changed(generic, { headers: { "cdn-cache-control": "max-age=600" } }),
+      changed(generic, { headers: { "set-cookie": "a=1" } }),
+    ]) assert.equal((await probe(generic, wrong)).ok, false);
+  }
 });
