@@ -131,6 +131,7 @@ describe('buildCompanyWebMcpTools', () => {
     const money = await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read } })), 'get_company_public_money')
     expect((money.payers as { contracts: unknown }).contracts).toMatchObject({
       status: 'ready',
+      dataAsOf: '2026-11-20',
       newest: [
         { kind: 'contract-award', valueRon: 1250000.5, url: `https://transparenta.eu/procurement/contract-awards/${RECORD_ID}` },
         { kind: 'framework-agreement', valueRon: null, url: 'https://transparenta.eu/procurement/contract-awards/e_licitatie:ca:100250:550030' },

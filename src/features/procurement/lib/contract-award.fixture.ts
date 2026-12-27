@@ -57,7 +57,7 @@ export function rawAwards(overrides: { readonly rows?: readonly RawCaRow[]; read
 export function rawAward(overrides: { readonly record?: Partial<RawContractAward['record']>; readonly lots?: RawContractAward['lots']; readonly reanchored?: boolean } = {}): { readonly award: RawContractAward } {
   return {
     award: {
-      dataAsOf: '2026-11-25T01:00:00Z',
+      awardsAsOf: '2026-11-20',
       disclosureKey: '2026-11-25T01:00:00Z',
       reanchored: overrides.reanchored ?? false,
       record: {
@@ -120,6 +120,7 @@ export function rawWinnerAwards(
   return {
     summary: {
       dataAsOf: '2026-11-25T01:00:00Z',
+      awardsAsOf: '2026-11-20',
       disclosureKey: '2026-11-25T01:00:00Z',
       window,
       winner: { order: null, displayKind: 'company', fiscalCode: WINNER_CODE, name: 'CONSTRUCT TEST SRL', disclosed: false },

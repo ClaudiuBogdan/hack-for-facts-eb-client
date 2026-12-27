@@ -179,7 +179,7 @@ export function buildProcurementRecordTools(context: ProcurementRecordToolsConte
         })),
         truncated: award.lots.length > RECORD_LOTS_MAX,
       },
-      source: { name: 'SEAP', url: award.sourceUrl, dataAsOf: award.dataAsOf },
+      source: { name: 'SEAP', url: award.sourceUrl, dataAsOf: award.awardsAsOf },
     }
   }
 
