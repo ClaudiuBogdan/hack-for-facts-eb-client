@@ -123,20 +123,29 @@ export function homeYear(now: Date = new Date()): number {
 
 export { DIRECT_COMPARABLE_FROM, holdsOldPortal } from './direct-years'
 
+/** The month now running in Romania, `YYYY-MM`. */
+function runningMonth(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(now).slice(0, 7)
+}
+
 /**
- * The newest month the source is complete enough to read: the last month
- * holding at least half the records of a typical month of the described
- * year. SEAP's feed stops in steps, so its newest months thin out before
- * they end — shown as they are, they would read as a collapse.
+ * The newest month with enough data to read: the last finished month holding
+ * at least half the records of a typical month of the described year. SEAP's
+ * feed stops in steps, so its newest months thin out before they end — shown
+ * as they are, they would read as a collapse. A month still running never
+ * counts, however full: its days so far would be compared with a whole month.
+ * The pages say the rule (`cutoffRuleText`); the API's sitemap keeps the same
+ * one.
  */
-export function cutoffMonth(points: readonly MonthPoint[], year: number): string | null {
+export function cutoffMonth(points: readonly MonthPoint[], year: number, now: Date = new Date()): string | null {
   const typical = points
     .filter((point) => point.month.startsWith(`${year}-`))
     .map((point) => point.count)
     .sort((a, b) => a - b)
   const median = typical[Math.floor(typical.length / 2)]
   if (median === undefined || median <= 0) return null
-  const full = points.filter((point) => point.count >= median / 2).map((point) => point.month).sort()
+  const running = runningMonth(now)
+  const full = points.filter((point) => point.month < running && point.count >= median / 2).map((point) => point.month).sort()
   return full[full.length - 1] ?? null
 }
 

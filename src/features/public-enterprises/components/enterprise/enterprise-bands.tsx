@@ -17,7 +17,7 @@ import { useProcurementBuyerDirectCategories } from '@/features/procurement/hook
 import { CategoryRows, PartyRows } from '@/features/procurement/components/home/home-rows'
 import { daRowName, hasAnyRecord, isEmptyYear, type BuyerProfile } from '@/features/procurement/lib/buyer-model'
 import { periodYear } from '@/features/procurement/lib/profile-period'
-import { periodText } from '@/features/procurement/lib/profile-period-text'
+import { cutoffRuleText, periodText } from '@/features/procurement/lib/profile-period-text'
 import { HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
 import type { PublicEnterpriseRead } from '@/schemas/public-enterprise-profile'
@@ -211,6 +211,7 @@ export function MoneyBand({ cui, buyer }: { readonly cui: string; readonly buyer
       <div className="mt-8">
         {buyer.status === 'pending' ? <HubPending rows={5} /> : buyer.status === 'failed' ? <HubLoadError onRetry={buyer.retry} /> : <Buying cui={cui} profile={buyer.value} />}
       </div>
+      {buyer.status === 'ready' && buyer.value.period.through ? <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{cutoffRuleText()}</p> : null}
     </HomeBand>
   )
 }

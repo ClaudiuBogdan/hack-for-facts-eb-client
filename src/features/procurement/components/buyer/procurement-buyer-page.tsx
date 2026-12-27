@@ -348,7 +348,7 @@ function BuyerBody({
                     </Trans>
                   </p>
                   <p>
-                    <Trans>Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație.</Trans>
+                    <Trans>Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație.</Trans>
                   </p>
                 </>
               }
