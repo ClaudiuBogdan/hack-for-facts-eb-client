@@ -80,6 +80,54 @@ it('serves static before lookup or admission for an invalid entity or primărie 
   }
 })
 
+it('rejects unsupported or ambiguous budget views before rendering or cache admission', async () => {
+  const api = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue(null)
+  const admission = vi.spyOn(shareImages, 'serve')
+  try {
+    for (const query of [
+      'transferFilter=no-transfers', 'transferFilter=all&transferFilter=no-transfers',
+      'report_type=EXECUTION_DETAILED', 'report_type=COMMITMENT_DETAILED', 'report_type=',
+      'report_type=DETAILED&report_type=PRINCIPAL_AGGREGATED',
+      'main_creditor_cui=010', 'main_creditor_cui=', 'main_creditor_cui=10&main_creditor_cui=11',
+      'report_type=%20DETAILED', 'main_creditor_cui=%2099', 'main_creditor_cui=RO99',
+      'period=MONTH', 'period=QUARTER',
+      'period=MONTH&month=03&month=01', 'period=MONTH&month=13', 'period=QUARTER&quarter=Q5',
+      'year=9999', 'period=WEEK', 'fundingSourceCodes=A', 'countyCodes=CJ',
+    ]) {
+      const request = new Request(`https://example.test/entities/12345/share-image.png?lang=en&${query}`)
+      const response = await handleEntityShareImageRequest({ request, cui: '12345' })
+      expect(response.headers.get('cache-control'), query).toBe('no-store')
+      expect(Buffer.from(await response.arrayBuffer())).toEqual(await readFile('public/assets/images/share/institutions-en.png'))
+    }
+    expect(admission).not.toHaveBeenCalled()
+    expect(api).not.toHaveBeenCalled()
+  } finally {
+    vi.restoreAllMocks()
+  }
+})
+
+
+it('serves the alias only when both the detailed report and the creditor are fixed', async () => {
+  const cui = '8234567'
+  const snapshot = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue({
+    cui, name: 'Instituția Exemplu', default_report_type: 'DETAILED', totalExpenses: 0,
+  })
+  const ask = (query: string) => handleEntityShareImageRequest({
+    request: new Request(`https://example.test/primarie/${cui}/share-image.png?year=2025&${query}`), cui,
+  })
+  try {
+    for (const query of ['report_type=DETAILED', 'main_creditor_cui=99', 'report_type=PRINCIPAL_AGGREGATED&main_creditor_cui=99']) {
+      expect((await ask(query)).headers.get('cache-control')).toBe('no-store')
+    }
+    expect(snapshot).not.toHaveBeenCalled()
+    const exact = await ask('report_type=DETAILED&main_creditor_cui=99')
+    expect(exact.headers.get('cdn-cache-control')).toContain('max-age=86400')
+    expect(snapshot.mock.calls[0]?.[0]).toMatchObject({ reportType: 'DETAILED', mainCreditorCui: '99' })
+  } finally {
+    snapshot.mockRestore()
+  }
+})
+
 it('serves a cold custom entity card and shares the Romanian cache entry regardless of the cookie', async () => {
   const cui = '12345678'
   const api = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue({

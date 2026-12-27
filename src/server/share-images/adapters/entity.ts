@@ -447,7 +447,7 @@ export async function loadEntityCard({ params, locale, signal }: { params: Entit
       return answer
     },
   })
-  if (!entity) return null
+  if (!entity || (context.reportType !== undefined && entity.default_report_type !== context.reportType)) return null
   // Without the base year nobody knows which years have real prices: a year past it came back empty, and is not without data.
   if (context.inflationAdjusted && entity.expenseTrend && !entity.cpiBaseYear) throw new Error('The price index could not be read')
   const { label, spent, last } = shownPeriod(entity, context)
