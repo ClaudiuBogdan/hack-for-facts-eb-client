@@ -67,8 +67,8 @@ function Rows({ title, parts, previous, swatch }: { readonly title: string; read
             <li key={part.key} className="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-2">
               {/* The figures share a right edge, whatever word follows them („lei", „de lei"). */}
               <span className="whitespace-nowrap text-base font-semibold tabular-nums">
-                <span className="inline-block w-6 text-right">{part.lei || '<1'}</span>{' '}
-                <span className="text-xs font-normal text-muted-foreground">{leiWord(part.lei || 1)}</span>
+                <span className="inline-block w-6 text-right">{part.lei || (plotOf(part.exact) === 0 ? 0 : '<1')}</span>{' '}
+                <span className="text-xs font-normal text-muted-foreground">{leiWord(part.lei || (plotOf(part.exact) === 0 ? 0 : 1))}</span>
               </span>
               <span className="flex min-w-0 items-baseline gap-2 text-sm">
                 {swatch ? <span className={cn('size-2.5 shrink-0 translate-y-px rounded-[2px]', part.fill.className)} style={part.fill.style} aria-hidden="true" /> : null}
@@ -81,7 +81,7 @@ function Rows({ title, parts, previous, swatch }: { readonly title: string; read
                 )}
               </span>
               <span className="whitespace-nowrap text-right text-sm tabular-nums">{moneyText(part.exact)}</span>
-              <span className="col-span-2 col-start-2 truncate text-xs text-muted-foreground" title={details}>
+              <span className="col-span-2 col-start-2 text-pretty text-xs leading-relaxed text-muted-foreground md:truncate" title={details}>
                 {details}
               </span>
             </li>

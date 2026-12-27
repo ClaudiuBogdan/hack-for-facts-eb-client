@@ -22,7 +22,7 @@ import { lastCompleteYear, periodText } from '@/features/national-budget/analyti
 import { CURRENT_STATE, sharedRead } from '@/features/national-budget/analytics/api/shared-read'
 import { canonicalDecimal } from '@/features/national-budget/analytics/lib/exact'
 import { yearOf } from '@/features/national-budget/analytics/lib/series'
-import { fetchCompleteAggregatedLineItems, fetchEntityAnalytics } from '@/lib/api/entity-analytics'
+import { readAuthorities, readChapterRows } from './anaf-reads'
 import { compareDecimal, isDecimalString, sumDecimals } from '@/lib/exact-decimal'
 import type { AnalyticsFilterType } from '@/schemas/charts'
 import type { BudgetApprovedEdition, BudgetNationalCatalog, BudgetNationalSeries, BudgetObservation } from '@/schemas/national-budget-api'
@@ -328,10 +328,8 @@ export function anafAuthoritiesOptions(view: YearView) {
     // Through the server's shared copy (`shared-read.ts`): ANAF's reports are the current state, kept a few minutes.
     queryFn: ({ signal }) =>
       sharedRead(anafReadKey('authorities', filter), CURRENT_STATE, async (readSignal) => {
-        const page = await fetchEntityAnalytics({ filter, sort: { by: 'amount', order: 'DESC' }, limit: AUTHORITIES_LIMIT, signal: readSignal })
-        // Every authority or none: a cut list would understate the state budget it is summed into, and inflate every share.
-        if (page.pageInfo.hasNextPage || page.nodes.length < page.pageInfo.totalCount) throw new Error(`ANAF listed ${page.nodes.length} of ${page.pageInfo.totalCount} authorities`)
-        return page.nodes.map((node): AnafAuthority => ({ cui: node.entity_cui, name: node.entity_name, lei: leiOf(node.amount) }))
+        const rows = await readAuthorities(filter, AUTHORITIES_LIMIT, readSignal)
+        return rows.map((node): AnafAuthority => ({ cui: node.entity_cui, name: node.entity_name, lei: leiOf(node.amount) }))
       }, signal),
     staleTime: ANAF_STALE,
     retry: 1,
@@ -361,9 +359,7 @@ export function anafChaptersOptions(view: YearView, cui: string | null = null) {
     queryKey: [ANAF_ROOT, 'chapters', view.year, view.month, view.partial, cui] as const,
     queryFn: ({ signal }) =>
       sharedRead(anafReadKey('chapters', filter), CURRENT_STATE, async (readSignal) => {
-        // The whole list or an error: the explorer's reader refuses a cut page.
-        const page = await fetchCompleteAggregatedLineItems(filter, readSignal)
-        return chaptersOf(page.nodes)
+        return chaptersOf(await readChapterRows(filter, readSignal))
       }, signal),
     staleTime: ANAF_STALE,
     retry: 1,

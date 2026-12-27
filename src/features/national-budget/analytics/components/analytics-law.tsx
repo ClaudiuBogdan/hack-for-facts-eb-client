@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { approvedTotalsOptions, useApprovedRecords, useApprovedTotals } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { activeEdges } from '@/features/national-budget/analytics/lib/analytics-classes'
-import { creditTypeOf } from '@/features/national-budget/analytics/lib/analytics-data'
+import { creditTypeOf, visibleEditionIds } from '@/features/national-budget/analytics/lib/analytics-data'
 import { billionsText, moneyText } from '@/features/national-budget/analytics/lib/analytics-format'
 import type { AdvancedState } from '@/features/national-budget/analytics/lib/analytics-state'
 import { FUND_OF, LAW_FUNDS, SPENDING_CODE_OF, SPENDING_TOTAL_OF, SYNTHESIS_OF, TITLE_GROUPS, approvedStatusText, changeText, chapterLabel, fundLabel, lawText, sentenceCase, titleLabel } from '@/features/national-budget/analytics/lib/analytics-view'
@@ -182,7 +182,7 @@ export function EditionsAnswer({ state, catalog, lawYear, onChange }: { readonly
     totals: [total],
     funds: [FUND_OF[state.fond]],
     creditTypes: [creditTypeOf(state)],
-    editionIds: ids.size && ids.size <= 20 ? [...ids] : undefined,
+    editionIds: visibleEditionIds(editions),
   }).filter((cell) => ids.has(cell.edition.id))
   const years = [...new Set(cells.map((cell) => cell.measureYear))].sort((a, b) => a - b)
   const at = (id: string | undefined, year: number) => cells.find((cell) => cell.edition.id === id && cell.measureYear === year)
@@ -323,7 +323,7 @@ function LawLinesTable({
             return (
               <TableRow key={line.key} className={cn('group', line.opens && 'cursor-pointer', line.group && 'hover:bg-transparent')} onClick={line.opens && onOpen ? () => onOpen(line) : undefined}>
                 <TableCell className="text-right font-mono text-xs tabular-nums text-muted-foreground">{ranked && !line.group ? rank : ''}</TableCell>
-                <TableCell className={cn('max-w-[11rem] sm:max-w-md', line.group && 'pt-4 text-xs font-medium uppercase tracking-wide text-muted-foreground')}>
+                <TableCell className={cn('w-full max-w-0', line.group && 'pt-4 text-xs font-medium uppercase tracking-wide text-muted-foreground')}>
                   <span className="flex items-center gap-1">
                     {line.opens && onOpen ? (
                       <button
@@ -332,13 +332,13 @@ function LawLinesTable({
                           event.stopPropagation()
                           onOpen(line)
                         }}
-                        className="truncate text-left hover:underline"
+                        className="min-w-0 whitespace-normal text-left [overflow-wrap:anywhere] hover:underline"
                         title={line.label}
                       >
                         {line.label}
                       </button>
                     ) : (
-                      <span className="truncate" title={line.label}>
+                      <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]" title={line.label}>
                         {line.label}
                       </span>
                     )}
@@ -584,7 +584,7 @@ export function AuthoritiesAnswer({
       <Table containerClassName="overflow-visible">
         <TableHeader className={STICKY_HEAD}>
           <TableRow>
-            <TableHead className="w-8 text-right">#</TableHead>
+            <TableHead className="hidden w-8 text-right min-[375px]:table-cell">#</TableHead>
             <TableHead>
               <span className="sr-only">{t`Ordonatorul principal`}</span>
             </TableHead>
@@ -595,7 +595,7 @@ export function AuthoritiesAnswer({
             <TableHead className="hidden text-right md:table-cell">
               <YearHead year={year + 1} approved={year} />
             </TableHead>
-            <TableHead className="hidden whitespace-nowrap text-right lg:table-cell">{t`Estimare față de aprobat`}</TableHead>
+            <TableHead className="hidden w-36 whitespace-normal py-2 text-right lg:table-cell">{t`Estimare față de aprobat`}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -603,8 +603,8 @@ export function AuthoritiesAnswer({
             const name = row.cell.authority!.name
             return (
               <TableRow key={row.cell.authority!.code} className="group cursor-pointer" onClick={() => onChange({ rand: row.cell.authority!.code })}>
-                <TableCell className="text-right font-mono text-xs tabular-nums text-muted-foreground">{index + 1}</TableCell>
-                <TableCell className="max-w-[11rem] sm:max-w-md">
+                <TableCell className="hidden text-right font-mono text-xs tabular-nums text-muted-foreground min-[375px]:table-cell">{index + 1}</TableCell>
+                <TableCell className="w-full max-w-0">
                   <span className="flex items-center gap-1">
                     <button
                       type="button"
@@ -612,7 +612,7 @@ export function AuthoritiesAnswer({
                         event.stopPropagation()
                         onChange({ rand: row.cell.authority!.code })
                       }}
-                      className="truncate text-left hover:underline"
+                      className="min-w-0 whitespace-normal text-left [overflow-wrap:anywhere] hover:underline"
                       title={t`${name} · codul ${row.cell.authority!.code} din lege (nu e CUI)`}
                     >
                       {name}

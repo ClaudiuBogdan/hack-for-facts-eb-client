@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
-import { useQueryClient, useSuspenseQueries } from '@tanstack/react-query'
+import { usePrefetchQuery, useQueryClient, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query'
 import { ChevronRight, LineChart } from 'lucide-react'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { executionGridOptions, observationsOptions, useExecutionGrid, useSeriesEvidence } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { activeEdges } from '@/features/national-budget/analytics/lib/analytics-classes'
-import { BALANCE_ITEMS, type Cell, cellsOf, focusOf, gdpShares, itemsOf, labelOf, pointsOf, windowInput, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
+import { BALANCE_ITEMS, type Cell, cellsOf, comparisonInput, focusOf, gdpShares, itemsOf, labelOf, pointsOf, windowInput, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
 import { billionsText, inSentence, moneyText, percentText } from '@/features/national-budget/analytics/lib/analytics-format'
 import { randOfItem, type AdvancedState } from '@/features/national-budget/analytics/lib/analytics-state'
 import { SECTION_OF, changeText, periodShort, periodText, previousText, reasonText, type ExecPeriod } from '@/features/national-budget/analytics/lib/analytics-view'
@@ -170,15 +170,16 @@ export function CategoriesAnswer({
   const client = useQueryClient()
   const snapshot = catalog.snapshots.execution
   const before = shiftYears(period.label, -1)
-  const [{ data: grid }, { data: years }, { data: gdp }] = useSuspenseQueries({
-    queries: [
-      executionGridOptions(client, snapshot, { itemIds, basis: period.basis, period: { type: period.type, dates: [before, period.label] } }),
-      executionGridOptions(client, snapshot, yearsInput(catalog, itemIds)),
-      observationsOptions(client, snapshot, { months: [period.releaseMonth], components: ['general_consolidated_budget'], sections: [section], measures: ['GDP_SHARE'] }),
-    ],
-  })
+  const annual = executionGridOptions(client, snapshot, yearsInput(catalog, itemIds))
+  const shares = observationsOptions(client, snapshot, { months: [period.releaseMonth], components: ['general_consolidated_budget'], sections: [section], measures: ['GDP_SHARE'] })
+  // Start all three reads together. On the annual tab, comparison and
+  // history have one key, so do not pass them twice to useSuspenseQueries.
+  const comparison = executionGridOptions(client, snapshot, comparisonInput(catalog, itemIds, period))
+  usePrefetchQuery(comparison)
+  const [{ data: years }, { data: gdp }] = useSuspenseQueries({ queries: [annual, shares] })
+  const { data: grid } = useSuspenseQuery(comparison)
   const cells = new Map(grid.results.map((result) => [result.item.itemId, cellsOf(result)]))
-  const yearCells = new Map(years.results.map((result) => [result.item.itemId, cellsOf(result)]))
+  const yearCells = grid === years ? cells : new Map(years.results.map((result) => [result.item.itemId, cellsOf(result)]))
   const gdpOf = gdpShares(catalog, gdp.rows)
   const pdfEra = yearOf(period.label) < 2019 || yearOf(period.label) === 2023
   return (
@@ -256,7 +257,6 @@ export function LinesTable({
   const tip = state.tip as 'cheltuieli' | 'venituri'
   const section = SECTION_OF[tip] as Exclude<BudgetSection, 'BALANCE'>
   const itemIds = itemsOf(catalog, tip)
-  const before = shiftYears(period.label, -1)
   const present = new Set(itemIds.filter((itemId) => source.at(itemId)?.exact))
   const root = SECTION_ROOT[section]
   const total = source.at(root)
@@ -276,7 +276,7 @@ export function LinesTable({
     itemId: line.itemId,
     label: labelOf(catalog, line.itemId),
     depth: line.depth,
-    cell: source.at(line.itemId) ?? { value: null, exact: null, reason: null, start: '', end: '' },
+    cell: source.at(line.itemId) ?? { value: null, exact: null, reason: null },
     before: source.before(line.itemId),
     gdp: source.gdp?.get(line.itemId) ?? null,
     opens: line.opens,
@@ -310,11 +310,14 @@ export function LinesTable({
                 <span className="sr-only">{t`Rândul`}</span>
               )}
             </TableHead>
-            <TableHead className="text-right font-semibold text-foreground">{t`Lei`}</TableHead>
+            <TableHead className="text-right font-semibold text-foreground">
+              {t`Lei`}
+              <span className="mt-1 ml-auto block max-w-32 whitespace-normal text-right text-xs font-normal text-muted-foreground md:hidden">{t`Față de ${previousText(period)}`}</span>
+            </TableHead>
             {showGdp ? <TableHead className="hidden text-right md:table-cell">{t`% din PIB`}</TableHead> : null}
             <TableHead className="hidden w-32 text-right sm:table-cell">{t`Cota`}</TableHead>
-            <TableHead className="hidden whitespace-nowrap text-right md:table-cell" title={previousText(period)}>
-              {t`Față de ${periodShort(before)}`}
+            <TableHead className="hidden w-32 whitespace-normal py-2 text-right md:table-cell" title={previousText(period)}>
+              {t`Față de ${previousText(period)}`}
             </TableHead>
             <TableHead className="hidden w-32 whitespace-nowrap lg:table-cell">{yearLabels.length > 0 ? `${yearLabels[0]}–${yearLabels[yearLabels.length - 1]}` : ''}</TableHead>
           </TableRow>
@@ -324,7 +327,7 @@ export function LinesTable({
             const open = row.opens && !folded.has(row.itemId)
             return (
               <TableRow key={row.itemId} className={cn('group cursor-pointer', row.depth === 0 && row.opens && 'bg-muted/40')} onClick={() => go(row)}>
-                <TableCell className="max-w-[13rem] sm:max-w-md">
+                <TableCell className="w-full max-w-0">
                   <span className={cn('flex items-center gap-1', INDENT)} style={{ '--depth': row.depth } as CSSProperties}>
                     <button
                       type="button"
@@ -337,7 +340,7 @@ export function LinesTable({
                       title={row.opens ? (open ? t`Restrânge` : t`Desfă`) : t`În timp`}
                     >
                       {row.opens ? <Fold open={open} /> : <span className="size-3.5 shrink-0" aria-hidden="true" />}
-                      <span className={cn('line-clamp-2 sm:line-clamp-none sm:truncate', !row.cell.exact && 'text-muted-foreground')}>{row.label}</span>
+                      <span className={cn('min-w-0 whitespace-normal [overflow-wrap:anywhere]', !row.cell.exact && 'text-muted-foreground')}>{row.label}</span>
                     </button>
                     <button
                       type="button"
@@ -358,6 +361,9 @@ export function LinesTable({
                   title={row.cell.exact ? `${exactText(row.cell.exact)} lei` : reasonText(row.cell.reason)}
                 >
                   {row.cell.exact ? moneyText(row.cell.exact) : <span className="text-muted-foreground">—</span>}
+                  <div className="mt-1 text-xs font-normal md:hidden">
+                    <ChangeCell text={changeText(row.cell.exact, row.before?.exact ?? null)} />
+                  </div>
                 </TableCell>
                 {showGdp ? <TableCell className="hidden text-right tabular-nums md:table-cell">{row.gdp !== null ? percentText(row.gdp, 2) : '—'}</TableCell> : null}
                 <TableCell className="hidden sm:table-cell">

@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { ArrowDown, ArrowLeftRight, CalendarDays, HandCoins, Landmark, Layers, ReceiptText, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ChevronLeft, ChevronRight, CalendarDays, HandCoins, Landmark, Layers, ReceiptText, type LucideIcon } from 'lucide-react'
 
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CountUpValue } from '@/features/landing/components/count-up'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { exactFigure, plotOf } from '@/features/national-budget/analytics/lib/exact'
 import { cn } from '@/lib/utils'
-import { useGdpShares } from '../hooks/use-home-data'
+import { useGdpShares, useUnfinishedYears } from '../hooks/use-home-data'
 import { useHundred, useOfficialTotals } from '../hooks/use-person-data'
 import { TOTAL_ITEMS, siteKeys } from '../lib/home-data'
 import { gdpSizeText, moneyText } from '../lib/home-format'
@@ -31,74 +31,88 @@ import { usePageYear } from '../hooks/use-page-year'
 /** What the page holds, said once: no figure in it, so it renders with the title, before any read. */
 function Lede() {
   return (
-    <p className="mt-5 max-w-[50ch] text-balance text-lg leading-relaxed tracking-normal text-muted-foreground sm:text-xl">
+    <p className="mt-3 max-w-[50ch] text-pretty text-base leading-relaxed sm:mt-5 tracking-normal text-muted-foreground sm:text-xl">
       {t`De unde vin banii publici și pe ce se duc, prin ce bugete trec, cât e deficitul și cât revine fiecăruia dintre noi, an de an din 2006.`}
     </p>
   )
 }
 
-/** The year's balance as printed: what the state collected, what it borrowed on top, against what it spent; the borrowed part as lei of 100. */
+function YearNavigation() {
+  const { views, picked, setYear } = usePageYear()
+  const unavailable = useUnfinishedYears(views)
+  const choices = views.filter((entry) => !unavailable.has(entry.year))
+  const current = choices.findIndex((entry) => entry.year === picked.year)
+  const older = choices[current + 1]
+  const newer = choices[current - 1]
+  const latest = choices[0]
+  const lastFull = choices.find((entry) => !entry.partial)
+  const shortcut = picked.partial ? lastFull : latest
+  const arrow = 'grid size-10 place-items-center rounded-md border bg-background text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30'
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-0 sm:mt-6">
+      <div className="inline-flex items-center gap-1">
+        <button type="button" className={arrow} aria-label={t`Anul anterior disponibil`} disabled={!older} onClick={() => older && setYear(older.year)}>
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </button>
+        <YearPicker label={false} />
+        <button type="button" className={arrow} aria-label={t`Anul următor disponibil`} disabled={!newer} onClick={() => newer && setYear(newer.year)}>
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+      {shortcut && shortcut.year !== picked.year && (
+        <button type="button" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline" onClick={() => setYear(shortcut.year)}>
+          <CalendarDays className="size-4" aria-hidden="true" />
+          {shortcut.partial ? t`Execuție · ${shortcut.text}` : t`Ultimul an complet · ${shortcut.year}`}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Use the bulletin's own balance. A missing balance is never a zero deficit. */
 function BalancePanel() {
   const { view } = usePageYear()
   const totals = useOfficialTotals(view)
   if (!totals.spending || !totals.revenue) return <p className="text-sm text-muted-foreground">{t`Buletinul acestui an nu are totalurile.`}</p>
-  const spent = plotOf(totals.spending) ?? 0
-  const collected = plotOf(totals.revenue) ?? 0
-  const borrowed = totals.deficit ? (plotOf(totals.deficit) ?? 0) : 0
-  const max = Math.max(spent, collected + borrowed, 1)
   const period = view.partial ? view.text : String(view.year)
-  const previous = previousText(view)
   const perPerson = perResident(totals.spending, view.year)
   return (
-    <div className="border bg-background p-5 shadow-sm sm:p-6">
+    <div className="border border-foreground/15 bg-background px-5 py-5 sm:px-7 sm:py-6">
       <h2 className="text-sm font-semibold tracking-tight">{t`Bilanțul, ${period}`}</h2>
-      <dl className="mt-5 space-y-5">
-        <div>
-          <dt className="flex items-baseline justify-between text-sm">
-            <span>{t`A încasat`}</span>
-            <span className="font-semibold tabular-nums">{moneyText(totals.revenue)}</span>
-          </dt>
-          <dd className="mt-2 flex h-8 bg-muted">
-            <span className="block h-full bg-chart-sky" style={{ width: `${(collected / max) * 100}%` }} />
-            {borrowed ? <span className={cn('block h-full', BORROWED_FILL)} style={{ width: `${(borrowed / max) * 100}%` }} /> : null}
-          </dd>
-          {totals.deficit ? (
-            <p className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
-              <span className={cn('size-2.5 rounded-[2px]', BORROWED_FILL)} />
-              {t`plus ${moneyText(totals.deficit)} deficit bugetar (cash)`}
-            </p>
-          ) : null}
+      <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{t`Toate bugetele publice, fără transferurile dintre ele.`}</p>
+      <div className="mt-6">
+        <div className="text-xs font-medium text-muted-foreground">{t`A cheltuit`}</div>
+        <div className="mt-1 text-[clamp(1.75rem,3.2vw,2.7rem)] font-bold leading-tight tracking-[-0.05em] text-foreground tabular-nums">
+          {moneyText(totals.spending)}
         </div>
-        <div>
-          <dt className="flex items-baseline justify-between text-sm">
-            <span>{t`A cheltuit`}</span>
-            <span className="font-semibold tabular-nums">{moneyText(totals.spending)}</span>
-          </dt>
-          <dd className="mt-2 h-8 bg-muted">
-            <span className="block h-full bg-primary" style={{ width: `${(spent / max) * 100}%` }} />
-          </dd>
-          {/* The share card's figure (`national-budget-share-image.ts`), rounded the same way. */}
-          {perPerson !== null ? (
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              <Mark>{leiText(perPerson)}</Mark> {perResidentWords()}
-            </p>
-          ) : null}
+        {perPerson !== null && <p className="mt-1 text-sm text-muted-foreground"><Mark>{leiText(perPerson)}</Mark> {perResidentWords()}</p>}
+      </div>
+      {totals.deficit !== null && (
+        <div className="mt-5 flex h-8 gap-0.5" aria-hidden="true">
+          <span className="bg-primary" style={{ flex: totals.fromRevenue }} />
+          <span className={BORROWED_FILL} style={{ flex: totals.borrowed }} />
         </div>
-      </dl>
-      {totals.deficit ? (
-        <div className="mt-6 border-t pt-4">
-          <p className="text-base">{t`Din fiecare 100 de lei cheltuiți, ${totals.fromRevenue} au venit din încasări și ${totals.borrowed} sunt deficit.`}</p>
-          <div className="mt-3 flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
-            <span className="block h-full bg-chart-sky" style={{ width: `${totals.fromRevenue}%` }} />
-            <span className={cn('block h-full', BORROWED_FILL)} style={{ width: `${totals.borrowed}%` }} />
+      )}
+      <dl className="mt-4 flex flex-wrap justify-between gap-3 text-sm">
+        <div>
+          <dt className="flex items-center gap-1.5 text-muted-foreground"><span className="size-2.5 bg-primary" />{t`A încasat`}</dt>
+          <dd className="mt-1 text-base font-semibold tabular-nums">{moneyText(totals.revenue)}</dd>
+        </div>
+        {totals.balance !== null && (
+          <div>
+            <dt className="flex items-center gap-1.5 text-muted-foreground">
+              {totals.deficit !== null && <span className={cn('size-2.5', BORROWED_FILL)} />}
+              {totals.deficit !== null ? t`Deficit bugetar (cash)` : t`Sold bugetar`}
+            </dt>
+            <dd className="mt-1 text-base font-semibold tabular-nums">{moneyText(totals.deficit ?? totals.balance)}</dd>
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {totals.spendingChange
-              ? t`Bugetul general consolidat: toate bugetele publice, fără transferurile dintre ele. Cheltuielile: ${totals.spendingChange} față de ${previous}.`
-              : t`Bugetul general consolidat: toate bugetele publice, fără transferurile dintre ele.`}
-          </p>
-        </div>
-      ) : null}
+        )}
+      </dl>
+      {totals.deficit !== null && (
+        <p className="mt-5 border-t pt-4 text-pretty text-sm leading-relaxed">
+          {t`Din fiecare 100 de lei cheltuiți, ${totals.fromRevenue} au venit din încasări și ${totals.borrowed} sunt deficit.`}
+        </p>
+      )}
     </div>
   )
 }
@@ -125,14 +139,27 @@ function SourcesLine({ className }: { readonly className?: string }) {
   )
 }
 
+function AnalysisLink() {
+  const { picked } = usePageYear()
+  return (
+    <Link
+      to="/national-budget/analytics"
+      search={((previous: Record<string, unknown>) => ({ ...siteKeys(previous), perioada: picked.partial ? picked.label : picked.year })) as never}
+      className={SHORTCUT_LINK}
+    >
+      {t`Analize avansate`}
+    </Link>
+  )
+}
+
 export function Hero() {
   return (
     <section className="relative border-b">
       <TwoLayerLattice idPrefix="national-budget-home" />
-      <RuledFrame marker="hero" className="py-12 sm:py-16 lg:py-20">
+      <RuledFrame marker="hero" className="py-5 sm:py-10 lg:py-12">
         <CornerTicks />
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8 lg:pb-10">
-          <div className="min-w-0 lg:col-span-7">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:items-center lg:gap-x-10 lg:pb-6">
+          <div className="min-w-0 lg:col-span-7 lg:self-end">
             <nav aria-label={t`Ești aici`} className="text-sm text-muted-foreground">
               <Link to="/" search={((previous: Record<string, unknown>) => siteKeys(previous)) as never} className="-my-3 inline-block py-3 transition-colors hover:text-foreground">
                 {t`Acasă`}
@@ -146,36 +173,36 @@ export function Hero() {
               </span>
               <span className="text-foreground">{t`Național`}</span>
             </nav>
-            <h1 className="mt-5 text-[clamp(2.2rem,8vw+0.6rem,2.75rem)] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em] sm:text-6xl lg:text-7xl">
+            <h1 className="mt-3 sm:mt-5 text-[clamp(2.2rem,8vw+0.6rem,2.75rem)] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em] sm:text-6xl lg:text-7xl">
               {t`Bugetul țării,`}
               <br />
               {t`pe înțeles`}
             </h1>
             <Lede />
             <YearScope fallback={<div className="mt-6 h-10 w-40 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
-              <YearPicker className="mt-6" />
+              <YearNavigation />
             </YearScope>
-            <nav aria-label={t`Scurtături`} className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-              <span className="w-full text-sm text-muted-foreground sm:w-auto">{t`Sau mergi direct la`}</span>
-              <Link to="/national-budget/analytics" search={((previous: Record<string, unknown>) => siteKeys(previous)) as never} className={SHORTCUT_LINK}>
-                {t`Analize avansate`}
-              </Link>
-              <Link
-                to="/national-budget/2027/proiect"
-                data-no-warmup=""
-                preload={false}
-                search={siteKeys}
-                className={cn(SHORTCUT_LINK, 'text-primary hover:underline')}
-              >
-                {t`Proiectul bugetului pe 2027`}
-              </Link>
-            </nav>
           </div>
-          <div className="min-w-0 lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
             <YearScope fallback={<div className="h-80 animate-pulse border bg-muted/40" />}>
               <BalancePanel />
             </YearScope>
           </div>
+          <nav aria-label={t`Scurtături`} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:self-start">
+            <span className="hidden text-sm text-muted-foreground sm:inline">{t`Sau mergi direct la`}</span>
+            <YearScope fallback={<Link to="/national-budget/analytics" search={siteKeys} className={SHORTCUT_LINK}>{t`Analize avansate`}</Link>}>
+              <AnalysisLink />
+            </YearScope>
+            <Link
+              to="/national-budget/2027/proiect"
+              data-no-warmup=""
+              preload={false}
+              search={siteKeys}
+              className={cn(SHORTCUT_LINK, 'text-primary hover:underline')}
+            >
+              {t`Proiectul bugetului pe 2027`}
+            </Link>
+          </nav>
           <SourcesLine className="min-w-0 lg:absolute lg:inset-x-8 lg:bottom-6" />
         </div>
         <span className="absolute inset-x-0 top-full z-30 mt-px">

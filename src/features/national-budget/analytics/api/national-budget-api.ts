@@ -178,14 +178,21 @@ export async function fetchExecutionGrid(
       ),
     ),
   )
-  const byId = new Map(answers.flatMap((answer) => answer.results).map((result) => [result.item.itemId, result]))
-  return {
-    snapshot: answers[0]?.snapshot ?? snapshot,
-    results: itemIds.flatMap((itemId) => {
-      const result = byId.get(itemId)
-      return result ? [result] : []
-    }),
-  }
+  // An absent period is carried as a gap inside a series. A missing
+  // series or a response from another bulletin is a failed read.
+  const results = answers.flatMap((answer, index) => {
+    const expected = chunks[index]
+    const byId = new Map(answer.results.map((result) => [result.item.itemId, result]))
+    if (answer.snapshot !== snapshot || byId.size !== expected.length || answer.results.length !== expected.length) {
+      throw new NationalBudgetApiError('malformed', 'Inconsistent national budget grid')
+    }
+    return expected.map((id) => {
+      const row = byId.get(id)
+      if (!row || row.basis !== basis || row.unit !== 'RON') throw new NationalBudgetApiError('malformed', 'Unexpected budget series')
+      return row
+    })
+  })
+  return { snapshot, results }
 }
 
 /** One item at one date, with the releases its value was read from: a value's evidence. */
@@ -278,7 +285,7 @@ export async function fetchApprovedTotals(input: ApprovedTotalsInput, snapshot: 
 }
 
 export type ApprovedSeriesInput = {
-  readonly axis: { readonly targetYearsOfEdition: string } | { readonly editionsForTarget: { readonly targetYear: number } } | { readonly ownYearApprovals: Record<string, never> }
+  readonly axis: { readonly targetYearsOfEdition: string } | { readonly editionsForTarget: { readonly targetYear: number } } | { readonly ownYearApprovals: { readonly editionIds?: readonly string[] } }
   readonly fund: BudgetFund
   readonly total: BudgetApprovedTotalKey
   readonly creditType?: BudgetCreditType

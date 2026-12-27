@@ -9,9 +9,7 @@
 import { usePrefetchQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
 
-import { executionGridOptions, observationsOptions, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
-import { cellsOf } from '@/features/national-budget/analytics/lib/analytics-data'
-import { lastCompleteYear } from '@/features/national-budget/analytics/lib/analytics-view'
+import { observationsOptions, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { absDecimal, exactChange, exactPercent, isNegative, plotOf } from '@/features/national-budget/analytics/lib/exact'
 import { sumDecimals } from '@/lib/exact-decimal'
 import { formatHubNumber } from '@/features/private-companies/lib/hub-format'
@@ -19,7 +17,7 @@ import type { BudgetNationalCatalog } from '@/schemas/national-budget-api'
 import { REVENUE_PARTS, SPENDING_PARTS, TOTAL_ITEMS, anafTotal, gdpOf, yearTotalsOf, yearViews, type YearView } from '../lib/home-data'
 import { authorityName, chapterName, partHint, partName, restOf } from '../lib/home-format'
 import { gdpLeiOf, outOfHundred, populationOf } from '../lib/per-resident'
-import { useAnafAuthorities, useAnafChapterYears, useTotalsHistory, useYearLines } from './use-home-data'
+import { gdpSharesOptions, INTEREST, LINE_SETS, useAnafAuthorities, useAnafChapterYears, useTotalsHistory, useYearLines } from './use-home-data'
 
 // ───────────────────────────────────────────────────────────── changes ──
 
@@ -114,7 +112,7 @@ export function hundredOf(
 
 /** The year's totals as printed, and how many lei of every 100 spent were borrowed (and came from revenue). */
 export function useOfficialTotals(view: YearView) {
-  const lines = useYearLines(view, [TOTAL_ITEMS.revenue, TOTAL_ITEMS.spending, TOTAL_ITEMS.balance])
+  const lines = useYearLines(view, LINE_SETS.totals)
   const at = (itemId: string) => lines.now(itemId)?.exact ?? null
   const was = (itemId: string) => lines.before(itemId)?.exact ?? null
   const spending = at(TOTAL_ITEMS.spending)
@@ -183,14 +181,6 @@ export type BorrowedYear = {
   readonly lei: number | null
 }
 
-export function borrowedSharesOptions(client: ReturnType<typeof useQueryClient>, catalog: BudgetNationalCatalog) {
-  return observationsOptions(client, catalog.snapshots.execution, {
-    months: personYearsOf(catalog).map((view) => view.month),
-    measures: ['GDP_SHARE'],
-    lineItems: ['excedent(+) / deficit(-)'],
-  })
-}
-
 /**
  * Every year the page offers, oldest first: the deficit as printed and its
  * share of GDP. The share is the bulletin's own where it prints one (2019
@@ -201,7 +191,7 @@ export function useBorrowedYears(): readonly BorrowedYear[] {
   const catalog = useNationalCatalog()
   const client = useQueryClient()
   const views = [...personYearsOf(catalog)].reverse()
-  const { data: shares } = useSuspenseQuery(borrowedSharesOptions(client, catalog))
+  const { data: shares } = useSuspenseQuery(gdpSharesOptions(client, catalog))
   const first = Number(catalog.execution.coverage.firstMonth.slice(0, 4))
   const running = useOfficialTotals(newestViewOf(catalog))
   const totals = new Map(yearTotalsOf(yearCells, first, complete).map((row) => [row.year, row]))
@@ -225,22 +215,11 @@ export function useBorrowedYears(): readonly BorrowedYear[] {
   })
 }
 
-export function interestTrendOptions(client: ReturnType<typeof useQueryClient>, catalog: BudgetNationalCatalog) {
-  return executionGridOptions(client, catalog.snapshots.execution, {
-    itemIds: ['mfin.bgc.expenditure.interest'],
-    basis: 'FULL_YEAR',
-    period: { type: 'YEAR', interval: { start: '2006', end: String(lastCompleteYear(catalog.execution.coverage)) } },
-  })
-}
-
 /** Interest on the debt every full year since 2006, as printed; null where a year has none. */
 export function useInterestTrend(): readonly { readonly year: number; readonly exact: string | null }[] {
-  const catalog = useNationalCatalog()
-  const client = useQueryClient()
-  const { data } = useSuspenseQuery(interestTrendOptions(client, catalog))
-  const cells = cellsOf(data.results[0])
-  const complete = lastCompleteYear(catalog.execution.coverage)
-  return Array.from({ length: complete - 2005 }, (_, index) => ({ year: 2006 + index, exact: cells.get(String(2006 + index))?.exact ?? null }))
+  const { yearCells, complete } = useTotalsHistory()
+  const cells = yearCells.get(INTEREST)
+  return Array.from({ length: complete - 2005 }, (_, index) => ({ year: 2006 + index, exact: cells?.get(String(2006 + index))?.exact ?? null }))
 }
 
 // ─────────────────────────────────────────── the year, month by month ──
@@ -433,8 +412,6 @@ export function useBudgets(view: YearView): Budgets | null {
 export function usePersonPrefetch(view: YearView) {
   const catalog = useNationalCatalog()
   const client = useQueryClient()
-  usePrefetchQuery(borrowedSharesOptions(client, catalog))
-  usePrefetchQuery(interestTrendOptions(client, catalog))
   usePrefetchQuery(yearSoFarOptions(client, catalog))
   usePrefetchQuery(budgetsOptions(client, catalog, view))
 }

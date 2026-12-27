@@ -73212,3 +73212,30 @@ msgstr "Σ POP201D / Σ POP108D × 1,000"
 #: src/features/statistics/lib/territory-derived.ts:134
 msgid "Σ POP206D / Σ POP108D × 1.000"
 msgstr "Σ POP206D / Σ POP108D × 1,000"
+
+#: src/features/national-budget/home/components/person-head.tsx:54
+msgid "Anul anterior disponibil"
+msgstr "Previous available year"
+
+#: src/features/national-budget/home/components/person-head.tsx:58
+msgid "Anul următor disponibil"
+msgstr "Next available year"
+
+#. placeholder {0}: shortcut.text
+#: src/features/national-budget/home/components/person-head.tsx:65
+msgid "Execuție · {0}"
+msgstr "Actuals · {0}"
+
+#. placeholder {0}: view.text
+#: src/features/national-budget/home/components/national-budget-home-page.tsx:51
+msgid "Nu avem execuția pentru {asked}. Afișăm {0}."
+msgstr "Actuals are unavailable for {asked}. Showing {0}."
+
+#: src/features/national-budget/home/components/person-head.tsx:82
+msgid "Toate bugetele publice, fără transferurile dintre ele."
+msgstr "All public budgets, excluding transfers between them."
+
+#. placeholder {0}: shortcut.year
+#: src/features/national-budget/home/components/person-head.tsx:65
+msgid "Ultimul an complet · {0}"
+msgstr "Latest full year · {0}"

@@ -10,11 +10,11 @@
 import { useQueryClient, useSuspenseQueries, type QueryClient } from '@tanstack/react-query'
 
 import { observationsOptions } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
-import { focusOf, itemsOf, type Cell, type Population } from '@/features/national-budget/analytics/lib/analytics-data'
+import { focusOf, historyMonths, itemsOf, type Cell, type Population } from '@/features/national-budget/analytics/lib/analytics-data'
 import type { AdvancedState, BudgetKey } from '@/features/national-budget/analytics/lib/analytics-state'
 import { SECTION_OF, lastCompleteYear, type ExecPeriod } from '@/features/national-budget/analytics/lib/analytics-view'
 import { plotOf } from '@/features/national-budget/analytics/lib/exact'
-import { periodsBetween, shiftYears, yearOf, type PeriodLabel } from '@/features/national-budget/analytics/lib/series'
+import { shiftYears, yearOf, type PeriodLabel } from '@/features/national-budget/analytics/lib/series'
 import type { BudgetNationalCatalog, BudgetObservation } from '@/schemas/national-budget-api'
 
 /** The column every workbook release prints next to the budgets: its presence tells a blank cell from a release with no budget columns. */
@@ -28,15 +28,14 @@ export type BudgetWindow = {
   readonly basis: 'FULL_YEAR' | 'YTD'
 }
 
-export function budgetWindow(catalog: BudgetNationalCatalog, pas: 'an' | 'luna'): BudgetWindow {
+export function budgetWindow(catalog: BudgetNationalCatalog, pas: 'an' | 'luna', selected?: string | null): BudgetWindow {
   const coverage = catalog.execution.coverage
   if (pas === 'an') {
     const months: string[] = []
     for (let year = yearOf(coverage.firstMonth); year <= lastCompleteYear(coverage); year += 1) months.push(`${year}-12`)
     return { months, labelOf: (month) => month.slice(0, 4), type: 'YEAR', basis: 'FULL_YEAR' }
   }
-  const last = coverage.lastMonth
-  return { months: periodsBetween('MONTH', `${yearOf(last) - 3}-01`, last).slice(-36), labelOf: (month) => month, type: 'MONTH', basis: 'YTD' }
+  return { months: historyMonths(catalog, selected), labelOf: (month) => month, type: 'MONTH', basis: 'YTD' }
 }
 
 /** A population's lines as the release prints them: what a budget's observations are read and matched by. */
