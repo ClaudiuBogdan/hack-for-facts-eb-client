@@ -16,7 +16,7 @@ import {
   mapVoteDetail,
   mapVoteListItem,
 } from "./parliament-mappers";
-import { PARLIAMENT_BILL_QUERY, PARLIAMENT_VOTE_QUERY, PARLIAMENT_VOTES_QUERY } from "./parliament-queries";
+import { PARLIAMENT_BILL_QUERY, PARLIAMENT_MEMBER_PROFILE_QUERY, PARLIAMENT_VOTE_QUERY, PARLIAMENT_VOTES_QUERY } from "./parliament-queries";
 import type {
   RawParliamentBillDetail,
   RawParliamentBillSummary,
@@ -767,7 +767,7 @@ describe("mapMemberProfile", () => {
             itemKey: "c1",
             title: "Q",
             itemDate: "2026-04-22",
-            responseStatus: "answered",
+            responseEvidenceState: "observed_response",
             sourceUrl: "https://www.cdep.ro/interpelari/2026/c1",
           },
         ],
@@ -822,7 +822,7 @@ describe("mapMemberProfile", () => {
             itemKey: "c1",
             title: "Întrebare fără dată",
             itemDate: null,
-            responseStatus: null,
+            responseEvidenceState: "no_response_observed",
           },
         ],
       },
@@ -840,6 +840,33 @@ describe("mapMemberProfile", () => {
     expect(profile.interestDeclarations[0]?.registeredAt).toBeUndefined();
   });
 
+  it.each([
+    ["observed_response", "raspuns"],
+    ["no_response_observed", "fara_raspuns_inregistrat"],
+    ["parse_incomplete", undefined],
+    ["not_extracted", undefined],
+    ["a_state_added_later", undefined],
+    [null, undefined],
+    [undefined, undefined],
+  ])("labels a question whose answer evidence is %s as %s", (responseEvidenceState, status) => {
+    const profile = mapMemberProfile({
+      mandateKey: "2:2024:1",
+      fullName: null,
+      constituencyName: null,
+      legislature: "2024",
+      controlItems: { total: 1, items: [{ itemKey: "c1", title: "Q", itemDate: null, responseEvidenceState }] },
+      declarations: [],
+    });
+    expect(profile.writtenQuestions).toHaveLength(1);
+    expect(profile.writtenQuestions[0]?.status).toBe(status);
+  });
+
+  it("asks for the recorded answer, never for the way the question was put", () => {
+    // `responseStatus` holds the source's „Mod adresare” („în scris”): it says nothing about an answer.
+    expect(PARLIAMENT_MEMBER_PROFILE_QUERY).toContain("responseEvidenceState");
+    expect(PARLIAMENT_MEMBER_PROFILE_QUERY).not.toContain("responseStatus");
+  });
+
   it("maps control-item aiMetadata onto the written question (C1)", () => {
     const profile = mapMemberProfile({
       mandateKey: "1:2024:1",
@@ -853,7 +880,7 @@ describe("mapMemberProfile", () => {
             itemKey: "c1",
             title: "Q",
             itemDate: "2026-04-22",
-            responseStatus: null,
+            responseEvidenceState: "no_response_observed",
             aiMetadata: {
               summary: "Rezumat AI.",
               policyDomains: ["Sănătate"],
