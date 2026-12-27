@@ -99,6 +99,7 @@ function fullBill(overrides: Record<string, unknown> = {}): ParliamentBillDetail
     documents: [
       { documentId: 'd-1', label: 'Initial text', url: 'https://www.senat.ro/d1.pdf', publishedAt: '2026-03-23', chamber: 'senat', versionLabel: 'Version 1' },
     ],
+    currentText: { label: 'Adopted text', url: 'https://www.senat.ro/fs.pdf' },
     timeline: [],
     relatedVotes: [relatedVote('senat:1'), relatedVote('senat:2'), relatedVote('senat:3')],
     dossierBillIds: ['100', 'senat:100-2026'],
@@ -244,9 +245,7 @@ describe('the bill dossier in English', () => {
     expect(screen.getByText('Senate code: L100/2026 · Government registration: E 12/2026')).toBeInTheDocument()
     expect(screen.getByText('We collected this data on 17 June 2026.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Current version of the bill' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Download document' })).toBeInTheDocument()
-    expect(screen.getByText('23 March 2026')).toBeInTheDocument()
-    expect(screen.getByText('Senate')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download document' })).toHaveAttribute('href', 'https://www.senat.ro/fs.pdf')
     expect(screen.getByRole('heading', { name: 'Linked votes' })).toBeInTheDocument()
     expect(screen.getByText('The votes in Parliament linked to this bill.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See all votes' })).toBeInTheDocument()

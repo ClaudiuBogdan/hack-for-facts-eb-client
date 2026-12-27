@@ -11,7 +11,6 @@ import { getParliamentVoteSummary } from '../api/parliament-api-sync'
 import {
   formatBillDate,
   formatBillUpdatedAt,
-  getChamberLabel,
 } from '../lib/formatting'
 import {
   getBillCurrentStageLabel,
@@ -32,12 +31,7 @@ import { BillLawName } from './bill-law-name'
 import { billDetailCardClassName, billDetailSectionTitleClassName } from '../lib/bill-detail-theme'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { AiSummaryCard } from './ai-summary-card'
-import { ParliamentChamberMark } from './parliament-hub-panel'
 import { VoteChamberVoteCard } from './vote-chamber-vote-card'
-import {
-  PARLIAMENT_CAMERA_MARK,
-  PARLIAMENT_SENAT_MARK,
-} from '../lib/hub-theme'
 
 type Props = {
   readonly bill: ParliamentBillDetail
@@ -90,11 +84,6 @@ function BillProcedureFact({
 /** Detalii tab — main bill overview matching UK Parliament Details layout */
 export function BillDetailsTab({ bill }: Props) {
   const locale = useParliamentLocale()
-  const currentDocument = bill.documents[bill.documents.length - 1]
-  const originColor =
-    bill.originatingChamber === 'camera'
-      ? PARLIAMENT_CAMERA_MARK
-      : PARLIAMENT_SENAT_MARK
   // Keep each summary PAIRED with its edge role: the cards all carry the bill's
   // own title, so the role and the chamber are the only things that tell a
   // procedural division apart from the final vote.
@@ -489,60 +478,22 @@ export function BillDetailsTab({ bill }: Props) {
         </section>
       ) : null}
 
-      {currentDocument ? (
+      {bill.currentText ? (
         <section>
           <h2 className={billDetailSectionTitleClassName}>{t`Versiunea curentă a proiectului`}</h2>
           <div className={cn(billDetailCardClassName, 'mt-4 max-w-3xl overflow-hidden')}>
             <div className="flex flex-col gap-4 border-l-4 border-parliament-link p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-base font-bold text-parliament-resource">{currentDocument.label}</p>
-                {currentDocument.versionLabel ? (
-                  <p className="mt-1 text-sm text-parliament-muted">
-                    {currentDocument.versionLabel}
-                  </p>
-                ) : null}
-              </div>
+              <p className="text-base font-bold text-parliament-resource">{bill.currentText.label}</p>
               <Button
                 asChild
                 variant="outline"
                 className="rounded-none border-2 border-parliament-link text-parliament-link hover:bg-parliament-link/5"
               >
-                <a href={currentDocument.url} target="_blank" rel="noopener noreferrer">
+                <a href={bill.currentText.url} target="_blank" rel="noopener noreferrer">
                   <Download className="mr-2 h-4 w-4" />
                   {t`Descarcă document`}
                 </a>
               </Button>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-parliament-border px-5 py-3">
-              {currentDocument.publishedAt ? (
-                <p className="text-sm text-parliament-muted">
-                  {formatBillDate(currentDocument.publishedAt, locale)}
-                </p>
-              ) : (
-                <span />
-              )}
-              {currentDocument.chamber ? (
-                <div className="flex items-center gap-2">
-                  <ParliamentChamberMark
-                    color={
-                      currentDocument.chamber === 'camera'
-                        ? PARLIAMENT_CAMERA_MARK
-                        : PARLIAMENT_SENAT_MARK
-                    }
-                    className="mt-0"
-                  />
-                  <span className="text-sm text-parliament-muted">
-                    {getChamberLabel(currentDocument.chamber)}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <ParliamentChamberMark color={originColor} className="mt-0" />
-                  <span className="text-sm text-parliament-muted">
-                    {getChamberLabel(bill.originatingChamber)}
-                  </span>
-                </div>
-              )}
             </div>
           </div>
         </section>

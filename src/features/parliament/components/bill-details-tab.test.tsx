@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import {
   ParliamentBillDetailSchema,
@@ -124,6 +124,25 @@ describe('BillDetailsTab — no long-title restatement', () => {
     const link = screen.getByRole('link', { name: 'Legea nr. 12/2023' })
     expect(link).toHaveAttribute('href', expect.stringContaining('/legislation/acts/145905'))
     expect(link.closest('p')).toHaveTextContent('Devenit Legea nr. 12/2023.')
+  })
+})
+
+describe('BillDetailsTab — Versiunea curentă a proiectului', () => {
+  const report = { documentId: 'd-1', label: 'Raport comisie', url: 'https://www.cdep.ro/rp234.doc' }
+
+  it('shows the bill’s own text and names no chamber beside it', () => {
+    render(<BillDetailsTab bill={buildBill({ documents: [report], currentText: { label: 'Forma adoptată de Senat', url: 'https://www.senat.ro/06L998FS.PDF' } })} />)
+    const box = screen.getByRole('heading', { name: 'Versiunea curentă a proiectului' }).closest('section')!
+    expect(within(box).getByText('Forma adoptată de Senat')).toBeInTheDocument()
+    expect(within(box).getByRole('link', { name: 'Descarcă document' })).toHaveAttribute('href', 'https://www.senat.ro/06L998FS.PDF')
+    // The bill began in the Chamber; this text is the Senate's.
+    expect(box).not.toHaveTextContent('Camera Deputaților')
+  })
+
+  it('shows no box, rather than a report, when our data does not hold the text', () => {
+    render(<BillDetailsTab bill={buildBill({ documents: [report] })} />)
+    expect(screen.queryByRole('heading', { name: 'Versiunea curentă a proiectului' })).toBeNull()
+    expect(screen.queryByText('Raport comisie')).toBeNull()
   })
 })
 
