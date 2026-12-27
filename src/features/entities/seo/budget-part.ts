@@ -1,3 +1,16 @@
+import { canonicalEntityCui } from '../lib/entity-page-views'
+import type { ExecutionGqlReportType } from '@/schemas/reporting'
+
+export function isExecutionReport(report: unknown): report is ExecutionGqlReportType {
+  return report === 'DETAILED' || report === 'PRINCIPAL_AGGREGATED' || report === 'SECONDARY_AGGREGATED'
+}
+
+/** /primarie can infer a parent and switch to detailed reporting after hydration.
+ * Only these explicit choices cannot change when the relationships arrive. */
+export function pinnedCityHallScope(report: unknown, creditor: unknown): boolean {
+  return report === 'DETAILED' && typeof creditor === 'string' && canonicalEntityCui(creditor) === creditor
+}
+
 /** How much of an institution's own report, the one its page opens with, a view holds: all of it, its own money without the institutions under it, one funder's, or both limits at once. */
 export type BudgetPart = 'whole' | 'own' | 'funder' | 'both'
 
@@ -16,6 +29,6 @@ export function sharedBudgetPart({ ownReport, shownReport, mainCreditorCui, spen
   const own = !ownReport || shownReport === ownReport
   if (!own && shownReport !== 'DETAILED') return null
   if (own && !mainCreditorCui) return 'whole'
-  if (spent === null) return null
+  if (spent == null) return null
   return own ? 'funder' : mainCreditorCui ? 'both' : 'own'
 }

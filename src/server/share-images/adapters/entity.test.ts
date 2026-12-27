@@ -409,6 +409,14 @@ describe('the reads', () => {
   afterEach(() => vi.restoreAllMocks())
   const load = (query: string, signal = AbortSignal.timeout(5000)) => loadEntityCard({ params: { cui: '12345678', context: parseEntityShareFilterContext(new URLSearchParams(query)) }, locale: 'ro', signal })
 
+  it('does not draw a different report than the one the page requested', async () => {
+    const snapshot = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue({ ...TOWN, default_report_type: 'PRINCIPAL_AGGREGATED' })
+    const chapters = vi.spyOn(redesignApi, 'fetchSpendingByChapter')
+    expect(await load('year=2025&report_type=DETAILED&main_creditor_cui=99')).toBeNull()
+    expect(snapshot.mock.calls[0]?.[0]).toMatchObject({ reportType: 'DETAILED', mainCreditorCui: '99' })
+    expect(chapters).not.toHaveBeenCalled()
+  })
+
   it('asks for the five periods in amounts, also on a growth view, and for a place\'s chapters in the headline\'s own scope', async () => {
     const snapshot = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue({ ...TOWN, totalExpenses: 1000, default_report_type: 'DETAILED' })
     const chapters = vi.spyOn(redesignApi, 'fetchSpendingByChapter').mockResolvedValue({ chapters: [{ chapter: '84', amount: 600 }, { chapter: '65', amount: 400 }], months: [] })
