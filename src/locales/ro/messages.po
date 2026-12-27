@@ -73317,3 +73317,7 @@ msgstr "Toate bugetele publice, fără transferurile dintre ele."
 #: src/features/national-budget/home/components/person-head.tsx:65
 msgid "Ultimul an complet · {0}"
 msgstr "Ultimul an complet · {0}"
+
+#: src/features/national-budget/analytics/components/analytics-execution.tsx:128
+msgid "Valoare în fișier, înainte de conversie"
+msgstr "Valoare în fișier, înainte de conversie"
