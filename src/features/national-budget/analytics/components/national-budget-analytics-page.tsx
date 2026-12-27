@@ -13,10 +13,10 @@ import { stopCounting } from '@/features/landing/components/count-up'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { useAnalyticsState } from '@/features/national-budget/analytics/hooks/use-analytics-state'
 import { useBudgetFigures } from '@/features/national-budget/analytics/hooks/use-budget-lines'
-import { approvedRecordsOptions, approvedTotalsOptions, executionGridOptions, observationsOptions, useApprovedSeries, useExecutionGrid, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
+import { approvedRecordsOptions, approvedTotalsOptions, executionGridOptions, observationsOptions, useApprovedSeries, usePrintedAnnex, useExecutionGrid, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { type BarPoint, visibleEditionIds, cellsOf, comparisonInput, creditTypeOf, editionOf, focusOf, gdpShares, itemsOf, labelOf, largestShare, pointsOf, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
 import { inSentence, moneyText, monthText, shortName } from '@/features/national-budget/analytics/lib/analytics-format'
-import { TABS, itemOfRand, type AdvancedState, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
+import { TABS, usesPrintedChapters, itemOfRand, type AdvancedState, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
 import { approvedStatusText, budgetPhrase, budgetWhen, changeOf, chapterLabel, componentLabel, cumulativeOf, type ExecPeriod, execPeriodOf, FUND_OF, fundLabel, headlineParts, headlineText, isExecution, lastCompleteYear, lawText, periodText, populationLabel, previousText, SECTION_OF, shareOf, SPENDING_TOTAL_OF, TOP_DEPTH, yearsOfLaw } from '@/features/national-budget/analytics/lib/analytics-view'
 import { absDecimal, exactFigure, isNegative, plotOf, thousandToLei } from '@/features/national-budget/analytics/lib/exact'
 import { SECTION_ROOT, cutLines } from '@/features/national-budget/analytics/lib/lines'
@@ -31,7 +31,8 @@ import { BudgetCategoriesAnswer, BudgetTimeAnswer, BudgetYears, BudgetsAnswer } 
 import { ContentsSheet, SearchButton } from './analytics-contents'
 import { AnswerBar, FiltersButton, FilterSheet, LawYearMenu, PeriodMenu, QuestionsMenu, Trail } from './analytics-controls'
 import { CategoriesAnswer, TimeAnswer } from './analytics-execution'
-import { AuthoritiesAnswer, ChaptersAnswer, EditionsAnswer, FundsAnswer } from './analytics-law'
+import { printedAmount } from '../lib/printed-annex'
+import { AuthoritiesAnswer, ChaptersAnswer, EditionsAnswer, FundsAnswer, PrintedChapters } from './analytics-law'
 import { BandRead, NotesMarker, ShareIcon, TablePending, Unavailable } from './analytics-parts'
 import { PeriodBars } from './analytics-period-bars'
 
@@ -683,6 +684,8 @@ function Figures(props: {
     ) : props.edition ? (
       state.tip === 'ministere' ? (
         <AuthorityFigures {...props} edition={props.edition} />
+      ) : usesPrintedChapters(state) && !props.edition.hasConflictingInterpretations ? (
+        <PrintedFigures edition={props.edition} state={state} />
       ) : (
         <LawFigures {...props} edition={props.edition} />
       )
@@ -815,6 +818,22 @@ function BalanceFigures({ catalog, period }: { readonly catalog: BudgetNationalC
   const cover = revenue !== null && spending !== null ? shareOf(revenue, spending) : null
   if (cover !== null) facts.push(percent('cover', cover, t`Veniturile acoperă`, t`din cheltuieli`, 1))
   return <Band facts={facts} empty={t`Buletinele nu au o valoare pentru ${when}.`} />
+}
+
+function PrintedFigures({ edition, state }: { readonly edition: BudgetApprovedEdition; readonly state: AdvancedState }) {
+  const annex = usePrintedAnnex(edition, state.fond)
+  if (!annex) return null
+  const year = edition.budgetYear
+  const approved = printedAmount(annex.total, year)
+  const revenue = printedAmount(annex.revenue, year)
+  const balance = printedAmount(annex.balance, year)
+  const next = annex.years.includes(year + 1) ? printedAmount(annex.total, year + 1) : null
+  const facts: HubFact[] = []
+  if (approved !== null) add(facts, money('spending', thousandToLei(approved), t`Cheltuieli aprobate`, fundLabel(state.fond)))
+  if (revenue !== null) add(facts, money('revenue', thousandToLei(revenue), t`Venituri prevăzute`, fundLabel(state.fond)))
+  if (balance !== null) add(facts, money('balance', absDecimal(thousandToLei(balance)), isNegative(balance) ? t`Deficit prevăzut` : t`Excedent prevăzut`, fundLabel(state.fond)))
+  if (next !== null) add(facts, money('next', thousandToLei(next), t`Estimare pentru ${year + 1}`, lawText(year)))
+  return <Band facts={facts} empty={t`Nu am putut verifica sumele din această anexă.`} />
 }
 
 function LawFigures({ catalog, state, edition }: { readonly catalog: BudgetNationalCatalog; readonly state: AdvancedState; readonly edition: BudgetApprovedEdition }) {
@@ -962,6 +981,7 @@ function Answer({
   }
   if (state.tip === 'ministere') return <AuthoritiesAnswer state={state} catalog={catalog} edition={edition} onChange={onChange} />
   if (state.dupa === 'legi') return <EditionsAnswer state={state} catalog={catalog} lawYear={lawYear} onChange={onChange} />
+  if (usesPrintedChapters(state)) return <PrintedChapters state={state} edition={edition} onChange={onChange} />
   if (state.dupa === 'capitole') return <ChaptersAnswer state={state} edition={edition} onChange={onChange} />
   return <FundsAnswer state={state} edition={edition} />
 }
@@ -1083,7 +1103,9 @@ function LawYears({
   return (
     <PeriodBars
       points={points}
-      caption={t`${inSentence(fundLabel(fund))}, ${total === 'REVENUE_TOTAL' ? t`venituri prevăzute` : t`cheltuieli aprobate`} de legea fiecărui an`}
+      caption={usesPrintedChapters(state)
+        ? `${inSentence(fundLabel(fund))}, ${state.credite === 'angajament' ? t`credite de angajament` : t`credite bugetare`}. ${t`Graficul compară doar anii în care legea precizează tipul creditelor. Sumele din 2016 și 2017 apar separat, în tabele.`}`
+        : t`${inSentence(fundLabel(fund))}, ${total === 'REVENUE_TOTAL' ? t`venituri prevăzute` : t`cheltuieli aprobate`} de legea fiecărui an`}
       selected={String(lawYear)}
       onSelect={(label) => onChange({ an: Number(label), rand: null })}
       labelledBy={titleId}

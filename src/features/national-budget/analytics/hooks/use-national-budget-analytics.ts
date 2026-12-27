@@ -8,6 +8,10 @@
  */
 import { queryOptions, useQuery, useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
 
+import type { BudgetApprovedEdition } from '@/schemas/national-budget-api'
+import type { LawFund } from '../lib/analytics-state'
+import { SYNTHESIS_OF } from '../lib/analytics-view'
+import { printedAnnex } from '../lib/printed-annex'
 import { rowsForLawView, type LawView } from '../lib/law-rows'
 import type { BudgetSeriesBasis, PeriodType } from '@/schemas/national-budget-api'
 import {
@@ -133,6 +137,12 @@ export function useApprovedSeries(input: ApprovedSeriesInput) {
 export function useApprovedRecords(input: ApprovedRecordsInput, view: LawView = 'all') {
   const client = useQueryClient()
   return useSuspenseQuery(approvedRecordsOptions(client, useSnapshots().approved, input, view)).data
+}
+
+// Share the same compact set of printed rows between the figures and chapter table.
+export function usePrintedAnnex(edition: BudgetApprovedEdition, fund: LawFund) {
+  const { rows } = useApprovedRecords({ editionId: edition.id, form: SYNTHESIS_OF[fund], rowRoles: ['DESCRIPTOR'] }, 'printed')
+  return printedAnnex(edition, fund, rows)
 }
 
 /** One value's evidence, read when its popover opens (not during the page's render). */
