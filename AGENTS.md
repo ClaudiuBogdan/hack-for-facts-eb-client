@@ -122,6 +122,15 @@ and 10+ features carry `mocks/`.
   nightly run. Details in the `verify-and-ship` skill.
 - Work lands on the **`dev` branch**. Commit messages follow conventional commits
   (`feat(procurement): …`) by convention — there's no commitlint here to catch you.
+- Before a release, compare the candidate with the version now live, including
+  fixes that exist only there. Agree on scope before building variants. Check new
+  API fields against the running server first. If an API rollback removes fields
+  the client needs, roll back the client first.
+- Check each affected page on first load, at a narrow width, and signed in where
+  that applies. Tell zero, absent, withheld and unavailable data apart. For period
+  comparisons, test the year boundaries against the source's cutoff date.
+- Keep browser cookies, storage, headers and private response data out of test
+  output, screenshots and failure reports.
 - No AI-attribution trailers in commit messages.
 
 ## Where to look
