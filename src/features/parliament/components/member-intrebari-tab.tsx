@@ -84,7 +84,7 @@ export function MemberIntrebariTab({ member }: Props) {
     >
       <aside className={memberDetailNoticeClassName}>
         <p>
-          {t`Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil.`}
+          {t`„Răspuns primit” apare la întrebările pentru care am găsit răspunsul în sursa parlamentară. Dacă lipsește, nu înseamnă că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil.`}
         </p>
       </aside>
 
