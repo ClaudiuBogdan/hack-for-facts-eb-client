@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SEAP_WHOLE_YEAR } from '@/features/procurement/lib/direct-years'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const redirectMock = vi.fn((options: Record<string, unknown>) => ({
@@ -70,7 +71,7 @@ async function importLegacyRoute(path: string) {
 }
 
 // The explorer's own default when a link named no period: the previous calendar year.
-const LAST_YEAR = new Date().getFullYear() - 1
+const LAST_YEAR = SEAP_WHOLE_YEAR
 
 describe('legacy achizitii redirects', () => {
   beforeEach(() => {

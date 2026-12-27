@@ -1,5 +1,6 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
+import { SEAP_WHOLE_YEAR } from './direct-years'
 
 /**
  * The front door's read model: what `/procurement` may say about public
@@ -75,7 +76,7 @@ export interface CountyFigure {
 }
 
 export interface NationalRead {
-  /** The calendar year the page describes: the last complete one. */
+  /** The year the page describes: the last one whole in SEAP's data. */
   readonly year: number
   readonly contract: PopulationFigures
   /** Framework agreements signed in the year: counted only (a ceiling is not a purchase). */
@@ -116,9 +117,9 @@ export interface RecentRecord {
 
 // ─────────────────────────────────────────────────────────── the year ──
 
-/** The year the page describes: the last complete calendar year. */
-export function homeYear(now: Date = new Date()): number {
-  return now.getFullYear() - 1
+/** The year the page describes: the last one whole in SEAP's data, not in the calendar. */
+export function homeYear(): number {
+  return SEAP_WHOLE_YEAR
 }
 
 export { DIRECT_COMPARABLE_FROM, holdsOldPortal } from './direct-years'

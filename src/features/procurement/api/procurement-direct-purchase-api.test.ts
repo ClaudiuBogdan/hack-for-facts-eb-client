@@ -19,9 +19,9 @@ const { fetchDirectPurchase, fetchDirectPurchaseContext } = await import('./proc
  */
 
 type Handler = (variables: Record<string, unknown>) => unknown
-/** Autumn: the year in progress has finished months behind it, whatever day the suite runs. */
-const TODAY = new Date('2026-09-27T10:00:00Z')
-const LATEST = homeYear(TODAY)
+/** Autumn of the year in progress: it has finished months behind it, whatever day the suite runs. */
+const LATEST = homeYear()
+const TODAY = new Date(`${LATEST + 1}-09-27T10:00:00Z`)
 
 /** The raw record as the API answers it (the mapper's input, before the source URL is rewritten). */
 function rawRecord(fields: Record<string, unknown> = {}) {
