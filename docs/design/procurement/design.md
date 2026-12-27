@@ -1191,6 +1191,11 @@ month is „ultima lună cu destule date", never „completă". The API's sitema
 counts through the same month (server `page-cutoff.ts`): a change to the rule is
 a change to both.
 
+**Which year is whole** is said by the data, not by the calendar:
+`SEAP_WHOLE_YEAR` moves by hand, once purchases and awards both reach that
+year's December. Until then the year stays the year in progress on every page,
+also after it has ended (`docs/issues/PROC-009`).
+
 Reviewed by Opus 5.5 (xhigh). Its findings, fixed: records beside a
 fallen-back profile, a fallback that went unmarked (and so cached), the floor
 of institutions at exactly a hundred (the ranking's „other" bucket tells it),

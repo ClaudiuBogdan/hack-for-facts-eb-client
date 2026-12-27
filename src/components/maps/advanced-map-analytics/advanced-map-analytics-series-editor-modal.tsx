@@ -55,6 +55,7 @@ import {
 } from '@/features/advanced-map-analytics/uploaded-map-dataset';
 import type { AdvancedMapDatasetDetail } from '@/features/advanced-map-datasets/api/schemas';
 import { useBufferedCommittedValue } from '@/lib/hooks/useBufferedCommittedValue';
+import { defaultYearRange } from '@/schemas/chart-defaults';
 
 const GEOJSON_DATASET_DEFAULT_LABEL = msg`GeoJSON dataset`;
 const COUNTY_FILTER_PREFIX_LABEL = msg`County`;
@@ -738,7 +739,7 @@ function GeoJsonDatasetSeriesEditor({
 
                 const shouldAutoLabel = shouldAutoUpdateGeoJsonLabel(draft.label, draft.datasetKey);
                 draft.datasetKey = nextDatasetKey as GeoJsonDatasetKey;
-                if (draft.datasetKey === 'annualPopulation') draft.year ??= new Date().getFullYear();
+                if (draft.datasetKey === 'annualPopulation') draft.year ??= defaultYearRange.end;
 
                 if (shouldAutoLabel) {
                   draft.label = getGeoJsonDatasetLabel(draft.datasetKey);

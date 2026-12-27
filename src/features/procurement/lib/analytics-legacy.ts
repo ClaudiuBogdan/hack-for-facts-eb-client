@@ -1,6 +1,6 @@
 import { parseProcurementHubSearch, type ProcurementHubState } from '@/schemas/procurement-hub'
 import { linkSearchOf, SEARCH_KEYS, type AnalyticsSearch, type AnalyticsUrlSearch } from './analytics-model'
-import { DIRECT_COMPARABLE_FROM } from './direct-years'
+import { DIRECT_COMPARABLE_FROM, SEAP_WHOLE_YEAR } from './direct-years'
 import { allYears } from './home-links'
 import { EXPLORER_KEYS } from './legacy-links'
 
@@ -47,7 +47,7 @@ function cpvOf(state: ProcurementHubState): string | undefined {
  * (`resolveProcurementOverviewPeriod`): every year first, then the months
  * between two days (one day alone runs to the end of the current year: the
  * page stops at the data's cutoff), a year, and — when the link named none —
- * the explorer's own default, the previous calendar year.
+ * the last year whole in SEAP's data.
  */
 function periodOf(state: ProcurementHubState, now: Date): string {
   if (state.period === 'all') return allYears(now)
@@ -56,7 +56,7 @@ function periodOf(state: ProcurementHubState, now: Date): string {
     const to = (state.dateTo ?? `${now.getFullYear()}-12-31`).slice(0, 7)
     return `${from}..${to}`
   }
-  return String(state.year ?? now.getFullYear() - 1)
+  return String(state.year ?? SEAP_WHOLE_YEAR)
 }
 
 /** The view as the group-by: the list is the records, a ranking its axis (a fixed one gives way to the page's next, see `repaired`). */
