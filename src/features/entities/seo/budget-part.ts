@@ -6,7 +6,7 @@ export function isExecutionReport(report: unknown): report is ExecutionGqlReport
 }
 
 /** /primarie can infer a parent and switch to detailed reporting after hydration.
- * Only these explicit choices cannot change when the relationships arrive. */
+ * For an institution with one above it, only these explicit choices cannot change when the relationships arrive. */
 export function pinnedCityHallScope(report: unknown, creditor: unknown): boolean {
   return report === 'DETAILED' && typeof creditor === 'string' && canonicalEntityCui(creditor) === creditor
 }

@@ -41,6 +41,8 @@ export type EntitySeoSnapshot = {
   readonly entityType?: string | null;
   /** A budget reporter that is not on the public institutions list (`EntityDetailsData.unlisted`): never indexed. */
   readonly unlisted?: true;
+  /** No other institution stands above it (`EntityDetailsData.stands_alone`); absent when one does, or it is not known. */
+  readonly standsAlone?: true;
   /** The report the view shows. */
   readonly defaultReportType?: string | null;
   /** The institution's own report, which the page opens with, where the view shows another. */
@@ -236,7 +238,9 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
   // a gross amount for the page's client-side transfer exclusion.
   const { mainCreditorCui, reportType } = snapshot.filterContext;
   const shown = snapshot.defaultReportType;
-  const requestedReport = search?.report_type;
+  // An address that names no report: /primarie opens the aggregated one, /entities the institution's own.
+  const onPrimarie = contract.routePolicy.routeId === 'primarie';
+  const requestedReport = search?.report_type ?? (onPrimarie ? 'PRINCIPAL_AGGREGATED' : undefined);
   const matchesReport = requestedReport === undefined
     ? reportType === undefined && (snapshot.ownReportType == null || snapshot.ownReportType === shown)
     : requestedReport === shown && (reportType === undefined || reportType === shown);
@@ -245,7 +249,7 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
     isExecutionReport(shown) && matchesReport &&
     search?.main_creditor_cui === mainCreditorCui &&
     (mainCreditorCui === undefined || canonicalEntityCui(mainCreditorCui) === mainCreditorCui) &&
-    (contract.routePolicy.routeId !== 'primarie' || pinnedCityHallScope(requestedReport, mainCreditorCui));
+    (!onPrimarie || snapshot.standsAlone === true || pinnedCityHallScope(requestedReport, mainCreditorCui));
   const part = matches ? sharedBudgetPart({
     ownReport: snapshot.ownReportType, shownReport: shown, mainCreditorCui, spent: snapshot.totalExpenses,
   }) : null;
