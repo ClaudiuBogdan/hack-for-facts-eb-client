@@ -4136,8 +4136,8 @@ msgstr ""
 #~ msgstr "{difference} față de România"
 
 #: src/features/procurement/components/supplier/supplier-bands.tsx:614
-msgid "{DIRECT_COMPARABLE_FROM} sau mai devreme"
-msgstr "{DIRECT_COMPARABLE_FROM} sau mai devreme"
+#~ msgid "{DIRECT_COMPARABLE_FROM} sau mai devreme"
+#~ msgstr "{DIRECT_COMPARABLE_FROM} sau mai devreme"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:421
 msgid "{documents} pe pagina din SEAP"
@@ -6361,8 +6361,12 @@ msgid "{zeros} with the value 0"
 msgstr "{zeros} cu valoarea 0"
 
 #: src/features/procurement/components/home/home-charts.tsx:405
-msgid "* an în curs, doar lunile complete"
-msgstr "* an în curs, doar lunile complete"
+#~ msgid "* an în curs, doar lunile complete"
+#~ msgstr "* an în curs, doar lunile complete"
+
+#: src/features/procurement/components/home/home-charts.tsx:405
+msgid "* an în curs, doar lunile cu destule date"
+msgstr "* an în curs, doar lunile cu destule date"
 
 #: src/features/statistics/components/detail/detail-observations-table.tsx:315
 msgid "* Teritoriul rândurilor marcate este interpretat din coordonatele INS, nu o unitate administrativă exactă."
@@ -7952,8 +7956,13 @@ msgstr "Achizițiile directe ale organizației în SEAP, {span}."
 
 #. placeholder {0}: monthText(month)
 #: src/features/procurement/components/home/home-context-bands.tsx:236
-msgid "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună completă din SEAP, fără TVA."
-msgstr "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună completă din SEAP, fără TVA."
+#~ msgid "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună completă din SEAP, fără TVA."
+#~ msgstr "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună completă din SEAP, fără TVA."
+
+#. placeholder {0}: monthText(month)
+#: src/features/procurement/components/home/home-context-bands.tsx:236
+msgid "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună cu destule date în SEAP, fără TVA."
+msgstr "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună cu destule date în SEAP, fără TVA."
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:470
 msgid "Achizițiile directe cu cea mai mare valoare, fără TVA; furnizorul apare așa cum îl publică sursa. Cele mai mari contracte sunt mai sus, în lista contractelor, ordonată după valoare."
@@ -8041,8 +8050,12 @@ msgid "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
 msgstr "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
 
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:216
-msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
-msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+
+#: src/features/procurement/components/entity/entity-procurement-cards.tsx:218
+msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/procurement/lib/analytics-text.ts:161
 #: src/features/procurement/lib/buyer-text.ts:107
@@ -11730,8 +11743,12 @@ msgid "Anul în curs"
 msgstr "Anul în curs"
 
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:349
-msgid "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
-msgstr "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgid "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgstr "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:351
+msgid "Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+msgstr "Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/national-budget/home/components/home-now.tsx:64
 #~ msgid "Anul în curs, {year}, oricare ar fi anul ales mai sus."
@@ -21584,8 +21601,13 @@ msgstr "Contractele atribuite"
 
 #. placeholder {0}: monthText(month)
 #: src/features/procurement/components/home/home-context-bands.tsx:231
-msgid "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
-msgstr "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
+#~ msgid "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
+#~ msgstr "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
+
+#. placeholder {0}: monthText(month)
+#: src/features/procurement/components/home/home-context-bands.tsx:231
+msgid "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună cu destule date în SEAP."
+msgstr "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună cu destule date în SEAP."
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:370
 #~ msgid "Contractele atribuite cu cea mai mare valoare, fiecare cu toate firmele câștigătoare."
@@ -21616,8 +21638,13 @@ msgstr "contractele atribuite firmei de instituție în perioadă, în analiză"
 
 #. placeholder {0}: monthText(month)
 #: src/features/procurement/components/home/home-context-bands.tsx:229
-msgid "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
-msgstr "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
+#~ msgid "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
+#~ msgstr "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
+
+#. placeholder {0}: monthText(month)
+#: src/features/procurement/components/home/home-context-bands.tsx:229
+msgid "Contractele atribuite în {0}, cea mai nouă lună cu destule date în SEAP, cele mai noi întâi."
+msgstr "Contractele atribuite în {0}, cea mai nouă lună cu destule date în SEAP, cele mai noi întâi."
 
 #. placeholder {0}: read.year
 #: src/features/procurement/components/home/home-context-bands.tsx:275
@@ -21776,8 +21803,13 @@ msgstr "Contractele subsecvente din anunț"
 
 #. placeholder {0}: view.awardsFloor.slice(0, 4)
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:457
-msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
-msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+#~ msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+#~ msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+
+#. placeholder {0}: view.awardsFloor.slice(0, 4)
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:459
+msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
 
 #. placeholder {0}: periodText(profile.period)
 #: src/features/procurement/components/supplier/supplier-bands.tsx:213
@@ -45137,6 +45169,10 @@ msgstr "Navighează la vizualizarea hartă"
 msgid "Navigation"
 msgstr "Navigare"
 
+#: src/features/procurement/lib/profile-period-text.ts:29
+msgid "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări."
+msgstr "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări."
+
 #: src/features/procurement/lib/direct-purchase-text.ts:229
 msgid "Neacceptată la timp"
 msgstr "Neacceptată la timp"
@@ -60309,8 +60345,12 @@ msgid "SEAP nu are încă înregistrări cu valoare pentru această lună."
 msgstr "SEAP nu are încă înregistrări cu valoare pentru această lună."
 
 #: src/features/procurement/components/home/home-context-bands.tsx:263
-msgid "SEAP nu are încă o lună completă pentru acestea."
-msgstr "SEAP nu are încă o lună completă pentru acestea."
+#~ msgid "SEAP nu are încă o lună completă pentru acestea."
+#~ msgstr "SEAP nu are încă o lună completă pentru acestea."
+
+#: src/features/procurement/components/home/home-context-bands.tsx:263
+msgid "SEAP nu are încă o lună cu destule date pentru acestea."
+msgstr "SEAP nu are încă o lună cu destule date pentru acestea."
 
 #: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:181
 msgid "SEAP nu are o achiziție directă cu identificatorul {id} în datele publicate."
@@ -64744,8 +64784,13 @@ msgstr "Sursa: SEAP"
 
 #. placeholder {0}: monthText(profile.cutoff.direct)
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:84
-msgid "Sursa: SEAP și e-licitatie. Ultima lună completă: {0}."
-msgstr "Sursa: SEAP și e-licitatie. Ultima lună completă: {0}."
+#~ msgid "Sursa: SEAP și e-licitatie. Ultima lună completă: {0}."
+#~ msgstr "Sursa: SEAP și e-licitatie. Ultima lună completă: {0}."
+
+#. placeholder {0}: monthText(profile.cutoff.direct)
+#: src/features/procurement/components/entity/entity-procurement-cards.tsx:85
+msgid "Sursa: SEAP și e-licitatie. Ultima lună cu destule date: {0}."
+msgstr "Sursa: SEAP și e-licitatie. Ultima lună cu destule date: {0}."
 
 #: src/features/procurement/components/supplier/supplier-bands.tsx:650
 msgid "Sursa: SEAP și e-licitatie.ro; registrul firmelor (ONRC, ANAF). Achizițiile directe sunt fără TVA și se compară între ani din {DIRECT_COMPARABLE_FROM}; valorile contractelor sunt atribuite, nu plăți."
@@ -68889,8 +68934,12 @@ msgid "Un an"
 msgstr "Un an"
 
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:462
-msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
-msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+#~ msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+#~ msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:464
+msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
 
 #: src/features/private-companies/lib/company-profile-text.ts:494
 msgid "Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori."

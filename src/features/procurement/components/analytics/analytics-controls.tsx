@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useSearchResults } from '@/features/landing/hooks/use-landing-search'
 import { humanizeProcurementCaveat, isSourceDisclosure } from '../../lib/caveat-text'
 import { procurementHrefOf } from '../../lib/home-links'
+import { cutoffRuleText } from '../../lib/profile-period-text'
 import { cn } from '@/lib/utils'
 import {
   groupProblem,
@@ -327,6 +328,7 @@ export function MethodBody({ query, answer, className }: { readonly query: Query
               : t`Lunile: ${answer.period.from} – ${answer.period.to}.`}
           </p>
         ) : null}
+        {answer.cutoff ? <p>{cutoffRuleText()}</p> : null}
         {query.valoare ? <p>{t`Un filtru de valoare păstrează doar înregistrările cu valoare publicată; și numărul lor se schimbă.`}</p> : null}
         {query.titlu ? <p>{t`„Titlul conține" caută în titlu, fără diacritice ignorate: „deszăpezire" și „deszapezire" dau răspunsuri diferite.`}</p> : null}
         {adds !== null ? <p>{adds ? t`Rândurile listei, cu „Restul" și cele necunoscute, se adună la total.` : t`Rândurile listei nu se adună exact la total: citirile nu sunt din același moment.`}</p> : null}

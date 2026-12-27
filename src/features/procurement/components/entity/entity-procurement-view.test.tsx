@@ -223,6 +223,12 @@ describe('EntityProcurementView', () => {
     expect(card('gol')!.textContent).not.toContain('Niciun contract')
   })
 
+  it('says how the last month is chosen in the years’ note, which an empty year keeps too', async () => {
+    view(buyerProfile())
+    fireEvent.click(within(card('ani')!).getByRole('button', { name: 'Despre aceste cifre' }))
+    expect(await screen.findByText(/Anul în curs merge până la ultima lună cu destule date în SEAP\..* Ne oprim la ultima lună încheiată/u)).toBeInTheDocument()
+  })
+
   it('captions the suppliers by the basis the API ranked them on, and a contract-only year by its winners', async () => {
     const base = buyerProfile()
     view(buyerProfile({ directSuppliers: { ...base.directSuppliers!, rankedBy: 'count' } }))

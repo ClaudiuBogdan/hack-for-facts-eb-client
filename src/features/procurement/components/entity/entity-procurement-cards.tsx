@@ -15,7 +15,7 @@ import { beforeFloorText } from '../../lib/contract-award-text'
 import { countText, directPurchasesCount, moneyFigure, monthText, suppliersCount } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM, type HomeGrain } from '../../lib/home-model'
 import { periodLinkSearch, periodYear } from '../../lib/profile-period'
-import { periodBeforeText, periodLongText, periodText } from '../../lib/profile-period-text'
+import { cutoffRuleText, periodBeforeText, periodLongText, periodText } from '../../lib/profile-period-text'
 import { comparableYears } from '../../lib/supplier-links'
 import { daSuppliersUnavailableText } from '../../lib/withheld-party'
 import { AwardRow } from '../buyer/buyer-awards-band'
@@ -82,7 +82,7 @@ export function FiguresCard({ profile }: { readonly profile: BuyerProfile }) {
           </p>
           {profile.cutoff.direct ? (
             <p>
-              <Trans>Sursa: SEAP și e-licitatie. Ultima lună completă: {monthText(profile.cutoff.direct)}.</Trans>
+              <Trans>Sursa: SEAP și e-licitatie. Ultima lună cu destule date: {monthText(profile.cutoff.direct)}.</Trans>
             </p>
           ) : null}
         </>
@@ -216,9 +216,10 @@ export function YearsCard({ profile, onYear }: { readonly profile: BuyerProfile;
       note={
         <p>
           <Trans>
-            Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele
-            sunt în lei ai fiecărui an, fără inflație.
-          </Trans>
+            Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP.
+            Sumele sunt în lei ai fiecărui an, fără inflație.
+          </Trans>{' '}
+          {profile.cutoff.direct ? cutoffRuleText() : null}
         </p>
       }
       foot={

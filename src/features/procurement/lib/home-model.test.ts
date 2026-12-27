@@ -15,6 +15,14 @@ describe('cutoffMonth', () => {
     expect(cutoffMonth(points, 2025)).toBe('2026-02')
   })
 
+  it('never stops at a month still running, however full it is: Romania’s month, not the server’s', () => {
+    const points = months({ '2025-11': 100, '2025-12': 100, '2026-10': 90, '2026-11': 80, '2026-12': 95 })
+    expect(cutoffMonth(points, 2025, new Date('2026-12-27T10:00:00Z'))).toBe('2026-11')
+    expect(cutoffMonth(points, 2025, new Date('2026-12-31T21:59:00Z'))).toBe('2026-11')
+    // Midnight in Bucharest: December is over.
+    expect(cutoffMonth(points, 2025, new Date('2026-12-31T22:01:00Z'))).toBe('2026-12')
+  })
+
   it('has no cutoff when the year has no records', () => {
     expect(cutoffMonth(months({ '2026-01': 10 }), 2025)).toBeNull()
     expect(cutoffMonth([], 2025)).toBeNull()
