@@ -719,6 +719,12 @@ describe('AdvancedMapAnalyticsUrlStateSchema', () => {
     expect(insSeries.unit).toBe('');
   });
 
+  it('starts a population layer on a year with data, also in January, when the new year has none yet', () => {
+    vi.setSystemTime(new Date('2027-01-04T10:00:00Z'));
+    expect(createDefaultAdvancedMapAnalyticsSeries('geojson-dataset-series')).toMatchObject({ datasetKey: 'annualPopulation', year: 2026 });
+    vi.useRealTimers();
+  });
+
   it('supports geojson dataset series defaults', () => {
     const geojsonSeries = createDefaultAdvancedMapAnalyticsSeries('geojson-dataset-series');
     if (geojsonSeries.type !== 'geojson-dataset-series') {
@@ -726,7 +732,6 @@ describe('AdvancedMapAnalyticsUrlStateSchema', () => {
     }
 
     expect(geojsonSeries.datasetKey).toBe('annualPopulation');
-    expect(geojsonSeries.year).toBe(new Date().getFullYear());
     expect(geojsonSeries.label).toBe('GeoJSON dataset');
     expect(geojsonSeries.unit).toBe('');
     expect(geojsonSeries.countyFilterIds).toEqual([]);

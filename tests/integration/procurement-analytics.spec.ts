@@ -9,6 +9,7 @@
 import { test, expect } from '../utils/ssr-api/test'
 import { waitForPageReady } from '../utils/test-helpers'
 import { LEGACY_PROCUREMENT_OFF, legacyProcurementOff } from '../utils/legacy-procurement'
+import { SEAP_WHOLE_YEAR } from '../../src/features/procurement/lib/direct-years'
 import type { Page } from '@playwright/test'
 
 /**
@@ -37,25 +38,20 @@ const graphqlSettled = (page: Page) => expect.poll(() => inFlight.get(page)?.siz
 const ROUTE = '/procurement/analytics'
 
 /**
- * The front door reads the last complete calendar year (`homeYear()`), and its recordings (tests/fixtures/ssr-api) are
- * keyed on it: they were recorded for 2025. From January 2027 the page asks for 2026, which no recording answers, so its
- * specs skip, saying so, until they are recorded again (SSR_API_MODE=record) and this year moved on.
+ * The front door reads the last year whole in SEAP's data (`SEAP_WHOLE_YEAR`), and its recordings (tests/fixtures/ssr-api)
+ * are keyed on it: the commit that moves that year records them again (SSR_API_MODE=record).
  *
  * The charts' two browser reads (ProcurementHomeTrends and the winners' AnalyticsRanking) were recorded on 1 December
  * 2026, after the API had published again since the snapshot the other recordings share. A record run takes every read
  * again, so only these two were kept, and each answer's disclosure key was set to the snapshot's (the page refuses an
  * answer served under another publication than the release state it read).
  */
-const FRONT_DOOR_RECORDED_YEAR = 2025
-/** The year the front door reads, as `homeYear()` derives it (the page's model module carries Lingui macros a spec can't load). */
-const homeYear = () => new Date().getFullYear() - 1
-const FRONT_DOOR_RERECORD = `The front door's recordings are for ${FRONT_DOOR_RECORDED_YEAR}: record them again for the page's year (SSR_API_MODE=record) and move FRONT_DOOR_RECORDED_YEAR.`
 
 /** The address's params, as the page wrote them. */
 const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams)
 const pathname = (page: Page) => new URL(page.url()).pathname
-/** The explorer's own default when a link named no period: the previous calendar year. */
-const LAST_YEAR = String(new Date().getFullYear() - 1)
+/** The period an old link lands on when it named none: the last year whole in SEAP's data. */
+const LAST_YEAR = String(SEAP_WHOLE_YEAR)
 
 test.describe('Procurement analytics — addresses and controls', () => {
   test('an old explorer list lands on the same records', async ({ page }) => {
@@ -106,14 +102,12 @@ test.describe('Procurement analytics — addresses and controls', () => {
   })
 
   test('/procurement is still the front door', async ({ page }) => {
-    test.skip(homeYear() !== FRONT_DOOR_RECORDED_YEAR, FRONT_DOOR_RERECORD)
     await page.goto('/procurement')
     await waitForPageReady(page)
     expect(pathname(page)).toBe('/procurement')
   })
 
   test('the front door lists the national contract awards and draws its charts: the year’s largest, who buys and wins, how and when', async ({ page }) => {
-    test.skip(homeYear() !== FRONT_DOOR_RECORDED_YEAR, FRONT_DOOR_RERECORD)
     // The year's largest are in the server's HTML, before any script: the award's link, and an association said as one.
     const html = await (await page.request.get('/procurement')).text()
     expect(html).toMatch(/href="\/procurement\/contract-awards\/elicitatie_api_pub(?::|%3A)ca(?::|%3A)100548706(?::|%3A)106357678"/u)
