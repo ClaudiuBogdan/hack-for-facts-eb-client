@@ -16,7 +16,7 @@ import {
   observationsOptions,
   useNationalCatalog,
 } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
-import { cellsOf, type Cell } from '@/features/national-budget/analytics/lib/analytics-data'
+import { cellsOf, yearsInput, type Cell } from '@/features/national-budget/analytics/lib/analytics-data'
 import { lastCompleteYear } from '@/features/national-budget/analytics/lib/analytics-view'
 import type { BudgetApprovedEdition, BudgetNationalCatalog } from '@/schemas/national-budget-api'
 import {
@@ -35,7 +35,7 @@ import {
 } from '../lib/home-data'
 import { lawChaptersOf } from '../lib/home-law'
 
-const TOTALS = [TOTAL_ITEMS.revenue, TOTAL_ITEMS.spending, TOTAL_ITEMS.balance]
+const TOTALS: readonly string[] = [TOTAL_ITEMS.revenue, TOTAL_ITEMS.spending, TOTAL_ITEMS.balance]
 
 /** The lines the page reads for a year: the three totals (head, figures), spending and revenue with their parts (their bands). */
 export const LINE_SETS = {
@@ -46,24 +46,36 @@ export const LINE_SETS = {
 
 // ───────────────────────────────────────────────────────────── options ──
 
-function totalsHistoryOptions(client: QueryClient, catalog: BudgetNationalCatalog) {
-  const coverage = catalog.execution.coverage
-  return executionGridOptions(client, catalog.snapshots.execution, {
-    itemIds: TOTALS,
-    basis: 'FULL_YEAR',
-    period: { type: 'YEAR', interval: { start: coverage.firstMonth.slice(0, 4), end: String(lastCompleteYear(coverage)) } },
-  })
+export const INTEREST = 'mfin.bgc.expenditure.interest'
+
+// One dense grid supplies the chart, year menus and all completed-year
+// comparisons. Never substitute a full year for a year-to-date window.
+export function totalsHistoryOptions(client: QueryClient, catalog: BudgetNationalCatalog) {
+  const items = catalog.execution.seriesItems.some(({ itemId }) => itemId === INTEREST) ? [...TOTALS, INTEREST] : TOTALS
+  return executionGridOptions(client, catalog.snapshots.execution, yearsInput(catalog, items))
 }
 
-function yearLinesOptions(client: QueryClient, catalog: BudgetNationalCatalog, view: YearView, itemIds: readonly string[]) {
+export function yearLineQueries(client: QueryClient, catalog: BudgetNationalCatalog, view: YearView, itemIds: readonly string[]) {
+  const snapshot = catalog.snapshots.execution
   const supported = availableHomeSeriesItems(catalog, itemIds)
-  return executionGridOptions(client, catalog.snapshots.execution, { itemIds: supported, basis: view.basis, period: { type: view.type, dates: [view.previous, view.label] } })
+  if (view.partial) {
+    return [executionGridOptions(client, snapshot, {
+      itemIds: supported, basis: view.basis, period: { type: view.type, dates: [view.previous, view.label] },
+    })]
+  }
+  // One shared grid supplies the three totals and interest. The remaining
+  // annual lines fit one request per side, even when SAFE is available.
+  const parts = supported.filter((id) => !TOTALS.includes(id) && id !== INTEREST)
+  const queries = [totalsHistoryOptions(client, catalog)]
+  if (parts.length) queries.push(executionGridOptions(client, snapshot, yearsInput(catalog, parts)))
+  return queries
 }
 
 /** The three totals' shares, as the BGC prints them: not the release's fifty share rows. */
-export function gdpSharesOptions(client: QueryClient, catalog: BudgetNationalCatalog, view: YearView) {
+export function gdpSharesOptions(client: QueryClient, catalog: BudgetNationalCatalog) {
   return observationsOptions(client, catalog.snapshots.execution, {
-    months: [view.month],
+    months: yearViews(catalog).map(({ month }) => month),
+    components: ['general_consolidated_budget'],
     measures: ['GDP_SHARE'],
     lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'],
   })
@@ -156,8 +168,8 @@ export function useUnfinishedYears(views: readonly YearView[], read = true): Rea
 export function useYearLines(view: YearView, itemIds: readonly string[]) {
   const catalog = useNationalCatalog()
   const client = useQueryClient()
-  const { data } = useSuspenseQuery(yearLinesOptions(client, catalog, view, itemIds))
-  const cells = new Map(data.results.map((result) => [result.item.itemId, cellsOf(result)]))
+  const reads = useSuspenseQueries({ queries: yearLineQueries(client, catalog, view, itemIds) })
+  const cells = new Map(reads.flatMap(({ data }) => data.results.map((result) => [result.item.itemId, cellsOf(result)] as const)))
   return {
     now: (itemId: string): Cell | null => cells.get(itemId)?.get(view.label) ?? null,
     before: (itemId: string): Cell | null => cells.get(itemId)?.get(view.previous) ?? null,
@@ -169,17 +181,17 @@ export function useGdp(view: YearView) {
   const catalog = useNationalCatalog()
   const client = useQueryClient()
   const [{ data: shares }, { data: denominators }] = useSuspenseQueries({
-    queries: [gdpSharesOptions(client, catalog, view), gdpDenominatorOptions(client, catalog, view)],
+    queries: [gdpSharesOptions(client, catalog), gdpDenominatorOptions(client, catalog, view)],
   })
-  return gdpOf({ catalog, shares: shares.rows, denominators: denominators.rows, year: view.year })
+  return gdpOf({ catalog, shares: shares.rows.filter((row) => row.month === view.month), denominators: denominators.rows, year: view.year })
 }
 
 /** The year's printed shares of GDP alone, without the GDP itself (the page shows the shares only). */
 export function useGdpShares(view: YearView) {
   const catalog = useNationalCatalog()
   const client = useQueryClient()
-  const { data: shares } = useSuspenseQuery(gdpSharesOptions(client, catalog, view))
-  return gdpOf({ catalog, shares: shares.rows, denominators: [], year: view.year })
+  const { data: shares } = useSuspenseQuery(gdpSharesOptions(client, catalog))
+  return gdpOf({ catalog, shares: shares.rows.filter((row) => row.month === view.month), denominators: [], year: view.year })
 }
 
 /** The year's release: each budget's printed column for the revenue and spending totals. */
@@ -238,13 +250,16 @@ const either = (options: object) => options as Parameters<typeof usePrefetchQuer
 export function useHomePrefetch(view: YearView) {
   const catalog = useNationalCatalog()
   const client = useQueryClient()
-  usePrefetchQuery(totalsHistoryOptions(client, catalog))
-  usePrefetchQuery(yearLinesOptions(client, catalog, view, LINE_SETS.totals))
-  usePrefetchQuery(yearLinesOptions(client, catalog, view, LINE_SETS.spending))
-  usePrefetchQuery(yearLinesOptions(client, catalog, view, LINE_SETS.revenue))
+  const history = totalsHistoryOptions(client, catalog)
+  const spending = yearLineQueries(client, catalog, view, LINE_SETS.spending)
+  const revenue = yearLineQueries(client, catalog, view, LINE_SETS.revenue)
   const views = yearViews(catalog)
-  usePrefetchQuery(yearLinesOptions(client, catalog, views[views.length - 1] ?? view, LINE_SETS.totals))
-  usePrefetchQuery(gdpSharesOptions(client, catalog, view))
+  const latest = views[views.length - 1] ?? view
+  usePrefetchQuery(history)
+  usePrefetchQuery(spending[spending.length - 1]!)
+  usePrefetchQuery(revenue[revenue.length - 1]!)
+  usePrefetchQuery(yearLineQueries(client, catalog, latest, LINE_SETS.totals)[0]!)
+  usePrefetchQuery(gdpSharesOptions(client, catalog))
   const anaf = view.year >= ANAF_FIRST_YEAR
   const fallback = nationalCatalogOptions()
   usePrefetchQuery(either(anaf ? anafAuthoritiesOptions(view) : fallback))

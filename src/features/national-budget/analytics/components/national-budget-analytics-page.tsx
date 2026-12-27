@@ -14,7 +14,7 @@ import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/comp
 import { useAnalyticsState } from '@/features/national-budget/analytics/hooks/use-analytics-state'
 import { useBudgetFigures } from '@/features/national-budget/analytics/hooks/use-budget-lines'
 import { approvedRecordsOptions, approvedTotalsOptions, executionGridOptions, observationsOptions, useApprovedSeries, useExecutionGrid, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
-import { type BarPoint, cellsOf, creditTypeOf, editionOf, focusOf, gdpShares, itemsOf, labelOf, largestShare, pointsOf, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
+import { type BarPoint, visibleEditionIds, cellsOf, comparisonInput, creditTypeOf, editionOf, focusOf, gdpShares, itemsOf, labelOf, largestShare, pointsOf, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
 import { inSentence, moneyText, monthText, shortName } from '@/features/national-budget/analytics/lib/analytics-format'
 import { TABS, itemOfRand, type AdvancedState, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
 import { approvedStatusText, budgetPhrase, budgetWhen, changeOf, chapterLabel, componentLabel, cumulativeOf, type ExecPeriod, execPeriodOf, FUND_OF, fundLabel, headlineParts, headlineText, isExecution, lastCompleteYear, lawText, periodText, populationLabel, previousText, SECTION_OF, shareOf, SPENDING_TOTAL_OF, TOP_DEPTH, yearsOfLaw } from '@/features/national-budget/analytics/lib/analytics-view'
@@ -356,11 +356,14 @@ function Head({
   return (
     <section className="relative border-b" aria-labelledby="budget-advanced-title">
       <TwoLayerLattice idPrefix="budget-advanced-head" />
-      <RuledFrame className="py-10 sm:py-12 lg:py-14">
+      <RuledFrame className="py-7 sm:py-9 lg:py-10">
         <CornerTicks />
         <div className="flex items-center justify-between gap-4">
           <MonoLabel className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <Link to="/national-budget" search={((previous: Record<string, unknown>) => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})) as never} className="group inline-flex items-center gap-1.5 hover:text-foreground">
+            <Link to="/national-budget" search={((previous: Record<string, unknown>) => ({
+                ...(typeof previous.lang === 'string' ? { lang: previous.lang } : {}),
+                ...(execution && state.perioada ? { an: yearOf(period.label) } : {}),
+              })) as never} className="group inline-flex items-center gap-1.5 hover:text-foreground">
               <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
               <span>{t`Bugetul național`}</span>
             </Link>
@@ -540,9 +543,9 @@ function PopulationNav({
   // Under the sidebar (z-40), which widens over the page on hover: at the same z-index the bar, later in the document, covered it.
   return (
     <nav ref={barRef} aria-label={t`Ce citești`} className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
-      <RuledFrame className="flex items-center gap-2 py-0 sm:gap-6">
+      <RuledFrame className="flex items-center gap-1 py-0 lg:gap-6">
         <SearchButton onClick={onSearch} className="order-last border-l pl-1 sm:order-first sm:border-l-0" />
-        <ol className="grid min-w-0 flex-1 grid-cols-5 sm:ml-auto sm:flex sm:flex-none sm:gap-6">
+        <ol className="flex min-w-0 flex-1 justify-between gap-1 sm:ml-auto sm:gap-2 lg:flex-none lg:gap-6">
           {ORDER.map((tip) => {
             const active = state.tip === tip
             const Icon = ICONS[tip]
@@ -553,12 +556,12 @@ function PopulationNav({
                   aria-pressed={active}
                   onClick={() => onChange({ tip })}
                   className={cn(
-                    'flex h-full min-h-11 w-full flex-col items-center gap-1 border-b-2 py-2 text-center text-[0.6875rem] leading-tight sm:text-left transition-colors sm:w-auto sm:flex-row sm:items-center sm:gap-2 sm:py-0 sm:text-sm',
+                    'flex h-full min-h-11 w-full flex-col items-center gap-1 border-b-2 py-2 text-center text-[0.6875rem] leading-tight transition-colors min-[400px]:text-xs md:w-auto md:flex-row md:gap-1.5 md:py-0 md:text-left md:text-[13px] lg:text-sm',
                     active ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <Icon className={cn('size-4 shrink-0', active && 'text-primary')} aria-hidden="true" />
-                  {populationLabel(tip)}
+                  <span className="max-w-[4.2rem] [overflow-wrap:anywhere] md:max-w-none">{populationLabel(tip)}</span>
                 </button>
               </li>
             )
@@ -710,11 +713,7 @@ function SectionFigures({ catalog, period, tip }: { readonly catalog: BudgetNati
   const before = shiftYears(period.label, -1)
   const [{ data: grid }, { data: gdp }] = useSuspenseQueries({
     queries: [
-      executionGridOptions(client, snapshot, {
-        itemIds,
-        basis: period.basis,
-        period: { type: period.type, dates: [before, period.label] },
-      }),
+      executionGridOptions(client, snapshot, comparisonInput(catalog, itemIds, period)),
       observationsOptions(client, snapshot, {
         months: [period.releaseMonth],
         components: ['general_consolidated_budget'],
@@ -783,11 +782,7 @@ function BalanceFigures({ catalog, period }: { readonly catalog: BudgetNationalC
   const itemIds = itemsOf(catalog, 'sold')
   const [{ data: grid }, { data: gdp }] = useSuspenseQueries({
     queries: [
-      executionGridOptions(client, snapshot, {
-        itemIds,
-        basis: period.basis,
-        period: { type: period.type, dates: [before, period.label] },
-      }),
+      executionGridOptions(client, snapshot, comparisonInput(catalog, itemIds, period)),
       observationsOptions(client, snapshot, {
         months: [period.releaseMonth],
         components: ['general_consolidated_budget'],
@@ -1056,7 +1051,7 @@ function LawYears({
   const fund = state.tip === 'ministere' ? 'stat' : state.fond
   const total = state.tip !== 'ministere' && state.linie === 'venituri' ? 'REVENUE_TOTAL' : SPENDING_TOTAL_OF[fund]
   const series = useApprovedSeries({
-    axis: { ownYearApprovals: {} },
+    axis: { ownYearApprovals: { editionIds: visibleEditionIds(editions) } },
     fund: FUND_OF[fund],
     total,
     ...(total === 'REVENUE_TOTAL' ? {} : { creditType: creditTypeOf(state) }),
@@ -1135,7 +1130,7 @@ function Pending({ state }: { readonly state: AdvancedState }) {
   return (
     <div aria-busy="true">
       <section className="relative border-b">
-        <RuledFrame className="py-10 sm:py-12 lg:py-14">
+        <RuledFrame className="py-7 sm:py-9 lg:py-10">
           <MonoLabel className="text-muted-foreground">{t`Bugetul național / Analize avansate`}</MonoLabel>
           <h1 className="mt-6 text-3xl font-extrabold tracking-tighter text-foreground sm:mt-8 sm:text-5xl">
             <Bone className="w-4/5" />

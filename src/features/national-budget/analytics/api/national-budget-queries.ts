@@ -10,11 +10,9 @@ export const NATIONAL_CATALOG_QUERY = /* GraphQL */ `
       snapshots { approved execution }
       approved {
         editions {
-          id budgetYear publication lineCount hasConflictingInterpretations
-          slots { field measure measureYear lineCount }
-          forms { form fund recordCount lineCount creditTypes authorityCount sources { sourceFileId document { url sha256 } } }
+          id budgetYear publication hasConflictingInterpretations
+          slots { measureYear }
         }
-        totals { key scope forms rowRole capitol label requiresCreditType }
       }
       execution {
         coverage { firstMonth lastMonth calendarMonthCount selectedMonthCount missingMonths note }
@@ -34,7 +32,7 @@ export const EXECUTION_SERIES_QUERY = /* GraphQL */ `
         item { itemId }
         component basis unit
         series { data { date value } }
-        periods { ${SERIES_PERIOD} }
+        periods { date status reason }
       }
     }
   }

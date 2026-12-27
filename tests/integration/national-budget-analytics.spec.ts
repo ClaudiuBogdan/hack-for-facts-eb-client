@@ -7,7 +7,7 @@
  */
 
 import { test, expect } from '../utils/ssr-api/test'
-import { waitForPageReady } from '../utils/test-helpers'
+import { waitForHydration } from '../utils/test-helpers'
 import type { Page } from '@playwright/test'
 
 const ROUTE = '/national-budget/analytics'
@@ -44,7 +44,7 @@ const answerRows = (page: Page) => page.locator('#answer-panel tbody tr')
 test.describe('National budget analysis — the server render', () => {
   test('the bare page asks its first question and answers it by line', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await expect(page).toHaveTitle(/^Bugetul național/u)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Pe ce s-au cheltuit banii publici')
@@ -60,7 +60,7 @@ test.describe('National budget analysis — the server render', () => {
 
   test('a question in the address is answered as asked', async ({ page }) => {
     await page.goto(`${ROUTE}?tip=venituri&dupa=timp&pas=trimestru`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await expect(populations(page).getByRole('button', { name: 'Venituri' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('tab', { name: 'În timp' })).toHaveAttribute('aria-selected', 'true')
@@ -70,7 +70,7 @@ test.describe('National budget analysis — the server render', () => {
 
   test('the law’s ministries are listed from the law itself', async ({ page }) => {
     await page.goto(`${ROUTE}?tip=ministere`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await expect(page.getByRole('tab', { name: 'Aprobat' })).toHaveAttribute('aria-selected', 'true')
     // The ANAF payments are not on the page: the law's lane only.
@@ -80,7 +80,7 @@ test.describe('National budget analysis — the server render', () => {
 
   test('an opened ministry is its own question, with its own figures, and its server heading survives hydration', async ({ page }) => {
     await page.goto(`${ROUTE}?tip=ministere`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     const first = answerRows(page).first().getByRole('button').first()
     const name = (await first.innerText()).trim()
@@ -103,7 +103,7 @@ test.describe('National budget analysis — the server render', () => {
       }).observe(document, { childList: true, subtree: true, characterData: true })
     })
     await page.reload()
-    await waitForPageReady(page)
+    await waitForHydration(page)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
     expect(
       await page.evaluate(() => {
@@ -116,7 +116,7 @@ test.describe('National budget analysis — the server render', () => {
   test('a law year or a ministry the data doesn’t have is said so, never answered with another', async ({ page }) => {
     // 2001: before the laws the data holds (2016 on), so it stays a year without a law.
     await page.goto(`${ROUTE}?tip=lege&an=2001`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('2001')
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toContainText('Legea pe 2001 nu e în datele noastre')
@@ -126,7 +126,7 @@ test.describe('National budget analysis — the server render', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 
     await page.goto(`${ROUTE}?tip=ministere&rand=99999999`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toContainText('nu are un ordonator principal cu codul 99999999')
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).not.toContainText('Ordonatori principali')
     await expect(answerRows(page)).toHaveCount(0)
@@ -137,7 +137,7 @@ test.describe('National budget analysis — the server render', () => {
 
   test('an address it cannot read falls back to the first question, not to an error', async ({ page }) => {
     await page.goto(`${ROUTE}?tip=altceva&perioada=ieri&dupa=platit`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await expect(populations(page).getByRole('button', { name: 'Cheltuieli' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('tab', { name: 'Pe categorii' })).toHaveAttribute('aria-selected', 'true')
@@ -153,7 +153,7 @@ test.describe('National budget analysis — the server render', () => {
 test.describe('National budget analysis — the controls write the address', () => {
   test('a population in the bar writes its own address, and the default leaves it', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await populations(page).getByRole('button', { name: 'Legea' }).click()
     await expect.poll(() => params(page).tip).toBe('lege')
@@ -165,12 +165,14 @@ test.describe('National budget analysis — the controls write the address', () 
 
   test('the tabs move with the arrow keys, each a step the browser can go back from', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await page.getByRole('tab', { name: 'Pe categorii' }).focus()
     await page.keyboard.press('ArrowRight')
     await expect.poll(() => params(page).dupa).toBe('bugete')
     await expect(page.getByRole('tab', { name: 'Pe bugete' })).toBeFocused()
+    // Let the complete paginated answer arrive before leaving the tab.
+    await expect(page.getByText('De la bugete la consolidat', { exact: true })).toBeVisible()
     await page.keyboard.press('End')
     await expect.poll(() => params(page).dupa).toBe('timp')
 
@@ -180,7 +182,7 @@ test.describe('National budget analysis — the controls write the address', () 
 
   test('a change of question keeps the site’s own keys', async ({ page }) => {
     await page.goto(`${ROUTE}?lang=ro`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await populations(page).getByRole('button', { name: 'Sold bugetar (cash)', exact: true }).click()
     await expect.poll(() => params(page).tip).toBe('sold')
@@ -189,7 +191,7 @@ test.describe('National budget analysis — the controls write the address', () 
 
   test('the contents open on „/", find a line by its words, and open it', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await page.locator('body').press('/')
     const sheet = page.getByRole('dialog')
@@ -204,7 +206,7 @@ test.describe('National budget analysis — the controls write the address', () 
 
   test('the budget filter is searched, and closing the filters gives the focus back to them', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     const filters = page.getByRole('button', { name: /^Filtre/u }).first()
     await filters.focus()
@@ -225,7 +227,7 @@ test.describe('National budget analysis — the controls write the address', () 
     // Opened from a phrase of the question (the time view's „cheltuielile publice"), which the pick then rewrites: the
     // focus still lands on a control, never on the page.
     await page.goto(`${ROUTE}?dupa=timp`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
     await page.getByRole('heading', { level: 1 }).getByRole('button').first().focus()
     await page.keyboard.press('Enter')
     await expect(sheet).toBeVisible()
@@ -243,7 +245,7 @@ test.describe('National budget analysis — the sticky bar', () => {
   test('stays on screen while the filter sheet locks scroll', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
     await expect.poll(() => answerRows(page).count()).toBeGreaterThan(10)
     await page.evaluate(() => window.scrollTo(0, 900))
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
@@ -257,4 +259,17 @@ test.describe('National budget analysis — the sticky bar', () => {
     await expect(page.locator('body')).toHaveAttribute('data-scroll-locked', /\d/u)
     expect(await barTop()).toBe(0)
   })
+})
+
+test('the amount, comparison and source columns fit on small phones and tablets', async ({ page }) => {
+  for (const search of ['', '?dupa=bugete', '?tip=ministere&an=2025']) {
+    await page.goto(ROUTE + search)
+    await waitForHydration(page)
+    const table = page.locator('table').first()
+    await expect(table).toBeVisible()
+    for (const width of [320, 640, 768, 1024]) {
+      await page.setViewportSize({ width, height: 844 })
+      await expect.poll(() => table.evaluate((el) => el.clientWidth - el.parentElement!.clientWidth)).toBeLessThanOrEqual(1)
+    }
+  }
 })

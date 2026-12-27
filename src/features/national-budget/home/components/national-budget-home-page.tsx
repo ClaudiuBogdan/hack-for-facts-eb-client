@@ -46,11 +46,13 @@ function YearNotice() {
 }
 
 function Notice() {
-  const { notice } = useShownYear()
-  if (!notice) return null
+  const asked = useAskedYear()
+  const { notice, view } = useShownYear()
+  const reason = notice ?? (asked !== undefined && asked !== view.year ? t`Nu avem execuția pentru ${asked}. Afișăm ${view.text}.` : null)
+  if (!reason) return null
   return (
     <div role="status" className="border-b border-amber-500/40 bg-amber-50 dark:bg-amber-950/30">
-      <RuledFrame className="py-3 text-sm text-amber-950 dark:text-amber-100">{notice}</RuledFrame>
+      <RuledFrame className="py-3 text-sm text-amber-950 dark:text-amber-100">{reason}</RuledFrame>
     </div>
   )
 }
