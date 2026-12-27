@@ -4,7 +4,7 @@ import { useQueryClient, useSuspenseQueries } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { approvedTotalsOptions, useApprovedRecords, useApprovedTotals } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
+import { approvedTotalsOptions, useApprovedRecords, useApprovedTotals, usePrintedAnnex } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { activeEdges } from '@/features/national-budget/analytics/lib/analytics-classes'
 import { creditTypeOf, visibleEditionIds } from '@/features/national-budget/analytics/lib/analytics-data'
 import { billionsText, moneyText } from '@/features/national-budget/analytics/lib/analytics-format'
@@ -400,7 +400,10 @@ function titleLines(records: readonly BudgetApprovedRecord[], year: number): rea
   }
   for (const record of records) {
     const code = economicCode(record.codes)
-    const line = { key: `${record.codes.capitol}-${code}`, label: titleLabel(code, record.contextLabel), record }
+    const label = record.creditType === null && code === '58'
+      ? t`Proiecte cu fonduri externe nerambursabile 2014–2020`
+      : titleLabel(code, record.contextLabel ?? record.label)
+    const line = { key: `${record.codes.capitol}-${code}`, label, record }
     if (TITLE_GROUPS.has(code)) {
       flush()
       out.push({ ...line, group: true })
@@ -408,6 +411,72 @@ function titleLines(records: readonly BudgetApprovedRecord[], year: number): rea
   }
   flush()
   return out
+}
+
+function PrintedBreakdown({ edition, state, parent, years }: {
+  readonly edition: BudgetApprovedEdition
+  readonly state: AdvancedState
+  readonly parent: BudgetApprovedRecord
+  readonly years: readonly number[]
+}) {
+  const code = parent.codes.capitol
+  const { rows } = useApprovedRecords({
+    editionId: edition.id, form: SYNTHESIS_OF[state.fond], rowRoles: ['DESCRIPTOR'], capitols: [code],
+  })
+  const titles = rows.filter((row) => row.creditType === null && row.document.sha256 === parent.document.sha256 &&
+    row.codes.capitol === code && titleLevel(row.codes))
+  if (!titles.length) return <Unavailable>{t`Nu avem detalii pentru acest capitol.`}</Unavailable>
+  return (
+    <LawLinesTable
+      lines={titleLines(titles, edition.budgetYear)}
+      total={parent}
+      years={years}
+      approvedYear={edition.budgetYear}
+      head={state.rand ? chapterLabel(code, parent.label) : t`Titlul de cheltuieli`}
+      ranked={false}
+      note={t`Cota fiecărui titlu se raportează la totalul din tabel. Fiecare grupă include titlurile de sub ea.`}
+    />
+  )
+}
+
+export function PrintedChapters({ state, edition, onChange }: { readonly state: AdvancedState; readonly edition: BudgetApprovedEdition; readonly onChange: Change }) {
+  const annex = usePrintedAnnex(edition, state.fond)
+  if (!annex) return <Unavailable>{t`Nu am putut verifica sumele din această anexă.`}</Unavailable>
+  const { chapters, total, years, grants } = annex
+  const year = edition.budgetYear
+  const parent = state.rand ? chapters.find((row) => row.codes.capitol === state.rand) : state.clasificare === 'titluri' ? total : null
+  const extra = valueFor(grants, year).exact
+  const lines = chapters.map((record) => ({ key: record.codes.capitol, label: chapterLabel(record.codes.capitol, record.label), record, opens: true }))
+  return (
+    <div className="space-y-3">
+      <div className="max-w-[72ch] text-sm">
+        <h3 className="font-semibold">{t`Sumele din anexa la legea pe ${year}`}</h3>
+        <p className="mt-1 text-muted-foreground">{t`Anexa nu separă creditele bugetare de cele de angajament. Sumele pentru anii următori sunt estimările de atunci.`}</p>
+      </div>
+      {state.rand && !parent ? (
+        <Unavailable>{t`Capitolul ales nu apare în acest buget.`}</Unavailable>
+      ) : parent ? (
+        <PrintedBreakdown edition={edition} state={state} parent={parent} years={years} />
+      ) : (
+        <LawLinesTable
+          lines={lines.sort(byApproved(year))}
+          total={total}
+          years={years}
+          approvedYear={year}
+          head={t`Capitolul (domeniul)`}
+          onOpen={(line) => onChange({ rand: line.key })}
+          note={
+            <>
+              <span className="group inline-flex items-center gap-1">{total.annex} · {chapterCode(total.codes.capitol)} <EvidenceIcon label={t`Total`}>{() => <RecordEvidence record={total} year={year} />}</EvidenceIcon></span>
+              {grants && extra !== null && (
+                <p className="group mt-1">{t`Fondurile externe nerambursabile de ${exactText(extra, 0)} lei apar separat în anexă și nu intră în totalul din tabel.`} <EvidenceIcon label={chapterCode(grants.codes.capitol)}>{() => <RecordEvidence record={grants} year={year} />}</EvidenceIcon></p>
+              )}
+            </>
+          }
+        />
+      )}
+    </div>
+  )
 }
 
 export function ChaptersAnswer({ state, edition, onChange }: { readonly state: AdvancedState; readonly edition: BudgetApprovedEdition; readonly onChange: Change }) {

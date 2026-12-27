@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useExecutionGrid } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { cellsOf, itemsOf, labelOf, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
-import { type AdvancedState, type BudgetKey, DEFAULTS, type Dupa, filterCount, resetFilters, itemOfRand, type Pas, randOfItem, TABS, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
+import { type AdvancedState, type BudgetKey, DEFAULTS, type Dupa, filterCount, usesPrintedChapters, resetFilters, itemOfRand, type Pas, randOfItem, TABS, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
 import { BUDGET_COMPONENTS, LAW_FUNDS, QUESTIONS, SECTION_OF, chapterLabel, componentLabel, fundLabel, isExecution, lastCompleteYear, periodText, populationLabel, questionGroupLabel, reasonText, tabLabel, type ExecPeriod } from '@/features/national-budget/analytics/lib/analytics-view'
 import { SECTION_ROOT, treeLines } from '@/features/national-budget/analytics/lib/lines'
 import { lastWholeQuarter, yearOf } from '@/features/national-budget/analytics/lib/series'
@@ -670,15 +670,17 @@ export function FilterSheet({
                   </div>
                 </Row>
               ) : null}
-              <Row label={t`Creditele`}>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(['bugetare', 'angajament'] as const).map((credite) => (
-                    <button key={credite} type="button" aria-pressed={state.credite === credite} onClick={() => onChange({ credite })} className={cn(CELL, active(state.credite === credite))}>
-                      {credite === 'bugetare' ? t`Bugetare` : t`De angajament`}
-                    </button>
-                  ))}
-                </div>
-              </Row>
+              {!usesPrintedChapters(state) && (
+                <Row label={t`Creditele`}>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(['bugetare', 'angajament'] as const).map((credite) => (
+                      <button key={credite} type="button" aria-pressed={state.credite === credite} onClick={() => onChange({ credite })} className={cn(CELL, active(state.credite === credite))}>
+                        {credite === 'bugetare' ? t`Bugetare` : t`De angajament`}
+                      </button>
+                    ))}
+                  </div>
+                </Row>
+              )}
             </Group>
           ) : null}
         </div>

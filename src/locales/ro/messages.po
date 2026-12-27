@@ -73321,3 +73321,52 @@ msgstr "Ultimul an complet · {0}"
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:128
 msgid "Valoare în fișier, înainte de conversie"
 msgstr "Valoare în fișier, înainte de conversie"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:383
+msgid "Accidente de muncă și boli profesionale"
+msgstr "Accidente de muncă și boli profesionale"
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:451
+msgid "Anexa nu separă creditele bugetare de cele de angajament. Sumele pentru anii următori sunt estimările de atunci."
+msgstr "Anexa nu separă creditele bugetare de cele de angajament. Sumele pentru anii următori sunt estimările de atunci."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:454
+msgid "Capitolul ales nu apare în acest buget."
+msgstr "Capitolul ales nu apare în acest buget."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:434
+msgid "Cota fiecărui titlu se raportează la totalul din tabel. Fiecare grupă include titlurile de sub ea."
+msgstr "Cota fiecărui titlu se raportează la totalul din tabel. Fiecare grupă include titlurile de sub ea."
+
+#: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:834
+msgid "Excedent prevăzut"
+msgstr "Excedent prevăzut"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:377
+msgid "Fondul de garantare pentru plata creanțelor salariale"
+msgstr "Fondul de garantare pentru plata creanțelor salariale"
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:469
+msgid "Fondurile externe nerambursabile de {0} lei apar separat în anexă și nu intră în totalul din tabel."
+msgstr "Fondurile externe nerambursabile de {0} lei apar separat în anexă și nu intră în totalul din tabel."
+
+#: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:1107
+msgid "Graficul compară doar anii în care legea precizează tipul creditelor. Sumele din 2016 și 2017 apar separat, în tabele."
+msgstr "Graficul compară doar anii în care legea precizează tipul creditelor. Sumele din 2016 și 2017 apar separat, în tabele."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:441
+#: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:836
+msgid "Nu am putut verifica sumele din această anexă."
+msgstr "Nu am putut verifica sumele din această anexă."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:428
+msgid "Nu avem detalii pentru acest capitol."
+msgstr "Nu avem detalii pentru acest capitol."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:453
+msgid "Sumele din anexa la legea pe {year}"
+msgstr "Sumele din anexa la legea pe {year}"
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:404
+msgid "Proiecte cu fonduri externe nerambursabile 2014–2020"
+msgstr "Proiecte cu fonduri externe nerambursabile 2014–2020"
