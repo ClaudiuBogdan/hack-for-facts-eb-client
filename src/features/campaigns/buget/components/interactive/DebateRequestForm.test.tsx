@@ -286,7 +286,7 @@ describe('DebateRequestForm', () => {
         legalRepresentativeName: 'Ana Pop',
         legalRepresentativeRole: 'Presedinte',
         ngoSenderEmail: 'ngo@example.com',
-        preparedSubject: 'Cerere organizare dezbatere publica - 4305857 - buget local 2026',
+        preparedSubject: `Cerere organizare dezbatere publica - 4305857 - buget local ${new Date().getFullYear()}`,
         threadKey: null,
         submissionPath: 'send_yourself',
         submittedAt: expect.any(String),
