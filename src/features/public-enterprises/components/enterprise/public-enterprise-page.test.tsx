@@ -214,6 +214,8 @@ describe('PublicEnterprisePage', () => {
     renderPage()
     const money = band('achizitii')
     expect(within(money).getByText(/a făcut 293 de achiziții directe/u)).toBeInTheDocument()
+    // How the last month is chosen, under the band.
+    expect(money.textContent).toContain('Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări.')
     // Read for the profile's own period, once the band is shown.
     expect(await within(money).findByText(/Drumuri, poduri/u)).toBeInTheDocument()
     expect(directCategories).toHaveBeenCalledWith('789401', BUYER.period, expect.anything())

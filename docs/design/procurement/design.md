@@ -508,7 +508,7 @@ scrapper's `docs/procurement/PROCUREMENT_TYPES_AND_VALUES_EXPLAINED.md`,
 | Buyer county | `buyerCounty` ÷ INS POP105A (1 Jan 2025) | registered office: central institutions sit in București | yes, as a rate per resident, with the method beside the map |
 | Supplier rankings | `supplier` | consortium money belongs to no firm | direct by value; contracts by count, said |
 | Concentration / HHI, same-day splitting, amendment inflation, single-bid | — | gated, stale or not served | **not on the page** |
-| Freshness | monthly `recordCount` | derived: the last month holding ≥ half a typical month | "date până în …" (contracts ≈ May 2026, direct ≈ May 2026 on this build); months after it are drawn as incomplete, never as a collapse |
+| Freshness | monthly `recordCount` | derived: the last finished month holding ≥ half a typical month (§15) | "date până în …" (contracts ≈ May 2026, direct ≈ May 2026 on this build); months after it are drawn as incomplete, never as a collapse |
 
 ### 12.2 The variants
 
@@ -1177,10 +1177,19 @@ profile, and once they land (the cutoff reads again) the profile is read
 again. The newest-year default of the morning (a loader that first resolved
 which year to open) is gone: the choice is known from the URL alone.
 
-**One caveat, kept off the page.** The cutoff takes a month once it holds
-half a typical month's records, so the window's last month may still be
-filling: the change against the twelve months before can read a few points
-low — never a year's worth, as comparing a year in progress would.
+**How the last month is chosen, said on the page** (owner, 27 December 2026;
+until then kept off it). The cutoff takes the last month that is over, by
+Romania's date, and holds at least half a typical month's records. A month
+still running never counts, however full: SEAP's purchases arrive daily, and on
+27 December the analysis compared December's days so far with a whole
+December. A finished month may still gain records, so the change against the
+twelve months before can read a few points low — never a year's worth, as
+comparing a year in progress would. Each page's notes say the rule once
+(`cutoffRuleText`): the front door's months, both profile pages, the entity's
+procurement view, the analytics' „Cum am calculat" and the enterprise page. The
+month is „ultima lună cu destule date", never „completă". The API's sitemap
+counts through the same month (server `page-cutoff.ts`): a change to the rule is
+a change to both.
 
 Reviewed by Opus 5.5 (xhigh). Its findings, fixed: records beside a
 fallen-back profile, a fallback that went unmarked (and so cached), the floor

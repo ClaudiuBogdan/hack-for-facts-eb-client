@@ -2,16 +2,16 @@ import { DIRECT_COMPARABLE_FROM } from './home-model'
 
 /**
  * What a procurement profile describes (a buyer's page, a firm's). By default
- * the last twelve months SEAP has complete — the newest data, a whole year's
+ * the last twelve months with enough data in SEAP — the newest data, a whole year's
  * worth of months, compared with the twelve before; or a calendar year: a
  * complete one, compared with the year before, or the year in progress, read
  * through SEAP's cutoff and compared with nothing (a few months against a
  * whole year's, their last ones may still be filling).
  *
- * The twelve months' change keeps one caveat: the cutoff takes a month once
- * it holds half a typical month's records, so the window's last month may
- * still be filling — the change can read a few points low, never a year's
- * worth. Said in the design doc (§15), not on the page.
+ * The twelve months' change keeps one caveat: the cutoff takes a finished
+ * month once it holds half a typical month's records, so the window's last
+ * month may still gain some — the change can read a few points low, never a
+ * year's worth. The pages' notes say the rule (`cutoffRuleText`).
  *
  * The cutoff is the earlier of the two populations' — direct purchases' and
  * contracts' — so one date covers the page; the months after it are the feed

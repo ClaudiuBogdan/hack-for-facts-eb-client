@@ -18,6 +18,7 @@ import { HOME_LARGEST_AWARDS, type HomeAwards } from '../../lib/home-awards'
 import type { NationalRead, Ranking } from '../../lib/home-model'
 import { PROCEDURE_OPEN, PROCEDURE_UNPUBLISHED, monthGrid, peakMonth, procedureShare, type SellersRead, type TrendsRead, type ValueBand } from '../../lib/home-trends'
 import { whatLede } from '../../lib/home-text'
+import { cutoffRuleText } from '../../lib/profile-period-text'
 import { daSuppliersUnavailableText } from '../../lib/withheld-party'
 import { Bone, HomeBand, ProvisionalMark, SHOW_MORE_CLASS } from './home-chrome'
 import { BandBars, ContractSpikes, LegendMark, MonthHeat, ProcedureYears, ShareBar, Treemap, type ShareSegment } from './home-charts'
@@ -737,9 +738,16 @@ export function HomeMonthsBand({
           />
         }
       >
-        <p className={HUB_CAPTION_CLASS}>
-          <Trans>Valoarea achizițiilor directe pe luni, lei, fără TVA</Trans>
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <p className={HUB_CAPTION_CLASS}>
+            <Trans>Valoarea achizițiilor directe pe luni, lei, fără TVA</Trans>
+          </p>
+          {read?.cutoff.direct ? (
+            <HubInfoNote>
+              <p>{cutoffRuleText()}</p>
+            </HubInfoNote>
+          ) : null}
+        </div>
         <div className="mt-1">
           {grid ? (
             <MonthHeat grid={grid} cutoff={read?.cutoff.direct ?? null} />

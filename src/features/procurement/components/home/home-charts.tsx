@@ -402,7 +402,7 @@ export function MonthHeat({ grid, cutoff }: { readonly grid: MonthGrid; readonly
           {t`mai mult, până la ${moneyText(grid.max)} pe lună`}
         </span>
         {cutoff && grid.years.some((row) => row.cells.some((cell) => cell?.incomplete)) ? <LegendMark className={INCOMPLETE_CELL}>{t`după ${monthText(cutoff)}: luni încă incomplete`}</LegendMark> : null}
-        {grid.years.some((row) => row.part) ? <span>{t`* an în curs, doar lunile complete`}</span> : null}
+        {grid.years.some((row) => row.part) ? <span>{t`* an în curs, doar lunile cu destule date`}</span> : null}
       </div>
     </figure>
   )

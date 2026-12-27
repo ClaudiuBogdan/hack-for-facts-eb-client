@@ -313,7 +313,9 @@ describe('ProcurementBuyerPage', () => {
     expect(html).toContain('Costalex Construct SRL')
     expect(html).toContain('Construct &amp; Acting SRL')
     expect(html).toContain('href="/entities/4364446"')
-    expect(html).toContain('Datele merg până în mai 2026.')
+    // How that month is chosen, once on the page.
+    expect(html).toContain('Datele merg până în mai 2026. Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări.')
+    expect(html.split('Ne oprim la ultima lună')).toHaveLength(2)
     // The bands' titles carry the page's own ids.
     expect(html).toContain('id="institution-ani-title"')
     expect(html).not.toContain('id="supplier-')

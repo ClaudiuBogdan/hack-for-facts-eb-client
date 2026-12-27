@@ -23,7 +23,9 @@ const { echoWithholds, fetchProcurementSupplier, fetchProcurementSupplierDirect,
 
 type Raw = Record<string, unknown>
 
-const LATEST = homeYear()
+/** Autumn: the year in progress has finished months behind it, whatever day the suite runs. */
+const TODAY = new Date('2026-09-27T10:00:00Z')
+const LATEST = homeYear(TODAY)
 const PART = LATEST + 1
 const series = (points: Record<string, string | null>) => [{ points: Object.entries(points).map(([bucket, value]) => ({ bucket, value })), meta: { buildId: '13' } }]
 const top = (key: string, recordCount: string, valueSum: string | null, shareOfScope: string | null = null) => ({ key, kind: 'top', recordCount, withValueCount: recordCount, valueSum, shareOfScope })
@@ -63,6 +65,7 @@ const calls = (operationName: string) => graphqlQuery.mock.calls.filter(([, , op
 const call = (operationName: string) => calls(operationName)[0]
 
 beforeEach(() => {
+  vi.setSystemTime(TODAY)
   graphqlQuery.mockReset()
   fetchPrivateCompanyProfile.mockReset()
   fetchPrivateCompanyProfile.mockResolvedValue(companyProfile({ cui: '103029862', legalName: 'HYDROSTROY AD' }))

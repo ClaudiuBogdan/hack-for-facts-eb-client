@@ -62,6 +62,7 @@ describe('the analytics method', () => {
     const { container } = render(<MethodBody query={query} answer={answerWith([GATE, REPORTED, CATALOGUE_UNKNOWN])} />)
     const text = container.textContent ?? ''
     expect(text).toContain('Notele sursei:')
+    expect(text).toContain('Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări.')
     expect(text).not.toContain('în engleză')
     expect(text).not.toContain(GATE)
     expect(container.querySelectorAll('li')).toHaveLength(1)

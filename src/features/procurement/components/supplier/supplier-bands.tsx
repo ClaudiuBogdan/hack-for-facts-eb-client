@@ -18,7 +18,7 @@ import { contractsCount, countText, directPurchasesCount, moneyText, monthText, 
 import { DIRECT_COMPARABLE_FROM, type RecentRecord } from '../../lib/home-model'
 import { OldPortalNote } from '../profile/old-portal-note'
 import { periodLinkSearch } from '../../lib/profile-period'
-import { periodText } from '../../lib/profile-period-text'
+import { cutoffRuleText, periodText } from '../../lib/profile-period-text'
 import type { ProcedureMix, SupplierView } from '../../lib/supplier-model'
 import { contractsClippedText, contractsStateText, firstSaleText, noRowsText, partnersLede, whereLede } from '../../lib/supplier-text'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
@@ -653,7 +653,11 @@ export function SupplierFirmBand({ view }: { readonly view: SupplierView }) {
           Sursa: SEAP și e-licitatie.ro; registrul firmelor (ONRC, ANAF). Achizițiile directe sunt fără TVA și se compară între ani din {DIRECT_COMPARABLE_FROM}; valorile contractelor sunt atribuite, nu
           plăți.
         </Trans>{' '}
-        {cutoff ? <Trans>Datele SEAP merg până în {monthText(cutoff)}.</Trans> : null}
+        {cutoff ? (
+          <>
+            <Trans>Datele SEAP merg până în {monthText(cutoff)}.</Trans> {cutoffRuleText()}
+          </>
+        ) : null}
       </p>
     </Band>
   )
