@@ -873,7 +873,7 @@ describe("mapMemberProfile", () => {
 
   it.each([
     ["observed_response", "raspuns"],
-    ["no_response_observed", "fara_raspuns_inregistrat"],
+    ["no_response_observed", undefined],
     ["parse_incomplete", undefined],
     ["not_extracted", undefined],
     ["a_state_added_later", undefined],
@@ -893,21 +893,23 @@ describe("mapMemberProfile", () => {
   });
 
   it.each([
-    ["question", "fara_raspuns_inregistrat"],
-    ["interpellation", "fara_raspuns_inregistrat"],
-    ["interpellation_pm", "fara_raspuns_inregistrat"],
-    ["political_declaration", undefined],
-  ])("says of a %s without an answer: %s", (controlType, status) => {
+    ["question", "no_response_observed"],
+    ["interpellation", "no_response_observed"],
+    ["interpellation_pm", "no_response_observed"],
+    ["political_declaration", "no_response_observed"],
+    // The Senate lists declarations with the questions; none asks for an answer.
+    ["political_declaration", "observed_response"],
+  ])("says nothing of a %s with %s", (controlType, responseEvidenceState) => {
     const profile = mapMemberProfile({
       mandateKey: "1:2024:1",
       fullName: null,
       constituencyName: null,
       legislature: "2024",
-      controlItems: { total: 1, items: [{ itemKey: "c1", controlType, title: "Q", itemDate: null, responseEvidenceState: "no_response_observed" }] },
+      controlItems: { total: 1, items: [{ itemKey: "c1", controlType, title: "Q", itemDate: null, responseEvidenceState }] },
       declarations: [],
     });
     expect(profile.writtenQuestions).toHaveLength(1);
-    expect(profile.writtenQuestions[0]?.status).toBe(status);
+    expect(profile.writtenQuestions[0]?.status).toBeUndefined();
   });
 
   it("asks for the recorded answer, never for the way the question was put", () => {

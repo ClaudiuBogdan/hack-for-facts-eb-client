@@ -1670,13 +1670,13 @@ function buildBillTimeline(
 // ── member profile (speeches / questions / initiatives → UI shape) ──────────
 
 /**
- * Whether an answer is recorded, from the evidence of our reading. Nothing is said of a question not read, or not read
- * whole, nor of a political declaration, which the Senate lists with the questions and which asks for no answer.
+ * That an answer is recorded, from the evidence of our reading. Without one nothing is said: most pages are read within
+ * days of the question, before an answer is due, and the API does not serve the day of the reading. Nor is anything
+ * said of a political declaration, which the Senate lists with the questions and which asks for no answer.
  */
 function questionStatus(controlType: string | null | undefined, evidence: string | null | undefined): Pick<MemberWrittenQuestion, "status"> {
   if (controlType === "political_declaration") return {};
   if (evidence === "observed_response") return { status: "raspuns" };
-  if (evidence === "no_response_observed") return { status: "fara_raspuns_inregistrat" };
   return {};
 }
 
