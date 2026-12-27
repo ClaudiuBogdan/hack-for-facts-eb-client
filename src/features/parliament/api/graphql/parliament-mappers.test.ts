@@ -857,6 +857,24 @@ describe("mapMemberProfile", () => {
     expect(profile.writtenQuestions[0]?.status).toBe(status);
   });
 
+  it.each([
+    ["question", "fara_raspuns_inregistrat"],
+    ["interpellation", "fara_raspuns_inregistrat"],
+    ["interpellation_pm", "fara_raspuns_inregistrat"],
+    ["political_declaration", undefined],
+  ])("says of a %s without an answer: %s", (controlType, status) => {
+    const profile = mapMemberProfile({
+      mandateKey: "1:2024:1",
+      fullName: null,
+      constituencyName: null,
+      legislature: "2024",
+      controlItems: { total: 1, items: [{ itemKey: "c1", controlType, title: "Q", itemDate: null, responseEvidenceState: "no_response_observed" }] },
+      declarations: [],
+    });
+    expect(profile.writtenQuestions).toHaveLength(1);
+    expect(profile.writtenQuestions[0]?.status).toBe(status);
+  });
+
   it("asks for the recorded answer, never for the way the question was put", () => {
     // `responseStatus` holds the source's „Mod adresare” („în scris”): it says nothing about an answer.
     expect(PARLIAMENT_MEMBER_PROFILE_QUERY).toContain("responseEvidenceState");

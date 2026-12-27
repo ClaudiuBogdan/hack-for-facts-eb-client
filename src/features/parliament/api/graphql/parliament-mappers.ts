@@ -1648,8 +1648,12 @@ function buildBillTimeline(
 
 // ── member profile (speeches / questions / initiatives → UI shape) ──────────
 
-/** Whether an answer is recorded, from the evidence of our reading; a question not read, or not read whole, says nothing. */
-function questionStatus(evidence: string | null | undefined): Pick<MemberWrittenQuestion, "status"> {
+/**
+ * Whether an answer is recorded, from the evidence of our reading. Nothing is said of a question not read, or not read
+ * whole, nor of a political declaration, which the Senate lists with the questions and which asks for no answer.
+ */
+function questionStatus(controlType: string | null | undefined, evidence: string | null | undefined): Pick<MemberWrittenQuestion, "status"> {
+  if (controlType === "political_declaration") return {};
   if (evidence === "observed_response") return { status: "raspuns" };
   if (evidence === "no_response_observed") return { status: "fara_raspuns_inregistrat" };
   return {};
@@ -1664,6 +1668,7 @@ export function mapMemberProfile(raw: {
     total: number;
     items: Array<{
       itemKey: string;
+      controlType?: string | null;
       title: string | null;
       itemDate: string | null;
       responseEvidenceState?: string | null;
@@ -1686,7 +1691,7 @@ export function mapMemberProfile(raw: {
     ...(c.itemDate ? { submittedAt: toIsoDate(c.itemDate, c.itemDate) } : {}),
     title: c.title ?? UNTITLED,
     ...(c.title == null ? { titleMissing: true } : {}),
-    ...questionStatus(c.responseEvidenceState),
+    ...questionStatus(c.controlType, c.responseEvidenceState),
     ...(httpUrl(c.sourceUrl) ? { sourceUrl: httpUrl(c.sourceUrl) } : {}),
     ...(c.aiMetadata
       ? { aiMetadata: mapControlItemAiMetadata(c.aiMetadata) }
