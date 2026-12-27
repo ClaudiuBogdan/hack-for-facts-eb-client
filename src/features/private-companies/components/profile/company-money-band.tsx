@@ -32,6 +32,7 @@ import {
   negativeYearText,
   noDirectPurchasesText,
   noPublicMoneyText,
+  pnrrBatchesText,
   pnrrCorrectionText,
   recordsCount,
   recordsOutsideSumText,
@@ -143,6 +144,8 @@ export function CompanyMoneyBand({
   const correction = pnrrCorrectionText(model)
   // A chart of years where nothing carries an amount would be an axis around zero.
   const charted = money.byYear.some((year) => year.contracts !== 0 || year.direct !== 0 || year.other !== 0)
+  // Under the chart, or under the list when there is none.
+  const batches = charted ? null : pnrrBatchesText(model)
   return (
     <ProfileBand id="bani-publici" titleId={TITLE_ID}>
       <div className={BAND_GRID_CLASS}>
@@ -151,6 +154,7 @@ export function CompanyMoneyBand({
           <MoneyFlows model={model} className="mt-8" />
           {money.oldPortal ? <OldPortalNote from="2018" className="mt-4 max-w-[60ch]" /> : null}
           {correction ? <p className="mt-4 max-w-[60ch] text-xs text-muted-foreground">{correction}</p> : null}
+          {batches ? <p className="mt-4 max-w-[60ch] text-xs text-muted-foreground">{batches}</p> : null}
           {noDirect ? <p className="mt-4 max-w-[60ch] text-xs text-muted-foreground">{noDirect}</p> : null}
         </div>
         {charted ? (
@@ -214,6 +218,7 @@ function MoneyFlows({ model, className }: { readonly model: CompanyProfileModel;
 function MoneyChart({ model, className }: { readonly model: CompanyProfileModel; readonly className?: string }) {
   const { byYear, commitments, undated, openYear, directPurchases } = model.money
   const negativeYear = negativeYearText(model)
+  const batches = pnrrBatchesText(model)
   // A year with no payment of a kind has no bar of that kind, not a zero one.
   const series: BarSeries[] = [
     {
@@ -274,6 +279,7 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
             <Trans>{openYear} e anul în curs: bara lui nu e un an întreg.</Trans>
           </p>
         ) : null}
+        {batches ? <p className="text-xs text-muted-foreground">{batches}</p> : null}
         {negativeYear ? <p className="text-xs text-muted-foreground">{negativeYear}</p> : null}
         {undated.count > 0 ? (
           <p className="text-xs text-muted-foreground">

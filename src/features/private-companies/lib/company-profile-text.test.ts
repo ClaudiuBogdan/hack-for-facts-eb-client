@@ -27,6 +27,7 @@ import {
   notAssessedLabel,
   notAssessedNotice,
   otherBasisNotice,
+  pnrrBatchesText,
   pnrrCorrectionText,
   qualificationLede,
   recordsOutsideSumText,
@@ -324,6 +325,9 @@ describe('public money', () => {
     expect(flowCount('budget_execution', 3)).toBe('3 plăți')
     expect(flowLabel('pnrr_payment')).toBe('Plăți PNRR (sume publicate de minister)')
     const paid = (records: number) => withMoney([{ flowType: 'pnrr_payment', totalRon: 90_000, count: records }], [])
+    expect(pnrrBatchesText(paid(1))).toBe('Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi.')
+    expect(pnrrBatchesText(paid(0))).toBeNull()
+    expect(pnrrBatchesText(withMoney([{ flowType: 'procurement_contract', totalRon: 90_000, count: 3 }], []))).toBeNull()
     expect(pnrrCorrectionText(paid(3))).toBe('O plată corectată poate apărea în mai multe înregistrări: plata, anularea ei și plata corectată.')
     expect(pnrrCorrectionText(paid(1))).toBeNull()
     expect(pnrrCorrectionText(withMoney([{ flowType: 'procurement_contract', totalRon: 90_000, count: 3 }], []))).toBeNull()

@@ -483,6 +483,12 @@ function listing(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')} ${t`și`} ${parts[parts.length - 1]}`
 }
 
+/** The newest PNRR payments can be missing in any year, a past one too (owner, 27 December 2026); null without payments. */
+export function pnrrBatchesText(model: CompanyProfileModel): string | null {
+  const paid = model.money.flows.some((flow) => flow.flowType === 'pnrr_payment' && flow.count > 0)
+  return paid ? t`Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi.` : null
+}
+
 /** Why the PNRR records can outnumber the payments; null without at least two. */
 export function pnrrCorrectionText(model: CompanyProfileModel): string | null {
   const records = model.money.flows.find((flow) => flow.flowType === 'pnrr_payment')?.count ?? 0

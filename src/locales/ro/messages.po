@@ -44320,6 +44320,10 @@ msgstr "Ministerul Muncii"
 msgid "Ministerul Muncii și Protecției Sociale"
 msgstr "Ministerul Muncii și Protecției Sociale"
 
+#: src/features/private-companies/lib/company-profile-text.ts:489
+msgid "Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi."
+msgstr "Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi."
+
 #: src/features/legal/lib/legal-vocabulary.ts:247
 #: src/features/national-budget/home/lib/home-format.ts:122
 msgid "Ministerul Sănătății"
