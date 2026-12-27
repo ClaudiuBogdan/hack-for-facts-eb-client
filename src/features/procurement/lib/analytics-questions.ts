@@ -96,7 +96,7 @@ export const QUESTIONS: readonly Question[] = [
   question('local', 'unde', msg`Cumpără local instituțiile din județul Cluj?`, { filters: { loc: CLUJ }, dupa: { axis: 'loc_firma', level: 'judet' } }, msg`Sediul firmei nu e locul lucrării.`),
   question('unde-castiga', 'unde', msg`Unde câștigă contracte firmele din județul Cluj?`, { tip: 'contracte', filters: { loc_firma: CLUJ }, dupa: { axis: 'loc', level: 'judet' } }),
 
-  question('din-2019', 'cand', msg`Cum au evoluat achizițiile directe din 2019?`, { period: { kind: 'months', from: '2019-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'year' } }, msg`Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial.`),
+  question('din-2018', 'cand', msg`Cum au evoluat achizițiile directe din 2018?`, { period: { kind: 'months', from: '2018-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'year' } }, msg`Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial.`),
   question('decembrie', 'cand', msg`Se cumpără mai mult în decembrie?`, { period: { kind: 'months', from: '2023-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'month' } }),
   question('trimestre', 'cand', msg`Cum au evoluat contractele, pe trimestre?`, { tip: 'contracte', period: { kind: 'months', from: '2022-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'quarter' } }, msg`Sursele acoperă diferit fiecare an, iar din 2026 rândurile vin mai ales din e-licitație: urmăriți forma, nu nivelul.`),
 

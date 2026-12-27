@@ -205,6 +205,12 @@ describe('buildCompanyWebMcpTools', () => {
     expect(JSON.stringify(money.byYear)).not.toContain('directPurchases')
   })
 
+  it('keeps a year whose PNRR payments add up to 0: records, not an empty year', async () => {
+    const cancelled = { flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 }
+    const shown = companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [cancelled], byYear: [{ year: 2024, ...cancelled }] } })
+    expect((await run(buildCompanyWebMcpTools(context({ shown })), 'get_company_public_money')).byYear).toEqual([expect.objectContaining({ year: 2024, other: 0 })])
+  })
+
   it('keeps PNRR commitments with no published value: a count, a null total, never "none"', async () => {
     const shown = companyProfile({
       publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_commitment', totalRon: null, count: 2 }], byYear: [] },

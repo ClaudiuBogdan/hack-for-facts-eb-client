@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { indexedLinks } from '@/test/route-head'
 
 vi.mock('@/config/env', () => ({ getSiteUrl: () => 'https://transparenta.eu' }))
 
@@ -28,16 +29,16 @@ describe('2027 state budget proposal', () => {
     const match = { context: { locale: 'ro' }, pathname: '/national-budget/2027/proiect', search: {} }
     const head = route.head({ match })
     const canonical = { rel: 'canonical', href: 'https://transparenta.eu/national-budget/2027/proiect' }
-    expect(head.links).toEqual([{ rel: 'stylesheet', href: expect.any(String) }, canonical])
+    expect(head.links).toEqual([{ rel: 'stylesheet', href: expect.any(String) }, ...indexedLinks(canonical.href)])
     expect(head.meta[0]?.title).toContain('2027 – Proiect de lege')
-    expect(head.meta.some(tag => tag.name === 'robots')).toBe(false)
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
     expect(head.meta).toContainEqual({ property: 'og:url', content: canonical.href })
     const image = head.meta.find(tag => tag.property === 'og:image')?.content
     expect(image).toMatch(/^https:\/\/transparenta\.eu\/assets\/images\/buget-2027/)
     expect(head.meta).toContainEqual({ name: 'twitter:image', content: image })
     const filtered = route.head({ match: { ...match, search: { vedere: 'cine' } } })
-    expect(filtered.links).toContainEqual(canonical)
-    expect(filtered.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
+    expect(filtered.links).toEqual([{ rel: 'stylesheet', href: expect.any(String) }, canonical])
+    expect(filtered.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     expect(route.headers()).toMatchObject({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' })
   })
 

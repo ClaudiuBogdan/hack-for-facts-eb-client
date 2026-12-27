@@ -3759,3 +3759,20 @@ docs/design/companies/design.md, „The head keeps its height"; `/national-budge
 Measured on the local dev server against the dev API, for these headlines: the head is 335 px on a desktop (1440) and 408 px on
 a phone (390) for „Achizițiile directe, pe categorii", for a 79-letter category headline and for the
 contracts. Before, it was 289 to 341 px on a desktop and 361 to 429 px on a phone.
+
+## 26. Direct purchases from 2018 (owner, 25 December 2026; PRJ-34DC)
+
+Every page starts direct purchases in 2018. Where an older section above says they start, compare or are read from 2019,
+this section replaces it.
+
+- **Why 2019 no longer holds.** It was the legacy export's limit: before 2019 its rows list refused offers beside
+  purchases. The release (procurement v3) reads SEAP's own state of each purchase, by one rule for every year and both
+  portals, and counts the accepted ones alone.
+- **What does not compare.** Until March 2018 SEAP's old portal recorded each product as a purchase of its own. January
+  to March 2018 holds 935,039 counted purchases; the first quarters of 2019 to 2026 hold 459,235 to 580,050. Sums compare.
+- **The rule.** One sentence (`oldPortalText`, `OldPortalNote`) beside any number of purchases that holds January to March
+  2018 (`holdsOldPortal`), none beside a sum alone. The change in the number from 2018 to 2019 is left out, with no
+  second sentence; the change in lei stays.
+- **Where the year stands.** `DIRECT_COMPARABLE_FROM` in `lib/direct-years.ts`, which imports nothing so the analysis
+  page's model stays light. Two limits keep 2019 under names of their own: the export rows' outcome
+  (`EXPORT_TELLS_OUTCOME_FROM`) and the contract page's context (`CONTRACT_CONTEXT_FROM`), which the decision did not cover.

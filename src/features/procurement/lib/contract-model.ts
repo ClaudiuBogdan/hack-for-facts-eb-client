@@ -634,7 +634,7 @@ export function contractSheetOf(read: ContractRead): ContractSheet {
     cpv: code ? { code, label: cpvLabel ?? { ro: cpvDivisionLabelRo(division), en: cpvDivisionLabelRo(division) ? cpvDivisionLabelEn(division) : null } } : null,
     // A legacy notice repeats its whole estimate on every row: only a contract alone in its notice keeps one, and only when it says something.
     estimate:
-      estimate !== null && shown !== null && hundred(estimate) !== hundred(shown) && (viewEstimate !== null || (alone && (year ?? 0) >= DIRECT_COMPARABLE_FROM)) ? estimate : null,
+      estimate !== null && shown !== null && hundred(estimate) !== hundred(shown) && (viewEstimate !== null || (alone && (year ?? 0) >= CONTRACT_CONTEXT_FROM)) ? estimate : null,
     authority: {
       cui: own.authority.cui,
       name: read.names.authority?.name ?? buyerName(tidyName(labels.get(own.authority.cui ?? '') ?? own.authority.name ?? own.authority.cui ?? '—'), null, false),
@@ -733,13 +733,16 @@ export interface CtContextInput {
   readonly day: string
 }
 
+/** The first year a contract's page gathers its parties' other contracts from; the direct purchases' own first year moved apart from it. */
+export const CONTRACT_CONTEXT_FROM = 2019
+
 /** Why a contract has no context to read: SEAP gives no CUI for a side, no date, or a date before 2019. */
 export type CtContextGap = 'no-cui' | 'no-date' | 'before-comparable'
 
 export function contractContextGapOf(sheet: Pick<ContractSheet, 'authority' | 'supplier' | 'date'>): CtContextGap | null {
   if (!sheet.authority.cui || !sheet.supplier.cui) return 'no-cui'
   if (!sheet.date) return 'no-date'
-  return Number(sheet.date.slice(0, 4)) < DIRECT_COMPARABLE_FROM ? 'before-comparable' : null
+  return Number(sheet.date.slice(0, 4)) < CONTRACT_CONTEXT_FROM ? 'before-comparable' : null
 }
 
 export function contractContextInputOf(sheet: ContractSheet): CtContextInput | null {

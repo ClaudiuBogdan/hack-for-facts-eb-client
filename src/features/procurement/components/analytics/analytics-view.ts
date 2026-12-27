@@ -2,6 +2,7 @@ import { daSupplierBucketName, isLinkedSupplierBucket, isNaturalPersonKey, isSho
 import { withoutLeadingZeros } from '../../lib/fiscal-code'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
+import { holdsOldPortal } from '../../lib/direct-years'
 import { monthText } from '../../lib/home-format'
 import { clippedBucket, comparableFromOf, cpvLevelOf, cpvPrefix, filterParams, POPULATIONS, recordsViewSearch, REFUSED_FILTERS, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
 import type { Ranking } from '../../api/procurement-analytics-api'
@@ -61,7 +62,8 @@ export function figuresOf(query: Query, answer: Answer): readonly Figure[] | nul
       key: 'records',
       label: population.id === 'directe' ? t`Achiziții` : population.id === 'contracte' ? t`Contracte` : t`Acorduri-cadru`,
       value: now.records !== null ? countText(now.records) : '—',
-      change: changeText(now.records, before?.records ?? null),
+      // No change in the number against a window that holds SEAP's old portal (owner, 25 December 2026).
+      change: population.id === 'directe' && answer.period && holdsOldPortal(answer.period.previous.from, answer.period.previous.to) ? null : changeText(now.records, before?.records ?? null),
     },
   ]
   if (population.money === 'clean') figures.push({ key: 'money', label: t`Lei, fără TVA`, value: now.money !== null ? moneyText(now.money) : '—', change: changeText(now.money, before?.money ?? null) })
@@ -127,7 +129,7 @@ export function shareUrl(query: Query, answer: Answer, view: RecordsView | null 
 export interface ReadoutNotes {
   /** What the address held that the page could not use. */
   readonly unread: string | null
-  /** What the numbers cannot say for this window: before 2019, past the kind split, the API's partial verdict. */
+  /** What the numbers cannot say for this window: before the first year, past the kind split, the API's partial verdict. */
   readonly warnings: readonly string[]
   /** The ready question's own warning, when the address is one. */
   readonly trap: string | null
@@ -143,7 +145,7 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
   const split = population.kindSplitUntil
   const now = answer.figures.data?.now ?? null
   const warnings: string[] = []
-  // Contracts and frameworks: a window reaching before the floor's own month (not its rounded year); direct purchases: before 2019.
+  // Contracts and frameworks: a window reaching before the floor's own month (not its rounded year); direct purchases: before their first year.
   const floor = population.cutoff === 'contract' ? (answer.cutoff?.contractFloor ?? null) : null
   const firstMonth = floor ? floor.slice(0, 7) : `${comparableFromOf(population, null)}-01`
   if (answer.period && answer.period.from < firstMonth) warnings.push(beforeComparableNote(query.tip, floor))

@@ -201,7 +201,8 @@ test('a hover on a link to another section fetches its translations, then its co
 })
 
 test('a code-only warm-up fetches the loader before the click', async ({ page }) => {
-  const loader = /\/assets\/route-loader-privacy-[^/]+\.js$/u
+  // The saved charts' list: a page the sidebar links, whose loader is a chunk of its own and reads nothing from the API.
+  const loader = /\/assets\/route-loader-charts-[^/]+\.js$/u
   const requests: string[] = []
   page.on('request', (request) => {
     if (loader.test(request.url())) requests.push(request.url())
@@ -214,7 +215,7 @@ test('a code-only warm-up fetches the loader before the click', async ({ page })
   const response = page.waitForResponse(loader)
   await page.evaluate(() => {
     const link = document.createElement('a')
-    link.href = '/privacy'
+    link.href = '/charts'
     document.body.append(link)
     link.dispatchEvent(new Event('touchstart', { bubbles: true }))
     link.remove()
@@ -222,7 +223,7 @@ test('a code-only warm-up fetches the loader before the click', async ({ page })
   await (await response).finished()
   expect(requests).toHaveLength(1)
 
-  await page.locator('footer a[href="/privacy"]').evaluate((link: HTMLAnchorElement) => link.click())
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/privacy$/u)
+  await page.locator('[data-sidebar="sidebar"] a[href="/charts"]').first().evaluate((link: HTMLAnchorElement) => link.click())
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/charts$/u)
   expect(requests).toHaveLength(1)
 })

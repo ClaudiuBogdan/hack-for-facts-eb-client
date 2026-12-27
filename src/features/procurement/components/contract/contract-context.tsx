@@ -7,7 +7,7 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
-import { contractContextGapOf, linkYearOf, type ContractSheet, type CtContext } from '../../lib/contract-model'
+import { CONTRACT_CONTEXT_FROM, contractContextGapOf, linkYearOf, type ContractSheet, type CtContext } from '../../lib/contract-model'
 import { buyerYearText, directText, historyText, sellerYearText, yearFigures } from '../../lib/contract-text'
 import { aboutText, contextYearText, dayShort, leiShort } from '../../lib/direct-purchase-text'
 import { allYears, analyticsSearch } from '../../lib/home-links'
@@ -219,7 +219,7 @@ function ContextBody({ sheet, context }: { readonly sheet: ContractSheet; readon
               <Link
                 to="/procurement/analytics"
                 // The sheet's own population, from 2019: the list above mixes the awards and the frameworks, the page answers one at a time.
-                search={analyticsSearch({ tip: isFramework ? 'acorduri' : 'contracte', cumparator: sheet.authority.cui, furnizor: sheet.supplier.cui, perioada: allYears(), dupa: 'inregistrari' })}
+                search={analyticsSearch({ tip: isFramework ? 'acorduri' : 'contracte', cumparator: sheet.authority.cui, furnizor: sheet.supplier.cui, perioada: allYears(undefined, CONTRACT_CONTEXT_FROM), dupa: 'inregistrari' })}
                 className={cn(OUT_LINK, 'mt-3 text-sm')}
               >
                 {isFramework ? <Trans>Toate acordurile-cadru dintre ele</Trans> : <Trans>Toate contractele dintre ele</Trans>}

@@ -330,13 +330,15 @@ export const privateCompanyFinancialTrajectorySchema = z.object({
 /**
  * Public money the company RECEIVED as a payee, split by the flow that carried
  * it. `flowType` is never surfaced raw: each is named for its actual source
- * (direct acquisition, procurement contract, PNRR subcontract).
+ * (direct acquisition, procurement contract, PNRR payment).
  */
 export const privateCompanyMoneyFlowSchema = z.object({
   flowType: z.string(),
   /** Null when the server sent a total we could not read — unknown, not zero. */
   totalRon: z.number().nullable(),
   count: z.number().int(),
+  /** The records with a published amount; null or absent when the API does not say. */
+  knownCount: z.number().int().nullish(),
 })
 
 export const privateCompanyMoneyYearSchema = z.object({
@@ -345,6 +347,7 @@ export const privateCompanyMoneyYearSchema = z.object({
   flowType: z.string(),
   totalRon: z.number().nullable(),
   count: z.number().int(),
+  knownCount: z.number().int().nullish(),
 })
 
 export const privateCompanyMoneyPayerSchema = z.object({
@@ -381,8 +384,8 @@ export const privateCompanyPublicMoneySchema = z.object({
 export const privateCompanyFiscalSchema = z.object({
   vatPayer: z.boolean().nullable(),
   inactive: z.boolean().nullable(),
-  /** ANAF itself answered for the company: a fiscal record or an ANAF-published statement. */
-  anafFound: z.boolean(),
+  /** The API served a tax record for the company; false only where a whole answer holds none. */
+  recorded: z.boolean(),
   /** ANAF's state date for the fiscal record; null when unknown, never another source's date. */
   asOfDate: z.string().nullable(),
   fiscalCaen: z

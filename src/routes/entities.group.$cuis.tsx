@@ -8,14 +8,11 @@ import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead, localizedPageUrl } from '@/lib/page-head'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
 
 export type GroupRouteLoaderData = {
   readonly cuis: readonly string[]
   /** More codes than `MAX_GROUP_MEMBERS`: nothing was read. */
   readonly tooMany: boolean
-  /** The request's origin, so the head's canonical is the same on the server and in the browser. */
-  readonly requestSiteUrl: string | undefined
   /** `partial` when a server read failed or passed its deadline: the browser reads it again. */
   readonly serverRead: 'complete' | 'partial'
   /** The confirmed members, when the identity was read: the head counts them, as the page's title does. */
@@ -113,20 +110,17 @@ export const Route = createFileRoute('/entities/group/$cuis')({
   loader: async ({ context, params, location }): Promise<GroupRouteLoaderData> => {
     const { cuis } = parseGroupCuis(params.cuis)
     const tooMany = cuis.length > MAX_GROUP_MEMBERS
-    const requestSiteUrl = await Promise.resolve()
-      .then(() => readRequestOrigin())
-      .catch(() => undefined)
     // The reads refuse a list this long: none is built.
-    if (tooMany) return { cuis, tooMany, requestSiteUrl, serverRead: 'complete', memberCount: undefined }
+    if (tooMany) return { cuis, tooMany, serverRead: 'complete', memberCount: undefined }
     // Never throws for a read: a failed or late one is the browser's to read again.
     const { serverRead, memberCount } = await prefetchGroupReads(context.queryClient, cuis, location.search).catch(() => ({ serverRead: 'partial' as const, memberCount: undefined }))
-    return { cuis, tooMany, requestSiteUrl, serverRead, memberCount }
+    return { cuis, tooMany, serverRead, memberCount }
   },
   // Kept out of the index (owner, 5 Dec): no JSON-LD, the site's generic share image, no sitemap entry.
   head: ({ match }) => {
     // A not-found match has no loader data: the root's head stands, as on the entity page.
     if (!match.loaderData) return {}
-    const { cuis, tooMany, requestSiteUrl, memberCount } = match.loaderData
+    const { cuis, tooMany, memberCount } = match.loaderData
     const locale = match.context.locale
     // In the request's own language: the shared Lingui instance may hold another request's.
     const translator = translatorFor(locale, match.pathname)
@@ -138,7 +132,7 @@ export const Route = createFileRoute('/entities/group/$cuis')({
       count === 0
         ? translator._(msg`Grup de instituții publice`)
         : translator._(msg`${plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })}`)
-    const siteUrl = requestSiteUrl ?? getSiteUrl()
+    const siteUrl = match.context.siteUrl ?? getSiteUrl()
     const path = groupPath(cuis)
     const head = buildRouteHead({
       siteUrl,

@@ -545,10 +545,6 @@ function mapVoteSummaryCommon(
     },
     relatedBillId: raw.billKey ?? undefined,
     ...(httpUrl(raw.sourceUrl) ? { sourceUrl: httpUrl(raw.sourceUrl) } : {}),
-    // The SOURCE division number, or nothing. Never a positional stand-in.
-    ...(num(raw.divisionNumber) > 0 && {
-      divisionNumber: num(raw.divisionNumber),
-    }),
   });
 }
 
@@ -557,7 +553,7 @@ export function mapVoteListItem(
   raw: RawParliamentVoteListNode,
 ): ParliamentVoteSummary {
   const summary = mapVoteSummaryCommon(raw);
-  primeVoteSummary(summary, summary.divisionNumber);
+  primeVoteSummary(summary);
   return summary;
 }
 
@@ -565,7 +561,7 @@ export function mapVoteDetail(
   raw: RawParliamentVoteDetail,
 ): ParliamentVoteDetail {
   const summary = mapVoteSummaryCommon(raw);
-  primeVoteSummary(summary, summary.divisionNumber);
+  primeVoteSummary(summary);
   const gqlChamber = (raw.chamber ?? "camera_deputatilor") as GraphqlChamber;
 
   const groupBreakdown = raw.groupBreakdown.map((g) => ({
@@ -608,6 +604,7 @@ export function mapVoteDetail(
     // `heldAtSourceText` comes with the summary (the list reads it too).
     billLinks,
     groupBreakdown,
+    ...(raw.tallyMismatch ? { tallyMismatch: true } : {}),
     memberVotes,
   });
 }
@@ -1067,8 +1064,8 @@ export function mapBillRelatedVotes(
   raw: RawParliamentBillDetail,
 ): ParliamentBillRelatedVote[] {
   // Prime the vote-summary cache from the full related-vote payload so the bill
-  // tabs' sync `getParliamentVoteSummary` / `getVoteDivisionNumber` getters
-  // resolve (the related votes carry tally + division on the live surface).
+  // tabs' sync `getParliamentVoteSummary` getter resolves (the related votes
+  // carry their tally on the live surface).
   const summaryByVoteKey = new Map(
     raw.relatedVotes.map((v) => [v.voteKey, primeRelatedVoteSummary(v)] as const),
   );
@@ -1160,6 +1157,8 @@ export function isFinalBillVote(vote: { readonly linkRole?: string }): boolean {
  * The missing fact — the chamber's own printed result line, which includes the
  * "lege organica" qualifier — exists on the source page and was never extracted;
  * when it is, this can assert positives again (user decision, 2026-07-29).
+ * Until then „Adoptat" is said only where the steps of the bill's own record say
+ * it of this vote and the count agrees: `isRecordedAsAdopted`.
  *
  * Chamber-scoped by nature: a Romanian bill is voted finally in EACH chamber, so
  * this is "what this chamber decided", not "the bill's fate". Callers must name
@@ -1206,7 +1205,7 @@ function primeRelatedVoteSummary(v: {
   voteSubject?: string | null;
   title: string | null;
   outcome: string | null;
-  divisionNumber: number | null;
+  voteDateTimeText?: string | null;
   sourceUrl?: string | null;
   tally: RawParliamentTally;
 }): ParliamentVoteSummary {
@@ -1219,6 +1218,7 @@ function primeRelatedVoteSummary(v: {
     title: v.title ?? UNTITLED,
     ...(v.title == null ? { titleMissing: true } : {}),
     heldAt: toVoteDate(v.voteDate),
+    ...(v.voteDateTimeText?.trim() ? { heldAtSourceText: v.voteDateTimeText.trim() } : {}),
     voteType: "deschis",
     outcome,
     outcomeLabel: OUTCOME_LABEL[outcome],
@@ -1229,12 +1229,8 @@ function primeRelatedVoteSummary(v: {
       nuAVotat: num(v.tally.nuAVotat),
     },
     ...(httpUrl(v.sourceUrl) ? { sourceUrl: httpUrl(v.sourceUrl) } : {}),
-    ...(num(v.divisionNumber) > 0 ? { divisionNumber: num(v.divisionNumber) } : {}),
   });
-  primeVoteSummary(
-    summary,
-    num(v.divisionNumber) > 0 ? num(v.divisionNumber) : undefined,
-  );
+  primeVoteSummary(summary);
   return summary;
 }
 

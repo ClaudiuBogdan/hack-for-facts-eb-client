@@ -54,6 +54,8 @@ import {
   type ProfilePeriod,
 } from '../lib/profile-period'
 import { daSupplierBucketName, isLinkedDaSupplierBucket, isShownDaSupplierBucket, scrubDaSupplierBucket, scrubSupplierBucket } from '../lib/withheld-party'
+import { caBuyerShown } from '../lib/contract-award-model'
+import { PROCUREMENT_BUYER_SEAP_NAME_QUERY, buyerSeapNameResponseSchema } from './graphql/procurement-contract-award-queries'
 import { isPersonCode } from '../lib/buyer-links'
 
 /**
@@ -61,7 +63,7 @@ import { isPersonCode } from '../lib/buyer-links'
  *
  * 1. The profile, three requests side by side (the API resolves one
  *    request's fields one after another): the keys (the year's suppliers,
- *    the top sellers since 2019, the buyer's county on its records), the
+ *    the top sellers since 2018, the buyer's county on its records), the
  *    figures (the year's populations and the year before, the years since
  *    2019, the months, supplier counties, procedures), and the contract
  *    awards' CPV levels for the reader's categories — and beside them the budget platform's
@@ -101,7 +103,7 @@ const CPV_LEVELS = [
   ['Categories', 'cpvCategory'],
 ] as const
 
-/** Top direct-purchase sellers since 2019 in the years matrix. */
+/** Top direct-purchase sellers since 2018 in the years matrix. */
 const SPAN_SUPPLIERS = 8
 
 // ──────────────────────────────────────────────────────────── mapping ──
@@ -211,7 +213,7 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
   // The contract awards' years from as early as an address may name: the API counts them from its floor, and the page
   // keeps the years from its own first one (`profileFirstYear`), so a floor moved earlier needs no change here.
   const awardSpan = { from: `${PROCUREMENT_CONTRACT_AWARD_ADDRESS_MIN_YEAR}-01`, to: `${part}-12` }
-  // A year before 2019 has contract awards only (owner, 1 December 2026): none of its direct purchases is read.
+  // A year before 2018 has contract awards only (owner, 1 December 2026): none of its direct purchases is read.
   const direct = directPublishedIn(period)
   const fields: BuyerField[] = [
     ...(direct ? [{ alias: 'direct', kind: 'stats' as const, scope: { ...inPeriod, ...DIRECT } }] : []),
@@ -229,7 +231,7 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
     { alias: 'directPartValue', kind: 'series', scope: { ...own, year: part, ...DIRECT }, args: 'bucket: month, measure: valueAwardedSum' },
     { alias: 'directPartCount', kind: 'series', scope: { ...own, year: part, ...DIRECT }, args: 'bucket: month, measure: recordCount' },
     { alias: 'awardPartCount', kind: 'series', scope: { ...own, year: part, ...AWARDS }, args: 'bucket: month, measure: recordCount' },
-    // Every month since 2019 through the year in progress, whatever the period: the months grid and the typical year.
+    // Every month since 2018 through the year in progress, whatever the period: the months grid and the typical year.
     { alias: 'directSpanValue', kind: 'series', scope: { ...own, ...DIRECT, ...span }, args: 'bucket: month, measure: valueAwardedSum' },
     { alias: 'directSpanCount', kind: 'series', scope: { ...own, ...DIRECT, ...span }, args: 'bucket: month, measure: recordCount' },
     ...(direct
@@ -315,11 +317,26 @@ function groupOf(alias: string): BuyerFieldGroup {
   return 'figures'
 }
 
-/** The buyer's name in the budget platform's record of it; null without one. */
-function recordedName(raw: RawBuyerProfile): string | null {
+/** The buyer's name in the budget platform's record of it; null without one, or where the record is named by the code itself. */
+function recordedName(raw: RawBuyerProfile, cui: string): string | null {
   const entity = buyerEntitySchema.parse(raw.entity ?? null)
-  const own = entity?.organization?.name ?? entity?.reference?.name ?? ''
+  const own = [entity?.organization?.name, entity?.reference?.name].find((name) => name && name !== cui) ?? ''
   return buyerName(own, entity?.territory ?? null, entity?.reference?.isTerritorialExecutive ?? false) || null
+}
+
+const NO_SEAP_NAME: { readonly name: string | null; readonly failed: boolean } = { name: null, failed: false }
+
+/** The name SEAP gives a buyer that no register names; a failed read is no name, and the profile is then read again. */
+async function readSeapName(cui: string, signal: AbortSignal | undefined): Promise<typeof NO_SEAP_NAME> {
+  // The contract awards' codes are 2 to 10 digits: the API refuses any other.
+  if (!/^[1-9]\d{1,9}$/u.test(cui)) return NO_SEAP_NAME
+  try {
+    const raw = await graphqlQuery<unknown>(PROCUREMENT_BUYER_SEAP_NAME_QUERY, { buyerFiscalCode: cui }, { operationName: 'ProcurementBuyerSeapName', signal })
+    const shown = caBuyerShown(buyerSeapNameResponseSchema.parse(raw).summary.buyer)
+    return { name: shown.kind === 'company' && shown.fromSeap && shown.name ? buyerName(shown.name, null, false) : null, failed: false }
+  } catch {
+    return { name: null, failed: true }
+  }
 }
 
 /** The profile's three requests, merged and mapped with SEAP's cutoff; names, the matrix and the county share are the follow-up's; the direct purchases' categories are their own read. */
@@ -361,7 +378,7 @@ export function mapBuyerProfile(
   const population = entity?.annualPopulation?.population ?? null
   const identity: BuyerIdentity = {
     cui,
-    name: recordedName(raw) ?? cui,
+    name: recordedName(raw, cui) ?? cui,
     entityType: reference?.entityType ?? null,
     isTownHall: townHall,
     place: territory,
@@ -480,7 +497,7 @@ export function mapBuyerExtras(
 
 const FIRM_YEARS_ALIAS = 'firmsByYear'
 
-/** The distinct firms the buyer bought from directly, per calendar year since 2019 (`partyYearFields`). */
+/** The distinct firms the buyer bought from directly, per calendar year since 2018 (`partyYearFields`). */
 export function buyerFirmYearFields(cui: string, latest: number, partThrough: string | null): BuyerField[] {
   return partyYearFields({ alias: FIRM_YEARS_ALIAS, scope: { authorityCui: cui }, measure: 'distinctSuppliers', latest, partThrough })
 }
@@ -608,7 +625,7 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   const keysSeen = keysRead.catch(() => null).then((raw) => ({ raw, seen: newestKey() }))
   const extrasRead = Promise.all([keysSeen, identityRead]).then(async ([{ raw: keysRaw, seen: seenWithKeys }, identity]): Promise<BuyerExtras | null> => {
     if (keysRaw === null) return null
-    const recorded = recordedName(identity.raw)
+    const recorded = recordedName(identity.raw, cui)
     const found = buyerKeysOf({ ...keysRaw, ...identity.raw })
     // The buyer's own label rides along: it names the page when the budget platform has no record of the buyer.
     // The registry names the buyer itself only (its identity's fallback): no supplier, on either grain.
@@ -635,11 +652,17 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   })
   // Read by a server render whose profile failed, and by nobody else. The budget record alone: it says that the code is an
   // institution's. A label says only how a code is called, buyer or not, and without the profile nothing says which.
-  const naming = identityRead.then((identity) => recordedName(identity.raw))
+  const naming = identityRead.then((identity) => recordedName(identity.raw, cui))
   naming.catch(() => undefined)
   onNaming?.(naming)
 
-  const [keysRaw, figuresRaw, frameworksRaw, categoriesRaw, identity, extras, cutoff, firmsRaw] = await Promise.all([
+  // No register names it — neither the budget record nor the label, both read: the name SEAP gives, beside the other reads.
+  const seapRead = Promise.all([identityRead, extrasRead]).then(([identity, extras]) =>
+    extras && !identity.failed && !recordedName(identity.raw, cui) && !extras.names.get(cui) ? readSeapName(cui, signal) : NO_SEAP_NAME,
+  )
+  seapRead.catch(() => undefined)
+
+  const [keysRaw, figuresRaw, frameworksRaw, categoriesRaw, identity, extras, cutoff, firmsRaw, seap] = await Promise.all([
     keysRead,
     figuresRead,
     frameworksRead,
@@ -648,6 +671,7 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
     extrasRead,
     cutoffRead,
     firmsRead,
+    seapRead,
   ])
   const firmsByYear = partyYearsOf(firmsRaw, FIRM_YEARS_ALIAS)
   const mapped = mapBuyerProfile({ ...keysRaw, ...figuresRaw, ...frameworksRaw, ...categoriesRaw, ...identity.raw }, cui, period, latest, cutoff.cutoff, profileFirstYear(cutoff.contractFloor))
@@ -665,13 +689,13 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   return {
     ...profile,
     firmsByYear,
-    identity: label ? { ...profile.identity, name: label } : profile.identity,
+    identity: label ? { ...profile.identity, name: label } : seap.name ? { ...profile.identity, name: seap.name, nameFromSeap: true } : profile.identity,
     names: extras.names,
     supplierYears: extras.supplierYears,
     countyShare: null,
     // The chart's year in progress and the data's date hang on the cutoff, whichever period the page shows.
     // The switch state unread too: what it gates is said unavailable, and the profile is never kept that way.
-    partial: identity.failed || cutoff.failed || fellBack || !reads.known || contractsUnread,
+    partial: identity.failed || cutoff.failed || fellBack || !reads.known || contractsUnread || seap.failed,
     namesUnread: false,
     ...(unnamed && !label && identity.failed ? { nameUnread: true as const } : {}),
   }

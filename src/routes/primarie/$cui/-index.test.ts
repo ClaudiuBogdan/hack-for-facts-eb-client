@@ -149,7 +149,6 @@ async function importRoute() {
           entitySeoSnapshot: Record<string, unknown>
           ssrEntityDetailsParams: Record<string, unknown>
           ssrEntityExecutionLineItemsParams?: Record<string, unknown>
-          requestSiteUrl?: string
         }
         queryPlan: {
           blocking: ReadonlyArray<Record<string, unknown>>
@@ -312,7 +311,6 @@ describe('primarie index route', () => {
           entitySeoSnapshot: {
             cui: '4305857',
           },
-          requestSiteUrl: 'https://transparenta.eu',
         },
       },
     }
@@ -321,7 +319,7 @@ describe('primarie index route', () => {
       params: { cui: '4305857' },
       match: {
         search: { lang: 'en' },
-        context: { locale: 'en' },
+        context: { locale: 'en', siteUrl: 'https://transparenta.eu' },
         loaderData,
       },
     })
@@ -334,18 +332,19 @@ describe('primarie index route', () => {
           canonicalPathname: '/entities/4305857',
         }),
         seoSnapshot: loaderData.entityPageBootstrap.loaderPayload.entitySeoSnapshot,
-        requestOrigin: loaderData.entityPageBootstrap.loaderPayload.requestSiteUrl,
+        requestOrigin: 'https://transparenta.eu',
         localeSearchContext: { lang: 'en' },
       },
       locale: 'en',
       isStateVariant: false,
       showsBudget: true,
+      search: { lang: 'en' },
     })
   })
 
   it('advertises the budget image only on a view that shows the budget (review of Task 2, #1)', async () => {
     const route = await importRoute()
-    const loaderData = { entityPageBootstrap: { loaderPayload: { entitySeoSnapshot: { cui: '4305857' }, requestSiteUrl: 'https://transparenta.eu' } } }
+    const loaderData = { entityPageBootstrap: { loaderPayload: { entitySeoSnapshot: { cui: '4305857' } } } }
     for (const [view, showsBudget] of [['contracts', false], ['profile', false], ['commitments', false], [undefined, true], ['expense-trends', true]] as const) {
       buildEntityRouteHeadMock.mockClear()
       route.head({ params: { cui: '4305857' }, match: { search: { view }, context: { locale: 'ro' }, loaderData } })
@@ -478,7 +477,6 @@ describe('primarie index route', () => {
           ssrEntityExecutionLineItemsParams: expect.objectContaining({
             cui: '4267117',
           }),
-          requestSiteUrl: 'https://transparenta.eu',
         },
       },
       initialSettings: {
@@ -511,7 +509,6 @@ describe('primarie index route', () => {
         currency: 'RON',
         inflation_adjusted: false,
       }),
-      requestSiteUrl: 'https://transparenta.eu',
     })
     expect(loaderResult.entityPageBootstrap.loaderPayload.ssrEntityDetailsParams).toEqual(
       loaderResult.entityPageBootstrap.exactQueryInputs.entityDetails,
@@ -686,7 +683,7 @@ describe('primarie index route', () => {
     })
 
     const route = await importRoute()
-    const loaderResult = await route.loader({
+    await route.loader({
       context: {
         queryClient: {
           ensureQueryData,
@@ -700,9 +697,6 @@ describe('primarie index route', () => {
       },
     })
 
-    expect(
-      loaderResult.entityPageBootstrap.loaderPayload.requestSiteUrl,
-    ).toBe('https://client.transparenta.eu')
     expect(challengeEntitySubordinateRankingQueryOptionsMock).toHaveBeenCalledTimes(1)
     expect(advancedMapAnalyticsSeriesDataQueryOptionsMock).toHaveBeenCalledTimes(1)
     expect(geoJsonQueryOptionsMock).toHaveBeenCalledWith('UAT')

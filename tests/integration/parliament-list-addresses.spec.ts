@@ -69,10 +69,12 @@ test.describe('Parliament lists - their own addresses', () => {
     })
   }
 
-  test('keeps the public seed out of later pages and filters', async ({ request }) => {
+  test('keeps the rows out of a later page, and later pages and filters out of the index', async ({ request }) => {
+    // The first page of a search or a filter is read for its own address, within a short wait: its rows may be in the
+    // HTML or not (`-server-html.test.tsx` holds that they are). A later page is read in the browser only.
     for (const path of ['/parlament/proiecte?page=2', '/parlament/proiecte?q=buget', '/parlament/voturi?chamber=senat']) {
       const html = await (await request.get(path)).text()
-      expect(html).not.toMatch(/href="\/parlament\/(?:proiecte|voturi)\//u)
+      if (path.includes('page=')) expect(html).not.toMatch(/href="\/parlament\/(?:proiecte|voturi)\//u)
       expect(robotsOf(html)).toBe('noindex,follow')
     }
   })

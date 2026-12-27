@@ -52,5 +52,5 @@ export const Route = createFileRoute('/companies/')({
       staleWhileRevalidateSeconds: 604800,
       vary: ['Accept-Encoding', 'Cookie'],
     }),
-  head: ({ loaderData }) => buildCompanyHubHead(loaderData?.seo),
+  head: ({ loaderData, match }) => buildCompanyHubHead(loaderData?.seo, match.context.siteUrl),
 })

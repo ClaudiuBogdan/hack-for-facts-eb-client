@@ -67,7 +67,7 @@ function realName(name: string | null | undefined, cui: string | null): string |
   return trimmed === '' || trimmed === cui ? null : trimmed
 }
 
-function isControlSource(family: string): family is ControlSource {
+export function isControlSource(family: string): family is ControlSource {
   return family === 's1001' || family === 'json_apt'
 }
 

@@ -121,11 +121,7 @@ export function homeYear(now: Date = new Date()): number {
   return now.getFullYear() - 1
 }
 
-/**
- * The first year direct acquisitions compare with the years after: the
- * legacy SEAP rows of 2016–2018 cannot tell a purchase from a refused offer.
- */
-export const DIRECT_COMPARABLE_FROM = 2019
+export { DIRECT_COMPARABLE_FROM, holdsOldPortal } from './direct-years'
 
 /**
  * The newest month the source is complete enough to read: the last month
@@ -259,7 +255,8 @@ export function tidyName(name: string): string {
       // Initials with their dots („C.N.I.", „I.S.P.C.F.") stay initials.
       if (KEEP_UPPER.has(upper) || /^(?:\p{L}\.){2,}\p{L}?$/u.test(upper)) return upper
       if (index > 0 && KEEP_LOWER.has(word)) return word
-      return word.charAt(0).toLocaleUpperCase('ro-RO') + word.slice(1)
+      // The first letter, past an opening quote („ECONEAMT”).
+      return word.replace(/^[„“”"'«]*\p{L}/u, (start) => start.toLocaleUpperCase('ro-RO'))
     })
     .join('')
 }

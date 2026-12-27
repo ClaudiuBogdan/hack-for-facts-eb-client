@@ -150,6 +150,31 @@ describe('the member profile in English', () => {
     expect(pageText()).not.toMatch(ROMANIAN)
   })
 
+  it('says unaffiliated, not a member of a group, for one who has none', () => {
+    const own = { groupId: 'neafiliati-senat', groupName: 'Neafiliati' }
+    const { unmount } = render(<MemberDetailHero member={{ ...sittingSenator, ...own }} />)
+    expect(pageText()).toContain('Ion Popescu is an unaffiliated senator for the Cluj constituency.')
+    unmount()
+    const after = render(<MemberDetailHero member={{ ...formerDeputy, ...own }} />)
+    expect(pageText()).toContain('Ion Popescu was an unaffiliated deputy for the Cluj constituency.')
+    after.unmount()
+    const minority = render(<MemberDetailHero member={{ ...sittingSenator, ...own, chamber: 'camera', judetSlug: '', judetName: '' }} />)
+    expect(pageText()).toContain('Ion Popescu is an unaffiliated deputy for the national minorities.')
+    minority.unmount()
+    render(<MemberDetailHero member={{ ...formerDeputy, ...own, judetSlug: '', judetName: '' }} />)
+    expect(pageText()).toContain('Ion Popescu was an unaffiliated deputy for the national minorities.')
+  })
+
+  it('translates the career card of a member in no group', () => {
+    const own = { groupId: 'neafiliati-senat', groupName: 'Neafiliati' }
+    const { unmount } = render(<MemberOverviewTab member={{ ...sittingSenator, ...own }} />)
+    expect(screen.getByText('Unaffiliated')).toBeInTheDocument()
+    expect(screen.getByText('Not a member of a parliamentary group')).toBeInTheDocument()
+    unmount()
+    render(<MemberOverviewTab member={{ ...formerDeputy, ...own }} />)
+    expect(screen.getByText('Was not a member of a parliamentary group')).toBeInTheDocument()
+  })
+
   it('translates the career overview and its committee list', () => {
     render(<MemberOverviewTab member={formerDeputy} />)
 

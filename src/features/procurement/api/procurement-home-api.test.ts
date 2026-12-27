@@ -88,7 +88,7 @@ describe('fetchProcurementHomeNational', () => {
     const variables = callOf('ProcurementHomeNational')?.[1] as Record<string, Record<string, unknown>>
     expect(variables.awards).toEqual({ grain: 'contract', recordKind: 'contract_award', year: 2025 })
     expect(variables.frameworks).toEqual({ grain: 'contract', recordKind: 'framework_agreement', frameworkRole: 'framework_ceiling', year: 2025 })
-    expect(variables.directYears).toEqual({ grain: 'direct_acquisition', from: '2019-01', to: '2026-12' })
+    expect(variables.directYears).toEqual({ grain: 'direct_acquisition', from: '2018-01', to: '2026-12' })
     // One CUI asked once, whatever the rankings it is in. DA-009: no direct-purchase supplier is looked up.
     expect(callOf('ProcurementPartyNames')?.[1]).toMatchObject({ authorityCuis: ['1590120'], supplierCuis: [], includeSuppliers: false })
 

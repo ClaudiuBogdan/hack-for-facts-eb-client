@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { indexedLinks } from '@/test/route-head'
 
 const { readAllEventsForSsr, readLocalMandatesForSsr, readPartyResultsForSsr, eventsOptions, mandatesOptions, partiesOptions } = vi.hoisted(() => ({
   readAllEventsForSsr: vi.fn(),
@@ -99,6 +100,6 @@ describe('/alegeri, the front door', () => {
     const head = route.head({ match: { context: { locale: 'ro' } } })
     expect(head.meta[0]).toEqual({ title: 'Alegeri — Transparenta.eu' })
     expect(head.meta).toContainEqual({ name: 'description', content: expect.stringContaining('Cum a votat România') })
-    expect(head.links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/alegeri' }])
+    expect(head.links).toEqual(indexedLinks('https://transparenta.eu/alegeri'))
   })
 })

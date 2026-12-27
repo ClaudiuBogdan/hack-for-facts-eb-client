@@ -104,7 +104,8 @@ describe('the profile selection', () => {
     expect(agreement({ agreement: 'match_multiple_revisions', anafCode: '5211' })).toContain('din revizii CAEN diferite')
     expect(agreement({ agreement: 'differs', anafCode: '7022' })).toBe('Codul CAEN fiscal ANAF 7022 (revizie nepublicată) nu se regăsește printre activitățile clasificate din ediție.')
     expect(agreement({ agreement: 'no_class_key' })).toBeNull()
-    expect(agreement({ agreement: 'anaf_missing' })).toBe('ANAF nu are un cod CAEN fiscal pentru firmă.')
+    expect(agreement({ agreement: 'anaf_missing', anafCodeForm: 'missing' })).toBe('ANAF nu are un cod CAEN fiscal pentru firmă.')
+    expect(agreement({ agreement: 'anaf_missing', anafCodeForm: 'absent' })).toBe('Nu afișăm date fiscale ANAF pentru acest cod.')
     expect(agreement({ agreement: 'anaf_placeholder', anafCode: '0000' })).toBe('Codul CAEN fiscal ANAF 0000 este un cod substitut și nu e folosit la selecție.')
     expect(agreement({ agreement: 'anaf_not_usable', anafCodeForm: 'short', anafCode: '62', anafCodeUsable: false })).toBe(
       'Codul CAEN fiscal ANAF 62 nu e folosit la selecție: cod scurt în sursă (regula anaf-caen-form-policy-v1).',

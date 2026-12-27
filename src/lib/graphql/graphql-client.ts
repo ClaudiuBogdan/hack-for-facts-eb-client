@@ -21,6 +21,7 @@ import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { createLogger } from '@/lib/logger'
 import { markSentryError, sentryGraphQLOperation, type SentryErrorCode } from '@/lib/sentry-error-context'
 import { errorName, isTimeoutReason } from '@/lib/ssr/deadline-signal'
+import { noteFailedServerRead } from '@/lib/ssr/failed-read-log'
 import { isLegacyKnownOff, LEGACY_OFF_CODE, legacyOffMessage, noteLegacyAnswer } from './legacy-procurement'
 
 const logger = createLogger('graphql-client')
@@ -94,6 +95,11 @@ export function isGraphQLInvalidInput(error: unknown): error is GraphQLRequestEr
     error instanceof GraphQLRequestError &&
     error.graphQLErrors.some((entry) => entry.extensions?.code === GRAPHQL_INVALID_INPUT_CODE)
   )
+}
+
+/** The API answered, and all it answered is that it refuses the input: no failed read. Beside another error it is one. */
+export function isRefusedInput(error: unknown): error is GraphQLRequestError {
+  return isGraphQLInvalidInput(error) && error.status === undefined && error.graphQLErrors.every((entry) => entry.extensions?.code === GRAPHQL_INVALID_INPUT_CODE)
 }
 
 /** Field errors that name the request, not the moment: the same request gets the same answer. */
@@ -223,7 +229,26 @@ export async function graphqlQuery<T>(
     body: JSON.stringify({ query, variables }),
   }
   const auth = options.auth === 'gated' || options.auth === 'optional' ? 'gated' : 'public'
-  return withGraphQLPaging(endpoint, init, query, auth, (request) => readGraphQLResponse<T>(request, query, options))
+  return withGraphQLPaging(endpoint, init, query, auth, async (request) => {
+    const started = performance.now()
+    try {
+      return await readGraphQLResponse<T>(request, query, options)
+    } catch (error) {
+      if (isFailedRead(error, options.expectedErrorCodes)) noteFailedServerRead(error, performance.now() - started)
+      throw error
+    }
+  })
+}
+
+/**
+ * A read that failed, as opposed to one the API answered: not a caller's abort, a sign-in refusal, a refused input or
+ * a code the read expects. The same line the logging below draws between an alert and a breadcrumb.
+ */
+function isFailedRead(error: unknown, expected: readonly string[] | undefined): boolean {
+  if (!(error instanceof GraphQLRequestError) || isGraphQLAuthRequired(error)) return false
+  const entries = error.graphQLErrors
+  if (error.status !== undefined || entries.length === 0) return true
+  return !isRefusedInput(error) && !onlyExpectedErrors(entries, expected)
 }
 
 async function readGraphQLResponse<T>(request: ApiRequest, query: string, options: GraphQLQueryOptions): Promise<T> {

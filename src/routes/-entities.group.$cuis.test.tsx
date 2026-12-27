@@ -16,19 +16,12 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   redirect: redirectMock,
 }))
 
-// The request's origin lives in a request; here it is a stand-in.
-vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
-  readRequestOrigin: async () => 'https://transparenta.eu',
-}))
-
 vi.mock('@/lib/api/charts', () => ({ getChartAnalytics: getChartAnalyticsMock }))
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: graphqlQueryMock }))
 
 type LoaderData = {
   readonly cuis: readonly string[]
   readonly tooMany: boolean
-  readonly requestSiteUrl: string | undefined
   readonly serverRead: 'complete' | 'partial'
   readonly memberCount: number | undefined
 }
@@ -47,7 +40,7 @@ type GroupRoute = {
     readonly match: {
       readonly loaderData?: LoaderData
       readonly search: Record<string, unknown>
-      readonly context: { readonly locale: 'ro' | 'en' }
+      readonly context: { readonly locale: 'ro' | 'en'; readonly siteUrl?: string }
     }
   }) => { readonly meta?: readonly Record<string, string>[]; readonly links?: readonly Record<string, string>[]; readonly scripts?: readonly unknown[] }
 }
@@ -152,7 +145,7 @@ describe('/entities/group/$cuis loader', () => {
 
     const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cuis }, location: { search: {} } }))
 
-    expect(data).toMatchObject({ tooMany: true, serverRead: 'complete', requestSiteUrl: 'https://transparenta.eu' })
+    expect(data).toMatchObject({ tooMany: true, serverRead: 'complete' })
     expect(data.cuis).toHaveLength(101)
     expect(queryClient.getQueryCache().getAll()).toEqual([])
     expect(graphqlQueryMock).not.toHaveBeenCalled()
@@ -179,7 +172,7 @@ describe('/entities/group/$cuis loader', () => {
     const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359' }, location: { search: {} } }))
 
     // The identity arrived: its count stands, though the key figures are the browser's to read.
-    expect(data).toEqual({ cuis: ['4267117', '4505359'], tooMany: false, requestSiteUrl: 'https://transparenta.eu', serverRead: 'partial', memberCount: 2 })
+    expect(data).toEqual({ cuis: ['4267117', '4505359'], tooMany: false, serverRead: 'partial', memberCount: 2 })
     expect(Date.now() - startedAt).toBeLessThan(1_000)
     // The late read leaves the server's cache, so the response carries nothing half-read and the browser reads again.
     expect(queryClient.getQueryCache().findAll({ queryKey: ['entity-group', 'series'] })).toEqual([])
@@ -285,14 +278,14 @@ describe('/entities/group/$cuis loader', () => {
 })
 
 describe('/entities/group/$cuis head', () => {
-  const loaderData: LoaderData = { cuis: ['4267117', '4505359'], tooMany: false, requestSiteUrl: 'https://transparenta.eu', serverRead: 'complete', memberCount: 2 }
+  const loaderData: LoaderData = { cuis: ['4267117', '4505359'], tooMany: false, serverRead: 'complete', memberCount: 2 }
   const titleOf = (head: ReturnType<GroupRoute['head']>) => head.meta?.find((entry) => 'title' in entry)?.title
   const contentOf = (head: ReturnType<GroupRoute['head']>, name: string) => head.meta?.find((entry) => entry.name === name)?.content
 
   it('keeps the page out of the index, with the normalised address as its canonical', async () => {
     const route = await importRoute()
 
-    const head = route.head({ match: { loaderData, search: {}, context: { locale: 'ro' } } })
+    const head = route.head({ match: { loaderData, search: {}, context: { locale: 'ro', siteUrl: 'https://transparenta.eu' } } })
 
     expect(contentOf(head, 'robots')).toBe('noindex,follow')
     expect(head.links?.filter((link) => link.rel === 'canonical')).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/entities/group/4267117-4505359' }])
@@ -316,7 +309,7 @@ describe('/entities/group/$cuis head', () => {
     const route = await importRoute()
     const cuis = ['4267117', '4505359', '999999991']
 
-    const known = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: 2 }, search: {}, context: { locale: 'ro' } } })
+    const known = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: 2 }, search: {}, context: { locale: 'ro', siteUrl: 'https://transparenta.eu' } } })
     expect(titleOf(known)).toBe('Grup de 2 instituții publice — Transparenta.eu')
     expect(contentOf(known, 'description')).toBe('Bugetul însumat al unui grup de 2 instituții publice: venituri, cheltuieli și instituțiile din grup.')
     // The canonical stays the address's own.

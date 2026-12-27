@@ -54,7 +54,7 @@ export function buyerProfile(overrides: Partial<BuyerProfile> = {}): BuyerProfil
       { year: 2024, value: null, count: 7 },
       { year: 2025, value: null, count: 12 },
     ],
-    firstYear: 2019,
+    firstYear: 2018,
     directPublished: true,
     partYear: 2026,
     cutoff: { direct: '2026-05', contract: '2026-04' },

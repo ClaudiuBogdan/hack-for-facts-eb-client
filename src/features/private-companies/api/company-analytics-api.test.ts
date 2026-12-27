@@ -11,7 +11,8 @@ import {
   readCompanyAnalysisSeries,
   readCompanyAnalysisStats,
 } from './company-analytics-api'
-import { breakdownFixture, recordsFixture, releaseFixture, releaseRef, seriesFixture, SOURCE_EDITION_41, statsFixture } from './company-analytics.fixture'
+import { onrcBasisPhrase } from '../lib/company-analytics-text'
+import { breakdownFixture, recordNode, recordsFixture, releaseFixture, releaseRef, seriesFixture, SOURCE_EDITION_41, statsFixture } from './company-analytics.fixture'
 
 /**
  * The adapter speaks the API's contract: the release as the `BigInt` string
@@ -145,6 +146,14 @@ describe('company analytics API adapter — schema v2', () => {
     expect(second).toMatchObject({ county: null, countyBasis: 'MULTIPLE_VALUES', observedStatus: null, observedStatusBasis: 'PARTIAL_OBSERVATIONS', observedStatusCoverage: 'PARTIAL', onrcRecordedDate: '0001-01-01', onrcRecordedYear: 1 })
     expect(third).toMatchObject({ onrcRecordedDate: null, onrcRecordedYear: null, onrcRecordedDateBasis: 'MISSING' })
     expect(first).not.toHaveProperty('registrationYear')
+  })
+
+  it('accepts a county taken from the only registration not struck off, beside no common locality', async () => {
+    const node = recordNode('4', '10.00', 'REPORTED', true, { countyBasis: 'ONLY_REGISTRATION_IN_FORCE', uat: null, uatBasis: 'MULTIPLE_VALUES' })
+    api.answer = { companyAnalysisRecords: { ...recordsFixture(), edges: [{ cursor: 'c4', node }] } }
+    const records = await readCompanyAnalysisRecords({ release: '7', scope: {}, sort: 'CUI', sortMetric: null, direction: 'ASC', metrics: [], first: 25, after: null })
+    expect(records.edges[0]?.node).toMatchObject({ county: { code: 'CJ' }, countyBasis: 'ONLY_REGISTRATION_IN_FORCE', uat: null })
+    expect(onrcBasisPhrase('ONLY_REGISTRATION_IN_FORCE')).toBe('singura înregistrare neradiată')
   })
 
   it('refuses a record whose recorded year is not its date’s, and one without its bases (a v1 record)', async () => {

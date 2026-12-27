@@ -4,7 +4,7 @@ import { aggregate, breakdownFixture, bucket, releaseFixture, seriesFixture } fr
 import { drillScope, nextDimension } from './company-analytics-drill'
 import { boundOf } from './company-analytics-filter-model'
 import { placeName } from './company-analytics-text'
-import { breakdownRows, cohortSentence, companiesCountText, groupLabel, metricFact, partialYears, pointText } from './company-analytics-view'
+import { breakdownRows, cohortSentence, companiesCountText, groupLabel, metricFact, partialYears, pointText, severalPlacesText } from './company-analytics-view'
 
 /**
  * What the page draws from the answers: nothing reported is said as such
@@ -156,5 +156,42 @@ describe('filter bounds', () => {
     expect(boundOf('1,005', 'TURNOVER')).toBeNull()
     expect(boundOf('10,5', 'EMPLOYEES')).toBeNull()
     expect(boundOf('49', 'EMPLOYEES')).toBe('49')
+  })
+})
+
+describe('companies in several counties or localities, above the ranking', () => {
+  const before = i18n.locale
+  beforeAll(() => i18n.activate('ro'))
+  afterAll(() => i18n.activate(before))
+
+  const withGroup = (dimension: 'COUNTY' | 'UAT' | 'OBSERVED_STATUS', companies: string, metric = aggregate('TURNOVER', '159.00', '5'), whole = aggregate('TURNOVER', '1000.00', '20')) =>
+    severalPlacesText(
+      breakdownFixture({
+        dimension,
+        groups: [bucket('GROUP', 'CJ', '200.00'), bucket('GROUP', '(multiple_values)', null, { basis: 'MULTIPLE_VALUES', companies, metric })],
+        totals: bucket('TOTAL', null, null, { metric: whole }),
+      }),
+      'ro',
+    )
+
+  it('says how many they are and what share they hold, from the answer itself', () => {
+    expect(withGroup('COUNTY', '79608')).toBe(
+      '79.608 firme au înregistrări la Registrul Comerțului în mai multe județe și nu sunt atribuite niciunuia. Ele însumează 15,9% din cifra de afaceri și apar separat, la „Fără județ comun”.',
+    )
+    expect(withGroup('UAT', '80364')).toBe(
+      '80.364 de firme au înregistrări la Registrul Comerțului în mai multe localități și nu sunt atribuite niciuneia. Ele însumează 15,9% din cifra de afaceri și apar separat, la „Fără localitate comună”.',
+    )
+  })
+
+  it('gives no share where there is none to give', () => {
+    const plain = '30 de firme au înregistrări la Registrul Comerțului în mai multe județe și nu sunt atribuite niciunuia. Ele apar separat, la „Fără județ comun”.'
+    expect(withGroup('COUNTY', '30', aggregate('TURNOVER', null, '0'))).toBe(plain)
+    expect(withGroup('COUNTY', '30', aggregate('NET_RESULT', '10.00', '5'), aggregate('NET_RESULT', '20.00', '9'))).toBe(plain)
+  })
+
+  it('is silent for another grouping, or with no such companies in the list', () => {
+    expect(withGroup('OBSERVED_STATUS', '30')).toBeNull()
+    expect(withGroup('COUNTY', '0')).toBeNull()
+    expect(severalPlacesText(breakdownFixture({ groups: [bucket('GROUP', 'CJ', '200.00')] }), 'ro')).toBeNull()
   })
 })

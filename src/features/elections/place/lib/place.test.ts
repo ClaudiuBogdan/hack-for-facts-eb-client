@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PlaceTalliesResponse } from '@/schemas/elections-results'
 import { sirutaOfCui } from './cui-map'
-import { COMPARISONS, identityContestKey, identityOf, isSiruta, placeBallotsOf, placeElections, placeQuery, placeTurnoutsOf, placeVariables, shareIn, type PlaceIdentity } from './place'
+import { BALLOT_ROOM, COMPARISONS, firstOf, identityContestKey, identityOf, isSiruta, placeBallotsOf, placeElections, placeLeadsOf, placeQuery, placeTurnoutsOf, placeVariables, shareIn, type PlaceIdentity } from './place'
 
 const place = (siruta: string, countyCode: string, name: string) =>
   identityOf({ placeKey: `uat:${siruta}`, placeType: 'uat', name, countyCode, countyName: null, sirutaCode: siruta }, siruta) as PlaceIdentity
@@ -129,6 +129,17 @@ describe('the folds', () => {
     ])
   })
 
+  it('marks several independents counted together: they are no contestant, whatever the source labels them', () => {
+    const ballots = placeBallotsOf({
+      chamber2024Nation: { tallies: [vote('~independent', 500, '50.00', 'independents_bucket'), vote('~independent', 200, '20.00', 'independent'), vote('PARTIDUL SOCIAL DEMOCRAT', 300, '30.00', 'party')] },
+    })
+    expect(ballots['chamber2024Nation']?.contenders.map((row) => [row.votes, row.line, row.bucket, row.full])).toEqual([
+      [500, 'ind', true, undefined],
+      [300, 'psd', undefined, 'Partidul Social Democrat'],
+      [200, 'ind', undefined, undefined],
+    ])
+  })
+
   it('compares a party only with its own row, never with an alliance standing in for it', () => {
     const ballots = placeBallotsOf({
       now: { tallies: [vote('UNIUNEA SALVAȚI ROMÂNIA', 30, '30.00', 'party')] },
@@ -207,4 +218,84 @@ it.each([
 it('retains the annulment and drops the race for the earlier count', () => {
   const count = { contest: { status: 'annulled' }, turnout: [], participation: null, race: { tied: false } }
   expect(placeTurnoutsOf({ mayor2024FirstDay: count }).mayor2024FirstDay).toMatchObject({ annulled: true, race: null })
+})
+
+describe('the first place of a ballot', () => {
+  const cluj = place('54975', 'CJ', 'CLUJ-NAPOCA')
+  const election = (key: string) => placeElections(cluj).find((entry) => entry.key === key)!
+  const counted = { participation: null, turnout: [] }
+  const person = (label: string, value: number, percent: string | null, extra: Partial<Tally> = {}) => vote('PARTIDUL NAȚIONAL LIBERAL', value, percent, 'party', { candidate: { label }, ...extra })
+  /** What the page may say of one ballot: its first place, or nothing. */
+  const first = (key: string, tallies: Tally[], result: { readonly race: { readonly tied: boolean } | null; readonly contest?: { readonly status: string } }) =>
+    firstOf({ election: election(key), ballot: placeBallotsOf({ [key]: { tallies } })[key], turnout: placeTurnoutsOf({ [key]: { ...counted, ...result } })[key] })
+
+  it('is the largest of a counted race, under the name the page prints', () => {
+    expect(first('mayor2024', [person('ION AL DOILEA', 5, '40'), person('ANA EXEMPLU', 7, '60')], { race: { tied: false } })).toMatchObject({ name: 'Ana Exemplu · PNL', votes: 7, share: 0.6 })
+  })
+
+  it.each([
+    ['an annulled ballot, which keeps its votes', 'p2024', {}, { race: { tied: false }, contest: { status: 'annulled' } }],
+    ['a list of contestants the source cannot complete', 'mayor2016', { issues: ['INCOMPLETE_BALLOT_ROSTER'] }, { race: { tied: false } }],
+    ['a race the server does not compute', 'mayor2020', {}, { race: null }],
+    ['a tie', 'mayor2020', {}, { race: { tied: true } }],
+    ['a referendum', 'r2019a', {}, { race: { tied: false } }],
+  ] as const)('is not named for %s', (_why, key, extra, result) => {
+    expect(first(key, [person('ANA EXEMPLU', 7, '60', extra as Partial<Tally>), person('ION AL DOILEA', 5, '40', extra as Partial<Tally>)], result)).toBeUndefined()
+  })
+
+  it('is not named where several independents counted together have the most votes: no one of them is first', () => {
+    expect(first('council2024', [vote('~independent', 7, '60', 'independents_bucket'), vote('PARTIDUL NAȚIONAL LIBERAL', 5, '40')], { race: { tied: false } })).toBeUndefined()
+  })
+
+  it('has no share where the source gives none, and an independent under the ballot\'s own label', () => {
+    expect(first('mayor2024', [vote('ANA EXEMPLU', 7, null, 'independent')], { race: { tied: false } })).toMatchObject({ name: 'Ana Exemplu', votes: 7, share: null })
+  })
+})
+
+describe('a ballot as the server\'s page gets it', () => {
+  const cluj = place('54975', 'CJ', 'CLUJ-NAPOCA')
+  const NAMES = ['ANA EXEMPLU', 'ION AL DOILEA', 'MARIA A TREIA', 'VLAD AL PATRULEA', 'ALTUL EXEMPLU']
+  const votes = (rows: number, extra: Partial<Tally> = {}) => NAMES.slice(0, rows).map((name, i) => vote(name, 50 - 10 * i, String(50 - 10 * i), 'independent', extra))
+  const leadsOf = (tallies: Readonly<Record<string, Tally[] | null>>, result: object = {}) =>
+    placeLeadsOf({
+      place: cluj,
+      ballots: placeBallotsOf(Object.fromEntries(Object.entries(tallies).map(([key, rows]) => [key, rows && { tallies: rows }]))),
+      turnouts: placeTurnoutsOf(Object.fromEntries(Object.keys(tallies).map((key) => [key, { participation: null, turnout: [], race: { tied: false }, ...result }]))),
+    })
+  const room = (...args: Parameters<typeof leadsOf>) => Object.values(leadsOf(...args))[0]?.room
+
+  it('has a room by the rows it draws and the notes under them, on a phone and from `sm`', () => {
+    const { shareBarsRow: row, shareBarsGap: gap, votesRow, votesGap, incompleteNote, raceNote, tieNote, sharesNote, comparison } = BALLOT_ROOM
+    const high = (...parts: (readonly [number, number])[]) => [0, 1].map((screen) => parts.reduce((sum, part) => sum + part[screen as 0 | 1], 0))
+    expect(room({ mayor2024: votes(1) })).toEqual(high(row))
+    expect(room({ mayor2024: votes(3) })).toEqual(high(row, gap, row, gap, row))
+    // Four of a mayor's ballot, however many stood.
+    expect(room({ mayor2024: votes(5) })).toEqual(room({ mayor2024: votes(4) }))
+    expect(room({ mayor2016: votes(1, { issues: ['INCOMPLETE_BALLOT_ROSTER'] }) })).toEqual(high(row, incompleteNote))
+    expect(room({ mayor2020: votes(1) }, { race: null })).toEqual(high(row, raceNote))
+    expect(room({ mayor2020: votes(2) }, { race: { tied: true } })).toEqual(high(row, gap, row, tieNote))
+    expect(room({ mayor2020: votes(2, { share: null }) })).toEqual(high(votesRow, votesGap, votesRow, sharesNote))
+    expect(room({ p2025b: votes(1), p2025bNation: votes(2) })).toEqual(high(row, comparison))
+    // The note of an annulled ballot stands outside the room; a referendum has answers, not bars.
+    expect(room({ p2024: votes(1) }, { contest: { status: 'annulled' } })).toEqual(high(row))
+    expect(leadsOf({ r2019a: votes(2) })).toEqual({ r2019a: { first: null } })
+  })
+
+  it('names nobody but the first place: no other contestant, and nobody who is first in the county or the country', () => {
+    const others = { p2025bCounty: votes(5).slice(1), p2025bNation: votes(5).slice(2), chamber2020: votes(5).slice(3) }
+    const leads = leadsOf({ mayor2024: votes(5), p2025b: votes(2), ...others })
+    expect(Object.keys(leads).sort()).toEqual(['mayor2024', 'p2025b'])
+    expect(leads['mayor2024']?.first).toEqual({ name: 'Ana Exemplu', votes: 50, share: 0.5, line: 'ind' })
+    expect(leadsOf({ mayor2020: votes(5) }, { race: null })['mayor2020']?.first).toBeNull()
+    expect(JSON.stringify([leads, leadsOf({ mayor2020: votes(5) }, { race: null })])).not.toMatch(/doilea|treia|patrulea|altul/iu)
+  })
+
+  it('is null where the source has no votes, and tells the turnout the page does not have yet', () => {
+    const turnout = [{ measure: 'voted', value: '723', status: 'VERIFIED', issues: [], includesDiaspora: false }]
+    const leads = leadsOf({ p2000b: null, p2000a: votes(1), mayor2024: votes(1) }, { turnout })
+    expect(leads['p2000b']).toBeNull()
+    expect(leads).not.toHaveProperty('p2019a')
+    expect(leads['p2000a']?.turnout).toEqual({ rate: null, voted: 723 })
+    expect(leads['mayor2024']).not.toHaveProperty('turnout')
+  })
 })

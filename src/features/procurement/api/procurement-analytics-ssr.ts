@@ -78,12 +78,9 @@ export interface ProcurementAnalyticsServerRead {
 }
 
 /**
- * A contract-grain supplier ranking (contracts, frameworks) takes the API three to six seconds nationally, past this
- * render's budget: a render that asks for one usually goes out without it, and the browser asks again. So the server asks
- * for at most a pod's bound of them at once (PROC-005; procurement-prod via procurement-da-api, 28 November 2026). Past it
- * the server does not ask, the render goes out incomplete (`no-store`) and the browser reads the ranking, as when the
- * budget runs out. Any scope counts: a narrow one is quick and holds its slot briefly. Not a cache: no question is kept
- * (D6, below).
+ * Contract-grain supplier rankings (contracts, frameworks) are bounded: the server asks for at most a pod's bound of them
+ * at once (PROC-005). Past the bound the server does not ask, the render goes out incomplete (`no-store`) and the browser
+ * reads the ranking, as when the budget runs out. Any scope counts. Not a cache: no question is kept (D6, below).
  */
 const contractSupplierRankings = createInFlightCap('contract supplier ranking', perPodInFlight(env.VITE_APP_ENVIRONMENT))
 

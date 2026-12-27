@@ -43,7 +43,7 @@ export function PeriodMenu({
   const cutoff = answer.cutoff ? answer.cutoff[POPULATIONS[query.tip].cutoff] : null
   // The data's last year, once read; the asked year's until then (no dated cell is offered before).
   const lastYear = cutoff ? Number(cutoff.slice(0, 4)) : query.period.kind === 'year' ? query.period.year : MENU_FIRST_YEAR
-  // Contracts and frameworks start at the API's floor year when it is before 2019; direct purchases at 2019 (owner, 1 December 2026).
+  // Contracts and frameworks start at the API's floor year when it is before 2018; direct purchases at 2019 (owner, 1 December 2026).
   const start = menuStartYear(POPULATIONS[query.tip].cutoff === 'contract' ? answer.cutoff?.contractFloor : null)
   const firstYear = firstMenuYear(query.period, start)
   const trigger = useRef<HTMLButtonElement>(null)

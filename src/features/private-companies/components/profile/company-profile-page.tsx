@@ -30,6 +30,7 @@ import { CompanyBusinessBand } from './company-business-band'
 import { companyFigures } from './company-figures'
 import { CompanyLitigationBand } from './company-litigation-band'
 import { CompanyMoneyBand, type ProcurementState } from './company-money-band'
+import { CompanyPnrrContracts } from './company-pnrr-contracts'
 import { CompanyProfileHead } from './company-profile-head'
 import { CompanyProfileError, CompanyProfileRegistryMoved, CompanyProfileSkeleton } from './company-profile-states'
 import { CompanyRegistryBand } from './company-registry-band'
@@ -203,7 +204,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
       <CompanyActivitiesBand model={model} onCompanyGone={reportGone} onAnafWithdrawn={setAnafWithdrawnUnder} />
       {years ? <CompanyYearsBand model={model} cui={cui} /> : null}
       {/* The money band numbers its head by `index`, which the page no longer sets: an empty caption draws none. */}
-      <CompanyMoneyBand model={model} index="" procurement={procurement} onGrain={onGrain} onRetryMoney={() => void moneyRead.refetch()} language={language} />
+      <CompanyMoneyBand model={model} index="" procurement={procurement} onGrain={onGrain} onRetryMoney={() => void moneyRead.refetch()} language={language} contracts={<CompanyPnrrContracts cui={cui} enabled={isCompanyProfileOpen(shown)} />} />
       {litigation ? <CompanyLitigationBand cui={cui} litigation={litigation} /> : null}
       {evidence?.page.branches.length ? <AnafSecondaryBand cui={cui} evidence={evidence} date={search.listaAnaf} /> : null}
       <CompanyRegistryBand model={model} procurement={read} diffText={diffText} courts={litigation !== null} last />

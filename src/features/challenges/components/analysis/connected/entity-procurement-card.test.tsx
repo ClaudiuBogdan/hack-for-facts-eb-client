@@ -43,11 +43,11 @@ describe('ProcurementCard', () => {
     expect(within(card).queryByText('achiziții directe', { selector: 'dt' })).not.toBeInTheDocument()
   })
 
-  it('says a year before 2019 has no published direct purchases, never that there were none', () => {
+  it('says a year before 2018 has no published direct purchases, never that there were none', () => {
     render(<ProcurementCard profile={buyerProfile({ directPublished: false, direct: { count: null, valued: null, value: null, suppliers: null }, directSuppliers: null })} onOpen={vi.fn()} />)
     const card = screen.getByTestId('entity-card-procurement')
     expect(card).not.toHaveTextContent(/niciuna/)
-    expect(card).toHaveTextContent(/publicate din 2019/)
+    expect(card).toHaveTextContent(/publicate din 2018/)
   })
 
   it('names the framework agreements beside the contracts awarded', () => {

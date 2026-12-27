@@ -168,7 +168,7 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
               missing all the same (owner, 22 December 2026). */}
           {changesLimit !== null ? (
             <p className="text-sm leading-6 text-muted-foreground">
-              <Trans>Abrogările și modificările publicate după {changesLimit} pot lipsi de pe această pagină.</Trans>
+              <Trans>Modificările și unele abrogări publicate după {changesLimit} pot lipsi de pe această pagină.</Trans>
             </p>
           ) : null}
         </div>

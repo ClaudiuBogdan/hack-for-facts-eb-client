@@ -261,7 +261,7 @@ describe('fetchProcurementSupplier', () => {
     ])
   })
 
-  it('reads the institutions per year since 2019 in a request of its own, the year in progress through the cutoff', async () => {
+  it('reads the institutions per year since 2018 in a request of its own, the year in progress through the cutoff', async () => {
     answer({ analysis: { ProcurementSupplierBuyerYears: { buyersByYear: series({ '2020': '7', '2019': '4' }) } } })
     const profile = await fetchProcurementSupplier('9813902', LATEST)
     expect(profile.buyersByYear).toEqual([
@@ -272,7 +272,7 @@ describe('fetchProcurementSupplier', () => {
     const [query, variables] = call('ProcurementSupplierBuyerYears') as [string, Raw]
     expect(query).toContain('bucket: year, measure: distinctAuthorities')
     const scope = variables.buyersByYear as { readonly from: string; readonly to: string }
-    expect(scope).toMatchObject({ supplierCui: '9813902', grain: 'direct_acquisition', from: '2019-01' })
+    expect(scope).toMatchObject({ supplierCui: '9813902', grain: 'direct_acquisition', from: '2018-01' })
     // Never past the year in progress, nor before the last complete year.
     expect(scope.to >= `${LATEST}-12` && scope.to <= `${PART}-12`).toBe(true)
   })

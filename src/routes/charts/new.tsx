@@ -6,7 +6,7 @@ import type { Chart } from '@/schemas/charts'
 export const Route = createFileRoute('/charts/new')({
     // A hover preloads this route (router `defaultPreload: 'intent'`): only
     // a real visit creates a chart and says so to analytics.
-    beforeLoad: ({ preload }) => {
+    beforeLoad: ({ preload, search }) => {
         if (preload) return
         const newChartId = crypto.randomUUID()
         const newChart: Chart = {
@@ -22,10 +22,12 @@ export const Route = createFileRoute('/charts/new')({
 
         Analytics.capture(Analytics.EVENTS.ChartCreated, { chart_id: newChartId })
 
+        // The address alone carries the language: the new chart opens in the one this address named.
+        const { lang } = search as { readonly lang?: unknown }
         throw redirect({
             to: '/charts/$chartId',
             params: { chartId: newChartId },
-            search: { view: 'config', chart: newChart },
+            search: { view: 'config', chart: newChart, ...(lang === 'en' ? { lang: 'en' } : {}) },
             replace: true,
         })
     },

@@ -29,7 +29,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { AlertPreviewModal } from '@/features/notifications/components/alerts/AlertPreviewModal';
 import { useAuth, useAuthOwner, AuthSignInButton } from '@/lib/auth';
 import type { AuthOwner } from '@/lib/auth/auth-store';
-import { getSiteUrl } from '@/config/env';
 //
 
 export const Route = createLazyFileRoute('/alerts/$alertId/')({
@@ -344,21 +343,4 @@ function AlertEditor({ alertId, owner, entry }: { readonly alertId: string; read
       />
     </div>
   );
-}
-
-function buildEditAlertHead() {
-  const site = getSiteUrl()
-  const canonical = `${site}/alerts/`
-  const title = 'Edit Alert'
-  return {
-    meta: [
-      { title },
-      { name: 'canonical', content: canonical },
-      { name: 'robots', content: 'noindex,follow' },
-    ],
-  }
-}
-
-export function head() {
-  return buildEditAlertHead()
 }

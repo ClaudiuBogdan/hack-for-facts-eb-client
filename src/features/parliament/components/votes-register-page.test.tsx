@@ -76,7 +76,6 @@ function vote(overrides: Partial<ParliamentVoteSummary> = {}): ParliamentVoteSum
     outcomeLabel: 'Adoptat',
     tally: { pentru: 205, impotriva: 2, abtinere: 4, nuAVotat: 0 },
     tallyRelation: 'for_exceeds_against',
-    divisionNumber: 12,
     ...overrides,
   }
 }
@@ -112,7 +111,7 @@ beforeEach(() => {
   kindCountsMock.mockReturnValue({ data: undefined, isError: false, refetch: vi.fn() })
   votesBrowseMock.mockReturnValue(
     listOf([
-      vote({ voteId: 'senat:1', chamber: 'senat', heldAtSourceText: undefined, divisionNumber: undefined, title: 'din 07/12/2026L609/2026 raport de respingere', kind: 'unclassified' }),
+      vote({ voteId: 'senat:1', chamber: 'senat', heldAtSourceText: undefined, title: 'din 07/12/2026L609/2026 raport de respingere', kind: 'unclassified' }),
       vote({ voteId: 'cdep:1', kind: 'legislative' }),
       vote({ voteId: 'cdep:0', heldAt: '2026-12-03T00:00:00+03:00', heldAtSourceText: '03.12.2026 10:00', tallyRelation: 'for_does_not_exceed_against', tally: { pentru: 40, impotriva: 40 } }),
     ]),
@@ -139,6 +138,7 @@ describe('VotesRegisterPage', () => {
     const links = screen.getAllByRole('link')
     const camera = links.find((link) => link.textContent?.includes('art.279') && link.textContent.includes('12:19'))
     expect(camera).toHaveTextContent('ora 12:19')
+    expect(links.map((link) => link.textContent).join()).not.toMatch(/Divizare/u)
     const senate = screen.getByRole('link', { name: /L609\/2026/u })
     expect(senate).not.toHaveTextContent(/ora \d/u)
     // A Senate title is printed as published, and „Neclasificat" is not printed on a row.
@@ -294,6 +294,29 @@ describe('VotesRegisterPage', () => {
       expect(address).toMatchObject({ lang: 'en', grupVot: 'PSD' })
       expect(typeof address.from).toBe('string')
       expect(typeof address.to).toBe('string')
+    })
+
+    it('a group picked in one chamber brings the last twelve months with it, and the reader can take them off', () => {
+      const { unmount } = renderPage({ chamber: 'senat' })
+      fireEvent.click(screen.getByRole('button', { name: /^Filtre/u }))
+      fireEvent.click(screen.getByRole('button', { name: 'PSD' }))
+      const address = lastAddress({ chamber: 'senat' })
+      expect(address).toEqual({ chamber: 'senat', grupVot: 'PSD', from: expect.any(String), to: expect.any(String) })
+      unmount()
+
+      renderPage(address)
+      fireEvent.click(document.querySelector('[data-votes-active] button[aria-label^="Scoate filtrul"]') as HTMLElement)
+      const everyYear = lastAddress(address)
+      expect(everyYear).toEqual({ chamber: 'senat', grupVot: 'PSD' })
+      renderPage(everyYear)
+      expect(votesBrowseMock).toHaveBeenLastCalledWith({ chamber: 'senat', grupVot: 'PSD', pageSize: 50 })
+    })
+
+    it('a shared address over every chamber keeps its twelve months when one chamber is chosen', () => {
+      renderPage({ grupVot: 'PSD' })
+      expect(document.querySelector('[data-votes-implied-period]')).not.toBeNull()
+      fireEvent.click(within(document.querySelector('[data-votes-chamber]') as HTMLElement).getByRole('button', { name: /Senat/u }))
+      expect(lastAddress({ grupVot: 'PSD' })).toEqual({ grupVot: 'PSD', chamber: 'senat', from: expect.any(String), to: expect.any(String) })
     })
 
     it('offers the groups, never the unaffiliated members as one', () => {

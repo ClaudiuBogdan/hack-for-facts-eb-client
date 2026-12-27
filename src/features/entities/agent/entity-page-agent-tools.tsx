@@ -9,7 +9,7 @@ import { buildEntityWebMcpTools, readObservedEntityDetails } from './entity-webm
 
 type EntityPageAgentToolsProps = {
   readonly cui: string
-  readonly loaderPayload: Pick<EntityPageLoaderPayload, 'entitySeoSnapshot' | 'requestSiteUrl'> | undefined
+  readonly loaderPayload: Pick<EntityPageLoaderPayload, 'entitySeoSnapshot'> | undefined
   /** The page's search state, as the route validated it. */
   readonly search: Readonly<Record<string, unknown>>
 }
@@ -23,7 +23,7 @@ export function EntityPageAgentTools({ cui, loaderPayload, search }: EntityPageA
   const router = useRouter()
   const queryClient = useQueryClient()
   const { i18n } = useLingui()
-  const siteUrl = loaderPayload?.requestSiteUrl ?? (typeof window === 'undefined' ? '' : window.location.origin)
+  const siteUrl = typeof window === 'undefined' ? '' : window.location.origin
 
   useWebMcpTools(
     buildEntityWebMcpTools({

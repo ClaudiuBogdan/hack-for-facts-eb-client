@@ -13,7 +13,6 @@ import {
   buildEntityPageLoaderPayload,
   createEntityPageSsrDeadline,
   getEntityPageQueryPlan,
-  readEntityPageRequestOrigin,
   runEntityPageBootstrapWithinDeadline,
   settleWithinDeadline,
   type EntityPageBlockingQueryId,
@@ -140,7 +139,7 @@ export const Route = createFileRoute('/primarie/$cui/')({
       replace: true,
     })
   },
-  head: ({ params, match }: { params: { cui: string }; match: { loaderData?: Record<string, unknown>; search?: Record<string, unknown>; context?: { locale?: string } } }) => {
+  head: ({ params, match }: { params: { cui: string }; match: { loaderData?: Record<string, unknown>; search?: Record<string, unknown>; context?: { locale?: string; siteUrl?: string } } }) => {
     if (match.loaderData?.recordUnread) return {}
     const loaderPayload = resolvePrimarieHeadLoaderPayload(
       match.loaderData as PrimarieLoaderData | undefined,
@@ -152,7 +151,7 @@ export const Route = createFileRoute('/primarie/$cui/')({
         routeId: 'primarie',
         cui: params.cui,
         seoSnapshot: loaderPayload?.entitySeoSnapshot,
-        requestOrigin: loaderPayload?.requestSiteUrl,
+        requestOrigin: match.context?.siteUrl,
         localeSearchContext: {
           lang: (match.search as ChallengeEntityAnalysisRouteSearch | undefined)?.lang,
         },
@@ -161,6 +160,7 @@ export const Route = createFileRoute('/primarie/$cui/')({
       isStateVariant: false,
       // The share image states the budget: only on a view that shows it (review of Task 2, #1).
       showsBudget: isEntityBudgetView((match.search as ChallengeEntityAnalysisRouteSearch | undefined)?.view),
+      search: match.search as Readonly<Record<string, unknown>> | undefined,
     })
   },
   loader: async ({ context, params, location, abortController }: { context: { queryClient: import('@tanstack/react-query').QueryClient }; params: { cui: string }; location: { search: unknown }; abortController: AbortController }) => {
@@ -184,7 +184,6 @@ export const Route = createFileRoute('/primarie/$cui/')({
     }
     const loaderModules = loadLoaderModules()
     loaderModules.catch(() => undefined)
-    const requestSiteUrl = await readEntityPageRequestOrigin()
     // The validated search, not `location.search` (the address as parsed): a key the schema dropped
     // (`?year=1990`) must not reach the reads.
     const validated = ChallengeEntityAnalysisRouteSearchSchema.safeParse(location.search)
@@ -197,7 +196,6 @@ export const Route = createFileRoute('/primarie/$cui/')({
     const baseLoaderPayload: EntityPageLoaderPayload = buildEntityPageLoaderPayload({
       executionContext,
       exactQueryInputs,
-      requestSiteUrl,
     })
     const initialEntityPageBootstrap = createEntityPageBootstrapPayload(
       primarieRoute,
@@ -238,7 +236,6 @@ export const Route = createFileRoute('/primarie/$cui/')({
       queryClient,
       executionContext,
       exactQueryInputs,
-      requestSiteUrl,
       blockingQueryIds: resolveBlockingQueryIds({
         queryPlan: initialEntityPageBootstrap.queryPlan,
         view: normalizedSearch.view,

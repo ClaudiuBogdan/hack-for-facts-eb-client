@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { awardYears, institutionLinkOf } from '../../lib/buyer-links'
 import { hasAnyRecord, type BuyerProfile } from '../../lib/buyer-model'
 import { buyerKind, countyName, headSentence } from '../../lib/buyer-text'
+import { seapNameText } from '../../lib/contract-award-text'
 import { contractsCount, directPurchasesCount, moneyText } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM, homeYear } from '../../lib/home-model'
 import { choiceOf, type PeriodChoice } from '../../lib/profile-period'
@@ -71,7 +72,7 @@ function TopRow({ profile, choice, onChoice }: { readonly profile: BuyerProfile 
         recent={recentOptionOf(profile ? { period: profile.period, cutoff: profile.cutoff, directValue: profile.direct.value, contracts: profile.awards.count ?? 0 } : null)}
         emptyLabel={t`fără achiziții`}
         first={profile?.firstYear}
-        // A year before 2019 holds contract awards only: one with none has no contract, not „no purchases".
+        // A year before 2018 holds contract awards only: one with none has no contract, not „no purchases".
         uncovered={(year) => year < DIRECT_COMPARABLE_FROM}
         uncoveredLabel={t`fără contracte atribuite`}
         onChoice={onChoice}
@@ -134,6 +135,7 @@ export function BuyerHead({ profile, choice, onChoice }: { readonly profile: Buy
           <h1 id="institution-profile-title" className={cn('font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em]', HEADING[nameLength(identity.name)])}>
             {identity.name}
           </h1>
+          {identity.nameFromSeap ? <p className="mt-3 text-sm text-muted-foreground">{seapNameText()}</p> : null}
           <p className="mt-4 max-w-[64ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
             <LinkedSentence text={headSentence(profile)} facts={headFactsOf(profile)} linkOf={(fact) => fact.link} />
           </p>

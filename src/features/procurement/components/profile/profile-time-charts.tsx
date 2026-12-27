@@ -9,6 +9,7 @@ import type { ProfilePeriod } from '../../lib/profile-period'
 import type { MonthFigure, Seasonality } from '../../lib/supplier-model'
 import { AnalyticsLink, CAPTION_CLASS, CONTRACT_FILL, DIRECT_FILL, QUIET_NOTE_CLASS } from '../supplier/supplier-parts'
 import { MarkTip, TipLines } from './mark-tip'
+import { OldPortalNote } from './old-portal-note'
 import { useGridStops } from './use-grid-stops'
 
 /**
@@ -18,10 +19,10 @@ import { useGridStops } from './use-grid-stops'
  * - `YearsChart` („Pe ani"): two panels that share the years and nothing else
  *   — direct purchases in lei above (one scale), contract awards as a count
  *   below (its own, shorter). A year whose awards are not published, or whose
- *   direct purchases are not (before 2019), is hatched, never drawn as none.
+ *   direct purchases are not (before 2018), is hatched, never drawn as none.
  *   A column is a button that makes its year the page's; pointing at it,
  *   focusing it or tapping it reads the year in a tooltip.
- * - `MonthsGrid` („Pe luni"): the direct purchases since 2019 as a year ×
+ * - `MonthsGrid` („Pe luni"): the direct purchases since 2018 as a year ×
  *   month grid, shaded by the money. Months after SEAP's cutoff are left
  *   open, not drawn as a collapse.
  * - `SeasonChart`: the typical year, each month's share of a year's money,
@@ -54,7 +55,7 @@ export function TimeToggle({ value, onChange }: { readonly value: TimeView; read
 
 export interface YearColumn {
   readonly year: number
-  /** Direct purchases' money; null for none, none published, or a year before 2019. */
+  /** Direct purchases' money; null for none, none published, or a year before 2018. */
   readonly value: number | null
   readonly count: number | null
   /** Contract awards counted; null when the year's awards are not published or not read. */
@@ -63,7 +64,7 @@ export interface YearColumn {
   readonly parties: number | null
   /** The year in progress. */
   readonly part: boolean
-  /** Whether the year's direct purchases are published (2019 on): an earlier column is hatched, never drawn as none. */
+  /** Whether the year's direct purchases are published (2018 on): an earlier column is hatched, never drawn as none. */
   readonly published: boolean
 }
 
@@ -180,6 +181,7 @@ export function YearsChart({
                     {column.count ? <span className="text-muted-foreground"> · {directPurchasesCount(column.count)}</span> : null}
                   </p>
                 ) : null}
+                {column.count ? <OldPortalNote from={String(column.year)} className="mt-0.5" /> : null}
                 <p className="mt-0.5 tabular-nums">
                   <span className={cn('mr-1.5 inline-block size-2 rounded-[1px] align-baseline', CONTRACT_FILL)} aria-hidden="true" />
                   {column.contracts !== null ? <span className="font-semibold">{contractsCount(column.contracts)}</span> : text.unknownText}
@@ -340,7 +342,7 @@ export function MonthsGrid({
   yearLink,
   yearHint,
 }: {
-  /** The direct purchases per month since 2019. */
+  /** The direct purchases per month since 2018. */
   readonly months: readonly MonthFigure[]
   /** SEAP's cutoff: the months after it are left open. */
   readonly cutoff: string | null
@@ -422,7 +424,12 @@ export function MonthsGrid({
                         <MarkTip
                           tip={
                             <TipLines value={text} label={monthText(month)}>
-                              {!open && point?.count ? <p className="tabular-nums text-muted-foreground">{directPurchasesCount(point.count)}</p> : null}
+                              {!open && point?.count ? (
+                                <>
+                                  <p className="tabular-nums text-muted-foreground">{directPurchasesCount(point.count)}</p>
+                                  <OldPortalNote from={month} className="mt-0.5" />
+                                </>
+                              ) : null}
                             </TipLines>
                           }
                         >

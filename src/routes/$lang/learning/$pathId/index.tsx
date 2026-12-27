@@ -1,13 +1,16 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, notFound } from '@tanstack/react-router'
 import { getSiteUrl } from '@/config/env'
+import { PathNotFound } from '@/features/learning/components/path-not-found'
 import { buildLearningHead } from '@/features/learning/seo/learning-head'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
 
-/** A learning path's page: it names itself under its own address (GSC-001 A2); an unknown path is not indexed. */
+/** A learning path's page: it names itself under its own address (GSC-001 A2); an unknown path is a 404. */
 export const Route = createFileRoute('/$lang/learning/$pathId/')({
+  notFoundComponent: PathNotFound,
   loader: async ({ params }) => {
-    const [{ learningPageFacts }, siteUrl] = await Promise.all([import('@/features/learning/seo/learning-page-facts'), Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined)])
-    return { facts: learningPageFacts({ lang: params.lang, pathId: params.pathId }), siteUrl }
+    const { learningPageFacts } = await import('@/features/learning/seo/learning-page-facts')
+    const facts = learningPageFacts({ lang: params.lang, pathId: params.pathId })
+    if (!facts) throw notFound()
+    return { facts }
   },
-  head: ({ loaderData }) => buildLearningHead({ facts: loaderData?.facts, siteUrl: loaderData?.siteUrl ?? getSiteUrl() }),
+  head: ({ loaderData, match }) => buildLearningHead({ facts: loaderData?.facts, siteUrl: match.context.siteUrl ?? getSiteUrl() }),
 })

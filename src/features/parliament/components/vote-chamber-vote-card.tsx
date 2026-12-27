@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
-  formatVoteDivisionMeta,
+  formatVoteMoment,
   getOutcomeLabel,
   getVoteChamberLabel,
   toVoteDetailChamberParam,
@@ -71,7 +71,7 @@ function VoteTallyColumn({ label, count, icon, className }: TallyColumnProps) {
 export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
   const locale = useParliamentLocale()
   const outcomeLabel = getOutcomeLabel(vote.outcome)
-  const divisionMeta = formatVoteDivisionMeta(vote, vote.divisionNumber, locale)
+  const moment = formatVoteMoment(vote, locale)
   // The accent reads the DIVISION's result, always — same rule on every surface.
   // What the division did to the BILL is a different fact, and the badge states
   // it in words rather than recolouring the bar to mean two things at once.
@@ -100,16 +100,17 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
         voteId: vote.voteId,
       }}
       className={cn(parliamentVoteCardClassName, className)}
-      // Title, subject, CHAMBER and the division's own date/number — because
-      // title+subject is not enough to be unique. Review measured 240 groups of
-      // same-title, same-subject, same-outcome links covering 534 votes, worst
-      // case nine divisions on one bill on a single day: they would all have
-      // announced identically. The meta line is what actually separates them.
+      // Title, subject, CHAMBER, the day with the printed hour, and the counts —
+      // because title+subject is not enough to be unique. Review measured 240
+      // groups of same-title, same-subject, same-outcome links covering 534
+      // votes, worst case nine on one bill on a single day: they would all have
+      // announced identically. The Senate prints no hour: there the counts do it.
       aria-label={[
         getRecordTitle(vote),
         subject,
         getVoteChamberLabel(vote.chamber),
-        divisionMeta,
+        moment,
+        `${t`Pentru`} ${vote.tally.pentru}, ${t`Împotrivă`} ${vote.tally.impotriva}`,
         outcomeLabel,
       ]
         .filter(Boolean)
@@ -197,7 +198,7 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
           )}
         >
           <span className="text-sm leading-5 text-parliament-muted">
-            {divisionMeta}
+            {moment}
           </span>
           {/* On a bill page the edge's ROLE is the sharper fact and takes the
               slot. Off it there is no bill-relative role, so the kind fills the

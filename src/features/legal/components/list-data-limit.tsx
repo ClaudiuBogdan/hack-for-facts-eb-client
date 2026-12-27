@@ -15,7 +15,7 @@ export function ListDataLimit({ className }: { readonly className?: string }) {
 
   return (
     <p className={cn('text-sm leading-6 text-muted-foreground', className)}>
-      <Trans>Abrogările și modificările publicate după {changesLimit} pot lipsi, deci starea unor acte poate fi veche.</Trans>
+      <Trans>Modificările și unele abrogări publicate după {changesLimit} pot lipsi, deci starea unor acte poate fi veche.</Trans>
     </p>
   )
 }

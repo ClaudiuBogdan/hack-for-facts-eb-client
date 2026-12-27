@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 // `msg` is mocked to the interpolated Romanian source (`src/test/mocks/lingui-core-macro.ts`); the stand-in translator
 // marks English, as in the entity markdown's tests.
@@ -15,16 +15,8 @@ import { awardsLede, recordsWindow, statusText } from '../lib/company-profile-te
 import { buildCompanySeoSnapshot } from '../seo/company-seo-snapshot'
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from './company-markdown'
 
-// Whether single direct purchases are open to search (PROC-007): the other tests read the page as it is with them open.
-const search = vi.hoisted(() => ({ open: true }))
-vi.mock('@/features/procurement/lib/purchase-records-search', () => ({
-  get PURCHASE_RECORDS_IN_SEARCH() {
-    return search.open
-  },
-}))
-beforeEach(() => {
-  search.open = true
-})
+// Exercise the planned rollout even while the deployed switch remains off.
+vi.mock('@/features/procurement/lib/purchase-records-search', () => ({ PURCHASE_RECORDS_IN_SEARCH: true }))
 
 /**
  * `/companies/$cui` for agents (contract C8; companies-profile-plan §2): written from the loader's profile, no React
@@ -155,6 +147,13 @@ describe('renderCompanyMarkdown', () => {
     expect(status).toMatch(/^\p{Lu}/u)
   })
 
+  it('names ANAF’s tax data as a source only with a tax answer', () => {
+    const SOURCE = '- Datele fiscale publice ale ANAF.'
+    const without = companyProfile({ fiscal: { vatPayer: null, inactive: null, recorded: false, asOfDate: null, fiscalCaen: null } })
+    expect(markdown).toContain(SOURCE)
+    expect(render(undefined, loaderData(without))).not.toContain(SOURCE)
+  })
+
   it('names ANAF’s fiscal CAEN code as the page does, never a declared main activity', () => {
     expect(markdown).toMatch(/^Cod CAEN fiscal ANAF: 5610/mu)
     expect(markdown).not.toMatch(/activitat\p{L}* principal/iu)
@@ -164,6 +163,47 @@ describe('renderCompanyMarkdown', () => {
     const money = section(render({ payers: { status: 'ok', read: READ } }, loaderData(companyProfile({ publicMoney: { ...PROFILE.publicMoney!, byFlowType: PROFILE.publicMoney!.byFlowType.filter((flow) => flow.flowType !== 'direct_acquisition'), byYear: PROFILE.publicMoney!.byYear.filter((row) => row.flowType !== 'direct_acquisition') } }))), 'Bani publici')
     expect(money).toContain('514.500 lei')
     expect(money).not.toMatch(/achiziți\p{L}* direct/iu)
+  })
+
+  it('names PNRR payment records as such, with a correction and a year below zero explained', () => {
+    const money = (second: number) =>
+      section(
+        render(
+          undefined,
+          loaderData(
+            companyProfile({
+              publicMoney: {
+                totalRon: null,
+                flowCount: 0,
+                byFlowType: [{ flowType: 'pnrr_payment', totalRon: 1_000 + second, count: 3 }],
+                byYear: [
+                  { year: 2023, flowType: 'pnrr_payment', totalRon: 1_000, count: 2 },
+                  { year: 2024, flowType: 'pnrr_payment', totalRon: second, count: 1 },
+                ],
+              },
+            }),
+          ),
+        ),
+        'Bani publici',
+      )
+    const negative = money(-400)
+    expect(negative).toMatch(/Plăți PNRR \(sume publicate de minister\), 2023–2024: 600 lei \(3 înregistrări de plată\)/u)
+    expect(negative).toContain('O plată corectată poate apărea în mai multe înregistrări')
+    expect(negative).toContain('Un an poate fi negativ')
+    expect(money(400)).not.toContain('Un an poate fi negativ')
+  })
+
+  it('prints a published zero as 0 lei, never as a missing value', () => {
+    const publicMoney = {
+      totalRon: null,
+      flowCount: 0,
+      byFlowType: [{ flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 }],
+      byYear: [{ year: 2023, flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 }],
+    }
+    const money = section(render(undefined, loaderData(companyProfile({ publicMoney }))), 'Bani publici')
+    expect(money).toMatch(/^\| 2023 \| — \| 0 lei \|$/mu)
+    expect(money).toContain('2023: 0 lei (2 înregistrări de plată)')
+    expect(money).not.toContain('valoare nepublicată')
   })
 
   it('names PNRR commitments with no published value, never dropping them', () => {
@@ -220,8 +260,7 @@ describe('the payers (markdown only, Q1)', () => {
   it.each([
     ['direct_acquisition', 'Achiziție directă', '/procurement/direct-acquisitions/12345'],
     ['contract', 'Obiectul înregistrării', '/procurement/contract-awards/12345'],
-  ] as const)('names a %s as its own page is named in search', (grain, named, path) => {
-    search.open = false
+  ] as const)('uses the public label for %s when individual pages can enter search', (grain, named, path) => {
     const row = { id: '12345', grain, date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A' }, title: 'Obiectul înregistrării', valueRon: 1_000, framework: false }
     const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
     const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
@@ -229,16 +268,24 @@ describe('the payers (markdown only, Q1)', () => {
     expect(line).toContain(`[${named}](${SITE}${path})`)
     // The day, the buyer and the value stand as before.
     expect(line).toMatch(/2025-03-01 \| PRIMARIA A \|/u)
-    if (grain === 'direct_acquisition') expect(line).not.toContain('Obiectul înregistrării')
+    if (grain === 'direct_acquisition') {
+      expect(line).not.toContain('Obiectul înregistrării')
+      const en = renderCompanyMarkdown({
+        loaderData: loaderData(), head: HEAD, locale: 'en', siteUrl: SITE, search: '', now: NOW,
+        extras: { payers: { status: 'ok', read } },
+      })
+      expect(en).not.toContain('Obiectul înregistrării')
+      expect(en).toContain(`[[en] Achiziție directă](${SITE}${path}?lang=en)`)
+    }
   })
 
   it('escapes a pipe in a table cell once, so the row keeps its columns (GFM reads `\\\\|` as a break)', () => {
-    const row = { id: '12345', grain: 'direct_acquisition', date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
+    const row = { id: '12345', grain: 'contract', date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
     const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
     const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
     const markdown = render({ payers: { status: 'ok', read } })
     const line = markdown.split('\n').find((text) => text.includes('etapa 2')) ?? ''
-    expect(line).toContain('](' + SITE + '/procurement/direct-acquisitions/12345)')
+    expect(line).toContain('](' + SITE + '/procurement/contract-awards/12345)')
     expect(line).toContain('Reparații \\| etapa 2')
     expect(line).toContain('PRIMARIA A \\| B')
     expect(markdown).not.toContain('\\\\|')
@@ -293,6 +340,13 @@ describe('the total and the lists, each named for what it counts', () => {
     expect(money).toContain('- Achiziții directe, 2025: 3.400 lei (2 achiziții directe)')
     const undated = { ...PROFILE.publicMoney!, byYear: [...PROFILE.publicMoney!.byYear, { year: 2007, flowType: 'procurement_contract', totalRon: 1, count: 1 }, { year: null, flowType: 'procurement_contract', totalRon: 0, count: 1 }] }
     expect(section(render(undefined, loaderData({ ...PROFILE, publicMoney: undated })), 'Bani publici')).toContain('- Contracte de achiziție publică, 2007–2024 și fără an: 514.500 lei (7 contracte)')
+  })
+
+  it('says why the number of purchases of early 2018 does not compare, only with a purchase in 2018 (owner, 25 December 2026)', () => {
+    const since = (year: number) => ({ ...PROFILE.publicMoney!, byYear: [...PROFILE.publicMoney!.byYear, { year, flowType: 'direct_acquisition', totalRon: null, count: 1 }] })
+    const money = (year: number) => section(render(undefined, loaderData({ ...PROFILE, publicMoney: since(year) })), 'Bani publici')
+    expect(money(2018)).toContain('portalul vechi SEAP înregistra fiecare produs ca achiziție separată')
+    expect(money(2019)).not.toContain('portalul vechi SEAP')
   })
 
   it('says SEAP values are awards, and calls no buyer a payer', () => {

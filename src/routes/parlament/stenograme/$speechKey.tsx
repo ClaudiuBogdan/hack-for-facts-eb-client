@@ -14,5 +14,5 @@ export const Route = createFileRoute('/parlament/stenograme/$speechKey')({
     return loadSpeechPage(context.queryClient, params.speechKey, deps.lang)
   },
   headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
-  head: ({ loaderData, match }) => parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale }),
+  head: ({ loaderData, match }) => parliamentRecordRouteHead({ load: loaderData, siteUrl: match.context.siteUrl, locale: match.context.locale }),
 })

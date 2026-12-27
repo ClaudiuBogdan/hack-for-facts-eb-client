@@ -19,11 +19,13 @@ export function isBareAddress(search: object): boolean {
  */
 export function studyRouteHead({
   loaderData,
+  siteUrl,
   locale: requestLocale,
   kind,
   search,
 }: {
-  readonly loaderData: (StudyPageData & { readonly requestSiteUrl?: string }) | undefined
+  readonly loaderData: StudyPageData | undefined
+  readonly siteUrl: string | undefined
   readonly locale: string
   readonly kind: StudyPageKind
   readonly search: object
@@ -64,7 +66,7 @@ export function studyRouteHead({
   const description = descriptions[kind]
 
   return buildStudyHead({
-    siteUrl: loaderData.requestSiteUrl ?? getSiteUrl(),
+    siteUrl: siteUrl ?? getSiteUrl(),
     locale,
     study,
     kind,

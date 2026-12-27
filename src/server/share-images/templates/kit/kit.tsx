@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import type { ShareImageLocale } from '../../types'
-import { CHARS, WIDTHS } from './metrics'
+import { CHARS, KIT_FONT, WIDTHS } from './metrics'
 
 /**
  * The share card kit (the owner's choice of 23 December 2026: „bold, clean, understood at once"). A card is one strong
@@ -11,6 +11,7 @@ import { CHARS, WIDTHS } from './metrics'
  * - The words start at `AXIS` and end by `AXIS + MEASURE`, inside the centre square some apps crop a preview to. They are
  *   measured before they are drawn (`fitted`), so nothing relies on `overflow: hidden`, which no card may use: a shape far
  *   outside such a box aborts the rasteriser, and with it the process.
+ * - A drawing with values stands on `FOOT`, over a strip that holds the brand and, right of it, the source.
  * - Every coordinate of a drawing goes through `px`, `py` or `at`.
  */
 
@@ -20,6 +21,10 @@ export const CARD_HEIGHT = 630
 export const AXIS = 300
 /** The widest a line of words may be. */
 export const MEASURE = 612
+/** The centre square some apps crop a preview to. */
+const SQUARE = { from: (CARD_WIDTH - CARD_HEIGHT) / 2, to: (CARD_WIDTH + CARD_HEIGHT) / 2 } as const
+/** Where a drawing with values stands, over the strip that holds the brand and the source. */
+export const FOOT = 554
 
 type Ground = {
   /** Top and foot of the card: one colour that falls calmly into a deeper one. */
@@ -46,6 +51,8 @@ export const GROUNDS = {
   map: { from: '#1a2bb8', to: '#0d1470', tone: '#4a62f0', ink: WHITE },
 } as const satisfies Record<string, Ground>
 export type GroundName = keyof typeof GROUNDS
+/** Three steps of blue for a drawing with values, the one the card is about first. White words of 24 px and more stand on each. */
+export const MONEY_STEPS = ['#6a83fd', '#4a63f0', '#3147d6'] as const
 
 const EDGE = 60
 const clamp = (value: number, size: number) => Math.min(size + EDGE, Math.max(-EDGE, Number.isNaN(value) ? 0 : value))
@@ -61,7 +68,7 @@ export const at = (x: number, y: number): string => `${px(x)} ${py(y)}`
 export function Frame({ ground, picture, children }: { readonly ground: GroundName; readonly picture?: ReactNode; readonly children?: ReactNode }): ReactElement {
   const { from, to, ink } = GROUNDS[ground]
   return (
-    <div style={{ width: CARD_WIDTH, height: CARD_HEIGHT, display: 'flex', position: 'relative', backgroundColor: from, color: ink, fontFamily: 'Inter' }}>
+    <div style={{ width: CARD_WIDTH, height: CARD_HEIGHT, display: 'flex', position: 'relative', backgroundColor: from, color: ink, fontFamily: KIT_FONT }}>
       <svg width={CARD_WIDTH} height={CARD_HEIGHT} viewBox={`0 0 ${CARD_WIDTH} ${CARD_HEIGHT}`} style={{ position: 'absolute', left: 0, top: 0 }}>
         <defs>
           <linearGradient id="ground" x1="0" x2="0" y1="0" y2={CARD_HEIGHT} gradientUnits="userSpaceOnUse">
@@ -82,17 +89,21 @@ export type Weight = keyof typeof WIDTHS
 const track = (size: number) => (size >= 60 ? -0.03 : size >= 36 ? -0.018 : 0)
 const WIDEST = CHARS.indexOf('W')
 
+/** A 1 that stands alone („1 Decembrie", „la 1 ianuarie") and the letter after it are two strokes side by side: they need this much more air, as a share of the size. */
+const AFTER_ONE = 0.1
+const LONE_ONE = /(?<!\S)1(?=\s\S)/gu
+
 /** The width of a line in px, from the font's own advance widths. */
 export function measure(text: string, size: number, weight: Weight): number {
   const widths = WIDTHS[weight]
-  return [...text].reduce((sum, char) => sum + ((widths[CHARS.indexOf(char)] ?? widths[WIDEST]!) / 1000 + track(size)) * size, 0)
+  return (text.match(LONE_ONE)?.length ?? 0) * AFTER_ONE * size + [...text].reduce((sum, char) => sum + ((widths[CHARS.indexOf(char)] ?? widths[WIDEST]!) / 1000 + track(size)) * size, 0)
 }
 
 export type Fitted = { readonly size: number; readonly lines: readonly string[] }
 type Room = { readonly weight: Weight; readonly width: number; readonly lines: number }
 
-/** Small words that only open what follows them: a line does not end with one, nor a cut text. */
-const OPENERS = 'și|a|al|ai|ale|de|din|în|la|cu|pe|pentru|privind|unor|unui|unei|precum|the|of|and|to|for|in'
+/** Small words that only open what follows them: a line does not end with one, nor a cut text. Budget reports write „si". */
+const OPENERS = 'și|si|a|al|ai|ale|de|din|în|la|cu|pe|pentru|privind|unor|unui|unei|precum|the|of|and|to|for|in'
 const ENDS_OPEN = new RegExp(`(^|\\s)(${OPENERS})$`, 'u')
 const OPEN_TAIL = new RegExp(`([\\s,;:–-]+(${OPENERS}))*[\\s,;:–-]*$`, 'u')
 
@@ -124,8 +135,8 @@ function even(text: string, size: number, room: Room): string[] {
   return best
 }
 
-/** An ellipsis never follows a comma or a small word. */
-const ended = (text: string) => `${text.replace(OPEN_TAIL, '')}…`
+/** A text cut at a word: the ellipsis never follows a comma or a small word. */
+export const ended = (text: string) => `${text.replace(OPEN_TAIL, '')}…`
 
 /** The longest text that is measured: past it no card has room, and a text of thousands of letters costs time. */
 const LONGEST = 400
@@ -152,9 +163,28 @@ export function fitted({ text, max, min, ...room }: Room & { readonly text: stri
   return { size: min, lines: [`${letters.join('')}…`] }
 }
 
-type LineProps = { readonly x: number; readonly y: number; readonly size: number; readonly weight?: Weight; readonly right?: boolean; readonly children: string }
-/** One line of words: `x` is its left end, or its right end with `right`; `y` its top. */
-export function Line({ x, y, size, weight = 700, right = false, children }: LineProps): ReactElement {
+/** On the money ground still 4.5:1. */
+export const SOFT = 0.82
+
+type LineProps = { readonly x: number; readonly y: number; readonly size: number; readonly weight?: Weight; readonly right?: boolean; readonly soft?: boolean; readonly children: string }
+/**
+ * „7." and „.1", with a comma as well: the renderer draws the two closer than it lays them out, by this share of the size, and what that saves
+ * would stand as a gap after the word. The next word is moved up by it.
+ */
+const SAVED = 0.09
+export const savedIn = (word: string, size: number) => SAVED * size * ((word.match(/7[.,]/gu)?.length ?? 0) + (word.match(/[.,]1/gu)?.length ?? 0))
+const OWN_SPACE = /(?<=(?:7[.,]|[.,]1)\S*|(?<!\S)1)\s(?=\S)/u
+/** The space before each part, by the word it follows. */
+const spacesOf = (parts: readonly string[], size: number, weight: Weight) =>
+  parts.map((_, index) => {
+    if (index === 0) return 0
+    const word = parts[index - 1]!.split(/\s/u).pop()!
+    return measure(' ', size, weight) + (word === '1' ? AFTER_ONE * size : -savedIn(word, size))
+  })
+/** One line of words: `x` is its left end, or its right end with `right`; `y` its top; `soft` for words that stand back. */
+export function Line({ x, y, size, weight = 700, right = false, soft = false, children }: LineProps): ReactElement {
+  const parts = children.split(OWN_SPACE)
+  const spaces = spacesOf(parts, size, weight)
   return (
     <div
       style={{
@@ -167,25 +197,50 @@ export function Line({ x, y, size, weight = 700, right = false, children }: Line
         fontWeight: weight,
         lineHeight: 1.1,
         letterSpacing: track(size) * size,
+        ...(soft ? { opacity: SOFT } : {}),
       }}
     >
-      {children}
+      {parts.length === 1 ? children : parts.map((part, index) => <span key={index} style={{ marginLeft: spaces[index] }}>{part}</span>)}
     </div>
   )
 }
 
-/** Fitted words, line under line; `lead` is the step between lines as a share of the size. */
-export function Lines({ x, y, text, weight = 700, lead = 1.12 }: { readonly x: number; readonly y: number; readonly text: Fitted; readonly weight?: Weight; readonly lead?: number }): ReactElement {
+/**
+ * The room for a drawing's words between `from` and `to`: wholly inside the centre square or wholly outside, so that a crop
+ * never cuts a number into another one („16%" into „6%"). The first such room of `wanted` px, else the widest.
+ */
+export function roomFor(from: number, to: number, wanted: number): { readonly x: number; readonly width: number } {
+  const rooms = [[from, Math.min(to, SQUARE.from)], [Math.max(from, SQUARE.from + 3), Math.min(to, SQUARE.to - 3)], [Math.max(from, SQUARE.to + 3), to]] as const
+  const wide = rooms.map(([x, end]) => ({ x, width: Math.max(0, end - x) }))
+  return wide.find(({ width }) => width >= wanted) ?? wide.reduce((most, room) => (room.width > most.width ? room : most))
+}
+
+/** How many px before `end` lie clear of the centre square's edges, back to `from` at most. */
+export function clearBefore(from: number, end: number): number {
+  const edge = [SQUARE.to, SQUARE.from].find((at) => at < end)
+  return end - Math.max(from, edge === undefined ? from : edge + 3)
+}
+
+/** A capital with a roof („Î") rises over the others, into the line above it. */
+export const hasRoof = (text: string): boolean => /[ĂÁÂÉÍÎÓÖŐÚÜŰ]/u.test(text)
+
+/** Fitted words, line under line; `lead` is the step between lines as a share of the size; with `right`, `x` is their right end. */
+export function Lines({ x, y, text, weight = 700, lead = 1.12, right = false }: { readonly x: number; readonly y: number; readonly text: Fitted; readonly weight?: Weight; readonly lead?: number; readonly right?: boolean }): ReactElement {
+  // Under another line, a roof takes a little more.
+  const roofs = (index: number) => text.lines.slice(1, index + 1).filter(hasRoof).length * text.size * 0.07
   return (
     <>
       {text.lines.map((line, index) => (
-        <Line key={index} x={x} y={y + index * text.size * lead} size={text.size} weight={weight}>
+        <Line key={index} x={x} y={y + index * text.size * lead + roofs(index)} size={text.size} weight={weight} right={right}>
           {line}
         </Line>
       ))}
     </>
   )
 }
+
+/** The right end of the source's line, and of what else stands at the right margin. */
+export const RIGHT = CARD_WIDTH - 44
 
 /** The logo and the site's name: in the middle of the foot, or at `x` when a card opens with it. */
 export function Brand({ logo, x, y = 562, size = 30 }: { readonly logo: string; readonly x?: number; readonly y?: number; readonly size?: number }): ReactElement {
@@ -210,12 +265,55 @@ export function Brand({ logo, x, y = 562, size = 30 }: { readonly logo: string; 
   )
 }
 
-/** Who publishes the card's figure, top right. A card without a figure names no source. */
-export function Source({ locale, name }: { readonly locale: ShareImageLocale; readonly name: string }): ReactElement {
-  const words = fitted({ text: `${locale === 'ro' ? 'Sursa' : 'Source'}: ${name}`, weight: 600, width: 560, lines: 1, max: 24, min: 24 })
+/**
+ * Who publishes the card's figure, at the right of the brand's line. A card without a figure names no source. `other`: a second one, for other
+ * words or years; the two together stay out of the centre square where their names are short enough.
+ */
+export function Source({ locale, name, other }: { readonly locale: ShareImageLocale; readonly name: string; readonly other?: string }): ReactElement {
+  const [one, several] = locale === 'ro' ? ['Sursa', 'Surse'] : ['Source', 'Sources']
+  const text = other ? `${several}: ${name}, ${other}` : `${one}: ${name}`
+  const within = (width: number) => fitted({ text, weight: 600, width, lines: 1, max: 24, min: 20 })
+  const beside = within(RIGHT - 915)
+  const words = other && beside.lines[0] === text ? beside : within(370)
   return (
-    <Line x={CARD_WIDTH - 44} y={24} size={24} weight={600} right>
+    <Line x={RIGHT} y={571} size={words.size} weight={600} right>
       {words.lines[0]!}
     </Line>
+  )
+}
+
+/** Where letters stand in a line's box, how far the tallest rise over it, and how far a figure's comma hangs under it: shares of the type size. */
+export const BASE = 0.914
+const TALLEST = 0.765
+const COMMA = 0.175
+/** The air between a figure, the tail of its comma included, and the tallest letters of the line under it. */
+const AIR = 12
+/** From the top of a figure to the top of the line under it, by their sizes. */
+export const underFigure = (figure: number, line: number): number => figure * (BASE + COMMA) + AIR - line * (BASE - TALLEST)
+
+const UNIT = { size: 0.36, gap: 0.11 } as const
+/** The size, at most `max`, at which a figure and its unit take `width` or less, and the width they take. */
+export function figureSet({ figure, unit, max, width = MEASURE }: { readonly figure: string; readonly unit: string; readonly max: number; readonly width?: number }): { readonly size: number; readonly wide: number } {
+  const wide = (size: number) => measure(figure, size, 900) + (unit ? UNIT.gap * size + measure(unit, size * UNIT.size, 800) : 0)
+  // Small letters stand wider apart: what fits by proportion may be a little too wide.
+  let size = Math.min(max, Math.floor((max * width) / wide(max)))
+  while (size > 1 && wide(size) > width) size -= 1
+  return { size, wide: wide(size) }
+}
+
+/** The large figure, its unit smaller on the same line: `y` is the top of the figure. */
+export function Figure({ x, y, figure, unit, size }: { readonly x: number; readonly y: number; readonly figure: string; readonly unit: string; readonly size: number }): ReactElement {
+  // Digits of this size begin a little inside their box: moved left, they stand on the axis of the words.
+  const left = x - size * 0.035
+  return (
+    <>
+      <Line x={left} y={y} size={size} weight={900}>
+        {figure}
+      </Line>
+      {/* Both stand on one line. */}
+      <Line x={left + measure(figure, size, 900) - savedIn(figure, size) + UNIT.gap * size} y={y + BASE * size * (1 - UNIT.size)} size={size * UNIT.size} weight={800}>
+        {unit}
+      </Line>
+    </>
   )
 }

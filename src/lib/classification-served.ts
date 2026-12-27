@@ -1,0 +1,28 @@
+import type { QueryClient } from '@tanstack/react-query'
+import type { ClassificationEntry, ClassificationHierarchy, ClassificationType } from '@/types/classification-explorer'
+
+/**
+ * What the server's render of a classification page read, kept in the query cache for the browser: the first render
+ * there draws the same page, before the lists have loaded. Eager: the route files import it.
+ */
+
+/** One code's page: its place among the codes. */
+export type ServedClassificationCode = ClassificationHierarchy
+
+/** A list page: the chapters. */
+export type ServedClassificationChapters = readonly ClassificationEntry[]
+
+export const servedClassificationCodeKey = (type: ClassificationType, code: string) => ['classification-served', type, code] as const
+export const servedClassificationChaptersKey = (type: ClassificationType) => ['classification-served', type] as const
+
+export function keepServedClassificationCode({
+  queryClient,
+  type,
+  hierarchy,
+}: {
+  readonly queryClient: QueryClient
+  readonly type: ClassificationType
+  readonly hierarchy: ServedClassificationCode
+}): void {
+  queryClient.setQueryData(servedClassificationCodeKey(type, hierarchy.node.code), hierarchy)
+}

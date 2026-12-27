@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core'
 import { describe, expect, it, vi } from 'vitest'
 import type { SupplierAwardsState, SupplierProfile } from './supplier-model'
 import type { ContractPicture } from './supplier-awards-model'
-import { clientsLede, contractsStateText, headFacts, headLead, headSentence, noRowsText, partnersLede, steadyLede, whereLede } from './supplier-text'
+import { clientsLede, contractsStateText, firstSaleText, headFacts, headLead, headSentence, noRowsText, partnersLede, steadyLede, whereLede } from './supplier-text'
 import { consortiumContracts, supplierAwards, supplierContracts, supplierProfile, supplierViewOf } from './supplier.fixture'
 import { recentPeriod, yearPeriod } from './profile-period.fixture'
 
@@ -53,17 +53,17 @@ describe('headSentence', () => {
     expect(headSentence(clipped)).toBe('Nicio achiziție directă în 2025 și niciun contract atribuit publicat; contractele se numără de la 1 ianuarie 2021.')
   })
 
-  it('says a year with no sale, and a firm that never sold since 2019', () => {
+  it('says a year with no sale, and a firm that never sold since 2018', () => {
     expect(headSentence(read({ direct: none }, supplierContracts({ count: 0 })))).toBe('Nu a vândut nimic instituțiilor publice prin SEAP în 2025.')
-    // Every year since 2019 counted, none with an award: only then never a supplier.
-    const whole = Array.from({ length: 7 }, (_, index) => ({ year: 2019 + index, value: null, count: 0 }))
+    // Every year since 2018 counted, none with an award: only then never a supplier.
+    const whole = Array.from({ length: 8 }, (_, index) => ({ year: 2018 + index, value: null, count: 0 }))
     expect(headSentence(supplierViewOf({ direct: none, directYears: [] }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 0 }), { years: whole }) }))).toBe(
-      'Nu apare ca furnizor în achizițiile publice (SEAP) din 2019 încoace.',
+      'Nu apare ca furnizor în achizițiile publice (SEAP) din 2018 încoace.',
     )
     // Awards counted from 2021 only (the floor): nothing is said of the years before.
     const fromFloor = whole.filter((point) => point.year >= 2021)
     expect(headSentence(supplierViewOf({ direct: none, directYears: [] }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 0 }), { years: fromFloor }) }))).toBe(
-      'Nu apare în achizițiile directe (SEAP) din 2019 încoace, nici în contractele atribuite numărate din 2021.',
+      'Nu apare în achizițiile directe (SEAP) din 2018 încoace, nici în contractele atribuite numărate din 2021.',
     )
     // A period with an award outside the years counted is never one without records.
     expect(headSentence(supplierViewOf({ direct: none, directYears: [] }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 2 }), { years: [] }) }))).toBe('În 2025 a câștigat 2 contracte.')
@@ -76,7 +76,7 @@ describe('headSentence', () => {
     // A firm with no direct purchase in the year (a firm seen only in awards, PROC-KPZ4) is never called one that sold nothing.
     expect(headSentence(unread({ direct: none }, { status: 'missing' }))).toBe('Nicio achiziție directă în 2025. Pentru acest cod fiscal nu sunt listate contracte atribuite printr-o procedură.')
     expect(headSentence(unread({ direct: none, directYears: [] }, { status: 'failed' }))).toBe(
-      'Nu apare în achizițiile directe (SEAP) din 2019 încoace. Contractele câștigate printr-o procedură nu pot fi citite acum.',
+      'Nu apare în achizițiile directe (SEAP) din 2018 încoace. Contractele câștigate printr-o procedură nu pot fi citite acum.',
     )
   })
 })
@@ -259,5 +259,14 @@ describe('noRowsText', () => {
     expect(noRowsText(read({ direct: none }), 'counties')).toBe('Județul instituțiilor nu este publicat pentru contractele citite.')
     expect(noRowsText(unread({ direct: none }, { status: 'failed' }), 'clients')).toBe('Nicio achiziție directă în 2025. Contractele câștigate printr-o procedură nu pot fi citite acum.')
     expect(noRowsText(read({ direct: none }, supplierContracts({ count: 0 })), 'clients')).toBe('Nicio vânzare în 2025.')
+  })
+})
+
+describe('firstSaleText', () => {
+  it('names the first year of sale only when every year before it was counted', () => {
+    const covered = new Set([2018, 2019, 2020, 2021])
+    expect(firstSaleText(2021, covered)).toBe('2021')
+    expect(firstSaleText(2019, new Set([2021, 2022]))).toBe('2019 sau mai devreme')
+    expect(firstSaleText(2018, covered)).toBe('2018 sau mai devreme')
   })
 })

@@ -1,10 +1,20 @@
-// Share image for /companies/$cui on the shared profile template. The model comes from `companyShareModel`
-// (adapters/company.ts): only what the open company page shows, for legal persons only, in the request's language.
 import type { ReactElement } from 'react'
-import type { ShareImageAssets, ShareImageLocale } from '../types'
-import { renderProfileShare, type ProfileShareModel } from './profile'
-import { SHARE_THEMES } from './theme'
+import type { DrawingAssets, ShareImageLocale } from '../types'
+import type { Column } from './kit/columns'
+import { FOOT, GROUNDS } from './kit/kit'
+import { ColumnsCard, type Statement } from './kit/statement'
+import { BOX, SIGNS } from './section-signs'
 
-export function renderCompanyShare({ data, assets }: { readonly data: ProfileShareModel; readonly locale: ShareImageLocale; readonly assets: ShareImageAssets }): ReactElement {
-  return renderProfileShare({ model: data, theme: SHARE_THEMES.split, logo: assets.logo })
+/**
+ * The company card's words and numbers, finished (`adapters/company.ts`): what the open company page shows and nothing more. It answers
+ * one question: how large is this firm, and does it grow? A loss, or a first year, is for the page to explain.
+ */
+export type CompanyShareModel = Statement & {
+  /** The turnover by year, the figure's own last; empty when there is one year only. */
+  readonly columns: readonly Column[]
+}
+
+export function renderCompanyShare({ data, locale, assets }: { readonly data: CompanyShareModel; readonly locale: ShareImageLocale; readonly assets: DrawingAssets }): ReactElement {
+  const sign = <g transform={`translate(0 ${FOOT - (BOX.top + BOX.height)})`}>{SIGNS.companies(GROUNDS.companies.tone)}</g>
+  return <ColumnsCard ground="companies" sign={sign} statement={data} columns={data.columns} locale={locale} assets={assets} />
 }

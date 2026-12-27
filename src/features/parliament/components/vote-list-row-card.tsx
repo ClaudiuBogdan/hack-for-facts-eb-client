@@ -4,7 +4,7 @@ import type { ParliamentVoteSummary } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import {
-  formatVoteDivisionMeta,
+  formatVoteMoment,
   getOutcomeLabel,
   getVoteChamberLabel,
   toVoteDetailChamberParam,
@@ -48,7 +48,7 @@ type Props = {
 export function VoteListRowCard({ vote, className, showChamber }: Props) {
   const locale = useParliamentLocale()
   const outcomeLabel = getOutcomeLabel(vote.outcome)
-  const divisionMeta = formatVoteDivisionMeta(vote, vote.divisionNumber, locale)
+  const moment = formatVoteMoment(vote, locale)
   const { pentru, impotriva, abtinere, nuAVotat } = vote.tally
 
   // Only the counts the source actually recorded. `abtinere` / `nuAVotat` are
@@ -73,7 +73,7 @@ export function VoteListRowCard({ vote, className, showChamber }: Props) {
       )}
       // Title alone does not identify a row here: every division of a bill
       // carries the BILL's title, so a bill with nine divisions announced nine
-      // identical links. The subject and the division meta are what separate
+      // identical links. The subject, the hour and the counts are what separate
       // them, and the kind places the rows that have neither.
       aria-label={[
         getRecordTitle(vote),
@@ -83,7 +83,8 @@ export function VoteListRowCard({ vote, className, showChamber }: Props) {
         // sighted readers can see.
         showChamber ? getVoteChamberLabel(vote.chamber) : undefined,
         vote.kind ? voteKindChipLabel(vote.kind) : undefined,
-        divisionMeta,
+        moment,
+        `${t`Pentru`} ${pentru}, ${t`Împotrivă`} ${impotriva}`,
         outcomeLabel,
       ]
         .filter(Boolean)
@@ -131,7 +132,7 @@ export function VoteListRowCard({ vote, className, showChamber }: Props) {
               {outcomeLabel}
             </span>
             <span aria-hidden>·</span>
-            <span>{divisionMeta}</span>
+            <span>{moment}</span>
             {vote.kind ? (
               <>
                 <span aria-hidden>·</span>

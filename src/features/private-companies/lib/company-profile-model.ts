@@ -1,5 +1,6 @@
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
+import { holdsOldPortal } from '@/features/procurement/lib/direct-years'
 import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
 import type {
   PrivateCompanyActivitySelection,
@@ -143,8 +144,10 @@ export interface MoneyYear {
   readonly year: number
   readonly contracts: number
   readonly direct: number
-  /** PNRR payments and subcontracts, budget execution: receipts outside SEAP. */
+  /** PNRR payments, budget execution: receipts outside SEAP. */
   readonly other: number
+  /** `other` is a published 0 (payments and their cancellations), not a year without such records. */
+  readonly otherZero: boolean
   readonly count: number
   /** Records of the year with no published amount: counted, never summed as zero. */
   readonly unvalued: number
@@ -354,6 +357,8 @@ export interface CompanyProfileModel {
     /** PNRR commitments: obligations entered into, never added to what was received. */
     readonly commitments: { readonly total: number; readonly count: number }
     readonly byYear: readonly MoneyYear[]
+    /** Whether a year's PNRR payments add up to below zero. */
+    readonly pnrrYearBelowZero: boolean
     /** Receipts the source recorded with no year. */
     readonly undated: { readonly total: number; readonly count: number; readonly unvalued: number }
     readonly firstYear: number | null
@@ -367,6 +372,8 @@ export interface CompanyProfileModel {
     readonly openYear: number | null
     /** The first year and the last day direct purchases are counted for, and whether any is shown; null when unstated. */
     readonly directPurchases: { readonly fromYear: number; readonly through: string; readonly shown: boolean } | null
+    /** Its number of direct purchases counts some of 2018, with or without an amount (`holdsOldPortal`). */
+    readonly oldPortal: boolean
   }
 }
 
@@ -570,10 +577,12 @@ function bucketOf(flowType: string): 'contracts' | 'direct' | 'other' {
 /**
  * A row's amount when the source published one; a row of records with no
  * amount (null, or a zero beside a count) is unvalued. A negative amount is
- * published — a reversal — and stays in every sum.
+ * published — a reversal — and stays in every sum; so is a zero of PNRR
+ * payments with known amounts, a payment and its cancellation.
  */
-function valued(totalRon: number | null, count: number): number | null {
-  return totalRon === null || (totalRon === 0 && count > 0) ? null : totalRon
+function valued({ flowType, totalRon, count, knownCount }: PrivateCompanyPublicMoney['byFlowType'][number]): number | null {
+  if (totalRon !== 0 || count === 0) return totalRon
+  return flowType === 'pnrr_payment' && (knownCount ?? 0) > 0 ? 0 : null
 }
 
 /**
@@ -585,15 +594,15 @@ function valued(totalRon: number | null, count: number): number | null {
  */
 function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneyStatus, currentYear: number): CompanyProfileModel['money'] {
   const flows: MoneyFlowSummary[] = (money?.byFlowType ?? [])
-    .map((row) => ({ flowType: row.flowType, total: valued(row.totalRon, row.count), count: row.count, receipt: isReceiptFlow(row.flowType) }))
-    .sort((a, b) => Number(b.receipt) - Number(a.receipt) || (b.total ?? -1) - (a.total ?? -1))
+    .map((row) => ({ flowType: row.flowType, total: valued(row), count: row.count, receipt: isReceiptFlow(row.flowType) }))
+    .sort((a, b) => Number(b.receipt) - Number(a.receipt) || Number(a.total === null) - Number(b.total === null) || (b.total ?? 0) - (a.total ?? 0))
 
-  const years = new Map<number, { contracts: number; direct: number; other: number; count: number; unvalued: number }>()
+  const years = new Map<number, { contracts: number; direct: number; other: number; otherZero: boolean; count: number; unvalued: number }>()
   const undated = { total: 0, count: 0, unvalued: 0 }
   let unvaluedCount = 0
   for (const row of money?.byYear ?? []) {
     if (!isReceiptFlow(row.flowType)) continue
-    const amount = valued(row.totalRon, row.count)
+    const amount = valued(row)
     if (amount === null) unvaluedCount += row.count
     if (row.year === null) {
       undated.total += amount ?? 0
@@ -601,8 +610,9 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
       if (amount === null) undated.unvalued += row.count
       continue
     }
-    const entry = years.get(row.year) ?? { contracts: 0, direct: 0, other: 0, count: 0, unvalued: 0 }
+    const entry = years.get(row.year) ?? { contracts: 0, direct: 0, other: 0, otherZero: false, count: 0, unvalued: 0 }
     entry[bucketOf(row.flowType)] += amount ?? 0
+    if (amount === 0 && row.count > 0) entry.otherZero = true
     entry.count += row.count
     if (amount === null) entry.unvalued += row.count
     years.set(row.year, entry)
@@ -621,6 +631,7 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
             contracts: entry?.contracts ?? 0,
             direct: entry?.direct ?? 0,
             other: entry?.other ?? 0,
+            otherZero: entry !== undefined && entry.otherZero && entry.other === 0,
             count: entry?.count ?? 0,
             unvalued: entry?.unvalued ?? 0,
           }
@@ -641,6 +652,7 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
       count: commitments.reduce((sum, flow) => sum + flow.count, 0),
     },
     byYear,
+    pnrrYearBelowZero: (money?.byYear ?? []).some((row) => row.flowType === 'pnrr_payment' && row.year !== null && (row.totalRon ?? 0) < 0),
     undated,
     firstYear,
     lastYear,
@@ -648,6 +660,7 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
     directPurchases: money?.directPurchases
       ? { fromYear: Number(money.directPurchases.from.slice(0, 4)), through: money.directPurchases.through, shown: money.directPurchases.shown }
       : null,
+    oldPortal: (money?.byYear ?? []).some((row) => row.flowType === 'direct_acquisition' && row.count > 0 && row.year !== null && holdsOldPortal(String(row.year), String(row.year))),
   }
 }
 

@@ -39,6 +39,7 @@ import {
   voteDetailToggleActiveClassName,
   voteDetailToggleInactiveClassName,
 } from '../lib/vote-detail-theme'
+import { voteListMismatchNote } from '../lib/vote-list-mismatch'
 import { votePositionLabel } from '../lib/vote-position-labels'
 import { VoteGroupVotesTable } from './vote-group-votes-table'
 import { VoteMemberResultCard } from './vote-member-result-card'
@@ -266,6 +267,8 @@ export function VoteIndividualVotesSection({
     }
     return counts
   }, [detail.memberVotes, partyFilter])
+  // Of the whole division, like the published result: the party filter does not move it.
+  const mismatchNote = voteListMismatchNote(detail)
 
   return (
     <VoteIndividualVotesShell
@@ -273,24 +276,29 @@ export function VoteIndividualVotesSection({
       className={cn('overflow-visible p-5 sm:p-6', className)}
     >
       <div
-        className="mb-6 border-l-[5px] px-4 py-3 text-sm leading-6 text-parliament-fg"
+        className="mb-6 space-y-2 border-l-[5px] px-4 py-3 text-sm leading-6 text-parliament-fg"
         style={{
           backgroundColor: PARLIAMENT_NOTICE_TINT,
           borderLeftColor: PARLIAMENT_RESOURCE_MARK,
         }}
       >
+        {mismatchNote ? <p>{mismatchNote}</p> : null}
         {conflictingCount > 0 ? (
-          plural(conflictingCount, {
-            one: '# poziție are alegeri contradictorii în observațiile sursei. Este numărată ca participare, dar nu este atribuită niciunei alegeri.',
-            few: '# poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.',
-            other: '# de poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.',
-          })
-        ) : (
-          <Trans>
-            Numărul de voturi pe grup poate diferi de totalul votului
-            atunci când unii membri nu au participat sau nu au votat în mod
-            explicit.
-          </Trans>
+          <p>
+            {plural(conflictingCount, {
+              one: '# poziție are alegeri contradictorii în observațiile sursei. Este numărată ca participare, dar nu este atribuită niciunei alegeri.',
+              few: '# poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.',
+              other: '# de poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.',
+            })}
+          </p>
+        ) : mismatchNote ? null : (
+          <p>
+            <Trans>
+              Numărul de voturi pe grup poate diferi de totalul votului
+              atunci când unii membri nu au participat sau nu au votat în mod
+              explicit.
+            </Trans>
+          </p>
         )}
       </div>
 

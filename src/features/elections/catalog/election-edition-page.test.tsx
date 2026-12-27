@@ -181,7 +181,8 @@ describe('a local election', () => {
     open(local)
     expect(await screen.findByText('PSD a câștigat cele mai multe primării.')).toBeInTheDocument()
     expect(head().getByRole('img', { name: 'Primării câștigate: PSD 2, PNL 1' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Cum s-a votat la tine' })).toBeInTheDocument()
+    const search = within(screen.getByRole('region', { name: 'Cum s-a votat la tine' }))
+    expect(search.getByRole('link', { name: 'Cluj-Napoca' })).toHaveAttribute('href', '/alegeri/loc/54975')
   })
 
   it('stands on the server’s counts, and says the counties failed when their table does', async () => {
@@ -232,6 +233,10 @@ describe('a local election', () => {
     const cards = within(screen.getByRole('region', { name: 'Scrutinele' })).getAllByRole('link')
     expect(cards[0]).toHaveTextContent(/PrimarVictoria \(Iași\)PNL61\.6%PSD32\.0%/u)
     expect(cards[1]).toHaveTextContent('Primul la voturi: necalculat')
+    // Most county seats did not vote that day: under „Cum s-a votat la tine" they would read as if they had.
+    const search = within(screen.getByRole('region', { name: 'Cum s-a votat la tine' }))
+    expect(search.getByLabelText('Localitatea ta')).toBeInTheDocument()
+    expect(search.queryAllByRole('link')).toEqual([])
     expect(head().queryByRole('img')).toBeNull()
   })
 })

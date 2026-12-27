@@ -42,7 +42,7 @@ export const Route = createFileRoute('/ngos/registry/$number')({
   },
   head: ({ loaderData, match }) => {
     if (!loaderData || 'recordUnread' in loaderData) return {}
-    if (loaderData.read.status === 'resolved') return buildNgoProfileHead({ organization: loaderData.read.organization, statements: [] }, match.context.locale)
+    if (loaderData.read.status === 'resolved') return buildNgoProfileHead({ organization: loaderData.read.organization, statements: [] }, match.context.locale, match.context.siteUrl)
     // A choice between organisations is no page of its own for a search engine.
     return { meta: [{ title: `${loaderData.registryNumber} — Transparenta.eu` }, { name: 'robots', content: 'noindex,follow' }] }
   },

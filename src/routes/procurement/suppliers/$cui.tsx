@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { buildRouteHead } from '@/lib/page-head'
-import { markRecordUnread, readRequestOrigin, readRequestSignal, type RecordUnread } from '@/lib/ssr/page-response'
+import { markRecordUnread, readRequestSignal, type RecordUnread } from '@/lib/ssr/page-response'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
@@ -23,7 +23,7 @@ const cuiSchema = z
 
 /**
  * One firm's procurement page. What it describes comes from the URL: a
- * `year` from 2019 through the year in progress; without one, or out of
+ * `year` from 2018 through the year in progress; without one, or out of
  * range, the last twelve months SEAP has complete. It is fixed here, in the
  * loader, so the server and the browser agree.
  *
@@ -46,7 +46,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
   },
   validateSearch: parseProcurementSupplierSearch,
   loaderDeps: ({ search }) => ({ year: search.year }),
-  loader: async ({ context, params, deps }): Promise<ProcurementSupplierInitialData & RecordUnread & { readonly siteUrl?: string }> => {
+  loader: async ({ context, params, deps }): Promise<ProcurementSupplierInitialData & RecordUnread> => {
     const { homeYear } = await import('@/features/procurement/lib/home-model')
     const { periodChoice } = await import('@/features/procurement/lib/profile-period')
     const choice = periodChoice(deps.year, homeYear())
@@ -56,7 +56,6 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
       void context.queryClient.prefetchQuery(hooks.procurementSupplierDirectQueryOptions(params.cui, choice)).catch(() => undefined)
       return { choice }
     }
-    const siteUrl = await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined)
     const reader = await Promise.resolve().then(() => readRequestSignal()).catch(() => undefined)
     // Read directly, not through the query client: a query created on the
     // server is dehydrated with the server's clock, so a copy served from a
@@ -71,7 +70,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
     // be asked about, the page's robots line is not known.
     const awardsDecide = profile ? !profile.withheld && !soldDirectly(profile) : named?.soldDirectly === false
     const unsettled = awardsDecide && read.awarded === undefined
-    return { ...read, siteUrl, ...((profile ? profile.nameUnread : !named) || unsettled ? await markRecordUnread() : {}) }
+    return { ...read, ...((profile ? profile.nameUnread : !named) || unsettled ? await markRecordUnread() : {}) }
   },
   // A render with a failed or partial read is served once and read again, never
   // cached for everyone. The document follows the locale and theme cookies.
@@ -101,7 +100,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
           .find(([, data]) => data !== undefined)?.[1]
     const found = profile?.name ?? loaderData?.named?.name ?? cached?.name ?? null
     const name = found && found !== params.cui ? found : null
-    // A CUI with neither a direct purchase since 2019 nor a published contract award (a buyer's, a mistyped one) is not a
+    // A CUI with neither a direct purchase since 2018 nor a published contract award (a buyer's, a mistyped one) is not a
     // page for a search engine. A firm with awards alone is indexed as any supplier's page (owner, D5, via root 28 November
     // 2026); the server asks only whether it has any (`awarded`), and a code the API refuses (withheld, a person's) has none.
     // A code the API answers as withheld (D6, or not shown by its names view: PROC-DG0B) is never indexed, whatever it won.
@@ -117,12 +116,13 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
     // Period changes keep the profile URL. Only public, indexable profiles advertise translations.
     if (noRecords) return { meta: [{ title }, { name: 'robots', content: 'noindex' }, { name: 'description', content: description }], links: [] }
     return buildRouteHead({
-      siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       path: `/procurement/suppliers/${params.cui}`,
       locale: match.context.locale,
       title,
       description,
       indexable: true,
+      breadcrumb: { above: [{ name: translator._(msg`Achiziții publice`), path: '/procurement' }], name: name ?? `CUI ${params.cui}` },
     })
   },
 })

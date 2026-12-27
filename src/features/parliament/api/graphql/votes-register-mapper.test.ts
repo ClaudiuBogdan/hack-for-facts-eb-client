@@ -10,7 +10,6 @@ function node(overrides: Partial<RawParliamentVoteListNode> = {}): RawParliament
     voteDate: '2026-12-07',
     title: 'Proiect',
     outcome: 'adoptat',
-    divisionNumber: 4,
     billKey: null,
     tally: { pentru: 100, impotriva: 20, abtinere: 1, nuAVotat: 2, present: 123 },
     ...overrides,

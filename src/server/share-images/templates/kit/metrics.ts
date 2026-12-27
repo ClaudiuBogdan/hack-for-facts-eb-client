@@ -3,6 +3,9 @@
  * read once. `kit.test.tsx` holds the widths against the renderer's own.
  */
 
+/** The kit's type, Inter's cut for large sizes. A name of its own: under one name with the 18pt cut of the older cards, one would silently stand in for the other. */
+export const KIT_FONT = 'Inter 28pt'
+
 /** The characters whose widths are known, in the order of `WIDTHS`; any other one counts as wide as „W". */
 export const CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ §«·»ÁÂÉÎÓÖÜáâéîóöüĂăŐőŰűȘșȚț–—’“”„…−"
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { t } from '@lingui/core/macro'
 import { RotateCcw } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -25,6 +25,13 @@ export type QuizProps = {
   readonly trackContentProgress?: boolean
 }
 
+const neverChanges = () => () => undefined
+
+/** False on the server and while the browser takes its page over: what is on the screen already does not fade in. */
+function useFadesIn(): boolean {
+  return useSyncExternalStore(neverChanges, () => true, () => false)
+}
+
 export function Quiz({
   id,
   question,
@@ -35,6 +42,7 @@ export function Quiz({
   entityCui,
   trackContentProgress,
 }: QuizProps) {
+  const fadesIn = useFadesIn()
   const validOptions = useMemo(() => (Array.isArray(options) ? options : []), [options])
 
   const { selectedOptionId, isAnswered, isCorrect, answer, reset } = useQuizInteraction({
@@ -70,7 +78,7 @@ export function Quiz({
     <Card className="prose-block my-4 w-full max-w-3xl mx-auto rounded-[2.5rem] bg-muted/50 border-none shadow-sm relative overflow-hidden">
       <CardContent className="pt-0 px-5 pb-8 md:pt-5 md:px-8 md:pb-8 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={fadesIn ? { opacity: 0, y: 10 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
@@ -90,7 +98,7 @@ export function Quiz({
                 <motion.button
                   key={`${id}-${option.id}`}
                   layout
-                  initial={{ opacity: 0, x: -10 }}
+                  initial={fadesIn ? { opacity: 0, x: -10 } : false}
                   animate={{
                     opacity: 1,
                     x: 0,

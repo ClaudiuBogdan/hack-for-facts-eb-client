@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { indexedLinks } from '@/test/route-head'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 
@@ -33,20 +34,20 @@ describe('/public-institutions', () => {
 
   it('indexes the bare page under its own address', () => {
     const head = route.head({ match: { context: { locale: 'ro' }, search: {} } })
-    expect(head.links).toEqual([{ rel: 'canonical', href: expect.stringMatching(/\/public-institutions$/) }])
-    expect(head.meta).not.toContainEqual(expect.objectContaining({ name: 'robots' }))
+    expect(head.links).toEqual(indexedLinks('http://localhost:3000/public-institutions'))
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
     expect(head.meta[0].title).toMatch(/^Instituții publice/)
   })
 
   it('answers a reader’s own selection without indexing it', () => {
     const head = route.head({ match: { context: { locale: 'ro' }, search: { filter: { account_category: 'vn' }, page: 2 } } })
-    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     expect(head.links).toEqual([])
   })
 
   it('ignores keys that are not the page’s (the language, the currency)', () => {
     const head = route.head({ match: { context: { locale: 'ro' }, search: { lang: 'en', currency: 'EUR' } } })
-    expect(head.meta).not.toContainEqual(expect.objectContaining({ name: 'robots' }))
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
   })
 })
 

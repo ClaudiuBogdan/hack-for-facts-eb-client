@@ -13,6 +13,7 @@ const { page } = vi.hoisted(() => ({ page: { locale: 'ro' } }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => page.locale }))
 
 vi.mock('@tanstack/react-router', () => ({
+  useHydrated: () => true,
   Link: ({ children, to, search, params: _params, hash, preload: _preload, ...props }: Record<string, unknown> & { readonly children: ReactNode; readonly to: string }) => (
     <a
       href={to}

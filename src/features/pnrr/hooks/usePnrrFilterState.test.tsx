@@ -62,6 +62,16 @@ describe('usePnrrFilterState', () => {
     })
   })
 
+  it('takes a view it does not know out of the address', async () => {
+    routerMocks.location.searchStr = '?view=bogus&search=drum'
+
+    renderHook(() => usePnrrFilterState())
+
+    await waitFor(() => {
+      expect(routerMocks.navigate).toHaveBeenCalledWith({ search: { view: undefined, search: 'drum' }, replace: true, resetScroll: false })
+    })
+  })
+
   it('resets project and beneficiary pagination when changing tabs', () => {
     const { result } = renderHook(() => usePnrrFilterState())
 

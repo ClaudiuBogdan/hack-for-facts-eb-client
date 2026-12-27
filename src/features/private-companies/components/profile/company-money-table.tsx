@@ -44,7 +44,7 @@ export function CompanyMoneyTable({ money }: { readonly money: CompanyProfileMod
               </TableHead>
               <TableCell className="text-right tabular-nums">{cell(year.contracts)}</TableCell>
               {direct ? <TableCell className="text-right tabular-nums">{directCell(year)}</TableCell> : null}
-              <TableCell className="text-right tabular-nums">{cell(year.other)}</TableCell>
+              <TableCell className="text-right tabular-nums">{year.otherZero ? moneyCell(0) : cell(year.other)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

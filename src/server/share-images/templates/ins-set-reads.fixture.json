@@ -1,0 +1,2633 @@
+{
+ "births": {
+  "search": {},
+  "dataset": {
+   "code": "POP201E",
+   "name_ro": "Nascuti vii dupa locul nasterii si asistenta acordata la nastere",
+   "name_en": "Live-births by place of birth and assistance at birth",
+   "definition_ro": "Nascut-viu - este produsul conceptiei, expulzat sau extras complet din corpul mamei, independent de durata sarcinii si care, dupa aceasta separare, prezinta un semn de viata (respiratie, activitate cardiaca, pulsatii ale cordonului ombilical sau contractii musculare dependente de vointa).",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "year_range": [
+    1990,
+    2025
+   ],
+   "dimension_count": 4,
+   "has_uat_data": false,
+   "has_county_data": false,
+   "has_siruta": false,
+   "sync_status": "SYNCED",
+   "data_status": "AVAILABLE",
+   "last_sync_at": "2026-10-06 14:07:54.64298+00",
+   "methodology_ro": "Repartizarea teritoriala s-a facut dupa domiciliul sau resedinta obisnuita a mamei (parinte) sau a reprezentantului legal.",
+   "data_sources_ro": "Cercetarea statistica privind natalitatea <<5650>>",
+   "observations_ro": "Pana in anul 2011, in numarul nascutilor-vii au fost inclusi nascutii-vii ai caror mame aveau domiciliul in Romania si a caror nastere a fost inregistrata la Oficiile de Stare Civila din Romania. Incepand din anul 2012 sunt inclusi nascutii-vii ai caror mame aveau domiciliul sau resedinta obisnuita in Romania si a caror nastere a fost inregistrata la Oficiile de Stare Civila din Romania. Datele statistice sunt revizuite in mod constant, conform politicii de revizuire a datelor. Astfel, datele aferente anului 2023 au fost modificate si sunt de tip \"revizuit\". Datele anterioare anului 2023 nu vor mai fi revizuite. Datele revizuite privind nascutii-vii aferente lunilor din anul T reprezinta datele absolute definitive aferente fenomenelor demografice (nasterilor) inregistrate in anul T, la care s-au adaugat nasterile inregistrate tardiv in anii T+1, T+2 si primele patru luni din anul T+3, dar care s-au petrecut in anul T.",
+   "discontinued_after_ro": null,
+   "discontinued_after_en": null,
+   "successor_dataset_code": null,
+   "continues_from": [],
+   "source_last_update": "2026-09-08",
+   "dimensions": [
+    {
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "label_ro": "Locul nasterii",
+     "label_en": "Place of birth",
+     "is_hierarchical": false,
+     "option_count": 4,
+     "classification_type": {
+      "code": "D0",
+      "name_ro": "Locul nasterii",
+      "name_en": "Place of birth",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 1,
+     "type": "CLASSIFICATION",
+     "label_ro": "Asistenta la nastere",
+     "label_en": "Assistance at birth",
+     "is_hierarchical": false,
+     "option_count": 5,
+     "classification_type": {
+      "code": "D1",
+      "name_ro": "Asistenta la nastere",
+      "name_en": "Assistance at birth",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 2,
+     "type": "TEMPORAL",
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "is_hierarchical": false,
+     "option_count": 36,
+     "classification_type": null
+    },
+    {
+     "index": 3,
+     "type": "UNIT_OF_MEASURE",
+     "label_ro": "UM: Numar persoane",
+     "label_en": "MU: Persons",
+     "is_hierarchical": false,
+     "option_count": 1,
+     "classification_type": null
+    }
+   ]
+  },
+  "row": {
+   "id": "v1:POP201E:8159:8163:4912:9685",
+   "territory": null,
+   "unit": {
+    "code": "9685",
+    "symbol": "persons",
+    "name_ro": "Numar persoane",
+    "name_en": "Number of persons"
+   },
+   "classifications": [
+    {
+     "id": "POP201E:D0:8159",
+     "type_code": "D0",
+     "type_name_ro": "Locul nasterii",
+     "type_name_en": "Place of birth",
+     "code": "8159",
+     "name_ro": "Total",
+     "name_en": "Total",
+     "sort_order": null
+    },
+    {
+     "id": "POP201E:D1:8163",
+     "type_code": "D1",
+     "type_name_ro": "Asistenta la nastere",
+     "type_name_en": "Assistance at birth",
+     "code": "8163",
+     "name_ro": "Total",
+     "name_en": "Total",
+     "sort_order": null
+    }
+   ],
+   "dimensions": {
+    "geography": null
+   }
+  },
+  "points": [
+   ["2025", "145725"],
+   ["2024", "157270"],
+   ["2023", "168079"],
+   ["2022", "188322"],
+   ["2021", "203418"],
+   ["2020", "211273"],
+   ["2019", "215467"],
+   ["2018", "214614"],
+   ["2017", "214928"],
+   ["2016", "209641"],
+   ["2015", "206190"],
+   ["2014", "202501"],
+   ["2013", "214932"],
+   ["2012", "201104"],
+   ["2011", "196242"],
+   ["2010", "212199"],
+   ["2009", "222388"],
+   ["2008", "221900"],
+   ["2007", "214728"],
+   ["2006", "219483"],
+   ["2005", "221020"],
+   ["2004", "216261"],
+   ["2003", "212459"],
+   ["2002", "210529"],
+   ["2001", "220368"],
+   ["2000", "234521"],
+   ["1999", "234600"],
+   ["1998", "237297"],
+   ["1997", "236891"],
+   ["1996", "231348"],
+   ["1995", "236640"],
+   ["1994", "246736"],
+   ["1993", "249994"],
+   ["1992", "260393"],
+   ["1991", "275275"],
+   ["1990", "314746"]
+  ],
+  "descriptor": {
+   "code": "POP201E",
+   "dimension_count": 4,
+   "dimensions": [
+    {
+     "label_ro": "Locul nasterii",
+     "label_en": "Place of birth",
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D0"
+     }
+    },
+    {
+     "label_ro": "Asistenta la nastere",
+     "label_en": "Assistance at birth",
+     "index": 1,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D1"
+     }
+    },
+    {
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "index": 2,
+     "type": "TEMPORAL",
+     "classification_type": null
+    },
+    {
+     "label_ro": "UM: Numar persoane",
+     "label_en": "MU: Persons",
+     "index": 3,
+     "type": "UNIT_OF_MEASURE",
+     "classification_type": null
+    }
+   ]
+  },
+  "latest": {
+   "source": {
+    "descriptor": null,
+    "observation": {
+     "value": "145725",
+     "value_status": null,
+     "time_period": {
+      "iso_period": "2025",
+      "year": 2025,
+      "quarter": null,
+      "month": null,
+      "periodicity": "ANNUAL"
+     },
+     "territory": null,
+     "unit": {
+      "code": "9685",
+      "symbol": "persons",
+      "name_ro": "Numar persoane",
+      "name_en": "Number of persons"
+     },
+     "classifications": [
+      {
+       "id": "POP201E:D0:8159",
+       "type_code": "D0",
+       "type_name_ro": "Locul nasterii",
+       "type_name_en": "Place of birth",
+       "code": "8159",
+       "name_ro": "Total",
+       "name_en": "Total",
+       "sort_order": null
+      },
+      {
+       "id": "POP201E:D1:8163",
+       "type_code": "D1",
+       "type_name_ro": "Asistenta la nastere",
+       "type_name_en": "Assistance at birth",
+       "code": "8163",
+       "name_ro": "Total",
+       "name_en": "Total",
+       "sort_order": null
+      }
+     ],
+     "id": "v1:POP201E:8159:8163:4912:9685",
+     "dataset_code": "POP201E",
+     "dimensions": {
+      "geography": null
+     }
+    },
+    "geographicWitnesses": []
+   },
+   "datasetCode": "POP201E",
+   "datasetNameRo": "Nascuti vii dupa locul nasterii si asistenta acordata la nastere",
+   "datasetNameEn": "Live-births by place of birth and assistance at birth",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "matchStrategy": "TOTAL_FALLBACK",
+   "hasData": true,
+   "value": "145725",
+   "valueStatus": null,
+   "unitCode": "9685",
+   "unitSymbol": "persons",
+   "unitNameRo": "Numar persoane",
+   "unitNameEn": "Number of persons",
+   "period": "2025",
+   "resolvedPeriodicity": "ANNUAL",
+   "resolvedClassifications": [
+    {
+     "typeCode": "D0",
+     "code": "8159",
+     "nameRo": "Total"
+    },
+    {
+     "typeCode": "D1",
+     "code": "8163",
+     "nameRo": "Total"
+    }
+   ]
+  },
+  "metadata": {
+   "revision_id": "2460",
+   "transform_contract_sha256": "29ad0ebc66c833f3afd6a01b74c6c5e56544ce09d8d23b40e1af007990e45b03",
+   "methodology_ro": "Repartizarea teritoriala s-a facut dupa",
+   "data_sources_ro": "Cercetarea statistica privind natalitatea <<5650>>",
+   "source_year_range": [
+    1990,
+    2025
+   ],
+   "source_last_update": "2026-09-08",
+   "observation_count": 648,
+   "has_region_data": false,
+   "has_national_data": false,
+   "custody_sha256": "413c74b47dae7ec611c3052e290d0ef46f47adf0d6e444ce5a3819f47e68e467",
+   "published_at": "2026-10-06 14:07:54.64298+00",
+   "source_url": "http://statistici.insse.ro:8077/tempo-ins/matrix/POP201E?lang=ro"
+  }
+ },
+ "domicile": {
+  "search": {},
+  "dataset": {
+   "code": "POP108B",
+   "name_ro": "POPULATIA DUPA DOMICILIU la 1 iulie pe grupe de varsta si varste, sexe, medii de rezidenta, macroregiuni, regiuni de dezvoltare si judete",
+   "name_en": "LEGALLY RESIDENT POPULATION, by age group and age, sex, urban/ rural area, macroregions, development regions and counties, at July 1st",
+   "definition_ro": "Populatia dupa domiciliu la data de 1 iulie a anului de referinta reprezinta numarul persoanelor cu cetatenie romana si domiciliu pe teritoriul Romaniei, delimitat dupa criterii administrativ-teritoriale. Domiciliul persoanei este adresa la care aceasta declara ca are locuinta principala, trecuta in actul de identitate (CI, BI), asa cum este luata in evidenta organelor administrative ale statului. In stabilirea valorii acestui indicator nu se tine cont de resedinta obisnuita, de perioada si/sau motivul absentei de la domiciliu.",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "year_range": [
+    1992,
+    2025
+   ],
+   "dimension_count": 6,
+   "has_uat_data": false,
+   "has_county_data": true,
+   "has_siruta": false,
+   "sync_status": "SYNCED",
+   "data_status": "AVAILABLE",
+   "last_sync_at": "2026-10-06 13:59:35.517601+00",
+   "methodology_ro": "Metoda utilizata pentru calculul indicatorului ''populatia dupa domiciliu'' este metoda componentelor: a) la nivel de total tara, in functie de soldul sporului natural si soldul migratiei internationale definitive: P(t+1) = P(t) + N(t,t+1) - D(t,t+1) + dM(t,t+1) unde: P(t+1) - populatia cu domiciliul in tara la momentul t+1; P(t) - populatia cu domiciliul in tara la momentul t; N(t,t+1) - numarul de nascuti-vii in perioada (t, t+1), ai caror mame au avut domiciliul in Romania la data nasterii; D(t,t+1) - numarul de persoane care au decedat in perioada (t, t+1), care aveau domiciliul in Romania la data decesului; dM(t,t+1) - soldul migratiei internationale definitive (imigranti - emigranti), in perioada (t, t+1). b) in profil teritorial, la diferite niveluri administrativ-teritoriale pentru care se calculeaza, in functie de soldul sporului natural, soldul migratiei internationale definitive si soldul migratiei interne cu schimbarea domiciliului: P(t+1) = P(t) + N(t,t+1) - D(t,t+1) + dM(t,t+1) + dm(t,t+1) unde: P(t+1) - populatia cu domiciliul in tara la momentul t+1; P(t) - populatia cu domiciliul in tara la momentul t; N(t,t+1) - numarul de nascuti-vii in perioada (t, t+1), ai caror mame au avut domiciliul in Romania la data nasterii; D(t,t+1) - numarul de persoane care au decedat in perioada (t, t+1), care aveau domiciliul in Romania la data decesului; dM(t,t+1) - soldul migratiei internationale definitive (imigranti - emigranti), in perioada (t, t+1); dm(t,t+1) - soldul migratiei interne cu schimbarea domiciliului (sositi - plecati), in perioada (t, t+1). Varsta este exprimata in ani impliniti (de exemplu, o persoana avand varsta de 24 ani si 11 luni este considerata ca avand varsta de 24 ani).",
+   "data_sources_ro": "Populatia dupa domiciliu a Romaniei (la 1 ianuarie si 1 iulie) <<4058>>",
+   "observations_ro": "Datele utilizate pentru determinarea populatiei dupa domiciliu provin din doua tipuri de surse de date: 1. surse administrative Directia pentru Evidenta Persoanelor si Administrarea Bazelor de Date - Registrul National de Evidenta a Persoanelor: - date referitoare la migratia interna, date semestriale; - date referitoare la migratia internationala definitiva cu stabilirea domiciliului in Romania - imigranti, date semestriale; - primiri si renuntari la cetatenia romana, date semestriale. Directia Generala de Pasapoarte: - date referitoare la migratia internationala definitiva cu schimbarea domiciliului in alta tara - emigranti, date semestriale. 2. surse statistice - rezultatele cercetarilor statistice exhaustive privind natalitatea si mortalitatea, pentru numarul nascutilor-vii si al deceselor survenite in intervalul de timp studiat (bazate, la randul lor, pe surse administrative). In scopul realizarii de comparatii internationale, se va utiliza numai populatia rezidenta, estimata conform Regulamentului nr. 1260/2013 al Parlamentului European si al Consiliului privind statisticile europene pe demografie. In scopuri nationale, se poate utiliza populatia dupa domiciliu, aceasta fiind necesara in special pentru cerintele impuse de legislatia nationala (Legea nr. 273/ 2006 privind finantele publice locale, cu modificarile si completarile ulterioare, OUG nr. 63/2010 pentru modificarea si completarea Legii nr. 273/2006 privind finantele publice locale, precum si pentru stabilirea unor masuri financiare, Hotararea nr. 410/1991 privind stabilirea categoriei judetelor, municipiilor si oraselor). Datele statistice sunt revizuite in mod constant, conform politicii de revizuire a datelor. Repartizarea datelor in profil teritorial este in conformitate cu organizarea administrativ-teritoriala existenta la data de referinta.",
+   "discontinued_after_ro": null,
+   "discontinued_after_en": null,
+   "successor_dataset_code": null,
+   "continues_from": [],
+   "source_last_update": "2026-09-24",
+   "dimensions": [
+    {
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "label_ro": "Varste si grupe de varsta",
+     "label_en": "Age group and ages",
+     "is_hierarchical": false,
+     "option_count": 104,
+     "classification_type": {
+      "code": "D0",
+      "name_ro": "Varste si grupe de varsta",
+      "name_en": "Age group and ages",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 1,
+     "type": "CLASSIFICATION",
+     "label_ro": "Sexe",
+     "label_en": "Sex",
+     "is_hierarchical": false,
+     "option_count": 3,
+     "classification_type": {
+      "code": "D1",
+      "name_ro": "Sexe",
+      "name_en": "Sex",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 2,
+     "type": "CLASSIFICATION",
+     "label_ro": "Medii de rezidenta",
+     "label_en": "Urban and rural areas",
+     "is_hierarchical": false,
+     "option_count": 3,
+     "classification_type": {
+      "code": "D2",
+      "name_ro": "Medii de rezidenta",
+      "name_en": "Urban and rural areas",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 3,
+     "type": "TERRITORIAL",
+     "label_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+     "label_en": "Macroregions, development regions and counties",
+     "is_hierarchical": false,
+     "option_count": 55,
+     "classification_type": {
+      "code": "D3",
+      "name_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+      "name_en": "Macroregions, development regions and counties",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 4,
+     "type": "TEMPORAL",
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "is_hierarchical": false,
+     "option_count": 34,
+     "classification_type": null
+    },
+    {
+     "index": 5,
+     "type": "UNIT_OF_MEASURE",
+     "label_ro": "UM: Numar persoane",
+     "label_en": "MU: Persons",
+     "is_hierarchical": false,
+     "option_count": 1,
+     "classification_type": null
+    }
+   ]
+  },
+  "row": {
+   "id": "v1:POP108B:1:105:108:112:4912:9685",
+   "territory": {
+    "code": "RO",
+    "siruta_code": null,
+    "level": "NATIONAL",
+    "name_ro": "TOTAL"
+   },
+   "unit": {
+    "code": "9685",
+    "symbol": "persons",
+    "name_ro": "Numar persoane",
+    "name_en": "Number of persons"
+   },
+   "classifications": [
+    {
+     "id": "POP108B:D0:1",
+     "type_code": "D0",
+     "type_name_ro": "Varste si grupe de varsta",
+     "type_name_en": "Age group and ages",
+     "code": "1",
+     "name_ro": "Total",
+     "name_en": "Total",
+     "sort_order": null
+    },
+    {
+     "id": "POP108B:D1:105",
+     "type_code": "D1",
+     "type_name_ro": "Sexe",
+     "type_name_en": "Sex",
+     "code": "105",
+     "name_ro": "Total ",
+     "name_en": "Total ",
+     "sort_order": null
+    },
+    {
+     "id": "POP108B:D2:108",
+     "type_code": "D2",
+     "type_name_ro": "Medii de rezidenta",
+     "type_name_en": "Urban and rural areas",
+     "code": "108",
+     "name_ro": "Total ",
+     "name_en": "Total ",
+     "sort_order": null
+    },
+    {
+     "id": "POP108B:D3:112",
+     "type_code": "D3",
+     "type_name_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+     "type_name_en": "Macroregions, development regions and counties",
+     "code": "112",
+     "name_ro": "TOTAL",
+     "name_en": "TOTAL",
+     "sort_order": null
+    }
+   ],
+   "dimensions": {
+    "geography": {
+     "pairs": [
+      [
+       3,
+       112
+      ]
+     ],
+     "resolution": "EXACT",
+     "flags": [],
+     "resolvedTerritory": {
+      "code": "RO",
+      "level": "NATIONAL",
+      "nameRo": "TOTAL",
+      "parentNameRo": null,
+      "territoryId": 1,
+      "sirutaCode": null,
+      "parentId": null,
+      "parentCode": null,
+      "coreTerritoryId": 9699
+     },
+     "contextTerritory": null,
+     "applicableRules": [],
+     "qualified": false
+    }
+   }
+  },
+  "points": [
+   ["2025", "21671469"],
+   ["2024", "21801351"],
+   ["2023", "21903343"],
+   ["2022", "21984277"],
+   ["2021", "22080151"],
+   ["2020", "22192107"],
+   ["2019", "22205476"],
+   ["2018", "22215742"],
+   ["2017", "22219173"],
+   ["2016", "22247551"],
+   ["2015", "22286392"],
+   ["2014", "22299730"],
+   ["2013", "22359849"],
+   ["2012", "22401865"],
+   ["2011", "22441740"],
+   ["2010", "22492083"],
+   ["2009", "22520477"],
+   ["2008", "22542169"],
+   ["2007", "22562913"],
+   ["2006", "22594368"],
+   ["2005", "22621457"],
+   ["2004", "22656570"],
+   ["2003", "22702149"],
+   ["2002", "22748121"],
+   ["2001", "22791655"],
+   ["2000", "22809610"],
+   ["1999", "22825196"],
+   ["1998", "22864721"],
+   ["1997", "22903955"],
+   ["1996", "22962740"],
+   ["1995", "23033618"],
+   ["1994", "23078952"],
+   ["1993", "23098108"],
+   ["1992", "23126797"]
+  ],
+  "descriptor": {
+   "code": "POP108B",
+   "dimension_count": 6,
+   "dimensions": [
+    {
+     "label_ro": "Varste si grupe de varsta",
+     "label_en": "Age group and ages",
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D0"
+     }
+    },
+    {
+     "label_ro": "Sexe",
+     "label_en": "Sex",
+     "index": 1,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D1"
+     }
+    },
+    {
+     "label_ro": "Medii de rezidenta",
+     "label_en": "Urban and rural areas",
+     "index": 2,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D2"
+     }
+    },
+    {
+     "label_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+     "label_en": "Macroregions, development regions and counties",
+     "index": 3,
+     "type": "TERRITORIAL",
+     "classification_type": {
+      "code": "D3"
+     }
+    },
+    {
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "index": 4,
+     "type": "TEMPORAL",
+     "classification_type": null
+    },
+    {
+     "label_ro": "UM: Numar persoane",
+     "label_en": "MU: Persons",
+     "index": 5,
+     "type": "UNIT_OF_MEASURE",
+     "classification_type": null
+    }
+   ]
+  },
+  "latest": {
+   "source": {
+    "descriptor": null,
+    "observation": {
+     "value": "21671469",
+     "value_status": null,
+     "time_period": {
+      "iso_period": "2025",
+      "year": 2025,
+      "quarter": null,
+      "month": null,
+      "periodicity": "ANNUAL"
+     },
+     "territory": {
+      "code": "RO",
+      "siruta_code": null,
+      "level": "NATIONAL",
+      "name_ro": "TOTAL"
+     },
+     "unit": {
+      "code": "9685",
+      "symbol": "persons",
+      "name_ro": "Numar persoane",
+      "name_en": "Number of persons"
+     },
+     "classifications": [
+      {
+       "id": "POP108B:D0:1",
+       "type_code": "D0",
+       "type_name_ro": "Varste si grupe de varsta",
+       "type_name_en": "Age group and ages",
+       "code": "1",
+       "name_ro": "Total",
+       "name_en": "Total",
+       "sort_order": null
+      },
+      {
+       "id": "POP108B:D1:105",
+       "type_code": "D1",
+       "type_name_ro": "Sexe",
+       "type_name_en": "Sex",
+       "code": "105",
+       "name_ro": "Total ",
+       "name_en": "Total ",
+       "sort_order": null
+      },
+      {
+       "id": "POP108B:D2:108",
+       "type_code": "D2",
+       "type_name_ro": "Medii de rezidenta",
+       "type_name_en": "Urban and rural areas",
+       "code": "108",
+       "name_ro": "Total ",
+       "name_en": "Total ",
+       "sort_order": null
+      },
+      {
+       "id": "POP108B:D3:112",
+       "type_code": "D3",
+       "type_name_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+       "type_name_en": "Macroregions, development regions and counties",
+       "code": "112",
+       "name_ro": "TOTAL",
+       "name_en": "TOTAL",
+       "sort_order": null
+      }
+     ],
+     "id": "v1:POP108B:1:105:108:112:4912:9685",
+     "dataset_code": "POP108B",
+     "dimensions": {
+      "geography": {
+       "pairs": [
+        [
+         3,
+         112
+        ]
+       ],
+       "resolution": "EXACT",
+       "flags": [],
+       "resolvedTerritory": {
+        "code": "RO",
+        "level": "NATIONAL",
+        "nameRo": "TOTAL",
+        "parentNameRo": null,
+        "territoryId": 1,
+        "sirutaCode": null,
+        "parentId": null,
+        "parentCode": null,
+        "coreTerritoryId": 9699
+       },
+       "contextTerritory": null,
+       "applicableRules": [],
+       "qualified": false
+      }
+     }
+    },
+    "geographicWitnesses": []
+   },
+   "datasetCode": "POP108B",
+   "datasetNameRo": "POPULATIA DUPA DOMICILIU la 1 iulie pe grupe de varsta si varste, sexe, medii de rezidenta, macroregiuni, regiuni de dezvoltare si judete",
+   "datasetNameEn": "LEGALLY RESIDENT POPULATION, by age group and age, sex, urban/ rural area, macroregions, development regions and counties, at July 1st",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "matchStrategy": "TOTAL_FALLBACK",
+   "hasData": true,
+   "value": "21671469",
+   "valueStatus": null,
+   "unitCode": "9685",
+   "unitSymbol": "persons",
+   "unitNameRo": "Numar persoane",
+   "unitNameEn": "Number of persons",
+   "period": "2025",
+   "resolvedPeriodicity": "ANNUAL",
+   "resolvedClassifications": [
+    {
+     "typeCode": "D0",
+     "code": "1",
+     "nameRo": "Total"
+    },
+    {
+     "typeCode": "D1",
+     "code": "105",
+     "nameRo": "Total "
+    },
+    {
+     "typeCode": "D2",
+     "code": "108",
+     "nameRo": "Total "
+    },
+    {
+     "typeCode": "D3",
+     "code": "112",
+     "nameRo": "TOTAL"
+    }
+   ]
+  },
+  "metadata": {
+   "revision_id": "2451",
+   "transform_contract_sha256": "29ad0ebc66c833f3afd6a01b74c6c5e56544ce09d8d23b40e1af007990e45b03",
+   "methodology_ro": "Metoda utilizata pentru calculul indicat",
+   "data_sources_ro": "Populatia dupa domiciliu a Romaniei (la 1 ianuarie si 1 iulie) <<4058>>",
+   "source_year_range": [
+    1992,
+    2025
+   ],
+   "source_last_update": "2026-09-24",
+   "observation_count": 1739712,
+   "has_region_data": true,
+   "has_national_data": true,
+   "custody_sha256": "7b601df5946cf893afc51e5c7a3a370dc90c335d31024662ae741b668ce955bf",
+   "published_at": "2026-10-06 13:59:35.517601+00",
+   "source_url": "http://statistici.insse.ro:8077/tempo-ins/matrix/POP108B?lang=ro"
+  }
+ },
+ "internet": {
+  "search": {},
+  "dataset": {
+   "code": "TIC108E",
+   "name_ro": "Persoane de 16-74 ani, care au accesat vreodata Internetul, pe medii de rezidenta",
+   "name_en": "Persons aged 16-74 years who have ever accessed the Internet, by urban/ rural area",
+   "definition_ro": "Numarul persoanelor de 16-74 ani care au accesat vreodata Internetul reprezinta numarul persoanelor in varsta de 16-74 ani care au accesat Internetul in perioada de referinta a anchetei, sau accesasera Internetul anterior acestei perioade, pe tipuri de dezagregare statistica.",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "year_range": [
+    2007,
+    2025
+   ],
+   "dimension_count": 3,
+   "has_uat_data": false,
+   "has_county_data": false,
+   "has_siruta": false,
+   "sync_status": "SYNCED",
+   "data_status": "AVAILABLE",
+   "last_sync_at": "2026-09-06 13:18:44.842571+00",
+   "methodology_ro": "",
+   "data_sources_ro": "Ancheta privind accesul la tehnologia informatiilor si comunicatiilor in gospodarii (TIC) <<6204>>",
+   "observations_ro": "In anul 2014, datele au fost estimate pe baza populatiei rezidente la 1 ianuarie 2014 si nu sunt comparabile cu seriile de date pentru perioadele precedente.",
+   "discontinued_after_ro": null,
+   "discontinued_after_en": null,
+   "successor_dataset_code": null,
+   "continues_from": [],
+   "source_last_update": "2025-12-15",
+   "dimensions": [
+    {
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "label_ro": "Medii de rezidenta",
+     "label_en": "Urban and rural areas",
+     "is_hierarchical": false,
+     "option_count": 3,
+     "classification_type": {
+      "code": "D0",
+      "name_ro": "Medii de rezidenta",
+      "name_en": "Urban and rural areas",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 1,
+     "type": "TEMPORAL",
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "is_hierarchical": false,
+     "option_count": 19,
+     "classification_type": null
+    },
+    {
+     "index": 2,
+     "type": "UNIT_OF_MEASURE",
+     "label_ro": "UM: Numar",
+     "label_en": "MU: Number",
+     "is_hierarchical": false,
+     "option_count": 1,
+     "classification_type": null
+    }
+   ]
+  },
+  "row": {
+   "id": "v1:TIC108E:108:4912:9669",
+   "territory": null,
+   "unit": {
+    "code": "9669",
+    "symbol": "count",
+    "name_ro": "Numar",
+    "name_en": "Number"
+   },
+   "classifications": [
+    {
+     "id": "TIC108E:D0:108",
+     "type_code": "D0",
+     "type_name_ro": "Medii de rezidenta",
+     "type_name_en": "Urban and rural areas",
+     "code": "108",
+     "name_ro": "Total ",
+     "name_en": "Total ",
+     "sort_order": null
+    }
+   ],
+   "dimensions": {
+    "geography": null
+   }
+  },
+  "points": [
+   ["2025", "13473143"],
+   ["2024", "13503821"],
+   ["2023", "13085118"],
+   ["2022", "12870566"],
+   ["2021", "12742227"],
+   ["2020", "12760064"],
+   ["2019", "12068263"],
+   ["2018", "11722765"],
+   ["2017", "10952802"],
+   ["2016", "10579755"],
+   ["2015", "10406239"],
+   ["2014", "9406042"],
+   ["2013", "9581267"],
+   ["2012", "8730746"],
+   ["2011", "7680775"],
+   ["2010", "7212370"],
+   ["2009", "6339352"],
+   ["2008", "5668927"],
+   ["2007", "4909502"]
+  ],
+  "descriptor": {
+   "code": "TIC108E",
+   "dimension_count": 3,
+   "dimensions": [
+    {
+     "label_ro": "Medii de rezidenta",
+     "label_en": "Urban and rural areas",
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D0"
+     }
+    },
+    {
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "index": 1,
+     "type": "TEMPORAL",
+     "classification_type": null
+    },
+    {
+     "label_ro": "UM: Numar",
+     "label_en": "MU: Number",
+     "index": 2,
+     "type": "UNIT_OF_MEASURE",
+     "classification_type": null
+    }
+   ]
+  },
+  "latest": {
+   "source": {
+    "descriptor": null,
+    "observation": {
+     "value": "13473143",
+     "value_status": null,
+     "time_period": {
+      "iso_period": "2025",
+      "year": 2025,
+      "quarter": null,
+      "month": null,
+      "periodicity": "ANNUAL"
+     },
+     "territory": null,
+     "unit": {
+      "code": "9669",
+      "symbol": "count",
+      "name_ro": "Numar",
+      "name_en": "Number"
+     },
+     "classifications": [
+      {
+       "id": "TIC108E:D0:108",
+       "type_code": "D0",
+       "type_name_ro": "Medii de rezidenta",
+       "type_name_en": "Urban and rural areas",
+       "code": "108",
+       "name_ro": "Total ",
+       "name_en": "Total ",
+       "sort_order": null
+      }
+     ],
+     "id": "v1:TIC108E:108:4912:9669",
+     "dataset_code": "TIC108E",
+     "dimensions": {
+      "geography": null
+     }
+    },
+    "geographicWitnesses": []
+   },
+   "datasetCode": "TIC108E",
+   "datasetNameRo": "Persoane de 16-74 ani, care au accesat vreodata Internetul, pe medii de rezidenta",
+   "datasetNameEn": "Persons aged 16-74 years who have ever accessed the Internet, by urban/ rural area",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "matchStrategy": "TOTAL_FALLBACK",
+   "hasData": true,
+   "value": "13473143",
+   "valueStatus": null,
+   "unitCode": "9669",
+   "unitSymbol": "count",
+   "unitNameRo": "Numar",
+   "unitNameEn": "Number",
+   "period": "2025",
+   "resolvedPeriodicity": "ANNUAL",
+   "resolvedClassifications": [
+    {
+     "typeCode": "D0",
+     "code": "108",
+     "nameRo": "Total "
+    }
+   ]
+  },
+  "metadata": {
+   "revision_id": "1511",
+   "transform_contract_sha256": "bddc45cd6e97a8f93f0c0d6f33fe82d6dad5597cb5b29336c2069147d27a4d2d",
+   "methodology_ro": "<a href=\"https://insse.ro/cms/files/Rapo",
+   "data_sources_ro": "Ancheta privind accesul la tehnologia in",
+   "source_year_range": [
+    2007,
+    2025
+   ],
+   "source_last_update": "2025-12-15",
+   "observation_count": 57,
+   "has_region_data": false,
+   "has_national_data": false,
+   "custody_sha256": "dcf9efccd0308d52858e4ae28c4468369a25a58a03653613183a3abd63d3eee2",
+   "published_at": "2026-09-06 13:18:44.842571+00",
+   "source_url": "http://statistici.insse.ro:8077/tempo-ins/matrix/TIC108E?lang=ro"
+  }
+ },
+ "trade": {
+  "search": {},
+  "dataset": {
+   "code": "ZDJ1211",
+   "name_ro": "Orizont 2 - Economic - Soldul balantei comerciale",
+   "name_en": "Level 2 - Economic - Trade balance",
+   "definition_ro": "Exporturile de bunuri cuprind toate bunurile care, cu titlu oneros sau gratuit, ies de pe teritoriul economic al tarii cu destinatia restul lumii. Importurile de bunuri cuprind toate bunurile care, cu titlu oneros sau gratuit, intra pe teritoriul economic al tarii provenind din restul lumii. Soldul balantei comerciale FOB/CIF se calculeaza pe baza valorii exportului FOB si a importului CIF, ca diferenta intre acestea. Soldul negativ al balantei comerciale se numeste deficit, iar cel pozitiv se numeste excedent. Pretul FOB (Free on Board/Liber la bord) reprezinta pretul la frontiera tarii exportatoare, care include valoarea bunului, toate cheltuielile de transport pana la punctul de imbarcare, precum si toate taxele pe care bunul trebuie sa le suporte pentru a fi incarcat la bord. Pretul CIF (Cost, Insurance, Freight/Cost, Asigurare, Navlu) reprezinta pretul la frontiera tarii importatoare, care cuprinde atat elementele componente ale pretului FOB, cat si costul asigurarii si transportului international. Incepand cu 1 ianuarie 2007 statisticile de comert international cu bunuri se stabilesc prin insumarea datelor din sistemele statistice INTRASTAT si EXTRASTAT: - sistemul INTRASTAT: pentru comertul intra-UE (schimburile de bunuri intre Romania si celelalte state membre ale Uniunii Europene); - sistemul EXTRASTAT: pentru comertul extra-UE (schimburile de bunuri intre Romania si statele care nu sunt membre ale Uniunii Europene). Comertul Intra-UE cuprinde expedierile de bunuri din Romania cu destinatia alt stat membru UE si introducerile de bunuri in Romania provenind din alt stat membru UE. Expedierile din Romania includ: - bunuri in libera circulatie care parasesc teritoriul statistic al Romaniei cu destinatia alt stat membru UE; - bunuri care au fost plasate sub procedura vamala de prelucrare activa (in interiorul tarii) sau prelucrare sub control vamal in Romania si care sunt destinate altor state membre UE. Introducerile in Romania includ: - bunuri in libera circulatie intr-un stat membru UE care intra pe teritoriul statistic al Romaniei; - bunuri care au fost plasate sub procedura vamala de prelucrare activa sau prelucrare sub control vamal in alt stat membru UE si care intra pe teritoriul statistic al Romaniei. Comertul Extra-UE cuprinde schimburile de bunuri intre Romania si statele nemembre UE, avand ca obiect: importul direct de bunuri pentru consum, bunurile importate scoase din antrepozitele vamale sau zonele libere pentru a fi puse in consum, exportul de bunuri de origine nationala, precum si exportul de bunuri importate, declarate pentru consumul intern. Se cuprind de asemenea: - importurile temporare de bunuri straine pentru prelucrare activa (in interiorul tarii); - exporturile de produse compensatoare rezultate dupa prelucrarea activa; - exporturile temporare de bunuri pentru prelucrare pasiva (prelucrare in alte tari); - importurile de produse compensatoare rezultate dupa prelucrarea in afara tarii si bunurile importate sau exportate in sistemul de leasing financiar (la valoarea integrala a bunurilor); - quasi-exporturile, pentru care sunt intocmite, la frontiera nationala, declaratii vamale de export aferente tranzactiilor internationale ale operatorilor economici nerezidenti.",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "year_range": [
+    2008,
+    2020
+   ],
+   "dimension_count": 3,
+   "has_uat_data": false,
+   "has_county_data": false,
+   "has_siruta": false,
+   "sync_status": "SYNCED",
+   "data_status": "AVAILABLE",
+   "last_sync_at": "2026-10-06 15:30:29.138893+00",
+   "methodology_ro": "Incepand cu 1 ianuarie 2007 statisticile de comert international cu bunuri se stabilesc prin insumarea datelor din sistemele statistice INTRASTAT si EXTRASTAT: - sistemul INTRASTAT: pentru comertul intra-UE (schimburile de bunuri intre Romania si celelalte state membre ale Uniunii Europene); - sistemul EXTRASTAT: pentru comertul extra-UE (schimburile de bunuri intre Romania si statele care nu sunt membre ale Uniunii Europene). Surse de date: Pentru anii 1991-2006: Agentia Nationala de Administrare Fiscala (ANAF), care colecteaza si prelucreaza declaratiile vamale de export si import. Institutul National de Statistica, care colecteaza pe formulare statistice si prelucreaza datele de import si export de energie electrica si gaze naturale de la societatile importatoare/exportatoare. Aceste date sunt transmise la ANAF pentru prelucrare si intregirea datelor obtinute din declaratiile vamale. Incepand cu anul 2007: Pentru comertul intra-UE: Declaratiile statistice Intrastat colectate de catre INS direct de la operatorii economici care au realizat un volum valoric al expedierilor intra-UE de bunuri sau/si un volum al introducerilor intra-UE de bunuri superior valorii pragului statistic Intrastat stabilit pentru fiecare flux de referinta si care indeplinesc conditiile stipulate in Legea nr.422/2006. Gradul de colectare a datelor prin cercetarea statistica Intrastat a fost de peste 95,0% atat pentru introduceri cat si pentru expedieri intra-UE de bunuri, raportat la volumul total al introducerilor si respectiv expedierilor intra-UE de bunuri. Pentru restul de cca. 5,0%, reprezentand valoarea comertului sub pragurile statistice Intrastat si nonraspunsuri au fost realizate estimari de date. Pentru comertul extra-UE: Agentia Nationala de Administrare Fiscala (ANAF), care colecteaza si prelucreaza declaratiile vamale de export si import. Operatorii economici autorizati pentru proceduri vamale simplificate trimit la INS date de export/import utilizand un formular cu structura prestabilita. Datele privind comertul international cu bunuri pentru energie electrica si gaze naturale sunt colectate pe formulare statistice de la societatile importatoare/exportatoare si de la operatorii de retea ( CN Transelectrica SA si SNTGN Transgaz SA) de catre INS. Importul si exportul, nu cuprind cantitatile fizice de energie electrica si gaz natural care tranziteaza teritoriul national. Datele pentru Uniunea Europeana (UE) se refera la: - UE 15 pentru anii 1991-2003 - UE 25 pentru anii 2004-2006 - UE 27 pentru anii 2007-2012 - UE 28 pentru anii 2013-2019 - UE 27 incepand cu anul 2020 (exclusiv Regatul Unit).",
+   "data_sources_ro": "Comertul intra-UE cu bunuri <<5551>> Comertul extra-UE cu bunuri <<5550>> Agentia Nationala de Administrare Fiscala (ANAF), pana in 2006 inclusiv",
+   "observations_ro": "In perioada 1991-1993 pentru statistica comertului exterior a fost utilizat Sistemul Armonizat de Descriere si Codificare a Marfurilor (nivel detaliere 6 cifre) care se afla la baza Nomenclatorului Combinat (nivel detaliere la 8 cifre), utilizat incepand cu anul 1994. Pentru anul 1990 nu sunt informatii disponibile deoarece Nomenclatorul Unic de Marfuri utilizat pentru clasificarea exporturilor / importurilor este diferit de cel utilizat incepand cu anul 1991.",
+   "discontinued_after_ro": null,
+   "discontinued_after_en": null,
+   "successor_dataset_code": null,
+   "continues_from": [],
+   "source_last_update": "2021-12-30",
+   "dimensions": [
+    {
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "label_ro": "Total, Intra-UE si Extra-UE",
+     "label_en": "Total, Intra-EU and Extra-EU",
+     "is_hierarchical": false,
+     "option_count": 3,
+     "classification_type": {
+      "code": "D0",
+      "name_ro": "Total, Intra-UE si Extra-UE",
+      "name_en": "Total, Intra-EU and Extra-EU",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 1,
+     "type": "TEMPORAL",
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "is_hierarchical": false,
+     "option_count": 13,
+     "classification_type": null
+    },
+    {
+     "index": 2,
+     "type": "UNIT_OF_MEASURE",
+     "label_ro": "Unitati de masura",
+     "label_en": "Measure units",
+     "is_hierarchical": false,
+     "option_count": 1,
+     "classification_type": null
+    }
+   ]
+  },
+  "row": {
+   "id": "v1:ZDJ1211:26775:4817:14137",
+   "territory": null,
+   "unit": {
+    "code": "14137",
+    "symbol": "currency",
+    "name_ro": "Milioane EURO",
+    "name_en": "Million euro"
+   },
+   "classifications": [
+    {
+     "id": "ZDJ1211:D0:26775",
+     "type_code": "D0",
+     "type_name_ro": "Total, Intra-UE si Extra-UE",
+     "type_name_en": "Total, Intra-EU and Extra-EU",
+     "code": "26775",
+     "name_ro": "Total",
+     "name_en": "Total",
+     "sort_order": null
+    }
+   ],
+   "dimensions": {
+    "geography": null
+   }
+  },
+  "points": [
+   ["2020", "-18396.9"],
+   ["2019", "-17295.2"],
+   ["2018", "-15116.5"],
+   ["2017", "-12959.8"],
+   ["2016", "-9972.2"],
+   ["2015", "-8361"],
+   ["2014", "-6056.4"],
+   ["2013", "-5755.3"],
+   ["2012", "-9634.1"],
+   ["2011", "-9660"],
+   ["2010", "-9508.9"],
+   ["2009", "-9869"],
+   ["2008", "-23515.7"]
+  ],
+  "descriptor": {
+   "code": "ZDJ1211",
+   "dimension_count": 3,
+   "dimensions": [
+    {
+     "label_ro": "Total, Intra-UE si Extra-UE",
+     "label_en": "Total, Intra-EU and Extra-EU",
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D0"
+     }
+    },
+    {
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "index": 1,
+     "type": "TEMPORAL",
+     "classification_type": null
+    },
+    {
+     "label_ro": "Unitati de masura",
+     "label_en": "Measure units",
+     "index": 2,
+     "type": "UNIT_OF_MEASURE",
+     "classification_type": null
+    }
+   ]
+  },
+  "latest": {
+   "source": {
+    "descriptor": null,
+    "observation": {
+     "value": "-18396.9",
+     "value_status": null,
+     "time_period": {
+      "iso_period": "2020",
+      "year": 2020,
+      "quarter": null,
+      "month": null,
+      "periodicity": "ANNUAL"
+     },
+     "territory": null,
+     "unit": {
+      "code": "14137",
+      "symbol": "currency",
+      "name_ro": "Milioane EURO",
+      "name_en": "Million euro"
+     },
+     "classifications": [
+      {
+       "id": "ZDJ1211:D0:26775",
+       "type_code": "D0",
+       "type_name_ro": "Total, Intra-UE si Extra-UE",
+       "type_name_en": "Total, Intra-EU and Extra-EU",
+       "code": "26775",
+       "name_ro": "Total",
+       "name_en": "Total",
+       "sort_order": null
+      }
+     ],
+     "id": "v1:ZDJ1211:26775:4817:14137",
+     "dataset_code": "ZDJ1211",
+     "dimensions": {
+      "geography": null
+     }
+    },
+    "geographicWitnesses": []
+   },
+   "datasetCode": "ZDJ1211",
+   "datasetNameRo": "Orizont 2 - Economic - Soldul balantei comerciale",
+   "datasetNameEn": "Level 2 - Economic - Trade balance",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "matchStrategy": "TOTAL_FALLBACK",
+   "hasData": true,
+   "value": "-18396.9",
+   "valueStatus": null,
+   "unitCode": "14137",
+   "unitSymbol": "currency",
+   "unitNameRo": "Milioane EURO",
+   "unitNameEn": "Million euro",
+   "period": "2020",
+   "resolvedPeriodicity": "ANNUAL",
+   "resolvedClassifications": [
+    {
+     "typeCode": "D0",
+     "code": "26775",
+     "nameRo": "Total"
+    }
+   ]
+  },
+  "metadata": {
+   "revision_id": "2755",
+   "transform_contract_sha256": "29ad0ebc66c833f3afd6a01b74c6c5e56544ce09d8d23b40e1af007990e45b03",
+   "methodology_ro": "Incepand cu 1 ianuarie 2007 statisticile",
+   "data_sources_ro": "Comertul intra-UE cu bunuri <<5551>>\nCom",
+   "source_year_range": [
+    2008,
+    2020
+   ],
+   "source_last_update": "2021-12-30",
+   "observation_count": 39,
+   "has_region_data": false,
+   "has_national_data": false,
+   "custody_sha256": "2547c18424971e8774f271a5528bcab268fe6ab21428b3ab3bd6bf061c49f9fc",
+   "published_at": "2026-10-06 15:30:29.138893+00",
+   "source_url": "http://statistici.insse.ro:8077/tempo-ins/matrix/ZDJ1211?lang=ro"
+  }
+ },
+ "pay": {
+  "search": {},
+  "dataset": {
+   "code": "FOM107C",
+   "name_ro": "Castigul salarial nominal mediu brut lunar pe forme de proprietate si categorii de salariati",
+   "name_en": "Average monthly nominal gross earnings by types of ownership and categories of employees",
+   "definition_ro": "Castigul salarial nominal brut cuprinde sumele brute platite salariatilor de catre agentii economici in perioada de referinta, astfel: 1. Sumele brute platite din fondul de salarii pentru timpul lucrat: - salariile de baza corespunzatoare timpului efectiv lucrat in program normal si suplimentar (inclusiv indexarile si indemnizatiile de conducere, salariile de merit si alte drepturi care, conform actelor normative, fac parte din salariul de baza); - sporurile si indemnizatiile acordate sub forma de procent din salariul de baza brut sau in suma fixa; - premiile/bonusurile/beneficiile din cursul anului si anuale sub diferite forme (inclusiv al 13-lea salariu, premiile de vacanta); - platile/primele exceptionale (ocazionale) efectuate catre salariatii care parasesc intreprinderea (inclusiv primele acordate cu ocazia pensionarii), cu conditia ca aceste sume sa nu fie prevazute in contractul de munca; - sumele acordate salariatilor pentru plata zilelor de concediu de odihna neefectuat; - sumele aferente stimulentului de risc acordat personalului medical, conform prevederilor legale in vigoare; - sumele acordate salariatilor ca diurna peste plafonul neimpozabil conform prevederilor legale in vigoare pentru deplasarile efectuate in interes de serviciu, in tara sau strainatate; - alte sume/adaosuri acordate din fondul de salarii potrivit prevederilor legale in vigoare si/sau stabilite prin contractele de munca; - plata managerului sau dupa caz, indemnizatia bruta a administratorului sau premiile de performanta acordate acestora, conform contractelor de management, de administrare, de mandat sau a contractelor de performanta incheiate conform prevederilor legale in vigoare. 2. Sumele brute platite din fondul de salarii pentru timpul nelucrat: - sumele platite pentru timpul nelucrat (concedii de odihna, de studii, pentru zilele de sarbatori legale, evenimente familiale deosebite etc.) conform prevederilor legale in vigoare si/sau stabilite prin contractul de munca/raportul de serviciu; - indemnizatiile lunare platite conform legii de angajatori pe perioada de neconcurenta, stabilite conform contractului de munca/raportului de serviciu; - indemnizatiile suportate de angajator pentru incapacitate temporara de munca (concediu medical) determinata de boli obisnuite sau de accidente in afara muncii, boli profesionale si accidente de munca platite din fondul de salarii (exclusiv sumele platite din bugetul Fondului national unic de asigurari sociale de sanatate si bugetul Asigurarilor pentru accidente de munca si boli profesionale), conform prevederilor legale in vigoare; - sumele platite pentru intreruperi ale lucrului neimputabile salariatilor; - indemnizatiile de care beneficiaza salariatii pentru perioada suspendarii temporare a contractului de munca din initiativa angajatorului (somaj tehnic), indiferent daca sunt suportate de angajator sau din bugetul de stat, conform prevederilor legale in vigoare; - indemnizatiile de care beneficiaza salariatii pentru zilele libere acordate parintilor pentru supravegherea copiilor, in situatia inchiderii temporare a unitatilor de invatamant, conform prevederilor legale in vigoare; - indemnizatiile de care beneficiaza salariatii ca urmare a reducerii timpului de munca, conform prevederilor legale in vigoare. 3. Sumele brute platite din fondul de salarii sub forma drepturilor in natura si ajutoarelor banesti cuprind contravaloarea drepturilor in natura si a ajutoarelor banesti acordate ca retribuire a muncii, potrivit prevederilor legale in vigoare si/sau stabilite prin contractele de munca (inclusiv sumele acordate salariatilor care desfasoara activitati in regim de telemunca, pentru sustinerea cheltuielilor cu utilitatile la locul in care salariatii isi desfasoara activitatea, precum electricitate, incalzire, apa si abonamentul de date, achizitia mobilierului si a echipamentelor de birou; abonamentele suportate de angajator pentru angajatii proprii, in vederea practicarii sportului si educatiei fizice cu scop de intretinere, profilactic sau terapeutic, ori in calitate de intermediari pentru serviciile medicale, in cazul in care abonamentele respective includ si servicii medicale; sumele acordate salariatilor pentru transportul pana la/de la locul de munca); 4. Sumele brute acordate salariatilor (ca stimulente) din profitul net al unitatii, inclusiv suma corespunzatoare cotei managerului sau administratorului, dupa caz, exclusiv dividendele platite din profitul net; 5. Sumele brute platite din alte fonduri (inclusiv drepturi in natura, ajutoare banesti, indemnizatia/norma de hrana, alte stimulente) decat din fondul de salarii, inclusiv sumele incasate ca penalitati provenite din sumele incasate prin executare silita conform Codului de procedura fiscala, din cele incasate in cadrul procedurii de reorganizare judiciara si faliment, alte stimulente acordate in afara fondului de salarii, sumele platite pentru activitatea prestata in proiecte finantate din fonduri europene, sumele platite direct din costuri pentru drepturile in natura sub forma de produse, chirie, combustibil, energie, transport, contravaloarea biletelor de valoare (tichete de masa, tichete de cresa, tichete cadou, tichete culturale si vouchere/tichete de vacanta), ajutoarele (de inmormantare, pentru bolile grave si incurabile, pentru nastere/adoptie etc.), toate sumele acordate conform prevederilor legale in vigoare. In sumele brute platite sunt incluse: toate sumele de plata, inclusiv retinerile pentru plata ratelor, popririle, contributia de asigurari sociale, respectiv contributia de asigurari sociale de sanatate datorate de salariati, impozitul, precum si restituirile din diminuari pentru nerealizarea productiei.",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "year_range": [
+    1994,
+    2025
+   ],
+   "dimension_count": 4,
+   "has_uat_data": false,
+   "has_county_data": false,
+   "has_siruta": false,
+   "sync_status": "SYNCED",
+   "data_status": "AVAILABLE",
+   "last_sync_at": "2026-10-06 13:18:49.646291+00",
+   "methodology_ro": "Obiectivul cercetarii statistice anuale privind costul fortei de munca il constituie oferirea informatiilor necesare calculului marimii brute si nete, lunare si orare, a castigului salarial structurat pe activitati ale economiei nationale, forme de proprietate, forme juridice, categorii de salariati, sexe, macroregiuni, regiuni de dezvoltare si judete. In anul 2025 s-a realizat pe un esantion de aproximativ 26900 de operatori economici si sociali, apartinand tuturor claselor de marime a intreprinderii, indiferent de numarul de salariati. Unitatile economice cu 50 salariati si peste sunt cuprinse exhaustiv in cercetare. Unitatile din \"sectorul bugetar\" sunt cuprinse exhaustiv in cercetare, exceptie facand unitatile administratiei publice locale pentru care datele la nivelul consiliilor locale comunale se colecteaza pe baza de esantion reprezentativ la nivel de judet (cca. 820 de unitati). Nu sunt cuprinse fortele armate si personalul asimilat (Ministerul Apararii Nationale, Ministerul Afacerilor Interne, Serviciul Roman de Informatii etc.). Incepand cu anul de referinta 2013, in scopul imbunatatirii calitatii rezultatelor si a cresterii ratei totale de raspuns, se aplica metode de estimare prin imputarea unitatilor fara date in cercetarea statistica si care au raportat date in sursele administrative (\"Declaratia privind obligatiile de plata a contributiilor sociale, impozitului pe venit si evidenta nominala a persoanelor asigurate (D112)\", detinuta de Agentia Nationala de Administrare Fiscala). Rata de imputare este de sub 10%. Cauzele care intra in calculul ratei de imputare: refuz, unitati neidentificate, unitati necontactate, unitati temporar/definitiv fara activitate sau in insolventa la sfarsitul perioadei de referinta (care au raportat date in sursele administrative). Incepand cu anul de referinta 2017, pentru imbunatatirea gradului de fiabilitate a datelor la nivel de judet (NUTS3) si diviziune CAEN (2 cifre), esantionul anchetei a fost extins cu intreprinderi apartinand clasei de marime sub 50 de salariati, pentru care s-au aplicat metode de estimare a indicatorilor statistici din sursele administrative (\"Declaratia privind obligatiile de plata a contributiilor sociale, impozitului pe venit si evidenta nominala a persoanelor asigurate (D112)\"). Castigul salarial mediu brut lunar se calculeaza prin raportarea sumelor brute platite din fondul de salarii, din profitul net si alte fonduri, la care se adauga sumele brute aferente anilor anteriori, la numarul mediu al salariatilor si la numarul de luni ale anului. Numarul mediu al salariatilor se defineste conform precizarilor de la matricea FOM104B. Conform prevederilor legislatiei nationale in vigoare (OUG nr. 79/2017 cu modificarile si completarile ulterioare), contributiile de asigurari sociale, respectiv cele de asigurari sociale de sanatate care cadeau in sarcina angajatorului au fost transferate in sarcina salariatului si, incepand cu anul de referinta 2018, sunt suportate in totalitate de salariat, fiind reflectate in cuantumul brut al castigului salarial. In consecinta, indicatorul \"castigul salarial mediu brut lunar\" produs si diseminat incepand cu anul de referinta 2018 nu mai este comparabil cu seriile de date anterioare. Aceste prevederi legale nu influenteaza comparabilitatea datelor pentru seriile de \"castig salarial mediu net lunar\". In perioada 1 ianuarie 2019-31 decembrie 2024, conform prevederilor legislatiei nationale in vigoare, anumite categorii de salariati beneficiaza de facilitati fiscale in ceea ce priveste impozitul si contributiile sociale obligatorii. De asemenea, in unele domenii de activitate se aplica un salariu de baza minim brut diferentiat. Forma de proprietate publica cuprinde: Proprietate publica de interes national si local, Proprietate integral de stat. Forma de proprietate privata cuprinde: Proprietate integral privata.",
+   "data_sources_ro": "Cercetarea statistica privind costul fortei de munca <<6263>>",
+   "observations_ro": "Anul de start al seriei de date este 1994, an incepand cu care s-a aplicat clasificarea actuala a formelor de proprietate. Incepand cu anul 2008 datele sunt disponibile numai pentru total salariati. Spre deosebire de castigul salarial mediu brut diseminat lunar, castigul salarial mediu brut diseminat anual cuprinde si sumele compensatorii, respectiv sumele platite retroactiv ca urmare a castigarii in instanta a drepturilor banesti aferente anilor anteriori.",
+   "discontinued_after_ro": null,
+   "discontinued_after_en": null,
+   "successor_dataset_code": null,
+   "continues_from": [],
+   "source_last_update": "2026-09-18",
+   "dimensions": [
+    {
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "label_ro": "Forme de proprietate",
+     "label_en": "Ownership",
+     "is_hierarchical": false,
+     "option_count": 11,
+     "classification_type": {
+      "code": "D0",
+      "name_ro": "Forme de proprietate",
+      "name_en": "Ownership",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 1,
+     "type": "CLASSIFICATION",
+     "label_ro": "Categorii de salariati",
+     "label_en": "Categories of employees ",
+     "is_hierarchical": false,
+     "option_count": 2,
+     "classification_type": {
+      "code": "D1",
+      "name_ro": "Categorii de salariati",
+      "name_en": "Categories of employees ",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 2,
+     "type": "TEMPORAL",
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "is_hierarchical": false,
+     "option_count": 32,
+     "classification_type": null
+    },
+    {
+     "index": 3,
+     "type": "UNIT_OF_MEASURE",
+     "label_ro": "UM: Lei, lei RON (incepand cu 2005)",
+     "label_en": "MU: Lei, lei RON (from 2005)",
+     "is_hierarchical": false,
+     "option_count": 1,
+     "classification_type": null
+    }
+   ]
+  },
+  "row": {
+   "id": "v1:FOM107C:7395:7366:4912:9507",
+   "territory": null,
+   "unit": {
+    "code": "9507",
+    "symbol": "currency",
+    "name_ro": "Lei",
+    "name_en": "Lei "
+   },
+   "classifications": [
+    {
+     "id": "FOM107C:D0:7395",
+     "type_code": "D0",
+     "type_name_ro": "Forme de proprietate",
+     "type_name_en": "Ownership",
+     "code": "7395",
+     "name_ro": "Total",
+     "name_en": "Total",
+     "sort_order": null
+    },
+    {
+     "id": "FOM107C:D1:7366",
+     "type_code": "D1",
+     "type_name_ro": "Categorii de salariati",
+     "type_name_en": "Categories of employees ",
+     "code": "7366",
+     "name_ro": "Total",
+     "name_en": "Total",
+     "sort_order": null
+    }
+   ],
+   "dimensions": {
+    "geography": null
+   }
+  },
+  "points": [
+   ["2025", "8716"],
+   ["2024", "8061"],
+   ["2023", "7042"],
+   ["2022", "6126"],
+   ["2021", "5535"],
+   ["2020", "5213"],
+   ["2019", "4853"],
+   ["2018", "4357"],
+   ["2017", "3223"],
+   ["2016", "2809"],
+   ["2015", "2555"],
+   ["2014", "2328"],
+   ["2013", "2163"],
+   ["2012", "2063"],
+   ["2011", "1980"],
+   ["2010", "1902"],
+   ["2009", "1845"],
+   ["2008", "1761"],
+   ["2007", "1396"],
+   ["2006", "1146"],
+   ["2005", "968"],
+   ["2004", "8183317"],
+   ["2003", "6637868"],
+   ["2002", "5320559"],
+   ["2001", "4220357"],
+   ["2000", "2840449"],
+   ["1999", "1921754"],
+   ["1998", "1318605"],
+   ["1997", "843316"],
+   ["1996", "426038"],
+   ["1995", "275825"],
+   ["1994", "184719"]
+  ],
+  "descriptor": {
+   "code": "FOM107C",
+   "dimension_count": 4,
+   "dimensions": [
+    {
+     "label_ro": "Forme de proprietate",
+     "label_en": "Ownership",
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D0"
+     }
+    },
+    {
+     "label_ro": "Categorii de salariati",
+     "label_en": "Categories of employees ",
+     "index": 1,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D1"
+     }
+    },
+    {
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "index": 2,
+     "type": "TEMPORAL",
+     "classification_type": null
+    },
+    {
+     "label_ro": "UM: Lei, lei RON (incepand cu 2005)",
+     "label_en": "MU: Lei, lei RON (from 2005)",
+     "index": 3,
+     "type": "UNIT_OF_MEASURE",
+     "classification_type": null
+    }
+   ]
+  },
+  "latest": {
+   "source": {
+    "descriptor": null,
+    "observation": {
+     "value": "8716",
+     "value_status": null,
+     "time_period": {
+      "iso_period": "2025",
+      "year": 2025,
+      "quarter": null,
+      "month": null,
+      "periodicity": "ANNUAL"
+     },
+     "territory": null,
+     "unit": {
+      "code": "9507",
+      "symbol": "currency",
+      "name_ro": "Lei",
+      "name_en": "Lei "
+     },
+     "classifications": [
+      {
+       "id": "FOM107C:D0:7395",
+       "type_code": "D0",
+       "type_name_ro": "Forme de proprietate",
+       "type_name_en": "Ownership",
+       "code": "7395",
+       "name_ro": "Total",
+       "name_en": "Total",
+       "sort_order": null
+      },
+      {
+       "id": "FOM107C:D1:7366",
+       "type_code": "D1",
+       "type_name_ro": "Categorii de salariati",
+       "type_name_en": "Categories of employees ",
+       "code": "7366",
+       "name_ro": "Total",
+       "name_en": "Total",
+       "sort_order": null
+      }
+     ],
+     "id": "v1:FOM107C:7395:7366:4912:9507",
+     "dataset_code": "FOM107C",
+     "dimensions": {
+      "geography": null
+     }
+    },
+    "geographicWitnesses": []
+   },
+   "datasetCode": "FOM107C",
+   "datasetNameRo": "Castigul salarial nominal mediu brut lunar pe forme de proprietate si categorii de salariati",
+   "datasetNameEn": "Average monthly nominal gross earnings by types of ownership and categories of employees",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "matchStrategy": "TOTAL_FALLBACK",
+   "hasData": true,
+   "value": "8716",
+   "valueStatus": null,
+   "unitCode": "9507",
+   "unitSymbol": "currency",
+   "unitNameRo": "Lei",
+   "unitNameEn": "Lei ",
+   "period": "2025",
+   "resolvedPeriodicity": "ANNUAL",
+   "resolvedClassifications": [
+    {
+     "typeCode": "D0",
+     "code": "7395",
+     "nameRo": "Total"
+    },
+    {
+     "typeCode": "D1",
+     "code": "7366",
+     "nameRo": "Total"
+    }
+   ]
+  },
+  "metadata": {
+   "revision_id": "2286",
+   "transform_contract_sha256": "29ad0ebc66c833f3afd6a01b74c6c5e56544ce09d8d23b40e1af007990e45b03",
+   "methodology_ro": "Obiectivul cercetarii statistice anuale",
+   "data_sources_ro": "Cercetarea statistica privind costul fortei de munca <<6263>>",
+   "source_year_range": [
+    1994,
+    2025
+   ],
+   "source_last_update": "2026-09-18",
+   "observation_count": 488,
+   "has_region_data": false,
+   "has_national_data": false,
+   "custody_sha256": "b410f5864b7f91ff7e48a612c67ca9621faf0084e42706e9b6f3c4a4e35098a5",
+   "published_at": "2026-10-06 13:18:49.646291+00",
+   "source_url": "http://statistici.insse.ro:8077/tempo-ins/matrix/FOM107C?lang=ro"
+  }
+ },
+ "unemployed": {
+  "search": {},
+  "dataset": {
+   "code": "SOM101F",
+   "name_ro": "Ponderea somerilor inregistrati la sfarsitul lunii in totalul resurselor de munca, pe sexe, judete si localitati",
+   "name_en": "Share of registered unemployed at the end of the month in the total labor resources, by gender, counties and localities, at the end of the month\r\n",
+   "definition_ro": "Incepand cu 1 martie 2002 a intrat in vigoare Legea nr. 76/2002 privind sistemul asigurarilor pentru somaj si stimularea ocuparii fortei de munca. In sensul prevederilor noii legi, somer inregistrat este persoana care indeplineste cumulativ urmatoarele conditii: a) este in cautarea unui loc de munca de la varsta de minimum 16 ani si pana la indeplinirea conditiilor de pensionare; b) starea de sanatate si capacitatile fizice si psihice o fac apta pentru prestarea unei munci; c) nu are loc de munca, nu realizeaza venituri sau realizeaza din activitati autorizate potrivit legii, venituri mai mici decat valoarea indicatorului social de referinta al asigurarilor pentru somaj si stimularii ocuparii fortei de munca, in vigoare; d) este disponibila sa inceapa lucrul in perioada imediat urmatoare daca s-ar gasi un loc de munca; e) este inregistrata la Agentia Nationala pentru Ocuparea Fortei de Munca. Persoanele inregistrate ca someri la agentiile pentru ocuparea fortei de munca si care se incadreaza in munca, potrivit legii, intr-o localitate situata la o distanta mai mare de 15 km de localitatea in care isi au domiciliul sau resedinsa, pot beneficia de o prima de incadrare, neimpozabila pe o perioada de 12 luni. Persoanele inregistrate ca someri la agentiile pentru ocuparea fortei de munca care se incadreaza in munca, potrivit legii, intr-o alta localitate situata la o distanta mai mare de 50 km fata de localitatea in care isi au domiciliul sau resedinta si, ca urmare a acestui fapt, isi schimba domiciliul ori isi stabilesc resedinta in localitatea respectiva sau in localitatile invecinate acesteia pot beneficia de o prima de instalare, neimpozabila in cuantum diferentiat. Asimilatii somerilor sunt: - absolventii institutiilor de invatamant si absolventii scolilor speciale pentru persoane cu handicap, in varsta de minim 16 ani, care, intr-o perioada de 60 de zile de la absolvire, nu au reusit sa se incadreze in munca potrivit pregatirii profesionale. Tanar cu risc de marginalizare sociala este persoana cu varsta cuprinsa intre 16-26 ani,care indeplineste conditiile prevazute la calitatea de somer, se inregistreaza la agentia pentru ocuparea fortei de munca in a carei raza teritoriala isi are domiciliu sau,dupa caz, resedinta si se incadreaza in una dintre urmatoarele categorii: a) se afla in sistemul de protectie a copilului sau provine din acest sistem; b) are dizabilitati; c) nu are familie sau a carui familie nu ii poate asigura intretinerea; d) are copii in intretinere; e) a executat una sau mai multe pedepse privative de libertate; f) este victima a traficului de persoane. Agentia pentru ocuparea fortei de munca incheie un contract de solidaritate cu tanarul cu risc de marginalizare sociala pe o durata de pana la 3 ani, dar nu mai putin de un an, in conditiile in care, la data incheierii contractului de solidaritate, tanarul nu a implinit varsta de 26 ani. Tanar NEET - tanar cu varsta cuprinsa intre 16 si 24 de ani care nu are loc de munca, nu urmeaza o forma de invatamant si nu participa la activitati de formare profesionala.",
+   "periodicity": [
+    "ANNUAL",
+    "MONTHLY"
+   ],
+   "year_range": [
+    2010,
+    2026
+   ],
+   "dimension_count": 5,
+   "has_uat_data": true,
+   "has_county_data": true,
+   "has_siruta": true,
+   "sync_status": "SYNCED",
+   "data_status": "AVAILABLE",
+   "last_sync_at": "2026-10-06 14:58:00.241498+00",
+   "methodology_ro": "Ponderea somerilor in totalul resurselor de munca este un indicator statistic, calculat lunar, exprimat in procente si determinat prin raportarea numarului somerilor inregistrati la totalul populatiei dupa domiciliu cu varsta cuprinsa intre 18-62 ani la 1 ianuarie si 1 iulie a fiecarui an. Acest indicator statistic reprezinta rata somajului la nivel de localitate in sensul O.U.G. nr.75/2000 privind regimul zonelor defavorizate. PSOM.inreg.=SOMinreg. / Pdom*100 unde: PSOM.inreg = ponderea somerilor (%) SOMinreg. = numarul total de someri inregistrati Pdom = populatia dupa domiciliu 18-62 ani Nota: rata somajului la nivel de localitate nu se poate calcula decat la 10 ani, cu ocazia recensamintelor de populatie si locuinte. Nu se poate calcula pentru ca nu exista informatii asa de detaliate la nivel de localitate in cadrul surselor administrative, insa, INS a dezvoltat un indicator proxy (ponderea somerilor in totalul resurselor de munca), chiar daca nu corespunde pe deplin modului de calcul al ratei somajului.",
+   "data_sources_ro": "Cercetarea statistica privind numarul somerilor inregistrati si rata somajului inregistrat <<1914>>",
+   "observations_ro": "Datele de an sunt cele de la luna decembrie. Datele sunt disponibile incepand cu anul 2010. Datele au regimul datelor de populatie dupa domiciliu, respectiv : provizorie(t+5 luni),definitiva(t+13 luni) si revizuita(t+29 luni).",
+   "discontinued_after_ro": null,
+   "discontinued_after_en": null,
+   "successor_dataset_code": null,
+   "continues_from": [],
+   "source_last_update": "2026-09-14",
+   "dimensions": [
+    {
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "label_ro": "Sexe",
+     "label_en": "Sex",
+     "is_hierarchical": false,
+     "option_count": 3,
+     "classification_type": {
+      "code": "D0",
+      "name_ro": "Sexe",
+      "name_en": "Sex",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 1,
+     "type": "TERRITORIAL",
+     "label_ro": "Judete",
+     "label_en": "Counties",
+     "is_hierarchical": false,
+     "option_count": 43,
+     "classification_type": {
+      "code": "D1",
+      "name_ro": "Judete",
+      "name_en": "Counties",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 2,
+     "type": "TERRITORIAL",
+     "label_ro": "Localitati ",
+     "label_en": "Localities",
+     "is_hierarchical": true,
+     "option_count": 3182,
+     "classification_type": {
+      "code": "D2",
+      "name_ro": "Localitati ",
+      "name_en": "Localities",
+      "is_hierarchical": true
+     }
+    },
+    {
+     "index": 3,
+     "type": "TEMPORAL",
+     "label_ro": "Perioade",
+     "label_en": "Periods",
+     "is_hierarchical": false,
+     "option_count": 215,
+     "classification_type": null
+    },
+    {
+     "index": 4,
+     "type": "UNIT_OF_MEASURE",
+     "label_ro": "UM: Procente",
+     "label_en": "MU: Percentage",
+     "is_hierarchical": false,
+     "option_count": 1,
+     "classification_type": null
+    }
+   ]
+  },
+  "row": {
+   "id": "v1:SOM101F:105:112:112:4944:10225",
+   "territory": {
+    "code": "RO",
+    "siruta_code": null,
+    "level": "NATIONAL",
+    "name_ro": "TOTAL"
+   },
+   "unit": {
+    "code": "10225",
+    "symbol": "percent",
+    "name_ro": "Procente",
+    "name_en": "Percentage"
+   },
+   "classifications": [
+    {
+     "id": "SOM101F:D0:105",
+     "type_code": "D0",
+     "type_name_ro": "Sexe",
+     "type_name_en": "Sex",
+     "code": "105",
+     "name_ro": "Total ",
+     "name_en": "Total ",
+     "sort_order": null
+    },
+    {
+     "id": "SOM101F:D1:112",
+     "type_code": "D1",
+     "type_name_ro": "Judete",
+     "type_name_en": "Counties",
+     "code": "112",
+     "name_ro": "TOTAL",
+     "name_en": "TOTAL",
+     "sort_order": null
+    },
+    {
+     "id": "SOM101F:D2:112",
+     "type_code": "D2",
+     "type_name_ro": "Localitati ",
+     "type_name_en": "Localities",
+     "code": "112",
+     "name_ro": "TOTAL",
+     "name_en": "TOTAL",
+     "sort_order": null
+    }
+   ],
+   "dimensions": {
+    "geography": {
+     "pairs": [
+      [
+       1,
+       112
+      ],
+      [
+       2,
+       112
+      ]
+     ],
+     "resolution": "EXACT",
+     "flags": [],
+     "resolvedTerritory": {
+      "code": "RO",
+      "level": "NATIONAL",
+      "nameRo": "TOTAL",
+      "parentNameRo": null,
+      "territoryId": 1,
+      "sirutaCode": null,
+      "parentId": null,
+      "parentCode": null,
+      "coreTerritoryId": 9699
+     },
+     "contextTerritory": null,
+     "applicableRules": [],
+     "qualified": false
+    }
+   }
+  },
+  "points": [
+   ["2026-07", "1.9"],
+   ["2026-06", "1.9"],
+   ["2026-05", "1.9"],
+   ["2026-04", "1.9"],
+   ["2026-03", "1.9"],
+   ["2026-02", "2"],
+   ["2026-01", "2"],
+   ["2025-12", "2"],
+   ["2025", "2"],
+   ["2025-11", "1.9"],
+   ["2025-10", "1.9"],
+   ["2025-09", "1.9"],
+   ["2025-08", "1.9"],
+   ["2025-07", "1.9"],
+   ["2025-06", "1.9"],
+   ["2025-05", "1.9"],
+   ["2025-04", "1.9"],
+   ["2025-03", "2"],
+   ["2025-02", "2"],
+   ["2025-01", "2"],
+   ["2024-12", "1.9"],
+   ["2024", "1.9"],
+   ["2024-11", "1.9"],
+   ["2024-10", "1.9"],
+   ["2024-09", "1.9"],
+   ["2024-08", "1.8"],
+   ["2024-07", "1.8"],
+   ["2024-06", "1.8"],
+   ["2024-05", "1.8"],
+   ["2024-04", "1.8"],
+   ["2024-03", "1.9"],
+   ["2024-02", "1.8"],
+   ["2024-01", "1.8"],
+   ["2023-12", "1.7"],
+   ["2023", "1.7"],
+   ["2023-11", "1.7"],
+   ["2023-10", "1.7"],
+   ["2023-09", "1.7"],
+   ["2023-08", "1.7"],
+   ["2023-07", "1.7"],
+   ["2023-06", "1.7"],
+   ["2023-05", "1.7"],
+   ["2023-04", "1.7"],
+   ["2023-03", "1.7"],
+   ["2023-02", "1.8"],
+   ["2023-01", "1.8"],
+   ["2022-12", "1.7"],
+   ["2022", "1.7"],
+   ["2022-11", "1.7"],
+   ["2022-10", "1.7"],
+   ["2022-09", "1.6"],
+   ["2022-08", "1.6"],
+   ["2022-07", "1.6"],
+   ["2022-06", "1.6"],
+   ["2022-05", "1.6"],
+   ["2022-04", "1.6"],
+   ["2022-03", "1.7"],
+   ["2022-02", "1.7"],
+   ["2022-01", "1.7"],
+   ["2021-12", "1.7"],
+   ["2021", "1.7"],
+   ["2021-11", "1.7"],
+   ["2021-10", "1.8"],
+   ["2021-09", "1.8"],
+   ["2021-08", "1.9"],
+   ["2021-07", "1.9"],
+   ["2021-06", "1.9"],
+   ["2021-05", "1.9"],
+   ["2021-04", "2"],
+   ["2021-03", "2.1"],
+   ["2021-02", "2.1"],
+   ["2021-01", "2.1"],
+   ["2020-12", "2.1"],
+   ["2020", "2.1"],
+   ["2020-11", "2.1"],
+   ["2020-10", "2.1"],
+   ["2020-09", "2.1"],
+   ["2020-08", "2.1"],
+   ["2020-07", "2"],
+   ["2020-06", "1.9"],
+   ["2020-05", "1.8"],
+   ["2020-04", "1.8"],
+   ["2020-03", "1.8"],
+   ["2020-02", "1.8"],
+   ["2020-01", "1.9"],
+   ["2019-12", "1.8"],
+   ["2019", "1.8"],
+   ["2019-11", "1.9"],
+   ["2019-10", "1.9"],
+   ["2019-09", "1.9"],
+   ["2019-08", "1.9"],
+   ["2019-07", "1.9"],
+   ["2019-06", "1.8"],
+   ["2019-05", "1.8"],
+   ["2019-04", "1.9"],
+   ["2019-03", "2"],
+   ["2019-02", "2.1"],
+   ["2019-01", "2.1"],
+   ["2018-12", "2.1"],
+   ["2018", "2.1"],
+   ["2018-11", "2.1"],
+   ["2018-10", "2.1"],
+   ["2018-09", "2.1"],
+   ["2018-08", "2.2"],
+   ["2018-07", "2.2"],
+   ["2018-06", "2.2"],
+   ["2018-05", "2.2"],
+   ["2018-04", "2.2"],
+   ["2018-03", "2.4"],
+   ["2018-02", "2.4"],
+   ["2018-01", "2.5"],
+   ["2017-12", "2.5"],
+   ["2017", "2.5"],
+   ["2017-11", "2.5"],
+   ["2017-10", "2.5"],
+   ["2017-09", "2.6"],
+   ["2017-08", "2.6"],
+   ["2017-07", "2.6"],
+   ["2017-06", "2.6"],
+   ["2017-05", "2.6"],
+   ["2017-04", "2.7"],
+   ["2017-03", "2.8"],
+   ["2017-02", "2.9"],
+   ["2017-01", "3"],
+   ["2016-12", "2.9"],
+   ["2016", "2.9"],
+   ["2016-11", "2.9"],
+   ["2016-10", "2.9"],
+   ["2016-09", "2.9"],
+   ["2016-08", "3"],
+   ["2016-07", "3"],
+   ["2016-06", "2.9"],
+   ["2016-05", "2.9"],
+   ["2016-04", "2.9"],
+   ["2016-03", "2.9"],
+   ["2016-02", "3"],
+   ["2016-01", "3"],
+   ["2015-12", "3.1"],
+   ["2015", "3.1"],
+   ["2015-11", "3"],
+   ["2015-10", "3"],
+   ["2015-09", "3"],
+   ["2015-08", "3.1"],
+   ["2015-07", "3.2"],
+   ["2015-06", "3.1"],
+   ["2015-05", "3.1"],
+   ["2015-04", "3.2"],
+   ["2015-03", "3.4"],
+   ["2015-02", "3.5"],
+   ["2015-01", "3.4"],
+   ["2014-12", "3.3"],
+   ["2014", "3.3"],
+   ["2014-11", "3.3"],
+   ["2014-10", "3.2"],
+   ["2014-09", "3.2"],
+   ["2014-08", "3.2"],
+   ["2014-07", "3.2"],
+   ["2014-06", "3.1"],
+   ["2014-05", "3.1"],
+   ["2014-04", "3.2"],
+   ["2014-03", "3.5"],
+   ["2014-02", "3.7"],
+   ["2014-01", "3.7"],
+   ["2013-12", "3.5"],
+   ["2013", "3.5"],
+   ["2013-11", "3.5"],
+   ["2013-10", "3.4"],
+   ["2013-09", "3"],
+   ["2013-08", "3.1"],
+   ["2013-07", "3.2"],
+   ["2013-06", "3"],
+   ["2013-05", "3.1"],
+   ["2013-04", "3.2"],
+   ["2013-03", "3.4"],
+   ["2013-02", "3.5"],
+   ["2013-01", "3.5"],
+   ["2012-12", "3.4"],
+   ["2012", "3.4"],
+   ["2012-11", "3.3"],
+   ["2012-10", "3.1"],
+   ["2012-09", "3"],
+   ["2012-08", "3"],
+   ["2012-07", "2.9"],
+   ["2012-06", "2.8"],
+   ["2012-05", "2.8"],
+   ["2012-04", "2.9"],
+   ["2012-03", "3.1"],
+   ["2012-02", "3.2"],
+   ["2012-01", "3.2"],
+   ["2011-12", "3.2"],
+   ["2011", "3.2"],
+   ["2011-11", "3.1"],
+   ["2011-10", "3"],
+   ["2011-09", "3"],
+   ["2011-08", "3"],
+   ["2011-07", "3"],
+   ["2011-06", "3"],
+   ["2011-05", "3.1"],
+   ["2011-04", "3.4"],
+   ["2011-03", "3.7"],
+   ["2011-02", "4.1"],
+   ["2011-01", "4.2"],
+   ["2010-12", "4.3"],
+   ["2010", "4.3"],
+   ["2010-11", "4.3"],
+   ["2010-10", "4.4"],
+   ["2010-09", "4.6"],
+   ["2010-08", "4.6"],
+   ["2010-07", "4.6"],
+   ["2010-06", "4.6"],
+   ["2010-05", "4.8"],
+   ["2010-04", "5"],
+   ["2010-03", "5.2"],
+   ["2010-02", "5.2"],
+   ["2010-01", "5.1"]
+  ],
+  "descriptor": {
+   "code": "SOM101F",
+   "dimension_count": 5,
+   "dimensions": [
+    {
+     "label_ro": "Sexe",
+     "label_en": "Sex",
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D0"
+     }
+    },
+    {
+     "label_ro": "Judete",
+     "label_en": "Counties",
+     "index": 1,
+     "type": "TERRITORIAL",
+     "classification_type": {
+      "code": "D1"
+     }
+    },
+    {
+     "label_ro": "Localitati ",
+     "label_en": "Localities",
+     "index": 2,
+     "type": "TERRITORIAL",
+     "classification_type": {
+      "code": "D2"
+     }
+    },
+    {
+     "label_ro": "Perioade",
+     "label_en": "Periods",
+     "index": 3,
+     "type": "TEMPORAL",
+     "classification_type": null
+    },
+    {
+     "label_ro": "UM: Procente",
+     "label_en": "MU: Percentage",
+     "index": 4,
+     "type": "UNIT_OF_MEASURE",
+     "classification_type": null
+    }
+   ]
+  },
+  "latest": {
+   "source": {
+    "descriptor": null,
+    "observation": {
+     "value": "1.9",
+     "value_status": null,
+     "time_period": {
+      "iso_period": "2026-07",
+      "year": 2026,
+      "quarter": 3,
+      "month": 7,
+      "periodicity": "MONTHLY"
+     },
+     "territory": {
+      "code": "RO",
+      "siruta_code": null,
+      "level": "NATIONAL",
+      "name_ro": "TOTAL"
+     },
+     "unit": {
+      "code": "10225",
+      "symbol": "percent",
+      "name_ro": "Procente",
+      "name_en": "Percentage"
+     },
+     "classifications": [
+      {
+       "id": "SOM101F:D0:105",
+       "type_code": "D0",
+       "type_name_ro": "Sexe",
+       "type_name_en": "Sex",
+       "code": "105",
+       "name_ro": "Total ",
+       "name_en": "Total ",
+       "sort_order": null
+      },
+      {
+       "id": "SOM101F:D1:112",
+       "type_code": "D1",
+       "type_name_ro": "Judete",
+       "type_name_en": "Counties",
+       "code": "112",
+       "name_ro": "TOTAL",
+       "name_en": "TOTAL",
+       "sort_order": null
+      },
+      {
+       "id": "SOM101F:D2:112",
+       "type_code": "D2",
+       "type_name_ro": "Localitati ",
+       "type_name_en": "Localities",
+       "code": "112",
+       "name_ro": "TOTAL",
+       "name_en": "TOTAL",
+       "sort_order": null
+      }
+     ],
+     "id": "v1:SOM101F:105:112:112:4944:10225",
+     "dataset_code": "SOM101F",
+     "dimensions": {
+      "geography": {
+       "pairs": [
+        [
+         1,
+         112
+        ],
+        [
+         2,
+         112
+        ]
+       ],
+       "resolution": "EXACT",
+       "flags": [],
+       "resolvedTerritory": {
+        "code": "RO",
+        "level": "NATIONAL",
+        "nameRo": "TOTAL",
+        "parentNameRo": null,
+        "territoryId": 1,
+        "sirutaCode": null,
+        "parentId": null,
+        "parentCode": null,
+        "coreTerritoryId": 9699
+       },
+       "contextTerritory": null,
+       "applicableRules": [],
+       "qualified": false
+      }
+     }
+    },
+    "geographicWitnesses": []
+   },
+   "datasetCode": "SOM101F",
+   "datasetNameRo": "Ponderea somerilor inregistrati la sfarsitul lunii in totalul resurselor de munca, pe sexe, judete si localitati",
+   "datasetNameEn": "Share of registered unemployed at the end of the month in the total labor resources, by gender, counties and localities, at the end of the month\r\n",
+   "periodicity": [
+    "ANNUAL",
+    "MONTHLY"
+   ],
+   "matchStrategy": "TOTAL_FALLBACK",
+   "hasData": true,
+   "value": "1.9",
+   "valueStatus": null,
+   "unitCode": "10225",
+   "unitSymbol": "percent",
+   "unitNameRo": "Procente",
+   "unitNameEn": "Percentage",
+   "period": "2026-07",
+   "resolvedPeriodicity": "MONTHLY",
+   "resolvedClassifications": [
+    {
+     "typeCode": "D0",
+     "code": "105",
+     "nameRo": "Total "
+    },
+    {
+     "typeCode": "D1",
+     "code": "112",
+     "nameRo": "TOTAL"
+    },
+    {
+     "typeCode": "D2",
+     "code": "112",
+     "nameRo": "TOTAL"
+    }
+   ]
+  },
+  "metadata": {
+   "revision_id": "2600",
+   "transform_contract_sha256": "29ad0ebc66c833f3afd6a01b74c6c5e56544ce09d8d23b40e1af007990e45b03",
+   "methodology_ro": "Ponderea somerilor in totalul resurselor",
+   "data_sources_ro": "Cercetarea statistica privind numarul so",
+   "source_year_range": [
+    2010,
+    2026
+   ],
+   "source_last_update": "2026-09-14",
+   "observation_count": 2078093,
+   "has_region_data": false,
+   "has_national_data": true,
+   "custody_sha256": "6a39ebeb836e284fd305bdf0febc7b2b8f5607865cd0d0adac1eac48f2672adc",
+   "published_at": "2026-10-06 14:58:00.241498+00",
+   "source_url": "http://statistici.insse.ro:8077/tempo-ins/matrix/SOM101F?lang=ro"
+  }
+ },
+ "women": {
+  "search": {
+   "clasificari": [
+    "D1:107"
+   ]
+  },
+  "dataset": {
+   "code": "FOM104F",
+   "name_ro": "Numarul mediu al salariatilor pe activitati ale economiei nationale (sectiuni si diviziuni) CAEN Rev.2, sexe, macroregiuni, regiuni de dezvoltare si judete",
+   "name_en": "Average number of employees by economic activities at level of CANE Rev.2 (section and division), sex, macroregions, development regions and counties",
+   "definition_ro": "Numarul mediu al salariatilor cuprinde persoanele angajate cu contract de munca/raport de serviciu pe durata determinata sau nedeterminata (inclusiv lucratorii sezonieri, managerul sau administratorul), al caror contract de munca/raport de serviciu nu a fost suspendat in perioada de referinta. Numarul mediu al salariatilor se calculeaza ca medie aritmetica simpla rezultata din suma efectivelor zilnice de salariati (exclusiv cei al caror contract de munca/raport de serviciu a fost suspendat), din perioada de referinta, inclusiv din zilele de repaus saptamanal, sarbatori legale si alte zile nelucratoare, impartita la numarul total al zilelor calendaristice. In efectivul zilnic al salariatilor luat in calculul numarului mediu se cuprind urmatoarele categorii: - salariatii cu contract de munca/raport de serviciu pe durata determinata sau nedeterminata, inclusiv salariatii detasati la lucru in strainatate (daca unitatea care i-a detasat le-a asigurat o remuneratie in tara, pentru care a virat contributii sociale obligatorii si impozit); - salariatii al caror contract de munca/raport de serviciu a fost suspendat din initiativa angajatorului (in cazul intreruperii temporare a activitatii) si au beneficiat de o indemnizatie din salariul de baza corespunzator locului de munca ocupat; - salariatii aflati in incapacitate temporara de munca (concediu medical, carantina/izolare la domiciliu) pe perioada cand acestia sunt platiti de angajator din fonduri proprii; - salariatii parinti, in timpul zilelor libere acordate pentru supravegherea copiilor, in situatia inchiderii temporare a unitatilor de invatamant, indiferent din ce fonduri sunt platiti; - salariatii al caror timp de lucru a fost redus temporar, indiferent din ce fonduri sunt platiti. Din efectivul zilnic al salariatilor luat in calculul numarului mediu se exclud: salariatii aflati in concedii fara plata, in greva, patronii care isi desfasoara activitatea in propria unitate si pentru care sursa de venit o constituie numai dividendele si profitul unitatii, lucratorii familiali (persoanele care-si exercita activitatea intr-o unitate economica apartinand familiei sau unei rude, pe care o ajuta si pentru care nu primesc remuneratie sub forma de salariu; plata se realizeaza in natura (hrana, haine, locuinta) sau ocazional, cu titlu exceptional, si in bani, fara a figura pe statul de salarii), membrii consiliilor judetene si locale, zilierii (persoane fizice care desfasoara activitati necalificate cu caracter ocazional, conform prevederilor legale in vigoare). In zilele de repaus saptamanal, sarbatori legale si alte zile nelucratoare se ia in calcul ca efectiv zilnic numarul salariatilor din ziua precedenta, cu exceptia celor al caror contract de munca/raport de serviciu a incetat in aceasta zi. In cazul cand unitatea a fost infiintata sau si-a incetat activitatea in cursul perioadei de referinta, se iau in calcul efectivele zilnice numai pentru perioada in care a functionat, iar suma rezultata se imparte la numarul total al zilelor calendaristice din perioada de referinta. Salariatii angajati cu norma partiala se includ in numarul mediu proportional cu timpul de lucru prevazut in contractul de munca/ raport de serviciu. In efectivul salariatilor luat in calculul numarului mediu se includ numai persoanele care au fost platite. In mod exceptional, pentru cazurile cand, in cursul perioadei de referinta, se platesc sume corespunzatoare perioadelor anterioare (sume platite retroactiv ca urmare a castigarii in instanta a drepturilor banesti aferente anilor anteriori), numarul beneficiarilor (fosti salariati sau salariati cu contract de munca/raport de serviciu suspendat) se include in numarul mediu al salariatilor proportional cu perioadele pentru care se realizeaza platile respective, astfel incat sa existe o corespondenta directa intre sumele brute platite si numarul mediu al salariatilor. Incepand cu anul 2003, din efectivele zilnice luate in calculul numarului mediu au fost exclusi salariatii al caror contract de munca/raport de serviciu a fost suspendat, conform prevederilor legale in vigoare.",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "year_range": [
+    2008,
+    2024
+   ],
+   "dimension_count": 5,
+   "has_uat_data": false,
+   "has_county_data": true,
+   "has_siruta": false,
+   "sync_status": "SYNCED",
+   "data_status": "AVAILABLE",
+   "last_sync_at": "2026-10-06 13:13:57.976167+00",
+   "methodology_ro": "Obiectivul cercetarii statistice anuale privind costul fortei de munca il constituie oferirea informatiilor necesare calculului marimii brute si nete, lunare si orare, a castigului salarial structurat pe activitati ale economiei nationale, forme de proprietate, forme juridice, categorii de salariati, sexe, macroregiuni, regiuni de dezvoltare si judete. In anul 2024 s-a realizat pe un esantion de aproximativ 27700 de operatori economici si sociali, apartinand tuturor claselor de marime a intreprinderii, indiferent de numarul de salariati. Unitatile economice cu 50 salariati si peste sunt cuprinse exhaustiv in cercetare. Unitatile din \"sectorul bugetar\" sunt cuprinse exhaustiv in cercetare, exceptie facand unitatile administratiei publice locale pentru care datele la nivelul consiliilor locale comunale se colecteaza pe baza de esantion reprezentativ la nivel de judet (cca. 820 de unitati). Nu sunt cuprinse fortele armate si personalul asimilat (Ministerul Apararii Nationale, Ministerul Afacerilor Interne, Serviciul Roman de Informatii etc.). Incepand cu anul de referinta 2013, in scopul imbunatatirii calitatii rezultatelor si a cresterii ratei totale de raspuns, se aplica metode de estimare prin imputarea unitatilor fara date in cercetarea statistica si care au raportat date in sursele administrative (\"Declaratia privind obligatiile de plata a contributiilor sociale, impozitului pe venit si evidenta nominala a persoanelor asigurate (D112)\", detinuta de Agentia Nationala de Administrare Fiscala). Rata de imputare este de sub 10%. Cauzele care intra in calculul ratei de imputare: refuz, unitati neidentificate, unitati necontactate, unitati temporar/definitiv fara activitate sau in insolventa la sfarsitul perioadei de referinta (care au raportat date in sursele administrative). Incepand cu anul de referinta 2017, pentru imbunatatirea gradului de fiabilitate a datelor la nivel de judet (NUTS3) si diviziune CAEN Rev.2 (2 cifre), esantionul anchetei a fost extins cu intreprinderi apartinand clasei de marime sub 50 de salariati, pentru care s-au aplicat metode de estimare a indicatorilor statistici din sursele administrative (''Declaratia privind obligatiile de plata a contributiilor sociale, impozitului pe venit si evidenta nominala a persoanelor asigurate (D112)''). Datele sunt agregate dupa activitatea omogena a unitatilor; aceasta inseamna ca in activitatea de administratie publica (conform CAEN Rev.2) nu sunt cuprinse toate activitatile secundare desfasurate in administratia publica centrala si locala, de tipul: - asistenta sociala; - activitati de spectacole, culturale si recreative; - peisagistica si servicii pentru cladiri; - agricultura; - distributia apei, salubritate, gestionarea deseurilor, activitati de decontaminare; - constructii; - transport si depozitare; - producere si furnizare de energie electrica si termica, gaze, apa calda si aer conditionat; - inchiriere si sub-inchiriere a bunurilor imobiliare etc. Informatiile aferente activitatilor secundare sunt cuprinse, fiecare, la activitatile economice conform CAEN Rev.2 corespunzatoare. Informatiile referitoare la \"sectorul bugetar\" trebuie utilizate cu atentie, deoarece datele se refera la statisticile din activitatile economice (agregate dupa activitatea omogena) conform CAEN Rev.2 de administratie publica, invatamant si sanatate si asistenta sociala (inclusiv sector privat pentru invatamant - cca. 6,1% in anul 2024, respectiv sanatate si asistenta sociala - cca. 16,5% in anul 2024), exclusiv fortele armate si personalul asimilat (Ministerul Apararii Nationale, Ministerul Afacerilor Interne, Serviciul Roman de Informatii etc.). Aceste statistici nu tin cont de forma de finantare, scopul lor fiind cel de furnizare de informatii pe activitati economice conform CAEN Rev.2. Informatiile corespunzatoare formei de finantare sunt gestionate de Ministerul Finantelor, in conformitate cu prevederile OUG nr. 48/2005, cu completarile si modificarile ulterioare. Repartizarea salariatilor pe judete s-a realizat in functie de localitatea in care acestia isi desfasoara activitatea.",
+   "data_sources_ro": "Cercetarea statistica privind costul fortei de munca <<6263>>",
+   "observations_ro": "Datele sunt disponibile incepand cu anul 2008. Pentru perioada 1990 - 2007 datele se regasesc in matricea FOM104A. Indicatorii carora le corespund un numar mediu al salariatilor mai mic de 100 persoane, prezinta un grad de fiabilitate mai redus din cauza numarului de cazuri observate. Matricea a fost redenumita, actualizata cu informatii la nivel de diviziune/agregari de diviziune si integrata cu informatiile din tabela FOM104H \"Numarul mediu al salariatilor, pe activitati (sectiuni si diviziuni) ale industriei CAEN Rev.2, sexe, macroregiuni, regiuni de dezvoltare si judete\" (tabela care a fost eliminata).",
+   "discontinued_after_ro": "Anul 2024",
+   "discontinued_after_en": "Year 2024",
+   "successor_dataset_code": "FOM104I",
+   "continues_from": [
+    {
+     "dataset_code": "FOM104A",
+     "last_period_ro": "Anul 2008",
+     "last_period_en": "Year 2008"
+    }
+   ],
+   "source_last_update": "2025-09-04",
+   "dimensions": [
+    {
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "label_ro": "CAEN Rev.2  (activitati ale economiei nationale)",
+     "label_en": "NACE Rev.2 (economic activities)",
+     "is_hierarchical": false,
+     "option_count": 68,
+     "classification_type": {
+      "code": "D0",
+      "name_ro": "CAEN Rev.2  (activitati ale economiei nationale)",
+      "name_en": "NACE Rev.2 (economic activities)",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 1,
+     "type": "CLASSIFICATION",
+     "label_ro": "Sexe",
+     "label_en": "Sex",
+     "is_hierarchical": false,
+     "option_count": 3,
+     "classification_type": {
+      "code": "D1",
+      "name_ro": "Sexe",
+      "name_en": "Sex",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 2,
+     "type": "TERRITORIAL",
+     "label_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+     "label_en": "Macroregions, development regions and counties",
+     "is_hierarchical": false,
+     "option_count": 55,
+     "classification_type": {
+      "code": "D2",
+      "name_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+      "name_en": "Macroregions, development regions and counties",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 3,
+     "type": "TEMPORAL",
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "is_hierarchical": false,
+     "option_count": 17,
+     "classification_type": null
+    },
+    {
+     "index": 4,
+     "type": "UNIT_OF_MEASURE",
+     "label_ro": "UM: Numar persoane",
+     "label_en": "MU: Persons",
+     "is_hierarchical": false,
+     "option_count": 1,
+     "classification_type": null
+    }
+   ]
+  },
+  "row": {
+   "id": "v1:FOM104F:23415:107:112:4893:9685",
+   "territory": {
+    "code": "RO",
+    "siruta_code": null,
+    "level": "NATIONAL",
+    "name_ro": "TOTAL"
+   },
+   "unit": {
+    "code": "9685",
+    "symbol": "persons",
+    "name_ro": "Numar persoane",
+    "name_en": "Number of persons"
+   },
+   "classifications": [
+    {
+     "id": "FOM104F:D0:23415",
+     "type_code": "D0",
+     "type_name_ro": "CAEN Rev.2  (activitati ale economiei nationale)",
+     "type_name_en": "NACE Rev.2 (economic activities)",
+     "code": "23415",
+     "name_ro": "TOTAL",
+     "name_en": "TOTAL",
+     "sort_order": null
+    },
+    {
+     "id": "FOM104F:D1:107",
+     "type_code": "D1",
+     "type_name_ro": "Sexe",
+     "type_name_en": "Sex",
+     "code": "107",
+     "name_ro": "Feminin ",
+     "name_en": "Female ",
+     "sort_order": null
+    },
+    {
+     "id": "FOM104F:D2:112",
+     "type_code": "D2",
+     "type_name_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+     "type_name_en": "Macroregions, development regions and counties",
+     "code": "112",
+     "name_ro": "TOTAL",
+     "name_en": "TOTAL",
+     "sort_order": null
+    }
+   ],
+   "dimensions": {
+    "geography": {
+     "pairs": [
+      [
+       2,
+       112
+      ]
+     ],
+     "resolution": "EXACT",
+     "flags": [],
+     "resolvedTerritory": {
+      "code": "RO",
+      "level": "NATIONAL",
+      "nameRo": "TOTAL",
+      "parentNameRo": null,
+      "territoryId": 1,
+      "sirutaCode": null,
+      "parentId": null,
+      "parentCode": null,
+      "coreTerritoryId": 9699
+     },
+     "contextTerritory": null,
+     "applicableRules": [],
+     "qualified": false
+    }
+   }
+  },
+  "points": [
+   ["2024", "2593089"],
+   ["2023", "2574639"],
+   ["2022", "2498095"],
+   ["2021", "2429949"],
+   ["2020", "2387735"],
+   ["2019", "2460196"],
+   ["2018", "2397079"],
+   ["2017", "2346619"],
+   ["2016", "2251117"],
+   ["2015", "2168926"],
+   ["2014", "2132277"],
+   ["2013", "2084213"],
+   ["2012", "2078236"],
+   ["2011", "2048372"],
+   ["2010", "2084904"],
+   ["2009", "2231854"],
+   ["2008", "2322577"]
+  ],
+  "descriptor": {
+   "code": "FOM104F",
+   "dimension_count": 5,
+   "dimensions": [
+    {
+     "label_ro": "CAEN Rev.2  (activitati ale economiei nationale)",
+     "label_en": "NACE Rev.2 (economic activities)",
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D0"
+     }
+    },
+    {
+     "label_ro": "Sexe",
+     "label_en": "Sex",
+     "index": 1,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D1"
+     }
+    },
+    {
+     "label_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+     "label_en": "Macroregions, development regions and counties",
+     "index": 2,
+     "type": "TERRITORIAL",
+     "classification_type": {
+      "code": "D2"
+     }
+    },
+    {
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "index": 3,
+     "type": "TEMPORAL",
+     "classification_type": null
+    },
+    {
+     "label_ro": "UM: Numar persoane",
+     "label_en": "MU: Persons",
+     "index": 4,
+     "type": "UNIT_OF_MEASURE",
+     "classification_type": null
+    }
+   ]
+  },
+  "metadata": {
+   "revision_id": "2267",
+   "transform_contract_sha256": "29ad0ebc66c833f3afd6a01b74c6c5e56544ce09d8d23b40e1af007990e45b03",
+   "methodology_ro": "Obiectivul cercetarii statistice anuale",
+   "data_sources_ro": "Cercetarea statistica privind costul fortei de munca <<6263>>",
+   "source_year_range": [
+    2008,
+    2024
+   ],
+   "source_last_update": "2025-09-04",
+   "observation_count": 173761,
+   "has_region_data": true,
+   "has_national_data": true,
+   "custody_sha256": "993b4c5750277cc25b0c3055fdfc729c6ec27bba2c49755fb6ee94ce935184cf",
+   "published_at": "2026-10-06 13:13:57.976167+00",
+   "source_url": "http://statistici.insse.ro:8077/tempo-ins/matrix/FOM104F?lang=ro"
+  },
+  "representative": {
+   "classifications": {
+    "D0": "23415",
+    "D1": "107",
+    "D2": "112"
+   },
+   "unitCode": "9685",
+   "periodicity": "ANNUAL"
+  }
+ },
+ "county": {
+  "search": {
+   "teritoriu": "cod:CJ"
+  },
+  "dataset": {
+   "code": "POP210A",
+   "name_ro": "Casatorii pe medii de rezidenta, macroregiuni, regiuni de dezvoltare si judete",
+   "name_en": "Marriages by urban/ rural area, macroregions, development regions and counties",
+   "definition_ro": "Casatoria reprezinta uniunea liber consimtita intre un barbat si o femeie, incheiata in conditiile legii.",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "year_range": [
+    1990,
+    2025
+   ],
+   "dimension_count": 4,
+   "has_uat_data": false,
+   "has_county_data": true,
+   "has_siruta": false,
+   "sync_status": "SYNCED",
+   "data_status": "AVAILABLE",
+   "last_sync_at": "2026-09-06 13:18:44.842571+00",
+   "methodology_ro": "Repartizarea datelor in profil teritorial s-a facut dupa locul inregistrarii casatoriei.",
+   "data_sources_ro": "Cercetarea statistica privind nuptialitatea <<5163>>",
+   "observations_ro": null,
+   "discontinued_after_ro": null,
+   "discontinued_after_en": null,
+   "successor_dataset_code": null,
+   "continues_from": [],
+   "source_last_update": "2026-06-23",
+   "dimensions": [
+    {
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "label_ro": "Medii de rezidenta",
+     "label_en": "Urban and rural areas",
+     "is_hierarchical": false,
+     "option_count": 3,
+     "classification_type": {
+      "code": "D0",
+      "name_ro": "Medii de rezidenta",
+      "name_en": "Urban and rural areas",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 1,
+     "type": "TERRITORIAL",
+     "label_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+     "label_en": "Macroregions, development regions and counties",
+     "is_hierarchical": false,
+     "option_count": 55,
+     "classification_type": {
+      "code": "D1",
+      "name_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+      "name_en": "Macroregions, development regions and counties",
+      "is_hierarchical": false
+     }
+    },
+    {
+     "index": 2,
+     "type": "TEMPORAL",
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "is_hierarchical": false,
+     "option_count": 36,
+     "classification_type": null
+    },
+    {
+     "index": 3,
+     "type": "UNIT_OF_MEASURE",
+     "label_ro": "UM: Numar",
+     "label_en": "MU: Number",
+     "is_hierarchical": false,
+     "option_count": 1,
+     "classification_type": null
+    }
+   ]
+  },
+  "row": {
+   "id": "v1:POP210A:108:3075:4912:9669",
+   "territory": {
+    "code": "CJ",
+    "siruta_code": null,
+    "level": "NUTS3",
+    "name_ro": "Cluj"
+   },
+   "unit": {
+    "code": "9669",
+    "symbol": "count",
+    "name_ro": "Numar",
+    "name_en": "Number"
+   },
+   "classifications": [
+    {
+     "id": "POP210A:D0:108",
+     "type_code": "D0",
+     "type_name_ro": "Medii de rezidenta",
+     "type_name_en": "Urban and rural areas",
+     "code": "108",
+     "name_ro": "Total ",
+     "name_en": "Total ",
+     "sort_order": null
+    },
+    {
+     "id": "POP210A:D1:3075",
+     "type_code": "D1",
+     "type_name_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+     "type_name_en": "Macroregions, development regions and counties",
+     "code": "3075",
+     "name_ro": "Cluj",
+     "name_en": "Cluj",
+     "sort_order": null
+    }
+   ],
+   "dimensions": {
+    "geography": {
+     "pairs": [
+      [
+       1,
+       3075
+      ]
+     ],
+     "resolution": "EXACT",
+     "flags": [],
+     "resolvedTerritory": {
+      "code": "CJ",
+      "level": "NUTS3",
+      "nameRo": "Cluj",
+      "parentNameRo": "Nord-Vest",
+      "territoryId": 27,
+      "sirutaCode": null,
+      "parentId": 6,
+      "parentCode": "RO11",
+      "coreTerritoryId": 1294
+     },
+     "contextTerritory": null,
+     "applicableRules": [],
+     "qualified": false
+    }
+   }
+  },
+  "points": [
+   ["2025", "3582"],
+   ["2024", "3919"],
+   ["2023", "3970"],
+   ["2022", "4366"],
+   ["2021", "4022"],
+   ["2020", "2990"],
+   ["2019", "4572"],
+   ["2018", "4742"],
+   ["2017", "4785"],
+   ["2016", "5091"],
+   ["2015", "5019"],
+   ["2014", "5083"],
+   ["2013", "4088"],
+   ["2012", "3967"],
+   ["2011", "3780"],
+   ["2010", "4093"],
+   ["2009", "4451"],
+   ["2008", "4577"],
+   ["2007", "5249"],
+   ["2006", "4748"],
+   ["2005", "4503"],
+   ["2004", "4669"],
+   ["2003", "4078"],
+   ["2002", "3933"],
+   ["2001", "4138"],
+   ["2000", "4283"],
+   ["1999", "4618"],
+   ["1998", "4587"],
+   ["1997", "4495"],
+   ["1996", "4633"],
+   ["1995", "4826"],
+   ["1994", "4741"],
+   ["1993", "4919"],
+   ["1992", "5123"],
+   ["1991", "5433"],
+   ["1990", "5614"]
+  ],
+  "descriptor": {
+   "code": "POP210A",
+   "dimension_count": 4,
+   "dimensions": [
+    {
+     "label_ro": "Medii de rezidenta",
+     "label_en": "Urban and rural areas",
+     "index": 0,
+     "type": "CLASSIFICATION",
+     "classification_type": {
+      "code": "D0"
+     }
+    },
+    {
+     "label_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+     "label_en": "Macroregions, development regions and counties",
+     "index": 1,
+     "type": "TERRITORIAL",
+     "classification_type": {
+      "code": "D1"
+     }
+    },
+    {
+     "label_ro": "Ani",
+     "label_en": "Years",
+     "index": 2,
+     "type": "TEMPORAL",
+     "classification_type": null
+    },
+    {
+     "label_ro": "UM: Numar",
+     "label_en": "MU: Number",
+     "index": 3,
+     "type": "UNIT_OF_MEASURE",
+     "classification_type": null
+    }
+   ]
+  },
+  "latest": {
+   "source": {
+    "descriptor": null,
+    "observation": {
+     "value": "3582",
+     "value_status": null,
+     "time_period": {
+      "iso_period": "2025",
+      "year": 2025,
+      "quarter": null,
+      "month": null,
+      "periodicity": "ANNUAL"
+     },
+     "territory": {
+      "code": "CJ",
+      "siruta_code": null,
+      "level": "NUTS3",
+      "name_ro": "Cluj"
+     },
+     "unit": {
+      "code": "9669",
+      "symbol": "count",
+      "name_ro": "Numar",
+      "name_en": "Number"
+     },
+     "classifications": [
+      {
+       "id": "POP210A:D0:108",
+       "type_code": "D0",
+       "type_name_ro": "Medii de rezidenta",
+       "type_name_en": "Urban and rural areas",
+       "code": "108",
+       "name_ro": "Total ",
+       "name_en": "Total ",
+       "sort_order": null
+      },
+      {
+       "id": "POP210A:D1:3075",
+       "type_code": "D1",
+       "type_name_ro": "Macroregiuni, regiuni de dezvoltare si judete",
+       "type_name_en": "Macroregions, development regions and counties",
+       "code": "3075",
+       "name_ro": "Cluj",
+       "name_en": "Cluj",
+       "sort_order": null
+      }
+     ],
+     "id": "v1:POP210A:108:3075:4912:9669",
+     "dataset_code": "POP210A",
+     "dimensions": {
+      "geography": {
+       "pairs": [
+        [
+         1,
+         3075
+        ]
+       ],
+       "resolution": "EXACT",
+       "flags": [],
+       "resolvedTerritory": {
+        "code": "CJ",
+        "level": "NUTS3",
+        "nameRo": "Cluj",
+        "parentNameRo": "Nord-Vest",
+        "territoryId": 27,
+        "sirutaCode": null,
+        "parentId": 6,
+        "parentCode": "RO11",
+        "coreTerritoryId": 1294
+       },
+       "contextTerritory": null,
+       "applicableRules": [],
+       "qualified": false
+      }
+     }
+    },
+    "geographicWitnesses": []
+   },
+   "datasetCode": "POP210A",
+   "datasetNameRo": "Casatorii pe medii de rezidenta, macroregiuni, regiuni de dezvoltare si judete",
+   "datasetNameEn": "Marriages by urban/ rural area, macroregions, development regions and counties",
+   "periodicity": [
+    "ANNUAL"
+   ],
+   "matchStrategy": "TOTAL_FALLBACK",
+   "hasData": true,
+   "value": "3582",
+   "valueStatus": null,
+   "unitCode": "9669",
+   "unitSymbol": "count",
+   "unitNameRo": "Numar",
+   "unitNameEn": "Number",
+   "period": "2025",
+   "resolvedPeriodicity": "ANNUAL",
+   "resolvedClassifications": [
+    {
+     "typeCode": "D0",
+     "code": "108",
+     "nameRo": "Total "
+    },
+    {
+     "typeCode": "D1",
+     "code": "3075",
+     "nameRo": "Cluj"
+    }
+   ]
+  },
+  "metadata": {
+   "revision_id": "1112",
+   "transform_contract_sha256": "bddc45cd6e97a8f93f0c0d6f33fe82d6dad5597cb5b29336c2069147d27a4d2d",
+   "methodology_ro": "Repartizarea datelor in profil teritoria",
+   "data_sources_ro": "Cercetarea statistica privind nuptialitatea <<5163>>",
+   "source_year_range": [
+    1990,
+    2025
+   ],
+   "source_last_update": "2026-06-23",
+   "observation_count": 5904,
+   "has_region_data": true,
+   "has_national_data": true,
+   "custody_sha256": "e10209ef9fc0ca35f3de8cdfc00ada6145c38285062f00235c62fc47608639e1",
+   "published_at": "2026-09-06 13:18:44.842571+00",
+   "source_url": "http://statistici.insse.ro:8077/tempo-ins/matrix/POP210A?lang=ro"
+  }
+ }
+}

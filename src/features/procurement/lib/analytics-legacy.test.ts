@@ -87,7 +87,7 @@ describe('the explorer’s question, in the analytics page’s words', () => {
   })
 
   it('reads every year first, then two days, one day and after, a year, else the explorer’s default: the previous calendar year', () => {
-    expect(analyticsSearchFromExplorer({ grain: 'direct_acquisitions', period: 'all', year: 2023 }, NOW)).toEqual({ perioada: '2019-01..2026-12' })
+    expect(analyticsSearchFromExplorer({ grain: 'direct_acquisitions', period: 'all', year: 2023 }, NOW)).toEqual({ perioada: '2018-01..2026-12' })
     expect(analyticsSearchFromExplorer({ grain: 'direct_acquisitions', dateFrom: '2025-06-01', dateTo: '2026-05-31' }, NOW)).toEqual({ perioada: '2025-06..2026-05' })
     expect(analyticsSearchFromExplorer({ grain: 'direct_acquisitions', dateFrom: '2019-01-01' }, NOW)).toEqual({ perioada: '2019-01..2026-12' })
     expect(analyticsSearchFromExplorer({ grain: 'direct_acquisitions', year: 2023 }, NOW)).toEqual({ perioada: 2023 })

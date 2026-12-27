@@ -88,6 +88,8 @@ export const rawDaPurchaseSchema = z.object({
   listedNow: z.boolean().nullable(),
   /** Free text is withheld until its privacy review: null, with `titleWithheld` / `descriptionWithheld` = "privacy". */
   title: z.string().nullable(),
+  indexing: z.string().nullish().catch(null),
+  indexingKey: z.string().regex(/\S/u).nullish().catch(null),
   titleWithheld: z.string().nullable(),
   description: z.string().nullable(),
   descriptionWithheld: z.string().nullable(),
@@ -117,10 +119,12 @@ export const rawDaPurchaseItemSchema = z.object({
 })
 export type RawDaPurchaseItem = z.infer<typeof rawDaPurchaseItemSchema>
 
-export const PROCUREMENT_DA_PURCHASE_QUERY = /* GraphQL */ `
+const meta = z.object({ disclosureKey: z.string().nullish() }).nullish()
+
+export const purchaseQuery = (withIndexing: boolean) => /* GraphQL */ `
   query ProcurementDaPurchase($purchaseId: ID!) {
     procurementDaPurchase(purchaseId: $purchaseId) {
-      purchase { ${PURCHASE_FIELDS} }
+      purchase { ${PURCHASE_FIELDS}${withIndexing ? ' indexing indexingKey' : ''} }
       items {
         itemIndex name nameWithheld unit unitWithheld quantity requestedQuantity unitPrice cataloguePrice
         reportedLineValue supplierRejected quantityCorrection
@@ -132,8 +136,11 @@ export const PROCUREMENT_DA_PURCHASE_QUERY = /* GraphQL */ `
   }
 `
 
+export const PROCUREMENT_DA_PURCHASE_QUERY = purchaseQuery(false)
+
 export const procurementDaPurchaseSchema = z.object({
   procurementDaPurchase: z.object({
+    meta,
     purchase: rawDaPurchaseSchema,
     items: z.array(rawDaPurchaseItemSchema),
     dataAsOf: z.string(),
@@ -201,13 +208,15 @@ const AROUND_FIELDS = 'purchaseId code outcome publicationDay finalizationDay re
  * release: how many since a day (`all`), and a few either side. Each field
  * is its own snapshot: the reader compares their `dataAsOf`.
  */
-export const PROCUREMENT_DA_AROUND_QUERY = /* GraphQL */ `
+export const aroundQuery = (withIndexing: boolean) => /* GraphQL */ `
   query ProcurementDaAround($all: ProcurementDaPurchaseFilter!, $newer: ProcurementDaPurchaseFilter!, $older: ProcurementDaPurchaseFilter!, $perSide: Int!) {
     all: procurementDaPurchases(filter: $all, pageSize: 1) { total totalCapped dataAsOf meta { disclosureKey } items { purchaseId } }
-    newer: procurementDaPurchases(filter: $newer, sort: finalizationAsc, pageSize: $perSide) { dataAsOf meta { disclosureKey } items { ${AROUND_FIELDS} } }
-    older: procurementDaPurchases(filter: $older, sort: finalizationDesc, pageSize: $perSide) { dataAsOf meta { disclosureKey } items { ${AROUND_FIELDS} } }
+    newer: procurementDaPurchases(filter: $newer, sort: finalizationAsc, pageSize: $perSide) { dataAsOf meta { disclosureKey } items { ${AROUND_FIELDS}${withIndexing ? ' indexing indexingKey' : ''} } }
+    older: procurementDaPurchases(filter: $older, sort: finalizationDesc, pageSize: $perSide) { dataAsOf meta { disclosureKey } items { ${AROUND_FIELDS}${withIndexing ? ' indexing indexingKey' : ''} } }
   }
 `
+
+export const PROCUREMENT_DA_AROUND_QUERY = aroundQuery(false)
 
 export const rawDaAroundItemSchema = rawDaPurchaseSchema.pick({
   purchaseId: true,
@@ -224,15 +233,17 @@ export const rawDaAroundItemSchema = rawDaPurchaseSchema.pick({
   reviewRule: true,
   symbolicPrice: true,
   title: true,
+  indexing: true,
+  indexingKey: true,
   titleWithheld: true,
   categoryLabel: true,
 })
 export type RawDaAroundItem = z.infer<typeof rawDaAroundItemSchema>
 
 export const procurementDaAroundSchema = z.object({
-  all: z.object({ total: z.number(), totalCapped: z.boolean(), dataAsOf: z.string() }),
-  newer: z.object({ dataAsOf: z.string(), items: z.array(rawDaAroundItemSchema) }),
-  older: z.object({ dataAsOf: z.string(), items: z.array(rawDaAroundItemSchema) }),
+  all: z.object({ meta, total: z.number(), totalCapped: z.boolean(), dataAsOf: z.string() }),
+  newer: z.object({ meta, dataAsOf: z.string(), items: z.array(rawDaAroundItemSchema) }),
+  older: z.object({ meta, dataAsOf: z.string(), items: z.array(rawDaAroundItemSchema) }),
 })
 export type RawDaAround = z.infer<typeof procurementDaAroundSchema>
 

@@ -1,6 +1,6 @@
 ## Fișier de revizuit
 
-[`public/assets/text/ro/functional/87.md`](https://github.com/ClaudiuBogdan/hack-for-facts-eb-client/blob/main/public/assets/text/ro/functional/87.md)
+[`docs/classification-texts/functional/87.md`](https://github.com/ClaudiuBogdan/hack-for-facts-eb-client/blob/main/docs/classification-texts/functional/87.md)
 
 ## Descriere
 

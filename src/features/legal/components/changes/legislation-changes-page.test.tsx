@@ -101,7 +101,7 @@ describe('LegislationChangesPage', () => {
     answer()
     view()
     await screen.findByRole('link', { name: 'Legea nr. 33/2026' })
-    const limit = screen.getByText(/^Abrogările și modificările publicate după May 19, 2026 pot lipsi, deci starea unor acte poate fi veche\.$/)
+    const limit = screen.getByText(/^Modificările și unele abrogări publicate după May 19, 2026 pot lipsi, deci starea unor acte poate fi veche\.$/)
     expect(limit.compareDocumentPosition(screen.getByRole('heading', { name: /Urmează să intre în vigoare/ }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 

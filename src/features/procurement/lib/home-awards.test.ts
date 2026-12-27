@@ -95,6 +95,9 @@ describe('homeAwardsOf', () => {
     expect(rows[0]?.buyer).toMatchObject({ kind: 'company', name: 'COMPANIA NAŢIONALĂ DE ADMINISTRARE A INFRASTRUCTURII RUTIERE S.A.', code: '16054368' })
     const coded = homeAwardsOf({ rows: [row({ authority: { cui: '472771', name: '472771' } })], abstained: false }, new Map())
     expect(coded.rows[0]?.buyer).toEqual({ kind: 'company', name: null, code: '472771' })
+    // A code the list cannot name takes the name the award's own read has.
+    const named = homeAwardsOf({ rows: [row({ authority: { cui: '16054368', name: '16054368' }, supplier: { cui: null, name: null } as never })], abstained: false }, new Map([[row().id, joint]]))
+    expect(named.rows[0]?.buyer).toMatchObject({ kind: 'company', name: 'COMPANIA NAŢIONALĂ DE ADMINISTRARE A INFRASTRUCTURII RUTIERE S.A.', code: '16054368' })
   })
 
   it('keeps an award whose published record is missing, with nothing but its value and day', () => {

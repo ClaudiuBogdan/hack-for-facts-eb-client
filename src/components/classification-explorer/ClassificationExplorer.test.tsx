@@ -87,11 +87,13 @@ const mockFlatClassifications = [
 const mockIsLoading = vi.fn(() => false)
 const mockHierarchy = vi.fn<() => { code: string; name: string } | null>(() => null)
 
-vi.mock('./hooks/useClassificationData', () => ({
-  useClassificationData: () => ({
+vi.mock('./hooks/useClassificationLists', () => ({
+  useClassificationLists: () => ({
     treeData: mockTreeData,
     flatClassifications: mockFlatClassifications,
+    hasOwnList: !mockIsLoading(),
     isLoading: mockIsLoading(),
+    isComplete: !mockIsLoading(),
   }),
 }))
 
@@ -127,12 +129,12 @@ vi.mock('./ClassificationSearch', () => ({
 }))
 
 vi.mock('./ClassificationGrid', () => ({
-  ClassificationGrid: ({ items, onSelect }: any) => (
-    <div data-testid="classification-grid">
+  ClassificationGrid: ({ type, items }: any) => (
+    <div data-testid="classification-grid" data-type={type}>
       {items.map((item: ClassificationNode) => (
-        <button key={item.code} data-testid={`grid-item-${item.code}`} onClick={() => onSelect(item.code)}>
+        <span key={item.code} data-testid={`grid-item-${item.code}`}>
           {item.name}
-        </button>
+        </span>
       ))}
     </div>
   ),
@@ -325,13 +327,11 @@ describe('ClassificationExplorer', () => {
       expect(screen.getByTestId('grid-item-02')).toBeInTheDocument()
     })
 
-    it('navigates when grid item is clicked', () => {
-      render(<ClassificationExplorer type="functional" />)
+    // The rows are links of their own (ClassificationGrid.test.tsx): the page only says which list they belong to.
+    it('tells the grid which list its rows link into', () => {
+      render(<ClassificationExplorer type="economic" />)
 
-      const gridItem = screen.getByTestId('grid-item-01')
-      fireEvent.click(gridItem)
-
-      expect(mockNavigate).toHaveBeenCalled()
+      expect(screen.getByTestId('classification-grid')).toHaveAttribute('data-type', 'economic')
     })
   })
 

@@ -15,7 +15,6 @@ vi.mock('@tanstack/react-router', () => ({
 // The request's origin and the 503 mark live in a request; here they are stand-ins.
 vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
-  readRequestOrigin: async () => 'https://transparenta.eu',
   markResponseDegraded: vi.fn(async () => undefined),
 }))
 

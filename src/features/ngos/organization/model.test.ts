@@ -23,11 +23,14 @@ describe('the words', () => {
   it('names an NGO as people write it, the registry’s capitals and lost diacritics mended', () => {
     expect(displayNgoName('ASOCIATIA BANCA PENTRU ALIMENTE')).toBe('Asociația Banca pentru Alimente')
     expect(displayNgoName('FUNKY CITIZENS')).toBe('Funky Citizens')
+    expect(displayNgoName('ASOCIATIA APA NOASTRA')).toBe('Asociația Apa Noastra')
   })
 
   it('places it by town and county, the county alone where the town is its name', () => {
     expect(placeOf(FUNKY)).toBe('Sectorul 3, București')
     expect(placeOf({ county: 'BUCURESTI', locality: 'BUCURESTI' })).toBe('București')
+    expect(placeOf({ county: 'BIHOR', locality: 'VALEA LUI MIHAI' })).toBe('Valea lui Mihai, Bihor')
+    expect(placeOf({ county: 'MARAMURES', locality: 'VIŞEU DE JOS' })).toBe('Vișeu de Jos, Maramureș')
     expect(placeOf({ county: null, locality: null })).toBeNull()
     // The registry's placeholder is no town: the county alone.
     expect(placeOf({ county: 'CLUJ', locality: 'NEDETERMINAT' })).toBe('Cluj')

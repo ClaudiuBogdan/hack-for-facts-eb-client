@@ -16,6 +16,7 @@ import {
   mapVoteDetail,
   mapVoteListItem,
 } from "./parliament-mappers";
+import { PARLIAMENT_BILL_QUERY, PARLIAMENT_VOTE_QUERY, PARLIAMENT_VOTES_QUERY } from "./parliament-queries";
 import type {
   RawParliamentBillDetail,
   RawParliamentBillSummary,
@@ -27,7 +28,6 @@ import type {
 import {
   __resetVoteSummaryCache,
   getMemberJudetCache,
-  lookupDivisionNumber,
   lookupVoteSummary,
 } from "./vote-summary-cache";
 
@@ -151,7 +151,6 @@ const goldenVoteDetail: RawParliamentVoteDetail = {
   title:
     "Proiect de Lege pentru aprobarea Ordonanţei de urgenţă a Guvernului nr.21/2012",
   outcome: "adoptat",
-  divisionNumber: 3629,
   billKey: "12760",
   tally: { pentru: 275, impotriva: 0, abtinere: 1, nuAVotat: 1, present: 277 },
   groupBreakdown: [
@@ -220,10 +219,15 @@ describe("mapVoteDetail (golden anchor)", () => {
     });
   });
 
+  it("carries the API's mark of a list that does not match the result, and only a set one", () => {
+    expect(mapVoteDetail({ ...goldenVoteDetail, tallyMismatch: true }).tallyMismatch).toBe(true);
+    expect(mapVoteDetail({ ...goldenVoteDetail, tallyMismatch: false })).not.toHaveProperty("tallyMismatch");
+    expect(mapVoteDetail(goldenVoteDetail)).not.toHaveProperty("tallyMismatch");
+  });
+
   it("primes the vote-summary cache so sync getters resolve", () => {
     mapVoteDetail(goldenVoteDetail);
     expect(lookupVoteSummary("camera", "cdep:29892")?.tally.pentru).toBe(275);
-    expect(lookupDivisionNumber("cdep:29892")).toBe(3629);
   });
 
   it("carries only a valid official vote source URL", () => {
@@ -317,24 +321,14 @@ describe("mapVoteListItem", () => {
     voteDate: "2026-06-10",
     title: "X",
     outcome: "respins",
-    divisionNumber: null,
     billKey: null,
     tally: { pentru: 1, impotriva: 2, abtinere: 0, nuAVotat: 0, present: 3 },
   };
 
-  it("carries the source divisionNumber when there is one", () => {
-    expect(mapVoteListItem({ ...node, divisionNumber: 7 }).divisionNumber).toBe(
-      7,
-    );
-  });
-
-  it("leaves divisionNumber ABSENT when the source has none (never falls back to 1)", () => {
-    // A division number is a checkable fact in the official record. The old
-    // `?? 1` labelled every division-less vote "Divizare 1".
-    expect(mapVoteListItem(node).divisionNumber).toBeUndefined();
-    expect(
-      mapVoteListItem({ ...node, divisionNumber: 0 }).divisionNumber,
-    ).toBeUndefined();
+  it("keeps no number of the vote: the API's is our loader's count, not the chamber's", () => {
+    const served = { ...node, divisionNumber: 7 };
+    expect(mapVoteListItem(served)).not.toHaveProperty("divisionNumber");
+    for (const query of [PARLIAMENT_VOTES_QUERY, PARLIAMENT_VOTE_QUERY, PARLIAMENT_BILL_QUERY]) expect(query).not.toContain("divisionNumber");
   });
 });
 
@@ -400,7 +394,6 @@ const goldenBill: RawParliamentBillDetail = {
       voteDate: "2022-05-04",
       title: "Proiect de Lege pentru aprobarea OUG nr.21/2012",
       outcome: "adoptat",
-      divisionNumber: 3629,
       tally: {
         pentru: 275,
         impotriva: 0,
@@ -618,7 +611,6 @@ describe("mapBillDetail (golden anchor)", () => {
   it("primes related-vote summaries (tally 275) for the bill tabs", () => {
     mapBillDetail(goldenBill);
     expect(lookupVoteSummary("camera", "cdep:29892")?.tally.pentru).toBe(275);
-    expect(lookupDivisionNumber("cdep:29892")).toBe(3629);
   });
 });
 
@@ -914,12 +906,18 @@ describe("mapMemberInitiatives", () => {
  * browser-only summary cache the mapper primes.
  */
 describe("mapped records carry what their pages draw (server-rendered pages)", () => {
-  it("a bill's related vote carries its full summary: tally and division", () => {
+  it("a bill's related vote carries the hour the chamber printed, and none where it printed none", () => {
+    const [vote] = goldenBill.relatedVotes;
+    const printed = mapBillDetail({ ...goldenBill, relatedVotes: [{ ...vote!, voteDateTimeText: " 04.05.2022 12:30 " }] });
+    expect(printed.relatedVotes[0]?.summary).toMatchObject({ heldAtSourceText: "04.05.2022 12:30" });
+    expect(mapBillDetail(goldenBill).relatedVotes[0]?.summary).not.toHaveProperty("heldAtSourceText");
+  });
+
+  it("a bill's related vote carries its full summary, tally included", () => {
     const detail = mapBillDetail(goldenBill);
     expect(detail.relatedVotes[0]?.summary).toMatchObject({
       voteId: "cdep:29892",
       chamber: "camera",
-      divisionNumber: 3629,
       tally: { pentru: 275, impotriva: 0, abtinere: 1, nuAVotat: 1 },
     });
     expect(() => ParliamentBillDetailSchema.parse(detail)).not.toThrow();

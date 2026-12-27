@@ -15,6 +15,7 @@ import { directPurchasesCount } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
 import { allYears, analyticsSearch } from '../../lib/home-links'
 import type { SupplierOwnPage } from '../../lib/supplier-own-page'
+import { OldPortalNote } from '../profile/old-portal-note'
 import { PartyName } from './direct-purchase-head'
 import { CONTEXT_TINT } from './direct-purchase-style'
 
@@ -31,7 +32,7 @@ const LABEL = 'block text-muted-foreground'
 const FIRST_YEAR = DIRECT_COMPARABLE_FROM
 
 /**
- * The pair year by year from 2019 to the year in progress: lei as columns,
+ * The pair year by year from 2018 to the year in progress: lei as columns,
  * the purchase's year solid, the year in progress dashed; pointing at a year
  * says its figures. Not links: the explorer's list is one click away.
  */
@@ -99,7 +100,7 @@ function PairChart({ context, points, className }: { readonly context: DpContext
   )
 }
 
-/** The pair since 2019 in one sentence — every year to the year in progress, as the band's description says; none when the years were not read. */
+/** The pair since 2018 in one sentence — every year to the year in progress, as the band's description says; none when the years were not read. */
 function PairHistory({ purchase, context }: { readonly purchase: DirectPurchase; readonly context: DpContext }) {
   const history = purchasesSince(context)
   if (!history) return null
@@ -108,14 +109,14 @@ function PairHistory({ purchase, context }: { readonly purchase: DirectPurchase;
   return (
     <p>
       {count === 0 ? (
-        <Trans>Din 2019 încoace, nicio achiziție directă între ele nu s-a finalizat.</Trans>
+        <Trans>Din {FIRST_YEAR} încoace, nicio achiziție directă între ele nu s-a finalizat.</Trans>
       ) : count === 1 && isPurchase(purchase.outcome) ? (
-        <Trans>Din 2019 încoace, e singura achiziție directă între ele.</Trans>
+        <Trans>Din {FIRST_YEAR} încoace, e singura achiziție directă între ele.</Trans>
       ) : count === 1 ? (
-        <Trans>Din 2019 încoace, între ele s-a finalizat o singură achiziție directă, în {since}.</Trans>
+        <Trans>Din {FIRST_YEAR} încoace, între ele s-a finalizat o singură achiziție directă, în {since}.</Trans>
       ) : (
         <Trans>
-          Din 2019 încoace, au fost {total} între ele; prima, în {since}.
+          Din {FIRST_YEAR} încoace, au fost {total} între ele; prima, în {since}.
         </Trans>
       )}
     </p>
@@ -334,7 +335,7 @@ function ContextIntro({ purchase }: { readonly purchase: DirectPurchase }) {
       {purchase.supplier.withheld || purchase.supplier.listedOnly ? null : (
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           <Trans>
-            Ce a mai cumpărat {authority} de la {supplier}, din 2019 încoace.
+            Ce a mai cumpărat {authority} de la {supplier}, din {FIRST_YEAR} încoace.
           </Trans>
         </p>
       )}
@@ -351,6 +352,8 @@ function ContextBody({ purchase, context }: { readonly purchase: DirectPurchase;
             <PairHistory purchase={purchase} context={context} />
             <PairYear context={context} />
           </div>
+          {/* The pair's numbers since their first year, and the two parties' of the purchase's year below. */}
+          <OldPortalNote from={String(Math.min(context.year, purchasesSince(context)?.since ?? context.year))} className="mt-3" />
           {context.years ? (
             <>
               <MonoLabel className={cn(LABEL, 'mt-8')}>{t`Între ele, pe ani, lei`}</MonoLabel>
@@ -391,7 +394,7 @@ function ContextGap({ purchase }: { readonly purchase: DirectPurchase }) {
       ) : gap === 'no-date' ? (
         <Trans>SEAP nu publică data acestei achiziții, așa că pagina nu o poate așeza printre celelalte dintre ele.</Trans>
       ) : (
-        <Trans>Achiziția e dinainte de 2019, iar datele SEAP de atunci nu despart achizițiile făcute de ofertele refuzate, așa că pagina nu le adună.</Trans>
+        <Trans>Achiziția e dinainte de {FIRST_YEAR}, iar datele SEAP de atunci nu despart achizițiile făcute de ofertele refuzate, așa că pagina nu le adună.</Trans>
       )}
     </p>
   )
@@ -400,7 +403,7 @@ function ContextGap({ purchase }: { readonly purchase: DirectPurchase }) {
 /**
  * The band, in its states: reading, failed (with a retry), read — or, when
  * the purchase has no context to read (no CUI for a side, no date, a year
- * before 2019), only the two parties, said why.
+ * before 2018), only the two parties, said why.
  */
 export function DirectPurchaseContextBand({
   purchase,

@@ -10,7 +10,7 @@ import { COMPANY_ANALYSIS_ONRC_BASES, CompanyAnalysisScopeZ, CompanyAnalysisSour
 
 describe('consensus basis keys', () => {
   it('names each basis bucket as the API does, and tells it from a value key', () => {
-    expect(COMPANY_ANALYSIS_ONRC_BASES.map(onrcBasisKey)).toEqual(['(single_observation)', '(consistent_observations)', '(partial_observations)', '(multiple_values)', '(missing)', '(unresolved)'])
+    expect(COMPANY_ANALYSIS_ONRC_BASES.map(onrcBasisKey)).toEqual(['(single_observation)', '(consistent_observations)', '(only_registration_in_force)', '(partial_observations)', '(multiple_values)', '(missing)', '(unresolved)'])
     for (const basis of COMPANY_ANALYSIS_ONRC_BASES) expect(onrcBasisOfKey(onrcBasisKey(basis))).toBe(basis)
     for (const value of ['CJ', '054975', '1048', 'unknown', '(MULTIPLE_VALUES)', '(other)']) expect(onrcBasisOfKey(value)).toBeNull()
   })

@@ -236,7 +236,7 @@ describe('ProcurementSupplierPage', () => {
       directCounties: [],
     })
     const html = renderToStaticMarkup(page({}, { choice: 2025, profile, direct: supplierDirect() }))
-    expect(html).toContain('Nu apare în achizițiile directe (SEAP) din 2019 încoace. Contractele câștigate printr-o procedură se încarcă.')
+    expect(html).toContain('Nu apare în achizițiile directe (SEAP) din 2018 încoace. Contractele câștigate printr-o procedură se încarcă.')
     expect(html).toContain('Nicio achiziție directă în 2025. Contractele câștigate printr-o procedură se încarcă.')
     expect(html).not.toMatch(/Nu apare ca furnizor|Nicio vânzare|Nu a vândut nimic|doar prin achiziții directe|fără vânzări/u)
     // The API serving none now, and a code it lists no awards for: each said as such, never as none.
@@ -348,7 +348,7 @@ describe('ProcurementSupplierPage', () => {
     const select = screen.getByRole('combobox', { name: 'Perioada' })
     fireEvent.keyDown(select, { key: 'ArrowDown' })
     const options = await screen.findAllByRole('option')
-    expect(options.map((option) => option.textContent?.slice(0, 4))).toEqual(['Ulti', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'])
+    expect(options.map((option) => option.textContent?.slice(0, 4))).toEqual(['Ulti', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018'])
     expect(options[1]).toHaveTextContent('în curs')
     expect(options[2]).toHaveTextContent(/mil\. lei · 1 contract/)
     expect(options[4]).toHaveTextContent('fără vânzări')

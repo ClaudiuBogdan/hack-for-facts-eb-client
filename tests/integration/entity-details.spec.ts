@@ -453,7 +453,8 @@ test.describe('Entity Details - SEO, SSR and agents (pilot contract)', () => {
     expect(body).toContain('## Evoluție')
     // The markdown-only sections (owner's D2), from the recorded reads.
     expect(body).toContain('## Cheltuieli pe capitole funcționale')
-    expect(body).toMatch(/\| [^|]+ \| \d{2} \| .* RON \|/)
+    // A chapter's code leads to its own page, under the same two digits.
+    expect(body).toMatch(/\| [^|]+ \| \[(\d{2})\]\([^)\s]*\/classifications\/functional\/\1\) \| .* RON \|/)
     // The page's own JSON-LD closes the markdown (plan C8).
     expect(body).toMatch(/\n```json\n\{"@context":"https:\/\/schema\.org","@graph":\[[\s\S]*\]\}\n```\n$/)
 

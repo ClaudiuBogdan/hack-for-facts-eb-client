@@ -137,7 +137,7 @@ function mastheadFacts(act: LegalActDetail) {
     den: act.canonical?.den ?? null,
     issuerLabel: act.issuerSlug === null ? null : legalIssuerLabel(act.issuerSlug),
     issueNumber: publication?.issueNumber ?? null,
-    issueYear: publication?.issueDate ? Number(publication.issueDate.slice(0, 4)) : null,
+    issueDate: publication?.issueDate ?? null,
   }
 }
 

@@ -8,9 +8,9 @@
  * - financial years use `year` + string Money/BigInt scalars → coerced to
  *   `fiscalYear` + numbers, with `currency: 'RON'`; each keeps its publisher
  *   (`sourceSystem`: ANAF or MFP).
- * - `fiscal.anafFound` is derived (the GraphQL surface has no explicit flag):
- *   ANAF is "found" only on ANAF's own evidence — its fiscal record or an
- *   ANAF-published statement. An MFP-only history is not ANAF data.
+ * - `fiscal.recorded` is whether the API served a tax record: its `fiscal` is
+ *   null only when a whole answer holds none (any error fails the read). A
+ *   statement ANAF published is no tax record.
  * - `sources` are synthesized from `asOf.onrc` / `asOf.anaf` (no fabricated
  *   URLs), each the source's own date; one source never stands in for another.
  * - the ONRC fields are the pinned edition's qualified values: outside the
@@ -590,12 +590,14 @@ function mapPublicMoney(company: Pick<RawCompany, 'publicMoney' | 'directPurchas
     // received exactly nothing under an instrument is a claim, not a fallback.
     totalRon: toNumberOrNull(flow.totalRon),
     count: flow.count,
+    knownCount: flow.knownAmountCount,
   }))
   const byYear = money.byYear.map((row) => ({
     year: row.year,
     flowType: row.flowType,
     totalRon: toNumberOrNull(row.totalRon),
     count: row.count,
+    knownCount: row.knownAmountCount,
   }))
   // The company's name beside its incoming direct purchases: a render with any is kept by no cache (root ruling
   // 2026-11-22 under 22a47bb2), as a supplier profile's is.
@@ -621,36 +623,28 @@ function buildSources(company: RawCompany, registry: CompanyRegistryEnvelope): P
   return sources
 }
 
-/**
- * ANAF "found" only on ANAF's own evidence: its fiscal record (a state date or
- * any fiscal field) or a statement ANAF published. Statements the Ministry of
- * Finance published for FY2008–2018, or whose publisher is unknown, say nothing
- * about ANAF.
- */
-function deriveAnafFound(
-  company: RawCompany,
-  financials: PrivateCompanyFinancialYear[],
-): boolean {
-  if (financials.some((year) => year.sourceSystem === 'anaf')) return true
-  if (company.asOf.anaf) return true
-  const fiscal = company.fiscal
-  if (!fiscal) return false
-  return (
-    fiscal.vatPayer != null ||
-    fiscal.declaredFiscallyInactive != null ||
-    fiscal.mainCaenCode != null ||
-    fiscal.asOf != null
-  )
+/** Without a tax answer the page shows one sentence: no ANAF code, date, main activity or selection resting on one is kept. */
+function withoutTaxAnswer(company: RawCompany): RawCompany {
+  const selection = company.activitySelection
+  return {
+    ...company,
+    mainActivity: undefined,
+    caenActivities: company.caenActivities.filter((activity) => mapCaenSource(activity.source) !== 'anaf'),
+    activitySelection:
+      !selection || /anaf/iu.test(selection.basis)
+        ? null
+        : { ...selection, anafCode: null, anafCodeForm: 'ABSENT', anafCodeUsable: false, anafCaenFormPolicy: null, anafStatusDate: null, agreement: 'ANAF_MISSING' },
+    asOf: { ...company.asOf, anaf: null },
+  }
 }
 
 export function mapCompanyProfile(
   response: CompanyProfileResponse,
 ): PrivateCompanyProfile | null {
-  const company = response.company
-  if (!company) return null
+  if (!response.company) return null
+  const company = response.company.fiscal === null ? withoutTaxAnswer(response.company) : response.company
 
   const financials = (response.companyFinancials?.years ?? []).map(mapFinancialYear)
-  const anafFound = deriveAnafFound(company, financials)
   const fiscal = company.fiscal
   const registry = mapRegistryEvidence(company.registry)
   // The edition's qualified fields exist only for a CUI the pinned edition holds.
@@ -715,7 +709,8 @@ export function mapCompanyProfile(
     fiscal: {
       vatPayer: fiscal?.vatPayer ?? null,
       inactive: fiscal?.declaredFiscallyInactive ?? null,
-      anafFound,
+      // A refused or failed read never gets here: `null` is the API saying there is no record.
+      recorded: fiscal !== null,
       asOfDate: company.asOf.anaf ?? fiscal?.asOf ?? null,
       fiscalCaen,
     },

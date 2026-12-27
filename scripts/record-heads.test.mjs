@@ -55,6 +55,9 @@ test("one failed read takes a page down only where the read is listed", () => {
   // Listed for one page alone.
   assert.equal(oneReadFault("/companies/1590082", "CompanyProfile", GENERIC, WHOLE), null);
   assert.notEqual(oneReadFault("/procurement/suppliers/1590082", "CompanyProfile", GENERIC, WHOLE), null);
+  // A code the site's own list holds needs no API; one that only the API holds does.
+  assert.equal(oneReadFault("/classifications/functional/65.06.01", "AllFunctionalClassifications", GENERIC, WHOLE), null);
+  assert.match(oneReadFault("/classifications/functional/65", "AllFunctionalClassifications", GENERIC, WHOLE), /503 because AllFunctionalClassifications/u);
 });
 
 test("one failed read that leaves the page up changes neither its title, nor its robots line, nor its address", () => {

@@ -14,8 +14,8 @@
 
 ## Event Taxonomy
 - Search
-  - `entity_search_performed`: query_len, results_count, has_results
-  - `entity_search_selected`: cui
+  - `entity_search_performed`: query_len, results_count, has_results; from the site's search field also filter_count, and with no row of its own it counts the acts of the laws' own search shown instead
+  - `entity_search_selected`: no identifier; from the site's search field doc_type (the kind of result)
 - Entities
   - `entity_view_opened`: cui, view, trend_mode
 - Charts

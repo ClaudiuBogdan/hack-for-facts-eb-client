@@ -85,7 +85,7 @@ describe('public map share image', () => {
     const maps = Array.from({ length: 20 }, (_, n) => handleMapShareImage(request, `burst${1000000 + n}`))
     await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2))
     const company = await handleCompanyShareImageRequest(new Request('https://example.test/companies/12345678/share-image.png'), '12345678', async () => ({
-      section: 'Firme', period: '2025', source: 'ANAF', title: 'Fabrica de Hărți SA', headline: { value: '1 mil. lei', label: 'cifra de afaceri în 2025' }, figures: [],
+      source: 'ANAF', name: 'Fabrica de Hărți SA', figure: '1', unit: 'milion de lei', line: 'cifră de afaceri în 2025', columns: [],
     }))
     expect([company.status, (await company.arrayBuffer()).byteLength === (await (await staticImage(request)).arrayBuffer()).byteLength]).toEqual([200, false])
     expect(read).toHaveBeenCalledTimes(2)

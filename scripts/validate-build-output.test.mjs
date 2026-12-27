@@ -12,13 +12,15 @@ const script = join(dirname(fileURLToPath(import.meta.url)), "validate-build-out
 const SHEET = "/*! tailwindcss v4.3.3 | MIT License */\n@layer base{a>b{color:red}}.x{background:url(/assets/x.woff2)}";
 const OTHER = "/*! tailwindcss v4.3.3 | other */\n.y{color:blue}";
 
+const codes = (count) => Object.fromEntries(Array.from({ length: count }, (_, index) => [String(index), []]));
+const SHAPES = JSON.stringify({ localities: codes(3187), counties: codes(42) });
 // The table of server functions as the framework writes it into the server bundle.
 const table = (entries) => `var manifest = {${entries}};\nasync function getServerFnById(id, access) {\n\treturn manifest[id];\n}\nexport { getServerFnById };\n`;
 
 function validate(files) {
   const dir = mkdtempSync(join(tmpdir(), "validate-build-"));
   try {
-    const all = { "server/index.mjs": "export default 1;\n", "public/assets/entry.js": "export const a = 1;\n", "server/_ssr/ssr.mjs": table(""), ...files };
+    const all = { "server/index.mjs": "export default 1;\n", "public/assets/entry.js": "export const a = 1;\n", "public/assets/share/places.json": SHAPES, "server/_ssr/ssr.mjs": table(""), ...files };
     for (const [path, contents] of Object.entries(all)) {
       mkdirSync(dirname(join(dir, path)), { recursive: true });
       writeFileSync(join(dir, path), contents);
@@ -35,6 +37,15 @@ const literal = (css) => `export const css = ${JSON.stringify(css)};\n`;
 test("passes when the server's inlined sheet equals an emitted stylesheet", () => {
   const result = validate({ "server/_ssr/router.mjs": literal(SHEET), "public/assets/index-a.css": `${SHEET}\n` });
   assert.ok(result.ok, result.output);
+});
+
+test("fails without the share cards' shapes, or with only some of them", () => {
+  const sheet = { "server/_ssr/router.mjs": literal(SHEET), "public/assets/index-a.css": SHEET };
+  for (const contents of ["", SHAPES.slice(0, 500), JSON.stringify({ localities: codes(3187) }), JSON.stringify({ localities: codes(12), counties: codes(42) })]) {
+    const result = validate({ ...sheet, "public/assets/share/places.json": contents });
+    assert.ok(!result.ok);
+    assert.match(result.output, /places\.json: the share cards' shapes .* missing or incomplete/);
+  }
 });
 
 test("fails without an inlined sheet in the server bundle", () => {

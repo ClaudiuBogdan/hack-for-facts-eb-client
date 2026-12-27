@@ -156,6 +156,7 @@ export type EntityShareSnapshotData = Pick<
   | "cui"
   | "name"
   | "default_report_type"
+  | "entity_report_type"
   | "entity_type"
   | "uat"
   | "totalIncome"
@@ -167,6 +168,7 @@ export type EntityShareSnapshotData = Pick<
   | "latestCompleteYear"
   | "annualPopulation"
   | "cpiBaseYear"
+  | "expenseTrend"
 >;
 
 export interface EntityRoutingSummary {
@@ -227,6 +229,8 @@ export async function getEntityShareSnapshot(
   params: {
     cui: string;
     reportPeriod: ReportPeriodInput;
+    /** The periods of `expenseTrend`; the selected one alone when absent. */
+    trendPeriod?: ReportPeriodInput;
     reportType?: GqlReportType;
     mainCreditorCui?: string;
   } & NormalizationOptions,
@@ -237,7 +241,7 @@ export async function getEntityShareSnapshot(
   try {
     const entity = await fetchRedesignEntityDetails({
       ...params,
-      trendPeriod: params.reportPeriod,
+      trendPeriod: params.trendPeriod ?? params.reportPeriod,
     }, options);
     if (!entity) {
       logger.warn(

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
-import { buildPageHead } from '@/lib/page-head'
+import { buildRouteHead } from '@/lib/page-head'
 import { readUserCurrencyPreference, readUserInflationAdjustedPreference } from '@/lib/user-preferences'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 // Small, and its auth modules are the app shell's already: no chunk of its own on the loader's path.
@@ -42,11 +42,15 @@ export const Route = createFileRoute('/entity-analytics')({
   // In the request's own language: the shared Lingui instance may hold another request's.
   head: ({ match }) => {
     const translator = translatorFor(match.context.locale, match.pathname)
-    return buildPageHead({
+    return buildRouteHead({
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       title: translator._(msg`Entity analytics – Transparenta.eu`),
       description: translator._(msg`Analyze aggregated values per entity and explore top entities by amount and per capita.`),
       // The page stays for its links and its full filter panel; /public-institutions is the one to index (owner, 25 November 2026).
-      canonical: `${getSiteUrl()}/public-institutions`,
+      path: '/public-institutions',
+      locale: match.context.locale,
+      indexable: true,
+      languageAlternates: false,
     })
   },
 })

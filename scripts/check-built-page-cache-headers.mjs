@@ -46,6 +46,9 @@ const RECORDS = [
   "/procurement/direct-acquisitions/0826e7b2fec92137738531e984cc76e1aa9b55568defce3b6eb2215e2452e8b7",
   "/parlament/proiecte/23604", "/parlament/membri/2%3A2024%3A302", "/parlament/voturi/camera/cdep%3A37554",
   "/procurement/analytics?cpv=336",
+  // Of each list a code only the API holds, and one the site's own list does: that page needs no API. The first of the two
+  // is the one whose read is seen, and failed: the server keeps the list for the second.
+  "/classifications/functional/65.06.01", "/classifications/functional/65", "/classifications/economic/20", "/classifications/economic/20.04.01",
 ];
 /** The sections' own pages with server reads, asked beside the records with one read failing at a time. */
 const HUBS = ["/", "/alegeri", "/companies", "/ins", "/justice", "/ngos", "/parlament", "/procurement", "/public-enterprises", "/public-institutions"];
@@ -187,7 +190,7 @@ async function checkOneReadDown(paths, failures) {
   try {
     for (const path of paths) {
       learning.asked.clear();
-      const page = await learning.page(path);
+      const page = await askAgainIfLate(await learning.page(path), () => learning.page(path));
       whole.set(path, page);
       const fault = readFault(path, page);
       if (fault) failures.push(fault);

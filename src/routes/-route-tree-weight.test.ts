@@ -60,6 +60,15 @@ const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly R
   },
   // The root's head names the ready-made cards by address (`src/lib/share-cards.ts`); what draws them stays on the server.
   { family: 'share cards', modules: [/^src\/server\/share-images\//] },
+  // The pages' lists, their server read and their explorer load with the pages; only the heads' texts are eager.
+  {
+    family: 'classifications',
+    modules: [
+      /^src\/lib\/(classification-(page-(server|facts)|explorer-utils|search-fold|trees\.(server|browser))|classifications|description-loader)\.ts$/,
+      /^src\/assets\/(functional|economic)-classifications-/,
+      /^src\/components\/classification-explorer\//,
+    ],
+  },
   { family: 'entity groups', modules: [/^src\/features\/entity-groups\/(api|components)\//] },
   // An allowlist (docs/studies/README.md): only the index (literals), its types and `localized`, the URL contract and
   // the head builders may load at start-up. Every other studies module, a new one included, loads with its routes.

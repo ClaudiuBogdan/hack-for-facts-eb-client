@@ -119,6 +119,8 @@ export function buildProcurementRecordTools(context: ProcurementRecordToolsConte
       kind: role === 'buyer' && shown.kind === 'company' && shown.authority === true ? 'institution' : CA_PARTY_KIND[shown.kind],
       label: caPartyLabel(shown, role),
       cui: code,
+      // As the page says beside it: the name is SEAP's, checked in no public register.
+      ...(shown.kind === 'company' && shown.fromSeap ? { nameSource: 'SEAP' } : {}),
       ...(shown.kind === 'foreign' ? { country: shown.country } : {}),
       url,
     }

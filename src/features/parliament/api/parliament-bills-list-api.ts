@@ -68,7 +68,7 @@ export function buildBillsListFilter(search: ParliamentBillsSearch, { withStage 
   return status && withStage ? { ...rest, status: { in: [status.eq] } } : rest
 }
 
-export async function fetchParliamentBillsList(search: ParliamentBillsSearch): Promise<ParliamentBillsListPage> {
+export async function fetchParliamentBillsList(search: ParliamentBillsSearch, signal: AbortSignal | undefined = serverReadSignal()): Promise<ParliamentBillsListPage> {
   if (isParliamentMockEnabled()) return fetchBillsListMock(search)
   const pageSize = search.pageSize ?? DEFAULT_PAGE_SIZE
   const page = Math.max(1, search.page ?? 1)
@@ -76,7 +76,7 @@ export async function fetchParliamentBillsList(search: ParliamentBillsSearch): P
     PARLIAMENT_BILLS_LIST_QUERY,
     { filter: buildBillsListFilter(search), sort: buildBillsSort(search), page, pageSize },
     // A later page needs a signed-in reader (owner, 1 December 2026).
-    { operationName: 'parliamentBillsList', auth: page > 1 ? 'gated' : 'none', signal: serverReadSignal() },
+    { operationName: 'parliamentBillsList', auth: page > 1 ? 'gated' : 'none', signal },
   )
   const { total, totalEstimated, bills } = parliamentBillsListResponseSchema.parse(data).parliamentBills
   // With a capped count the next full page can be discovered one page at a time.
@@ -93,12 +93,12 @@ export async function fetchParliamentBillsList(search: ParliamentBillsSearch): P
 }
 
 /** The counts per stage under the list's filter; `null` when the API does not serve them. */
-export async function fetchParliamentBillStatusCounts(search: ParliamentBillsSearch): Promise<ParliamentBillStatusCounts | null> {
+export async function fetchParliamentBillStatusCounts(search: ParliamentBillsSearch, signal: AbortSignal | undefined = serverReadSignal()): Promise<ParliamentBillStatusCounts | null> {
   if (isParliamentMockEnabled()) return fetchStatusCountsMock(search)
   const data = await graphqlQuery<unknown>(
     PARLIAMENT_BILL_STATUS_COUNTS_QUERY,
     { filter: buildBillsListFilter(search, { withStage: false }) },
-    { operationName: 'parliamentBillStatusCounts', signal: serverReadSignal() },
+    { operationName: 'parliamentBillStatusCounts', signal },
   )
   const counts = parliamentBillStatusCountsResponseSchema.parse(data).parliamentBillStatusCounts
   if (!counts) return null

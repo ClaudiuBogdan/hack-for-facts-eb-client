@@ -1,4 +1,6 @@
 import { FOREXEBUG_REPORTS_URL } from "../lib/execution-source";
+import { sharedBudgetPart, type BudgetPart } from './budget-part';
+import { isCardName } from '@/lib/share-image-name'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { msg } from "@lingui/core/macro";
 import { getSiteUrl } from "@/config/env";
@@ -27,6 +29,8 @@ export type EntityShareFilterContext = {
   readonly currency: Currency;
   readonly inflationAdjusted: boolean;
   readonly showPeriodGrowth: boolean;
+  /** The page's address names no period: the picture may go back to the last year with figures when the default one has none. */
+  readonly orLastYear?: boolean;
   readonly lang?: ShareLocale;
 };
 
@@ -36,7 +40,10 @@ export type EntitySeoSnapshot = {
   readonly entityType?: string | null;
   /** A budget reporter that is not on the public institutions list (`EntityDetailsData.unlisted`): never indexed. */
   readonly unlisted?: true;
+  /** The report the view shows. */
   readonly defaultReportType?: string | null;
+  /** The institution's own report, which the page opens with, where the view shows another. */
+  readonly ownReportType?: string;
   readonly countyName?: string | null;
   readonly population?: number | null;
   readonly totalIncome?: number | null;
@@ -74,6 +81,7 @@ function buildEntityShareImageUrlFromPath(params: {
   if (params.context.mainCreditorCui) {
     query.set("main_creditor_cui", params.context.mainCreditorCui);
   }
+  if (params.context.orLastYear) query.set("latest", "1");
   if (params.context.lang) query.set("lang", params.context.lang);
 
   query.set("iv", String(SHARE_IMAGE_VERSIONS.entity));
@@ -187,6 +195,8 @@ export type EntityRouteHeadInput = {
    * a budget the view does not show. Defaults to true.
    */
   readonly showsBudget: boolean;
+  /** The page's own search: whether it names a period decides what the picture shows when the default year is empty. */
+  readonly search: Readonly<Record<string, unknown>> | undefined;
   readonly now?: Date;
 };
 
@@ -200,7 +210,8 @@ export type EntityRouteHeadInput = {
  * route, is indexed. Variants, budget reporters off the list, `/primarie/$cui` (not indexed by its route policy) and the
  * placeholder served past the SSR deadline (a 503) get `noindex,follow`.
  */
-export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant, showsBudget, now = new Date() }: EntityRouteHeadInput) {
+export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant, showsBudget, search, now = new Date() }: EntityRouteHeadInput) {
+  const namesPeriod = ['year', 'period', 'month', 'quarter'].some((key) => search?.[key] !== undefined);
   const locale: SeoLocale = (requestLocale ?? contract.localeSearchContext.lang) === "en" ? "en" : "ro";
   const siteUrl = contract.requestOrigin ?? getSiteUrl();
   const snapshot = contract.seoSnapshot ?? null;
@@ -296,6 +307,14 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
       ]
     : [];
 
+  const part = sharedBudgetPart({ ownReport: snapshot.ownReportType, shownReport: snapshot.defaultReportType, mainCreditorCui: snapshot.filterContext.mainCreditorCui, spent: snapshot.totalExpenses });
+  const altOf: Readonly<Record<BudgetPart, () => string>> = {
+    whole: () => translator._(msg`${name}: cheltuielile din ${year}`),
+    own: () => translator._(msg`${name}: cheltuielile din ${year} (fără instituțiile subordonate)`),
+    funder: () => translator._(msg`${name}: cheltuielile din ${year} (un singur finanțator)`),
+    both: () => translator._(msg`${name}: cheltuielile din ${year} (un singur finanțator, fără subordonate)`),
+  };
+
   return buildRouteHead({
     siteUrl,
     path,
@@ -304,15 +323,17 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
     description,
     indexable,
     // The share image states the budget; a view that shows other data (contracts, INS, profile) keeps the site's
-    // generic image (engine review #3).
-    image: showsBudget ? {
+    // generic image (engine review #3), and so does an institution whose name the card would not show, or a part of its
+    // money without figures.
+    image: showsBudget && part !== null && isCardName(sourceName, contract.cui) ? {
       url: buildEntityShareImageUrlFromPath({
         siteUrl,
         shareImagePathname: contract.routePolicy.shareImagePathname,
         // English only when the page's URL says so, never by the request's language (owner, 3 Dec 2026).
-        context: { ...snapshot.filterContext, lang: contract.localeSearchContext.lang === "en" ? "en" : undefined },
+        context: { ...snapshot.filterContext, ...(namesPeriod ? {} : { orLastYear: true }), lang: contract.localeSearchContext.lang === "en" ? "en" : undefined },
       }),
-      alt: translator._(msg`Bugetul ${name} în ${year}: venituri, cheltuieli și sold`),
+      // An empty year gives way to the last one with figures, which only the picture's own read knows: no year is said then.
+      alt: !namesPeriod && hasReadNoYearFigures(snapshot) ? translator._(msg`${name}: cheltuielile din buget`) : altOf[part](),
       width: SHARE_IMAGE_WIDTH,
       height: SHARE_IMAGE_HEIGHT,
     } : undefined,

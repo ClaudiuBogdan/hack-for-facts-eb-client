@@ -313,6 +313,16 @@ describe('get_legislation_results', () => {
 describe('get_legal_act', () => {
   const read = (overrides: Partial<LegalActToolsContext> = {}) => run(buildLegalActTools(actContext(overrides)), 'get_legal_act')
 
+  it('counts no listed match in the proven issue as probable', async () => {
+    const proven = { moIssueId: '39441', partCode: 'PI', issueNumber: 14, issueYear: 2015, issueDate: '2015-01-08', pdfUrl: null }
+    const { act } = actContext()
+    const listed = [{ ...proven, resolution: 'cluster', matchedVia: null }, { ...proven, moIssueId: '39442', issueNumber: 15, resolution: 'cluster', matchedVia: null }]
+    expect(await read({ act: { ...act, gazettePublications: listed, gazetteLink: { ...proven, proof: 'archive' } } })).toMatchObject({
+      publication: { issueNumber: 14, basis: 'gazette-match' },
+      probableGazetteMatches: 1,
+    })
+  })
+
   it('keeps the source-reported status, entry into force, publication and edition apart, each with its evidence', async () => {
     const out = await read()
     expect(out).toMatchObject({

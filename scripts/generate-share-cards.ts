@@ -18,7 +18,7 @@ import { parseArgs } from 'node:util'
 import { createElement } from 'react'
 import { SHARE_CARDS, type ShareCardId } from '../src/lib/share-cards'
 import { GeneralCard } from '../src/server/share-images/templates/general-card'
-import { drawCard } from '../src/server/share-images/templates/kit/draw'
+import { drawCard } from '../src/server/share-images/render'
 import { SectionCard } from '../src/server/share-images/templates/section-card'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')

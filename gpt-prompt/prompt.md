@@ -6,4 +6,4 @@ echo "https://claude.ai/chat/1d26d57d-4b44-425a-95f5-04a7dd2f2e8f" |  web-flow r
 
 Use the correct path. For example, for code 10.md, the path should be:
 
-"https://claude.ai/chat/1d26d57d-4b44-425a-95f5-04a7dd2f2e8f" |  web-flow research-extraction --raw > "./public/assets/text/ro/economic/10.md"
+"https://claude.ai/chat/1d26d57d-4b44-425a-95f5-04a7dd2f2e8f" |  web-flow research-extraction --raw > "./docs/classification-texts/economic/10.md"

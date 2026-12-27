@@ -1,11 +1,12 @@
 import type { Period } from './analytics-model'
+import { DIRECT_COMPARABLE_FROM } from './direct-years'
 
 /** The analytics period menu's steps and the periods its cells stand for (`analytics-period-menu.tsx`). */
 
 export type PeriodStep = 'an' | 'trimestru' | 'luna'
 
-/** The first year the menu offers: the direct purchases' comparable years (the page's „din 2019" question). */
-export const MENU_FIRST_YEAR = 2019
+/** The first year the menu offers: the direct purchases' comparable years (the page's „din 2018" question). */
+export const MENU_FIRST_YEAR = DIRECT_COMPARABLE_FROM
 
 export const pad = (month: number) => String(month).padStart(2, '0')
 
@@ -43,8 +44,8 @@ export const samePeriod = (a: Period, b: Period): boolean =>
 
 /**
  * The first year a population's menu offers: `MENU_FIRST_YEAR`, or the contract awards' floor year when the API serves
- * an earlier one (owner, 1 December 2026: the contracts and frameworks tabs start at min(2019, the floor's year); a floor
- * inside a year still offers that year, cut at the floor). The direct purchases pass no floor and keep 2019.
+ * an earlier one (owner, 1 December 2026: the contracts and frameworks tabs start at min(the direct purchases' year, the floor's year); a floor
+ * inside a year still offers that year, cut at the floor). The direct purchases pass no floor and keep their own.
  */
 export function menuStartYear(contractFloor: string | null | undefined): number {
   const year = contractFloor && /^\d{4}-\d{2}-\d{2}$/u.test(contractFloor) ? Number(contractFloor.slice(0, 4)) : MENU_FIRST_YEAR

@@ -5,6 +5,7 @@ import { LegalAnalyticsError } from '../../api/legal-analytics-api.live'
 import { AnalyticsProblem } from './analytics-notes'
 
 vi.mock('@tanstack/react-router', () => ({
+  useHydrated: () => true,
   Link: ({ children, to, ...props }: { readonly children: ReactNode; readonly to: string }) => (
     <a href={to} {...props}>
       {children}

@@ -33,7 +33,7 @@ import { caWinnerShown, isCaWinnerCode } from '../lib/contract-award-model'
  *
  * - tier 0, the answer: the figures (the window and the one before it) and
  *   the ranked list or the series the group-by asks for;
- * - tier 1, the context: the firms' concentration, the years since 2019;
+ * - tier 1, the context: the firms' concentration, the years since 2018;
  * - tier 2, the names: the spine's labels and the CPV labels for the keys
  *   the answer holds; the counties from the reference read, the localities
  *   from the map's own file.
@@ -735,7 +735,7 @@ export function planAnswer(query: Query, cutoffs: AnalyticsCutoff | null, option
   const build = cutoffs?.builds[population.cutoff] ?? null
   const kept = keptUnder(cutoffs, population)
   const now = period ? scopeOf(query, period) : null
-  // The window before is compared only where the population compares: direct purchases, never before 2019.
+  // The window before is compared only where the population compares: direct purchases, never before 2018.
   const firstYear = comparableFromOf(population, cutoffs?.contractFloor)
   const comparable = period !== null && population.changes && period.previous.from >= `${firstYear}-01`
   const before = period && comparable ? scopeOf(query, period.previous) : null

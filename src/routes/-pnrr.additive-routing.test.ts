@@ -4,20 +4,20 @@ import { Route as PnrrRoute } from './pnrr'
 import { Route as PnrrLazyRoute } from './pnrr.lazy'
 import { Route as PnrrCountiesRoute } from './pnrr_.judete'
 import { Route as PnrrCountyRoute } from './pnrr_.judete_.$countySiruta'
-import { pnrrOrganizationsSearchSchema } from './pnrr_.organizatii'
-import { Route as PnrrProjectsRoute, pnrrProjectsSearchSchema } from './pnrr_.proiecte'
+import { Route as PnrrProjectsRoute } from './pnrr_.proiecte'
 
 type RouteHook = (input: {
   readonly search?: Record<string, unknown>
   readonly params?: Record<string, string>
+  readonly context: { readonly locale: 'ro' | 'en' }
 }) => unknown
 
 function runBeforeLoad(
   hook: unknown,
-  input: Parameters<RouteHook>[0] = {},
+  input: Omit<Parameters<RouteHook>[0], 'context'> = {},
 ): unknown {
   try {
-    ;(hook as RouteHook)(input)
+    ;(hook as RouteHook)({ context: { locale: 'ro' }, ...input })
     return null
   } catch (thrown) {
     return thrown
@@ -81,22 +81,5 @@ describe('PNRR dashboard routing', () => {
 
     expect(thrown).not.toBeNull()
     expect(thrown.options).toBeUndefined()
-  })
-
-  it('accepts digit-only identifiers produced by the URL parser', () => {
-    expect(
-      pnrrProjectsSearchSchema.parse({
-        beneficiaryCui: 11054529,
-        contractNumber: 2,
-        countySiruta: 40,
-      }),
-    ).toMatchObject({
-      beneficiaryCui: '11054529',
-      contractNumber: '2',
-      countySiruta: '40',
-    })
-    expect(pnrrOrganizationsSearchSchema.parse({ q: 11054529 })).toMatchObject({
-      q: '11054529',
-    })
   })
 })

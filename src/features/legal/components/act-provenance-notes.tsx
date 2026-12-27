@@ -3,10 +3,11 @@ import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 import { AlertTriangle, Info } from 'lucide-react'
 import type { LegalActDetail } from '@/schemas/legal'
-import { hasSummaryContent } from '../lib/act-facts'
+import { hasSummaryContent, headPublication } from '../lib/act-facts'
 import { repealSaid } from '../lib/act-repeal'
 import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { isWithheld } from '../lib/act-withheld'
+import { isUnknownStatus } from '../lib/legal-vocabulary'
 import { isLegalMockEnabled } from '../lib/mock-mode'
 import { ActAccordionItem } from './act-accordion'
 
@@ -46,10 +47,17 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
   // Facts left out on purpose are said where the summary stood (`act-withheld-note.tsx`): not a gap, nor a derived status.
   const withheld = isWithheld(act)
   const hasNoSummary = !withheld && (!act.summary || !hasSummaryContent(act.summary))
-  const hasNoPublication = act.gazettePublications.length === 0
+  const hasNoPublication = act.gazetteLink === null && act.gazettePublications.length === 0
+  // The head may still state an issue then: the one the Portal's own line names.
+  const statesPortalIssue = hasNoPublication && headPublication(act) !== null
   const repealed = repealSaid(act.repeal, act.status) === 'happened'
   const repealingLaw = act.repeal?.by?.name
   const clause = reviewedRepealOf(act.actId)?.clause
+  // Where the status comes from (owner, 24 December 2026): read in the texts, the Portal's own mark for any other repealed
+  // act (the server keeps no repeal that only a link states), or derived. An act with no known status shows none to explain.
+  const signal = act.statusEvidence?.signal
+  const readInTexts = signal === 'held_text' || signal === 'reviewed_text'
+  const hasNoStatus = act.status === null || isUnknownStatus(act.status)
 
   const notes: ReadonlyArray<{
     key: string
@@ -89,6 +97,25 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
                 Abrogarea este citită direct în textul care o dispune, nu dedusă din
                 legăturile dintre acte.
               </Trans>
+            ) : hasNoStatus ? (
+              <Trans>
+                Pagina nu ține cont de deciziile Curții Constituționale. Un articol declarat
+                neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică
+                separat deciziile Curții.
+              </Trans>
+            ) : readInTexts ? (
+              <Trans>
+                Statutul afișat este citit în textele actelor care privesc acest act, nu dedus
+                din legăturile dintre acte. Poate lipsi totuși o abrogare pe care nu o
+                cunoaștem. Statutul nu ține cont de deciziile Curții Constituționale. Un articol
+                declarat neconstituțional poate apărea în continuare ca fiind în vigoare.
+                Verifică separat deciziile Curții.
+              </Trans>
+            ) : act.status === 'abrogat' ? (
+              <Trans>
+                Abrogarea este preluată din mențiunea Portalului Legislativ pentru acest act, nu
+                citită în textul care o dispune.
+              </Trans>
             ) : (
               <Trans>
                 Statutul afișat este dedus din legăturile dintre acte și din mențiunile
@@ -108,11 +135,15 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
             body: (
               // No corpus-wide match rate here: no query serves it, and a
               // dated measurement would outlive the corpus it measured.
-              <Trans>
-                Nu am putut lega acest act de un număr din Monitorul Oficial.
-                Legătura dintre publicările din Monitor și actele din Portal
-                Legislativ nu este sigură pentru toate actele.
-              </Trans>
+              statesPortalIssue ? (
+                <Trans>
+                  Numărul din Monitorul Oficial de mai sus este cel indicat de Portalul Legislativ; arhiva noastră nu îl confirmă.
+                </Trans>
+              ) : (
+                <Trans>
+                  Nu am putut confirma în ce număr din Monitorul Oficial a apărut acest act.
+                </Trans>
+              )
             ),
           },
         ]

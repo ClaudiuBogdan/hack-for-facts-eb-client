@@ -5,6 +5,7 @@ import { PublicEnterprisePending } from '@/features/public-enterprises/component
 import { PublicEnterpriseRouteNotFound } from '@/features/public-enterprises/components/enterprise/enterprise-states'
 import { buildPublicEnterpriseHead, neutralEnterpriseTitle, type PublicEnterpriseSeo } from '@/features/public-enterprises/lib/enterprise-head'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
+import { shareImageLang } from '@/lib/share-image-version'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import { parsePublicEnterpriseCuiParam } from '@/features/public-enterprises/lib/enterprise-cui'
@@ -79,7 +80,7 @@ export const Route = createFileRoute('/public-enterprises/$cui')({
   // with no head of its own: a crawler must not keep a page drawn from nothing, nor drop the good one.
   head: ({ params, loaderData, match }) => {
     if (loaderData?.recordUnread) return {}
-    if (loaderData?.seo) return buildPublicEnterpriseHead(loaderData.seo, match.context.locale)
+    if (loaderData?.seo) return buildPublicEnterpriseHead(loaderData.seo, match.context.locale, match.context.siteUrl, shareImageLang(match.search))
     const cui = parsePublicEnterpriseCuiParam(params.cui)
     return { meta: [{ title: cui ? neutralEnterpriseTitle(cui) : 'Transparenta.eu' }, { name: 'robots', content: 'noindex' }] }
   },

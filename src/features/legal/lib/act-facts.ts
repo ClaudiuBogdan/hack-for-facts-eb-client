@@ -22,42 +22,58 @@ export function uniqueGazettePublication(
   )
 }
 
-/** The publication the head states, and the reader's masthead hides behind: a sure gazette match, or the Portal's own line. */
+/** The publication the head states, and the reader's masthead hides behind: the proven issue, a sure gazette match, or the Portal's own line. */
 export type HeadPublication = {
   readonly issueNumber: number
   readonly partCode: string | null
   readonly issueDate: string | null
   /** The issue's page on monitoruloficial.ro: only a matched issue has one, and it is never built. */
   readonly pdfUrl: string | null
+  /** What names the issue: the gazette's own record, or the Portal's line alone. */
+  readonly basis: 'gazette-match' | 'portal-masthead'
 }
 
 const RO_MONTHS = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie']
 
-/** „MONITORUL OFICIAL nr. 1020 din 21 decembrie 2006" read as its issue and day; null for any other writing. */
-export function readMastheadPublication(raw: string | null): { readonly issueNumber: number; readonly issueDate: string } | null {
-  const match = /^\s*MONITORUL OFICIAL\s+nr\.\s*(\d{1,3}(?:\.\d{3})+|\d+)\s+din\s+(\d{1,2})\s+(\p{L}+)\s+(\d{4})\s*$/iu.exec(raw ?? '')
-  if (match === null) return null
-  const [, number = '', day = '', month = '', year = ''] = match
+/** A day written in Romanian („21 decembrie 2006") as an ISO day; null for a day the calendar does not have. */
+export function readRomanianDay(text: string): string | null {
+  const [, day = '', month = '', year = ''] = /(?:^|\D)(\d{1,2})\s+(\p{L}+)\s+(\d{4})(?!\d)/u.exec(text) ?? []
   const monthIndex = RO_MONTHS.indexOf(month.toLowerCase())
-  // A day the calendar has: „29 februarie 2023" is none (Codex review, round 1).
+  // „29 februarie 2023" is none (Codex review, round 1).
   const date = new Date(Date.UTC(Number(year), monthIndex, Number(day)))
   if (monthIndex < 0 || date.getUTCMonth() !== monthIndex || date.getUTCDate() !== Number(day)) return null
-  return { issueNumber: Number(number.replace(/\./gu, '')), issueDate: `${year}-${String(monthIndex + 1).padStart(2, '0')}-${day.padStart(2, '0')}` }
+  return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${day.padStart(2, '0')}`
+}
+
+/** „MONITORUL OFICIAL nr. 1020 din 21 decembrie 2006" read as its issue and day; null for any other writing. */
+export function readMastheadPublication(raw: string | null): { readonly issueNumber: number; readonly issueDate: string } | null {
+  const match = /^\s*MONITORUL OFICIAL\s+nr\.\s*(\d{1,3}(?:\.\d{3})+|\d+)\s+din\s+(\d{1,2}\s+\p{L}+\s+\d{4})\s*$/iu.exec(raw ?? '')
+  if (match === null) return null
+  const [, number = '', day = ''] = match
+  const issueDate = readRomanianDay(day)
+  return issueDate === null ? null : { issueNumber: Number(number.replace(/\./gu, '')), issueDate }
 }
 
 /**
- * What the head states under „Publicat în": the one sure gazette match; else, when the act is matched to no issue at
- * all, the Portal's own masthead line of the default text (owner, 26 November 2026), only when that text is the
- * original or a consolidation of it (a republication's masthead is its own issue's) and the line names the day of the
- * act's FIRST original form (the earliest, listed or canonical). An act with matches that are only probable states
- * none: the record's band says how probable.
+ * What the head states under „Publicat în": the issue proven for the act (`gazetteLink`), as the band below states it
+ * first; without one, the one sure gazette match; else, when the act is matched to no issue at all, the Portal's own
+ * masthead line of the default text (owner, 26 November 2026), only when that text is the original or a consolidation
+ * of it (a republication's masthead is its own issue's) and the line names the day of the act's FIRST original form
+ * (the earliest, listed or canonical). An act with matches that are only probable states none: the record's band says
+ * how probable.
  */
 export function headPublication(act: LegalActDetail): HeadPublication | null {
   // The issues listed are not all this act's: none is „the" publication.
   if (isWithheld(act)) return null
+  const proven = act.gazetteLink
+  if (proven !== null) {
+    if (proven.issueNumber === null) return null
+    const { issueNumber, partCode, issueDate, pdfUrl } = proven
+    return { issueNumber, partCode, issueDate, pdfUrl, basis: proven.proof === 'portal_line' ? 'portal-masthead' : 'gazette-match' }
+  }
   const unique = uniqueGazettePublication(act)
   if (unique !== null && unique.issueNumber !== null) {
-    return { issueNumber: unique.issueNumber, partCode: unique.partCode, issueDate: unique.issueDate, pdfUrl: unique.pdfUrl }
+    return { issueNumber: unique.issueNumber, partCode: unique.partCode, issueDate: unique.issueDate, pdfUrl: unique.pdfUrl, basis: 'gazette-match' }
   }
   if (act.gazettePublications.length > 0) return null
   const canonical = act.canonical
@@ -73,7 +89,7 @@ export function headPublication(act: LegalActDetail): HeadPublication | null {
     .map((doc) => doc.firstPublicationDate ?? doc.versionDate)
     .filter((day): day is string => day !== null)
     .sort()[0]
-  return firstDay === masthead.issueDate ? { issueNumber: masthead.issueNumber, partCode: null, issueDate: masthead.issueDate, pdfUrl: null } : null
+  return firstDay === masthead.issueDate ? { issueNumber: masthead.issueNumber, partCode: null, issueDate: masthead.issueDate, pdfUrl: null, basis: 'portal-masthead' } : null
 }
 
 /**

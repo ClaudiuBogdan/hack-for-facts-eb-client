@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { event as eventOf } from '@/features/elections/test/catalog-fixtures'
+import { indexedLinks } from '@/test/route-head'
 
 const { readEventForSsr, prefetchElection, notFoundError } = vi.hoisted(() => ({
   readEventForSsr: vi.fn(),
@@ -168,7 +169,7 @@ describe('/alegeri/$electionKey', () => {
   it('names the event in the head, from the server’s read or the cache, canonical on its encoded key', () => {
     const fromLoader = route.head({ params: { electionKey: 'ro:local:2024' }, loaderData: { event: EVENT }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
     expect(titleOf(fromLoader)).toBe('Alegeri locale 2024 — Transparenta.eu')
-    expect(fromLoader.links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/alegeri/ro%3Alocal%3A2024' }])
+    expect(fromLoader.links).toEqual(indexedLinks('https://transparenta.eu/alegeri/ro%3Alocal%3A2024'))
     const fromCache = route.head({
       params: { electionKey: 'ro:presidential:2025' },
       match: { context: { locale: 'ro', queryClient: queryClient(eventOf({ eventKey: 'ro:presidential:2025', family: 'presidential', year: 2025 })) } },

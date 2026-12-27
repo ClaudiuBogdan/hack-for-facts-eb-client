@@ -354,3 +354,9 @@ export function partnersLede(profile: SupplierView): string | null {
         : null
   return [opening, partner].filter(Boolean).join(' ')
 }
+
+/** The year of a firm's first sale: „sau mai devreme" for the first year of all, and while an earlier year's contracts were not counted. */
+export function firstSaleText(year: number, contractYearsCovered: ReadonlySet<number>): string {
+  const known = year > DIRECT_COMPARABLE_FROM && Array.from({ length: year - DIRECT_COMPARABLE_FROM }, (_, index) => DIRECT_COMPARABLE_FROM + index).every((earlier) => contractYearsCovered.has(earlier))
+  return known ? String(year) : t`${year} sau mai devreme`
+}

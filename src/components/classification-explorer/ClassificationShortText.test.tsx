@@ -6,7 +6,8 @@ import { createTestQueryClient, render, screen, waitFor } from '@/test/test-util
 import economic from '@/assets/economic-classifications-general-ro.json'
 import functional from '@/assets/functional-classifications-general-ro.json'
 import type { ClassificationType } from '@/types/classification-explorer'
-import { ClassificationShortText } from './ClassificationShortText'
+import { buildClassificationTree, classificationHierarchy, getAllClassifications } from '@/lib/classification-explorer-utils'
+import { ClassificationShortText, ClassificationShortTextOfCode } from './ClassificationShortText'
 
 const language = vi.hoisted(() => ({ link: undefined as { readonly lang: 'en' } | undefined }))
 vi.mock('@/lib/hooks/use-link-language', () => ({ useLinkLanguage: () => language.link }))
@@ -30,12 +31,13 @@ const FROM_API = {
 vi.mock('@/lib/api/labels', () => ({ getAllFunctionalClassifications: async () => FROM_API.functional, getAllEconomicClassifications: async () => FROM_API.economic }))
 
 const clean = (element: Element | null) => element?.textContent?.replace(/\s+/gu, ' ').trim()
-async function textOf(type: ClassificationType, code: string, { isOnItsPage = false }: { readonly isOnItsPage?: boolean } = {}) {
+const read = (container: Element) => ({ said: [...container.querySelectorAll('h1, h3, p, li')].map(clean), links: [...container.querySelectorAll('a')].map((link) => link.getAttribute('href')) })
+async function textOf(type: ClassificationType, code: string) {
   const queryClient = createTestQueryClient()
-  const { container } = render(<ClassificationShortText type={type} code={code} isOnItsPage={isOnItsPage} />, { queryClient })
+  const { container } = render(<ClassificationShortTextOfCode type={type} code={code} />, { queryClient })
   await waitFor(() => expect(queryClient.getQueryState(['native-classifications', type])?.status).toBe('success'))
   await waitFor(() => expect(screen.getByRole('heading')).toBeInTheDocument())
-  return { said: [...container.querySelectorAll('h1, h3, p, li')].map(clean), links: [...container.querySelectorAll('a')].map((link) => link.getAttribute('href')) }
+  return read(container)
 }
 
 const SPENDING = 'Cod din clasificația funcțională a bugetelor publice, la cheltuieli.'
@@ -65,8 +67,9 @@ describe('what the official lists say of a code', () => {
     expect(links).toEqual(['03.01', '03.02', '03.03', '03.04', '03.05'].map((code) => `/classifications/functional/${code}`))
   })
 
-  it('on the code\'s own page, which shows both beside it, says neither what it belongs to nor what it contains', async () => {
-    const { said, links } = await textOf('functional', '65', { isOnItsPage: true })
+  it('on the code\'s own page, which shows both beside it, says neither what it belongs to nor what it contains', () => {
+    const tree = buildClassificationTree(getAllClassifications('functional', 'ro'))
+    const { said, links } = read(render(<ClassificationShortText type="functional" code="65" hierarchy={classificationHierarchy({ tree, code: '65' })} isOnItsPage />).container)
     expect(said).toEqual(['65 Învățământ', SPENDING])
     expect(links).toEqual([])
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
@@ -77,6 +80,11 @@ describe('what the official lists say of a code', () => {
   })
   it('… nor does a level the lists only pass through', async () => {
     expect((await textOf('functional', '72.09')).said).toEqual(['72.09'])
+  })
+
+  it('00 has its name alone: it says that a sum has no code, and is none itself', () => {
+    const tree = buildClassificationTree(getAllClassifications('economic', 'ro'))
+    expect(read(render(<ClassificationShortText type="economic" code="00" hierarchy={classificationHierarchy({ tree, code: '00' })} isOnItsPage />).container).said).toEqual(['00 Fără clasificație economică'])
   })
 
   it('a name does not repeat its number', async () => {

@@ -59,7 +59,6 @@ function voteDetail(after?: string) {
     voteDate: '2025-06-18',
     title: 'Proiect de lege',
     outcome: 'adoptat',
-    divisionNumber: 1,
     billKey: null,
     tally: { pentru: BALLOT_COUNT, impotriva: 0, abtinere: 0, nuAVotat: 0, present: BALLOT_COUNT },
     groupBreakdown: [
@@ -108,6 +107,19 @@ describe('a vote’s ballots are read in full without a session', () => {
     expect(sent.map((request) => request.variables.after ?? null)).toEqual([null, '100', '200'])
     expect(sent.map((request) => request.authorization)).toEqual([null, null, null])
     expect(getBearer).not.toHaveBeenCalled()
+  })
+
+  it('reads from the bill’s own steps whose record says that the vote adopted it, and keeps only the answer', async () => {
+    expect(await fetchParliamentVoteDetailLive('camera', VOTE_KEY)).toMatchObject({ adoptionRecord: null })
+    const query = JSON.parse(String(vi.mocked(fetch).mock.calls[0]![1]!.body)).query.replace(/\s+/gu, ' ')
+    // The schema takes a missing field for an absent one: without these the page would fall silent, and nothing else would notice.
+    expect(query).toContain('dossierBillKeys events { sourceBillKey eventDate chamberCode stepKind description voteIdv links { targetKey } }')
+    const events = [{ sourceBillKey: '1', eventDate: '2025-06-18', chamberCode: 'CD', stepKind: 'adopted', description: 'adoptat de Camera Deputatilor', voteIdv: null, links: [] }]
+    const bill = { billKey: '1', title: 'Proiect de lege', plxNumber: null, plxYear: null, senateNumber: null, senateYear: null, dossierBillKeys: ['1'], events }
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ data: { parliamentVote: { ...voteDetail('200'), voteLinks: [{ billKey: '1', role: 'final_adoption', resolutionStatus: 'linked', bill }] } } }))
+    const detail = await fetchParliamentVoteDetailLive('camera', VOTE_KEY)
+    expect(detail).toMatchObject({ adoptionRecord: 'cdep.ro' })
+    expect(JSON.stringify(detail)).not.toContain('adoptat de Camera')
   })
 
   it('still reads a later page of the vote list and of a member’s votes as the signed-in visitor', async () => {

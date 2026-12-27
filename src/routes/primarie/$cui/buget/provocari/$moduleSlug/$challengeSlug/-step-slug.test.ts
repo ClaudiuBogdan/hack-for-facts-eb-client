@@ -48,13 +48,16 @@ describe('challenge step route loader', () => {
   })
 
   it('preloads the selected challenge step content for SSR', async () => {
+    const words = (text: string) => ({ ro: text, en: text })
     getChallengeModuleBySlugMock.mockReturnValue({
       challenges: [
         {
           slug: 'challenge-a',
+          description: words('Despre'),
           steps: [
             {
               slug: 'step-a',
+              title: words('Pasul'),
               contentDir: 'budget-basics/step-a',
             },
           ],
@@ -88,6 +91,7 @@ describe('challenge step route loader', () => {
     ).resolves.toEqual({
       section: 'intro',
       view: 'section',
+      lesson: { title: words('Pasul'), description: words('Despre') },
     })
 
     expect(getChallengeModuleBySlugMock).toHaveBeenCalledWith('module-a')

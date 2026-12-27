@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanPnrrSearch,
+  parsePnrrPageSearch,
   parsePnrrSearch,
   parsePnrrSearchString,
 } from "./pnrr";
@@ -125,6 +126,12 @@ describe("pnrr search schema", () => {
       ),
     ).toEqual(["overview", "projects", "anomalies", "map", "beneficiaries"]);
     expect(() => parsePnrrSearch({ view: "advanced" })).toThrow();
+  });
+
+  it("drops a value the page cannot read, and keeps the rest", () => {
+    expect(parsePnrrPageSearch({ view: "advanced", search: "drum" })).toEqual({ view: undefined, search: "drum" });
+    expect(parsePnrrSearchString("?view=advanced&search=drum", parsePnrrPageSearch)).toEqual({ view: undefined, search: "drum" });
+    expect(parsePnrrPageSearch({ view: "map" })).toEqual({ view: "map" });
   });
 
   it("keeps beneficiary table sort state in the canonical URL search state", () => {

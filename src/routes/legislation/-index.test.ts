@@ -17,6 +17,10 @@ vi.mock('@/features/legal/api/legal-analytics-api', async () => {
   }
 })
 
+/** The codes and the changes, read on their own (`legal-hub-lists-ssr.test.ts`). */
+const readHubListsMock = vi.fn<(today: string) => Promise<readonly { queryKey: readonly unknown[]; data: unknown; readAt: number }[]>>()
+vi.mock('@/features/legal/api/legal-hub-lists-ssr', () => ({ readHubListsForSsr: readHubListsMock }))
+
 type LoaderData = { readonly seeded?: boolean; readonly analyticsUnavailable?: boolean }
 
 async function importRoute() {
@@ -54,6 +58,8 @@ describe('/legislation loader', () => {
     vi.resetModules()
     routeStub.mockClear()
     fetchAnalyticsMock.mockReset()
+    readHubListsMock.mockReset()
+    readHubListsMock.mockResolvedValue([])
   })
 
   it('renders the aggregate answers on the server, all started together', async () => {
@@ -74,7 +80,22 @@ describe('/legislation loader', () => {
     expect(viewsRead().sort()).toEqual(['breakdown', 'head', 'series', 'summary'])
   })
 
-  it('puts nothing that names an act into the server payload', async () => {
+  it('fills the codes and the changes, dated by their read, beside the aggregate answers', async () => {
+    fetchAnalyticsMock.mockImplementation(answerOf)
+    let fill: (seeds: Awaited<ReturnType<typeof readHubListsMock>>) => void = () => undefined
+    readHubListsMock.mockReturnValue(new Promise((resolve) => (fill = resolve)))
+    const route = await importRoute()
+    const queryClient = new QueryClient()
+    const pending = asServerRender(() => route.loader({ context: { queryClient } }))
+    // Started with the analytics, not after them.
+    await vi.waitFor(() => expect(viewsRead()).toHaveLength(4))
+    expect(readHubListsMock).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/u))
+    fill([{ queryKey: ['legal', 'landing', 'codes'], data: 'the codes', readAt: 1_000 }])
+    expect(await pending).toEqual({ seeded: true, analyticsUnavailable: false })
+    expect(queryClient.getQueryState(['legal', 'landing', 'codes'])).toMatchObject({ data: 'the codes', dataUpdatedAt: 1_000 })
+  })
+
+  it('reads no analytics view that names acts on the server', async () => {
     fetchAnalyticsMock.mockImplementation(answerOf)
     const route = await importRoute()
     const queryClient = new QueryClient()

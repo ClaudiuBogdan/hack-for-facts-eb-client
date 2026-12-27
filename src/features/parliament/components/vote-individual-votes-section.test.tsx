@@ -103,9 +103,10 @@ function renderSection({ tab }: { readonly tab?: VoteTab } = {}) {
   )
 }
 
-function renderConflictSection() {
+function renderConflictSection(own: Partial<ParliamentVoteDetail> = {}) {
   const conflictDetail: ParliamentVoteDetail = {
     ...detail,
+    ...own,
     groupBreakdown: [
       ...detail.groupBreakdown,
       {
@@ -547,6 +548,24 @@ describe('VoteIndividualVotesSection', () => {
       'aria-selected',
       'true',
     )
+  })
+
+  it('says that the list does not match the published result, with both numbers, in place of the general note', () => {
+    const { unmount } = render(<VoteIndividualVotesSection detail={detail} groupColors={{}} memberJudete={{}} />)
+    expect(screen.getByText(/^Numărul de voturi pe grup poate diferi/u)).toBeInTheDocument()
+    unmount()
+    const marked = { ...detail, tallyMismatch: true, tally: { ...detail.tally, pentru: 151 } }
+    render(<VoteIndividualVotesSection detail={marked} groupColors={{}} memberJudete={{}} />)
+    expect(
+      screen.getByText('Lista nominală nu se potrivește cu rezultatul publicat al votului: lista are 133 de voturi pentru, rezultatul publicat are 151.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/^Numărul de voturi pe grup poate diferi/u)).not.toBeInTheDocument()
+  })
+
+  it('keeps the note on contradictory positions beside it: it can be the reason', () => {
+    renderConflictSection({ tallyMismatch: true, tally: { ...detail.tally, impotriva: 3 } })
+    expect(screen.getByText(/lista are 2 voturi împotrivă, rezultatul publicat are 3\.$/u)).toBeInTheDocument()
+    expect(screen.getByText(/^1 poziție are alegeri contradictorii/u)).toBeInTheDocument()
   })
 
   it('hides the conflict and unclear tabs when the division has none', () => {

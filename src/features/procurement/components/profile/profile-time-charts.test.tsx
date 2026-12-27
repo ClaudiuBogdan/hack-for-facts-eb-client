@@ -32,12 +32,12 @@ const TEXT: YearsChartText = {
 
 const column = (year: number, overrides: Partial<YearColumn> = {}): YearColumn => ({
   year,
-  value: year >= 2019 ? 1_000_000 * (year - 2017) : null,
-  count: year >= 2019 ? 10 : null,
+  value: year >= 2018 ? 1_000_000 * (year - 2017) : null,
+  count: year >= 2018 ? 10 : null,
   contracts: 3,
   parties: null,
   part: false,
-  published: year >= 2019,
+  published: year >= 2018,
   ...overrides,
 })
 
@@ -73,13 +73,13 @@ describe('YearsChart', () => {
 
   it('hatches a year whose direct purchases are not published, never drawing it as none, and keeps its contracts', () => {
     const onChoice = vi.fn()
-    wrap(<YearsChart columns={[column(2018), column(2019), column(2020)]} picked={2018} hasDirect partYear={null} through={null} text={TEXT} onChoice={onChoice} />)
-    const early = screen.getByRole('button', { name: /^2018,/u })
-    expect(early).toHaveAttribute('aria-label', '2018, achiziții directe nepublicate, 3 contracte')
+    wrap(<YearsChart columns={[column(2017), column(2018), column(2020)]} picked={2017} hasDirect partYear={null} through={null} text={TEXT} onChoice={onChoice} />)
+    const early = screen.getByRole('button', { name: /^2017,/u })
+    expect(early).toHaveAttribute('aria-label', '2017, achiziții directe nepublicate, 3 contracte')
     expect(early).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('achiziții directe nepublicate (înainte de 2019)')).toBeInTheDocument()
+    expect(screen.getByText('achiziții directe nepublicate (înainte de 2018)')).toBeInTheDocument()
     // The table for assistive technology says it too.
-    const row = screen.getByRole('rowheader', { name: '2018' }).closest('tr')!
+    const row = screen.getByRole('rowheader', { name: '2017' }).closest('tr')!
     expect(within(row).getAllByText('nepublicate')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: /^2020,/u }))
     expect(onChoice).toHaveBeenCalledWith(2020)
@@ -130,7 +130,7 @@ describe('MonthsGrid', () => {
     )
     const grid = screen.getByRole('table', { name: 'Pe ani și luni' })
     const cells = within(grid).getAllByRole('button')
-    expect(cells).toHaveLength(24)
+    expect(cells).toHaveLength(36)
     expect(cells.filter((cell) => cell.tabIndex === 0).map((cell) => cell.getAttribute('aria-label'))).toEqual(['martie 2019: 100 lei'])
     expect(within(grid).getByRole('button', { name: 'decembrie 2020: date incomplete' })).toBeInTheDocument()
     expect(within(grid).getAllByRole('link').map((link) => link.getAttribute('data-search'))).toEqual(['{"perioada":2020}', '{"perioada":2019}'])

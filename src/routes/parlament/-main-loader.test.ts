@@ -13,7 +13,6 @@ vi.mock('@tanstack/react-router', () => ({
 
 const blocking = vi.hoisted(() => ({ value: true }))
 vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => blocking.value }))
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: () => 'https://example.test' }))
 
 const hub = vi.hoisted(() => ({
   seedParliamentHubForSsr: vi.fn(),
@@ -46,7 +45,7 @@ describe('/parlament loader: the figures’ window', () => {
     const data = await (await loaderOf())({ context: { queryClient } })
 
     expect(hub.seedParliamentHubForSsr).toHaveBeenCalledWith(queryClient, '2025-12-10')
-    expect(data).toEqual({ complete: true, windowStart: '2025-12-10', siteUrl: 'https://example.test' })
+    expect(data).toEqual({ complete: true, windowStart: '2025-12-10' })
   })
 
   it('keeps an incomplete seed’s flag beside the window', async () => {

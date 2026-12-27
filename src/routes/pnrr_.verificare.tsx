@@ -1,22 +1,8 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { pnrrViewRedirect } from "@/features/pnrr/lib/pnrr-view-redirect";
 
 export const Route = createFileRoute("/pnrr_/verificare")({
-  ssr: false,
-  beforeLoad: () => {
-    throw redirect({
-      to: "/pnrr",
-      search: { view: "anomalies" },
-      replace: true,
-    });
+  beforeLoad: ({ context }) => {
+    throw pnrrViewRedirect({ view: "anomalies", locale: context.locale });
   },
-  head: () => ({
-    meta: [
-      { title: "Verificare date PNRR — Transparenta.eu" },
-      {
-        name: "description",
-        content:
-          "Semnale deterministe de calitate, acoperire si legaturi lipsa in datele PNRR.",
-      },
-    ],
-  }),
 });

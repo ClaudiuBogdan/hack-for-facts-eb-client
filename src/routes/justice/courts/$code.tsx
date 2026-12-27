@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import { parseJusticeCourtSearch } from '@/schemas/justice-search'
@@ -66,7 +67,6 @@ export const Route = createFileRoute('/justice/courts/$code')({
   head: ({ params, loaderData, match }) => {
     if (loaderData?.recordUnread) return {}
     const translator = translatorFor(match.context.locale, match.pathname)
-    const canonical = `${getSiteUrl()}${courtPath(params.code)}`
     const year = loaderData?.year ?? JUSTICE_REFERENCE_YEAR
     const court = loaderData?.court ?? match.context.queryClient.getQueryData<CourtSheet | null>(justiceKeys.court(params.code, year)) ?? null
     const title = buildCourtDocumentTitle(translator, params.code)
@@ -75,17 +75,14 @@ export const Route = createFileRoute('/justice/courts/$code')({
       court && court.children.length > 0
         ? translator._(msg`${name}: dosarele de pe portalul instanțelor, pe ani, materii și etape, și instanțele de sub ea. Persoanele nu sunt numite.`)
         : translator._(msg`${name}: dosarele de pe portalul instanțelor, pe ani, materii și etape. Persoanele nu sunt numite.`)
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: canonical },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: [{ rel: 'canonical', href: canonical }],
-    }
+    return buildRouteHead({
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
+      path: courtPath(params.code),
+      locale: match.context.locale,
+      title,
+      description,
+      indexable: true,
+      breadcrumb: { above: [{ name: translator._(msg`Justiție`), path: '/justice' }], name },
+    })
   },
 })

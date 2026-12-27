@@ -14,7 +14,7 @@ import { clientSourceUrlSchema } from '@/lib/outside-source-url-schema'
  * is refused by it.
  */
 
-const BUYER_FIELDS = 'fiscalCode displayKind name'
+const BUYER_FIELDS = 'fiscalCode displayKind name nameSource'
 export const CA_WINNER_FIELDS = 'order displayKind fiscalCode name disclosed country'
 const WINNER_FIELDS = CA_WINNER_FIELDS
 export const CA_ROW_FIELDS = `recordId contractKind valueKind additive status amountLei nativeAmount currency flags awardDay title cpvCode winnerCount winners { ${WINNER_FIELDS} }`
@@ -45,6 +45,13 @@ export const PROCUREMENT_CONTRACT_AWARDS_QUERY = /* GraphQL */ `
       hasMore
       depthLimited
     }
+  }
+`
+
+/** The name SEAP gives a buyer no register names (`nameSource` `portal`), for its own page. */
+export const PROCUREMENT_BUYER_SEAP_NAME_QUERY = /* GraphQL */ `
+  query ProcurementBuyerSeapName($buyerFiscalCode: String!) {
+    summary: procurementContractAwardSummary(buyerFiscalCode: $buyerFiscalCode) { buyer { ${BUYER_FIELDS} } }
   }
 `
 
@@ -109,7 +116,15 @@ export const PROCUREMENT_CONTRACT_AWARD_QUERY = /* GraphQL */ `
 
 export const caWindowSchema = z.object({ floor: z.string(), from: z.string(), to: z.string().nullable() })
 
-export const caBuyerSchema = z.object({ fiscalCode: z.string(), displayKind: z.string(), name: z.string().nullable() })
+export const caBuyerSchema = z.object({
+  fiscalCode: z.string(),
+  displayKind: z.string(),
+  name: z.string().nullable(),
+  /** `portal`: a name taken from SEAP, checked in no public register; `registry` otherwise, null with no name. */
+  nameSource: z.string().nullish(),
+})
+
+export const buyerSeapNameResponseSchema = z.object({ summary: z.object({ buyer: caBuyerSchema }) })
 
 export const caWinnerSchema = z.object({
   order: z.number().nullable(),

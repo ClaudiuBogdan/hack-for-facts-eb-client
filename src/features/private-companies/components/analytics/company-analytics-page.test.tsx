@@ -243,6 +243,15 @@ describe('CompanyAnalyticsPage', () => {
     expect(search(router.search)).toEqual({ lang: 'ro', vedere: 'evolutie', editie: 7 })
   })
 
+  it('says above the county ranking how many companies are in no county, and nothing above another one', async () => {
+    router.search = { lang: 'ro', vedere: 'defalcare' }
+    const { rerender } = renderPage()
+    expect(await screen.findByText(/^10 firme au înregistrări la Registrul Comerțului în mai multe județe/)).toBeInTheDocument()
+    router.search = { lang: 'ro', vedere: 'defalcare', dupa: 'forma' }
+    rerender()
+    await waitFor(() => expect(screen.queryByText(/înregistrări la Registrul Comerțului în mai multe/)).toBeNull())
+  })
+
   it('walks the answer’s tabs by keyboard: an arrow moves the focus only, Enter opens the tab', async () => {
     router.search = { lang: 'ro' }
     renderPage()

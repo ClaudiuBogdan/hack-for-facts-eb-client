@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { translatorFor } from '@/lib/i18n'
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { formatSittingHeadingDay, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
 import { BILL_TAB_VIEWS, buildParliamentRecordHead, FILTERED_VIEW, MEMBER_TAB_VIEWS, type ParliamentRecordFacts } from './parliament-head'
 
@@ -62,6 +63,21 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
     expect(robotsOf(buildParliamentRecordHead({ facts: BILL_23604, siteUrl: SITE, locale: 'ro', view: FILTERED_VIEW }))).toBe('noindex,follow')
   })
 
+  it('gives a bill and a final vote a picture of their own, described without saying what became of them', () => {
+    const image = (facts: ParliamentRecordFacts, input: Partial<Parameters<typeof buildParliamentRecordHead>[0]> = {}) => {
+      const { meta } = buildParliamentRecordHead({ facts, siteUrl: SITE, locale: 'ro', ...input })
+      return ['og:image', 'og:image:alt'].map((property) => meta.find((tag) => tag.property === property)?.content)
+    }
+    expect(image(BILL_23604)).toEqual([`${SITE}/parlament/proiecte/23604/share-image.png?iv=${SHARE_IMAGE_VERSIONS.bill}`, expect.stringMatching(/^PL-x 690\/2026: Proiect de Lege pentru aprobarea/u)])
+    // English for the page's own ?lang=en, never for a language kept in a cookie.
+    expect(image(BILL_23604, { locale: 'en' })[0]).not.toContain('lang=en')
+    expect(image(BILL_23604, { locale: 'en', imageLang: 'en' })[0]).toBe(`${SITE}/parlament/proiecte/23604/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS.bill}`)
+
+    const vote = { kind: 'vote', path: '/parlament/voturi/camera/cdep%3A37477', chamber: 'camera', title: 'Vot final adoptare', heldAt: '2026-10-21T12:00:00Z', outcome: 'adoptat', votesFor: 210, votesAgainst: 45, abstentions: 1, final: true } as const
+    expect(image(vote)).toEqual([`${SITE}/parlament/voturi/camera/cdep%3A37477/share-image.png?iv=${SHARE_IMAGE_VERSIONS.vote}`, 'Vot: Camera Deputaților, 21 octombrie 2026'])
+    expect(image({ ...vote, final: false })).toEqual([undefined, undefined])
+  })
+
   it('names a vote by its subject and day, and says its outcome and tally', () => {
     const head = buildParliamentRecordHead({
       facts: {
@@ -74,6 +90,7 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
         votesFor: 210,
         votesAgainst: 45,
         abstentions: 12,
+        final: true,
       },
       siteUrl: SITE,
       locale: 'ro',
@@ -210,7 +227,7 @@ describe('committees of one name in two legislatures (GSC-001 A5)', () => {
 
 it('labels a joint vote independently of its route and counts one abstention', () => {
   const head = buildParliamentRecordHead({
-    facts: { kind: 'vote', chamber: 'comun', title: 'Vot', path: '/parlament/voturi/camera/test', outcome: 'egalitate', votesFor: 4, votesAgainst: 4, abstentions: 1, heldAt: null },
+    facts: { kind: 'vote', chamber: 'comun', title: 'Vot', path: '/parlament/voturi/camera/test', outcome: 'egalitate', votesFor: 4, votesAgainst: 4, abstentions: 1, heldAt: null, final: false },
     siteUrl: SITE, locale: 'ro',
   })
   expect(descriptionOf(head)).toContain('Egalitate: 4 pentru, 4 împotrivă, 1 abținere. Camerele reunite')

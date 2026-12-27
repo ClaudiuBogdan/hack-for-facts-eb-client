@@ -16,10 +16,11 @@ import { caTotalText } from '../../lib/contract-award-text'
 import { categoryOfCode, type CategoryFigure } from '../../lib/home-categories'
 import { contractsCount, countText, directPurchasesCount, moneyText, monthText, percentText } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM, type RecentRecord } from '../../lib/home-model'
+import { OldPortalNote } from '../profile/old-portal-note'
 import { periodLinkSearch } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
 import type { ProcedureMix, SupplierView } from '../../lib/supplier-model'
-import { contractsClippedText, contractsStateText, noRowsText, partnersLede, whereLede } from '../../lib/supplier-text'
+import { contractsClippedText, contractsStateText, firstSaleText, noRowsText, partnersLede, whereLede } from '../../lib/supplier-text'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
@@ -154,6 +155,7 @@ export function SupplierHowBand({ view, procedures }: { readonly view: SupplierV
                 <ArrowUpRight className="size-3" aria-hidden="true" />
               </AnalyticsLink>
             ) : null,
+            hasDirect ? <OldPortalNote key="old-portal" from={view.period.from} to={view.period.through ?? String(view.period.year)} /> : null,
           ]}
         />
         <Stat
@@ -611,7 +613,7 @@ export function SupplierFirmBand({ view }: { readonly view: SupplierView }) {
   const { company } = view
   const latest = company?.latest ?? null
   const facts = [
-    view.firstYear !== null ? { term: t`Prima vânzare în SEAP`, value: view.firstYear === DIRECT_COMPARABLE_FROM ? t`${DIRECT_COMPARABLE_FROM} sau mai devreme` : String(view.firstYear) } : null,
+    view.firstYear !== null ? { term: t`Prima vânzare în SEAP`, value: firstSaleText(view.firstYear, view.contractYearsCovered) } : null,
     latest?.turnover != null ? { term: t`Cifra de afaceri, ${latest.fiscalYear}`, value: moneyText(latest.turnover) } : null,
     latest?.employees != null ? { term: t`Angajați, ${latest.fiscalYear}`, value: countText(latest.employees) } : null,
   ].filter((fact): fact is NonNullable<typeof fact> => fact !== null)

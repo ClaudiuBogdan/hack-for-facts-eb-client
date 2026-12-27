@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
-import { getSiteUrl } from '@/config/env'
 import type { LocalMandates } from '@/features/elections/analytics/lib/mandates'
 import type { PartyResults } from '@/features/elections/analytics/lib/parties'
 import { buildCatalogDocumentTitle } from '@/features/elections/catalog/elections-catalog-text'
@@ -50,7 +49,9 @@ export const Route = createFileRoute('/alegeri/')({
     return electionsPageHead({
       title: buildCatalogDocumentTitle(translator),
       description: translator._(msg`Cum a votat România: voturile, mandatele și prezența la alegerile din 1990 încoace, pe județe și localități, din rezultatele oficiale.`),
-      canonical: `${getSiteUrl()}/alegeri`,
+      siteUrl: match.context.siteUrl,
+      path: '/alegeri',
+      locale: match.context.locale,
     })
   },
 })

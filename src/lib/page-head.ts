@@ -1,29 +1,5 @@
 import { serializeForInlineScript } from '@/lib/inline-script-json'
 
-/**
- * A page's own title, description and canonical URL, for its route `head`.
- *
- * TanStack reads `head` only from the route file (`createFileRoute`), never
- * from a `.lazy.tsx` one, so a page whose head sat in its lazy file was served
- * as "Transparenta.eu". The root route sets generic `og:*` and `twitter:*`
- * tags for the whole site, and a deeper route keeps them unless it sets the
- * same name, so the page names itself in all three.
- */
-export function buildPageHead({ title, description, canonical }: { readonly title: string; readonly description: string; readonly canonical: string }) {
-  return {
-    meta: [
-      { title },
-      { name: 'description', content: description },
-      { property: 'og:title', content: title },
-      { property: 'og:description', content: description },
-      { property: 'og:url', content: canonical },
-      { name: 'twitter:title', content: title },
-      { name: 'twitter:description', content: description },
-    ],
-    links: [{ rel: 'canonical', href: canonical }],
-  }
-}
-
 export type SeoLocale = 'ro' | 'en'
 
 /**
@@ -55,6 +31,16 @@ export function clampDescription(text: string, maxLength: number = DESCRIPTION_M
   if (clean.length <= maxLength) return clean
   const cut = clean.slice(0, maxLength - 1).replace(/ [^ ]*$/u, '').replace(/[ ,;:.–—-]+$/u, '')
   return `${cut}…`
+}
+
+/**
+ * A record's description, its title inside a sentence: where the whole one (`say`) is too long, the shorter one with the
+ * title cut first, so what is said of the title (who bought it) stands, unless it fills the description by itself.
+ */
+export function describeTitled(title: string, say: (title: string) => string, sayShort: (title: string) => string): string {
+  const whole = say(title)
+  if (whole.length <= DESCRIPTION_MAX_LENGTH) return whole
+  return sayShort(clampDescription(title, Math.max(DESCRIPTION_MAX_LENGTH - sayShort('').length, 20)))
 }
 
 export type RouteHeadImage = {
@@ -90,6 +76,8 @@ export type RouteHeadInput = {
   readonly image?: RouteHeadImage
   /** JSON-LD objects, each written as its own `application/ld+json` script. */
   readonly jsonLd?: readonly object[]
+  /** Where the page stands (`breadcrumbList`): the pages above it, and its own name. Written on an indexed page only. */
+  readonly breadcrumb?: { readonly above: readonly BreadcrumbLevel[]; readonly name: string }
   /**
    * The page answers in markdown too (`src/server/agent/`): an indexed page
    * names its `.md` address as an alternate (llmstxt.org's convention).
@@ -104,6 +92,21 @@ export type RouteHeadInput = {
   readonly social?: boolean
 }
 
+/** One level of a breadcrumb: a page's name, as the visible page writes it, and its path. */
+export type BreadcrumbLevel = { readonly name: string; readonly path: string }
+
+/**
+ * Where a page stands, for a search result: the levels from the top down to the page itself. Only a page a search
+ * engine may keep is a level, so a filtered list or a reader's own page is left out, though the visible page links it.
+ */
+export function breadcrumbList(levels: readonly { readonly name: string; readonly url: string }[]): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: levels.map(({ name, url }, index) => ({ '@type': 'ListItem', position: index + 1, name, item: url })),
+  }
+}
+
 /** The markdown twin of a page's address: `/entities/1.md`, `/entities/1.md?lang=en`. */
 export function markdownPageUrl({ siteUrl, path, locale }: { readonly siteUrl: string; readonly path: string; readonly locale: SeoLocale }): string {
   return localizedPageUrl({ siteUrl, path: `${path}.md`, locale })
@@ -114,6 +117,8 @@ export function markdownPageUrl({ siteUrl, path, locale }: { readonly siteUrl: s
  * language alternates, Open Graph and Twitter tags, and JSON-LD. One builder,
  * so every domain answers crawlers, link unfurlers and agents the same way.
  *
+ * - TanStack reads `head` only from the route file (`createFileRoute`), never
+ *   from a `.lazy.tsx` one: there, the page is served as "Transparenta.eu".
  * - The canonical is the page's own address in the response's language
  *   (`localizedPageUrl`), with `hreflang` ro / en / x-default beside it.
  * - Every tag the root route sets generically (`og:title`, `og:image:alt`,
@@ -122,9 +127,9 @@ export function markdownPageUrl({ siteUrl, path, locale }: { readonly siteUrl: s
  * - JSON-LD goes through `serializeForInlineScript`: source data can hold `</script>`.
  * - `siteUrl` must be the same on the server and in the browser, or the
  *   browser's head re-run adds a second canonical beside the server's: pass
- *   the request's origin carried in loader data (as the entity page does), not
- *   `getSiteUrl()`, whose fallback differs between the two when
- *   `VITE_SITE_URL` is unset (CI, local).
+ *   `match.context.siteUrl`, from the root's `beforeLoad`, not `getSiteUrl()`
+ *   alone, whose fallback differs between the two when `VITE_SITE_URL` is
+ *   unset (CI, local).
  */
 export function buildRouteHead(input: RouteHeadInput) {
   const { siteUrl, path, locale, title, indexable, image } = input
@@ -175,7 +180,13 @@ export function buildRouteHead(input: RouteHeadInput) {
     links.push({ rel: 'alternate', type: 'text/markdown', href: markdownPageUrl({ siteUrl, path, locale }) })
   }
 
-  const scripts = (input.jsonLd ?? []).map((value) => ({ type: 'application/ld+json', children: serializeForInlineScript(value) }))
+  const breadcrumb = indexable && input.breadcrumb
+  const trail = breadcrumb && [
+    // Where the language is in the path, a level's path carries it already.
+    ...breadcrumb.above.map(({ name, path: above }) => ({ name, url: input.languagePaths ? `${origin}${above}` : localizedPageUrl({ siteUrl, path: above, locale }) })),
+    { name: breadcrumb.name, url: canonical },
+  ]
+  const scripts = [...(input.jsonLd ?? []), ...(trail ? [breadcrumbList(trail)] : [])].map((value) => ({ type: 'application/ld+json', children: serializeForInlineScript(value) }))
 
   return { meta, links, scripts }
 }

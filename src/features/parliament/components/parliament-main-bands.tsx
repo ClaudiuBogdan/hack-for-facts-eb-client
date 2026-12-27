@@ -237,7 +237,7 @@ export function ParliamentAgendaBand() {
 
 /**
  * The latest votes as the votes list draws them (`VoteRegister`): under their day, then under the chamber, each row
- * with its division number, title, abstentions and the thumbs over the tally bar. One light read, the newest votes of
+ * with its title, abstentions and the thumbs over the tally bar. One light read, the newest votes of
  * all chambers together (`HUB_VOTES_BAND_SEARCH`); the list's own read is left to the list.
  */
 export function ParliamentVotesBand() {

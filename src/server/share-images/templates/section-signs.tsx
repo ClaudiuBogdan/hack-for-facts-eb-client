@@ -58,6 +58,23 @@ export function romania({ x, y, width, near }: { readonly x: number; readonly y:
   return countyShapes.counties.flatMap(({ d }) => d.split('M').slice(1).map(ring)).join('')
 }
 
+/** The whole country, white like any real place: at the right of the words, and higher where a bar stands under them. */
+export const Country = ({ barred = false }: { readonly barred?: boolean }): ReactElement => (
+  <path d={romania({ x: 920, y: barred ? 130 : 200, width: 244, near: 0.8 })} fill="#ffffff" stroke="#ffffff" strokeWidth={1.5} strokeLinejoin="round" />
+)
+
+/**
+ * A public office and its money: pediment and columns, a coin before them. With a clock tower it read as a school, the coin
+ * alone, between two arrows, as an exchange office. By itself, so that the institution card takes this sign and not the country.
+ */
+export const institutionsSign = (tone: string): ReactElement => (
+  <g>
+    <path fill={tone} d={poly([134, 0], [268, 74], [0, 74]) + block(0, 84, 268, 26) + every(4, (i) => block(18 + i * 64, 122, 40, 122)) + block(0, 256, 268, 44)} />
+    <path fill={tone} stroke={CUT} strokeWidth={16} d={disc(238, 222, 82)} />
+    <path fill={CUT} d={word(LEI, 192, 190, 92)} />
+  </g>
+)
+
 export const SIGNS: Readonly<Record<SectionId, (tone: string) => ReactElement>> = {
   // The Palace of the Parliament in Bucharest: wide, in steps, arches at its foot. No dome, which would be another country's.
   parliament: (tone) => (
@@ -104,15 +121,7 @@ export const SIGNS: Readonly<Record<SectionId, (tone: string) => ReactElement>> 
       <path fill={CUT} d={block(0, 176, 136, 12) + block(184, 176, 136, 12) + block(148, 160, 24, 44, 4)} />
     </g>
   ),
-  // A public office and its money: pediment and columns, a coin before them. With a clock tower it read as a school, the coin
-  // alone, between two arrows, as an exchange office.
-  institutions: (tone) => (
-    <g>
-      <path fill={tone} d={poly([134, 0], [268, 74], [0, 74]) + block(0, 84, 268, 26) + every(4, (i) => block(18 + i * 64, 122, 40, 122)) + block(0, 256, 268, 44)} />
-      <path fill={tone} stroke={CUT} strokeWidth={16} d={disc(238, 222, 82)} />
-      <path fill={CUT} d={word(LEI, 192, 190, 92)} />
-    </g>
-  ),
+  institutions: institutionsSign,
   // People with one cause. A hand that holds a heart asks for a donation.
   ngos: (tone) => (
     <g>

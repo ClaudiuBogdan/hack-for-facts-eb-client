@@ -44,6 +44,8 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     await mockApi.mockGraphQL('ProcurementCutoff', shared('procurement-cutoff'))
     await mockApi.mockGraphQL('CompanyProfile', 'abc-profile-eligible', { variables: { cui: ABC } })
     await mockApi.mockGraphQL('CompanyPublicMoney', shared('abc-public-money'), { variables: { cui: ABC } })
+    // Asked only of an open company, as this one is.
+    await mockApi.mockGraphQL('CompanyPnrrContracts', 'no-pnrr-contracts', { variables: { cui: ABC } })
     await mockApi.mockGraphQL('CompanyRegistrationDiff', shared('abc-registration-diff'), { variables: { cui: ABC } })
     await mockApi.mockGraphQL('ProcurementAggregates', shared('abc-aggregates'), { variables: { scope: { supplierCui: ABC, grain: 'direct_acquisition' } } })
     await mockApi.mockGraphQL('ProcurementDaSupplierNewest', shared('abc-da-newest'), { variables: { filter: { supplierFiscalCode: ABC, outcomes: ['accepted'] } } })
@@ -74,7 +76,7 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     // The public money is read by the browser after the page (owner, 11 December 2026: the server must not wait for
     // it), so the server's HTML says it is loading, never that there is none; the markdown answer carries it for agents.
     expect(html).toContain('Se încarcă banii publici ai firmei')
-    expect(html).not.toContain('Firma nu apare în datele de aici')
+    expect(html).not.toContain('Nu arătăm contracte publice')
   })
 
   test('C3: a payments view is noindex and names no canonical', async ({ request }) => {

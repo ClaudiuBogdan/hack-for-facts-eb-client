@@ -1,5 +1,6 @@
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
+  CONTRACT_CONTEXT_FROM,
   contractAroundOf,
   contractSheetOf,
   type ContractRead,
@@ -12,7 +13,7 @@ import {
 } from '../lib/contract-model'
 import { FRAMEWORKS_SCOPE } from '../lib/analytics-model'
 import { contextPeriodOf, cpvKey } from '../lib/direct-purchase-model'
-import { DIRECT_COMPARABLE_FROM, homeYear } from '../lib/home-model'
+import { homeYear } from '../lib/home-model'
 import { buyerSeriesSchema, buyerStatsSchema, procurementBuyerQuery, type BuyerField } from './graphql/procurement-buyer-queries'
 import {
   CONTRACT_AROUND_QUERY,
@@ -185,8 +186,8 @@ function yearsOf(raw: Readonly<Record<string, unknown>>, latest: number, through
     return kept.some((point) => point.value !== null) ? kept.reduce((sum, point) => sum + (point.value ?? 0), 0) : null
   }
   const [awards, frameworks, direct, directLei] = PAIR_MEASURES.map((measure) => byYear(`pair${measure}`))
-  const years: CtYear[] = Array.from({ length: Math.max(0, latest - DIRECT_COMPARABLE_FROM + 1) }, (_, index) => {
-    const year = DIRECT_COMPARABLE_FROM + index
+  const years: CtYear[] = Array.from({ length: Math.max(0, latest - CONTRACT_CONTEXT_FROM + 1) }, (_, index) => {
+    const year = CONTRACT_CONTEXT_FROM + index
     return { year, awards: awards!.get(year) ?? 0, frameworks: frameworks!.get(year) ?? 0, direct: direct!.get(year) ?? 0, directLei: directLei!.get(year) ?? null }
   })
   if (through === null) return markedDirect(years)
@@ -217,7 +218,7 @@ export async function fetchContractContext(input: CtContextInput, sheet: Contrac
   const year = Number(input.day.slice(0, 4))
   const pair = { authorityCui: input.authorityCui, supplierCui: input.supplierCui }
   // The complete years by year; the year in progress by month, cut at its cutoff once it is known.
-  const span = { from: `${DIRECT_COMPARABLE_FROM}-01`, to: `${latest}-12` }
+  const span = { from: `${CONTRACT_CONTEXT_FROM}-01`, to: `${latest}-12` }
   const partYear = { year: part }
   // Shared and kept: read on every page, it rarely costs a request.
   const cutoffRead = untilAborted(readCutoffOutcome(latest), signal)
@@ -253,7 +254,7 @@ export async function fetchContractContext(input: CtContextInput, sheet: Contrac
     graphqlQuery<unknown>(
       CONTRACT_AROUND_QUERY,
       {
-        all: { ...both, contractDate: { gte: `${DIRECT_COMPARABLE_FROM}-01-01` } },
+        all: { ...both, contractDate: { gte: `${CONTRACT_CONTEXT_FROM}-01-01` } },
         newer: { ...both, contractDate: { gte: input.day } },
         older: { ...both, contractDate: { lte: input.day } },
         perSide: AROUND_PER_SIDE,

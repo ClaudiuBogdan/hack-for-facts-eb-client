@@ -2,7 +2,7 @@ import { buyerSeriesSchema, type BuyerField } from './graphql/procurement-buyer-
 import { DIRECT_COMPARABLE_FROM } from '../lib/home-model'
 
 /**
- * The distinct parties per calendar year since 2019 on one side of the direct
+ * The distinct parties per calendar year since 2018 on one side of the direct
  * purchases — the institutions that bought from a firm (`distinctAuthorities`,
  * the supplier page), the firms an institution bought from
  * (`distinctSuppliers`, the institution page). One series, none of its

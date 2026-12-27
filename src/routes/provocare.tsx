@@ -21,6 +21,7 @@ export const Route = createFileRoute('/provocare')({
     const locale = resolveCampaignLocale(match.search as CampaignRouteSearch)
     return buildCampaignRouteHead({
       pageKind: 'landing',
+      siteUrl: match.context.siteUrl,
       locale,
     })
   },

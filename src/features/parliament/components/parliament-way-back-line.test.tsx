@@ -35,10 +35,10 @@ describe('ParliamentWayBackLine', () => {
   })
 
   it('reads „Acasă / Parlament / Voturi / <the record>", the record being the page', () => {
-    render(<ParliamentWayBackLine section="voturi" record="Divizare 12" />)
+    render(<ParliamentWayBackLine section="voturi" record="Vot din 7 decembrie 2026" />)
     const nav = screen.getByRole('navigation', { name: 'Ești aici' })
-    expect(nav.textContent).toBe('Acasă/Parlament/Voturi/Divizare 12')
-    expect(screen.getByText('Divizare 12')).toHaveAttribute('aria-current', 'page')
+    expect(nav.textContent).toBe('Acasă/Parlament/Voturi/Vot din 7 decembrie 2026')
+    expect(screen.getByText('Vot din 7 decembrie 2026')).toHaveAttribute('aria-current', 'page')
   })
 
   it('names the members list Parlamentari and the bills list Proiecte', () => {
@@ -50,13 +50,13 @@ describe('ParliamentWayBackLine', () => {
   })
 
   it('keeps the language and nothing of the record’s own address', () => {
-    render(<ParliamentWayBackLine section="voturi" record="Divizare 12" />)
+    render(<ParliamentWayBackLine section="voturi" record="Vot din 7 decembrie 2026" />)
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/?lang=en', '/parlament?lang=en', '/parlament/voturi?lang=en'])
   })
 
   it('never lets the router mark a way-back link current: each is active on its own path only', () => {
     // By default `/parlament` is active on every page under it, and the router would add aria-current="page".
-    render(<ParliamentWayBackLine section="voturi" record="Divizare 12" />)
+    render(<ParliamentWayBackLine section="voturi" record="Vot din 7 decembrie 2026" />)
     for (const link of screen.getAllByRole('link')) expect(link).toHaveAttribute('data-exact', 'true')
   })
 

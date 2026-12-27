@@ -28,7 +28,7 @@ const BAND_TITLE_CLASS = 'text-2xl font-semibold tracking-tight text-foreground 
 export function VotesRegisterPage({ search }: { readonly search: ParliamentVotesListSearch }) {
   const read = votesListRead(search)
   const update = useListSearchUpdate()
-  const change = (patch: VotesPatch) => update(patchToAddress(withGroupRules(read, patch, new Date())))
+  const change = (patch: VotesPatch) => update(patchToAddress(withGroupRules(search, patch, new Date())))
   const list = useVotesRegisterList(read)
   const onClear = hasAnyVotesFilter(read) ? () => change(EVERY_FILTER_CLEARED) : undefined
   const byChamber = chamberOf(read) === undefined

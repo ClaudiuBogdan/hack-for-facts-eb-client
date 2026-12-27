@@ -12,8 +12,9 @@ import {
   isSegmentVisibleForSpeakers,
   normalizeSpeakerSelection,
 } from '@/features/parliament/lib/stenogram-speaker-filter'
+import { dayVotesShown } from '@/features/parliament/lib/stenogram-sitting-model'
 import { buildFilteredStenogramToc, buildStenogramToc, segmentDomId, type StenogramTocEntry } from '@/features/parliament/lib/stenogram-toc'
-import type { ParliamentStenogramSegment, ParliamentStenogramSession, ParliamentVoteSummary } from '@/schemas/parliament'
+import type { ParliamentStenogramSegment, ParliamentStenogramSession } from '@/schemas/parliament'
 
 /**
  * The sitting prototype's reads and the facts it derives from them. Every read is an existing query of the feature
@@ -220,12 +221,6 @@ function voteChamberOf(chamber: string | undefined): 'camera' | 'senat' | 'comun
   return undefined
 }
 
-/** The day's votes in the order they were held: by division number when served, else the server's order reversed. */
-function inHeldOrder(votes: readonly ParliamentVoteSummary[]): readonly ParliamentVoteSummary[] {
-  if (votes.every((vote) => vote.divisionNumber !== undefined)) return [...votes].sort((a, b) => (a.divisionNumber ?? 0) - (b.divisionNumber ?? 0))
-  return [...votes].reverse()
-}
-
 export function useSittingModel() {
   const { sessionKey, speakers: speakerSelection, interventie, apply } = useSittingSearch()
   const transcript = useParliamentTranscript(sessionKey)
@@ -290,7 +285,7 @@ export function useSittingModel() {
 
   const voteChamber = voteChamberOf(session?.chamber)
   const votesRead = useQuery({ ...parliamentVotesQuery({ chamber: voteChamber, from: date, to: date, pageSize: VOTES_OF_THE_DAY }), enabled: Boolean(voteChamber && date) })
-  const dayVotes = useMemo(() => inHeldOrder(votesRead.data?.votes ?? []), [votesRead.data])
+  const dayVotes = useMemo(() => dayVotesShown(votesRead.data).list, [votesRead.data])
 
   // ── jumps: scroll and focus, in the browser only ──
   const [pendingFocus, setPendingFocus] = useState<number | undefined>(undefined)

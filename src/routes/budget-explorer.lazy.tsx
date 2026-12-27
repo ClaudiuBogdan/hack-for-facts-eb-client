@@ -22,7 +22,6 @@ import { usePeriodLabel } from '@/hooks/use-period-label'
 import { useUserCurrency } from '@/lib/hooks/useUserCurrency'
 import { useUserInflationAdjusted } from '@/lib/hooks/useUserInflationAdjusted'
 import { usePersistedState } from '@/lib/hooks/usePersistedState'
-import { getSiteUrl } from '@/config/env'
 import type { ReportPeriodInput } from '@/schemas/reporting'
 import { parseSearchParamJson } from '@/lib/router-search'
 import { createValidationError } from '@/lib/errors/types'
@@ -49,7 +48,6 @@ import {
 } from '@/features/national-budget/national-budget-total-merge'
 import type { NationalBudgetAccountCategory, NationalBudgetSectorDefinition, NationalBudgetTransferFilter } from '@/features/national-budget/national-budget-types'
 import type { AggregatedNode } from '@/components/budget-explorer/budget-transform'
-import { serializeForInlineScript } from '@/lib/inline-script-json'
 
 export const Route = createLazyFileRoute('/budget-explorer')({
   component: BudgetExplorerPage,
@@ -202,57 +200,6 @@ const SearchSchema = z.object({
 }))
 
 export type BudgetExplorerState = z.infer<typeof SearchSchema>
-
-function computeTemporalCoverage(period: BudgetExplorerState['filter']['report_period']): string | undefined {
-  if (!period || !period.selection) return undefined
-  const { type, selection } = period
-  if (type === 'YEAR' && 'dates' in selection && Array.isArray(selection.dates) && selection.dates.length) {
-    const years = selection.dates.map((d) => d.slice(0, 4)).sort()
-    if (years.length === 1) return years[0]
-    return `${years[0]}/${years[years.length - 1]}`
-  }
-  if ('interval' in selection && selection.interval?.start && selection.interval?.end) {
-    return `${selection.interval.start}/${selection.interval.end}`
-  }
-  return undefined
-}
-
-export function head({ search }: { search: BudgetExplorerState }) {
-  const site = getSiteUrl()
-  const canonical = `${site}/budget-explorer`
-  const period = search.filter?.report_period
-  const temporalCoverage = computeTemporalCoverage(period)
-  const title = 'National Budget – Transparenta.eu'
-  const description = 'Segmented national budget overview by sector with transparent formula-based adjustments and quick line-item drilldowns.'
-
-  const dataset = {
-    '@context': 'https://schema.org',
-    '@type': 'Dataset',
-    name: 'Romanian Public Budget – National Segmented View',
-    description,
-    url: canonical,
-    temporalCoverage: temporalCoverage ?? undefined,
-    spatialCoverage: { '@type': 'Place', name: 'Romania' },
-    publisher: { '@type': 'Organization', '@id': `${site}#organization`, name: 'Transparenta.eu', url: site },
-    keywords: ['budget', 'Romania', 'public finance', 'segmented budget', 'state budget', 'local budget'],
-    isBasedOn: 'https://mfinante.gov.ro/transparenta-bugetara',
-  }
-
-  return {
-    meta: [
-      { title },
-      { name: 'description', content: description },
-      { name: 'og:title', content: title },
-      { name: 'og:description', content: description },
-      { name: 'og:url', content: canonical },
-      { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'canonical', content: canonical },
-    ],
-    scripts: [
-      { type: 'application/ld+json', children: serializeForInlineScript(dataset) },
-    ],
-  }
-}
 
 function BudgetExplorerPage() {
   const raw = useSearch({ from: '/budget-explorer' })

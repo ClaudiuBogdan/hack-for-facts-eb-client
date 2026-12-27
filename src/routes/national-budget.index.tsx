@@ -4,6 +4,10 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
+
+/** The years whose bulletins print the totals without their lines: the picture shows the total then, and not where 100 lei go. */
+const TOTAL_ONLY_YEARS: ReadonlySet<number> = new Set([2008, 2011, 2013])
 
 export type NationalBudgetHomeSearch = { readonly an?: number }
 
@@ -43,32 +47,25 @@ export const Route = createFileRoute('/national-budget/')({
     const bare = an === undefined
     const title = translator._(msg`Bugetul național: de unde vin banii publici și pe ce se duc — Transparenta.eu`)
     const description = translator._(
-      msg`De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS.`,
+      msg`De unde vin banii publici ai României, pe ce se duc și cât din cheltuieli revine fiecărui locuitor. Vezi și deficitul din 2006 încoace și anul în curs.`,
     )
-    const canonical = `${getSiteUrl()}/national-budget`
+    const siteUrl = match.context.siteUrl ?? getSiteUrl()
     // The share card for the year shown (server-made, `/national-budget/share-image.png`): in English only when the
     // page's URL says so, never by the request's language (owner, 3 Dec 2026).
     const lang = shareImageLang(match.search)
-    const image = `${getSiteUrl()}/national-budget/share-image.png?${an === undefined ? '' : `an=${an}&`}${lang ? `lang=${lang}&` : ''}iv=${SHARE_IMAGE_VERSIONS['national-budget']}`
-    const imageAlt = translator._(msg`Partea fiecărui locuitor din cheltuielile publice ale anului`)
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        ...(bare ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        ...(bare ? [{ property: 'og:url', content: canonical }] : []),
-        { property: 'og:image', content: image },
-        { property: 'og:image:width', content: '1200' },
-        { property: 'og:image:height', content: '630' },
-        { property: 'og:image:alt', content: imageAlt },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-        { name: 'twitter:image', content: image },
-        { name: 'twitter:image:alt', content: imageAlt },
-      ],
-      links: bare ? [{ rel: 'canonical', href: canonical }] : [],
-    }
+    const image = `${siteUrl}/national-budget/share-image.png?${an === undefined ? '' : `an=${an}&`}${lang ? `lang=${lang}&` : ''}iv=${SHARE_IMAGE_VERSIONS['national-budget']}`
+    const imageAlt =
+      an !== undefined && TOTAL_ONLY_YEARS.has(an)
+        ? translator._(msg`Bugetul național: cheltuielile din toate bugetele publice în ${an}`)
+        : translator._(msg`Bugetul național: pe ce se duc 100 de lei cheltuiți din toate bugetele publice`)
+    return buildRouteHead({
+      siteUrl,
+      path: '/national-budget',
+      locale: match.context.locale,
+      title,
+      description,
+      indexable: bare,
+      image: { url: image, alt: imageAlt, width: 1200, height: 630 },
+    })
   },
 })

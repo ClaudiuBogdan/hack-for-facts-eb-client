@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contest as contestOf, event as eventOf, result as resultOf } from '@/features/elections/test/catalog-fixtures'
+import { indexedLinks } from '@/test/route-head'
 
 const { readContestForSsr, contestOptions, resultOptions, eventOptions, notFoundError } = vi.hoisted(() => ({
   readContestForSsr: vi.fn(),
@@ -42,7 +43,13 @@ const route = Route as unknown as {
     readonly params: { readonly contestKey: string }
     readonly loaderData?: Record<string, unknown>
     readonly match: { readonly context: { readonly locale: string; readonly queryClient: QueryClientStub } }
-  }) => { readonly meta: readonly Record<string, string>[]; readonly links: readonly Record<string, string>[] }
+  }) => ContestHead
+}
+type ContestHead = { readonly meta: readonly Record<string, string>[]; readonly links: readonly Record<string, string>[]; readonly scripts?: readonly { readonly children: string }[] }
+/** The page's own name in its breadcrumb. */
+const crumbOf = ({ scripts = [] }: ContestHead): string | undefined => {
+  const { itemListElement } = JSON.parse(scripts[0]!.children) as { itemListElement: { name: string }[] }
+  return itemListElement[itemListElement.length - 1]?.name
 }
 
 const queryClient = (data?: unknown, contest: unknown = null): QueryClientStub => ({
@@ -118,7 +125,10 @@ describe('/alegeri/contest/$contestKey', () => {
     const head = route.head({ params: { contestKey: KEY }, loaderData: { contest: CONTEST }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
     // The ballot day tells two years of one office in one place apart (GSC-001 A6).
     expect(head.meta[0]).toEqual({ title: 'VICTORIA (IAȘI) · Primar · 9 iunie 2024 — Alegeri — Transparenta.eu' })
-    expect(head.links).toEqual([{ rel: 'canonical', href: `https://transparenta.eu/alegeri/contest/${encodeURIComponent(KEY)}` }])
+    expect(head.links).toEqual(indexedLinks(`https://transparenta.eu/alegeri/contest/${encodeURIComponent(KEY)}`))
+    expect(crumbOf(head)).toBe('Victoria (Iași) · Primar')
+    const county = { ...CONTEST, office: 'chamber', jurisdiction: { ...CONTEST.jurisdiction, name: 'VRANCEA', placeType: 'county', placeKey: 'county:VN', countyCode: 'VN', countyName: 'VRANCEA' } }
+    expect(crumbOf(route.head({ params: { contestKey: KEY }, loaderData: { contest: county }, match: { context: { locale: 'ro', queryClient: queryClient() } } }))).toBe('Județul Vrancea · Camera Deputaților')
     const pending = route.head({ params: { contestKey: KEY }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
     expect(pending.meta[0]).toEqual({ title: `Scrutinul ${KEY} — Alegeri — Transparenta.eu` })
   })

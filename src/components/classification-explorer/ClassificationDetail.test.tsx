@@ -60,11 +60,11 @@ vi.mock('./ClassificationBreadcrumb', () => ({
 vi.mock('./ClassificationInfo', () => ({
   ClassificationInfo: ({
     type,
-    node,
+    hierarchy,
   }: {
     type: string
-    node: ClassificationNode
-  }) => <div data-testid="info" data-type={type} data-code={node.code} />,
+    hierarchy: ClassificationHierarchy
+  }) => <div data-testid="info" data-type={type} data-code={hierarchy.node.code} />,
 }))
 
 vi.mock('./ClassificationChildren', () => ({

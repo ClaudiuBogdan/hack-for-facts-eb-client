@@ -9,6 +9,14 @@ describe('computeHemicycleLayout', () => {
     expect(cameraLayout.seatRadius).toBe(senateLayout.seatRadius)
   })
 
+  it('places a seat to a thousandth, so the server and every browser write the same number', () => {
+    // The last digits of a sine differ from one engine to the next.
+    for (const { x, y } of computeHemicycleLayout(330).positions) {
+      expect(String(x)).toMatch(/^-?\d+(?:\.\d{1,3})?$/u)
+      expect(String(y)).toMatch(/^-?\d+(?:\.\d{1,3})?$/u)
+    }
+  })
+
   it('keeps dense Camera seats from overlapping', () => {
     const layout = computeHemicycleLayout(330)
     const minimumDistance = layout.seatRadius * 2

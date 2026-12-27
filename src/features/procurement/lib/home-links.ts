@@ -59,7 +59,7 @@ function periodOf(period: ProfilePeriod): string {
   return period.through ? `${period.from}..${period.through}` : String(period.year)
 }
 
-/** Every year the platform reads, from 2019 (or a page's earlier first year) through the end of the current one (the page stops at the data's cutoff). */
+/** Every year the platform reads, from 2018 (or a page's earlier first year) through the end of the current one (the page stops at the data's cutoff). */
 export function allYears(now: Date = new Date(), from: number = DIRECT_COMPARABLE_FROM): string {
   return `${from}-01..${now.getFullYear()}-12`
 }

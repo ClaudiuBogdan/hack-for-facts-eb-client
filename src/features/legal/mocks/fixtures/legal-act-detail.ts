@@ -140,6 +140,7 @@ export const legalActDetailFixture: LegalActDetail = {
       matchedVia: 'act_year',
     },
   ],
+  gazetteLink: null,
   outLinks: {
     totalCount: 2,
     hasMore: false,
@@ -314,6 +315,7 @@ export const legalActDetailRichFixture: LegalActDetail = {
       matchedVia: 'act_year',
     },
   ],
+  gazetteLink: null,
   outLinks: {
     totalCount: 26,
     hasMore: false,
@@ -566,6 +568,7 @@ export const legalActDetailV2Fixture: LegalActDetail = {
   timeline: [],
   timelineComplete: true,
   gazettePublications: [],
+  gazetteLink: null,
   outLinks: { totalCount: 0, hasMore: false, items: [] },
   inLinks: { totalCount: 0, hasMore: false, items: [] },
   incomingAnchors: { totalCount: 0, items: [] },

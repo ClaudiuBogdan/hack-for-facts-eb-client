@@ -7,7 +7,7 @@ moving the act page's redesign to the live page; kept out of that work's four pa
 
 ## What happens
 
-On `/legislation/acts/$actId`, 48 strings have the Romanian source as their English text, so the page shown in
+On `/legislation/acts/$actId`, 47 strings have the Romanian source as their English text, so the page shown in
 English mixes English controls with Romanian notices. Their Romanian catalogue entry is empty, which is why nobody
 noticed: an empty `ro` entry renders the `en` entry, and the `en` entry is the Romanian source (the extract fills it in
 that way for a new id).
@@ -34,7 +34,7 @@ catalogues change:
 
 ## The strings
 
-### Interface: 44 to translate
+### Interface: 43 to translate
 
 
 `act-anchors-band.tsx`
@@ -72,7 +72,6 @@ catalogues change:
 `act-provenance-notes.tsx`
 
 - "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din Portalul Legislativ."
-- "Nu am putut lega acest act de un număr din Monitorul Oficial. Legătura dintre publicările din Monitor și actele din Portal Legislativ nu este sigură pentru toate actele."
 
 `act-references-band.tsx`
 

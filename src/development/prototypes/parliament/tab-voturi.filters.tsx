@@ -26,8 +26,8 @@ type Change = (changes: VotesPatch) => void
 
 const SEARCH_DEBOUNCE_MS = 300
 
-/** Today's search (title or division number, applied 300 ms after the last key), in the hubs' field. */
-export function VotesSearchField({ value, onCommit, placeholder = 'Titlu sau număr…', className }: { readonly value: string | undefined; readonly onCommit: (value: string | undefined) => void; readonly placeholder?: string; readonly className?: string }) {
+/** Today's search (by title, applied 300 ms after the last key), in the hubs' field. */
+export function VotesSearchField({ value, onCommit, placeholder = 'Titlul votului…', className }: { readonly value: string | undefined; readonly onCommit: (value: string | undefined) => void; readonly placeholder?: string; readonly className?: string }) {
   const committed = value ?? ''
   const [draft, setDraft] = useState(committed)
   const lastCommitted = useRef(committed)
@@ -62,7 +62,7 @@ export function VotesSearchField({ value, onCommit, placeholder = 'Titlu sau num
         type="search"
         inputMode="search"
         autoComplete="off"
-        aria-label="Caută după titlu sau număr divizare"
+        aria-label="Caută voturi după titlu"
         placeholder={placeholder}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}

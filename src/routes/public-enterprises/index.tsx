@@ -31,5 +31,5 @@ export const Route = createFileRoute('/public-enterprises/')({
       staleWhileRevalidateSeconds: 86_400,
       vary: ['Accept-Encoding', 'Cookie'],
     }),
-  head: ({ loaderData, match }) => (loaderData ? buildPublicEnterpriseHubHead(loaderData.seo, match.context.locale) : {}),
+  head: ({ loaderData, match }) => (loaderData ? buildPublicEnterpriseHubHead(loaderData.seo, match.context.locale, match.context.siteUrl) : {}),
 })

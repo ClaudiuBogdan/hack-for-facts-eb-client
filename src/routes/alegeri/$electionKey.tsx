@@ -1,7 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { canReadLaterPagesNow } from '@/components/auth/use-paging-gate'
-import { getSiteUrl } from '@/config/env'
 import { buildEventDocumentTitle, eventName } from '@/features/elections/catalog/elections-catalog-text'
 import { electionsCatalogKeys, seedKeyOf } from '@/features/elections/lib/elections-catalog-keys'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
@@ -82,7 +81,16 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
     return electionsPageHead({
       title: buildEventDocumentTitle(translator, { eventKey: params.electionKey, event }),
       description: translator._(msg`Rezultatele și prezența la vot pentru ${name}.`),
-      canonical: `${getSiteUrl()}/alegeri/${encodeURIComponent(params.electionKey)}`,
+      siteUrl: match.context.siteUrl,
+      path: `/alegeri/${encodeURIComponent(params.electionKey)}`,
+      locale: match.context.locale,
+      breadcrumb: {
+        above: [
+          { name: translator._(msg`Acasă`), path: '/' },
+          { name: translator._(msg`Alegeri`), path: '/alegeri' },
+        ],
+        name,
+      },
     })
   },
 })

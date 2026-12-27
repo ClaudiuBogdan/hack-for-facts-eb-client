@@ -36,6 +36,7 @@ export const Route = createFileRoute('/')({
     ...buildHomeHead({
       searchTerm: searchTermFromAddress(match.search.q),
       locale: (match.context as { readonly locale?: string } | undefined)?.locale === 'en' ? 'en' : 'ro',
+      siteUrl: match.context?.siteUrl,
     }),
     // ⌘K is the search field's from the first paint, before the page's code has run (`search-shortcut-script.ts`).
     scripts: [{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }, ...(loaderData?.christmas ? [{ children: CHRISTMAS_ARRIVAL_SCRIPT }] : [])],
@@ -46,9 +47,9 @@ export const Route = createFileRoute('/')({
  * A search link (`/?q=`) is the landing with its field filled: the same canonical page, never a search result of its
  * own. In the address's language (`?lang=en`): its words, its canonical, its markdown twin and its language alternates.
  */
-export function buildHomeHead({ searchTerm, locale = 'ro' }: { readonly searchTerm?: string; readonly locale?: SeoLocale } = {}) {
+export function buildHomeHead({ searchTerm, locale = 'ro', siteUrl = getSiteUrl() }: { readonly searchTerm?: string; readonly locale?: SeoLocale; readonly siteUrl?: string } = {}) {
   // One slash between the site and its paths, as the shared head writes it (`localizedPageUrl`).
-  const site = getSiteUrl().replace(/\/+$/u, '')
+  const site = siteUrl.replace(/\/+$/u, '')
   const translator = translatorFor(locale, '/')
   const pageTitle = translator._(msg`Transparenta.eu – Date publice, pe înțeles`)
   const description = translator._(

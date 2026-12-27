@@ -111,9 +111,31 @@ describe('withGroupRules', () => {
     expect(patch.from).toBe('2026-01-01')
   })
 
-  it('leaves the period alone with one chamber, or with a period already set', () => {
-    expect(withGroupRules({ chamber: 'camera' }, { grupVot: 'PSD' }, TODAY).from).toBeUndefined()
+  it('fills it the same way when a group is picked in one chamber', () => {
+    expect(withGroupRules({ chamber: 'camera' }, { grupVot: 'PSD' }, TODAY)).toMatchObject({ grupVot: 'PSD', from: '2026-01-01', to: '2026-12-09' })
+  })
+
+  it('leaves a period already set alone', () => {
     expect(withGroupRules({ from: '2026-03-01' }, { grupVot: 'PSD' }, TODAY).from).toBeUndefined()
+    expect(withGroupRules({ chamber: 'senat', to: '2025-06-30' }, { grupVot: 'PSD' }, TODAY).from).toBeUndefined()
+  })
+
+  it('keeps every year once the reader took the period off in one chamber, also for the next group or stance', () => {
+    const everyYear = { chamber: 'camera' as const, grupVot: 'PSD' }
+    expect(withGroupRules({ ...everyYear, from: '2026-01-01', to: '2026-12-09' }, { from: undefined, to: undefined }, TODAY)).toEqual({ from: undefined, to: undefined, page: undefined })
+    expect(withGroupRules(everyYear, { grupVot: 'USR' }, TODAY).from).toBeUndefined()
+    expect(withGroupRules(everyYear, { alegere: 'pentru' }, TODAY).from).toBeUndefined()
+  })
+
+  it('keeps a period the address only implied when one chamber is chosen', () => {
+    // A shared address with a group, every chamber and no period is read over twelve months: the switch writes them.
+    expect(withGroupRules({ grupVot: 'PSD' }, { chamber: 'senat' }, TODAY)).toMatchObject({ chamber: 'senat', from: '2026-01-01', to: '2026-12-09' })
+  })
+
+  it('goes back to the twelve months, not to every year, when a chosen day is given up', () => {
+    const day = { chamber: 'senat' as const, grupVot: 'PSD', from: '2026-03-02', to: '2026-03-02' }
+    expect(withGroupRules(day, { from: undefined, to: undefined }, TODAY)).toMatchObject({ from: '2026-01-01', to: '2026-12-09' })
+    expect(withGroupRules({ ...day, grupVot: undefined }, { from: undefined, to: undefined }, TODAY).from).toBeUndefined()
   })
 
   it('fills the period when the chamber goes back to all with a group in force', () => {

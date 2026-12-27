@@ -29,6 +29,28 @@ describe('displayCompanyName', () => {
     )
   })
 
+  it('writes the short words of the language as words inside a name, and the short forms beside them as they are', () => {
+    const names = {
+      'COMPANIA NATIONALA DE CAI FERATE CFR SA': 'Compania Nationala de Cai Ferate CFR SA',
+      'COMPANIA DE APA ORADEA SA': 'Compania de Apa Oradea SA',
+      'AEROPORTUL ŞTEFAN CEL MARE SUCEAVA RA': 'Aeroportul Ștefan cel Mare Suceava RA',
+      'GOSPODĂRIE COMUNALĂ VALU LUI TRAIAN SRL': 'Gospodărie Comunală Valu lui Traian SRL',
+      'SERVICIUL DE APĂ, CANAL ȘI CĂI SRL': 'Serviciul de Apă, Canal și Căi SRL',
+      'TERMOFICARE GAZ SATUL NOU S.R.L.': 'Termoficare Gaz Satul Nou S.R.L.',
+    }
+    for (const [name, written] of Object.entries(names)) expect(displayCompanyName(name)).toBe(written)
+    // Often a brand or the initials of somebody: as the registry has them.
+    expect(displayCompanyName('BLUE AIR TOP ECO BUS SUD SRL')).toBe('Blue AIR TOP ECO BUS SUD SRL')
+  })
+
+  it('takes a short word that stands first for initials, but a small word or „apă” before another name', () => {
+    expect(displayCompanyName('LA SALA PARC SRL')).toBe('La Sala Parc SRL')
+    expect(displayCompanyName('APA PROD SA')).toBe('Apa Prod SA')
+    expect(displayCompanyName('APĂ-CANAL S.A.')).toBe('Apă-Canal S.A.')
+    for (const name of ['APA SRL', 'APĂ S.R.L.', 'APA S.A.', 'APA', 'LA SRL', 'CAI SRL', 'GAZ SA']) expect(displayCompanyName(name)).toBe(name)
+    expect(displayCompanyName('CAI FERATE SRL')).toBe('CAI Ferate SRL')
+  })
+
   it('capitalises each part of a hyphenated name, in comma-below letters', () => {
     expect(displayCompanyName('ABC-CON-INTERNAŢIONAL SRL')).toBe('ABC-CON-Internațional SRL')
   })
@@ -318,7 +340,7 @@ describe('buildCompanyProfileModel', () => {
           { code: '4711', rev: 'rev1', label: 'Vechi', source: 'onrc', classState: 'class' },
           { code: '4711', rev: null, label: 'ANAF', source: 'anaf' },
         ],
-        fiscal: { vatPayer: true, inactive: false, anafFound: true, asOfDate: '2026-07-04', fiscalCaen: { code: '4711', rev: null } },
+        fiscal: { vatPayer: true, inactive: false, recorded: true, asOfDate: '2026-07-04', fiscalCaen: { code: '4711', rev: null } },
       }),
     )
     // Was: Rev.2 alone, the Rev.1 row dropped. Now both, the newest edition first; ANAF's row stays out.
@@ -355,7 +377,7 @@ describe('buildCompanyProfileModel', () => {
       buildCompanyProfileModel(
         companyProfile({
           caenActivities: activities,
-          fiscal: { vatPayer: null, inactive: null, anafFound: true, asOfDate: '2026-07-04', fiscalCaen: { code: '6210', rev } },
+          fiscal: { vatPayer: null, inactive: null, recorded: true, asOfDate: '2026-07-04', fiscalCaen: { code: '6210', rev } },
         }),
       ).mainActivity
 
@@ -475,7 +497,7 @@ describe('buildCompanyProfileModel', () => {
             onrc('0111', 'rev2', 'Cultivarea cerealelor (Rev.2)'),
             onrc('0111', null, 'Împrumutat', 'unknown_revision'),
           ],
-          fiscal: { vatPayer: null, inactive: null, anafFound: true, asOfDate: '2026-07-04', fiscalCaen: { code: '0111', rev: null } },
+          fiscal: { vatPayer: null, inactive: null, recorded: true, asOfDate: '2026-07-04', fiscalCaen: { code: '0111', rev: null } },
         }),
       ).mainActivity
       expect(main?.label).toBeNull()
@@ -593,7 +615,7 @@ describe('buildCompanyProfileModel', () => {
 
   it('keeps ANAF’s Rev.3 vehicle repair as ANAF’s code, with no retired snapshot grouping', () => {
     const model = buildCompanyProfileModel(
-      companyProfile({ fiscal: { vatPayer: null, inactive: null, anafFound: true, asOfDate: '2026-07-04', fiscalCaen: { code: '9531', rev: 'rev3' } } }),
+      companyProfile({ fiscal: { vatPayer: null, inactive: null, recorded: true, asOfDate: '2026-07-04', fiscalCaen: { code: '9531', rev: 'rev3' } } }),
     )
     expect(model.mainActivity).toEqual({ code: '9531', revision: 'rev3', label: null, registry: [] })
   })
@@ -682,6 +704,37 @@ describe('buildCompanyProfileModel', () => {
       [2023, 1_000],
       [2024, -500],
     ])
+  })
+
+  it('keeps a published zero apart from a missing amount: PNRR payments and their cancellations add up to 0', () => {
+    const moneyOf = (flowType: string, knownCount: number | undefined) =>
+      buildCompanyProfileModel(
+        companyProfile({
+          publicMoney: {
+            totalRon: null,
+            flowCount: 0,
+            byFlowType: [
+              { flowType: 'direct_acquisition', totalRon: null, count: 1 },
+              { flowType, totalRon: 0, count: 2, knownCount },
+            ],
+            byYear: [
+              { year: 2023, flowType, totalRon: 0, count: 2, knownCount },
+              { year: 2024, flowType: 'direct_acquisition', totalRon: null, count: 1 },
+            ],
+          },
+        }),
+      ).money
+    const cancelled = moneyOf('pnrr_payment', 2)
+    // A known total comes before an unpublished one, zero as it is.
+    expect(cancelled.flows.map((flow) => [flow.flowType, flow.total])).toEqual([['pnrr_payment', 0], ['direct_acquisition', null]])
+    expect(cancelled.byYear.map((year) => [year.year, year.other, year.otherZero, year.unvalued])).toEqual([[2023, 0, true, 0], [2024, 0, false, 1]])
+    expect(cancelled.unvaluedCount).toBe(1)
+    // No known amount, or an instrument whose zero is a missing amount: as before.
+    for (const money of [moneyOf('pnrr_payment', 0), moneyOf('pnrr_payment', undefined), moneyOf('procurement_contract', 2)]) {
+      expect(money.flows.every((flow) => flow.total === null)).toBe(true)
+      expect(money.byYear.some((year) => year.otherZero)).toBe(false)
+      expect(money.unvaluedCount).toBe(3)
+    }
   })
 
   it('calls only the calendar year in progress a part of a year, never a company’s last active year', () => {

@@ -4,15 +4,20 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StatisticsDatasetTier0 } from '@/schemas/statistics'
 import { detailTier0 } from '../test/detail-fixtures'
-import { fetchDatasetTier0 } from '../api/dataset-detail-api'
-import { useDatasetTier0 } from './use-dataset-detail'
+import { fetchDatasetSeries, fetchDatasetTier0 } from '../api/dataset-detail-api'
+import { detailScopeKey } from '../lib/dataset-selection'
+import { statisticsKeys } from './query-config'
+import { prefetchDatasetDetail, useDatasetTier0 } from './use-dataset-detail'
 
 vi.mock('../api/dataset-detail-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/dataset-detail-api')>()),
   fetchDatasetTier0: vi.fn(),
+  fetchDatasetSeries: vi.fn(),
+  fetchRelatedDatasets: vi.fn(async () => ({ datasets: [], totalCount: 0 })),
 }))
 
 const fetchTier0 = vi.mocked(fetchDatasetTier0)
+const fetchSeries = vi.mocked(fetchDatasetSeries)
 
 function tier0(code: string): StatisticsDatasetTier0 {
   const base = detailTier0()
@@ -58,5 +63,23 @@ describe('useDatasetTier0', () => {
     expect(result.current.data).toBeUndefined()
     expect(result.current.isPending).toBe(true)
     await waitFor(() => expect(result.current.data?.dataset?.code).toBe('POP108C'))
+  })
+})
+
+describe('prefetchDatasetDetail', () => {
+  it('reads no series for a place the API refused: the page’s query finds the refusal', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const search = { teritoriu: 'siruta:999999' }
+    fetchTier0.mockReset()
+    fetchTier0.mockResolvedValue({ ...tier0('POP107D'), latest: null, territoryRefused: true })
+    fetchSeries.mockReset()
+    await prefetchDatasetDetail(client, { code: 'POP107D', search })
+    expect(fetchSeries).not.toHaveBeenCalled()
+    expect(client.getQueryData(statisticsKeys.datasetSeries('POP107D', detailScopeKey(search)))).toEqual({
+      nativeContract: 'resolved-v1',
+      series: null,
+      representative: null,
+      issues: ['territory'],
+    })
   })
 })

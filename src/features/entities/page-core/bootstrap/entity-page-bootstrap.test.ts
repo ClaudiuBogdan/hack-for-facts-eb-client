@@ -93,7 +93,6 @@ describe('entity-page-bootstrap', () => {
         queryClient,
         executionContext,
         exactQueryInputs,
-        requestSiteUrl: 'https://transparenta.test',
         blockingQueryIds: ['entityDetails', 'entityExecutionLineItems'],
       },
       harness.dependencies,
@@ -130,7 +129,6 @@ describe('entity-page-bootstrap', () => {
       },
       ssrEntityDetailsParams: exactQueryInputs.entityDetails,
       ssrEntityExecutionLineItemsParams: exactQueryInputs.entityExecutionLineItems,
-      requestSiteUrl: 'https://transparenta.test',
     })
   })
 
@@ -158,6 +156,13 @@ describe('entity-page-bootstrap', () => {
       executionContext,
       entity: undefined,
     })).toStrictEqual(baseSnapshot)
+  })
+
+  it("carries the institution's own report only where the view shows another", () => {
+    const own = (entity_report_type?: 'DETAILED' | 'PRINCIPAL_AGGREGATED') => buildEntityPageSeoSnapshot({ executionContext: createExecutionContext(), entity: { ...createEntityDetails(), entity_report_type } })
+    expect(own('DETAILED')).toMatchObject({ defaultReportType: 'PRINCIPAL_AGGREGATED', ownReportType: 'DETAILED' })
+    expect(own('PRINCIPAL_AGGREGATED')).not.toHaveProperty('ownReportType')
+    expect(own()).not.toHaveProperty('ownReportType')
   })
 
   it('returns SSR placeholder params consistently regardless of blocking query selection', async () => {

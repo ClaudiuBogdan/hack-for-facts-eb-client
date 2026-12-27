@@ -1,14 +1,17 @@
 import { createMemoryHistory, createRouter, HeadContent, RouterContextProvider, type AnyRoute } from '@tanstack/react-router'
 import { renderToString } from 'react-dom/server'
-import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * What a crawler is sent when the API fails or is late (GSC-001): the site's real route tree, each route's own loader
  * and `head`, and a `fetch` that fails or never answers. A record page that could not read its record is a 503 with the
- * site's generic head: never a 200 named by its address, never `noindex`. The 503's headers are the server entry's
+ * site's generic head: never a 200 named by its address, never `noindex` — but for a single direct purchase, which is
+ * open to search only once read and cleared. The 503's headers are the server entry's
  * (`src/server.degraded-headers.test.ts`).
  */
+
+// The switch on, the harder case: an unread purchase stays out of search with it too. Off, every such page does (PROC-007).
+vi.mock('@/features/procurement/lib/purchase-records-search', () => ({ PURCHASE_RECORDS_IN_SEARCH: true }))
 
 const request = vi.hoisted(() => ({ setResponseStatus: vi.fn(), getRequestUrl: () => new URL('https://transparenta.eu/') }))
 vi.mock('@tanstack/react-start/server', () => request)
@@ -126,14 +129,18 @@ const RECORDS = [
   '/procurement/analytics?cpv=336',
   // A court the site's own list does not name.
   '/justice/courts/TribunalulNOU',
+  // Codes only the API's list holds, and one that no list does: the server cannot tell them apart.
+  '/classifications/functional/65.06.01',
+  '/classifications/economic/20.04.01',
+  '/classifications/economic/1',
 ] as const
 
 /** A failed read is these pages' own error; a late one had no limit (NGOs 15 s, city halls over a minute). */
 const LATE_ONLY = ['/primarie/4305857', '/primarie/4305857?view=ins', '/ngos/30339344', '/ngos/registry/3460-A-2026', '/maps/public/73dyMJXG1FLg'] as const
 
 const UNREAD = { status: 503, title: 'Transparenta.eu', canonical: undefined, robots: undefined, ogUrl: undefined }
-/** Single direct purchases are out of search for now (PROC-007), and say so in every state. */
-const unreadOf = (href: string) => (href.startsWith('/procurement/direct-acquisitions/') && !PURCHASE_RECORDS_IN_SEARCH ? { ...UNREAD, robots: 'noindex,follow' } : UNREAD)
+/** A single direct purchase is out of search until it is read and cleared, and says so on its 503. */
+const unreadOf = (href: string) => (href.startsWith('/procurement/direct-acquisitions/') ? { ...UNREAD, robots: 'noindex,follow' } : UNREAD)
 
 describe('a record page whose read had no limit, when the API is late', () => {
   it.each(LATE_ONLY)('%s is a 503 under the site’s own head', async (href) => {
@@ -163,6 +170,13 @@ describe.each([
       title: 'Tribunalul Cluj — Justiție — Transparenta.eu',
       canonical: 'https://transparenta.eu/justice/courts/TribunalulCLUJ',
     })
+  })
+
+  it.each([
+    ['/classifications/functional/65', '65 Învățământ — Clasificația funcțională — Transparenta.eu'],
+    ['/classifications/economic/20', '20 Bunuri si servicii — Clasificația economică — Transparenta.eu'],
+  ])('%s, a code of the site’s own list, keeps its name and its address', async (href, title) => {
+    expect(await serverAnswer(href, api)).toMatchObject({ status: 200, title, canonical: `https://transparenta.eu${href}`, robots: 'index,follow' })
   })
 
   it('/parlament, a page the site names itself, stays in the index', async () => {

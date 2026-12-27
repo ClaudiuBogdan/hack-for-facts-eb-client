@@ -83,8 +83,8 @@ describe('AuthorityPortfolioPage', () => {
   it('lists every enterprise by 2024 turnover, a zero shown and a missing statement said once, the sources’ marks under each name', () => {
     renderPage()
     expect(tableNames()).toEqual([
-      'APA Prod SA',
-      'APA Serv Valea Jiului SA',
+      'Apa Prod SA',
+      'Apa Serv Valea Jiului SA',
       'Parc Industrial Călan S.R.L.',
       'Societatea de Transport Public Zonal Greenline Valea Jiului S.R.L.',
       'Drumuri și Poduri SA',
@@ -103,7 +103,7 @@ describe('AuthorityPortfolioPage', () => {
     // Where the list has it is the list column's to say, once: no chip repeats it.
     expect(rows[1]).toHaveTextContent('În listă, sub altă autoritate')
     expect(rows[1]).not.toHaveTextContent('doar în anunțurile AMEPIP')
-    expect(within(rows[1]!).getByRole('link', { name: 'APA Prod SA' })).toHaveAttribute('href', '/public-enterprises/14071095')
+    expect(within(rows[1]!).getByRole('link', { name: 'Apa Prod SA' })).toHaveAttribute('href', '/public-enterprises/14071095')
   })
 
   it('reads its order and filter from the address and writes a new one there', () => {

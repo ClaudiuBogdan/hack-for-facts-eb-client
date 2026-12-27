@@ -100,6 +100,13 @@ describe('TextHighlight', () => {
       expect(mark.tagName).toBe('MARK')
     })
 
+    it('matches a search without diacritics, and marks the name as written', () => {
+      const { container } = render(<TextHighlight text="65 Învățământ superior" search="invatamant" />)
+
+      expect(container.querySelector('mark')?.textContent).toBe('Învățământ')
+      expect(container.textContent).toBe('65 Învățământ superior')
+    })
+
     it('matches mixed case search against mixed case text', () => {
       render(<TextHighlight text="HeLLo" search="hElLo" />)
 

@@ -872,6 +872,35 @@ describe('the policy is v1 only; no fiscal source is the exact all-null shape, n
     expect(read(missing({ currentness: 'ONRC_UNAVAILABLE', status: null, candidates: null, edition: null })).unreadable).toBe(false)
   })
 
+  it('keeps no ANAF code, date, main activity or flag in the profile of an answer without a tax record', () => {
+    const selection = (fields: Record<string, unknown> = {}) => ({
+      basis: 'ONRC_MULTIPLE_CLASSES', source: null, code: null, revision: null, label: null, descriptionStatus: null, descriptions: [], derived: true, classKeyCount: 2, unqualifiedObservationCount: 0,
+      observationCount: 2, caenCoverage: 'COMPLETE', editionId: '7', editionSourceDate: '2026-09-30', anafCode: '4711', anafCodeForm: 'FOUR_DIGIT', anafCodeUsable: true,
+      anafCaenFormPolicy: 'anaf-caen-form-policy-v1', anafStatusDate: '2026-09-20', agreement: 'DIFFERS', ...fields,
+    })
+    const rows = [onrcRow('4711', 'rev3', { isMainCaen: true, matchesAssumedMainCode: true }), onrcRow('4711', 'rev2', { isMainCaen: false, matchesAssumedMainCode: true }), anafRow('4711')]
+    const profile = (mainActivity: unknown, activitySelection: unknown = selection(), fiscal: unknown = null) => {
+      const raw = rawResponse(mainActivity, rows)
+      return mapCompanyProfile(companyProfileResponseSchema.parse({ ...raw, company: { ...raw.company, activitySelection, fiscal } }))!
+    }
+    const plain = profile(undefined)
+    expect(plain.fiscal).toEqual({ vatPayer: null, inactive: null, recorded: false, asOfDate: null, fiscalCaen: null })
+    expect(plain.sources.map((source) => source.id)).toEqual(['onrc'])
+    expect(plain.caenActivities.map((row) => [row.source, row.isMainCaen, row.matchesAssumedMainCode])).toEqual([['onrc', null, null], ['onrc', null, null]])
+    expect(plain.activitySelection).toMatchObject({ basis: 'onrc_multiple_classes', anafCode: null, anafCodeForm: 'absent', anafStatusDate: null, agreement: 'anaf_missing' })
+    expect(JSON.stringify(plain)).not.toContain('2026-09-20')
+    for (const activity of Object.values(MAIN_ACTIVITIES)) expect(profile(assignedRead(activity))).toEqual(plain)
+    for (const read of [NO_ASSIGNMENT_READ, UNAVAILABLE_READ, { unreadable: true }]) expect(profile(read)).toEqual(plain)
+    // A selection that rests on ANAF's code is not kept either.
+    expect(profile(undefined, selection({ basis: 'ANAF_FISCAL_CODE', source: 'ANAF', code: '4711', classKeyCount: 0, agreement: 'NO_CLASS_KEY' })).activitySelection).toBeNull()
+    // With a tax record, the same answer keeps all of it.
+    const recorded = profile(assignedRead(MAIN_ACTIVITIES.lidlLatestRevision), selection(), { vatPayer: null, declaredFiscallyInactive: null, mainCaenCode: null, mainCaenRev: null, asOf: '2026-09-20' })
+    expect(recorded.fiscal.recorded).toBe(true)
+    expect(recorded.mainActivity?.activity).not.toBeNull()
+    expect(recorded.activitySelection?.anafCode).toBe('4711')
+    expect(recorded.sources.map((source) => source.id)).toEqual(['onrc', 'anaf'])
+  })
+
   it('a REAL fiscal row with an absent token is SOURCE_MISSING with its source, readable', () => {
     const present = mainAnafFixture({ originalToken: null, jsonType: 'ABSENT', tokenForm: 'ABSENT', canonicalDigits: null, assumedCode: null, v3Form: 'missing' })
     expect(read(missing({ anaf: present })).unreadable).toBe(false)

@@ -1,3 +1,4 @@
+import { readRomanianDay } from '../act-facts'
 import type { TldfBlock } from './types'
 
 /**
@@ -11,7 +12,7 @@ import type { TldfBlock } from './types'
  * The suppression rule compares VALUES, never mere existence: a masthead
  * line is hidden only when the header provably displays *the same* fact —
  * the den line textually covers the titlu, the issuer label matches the
- * emitent, the MO issue number AND year match the publicare. Existence
+ * emitent, the MO issue number AND its day match the publicare. Existence
  * checks are not enough: `gazettePublications` is plural, and a header line
  * built from one publication must not swallow a body line naming another
  * (republicări, rectificări — a field can mean different things per row).
@@ -68,8 +69,8 @@ export type MastheadFactsInHeader = {
   readonly issuerLabel: string | null
   /** The MO issue number in the header's publication line. */
   readonly issueNumber: number | null
-  /** The year of the issue date shown next to it (null when no date shown). */
-  readonly issueYear: number | null
+  /** The issue's day shown next to it (null when no date shown). */
+  readonly issueDate: string | null
 }
 
 export type MastheadSplit = {
@@ -103,15 +104,6 @@ export const normalizeLegalText = (text: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
 
-/**
- * Every number in the text, with Romanian thousands separators folded
- * ("nr. 1.027" → 1027) — MO issue numbers pass 1000 late every year.
- */
-const numbersIn = (text: string): ReadonlySet<string> => {
-  const folded = text.replace(/(\d)\.(?=\d)/g, '$1')
-  return new Set(folded.match(/\d+/g) ?? [])
-}
-
 const titluMatchesDen = (block: TldfBlock, den: string | null): boolean => {
   if (den === null) return false
   const titlu = normalizeLegalText(blockText(block))
@@ -134,18 +126,18 @@ const emitentMatchesIssuer = (
 const publicareMatchesIssue = (
   block: TldfBlock,
   issueNumber: number | null,
-  issueYear: number | null,
+  issueDate: string | null,
 ): boolean => {
-  // Both number AND year must be shown and match: issue numbers repeat
+  // Both number AND day must be shown and match: issue numbers repeat
   // every year, so a number alone identifies nothing.
-  if (issueNumber === null || issueYear === null) return false
-  // The number after „nr." (thousands points folded, leading zeros no matter) and a year after it: any number of the
+  if (issueNumber === null || issueDate === null) return false
+  // The number after „nr." (thousands points folded, leading zeros no matter) and the day after it: any number of the
   // line would take the day of „nr. 42 din 5 februarie 2020" for issue 5 (Codex review, 26 November 2026).
   const text = blockText(block)
   const issue = /\bnr\.\s*(\d{1,3}(?:\.\d{3})+|\d+)/iu.exec(text)
   if (issue === null) return false
   const after = text.slice(issue.index + issue[0].length)
-  return Number((issue[1] ?? '').replace(/\./gu, '')) === issueNumber && numbersIn(after).has(String(issueYear))
+  return Number((issue[1] ?? '').replace(/\./gu, '')) === issueNumber && readRomanianDay(after) === issueDate
 }
 
 /**
@@ -185,7 +177,7 @@ export function splitMasthead(
       drop.add(index)
     } else if (
       block.kind === 'publicare' &&
-      publicareMatchesIssue(block, facts.issueNumber, facts.issueYear)
+      publicareMatchesIssue(block, facts.issueNumber, facts.issueDate)
     ) {
       drop.add(index)
     }

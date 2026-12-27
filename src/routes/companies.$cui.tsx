@@ -7,7 +7,7 @@ import type { CompanySeoSnapshot } from '@/features/private-companies/seo/compan
 import { buildPrivateCompanyRouteHead } from '@/features/private-companies/seo/private-company-seo'
 import type { AnafEvidence } from '@/features/private-companies/api/anaf-secondary'
 import { getSiteUrl, isAnafSecondaryLinksEnabled } from '@/config/env'
-import { createDegradedHeaders, markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
+import { createDegradedHeaders, markResponseDegraded } from '@/lib/ssr/page-response'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { droppedSearchKeys } from '@/lib/route-contract'
 import { parsePrivateCompanySearch, privateCompanySearchSchema, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
@@ -23,8 +23,6 @@ export type PrivateCompanyRouteLoaderData = {
   readonly disclosureReadAt?: number
   /** What the head says, read by the server's loader from the profile it rendered (absent on the client path). */
   readonly seo?: CompanySeoSnapshot
-  /** The request's origin, so the head's canonical is the same on the server and in the browser. */
-  readonly siteUrl?: string
   /** `timed-out`: the server rendered the shell past the SSR deadline, as a 503. */
   readonly ssrStatus?: 'timed-out' | 'unavailable'
   readonly anaf?: { readonly title: string; readonly evidence: AnafEvidence | 'failed' }
@@ -136,19 +134,13 @@ export const Route = createFileRoute('/companies/$cui')({
       }
       return { cui, anaf } satisfies PrivateCompanyRouteLoaderData
     }
-    const [{ buildCompanySeoSnapshot }, siteUrl] = await Promise.all([
-      import('@/features/private-companies/seo/company-seo-snapshot'),
-      Promise.resolve()
-        .then(() => readRequestOrigin())
-        .catch(() => undefined),
-    ])
+    const { buildCompanySeoSnapshot } = await import('@/features/private-companies/seo/company-seo-snapshot')
     return {
       profile,
       cui,
       disclosure,
       disclosureReadAt,
       seo: buildCompanySeoSnapshot(profile, cui),
-      ...(siteUrl ? { siteUrl } : {}),
     } satisfies PrivateCompanyRouteLoaderData
   },
   // A timeout or failed ANAF check is temporary: no-store and Retry-After.
@@ -168,7 +160,7 @@ export const Route = createFileRoute('/companies/$cui')({
     return buildPrivateCompanyRouteHead({
       seo: data.seo,
       locale: match.context.locale,
-      siteUrl: data.siteUrl ?? getSiteUrl(),
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       search: match.search as PrivateCompanySearchState,
       imageLang: shareImageLang(match.search),
     })

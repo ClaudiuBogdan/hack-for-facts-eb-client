@@ -3,6 +3,7 @@ import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import type { ParliamentChamber } from '@/schemas/parliament'
 import { isParliamentMockEnabled } from '../lib/mock-mode'
 import type { TranscriptReach } from '../lib/transcript-gap'
+import { serverReadSignal } from './server-read-deadline'
 
 /**
  * How far each chamber's transcripts and votes go, in one read: the newest sitting with a transcript, the newest vote,
@@ -36,7 +37,7 @@ const voteDay = (rows: z.infer<typeof voteSchema>) => rows?.edges[0]?.node.voteD
 /** Nothing in mock mode: the fixtures' transcripts and votes say nothing about a gap. */
 export async function fetchTranscriptReach(due: string): Promise<Readonly<Record<ParliamentChamber, TranscriptReach>> | null> {
   if (isParliamentMockEnabled()) return null
-  const data = responseSchema.parse(await graphqlQuery<unknown>(TRANSCRIPT_REACH_QUERY, { due }, { operationName: 'ParliamentTranscriptReach' }))
+  const data = responseSchema.parse(await graphqlQuery<unknown>(TRANSCRIPT_REACH_QUERY, { due }, { operationName: 'ParliamentTranscriptReach', signal: serverReadSignal() }))
   return {
     camera: { lastSitting: sittingDay(data.cameraSitting), lastVote: voteDay(data.cameraVote), lastDueVote: voteDay(data.cameraDueVote) },
     senat: { lastSitting: sittingDay(data.senatSitting), lastVote: voteDay(data.senatVote), lastDueVote: voteDay(data.senatDueVote) },

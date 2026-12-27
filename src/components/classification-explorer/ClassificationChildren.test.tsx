@@ -143,12 +143,12 @@ describe('ClassificationChildren', () => {
       expect(screen.getByText('51.03')).toBeInTheDocument()
     })
 
-    it('renders "Missing title" for children without name', () => {
+    it('renders the number alone for children without name', () => {
       render(
         <ClassificationChildren type="functional" children={childWithoutName} />
       )
 
-      expect(screen.getByText('Missing title')).toBeInTheDocument()
+      expect(screen.getByRole('link').textContent?.trim()).toMatch(/^[\d.]+$/u)
     })
 
     it('renders chevron icons for each child', () => {

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { sanitizeRedirect } from '@/features/privacy/lib/safe-redirect'
 import { localizedPageUrl } from '@/lib/page-head'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { getSiteUrl } from '@/config/env'
 
 /**
  * `redirect` is where the reader came from. Anything that is not a
@@ -18,10 +18,8 @@ const ROBOTS = { name: 'robots', content: 'noindex,follow' }
 
 export const Route = createFileRoute('/cookies')({
   validateSearch: searchSchema,
-  loader: async () => ({ siteUrl: await readRequestOrigin() }),
-  head: ({ loaderData, match }) => {
-    if (!loaderData?.siteUrl) return { meta: [ROBOTS] }
-    const href = localizedPageUrl({ siteUrl: loaderData.siteUrl, path: '/cookies', locale: match.context.locale })
+  head: ({ match }) => {
+    const href = localizedPageUrl({ siteUrl: match.context.siteUrl ?? getSiteUrl(), path: '/cookies', locale: match.context.locale })
     return { meta: [ROBOTS], links: [{ rel: 'canonical', href }] }
   },
   staticData: {

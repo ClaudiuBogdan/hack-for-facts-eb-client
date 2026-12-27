@@ -22,7 +22,6 @@ export const MONEY_FLOW_TYPES = [
   'procurement_contract',
   'pnrr_payment',
   'pnrr_commitment',
-  'pnrr_subcontract',
   'budget_execution',
 ] as const
 
@@ -41,7 +40,6 @@ const FLOW_META = {
   direct_acquisition: { isReceipt: true },
   procurement_contract: { isReceipt: true },
   pnrr_payment: { isReceipt: true },
-  pnrr_subcontract: { isReceipt: true },
   budget_execution: { isReceipt: true },
   /** An obligation entered into, not money paid out. */
   pnrr_commitment: { isReceipt: false },
@@ -66,8 +64,6 @@ export function getMoneyFlowLabel(flowType: string): string {
       return t`PNRR payments`
     case 'pnrr_commitment':
       return t`PNRR commitments`
-    case 'pnrr_subcontract':
-      return t`PNRR subcontracts`
     case 'budget_execution':
       return t`Budget execution`
     default:
@@ -77,8 +73,8 @@ export function getMoneyFlowLabel(flowType: string): string {
 
 /**
  * What one record of this flow actually counts. A procurement contract row is
- * an award and a subcontract row is one acquisition — neither is a payment, so
- * a single "N payments" noun would misdescribe most rows.
+ * an award, not a payment, so a single "N payments" noun would misdescribe most
+ * rows.
  */
 export function getMoneyFlowCountLabel(flowType: string, count: number): string {
   switch (flowType) {
@@ -90,8 +86,6 @@ export function getMoneyFlowCountLabel(flowType: string, count: number): string 
       return plural(count, { one: '# payment', few: '# payments', other: '# payments' })
     case 'pnrr_commitment':
       return plural(count, { one: '# commitment', few: '# commitments', other: '# commitments' })
-    case 'pnrr_subcontract':
-      return plural(count, { one: '# subcontract', few: '# subcontracts', other: '# subcontracts' })
     default:
       return plural(count, { one: '# record', few: '# records', other: '# records' })
   }

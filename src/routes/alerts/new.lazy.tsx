@@ -17,7 +17,6 @@ import { AlertPreviewModal } from '@/features/notifications/components/alerts/Al
 import { useAuth, useAuthOwner, AuthSignInButton } from '@/lib/auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { AuthOwner } from '@/lib/auth/auth-store';
-import { getSiteUrl } from '@/config/env';
 
 export const Route = createLazyFileRoute('/alerts/new')({
   component: RouteComponent,
@@ -217,21 +216,4 @@ function NewAlertEditor({ search, owner, entry }: { readonly search: AlertSearch
       />
     </div>
   );
-}
-
-function buildNewAlertHead() {
-  const site = getSiteUrl()
-  const canonical = `${site}/alerts/new`
-  const title = 'Create Alert'
-  return {
-    meta: [
-      { title },
-      { name: 'canonical', content: canonical },
-      { name: 'robots', content: 'noindex,follow' },
-    ],
-  }
-}
-
-export function head() {
-  return buildNewAlertHead()
 }

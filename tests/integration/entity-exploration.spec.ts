@@ -18,6 +18,8 @@ test.describe('Entity Exploration Flow', () => {
   test.beforeEach(async ({ mockApi }) => {
     // Mock entity search results
     await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
+    // The field asks the laws' own search beside its own; these tests are about the field's own rows.
+    await mockApi.mockGraphQL('SearchFieldLaws', 'shared/search-field-laws-none')
 
     // Mock the redesign entity metadata and budget operations.
     await mockApi.mockGraphQL('GetEntityMetadata', 'entity-metadata')

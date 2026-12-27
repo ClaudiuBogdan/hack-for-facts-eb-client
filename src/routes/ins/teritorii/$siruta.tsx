@@ -1,13 +1,15 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
+import { getSiteUrl } from '@/config/env'
 import { comparisonPlaceName } from '@/features/statistics/lib/comparison-format'
 import { insPageMeta } from '@/features/statistics/lib/ins-head'
 import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { createLogger } from '@/lib/logger'
-import { localizedPageUrl } from '@/lib/page-head'
+import { buildRouteHead } from '@/lib/page-head'
+import { SHARE_IMAGE_VERSIONS, shareImageLang } from '@/lib/share-image-version'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import { parseStatisticsTerritoryHubSearch } from '@/schemas/statistics-search'
 import type { StatisticsTerritoryHubResult } from '@/schemas/statistics'
 
@@ -18,7 +20,6 @@ const SIRUTA_SHAPE = /^\d{1,6}$/
 export type StatisticsTerritoryLoaderData = RecordUnread & {
   /** Present on the server render only; the page's own query supplies it in the browser. */
   readonly hub?: StatisticsTerritoryHubResult
-  readonly siteUrl?: string
   /** The read threw: the page renders its retry, and that render is not cached. */
   readonly failed: boolean
 }
@@ -60,7 +61,7 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
       return { failed: true, ...(await markRecordUnread()) }
     }
     if (hub === null) throw notFound()
-    return { hub, siteUrl: await readRequestOrigin(), failed: false }
+    return { hub, failed: false }
   },
   // A render after a failed read is served once, and the next request reads
   // again — as on the hub.
@@ -78,7 +79,7 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
   head: ({ loaderData, match }) => {
     const data = loaderData as StatisticsTerritoryLoaderData | undefined
     if (!data || data.recordUnread) return {}
-    const { hub, siteUrl } = data
+    const { hub } = data
     if (!hub?.identity.name) {
       // A client-side navigation, where the place is still in flight — a
       // placeholder the page corrects once its query lands.
@@ -86,18 +87,22 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
     }
     const place = comparisonPlaceName(hub.identity.name)
     const where = hub.identity.countyName ? `${place.name}, ${hub.identity.countyName}` : place.name
-    const meta = insPageMeta({
-      title: `${place.name} · ${t`Statistici INS`} — Transparenta.eu`,
-      description: t`Indicatorii INS Tempo pentru ${where}: populație, salariați, șomaj, locuințe și seriile lor istorice, lângă județ și țară.`,
-    })
-    const hasPeriod = parseStatisticsTerritoryHubSearch(match.search).period !== undefined
-    // Without the county's and the country's references it is still this place: only a period leaves the index.
-    if (hasPeriod) {
-      return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
-    }
-    if (!siteUrl) return { meta }
+    const siteUrl = match.context.siteUrl ?? getSiteUrl()
     const path = `/ins/teritorii/${encodeURIComponent(hub.identity.siruta)}`
-    const href = localizedPageUrl({ siteUrl, path, locale: match.context.locale })
-    return { meta, links: [{ rel: 'canonical', href }] }
+    const title = `${place.name} · ${t`Statistici INS`} — Transparenta.eu`
+    const latest = parseStatisticsTerritoryHubSearch(match.search).period === undefined
+    const lang = shareImageLang(match.search)
+    return buildRouteHead({
+      siteUrl,
+      path,
+      locale: match.context.locale,
+      // Without the county's and the country's references it is still this place: only a period leaves the index.
+      indexable: latest,
+      title,
+      description: t`Indicatorii INS Tempo pentru ${where}: populație, salariați, șomaj, locuințe și seriile lor istorice, lângă județ și țară.`,
+      // The place's share card tells its latest figures: a page about a period keeps the section's.
+      ...(latest ? { image: { url: `${siteUrl}${path}/share-image.png?${lang ? `lang=${lang}&` : ''}iv=${SHARE_IMAGE_VERSIONS['ins-place']}`, alt: title, width: 1200, height: 630 } } : {}),
+      breadcrumb: { above: [{ name: t`Statistici INS`, path: '/ins' }], name: place.name },
+    })
   },
 })

@@ -1,19 +1,12 @@
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { pnrrViewRedirect } from "@/features/pnrr/lib/pnrr-view-redirect";
 
 export const Route = createFileRoute("/pnrr_/judete_/$countySiruta")({
-  ssr: false,
-  beforeLoad: ({ params }) => {
+  beforeLoad: ({ params, context }) => {
     if (!/^[0-9]{1,16}$/.test(params.countySiruta)) {
       throw notFound();
     }
     // The dashboard map opens counties by mnemonic, not SIRUTA: land on the map.
-    throw redirect({ to: "/pnrr", search: { view: "map" }, replace: true });
+    throw pnrrViewRedirect({ view: "map", locale: context.locale });
   },
-  head: ({ params }) => ({
-    meta: [
-      {
-        title: `Judet PNRR ${params.countySiruta} — Transparenta.eu`,
-      },
-    ],
-  }),
 });

@@ -1,7 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { getSiteUrl } from '@/config/env'
 import { buildParliamentListHead } from '@/features/parliament/seo/parliament-head'
 import { parliamentLegacyTabTarget } from '@/features/parliament/lib/parliament-list-address'
@@ -10,7 +9,6 @@ export interface ParliamentLoaderData {
   /** False when one of the hub's server reads failed: that render is served once, not cached. */
   readonly complete: boolean
   /** The request's origin, for the head's canonical (the same on the server and in the browser). */
-  readonly siteUrl?: string
   /**
    * The first day of the figures' twelve months (`YYYY-MM-DD`, Bucharest), computed once here so the server's reads
    * and the browser's hydration ask under one key. The page reads it from here, never from a clock.
@@ -38,25 +36,21 @@ export const Route = createFileRoute('/parlament/')({
     if (target) throw redirect({ to: target.to, search: target.search as never, replace: true, statusCode: 301 })
   },
   loader: async ({ context }): Promise<ParliamentLoaderData> => {
-    const siteUrl = await Promise.resolve()
-      .then(() => readRequestOrigin())
-      .catch(() => undefined)
-    const origin = siteUrl ? { siteUrl } : {}
     const hub = await import('@/features/parliament/api/parliament-hub-ssr')
     const windowStart = hub.parliamentWindowStart(new Date())
     if (!shouldBlockLoaderForSsr()) {
       hub.prefetchParliamentHub(context.queryClient, windowStart)
-      return { complete: true, windowStart, ...origin }
+      return { complete: true, windowStart }
     }
-    return { ...(await hub.seedParliamentHubForSsr(context.queryClient, windowStart)), windowStart, ...origin }
+    return { ...(await hub.seedParliamentHubForSsr(context.queryClient, windowStart)), windowStart }
   },
   // Indexed under its own address; a filter or a later page is crawled, not indexed (owner, 7 Dec 2026,
   // gsc-duplicates-20261207). A render with a failed read says the same, and is served once, uncached (below): a
   // `noindex` seen at that moment would take the page out of the index.
-  head: ({ loaderData, match }) =>
+  head: ({ match }) =>
     buildParliamentListHead({
       page: 'hub',
-      siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       locale: match.context.locale,
       search: match.search,
     }),

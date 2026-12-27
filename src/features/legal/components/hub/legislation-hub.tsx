@@ -50,8 +50,8 @@ import {
  * tracking; round commas (`ss03`); words in Inter in their own casing, mono capitals only on short labels.
  *
  * The aggregate answers (figures, Felul, issuers, years) arrive rendered by the server
- * (`LEGAL_HUB_SERVER_READS`, the route loader). Whatever names an act (the leading acts, the links, the
- * changes) is read in the browser: the page goes out publicly cached.
+ * (`LEGAL_HUB_SERVER_READS`, the route loader), and so do the codes and the changes (`legal-hub-lists-ssr.ts`), whose
+ * rows link only acts whose pages are in search. The leading acts and the links between acts are read in the browser.
  */
 
 /** A shortcut under the search, as the landing sets its own: medium weight, the accent on hover, no underline. */

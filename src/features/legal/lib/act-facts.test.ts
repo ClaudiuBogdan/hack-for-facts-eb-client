@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { portalAddress, readMastheadPublication, webAddress } from './act-facts'
+import { legalActDetailFixture } from '../mocks/fixtures/legal-act-detail'
+import { headPublication, portalAddress, readMastheadPublication, webAddress } from './act-facts'
 
 describe('readMastheadPublication — the Portal’s own publication line', () => {
   it('reads the issue and the day of the plain writing', () => {
@@ -45,5 +46,27 @@ describe('portalAddress — only the official Portal is the place to verify (Cod
     expect(portalAddress('https://legislatie.just.ro.example.com/x')).toBeNull()
     expect(portalAddress('javascript:alert(1)')).toBeNull()
     expect(portalAddress(null)).toBeNull()
+  })
+})
+
+describe('headPublication — one issue for the head, the description and the picture', () => {
+  const proven = { moIssueId: '348', partCode: 'PI', issueNumber: 348, issueYear: 2020, issueDate: '2020-01-09', pdfUrl: null, proof: 'archive' }
+
+  it('states the proven issue, whatever else is listed', () => {
+    expect(headPublication(legalActDetailFixture)).toMatchObject({ issueNumber: 5, issueDate: '2020-01-07' })
+    expect(headPublication({ ...legalActDetailFixture, gazetteLink: proven })).toEqual({ issueNumber: 348, partCode: 'PI', issueDate: '2020-01-09', pdfUrl: null, basis: 'gazette-match' })
+    const probable = legalActDetailFixture.gazettePublications.map((publication) => ({ ...publication, resolution: 'cluster' }))
+    expect(headPublication({ ...legalActDetailFixture, gazettePublications: probable })).toBeNull()
+    expect(headPublication({ ...legalActDetailFixture, gazettePublications: probable, gazetteLink: proven })?.issueNumber).toBe(348)
+  })
+
+  it('says what names the issue: the gazette, or the Portal\'s line alone', () => {
+    const alone = { ...legalActDetailFixture, gazettePublications: [] }
+    expect(headPublication({ ...alone, gazetteLink: proven })?.basis).toBe('gazette-match')
+    expect(headPublication({ ...alone, gazetteLink: { ...proven, proof: 'portal_line' } })?.basis).toBe('portal-masthead')
+  })
+
+  it('names no other issue where the proven one has no number', () => {
+    expect(headPublication({ ...legalActDetailFixture, gazetteLink: { ...proven, issueNumber: null } })).toBeNull()
   })
 })

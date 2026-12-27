@@ -144,7 +144,6 @@ const rawVoteCoreSchema = z.object({
   kind: z.string().nullable().optional(),
   title: z.string().nullable(),
   outcome: z.string().nullable(),
-  divisionNumber: z.number().nullable(),
   billKey: z.string().nullable(),
   sourceUrl: z.string().nullable().optional(),
   /**
@@ -402,7 +401,6 @@ export const PARLIAMENT_VOTES_QUERY = /* GraphQL */ `
           title
           outcome
           tallyRelation
-          divisionNumber
           billKey
           tally {
             pentru
@@ -520,6 +518,19 @@ export const parliamentVoteKindCountsResponseSchema = z.object({
 // Single vote (+ ballots) — parliamentVote(voteKey)
 // ---------------------------------------------------------------------------
 
+/** The steps of a bill's own record, as far as they say what a vote decided (`final-vote-record.ts`). */
+export const VOTE_STEP_FIELDS = "sourceBillKey eventDate chamberCode stepKind description voteIdv links { targetKey }";
+export const voteStepSchema = z.object({
+  /** Whose record the step stands in: a bill has one in each chamber, and the API gives both together. */
+  sourceBillKey: z.string().nullish(),
+  eventDate: z.string().nullish(),
+  chamberCode: z.string().nullish(),
+  stepKind: z.string().nullish(),
+  description: z.string().nullish(),
+  voteIdv: z.union([z.string(), z.number()]).nullish(),
+  links: z.array(z.object({ targetKey: z.string().nullish() })).nullish(),
+});
+
 export const PARLIAMENT_VOTE_QUERY = /* GraphQL */ `
   query ParliamentVote($voteKey: ID!, $ballotsFirst: Int, $after: String) {
     parliamentVote(voteKey: $voteKey) {
@@ -535,7 +546,8 @@ export const PARLIAMENT_VOTE_QUERY = /* GraphQL */ `
       kind
       title
       outcome
-      divisionNumber
+      # The list of names and the published result do not add up to the same numbers.
+      tallyMismatch
       # DEPRECATED as the answer — kept only so nothing breaks mid-cutover.
       # resolutionStatus below is what says whether a bill may be shown at all.
       billKey
@@ -560,6 +572,8 @@ export const PARLIAMENT_VOTE_QUERY = /* GraphQL */ `
           plxYear
           senateNumber
           senateYear
+          dossierBillKeys
+          events { ${VOTE_STEP_FIELDS} }
         }
       }
       tally {
@@ -637,6 +651,8 @@ const rawVoteDetailSchema = rawVoteCoreSchema.extend({
    */
   voteDateTimeText: z.string().nullable().optional(),
   tally: rawTallySchema,
+  /** The list of names does not match the published result; absent on transports that omit the key (the mocks). */
+  tallyMismatch: z.boolean().nullish(),
   /**
    * Optional as a whole (transports that omit the key, e.g. the mocks) and
    * `bill` nullable within it (a link whose key resolves to no bill row).
@@ -655,6 +671,8 @@ const rawVoteDetailSchema = rawVoteCoreSchema.extend({
             plxYear: z.number().nullable(),
             senateNumber: z.string().nullable(),
             senateYear: z.number().nullable(),
+            dossierBillKeys: z.array(z.string()).nullish(),
+            events: z.array(voteStepSchema).nullish(),
           })
           .nullable(),
       }),
@@ -1430,7 +1448,8 @@ export const PARLIAMENT_BILL_QUERY = /* GraphQL */ `
         voteSubject
         title
         outcome
-        divisionNumber
+        # The chamber's printed clock (Camera and joint only): it tells a bill's votes of one day apart.
+        voteDateTimeText
         sourceUrl
         tally { pentru impotriva abtinere nuAVotat present }
       }
@@ -1506,7 +1525,7 @@ const rawBillRelatedVoteSchema = z.object({
   voteSubject: z.string().nullable().optional(),
   title: z.string().nullable(),
   outcome: z.string().nullable(),
-  divisionNumber: z.number().nullable(),
+  voteDateTimeText: z.string().nullish(),
   /** Official cdep.ro / senat.ro division page (server §6 traceability). */
   sourceUrl: z.string().nullable().optional(),
   tally: rawTallySchema,

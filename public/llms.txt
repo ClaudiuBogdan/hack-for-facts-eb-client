@@ -4,22 +4,23 @@
 
 - Check the period, units and coverage before comparing figures. An incomplete year covers only the months loaded so far. Never treat missing or restricted amounts as zero.
 - Pages default to Romanian. Use `?lang=en` for the English interface where available. Original records can remain in Romanian.
-- For Markdown, send `Accept: text/markdown` or use `/index.md`, `/entities/{cui}.md` for the budget view, `/companies/{cui}.md` for eligible legal persons, or `/ins/seturi/{cod}.md` for INS datasets. Keep the query after the suffix, as in `/entities/4267117.md?year=2023&lang=en`. Check the response type. For example, an institution’s contracts view returns HTML for `Accept: text/markdown` and 404 for an explicit `.md` request.
-- [Romania beyond administrative boundaries](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei.md) is the Romanian study on population, work and access to services. Consult the [methods and sources](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei/metodologie.md) and [demography](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei/demografie.md) for definitions and caveats.
+- For Markdown, send `Accept: text/markdown` or use `/index.md`, `/entities/{cui}.md` for the budget view, `/companies/{cui}.md` for eligible legal persons, or `/ins/seturi/{cod}.md` for INS datasets. Keep the query after the suffix, as in `/entities/4267117.md?year=2023&lang=en`. Check the response type: an institution’s contracts view answers in HTML, and 404 for an explicit `.md` request.
+- [Romania beyond administrative boundaries](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei.md) is the Romanian study on population, work and access to services, with its [methods and sources](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei/metodologie.md) and [demography](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei/demografie.md).
 - For published studies, use `/studii/{slug}.md`, `/studii/{slug}/metodologie.md` and, where available, `/studii/{slug}/demografie.md`. Cite the chapter, period and underlying publisher. Keep estimates separate from observations.
-- Share the URL with its filters to reproduce a view. Some views are excluded from indexing. Public detail pages can be read directly. Further list pages may require sign-in.
+- Share the URL with its filters to reproduce a view. Public detail pages can be read directly. Further list pages may require sign-in.
 - Search indexing and AI answers with source links are allowed. Obtain written permission before using the service for text and data mining or AI training. See the [terms of use](https://transparenta.eu/terms), the Content-Signal in [robots.txt](https://transparenta.eu/robots.txt) and the [text and data mining policy](https://transparenta.eu/.well-known/tdmrep.json).
-- [Connect to Transparenta MCP](https://transparenta.eu/connect/mcp) for read-only queries at `https://transparenta.eu/mcp`. An agent that works inside a browser with WebMCP also finds [tools on some pages](https://transparenta.eu/api-guide.md#browser-tools).
+- [Connect to Transparenta MCP](https://transparenta.eu/connect/mcp) for read-only queries at `https://transparenta.eu/mcp`. An agent in a browser with WebMCP also finds [tools on some pages](https://transparenta.eu/api-guide.md#browser-tools).
 
 ## Public budgets
 
 - [Compare municipal spending](https://transparenta.eu/.well-known/agent-skills/compare-municipal-spending/SKILL.md). Cite the exact returned link with its scope, year, creditor and units. The municipality alone and the municipality including funded institutions are different totals.
 
-- [Entity page: one public institution](https://transparenta.eu/entities/4267117): `/entities/{cui}`. Budget execution by year (revenue, spending, revenue minus spending), its evolution, subordinate institutions, procurement contracts, budget commitments and statistics. Markdown at `/entities/{cui}.md`. The example is Municipiul București.
-- [Entity page parameters](https://transparenta.eu/ai/entities-parameters.json): every URL parameter `/entities/{cui}` accepts, as JSON Schema generated from the route.
+- [Entity page: one public institution](https://transparenta.eu/entities/4267117): `/entities/{cui}`. Budget execution by year (revenue, spending, revenue minus spending), its evolution, subordinate institutions, procurement contracts, budget commitments and statistics. The example is Municipiul București.
+- [Entity page parameters](https://transparenta.eu/ai/entities-parameters.json): every URL parameter it accepts, as JSON Schema.
 - [Public institutions](https://transparenta.eu/public-institutions) ranks institutions by revenue and spending, and links each to its budget page.
-- [National budget](https://transparenta.eu/national-budget): the national budget for citizens: revenue, spending, deficit, ministries and the budget law, by year.
+- [National budget](https://transparenta.eu/national-budget): revenue, spending, deficit, ministries and the budget law, by year.
 - [National budget analytics](https://transparenta.eu/national-budget/analytics): every line of the budget bulletins, budget and period, the budget laws and the ministries.
+- Budget codes: [functional](https://transparenta.eu/classifications/functional), `/classifications/functional/{code}`, and [economic](https://transparenta.eu/classifications/economic), `/classifications/economic/{code}`. Example: [65, Education](https://transparenta.eu/classifications/functional/65).
 - [Map](https://transparenta.eu/map): budget figures by county and locality, drawn only in a browser.
 
 ## Public procurement
@@ -29,20 +30,21 @@
 
 ## Companies, NGOs and public enterprises
 
-- [Companies](https://transparenta.eu/companies): Romanian companies by size, sector and county, from ONRC and the Ministry of Finance's financial statements. A company page is `/companies/{cui}`; it answers in Markdown (`/companies/{cui}.md`, including SEAP buyers and awards, which do not prove payment). See the [company parameters](https://transparenta.eu/ai/companies-parameters.json). Sole trader profiles (PFA, II, IF) have no Markdown and are excluded from indexing.
+- [Companies](https://transparenta.eu/companies): Romanian companies by size, sector and county, from ONRC and the Ministry of Finance's financial statements. A company page is `/companies/{cui}`, in Markdown `/companies/{cui}.md` with SEAP buyers and awards, which do not prove payment. See the [company parameters](https://transparenta.eu/ai/companies-parameters.json). Sole trader profiles (PFA, II, IF) have no Markdown and are excluded from indexing.
 - [NGOs](https://transparenta.eu/ngos): non-governmental organisations and their published financial statements; the national NGO registry at `/ngos/registry`.
 - [Public enterprises](https://transparenta.eu/public-enterprises): enterprises controlled by the state or local authorities, by controlling authority (ANAF S1001 and AMEPIP lists).
 
 ## Parliament, law and justice
 
 - [Parliament](https://transparenta.eu/parlament): votes, bills, members, parliamentary groups, committees, agenda and transcripts.
-- [Example bill](https://transparenta.eu/parlament/proiecte/21971) → [associated votes](https://transparenta.eu/parlament/proiecte/21971/voturi) → [one recorded vote](https://transparenta.eu/parlament/voturi/camera/cdep%3A37078). Follow the actual links on each bill. Check the chamber, date and vote subject before describing an outcome.
-- [Legislation](https://transparenta.eu/legislation): Romanian legal acts from the Portal Legislativ. An act is `/legislation/acts/{actId}`, for example [Law 98/2016](https://transparenta.eu/legislation/acts/72159). The server's answer gives, where known, its status, entry into force, publication in Monitorul Oficial, the dates of its text versions, the number of links to other acts, and a summary generated by AI, which is not the law. No personal numeric code (CNP) is served. The articles are not in that answer: they load only in a browser. Read them at the Portal Legislativ address the page links (legislatie.just.ro); the authentic text is the one in Monitorul Oficial. The finder `/legislation/search` also lists its results only in a browser. [What the facts mean, and the finder's parameters](https://transparenta.eu/api-guide.md#legislation).
+- [Example bill](https://transparenta.eu/parlament/proiecte/21971) → [associated votes](https://transparenta.eu/parlament/proiecte/21971/voturi) → [one recorded vote](https://transparenta.eu/parlament/voturi/camera/cdep%3A37078). Check the chamber, date and vote subject before describing an outcome.
+- Search by number with `q`: [bill 555/2025](https://transparenta.eu/parlament/proiecte?q=555%2F2025) and [its votes](https://transparenta.eu/parlament/voturi?q=555%2F2025).
+- [Legislation](https://transparenta.eu/legislation): Romanian legal acts from the Portal Legislativ. An act is `/legislation/acts/{actId}`, for example [Law 98/2016](https://transparenta.eu/legislation/acts/72159). The server's answer gives, where known, its status, entry into force, publication, text versions, and a summary generated by AI, which is not the law. No personal numeric code (CNP) is served. The articles are not in that answer: read them at the Portal Legislativ address the page links (legislatie.just.ro); the authentic text is in Monitorul Oficial. The finder `/legislation/search` lists its results only in a browser. [What the facts mean, and the finder's parameters](https://transparenta.eu/api-guide.md#legislation).
 - [Justice](https://transparenta.eu/justice): courts and case statistics, and the ECHR judgments against Romania.
 
 ## Elections and statistics
 
-- [Elections](https://transparenta.eu/alegeri): election results by contest, party and territory.
+- [Elections](https://transparenta.eu/alegeri): election results by contest, party and territory. A place is `/alegeri/loc/{siruta}`, for example [Cluj-Napoca](https://transparenta.eu/alegeri/loc/54975): each ballot's link and, where known, who received the most votes there. A contest: [mayor, 9 June 2024](https://transparenta.eu/alegeri/contest/ro%3Alocal%3A2024%3A2024-06-09%3Amayor%3Auat%3A54975).
 - [Official statistics (INS)](https://transparenta.eu/ins): INS datasets and territorial indicators. [Example dataset in Markdown](https://transparenta.eu/ins/seturi/POP107D.md).
 - [PNRR](https://transparenta.eu/pnrr): projects of the National Recovery and Resilience Plan: funding, progress, beneficiaries and geography.
 
@@ -51,4 +53,4 @@
 - The [MCP server card](https://transparenta.eu/.well-known/mcp/server-card.json) gives the public endpoint, its transport and its protocol versions.
 - [Address and API guide](https://transparenta.eu/api-guide.md): the addresses of the main pages, their parameters, and what the figures mean.
 - [Parameter index](https://transparenta.eu/ai/index.json): parameter schemas for supported routes.
-- [Sitemap](https://transparenta.eu/sitemap.xml): a sitemap index. It lists the section pages (`/sitemap-sections.xml`) and, as each kind of detail page is released, generated lists of those pages (`/sitemap-<type>-<part>.xml`).
+- [Sitemap](https://transparenta.eu/sitemap.xml): an index of the section pages (`/sitemap-sections.xml`) and of lists of detail pages (`/sitemap-<type>-<part>.xml`).

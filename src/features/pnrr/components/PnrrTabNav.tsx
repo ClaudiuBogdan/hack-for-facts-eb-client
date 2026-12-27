@@ -21,7 +21,7 @@ const TABS: readonly {
   { id: "projects", label: msg`Projects`, icon: List },
   { id: "beneficiaries", label: msg`Beneficiaries`, icon: Building2 },
   { id: "map", label: msg`Map`, icon: Map },
-  { id: "anomalies", label: msg`Semnale de verificare`, icon: ShieldAlert },
+  { id: "anomalies", label: msg`Verification signals`, icon: ShieldAlert },
 ];
 
 export function PnrrTabNav({

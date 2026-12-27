@@ -332,6 +332,8 @@ export interface StatisticsDatasetTier0 {
   readonly nativeContract?: 'native-v1'
   readonly dataset: InsDatasetDetails | null
   readonly latest: StatisticsLatestValue | null
+  /** The API refused the place the read named: the set was read without it, and the page refuses the address. */
+  readonly territoryRefused?: true
 }
 
 export interface StatisticsRelatedDataset {

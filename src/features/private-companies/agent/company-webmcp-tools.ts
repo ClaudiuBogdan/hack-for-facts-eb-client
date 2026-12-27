@@ -167,7 +167,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       currency: 'RON',
       directPurchasesPeriod: directPeriodOf(model, context.procurement),
       byYear: money.byYear
-        .filter((year) => direct || year.contracts !== 0 || year.other !== 0)
+        .filter((year) => direct || year.contracts !== 0 || year.other !== 0 || year.otherZero)
         .map((year) => ({
           year: year.year,
           contracts: year.contracts,

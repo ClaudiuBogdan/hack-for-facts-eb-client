@@ -31,6 +31,8 @@ const MAY_FAIL = {
     reason: "says how the API answers for the code, which the page's name and robots line follow; the clients of the period say it too",
   },
   ProcurementSupplierAwardsAny: "decides the robots line of a firm with no direct purchase",
+  AllFunctionalClassifications: { only: ["/classifications/functional/65.06.01"], reason: "names a code the site's own list does not hold" },
+  AllEconomicClassifications: { only: ["/classifications/economic/20.04.01"], reason: "names a code the site's own list does not hold" },
 };
 
 /** The page keeps its place and its address under another true name. */

@@ -105,6 +105,8 @@ vi.mock('../../api/company-registry-api', async () => {
 // SEAP's own cutoff, as the procurement pages read it: contracts a month behind direct purchases.
 const SEAP_CUTOFF = { direct: '2026-05', contract: '2026-04', build: 'test' } as const
 const seap = vi.hoisted(() => ({ cutoff: undefined as { readonly direct: string | null; readonly contract: string | null; readonly build: string } | undefined }))
+const pnrr = vi.hoisted(() => ({ fetch: vi.fn() }))
+vi.mock('../../api/company-pnrr-contracts', () => ({ fetchCompanyPnrrContracts: pnrr.fetch }))
 vi.mock('../../hooks/use-seap-cutoff', () => ({
   useSeapCutoff: () => ({ data: seap.cutoff }),
 }))
@@ -267,6 +269,7 @@ describe('CompanyProfilePage', () => {
     litigation.current = null
     moneyRead.current = 'answered'
     moneyRead.refetch = () => undefined
+    pnrr.fetch.mockReset().mockResolvedValue({ totalCount: 0, capturedAt: null, nodes: [] })
   })
 
   it('sends the company in the server HTML, its public money and SEAP names pending', () => {
@@ -369,6 +372,23 @@ describe('CompanyProfilePage', () => {
     expect(within(screen.getByRole('radiogroup', { name: 'Înregistrările SEAP' })).getByRole('radio', { name: 'Contracte atribuite' })).toBeInTheDocument()
   })
 
+  it('says once why the number of purchases of early 2018 does not compare, only with a purchase in 2018 (owner, 25 December 2026)', async () => {
+    slice.current = { data: builderSlice(), isError: false, refetch: vi.fn() }
+    const since = (year: number): PrivateCompanyProfile => {
+      const profile = builder()
+      const money = profile.publicMoney!
+      return { ...profile, publicMoney: { ...money, byYear: [...money.byYear, { year, flowType: 'direct_acquisition', totalRon: null, count: 1 }] } }
+    }
+    const said = () => within(document.getElementById('bani-publici') as HTMLElement).queryAllByText(/portalul vechi SEAP înregistra fiecare produs ca achiziție separată/u)
+    const { unmount } = render(page(since(2018)))
+    await registryPinned()
+    expect(said()).toHaveLength(1)
+    unmount()
+    render(page(since(2019)))
+    await registryPinned()
+    expect(said()).toHaveLength(0)
+  })
+
   it('names who paid for the direct purchases, for what, and the newest, once SEAP answers', async () => {
     slice.current = { data: builderSlice(), isError: false, refetch: vi.fn() }
     render(page(builder(), { plati: 'achizitii-directe' }))
@@ -379,7 +399,7 @@ describe('CompanyProfilePage', () => {
     expect(within(money).getByText('Lucrări de construcții (en)')).toBeInTheDocument()
     expect(within(money).getByRole('link', { name: /Materiale de construcții/ }).getAttribute('href')).toBe(`/procurement/direct-acquisitions/${PURCHASE_ID}`)
     // Further: the firm's direct purchases on the analytics page, from the year it compares from (a digits-only value travels as a number).
-    const records = within(money).getByRole('link', { name: /Achizițiile directe ale firmei din 2019/ })
+    const records = within(money).getByRole('link', { name: /Achizițiile directe ale firmei din 2018/ })
     expect(JSON.parse(records.getAttribute('data-search') ?? '{}')).toMatchObject({ furnizor: 23617561, dupa: 'inregistrari' })
     // 20 of 29 are in the sums; the others are no purchases made, or have no confirmed value. The months are the company's records, not SEAP's coverage.
     expect(within(money).getByText(/Alte 9 înregistrări nu intră în sumă: refuzate, expirate sau fără valoare confirmată\./)).toBeInTheDocument()
@@ -471,6 +491,44 @@ describe('CompanyProfilePage', () => {
     expect(screen.getByRole('region', { name: 'Cifre-cheie' })).toHaveTextContent('Valori din plăți PNRR')
     expect(screen.getByText(/Nu apare pe grafic o înregistrare fără an în sursă/)).toBeInTheDocument()
     expect(screen.queryByText(/fără an și fără valoare publicată/)).toBeNull()
+    // Three records are three records of payments, perhaps of one corrected payment; no year of the chart is below zero.
+    expect(screen.getByText('3 înregistrări de plată')).toBeInTheDocument()
+    expect(screen.getByText(/^O plată corectată poate apărea în mai multe înregistrări/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Un an poate fi negativ/)).toBeNull()
+  })
+
+  it('explains a year of PNRR payments below zero under the chart', async () => {
+    const byYear = [
+      { year: 2023, flowType: 'pnrr_payment', totalRon: 300, count: 2 },
+      { year: 2024, flowType: 'pnrr_payment', totalRon: -200, count: 1 },
+    ]
+    render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_payment', totalRon: 100, count: 3 }], byYear } })))
+    await registryPinned()
+    expect(screen.getByText('Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori.')).toBeInTheDocument()
+  })
+
+  it('shows PNRR payments that add up to exactly 0 as 0 lei, and their year as a year with records', async () => {
+    const byYear = [
+      { year: 2023, flowType: 'pnrr_payment', totalRon: 700, count: 1, knownCount: 1 },
+      { year: 2024, flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 },
+    ]
+    const { unmount } = render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_payment', totalRon: 700, count: 3, knownCount: 3 }], byYear } })))
+    await registryPinned()
+    // The chart reads its last year aloud: records, not an empty year; its table prints the zero.
+    expect(screen.getByRole('slider', { name: /^Înregistrări de bani publici pe an/ })).toHaveAttribute('aria-valuetext', '2024, Înregistrările din acest an însumează 0 lei')
+    expect(within(document.querySelector('#bani-publici')!).getByRole('row', { name: /^2024/, hidden: true })).toHaveTextContent(/0$/)
+    unmount()
+    // Beside a record without an amount, both are read: the zero, and once the missing amount.
+    const beside = [...byYear, { year: 2024, flowType: 'procurement_contract', totalRon: null, count: 1 }]
+    const second = render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_payment', totalRon: 700, count: 3, knownCount: 3 }], byYear: beside } })))
+    await registryPinned()
+    expect(screen.getByRole('slider', { name: /^Înregistrări de bani publici pe an/ })).toHaveAttribute('aria-valuetext', '2024, PNRR și buget 0, și o înregistrare fără valoare publicată')
+    second.unmount()
+    const cancelled = { flowType: 'pnrr_payment', totalRon: 0, count: 2, knownCount: 2 }
+    render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [cancelled], byYear: [{ year: 2024, ...cancelled }] } })))
+    await registryPinned()
+    expect(document.querySelector('#bani-publici')).toHaveTextContent(/cu valori publicate de 0\slei\./u)
+    expect(screen.queryByText('valoare nepublicată')).toBeNull()
   })
 
   it('says so when SEAP returns nothing for records the profile counts: both parts answered, neither has any', async () => {
@@ -531,6 +589,20 @@ describe('CompanyProfilePage', () => {
         }
         shown.unmount()
       }
+    })
+
+    it('stands above the PNRR beneficiaries’ contracts, which change neither the sums nor the text', async () => {
+      pnrr.fetch.mockResolvedValue({
+        totalCount: 1,
+        capturedAt: '2026-05-19',
+        nodes: [{ contractorKey: 'c1', role: 'winning_bidder', signedAt: '2025-12-18', beneficiaryName: 'CUMPĂRĂTOR S.R.L.', fullContractValue: 900_000, winnerCount: 1, helperCount: 0, projectKey: null }],
+      })
+      slice.current = { data: companyProcurement(), isError: false, refetch: vi.fn() }
+      render(page(withPeriod(companyProfile({ cui: '47387800', legalName: 'A & B IDEATICA S.R.L.' }), false)))
+      await registryPinned()
+      expect(await band().findByText('CUMPĂRĂTOR S.R.L.')).toBeInTheDocument()
+      expect(band().getByText(/Nu arătăm contracte publice, plăți din PNRR sau achiziții directe ale firmei\./u)).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).toBeNull()
     })
 
     it('is part of the one text of a company with nothing to show', async () => {
@@ -632,6 +704,8 @@ describe('CompanyProfilePage', () => {
     expect(screen.getAllByText('Gh*****he I*N PFA').length).toBeGreaterThanOrEqual(2)
     expect(within(document.getElementById('registru') as HTMLElement).getByText(/GH\*{5}HE I\*N PFA/u)).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe('Profil firmă — CUI 47387800 — Transparenta.eu'))
+    // A closed page asks nothing more by its code.
+    expect(pnrr.fetch).not.toHaveBeenCalled()
   })
 
   it('says nothing is shown only once the SEAP read answers: pending or failed is not none (PROC-001)', async () => {
@@ -682,6 +756,7 @@ describe('CompanyProfilePage — the head', () => {
 
   beforeEach(() => {
     slice.current = { data: undefined, isError: false, refetch: vi.fn() }
+    pnrr.fetch.mockReset().mockResolvedValue({ totalCount: 0, capturedAt: null, nodes: [] })
   })
 
   it('says the year ONRC recorded — registered then, not founded — and leads each fact to its filter or band', async () => {

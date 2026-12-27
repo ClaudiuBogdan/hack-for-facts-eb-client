@@ -3,11 +3,11 @@
         "description": "TOTAL CHELTUIELI",
         "children": [
             {
-                "description": "No economic classification",
+                "description": "Fără clasificație economică",
                 "code": "00",
                 "children": [
                     {
-                        "description": "No economic classification",
+                        "description": "Fără clasificație economică",
                         "code": "00.00"
                     }
                 ]

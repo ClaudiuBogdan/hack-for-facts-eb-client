@@ -179,6 +179,21 @@ describe('fetchLegalActDetailLive', () => {
     expect(act?.gazettePublications[0]?.moIssueId).toBeNull()
   })
 
+  it('reads the proven gazette issue as a publication line, and null when the server sends none', async () => {
+    respond({
+      gazetteLink: {
+        proof: 'portal_line',
+        issue: { moIssueId: '39441', partCode: 'PI', issueNumber: 14, issueYear: 2015, issueDate: '2015-01-08', pdfUrl: 'https://monitoruloficial.ro/x.html' },
+      },
+    })
+    expect((await fetchLegalActDetailLive('1'))?.gazetteLink).toEqual({
+      moIssueId: '39441', partCode: 'PI', issueNumber: 14, issueYear: 2015, issueDate: '2015-01-08', pdfUrl: 'https://monitoruloficial.ro/x.html', proof: 'portal_line',
+    })
+
+    respond({ gazetteLink: null })
+    expect((await fetchLegalActDetailLive('1'))?.gazetteLink).toBeNull()
+  })
+
   it('derives the official text link from the canonical document id', async () => {
     respond({ canonicalDocumentId: '171282' })
 

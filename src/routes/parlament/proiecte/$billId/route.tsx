@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { shareImageLang } from '@/lib/share-image-version'
 import { BILL_TAB_VIEWS, leafRouteId, parliamentRecordHeaders, parliamentRecordRouteHead } from '@/features/parliament/seo/parliament-head'
 
 /**
@@ -16,5 +17,5 @@ export const Route = createFileRoute('/parlament/proiecte/$billId')({
   },
   headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
   head: ({ loaderData, matches, match }) =>
-    parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: BILL_TAB_VIEWS[leafRouteId(matches) ?? ''] }),
+    parliamentRecordRouteHead({ load: loaderData, siteUrl: match.context.siteUrl, locale: match.context.locale, imageLang: shareImageLang(match.search), view: BILL_TAB_VIEWS[leafRouteId(matches) ?? ''] }),
 })

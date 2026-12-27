@@ -114,6 +114,23 @@ describe('renderInsDatasetMarkdown', () => {
     expect(markdown).toContain('nu a putut fi citit acum')
   })
 
+  it('names the set and says the address cannot be applied for a place the API refused: no retry', () => {
+    const read = insShareRead('POP107D-siruta-65342')
+    const loaderData = {
+      tier0: { ...read.tier0, latest: null, territoryRefused: true as const },
+      series: { nativeContract: 'resolved-v1' as const, series: null, representative: null, issues: ['territory' as const] },
+      scopeKey: 'k',
+      failed: false,
+    }
+    expect(hasInsDatasetMarkdown(loaderData)).toBe(true)
+    const markdown = renderInsDatasetMarkdown({ loaderData, head: {}, locale: 'ro', siteUrl: SITE, search: '?teritoriu=siruta%3A999999', matchSearch: { teritoriu: 'siruta:999999' }, params: { cod: 'POP107D' }, now: NOW })
+    // As for any address the page refuses: the set by its code, its published texts, no figures.
+    expect(headings(markdown)[0]).toBe('# POP107D')
+    expect(headings(markdown)).toContain('## Linkuri')
+    expect(markdown).toContain('Selecția din adresă nu poate fi aplicată acestui set de date.')
+    expect(markdown).not.toContain('nu a putut fi citit acum')
+  })
+
   it('has a Markdown form only for a set the server read', () => {
     const read = insShareRead('POP107D')
     expect(hasInsDatasetMarkdown({ tier0: read.tier0, series: read.series, scopeKey: 'k', failed: false })).toBe(true)

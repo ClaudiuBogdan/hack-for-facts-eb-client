@@ -30,6 +30,8 @@ test('retires the experimental search URL and serves search on the landing page'
   expect(old.headers().location).toBeUndefined()
 
   await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
+  // The field asks the laws' own search beside its own; these tests are about the field's own rows.
+  await mockApi.mockGraphQL('SearchFieldLaws', 'shared/search-field-laws-none')
   const landing = await page.goto('/?q=Ion+Roat%C4%83')
   expect(landing?.status()).toBe(200)
   await expect(page.getByRole('combobox', { name: SEARCH_NAME })).toHaveValue('Ion Roată')
@@ -38,6 +40,7 @@ test('retires the experimental search URL and serves search on the landing page'
 test.describe('Landing Page', () => {
   test.beforeEach(async ({ page, mockApi }) => {
     await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
+    await mockApi.mockGraphQL('SearchFieldLaws', 'shared/search-field-laws-none')
     await mockApi.mockGraphQL('GetEntityMetadata', 'entity-metadata')
     // The entity page's browser reads: the reports list and the header's latest published execution month.
     await mockApi.mockGraphQL('GetEntityReports', '../entity-exploration-flow/entity-reports')
@@ -226,6 +229,7 @@ test.describe('Landing search on a phone with the keyboard open', () => {
 
   test.beforeEach(async ({ page, mockApi }) => {
     await mockApi.mockGraphQL('SearchEntities', '../shared/entity-search/results')
+    await mockApi.mockGraphQL('SearchFieldLaws', 'shared/search-field-laws-none')
     await page.addInitScript(emulatePhoneKeyboard)
     await page.goto('/')
     await waitForHydration(page)
@@ -268,6 +272,7 @@ test.describe('Dock search on a phone with the keyboard open', () => {
 
   test.beforeEach(async ({ page, mockApi }) => {
     await mockApi.mockGraphQL('SearchEntities', '../shared/entity-search/results')
+    await mockApi.mockGraphQL('SearchFieldLaws', 'shared/search-field-laws-none')
     await page.addInitScript(emulatePhoneKeyboard)
     await page.goto('/')
     await waitForHydration(page)

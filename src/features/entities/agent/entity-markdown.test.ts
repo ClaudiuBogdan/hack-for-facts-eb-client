@@ -210,13 +210,15 @@ describe('renderEntityMarkdown', () => {
 
   it('adds the markdown-only sections: top spending chapters and subordinate institutions, linked to their markdown', () => {
     const markdown = renderEntityMarkdownWithExtras({
-      chapters: { status: 'ready', total: 12, items: [{ code: '65', name: 'Învățământ', amount: 50 }, { code: '66', name: 'Sănătate', amount: 30 }] },
+      chapters: { status: 'ready', total: 12, items: [{ code: '65', name: 'Învățământ', amount: 50 }, { code: '95', name: '95', amount: 1 }] },
       subordinates: { status: 'ready', total: 1, items: [{ cui: '123', name: 'SCOALA GIMNAZIALA NR 1', amount: 7 }] },
     })
 
     expect(markdown).toContain('## Cheltuieli pe capitole funcționale')
     expect(markdown).toContain('Primele 2 din 12 capitole, după sumă.')
-    expect(markdown).toMatch(/\| Învățământ \| 65 \| 50/u)
+    // The code leads to its page; one the site's list does not name stays plain.
+    expect(markdown).toMatch(/\| Învățământ \| \[65\]\(https:\/\/transparenta\.eu\/classifications\/functional\/65\) \| 50/u)
+    expect(markdown).toMatch(/\| 95 \| 95 \| 1/u)
     expect(markdown).toContain('[Scoala Gimnaziala Nr 1](https://transparenta.eu/entities/123.md)')
   })
 

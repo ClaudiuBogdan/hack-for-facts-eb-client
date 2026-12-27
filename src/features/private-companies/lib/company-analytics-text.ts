@@ -279,6 +279,8 @@ export function onrcBasisPhrase(basis: CompanyAnalysisOnrcBasis): string {
       return t`o singură observație`
     case 'CONSISTENT_OBSERVATIONS':
       return t`observații concordante`
+    case 'ONLY_REGISTRATION_IN_FORCE':
+      return t`singura înregistrare neradiată`
     case 'PARTIAL_OBSERVATIONS':
       return t`observații incomplete`
     case 'MULTIPLE_VALUES':

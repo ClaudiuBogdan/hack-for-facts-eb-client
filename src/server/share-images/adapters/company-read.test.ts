@@ -4,8 +4,8 @@ import { companyProfile } from '@/features/private-companies/lib/company-profile
 const state = vi.hoisted(() => ({ current: true, fetched: [] as unknown[] }))
 
 vi.mock('@/features/private-companies/api/private-company-api', () => ({
-  fetchPrivateCompanyProfile: vi.fn(async (cui: string, signal?: AbortSignal) => {
-    state.fetched.push([cui, signal])
+  fetchPrivateCompanyProfile: vi.fn(async (cui: string, signal?: AbortSignal, options?: object) => {
+    state.fetched.push([cui, signal, options])
     return companyProfile({ cui })
   }),
 }))
@@ -24,10 +24,10 @@ beforeEach(() => {
   state.fetched = []
 })
 
-it('reads the profile the way the page does: under the publication read, with the request signal', async () => {
+it('reads the profile the way the page does: under the publication read, with the request signal, without the public money', async () => {
   const signal = new AbortController().signal
   expect((await readCompanyForShare('22202108', signal))?.cui).toBe('22202108')
-  expect(state.fetched).toEqual([['22202108', signal]])
+  expect(state.fetched).toEqual([['22202108', signal, { publicMoney: false }]])
 })
 
 it('fails a read stamped with a publication older than one this process has seen: no answer about the company', async () => {

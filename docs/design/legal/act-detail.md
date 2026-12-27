@@ -150,16 +150,19 @@ empty.
 | Staleness warning | `amendedAfterPublication > 0` | — |
 | Contradiction warning | `statusEvidence.contradicted_abrogations > 0` | — |
 | Fiscal impact | `summary.fiscalImpact` non-empty | collapsed past 3 lines |
-| Publication card | `gazettePublications` non-empty | first 3 |
+| Publication card | `gazetteLink` set or `gazettePublications` non-empty | — |
 | Timeline | `timeline` non-empty | first 12, then "vezi toate" |
 | Out-links | `links(OUT).totalCount > 0` | first 10 |
 | In-links | `inDegree > 0` | first 10 of 2.621 — count leads |
 | Structure | `tree.length >= 10` | depth 1, lazy children |
 | Versions | ≥2 `corp`/`republicare` docs | **3 acts corpus-wide — see §8** |
 
-The publication card is absent when `gazettePublications` is empty rather than
-rendering a card to say so; the provenance row states the 46,4% match rate
-instead, which is where every other absence is stated (§2).
+The publication card leads with the issue proven for the act (`gazetteLink`); a
+listed publication in that same issue is shown once, and a line that only the
+Portal names says „după Portalul Legislativ". The card is absent when there is
+neither a proven issue nor a listed publication, rather than rendering a card to
+say so; the provenance row then says that we could not confirm the issue, which
+is where every other absence is stated (§2).
 
 ---
 

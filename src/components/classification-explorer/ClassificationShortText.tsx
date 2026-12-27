@@ -1,7 +1,9 @@
 import { Plural, Trans } from '@lingui/react/macro'
 import { Link } from '@tanstack/react-router'
+import { NO_CODE } from '@/lib/classification-tree-types'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
-import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
+import type { ClassificationEntry, ClassificationHierarchy, ClassificationType } from '@/types/classification-explorer'
+import { useClassificationData } from './hooks/useClassificationData'
 import { useClassificationHierarchy } from './hooks/useClassificationHierarchy'
 
 /** More codes than this are counted, and the first of them named. */
@@ -10,6 +12,8 @@ const CODES_NAMED = 6
 type ClassificationShortTextProps = {
   readonly type: ClassificationType
   readonly code: string
+  /** The code's place in the lists; null for a code they do not hold. */
+  readonly hierarchy: ClassificationHierarchy | null
   /** The code's own page says beside this what the code belongs to and what it contains. */
   readonly isOnItsPage?: boolean
 }
@@ -18,8 +22,7 @@ type ClassificationShortTextProps = {
  * What the official lists say of a code, and nothing else: its number and name, its classification, what it belongs to
  * and what it contains. A code that no list names has its number alone.
  */
-export function ClassificationShortText({ type, code, isOnItsPage = false }: ClassificationShortTextProps) {
-  const hierarchy = useClassificationHierarchy(type, code)
+export function ClassificationShortText({ type, code, hierarchy, isOnItsPage = false }: ClassificationShortTextProps) {
   // Two names of the economic list repeat their number („70.  cheltuieli de capital …").
   const name = hierarchy?.node.name.replace(`${code}. `, '')
   const parent = hierarchy?.parents[hierarchy.parents.length - 1]
@@ -31,7 +34,7 @@ export function ClassificationShortText({ type, code, isOnItsPage = false }: Cla
         <span className="font-mono font-bold">{code}</span>
         {name ? <> {name}</> : null}
       </Heading>
-      {name ? (
+      {name && code !== NO_CODE ? (
         <>
           <p>
             <ItsList type={type} code={code} />
@@ -54,6 +57,12 @@ export function ClassificationShortText({ type, code, isOnItsPage = false }: Cla
   )
 }
 
+/** The same for a place without the lists, the info window: it reads them, and suspends until the site's own are here. */
+export function ClassificationShortTextOfCode({ type, code }: { readonly type: ClassificationType; readonly code: string }) {
+  const { treeData } = useClassificationData(type)
+  return <ClassificationShortText type={type} code={code} hierarchy={useClassificationHierarchy(treeData, code)} />
+}
+
 /** The functional list files revenue under 01–49 and spending from 50 on; the economic one holds spending alone. */
 function ItsList({ type, code }: { readonly type: ClassificationType; readonly code: string }) {
   if (type === 'economic') return <Trans>Cod din clasificația economică a bugetelor publice.</Trans>
@@ -62,7 +71,7 @@ function ItsList({ type, code }: { readonly type: ClassificationType; readonly c
 }
 
 /** The codes under this one; of many, the first. The window's own button leads to the page that has them all. */
-function Contents({ type, nodes }: { readonly type: ClassificationType; readonly nodes: readonly ClassificationNode[] }) {
+function Contents({ type, nodes }: { readonly type: ClassificationType; readonly nodes: readonly ClassificationEntry[] }) {
   const count = nodes.length
   const areAllNamed = count <= CODES_NAMED
   return (
@@ -87,7 +96,7 @@ function Contents({ type, nodes }: { readonly type: ClassificationType; readonly
   )
 }
 
-function CodeLink({ type, node: { code, name } }: { readonly type: ClassificationType; readonly node: ClassificationNode }) {
+function CodeLink({ type, node: { code, name } }: { readonly type: ClassificationType; readonly node: ClassificationEntry }) {
   const language = useLinkLanguage()
   return (
     <Link to={`/classifications/${type}/${code}` as string} search={language as never} className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground">

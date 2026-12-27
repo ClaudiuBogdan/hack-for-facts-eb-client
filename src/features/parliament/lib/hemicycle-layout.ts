@@ -134,6 +134,9 @@ function computeRowRadii(rowCount: number): ReadonlyArray<number> {
   })
 }
 
+/** The last digits of a sine differ between engines, so the server's seat would not be the browser's: a thousandth of the box is far below a pixel. */
+const toThousandth = (value: number): number => Math.round(value * 1000) / 1000
+
 /**
  * Compute seat positions on concentric semicircular arcs.
  * All rows share one focal point; each row spans the same 180° sweep.
@@ -161,8 +164,8 @@ export function computeHemicycleLayout(totalSeats: number): HemicycleLayout {
           : START_ANGLE + (seat / (seatsInRow - 1)) * (END_ANGLE - START_ANGLE)
 
       positions.push({
-        x: CENTER_X + radius * Math.cos(angle),
-        y: CENTER_Y - radius * Math.sin(angle),
+        x: toThousandth(CENTER_X + radius * Math.cos(angle)),
+        y: toThousandth(CENTER_Y - radius * Math.sin(angle)),
         angle,
       })
     }

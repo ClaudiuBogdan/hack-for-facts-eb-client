@@ -1,7 +1,7 @@
 import { supportsEntityPopulation } from '@/lib/entity-population'
 import type { QueryClient } from '@tanstack/react-query'
 import { resolveAppliedNormalization } from '@/lib/normalization'
-import { createDegradedHeaders, DEGRADED_RESPONSE_STATUS, DEGRADED_RETRY_AFTER_SECONDS, markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
+import { createDegradedHeaders, DEGRADED_RESPONSE_STATUS, DEGRADED_RETRY_AFTER_SECONDS, markResponseDegraded } from '@/lib/ssr/page-response'
 import type { EntityDetailsData } from '@/lib/api/entities'
 import {
   entityDetailsQueryOptions,
@@ -25,6 +25,7 @@ type EntityPageSeoEntity = Pick<
   | 'is_uat'
   | 'is_territorial_executive'
   | 'default_report_type'
+  | 'entity_report_type'
   | 'uat'
   | 'totalIncome'
   | 'totalExpenses'
@@ -36,7 +37,6 @@ export type EntityPageLoaderPayload = {
   readonly entitySeoSnapshot: EntitySeoSnapshot
   readonly ssrEntityDetailsParams: EntityPageExactQueryInputs['entityDetails']
   readonly ssrEntityExecutionLineItemsParams?: EntityPageExactQueryInputs['entityExecutionLineItems']
-  readonly requestSiteUrl?: string
 }
 
 export type EntityPageBlockingQueryId =
@@ -47,7 +47,6 @@ export type EntityPageBootstrapInput = {
   readonly queryClient: QueryClient
   readonly executionContext: EntityPageExecutionContext
   readonly exactQueryInputs: EntityPageExactQueryInputs
-  readonly requestSiteUrl?: string
   readonly blockingQueryIds?: readonly EntityPageBlockingQueryId[]
 }
 
@@ -67,9 +66,8 @@ export type EntityPageBootstrapOutcome =
 
 const DEFAULT_BLOCKING_QUERY_IDS = ['entityDetails'] as const
 
-// The request origin and the degraded (503) response are shared with the other server-rendered pages
+// The degraded (503) response is shared with the other server-rendered pages
 // (`src/lib/ssr/page-response.ts`); the entity names stay for the entity routes and their tests.
-export const readEntityPageRequestOrigin = readRequestOrigin
 export const ENTITY_PAGE_DEGRADED_RESPONSE_STATUS = DEGRADED_RESPONSE_STATUS
 export const ENTITY_PAGE_DEGRADED_RETRY_AFTER_SECONDS = DEGRADED_RETRY_AFTER_SECONDS
 export const markEntityPageResponseDegraded = markResponseDegraded
@@ -124,6 +122,7 @@ export function buildEntityPageSeoSnapshot(params: {
     entityType: params.entity.entity_type,
     ...(params.entity.unlisted ? { unlisted: true as const } : {}),
     defaultReportType: params.entity.default_report_type,
+    ...(params.entity.entity_report_type && params.entity.entity_report_type !== params.entity.default_report_type ? { ownReportType: params.entity.entity_report_type } : {}),
     countyName: params.entity.uat?.county_name,
     population: supportsEntityPopulation(params.entity)
       ? params.entity.uat?.population
@@ -139,7 +138,6 @@ export function buildEntityPageLoaderPayload(params: {
   readonly executionContext: EntityPageExecutionContext
   readonly exactQueryInputs: EntityPageExactQueryInputs
   readonly entityDetails?: EntityDetailsData
-  readonly requestSiteUrl?: string
 }): EntityPageLoaderPayload {
   const payload: EntityPageLoaderPayload = {
     entitySeoSnapshot: buildEntityPageSeoSnapshot({
@@ -152,9 +150,6 @@ export function buildEntityPageLoaderPayload(params: {
         ssrEntityExecutionLineItemsParams:
           params.exactQueryInputs.entityExecutionLineItems,
       }
-      : {}),
-    ...(params.requestSiteUrl
-      ? { requestSiteUrl: params.requestSiteUrl }
       : {}),
   }
 
@@ -235,7 +230,6 @@ function readBootstrapResult(
       executionContext: input.executionContext,
       exactQueryInputs: input.exactQueryInputs,
       entityDetails,
-      requestSiteUrl: input.requestSiteUrl,
     }),
   }
 }

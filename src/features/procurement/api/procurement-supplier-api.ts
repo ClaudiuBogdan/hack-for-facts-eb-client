@@ -49,15 +49,15 @@ export function chunks<T>(items: readonly T[], size: number): T[][] {
  * step 1): this read carries none.
  *
  * 1. Side by side: the keys (the period's clients), the figures (the period's
- *    purchases, buyers' counties, the months since 2019, the top clients since
- *    2019), the CPV levels, the institutions per year since 2019 (once the
+ *    purchases, buyers' counties, the months since 2018, the top clients since
+ *    2019), the CPV levels, the institutions per year since 2018 (once the
  *    cutoff says where the year in progress ends) and the company registry's
  *    record. The last twelve
  *    months and the year in progress first wait for SEAP's cutoff month (kept
  *    for every firm), which bounds their reads; the registry does not wait.
  * 2. On the clients: what the firm was to its largest direct-purchase clients
  *    (their own totals, and who led them).
- * 3. On the top clients since 2019: their years.
+ * 3. On the top clients since 2018: their years.
  * 4. On the clients and the top clients: the names.
  *
  * A follow-up, the registry or the cutoff that fails leaves the page
@@ -75,7 +75,7 @@ const CPV_LEVELS = [
   ['Classes', 'cpvClass'],
   ['Categories', 'cpvCategory'],
 ] as const
-/** Top direct-purchase clients since 2019 in the years matrix. */
+/** Top direct-purchase clients since 2018 in the years matrix. */
 const SPAN_CLIENTS = 8
 /** Direct-purchase clients whose own totals the page reads, for the firm's weight in them. */
 const WEIGHED_CLIENTS = 5
@@ -121,7 +121,7 @@ function analysis(operationName: string, fields: readonly BuyerField[], signal?:
 
 // ─────────────────────────────────────────────────────── the fields ──
 // Grouped by what each answer starts: the year's clients (the weights, the
-// names) go alone; the top clients since 2019 (their years) ride with the
+// names) go alone; the top clients since 2018 (their years) ride with the
 // figures and the months; the CPV levels start nothing.
 
 /** The year's clients: they start the weights and the names. */
@@ -132,7 +132,7 @@ export function supplierKeyFields(cui: string, period: Period): BuyerField[] {
   ]
 }
 
-/** The top direct-purchase clients since 2019: they start the years matrix. */
+/** The top direct-purchase clients since 2018: they start the years matrix. */
 export function supplierSpanFields(cui: string, latest: number): BuyerField[] {
   return [
     {
@@ -161,7 +161,7 @@ export function supplierFigureFields(cui: string, period: Period): BuyerField[] 
 }
 
 /**
- * The direct purchases per month since 2019 through the year in progress:
+ * The direct purchases per month since 2018 through the year in progress:
  * the years and the year in progress's months both come from them (the sums
  * are additive), two reads instead of four.
  */
@@ -174,7 +174,7 @@ export function supplierMonthFields(cui: string, latest: number): BuyerField[] {
 }
 
 /**
- * The distinct institutions that bought directly from the firm, per calendar year since 2019. The year in progress stops
+ * The distinct institutions that bought directly from the firm, per calendar year since 2018. The year in progress stops
  * at `partThrough` (SEAP's cutoff month): a distinct count cannot be cut after the read. Without a cutoff, complete years only.
  */
 export function supplierBuyerYearFields(cui: string, latest: number, partThrough: string | null): BuyerField[] {
@@ -232,7 +232,7 @@ export interface SupplierReads {
   readonly raw: Raw
   /** The spine's labels, positional over `cuis`, and the names on the firm's direct purchases for the rest. */
   readonly names: { readonly cuis: readonly string[]; readonly raw: Raw | null; readonly fallback: ReadonlyMap<string, string> }
-  /** The top clients since 2019 and their years (`s0`, `s1`, …). */
+  /** The top clients since 2018 and their years (`s0`, `s1`, …). */
   readonly span: { readonly clients: readonly string[]; readonly raw: Raw | null }
   readonly weights: { readonly clients: readonly string[]; readonly raw: Raw | null }
   /** The institutions per year (`buyersByYear`); null when the read failed. */
@@ -390,7 +390,7 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   // The last twelve months and the year in progress wait for the cutoff, which bounds their reads; a complete year starts at once.
   const period = periodOf(choice, latest, needsCutoff(choice, latest) ? (await cutoffRead).cutoff : null)
   // Three analysis requests: more, smaller ones queue behind each other on the API and come back later (measured 2026-09-28).
-  // The year's clients go alone, so the weights they start begin early; the slow span since 2019 rides with the figures.
+  // The year's clients go alone, so the weights they start begin early; the slow span since 2018 rides with the figures.
   const keysRead = analysis('ProcurementSupplierKeys', supplierKeyFields(cui, period), signal)
   const figuresRead = analysis('ProcurementSupplierFigures', [...supplierFigureFields(cui, period), ...supplierMonthFields(cui, latest), ...supplierSpanFields(cui, latest)], signal)
   const categoriesRead = analysis('ProcurementSupplierCategories', supplierCategoryFields(cui, period), signal)

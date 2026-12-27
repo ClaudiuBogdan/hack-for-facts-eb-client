@@ -79,6 +79,8 @@ export function StatisticsDatasetDetailPage({
   // its resolved cell is not — and a stale national cell would seed a
   // complete read of the wrong cell under the new scope's key.
   const latest = tier0Query.isPlaceholderData ? null : (tier0?.latest ?? null)
+  // The same holds for a refused place: the refusal is this read's, never the placeholder's.
+  const territoryRefused = !tier0Query.isPlaceholderData && tier0?.territoryRefused === true
   const isCatalogOnly = dataset ? getDatasetDataStatus(dataset) === 'catalog-only' : false
 
   const seriesQuery = useDatasetSeries({
@@ -86,14 +88,15 @@ export function StatisticsDatasetDetailPage({
     search,
     dataset,
     latest,
+    territoryRefused,
     enabled: dataset !== null && !isCatalogOnly && !tier0Query.isPlaceholderData,
     ...(initialSeries ? { initialData: initialSeries } : {}),
   })
   const representative = seriesQuery.data?.representative ?? null
 
   const selection = useMemo(
-    () => resolveDetailSelection({ search, dataset, latest, representative }),
-    [search, dataset, latest, representative],
+    () => resolveDetailSelection({ search, dataset, latest, representative, territoryRefused }),
+    [search, dataset, latest, representative, territoryRefused],
   )
   const { scope, unresolvedDimensions } = selection
   const relatedQuery = useRelatedDatasets(dataset?.context_code ?? null)

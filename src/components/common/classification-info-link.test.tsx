@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ClassificationInfoLink } from './classification-info-link'
 
 vi.mock('@/components/classification-explorer/ClassificationShortText', () => ({
-  ClassificationShortText: ({ type, code }: { type: string; code: string }) => <div>{`Short text of ${type} ${code}`}</div>,
+  ClassificationShortTextOfCode: ({ type, code }: { type: string; code: string }) => <div>{`Short text of ${type} ${code}`}</div>,
 }))
 
 const language = vi.hoisted(() => ({ link: undefined as { readonly lang: 'en' } | undefined }))

@@ -34,6 +34,7 @@ import {
   mapStenogramSessionSearch,
   mapStenogramTranscript,
 } from './graphql/parliament-stenograms-mappers'
+import { serverReadSignal } from './server-read-deadline'
 
 /**
  * Sittings per read: thirty (owner, 9 Dec 2026). A sitting is one line of the journal, so thirty (about a month and a
@@ -105,7 +106,7 @@ export async function fetchParliamentStenogramSessionsLive(
     if (!found.parliamentStenogramSessions) throw new Error('parliamentStenogramSessions resolved null')
     return mapStenogramSessionSearch(found.parliamentStenogramSessions)
   }
-  const data = await graphqlQuery<unknown>(PARLIAMENT_STENOGRAM_SESSIONS_QUERY, variables, options)
+  const data = await graphqlQuery<unknown>(PARLIAMENT_STENOGRAM_SESSIONS_QUERY, variables, { ...options, signal: serverReadSignal() })
   const parsed = parliamentStenogramSessionsResponseSchema.parse(data)
   if (!parsed.parliamentStenogramSessions) {
     // A null root with NO errors[] would have thrown in the transport already,

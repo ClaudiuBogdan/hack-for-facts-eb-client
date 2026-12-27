@@ -231,7 +231,7 @@ describe('the context', () => {
       { year: LATEST, count: 1, value: 98448 },
       { year: PART, count: 2, value: 20 },
     ])
-    expect(variablesOf('ProcurementDirectPurchasePair')?.pairYearsCount).toMatchObject({ from: '2019-01', to: `${PART}-12` })
+    expect(variablesOf('ProcurementDirectPurchasePair')?.pairYearsCount).toMatchObject({ from: '2018-01', to: `${PART}-12` })
   })
 
   it('a release purchase reads its neighbours from the release, never the legacy list', async () => {

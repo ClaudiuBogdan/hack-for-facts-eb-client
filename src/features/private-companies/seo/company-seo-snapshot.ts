@@ -1,5 +1,7 @@
+import { isCardName } from '@/lib/share-image-name'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import { buildCompanyProfileModel } from '../lib/company-profile-model'
+import { sharedTurnover } from '../lib/company-share-years'
 import { reportedNumber } from '../lib/financial-qualification'
 import { isCompanyProfileOpen } from './company-profile-access'
 
@@ -20,6 +22,8 @@ export type CompanySeoSnapshot = {
   readonly legalForm: string | null
   readonly place: string | null
   readonly county: string | null
+  /** The company has a share picture of its own; else the page shows the section's (`sharedTurnover`). */
+  readonly pictured: boolean
   readonly latest: { readonly year: number; readonly turnover: number | null; readonly employees: number | null } | null
 }
 
@@ -34,6 +38,7 @@ export function buildCompanySeoSnapshot(profile: PrivateCompanyProfile, cui: str
     legalForm: profile.legalForm,
     place: model.place.label,
     county: model.place.county,
+    pictured: isCompanyProfileOpen(profile) && isCardName(profile.legalName, profile.cui) && sharedTurnover(model) !== null,
     latest: latest ? { year: latest.fiscalYear, turnover: reportedNumber(latest, 'turnover'), employees: reportedNumber(latest, 'employees') } : null,
   }
 }

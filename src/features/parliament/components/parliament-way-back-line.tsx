@@ -20,7 +20,7 @@ function Separator() {
 
 /**
  * Where the reader is on a Parliament record page (owner, 9 Dec 2026), in the hubs' way-home look: „Acasă / Parlament
- * / Voturi / Divizare 12". In normal flow, never pinned (a vote's head pins itself). Every link keeps the language
+ * / Voturi / Vot din 7 decembrie 2026". In normal flow, never pinned (a vote's head pins itself). Every link keeps the language
  * and nothing else of the address, so a record's own keys never reach a list.
  *
  * `record` is the last item: the page itself, plain, unless `recordIsPage` is false and the caller passes a link (a

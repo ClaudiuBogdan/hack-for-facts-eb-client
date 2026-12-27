@@ -114,7 +114,7 @@ export function profileFirstYear(contractFloor: string | null | undefined): numb
   return Math.min(DIRECT_COMPARABLE_FROM, year)
 }
 
-/** Whether a period's direct purchases are published: from 2019 (the last twelve months always are). A year before has contract awards only. */
+/** Whether a period's direct purchases are published: from 2018 (the last twelve months always are). A year before has contract awards only. */
 export function directPublishedIn(period: Pick<ProfilePeriod, 'kind' | 'year'>): boolean {
   return period.kind === 'recent' || period.year >= DIRECT_COMPARABLE_FROM
 }

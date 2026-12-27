@@ -37,7 +37,7 @@ describe('releaseOtherOf', () => {
 describe('fetchReleaseAround', () => {
   const input = { authorityCui: '361684', supplierCui: '14837428', day: '2025-06-02' }
 
-  it('asks the release for the two parties, by finalization, and counts accepted purchases since 2019', async () => {
+  it('asks the release for the two parties, by finalization, and counts accepted purchases since 2018', async () => {
     graphqlQuery.mockResolvedValue({
       all: { total: 17, totalCapped: false, dataAsOf: 't1' },
       newer: page('t1', [item(RELEASE_CASES.countedAsReported())]),
@@ -48,7 +48,7 @@ describe('fetchReleaseAround', () => {
     expect(around.newer).toHaveLength(1)
     const [, variables] = graphqlQuery.mock.calls[0] as [string, Record<string, unknown>]
     expect(variables).toEqual({
-      all: { buyerFiscalCode: '361684', supplierFiscalCode: '14837428', outcomes: ['accepted'], finalizationFrom: '2019-01-01' },
+      all: { buyerFiscalCode: '361684', supplierFiscalCode: '14837428', outcomes: ['accepted'], finalizationFrom: '2018-01-01' },
       newer: { buyerFiscalCode: '361684', supplierFiscalCode: '14837428', finalizationFrom: '2025-06-02' },
       older: { buyerFiscalCode: '361684', supplierFiscalCode: '14837428', finalizationTo: '2025-06-02' },
       perSide: 4,

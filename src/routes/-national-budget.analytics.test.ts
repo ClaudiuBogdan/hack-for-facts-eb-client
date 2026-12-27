@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { indexedLinks } from '@/test/route-head'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 
@@ -62,13 +63,13 @@ describe('/national-budget/analytics', () => {
   it('indexes the bare page under its canonical address', () => {
     const head = headOf({})
     expect(head.meta[0]?.title).toMatch(/^Bugetul național/)
-    expect(head.meta).not.toContainEqual({ name: 'robots', content: 'noindex, follow' })
-    expect(head.links).toEqual([{ rel: 'canonical', href: expect.stringMatching(/\/national-budget\/analytics$/) }])
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+    expect(head.links).toEqual(indexedLinks('http://localhost:3000/national-budget/analytics'))
   })
 
   it('answers a question without indexing it, and ignores the site\'s own keys', () => {
-    expect(headOf({ tip: 'lege', an: 2025 }).meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
+    expect(headOf({ tip: 'lege', an: 2025 }).meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     expect(headOf({ tip: 'lege' }).links).toEqual([])
-    expect(headOf({ lang: 'en' }).links).toHaveLength(1)
+    expect(headOf({ lang: 'en' }).links).toHaveLength(4)
   })
 })

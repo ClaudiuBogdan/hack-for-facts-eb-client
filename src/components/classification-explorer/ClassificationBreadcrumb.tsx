@@ -8,12 +8,13 @@ import {
   BreadcrumbSeparator,
   BreadcrumbPage,
 } from '@/components/ui/breadcrumb'
-import type { ClassificationNode, ClassificationType } from '@/types/classification-explorer'
+import { keepLanguage } from '@/lib/keep-language'
+import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationBreadcrumbProps = {
   readonly type: ClassificationType
-  readonly parents: readonly ClassificationNode[]
-  readonly current: ClassificationNode
+  readonly parents: readonly ClassificationEntry[]
+  readonly current: ClassificationEntry
 }
 
 function getClassificationRoutes(type: ClassificationType) {
@@ -34,7 +35,7 @@ export function ClassificationBreadcrumb({
       <BreadcrumbList className="flex-wrap">
         <BreadcrumbItem className="shrink-0">
           <BreadcrumbLink asChild>
-            <Link to={routes.list} className="text-xs font-medium whitespace-nowrap">
+            <Link to={routes.list} search={keepLanguage as never} className="text-xs font-medium whitespace-nowrap">
               <Trans>All Classifications</Trans>
             </Link>
           </BreadcrumbLink>
@@ -49,6 +50,7 @@ export function ClassificationBreadcrumb({
                   <Link
                     to={routes.detail}
                     params={{ code: parent.code }}
+                    search={keepLanguage as never}
                     className="text-xs font-medium whitespace-nowrap inline-flex items-center gap-1"
                   >
                     <span className="font-mono font-bold">{parent.code}</span>

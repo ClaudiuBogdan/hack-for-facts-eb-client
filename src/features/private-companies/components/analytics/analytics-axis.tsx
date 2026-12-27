@@ -18,7 +18,7 @@ import { COMPANY_ANALYTICS_CSV_EXPORT, breakdownCsv } from '../../lib/company-an
 import { compactValueText, countText, exactValueText } from '../../lib/company-analytics-format'
 import { dimensionLabel, metricLabel, rankLabel } from '../../lib/company-analytics-text'
 import { withScope } from '../../lib/company-analytics-url'
-import { breakdownRows, CONSENSUS_DIMENSIONS, groupLabel, isUnclassifiedActivity, labelSourcesOf } from '../../lib/company-analytics-view'
+import { breakdownRows, CONSENSUS_DIMENSIONS, groupLabel, isUnclassifiedActivity, labelSourcesOf, severalPlacesText } from '../../lib/company-analytics-view'
 import { ActivityDescription } from '../activity-description'
 import { CaenDescription } from '../caen-description'
 import { ChoiceSelect } from '@/components/ui/choice-select'
@@ -141,6 +141,7 @@ export function RankedAxis({ page, dimension }: { readonly page: CompanyAnalytic
     )
 
   const { ranked, rest, tail } = breakdownRows(data)
+  const severalPlaces = severalPlacesText(data, locale)
   const byMetric = data.rankedBy === 'METRIC_SUM'
   // The count beside the figure is the one the rows are ranked by, where they are ranked by one: the bars follow it too.
   const counted = (bucket: CompanyAnalysisBucket): string =>
@@ -195,6 +196,7 @@ export function RankedAxis({ page, dimension }: { readonly page: CompanyAnalytic
   return (
     <div className={cn(breakdown.isFetching && 'opacity-70 transition-opacity')}>
       {controls}
+      {severalPlaces ? <p className="mb-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">{severalPlaces}</p> : null}
       {data.rankedBy !== data.rankBy ? <p className="mb-3 text-xs text-muted-foreground">{t`Nicio grupă nu are valori raportate: sunt ordonate după numărul de firme.`}</p> : null}
       <div className={cn('grid gap-x-3 border-b pb-2', COLUMNS)}>
         <MonoLabel className="text-muted-foreground">#</MonoLabel>

@@ -13,6 +13,7 @@ import { allCategoriesText, balanceLede, buyerKind, concentrationLede, concentra
 import { OTHER_CATEGORY, UNKNOWN_CATEGORY, categoryOfCode, type CategoryFigure } from '../../lib/home-categories'
 import { contractsCount, countText, directPurchasesCount, moneyText, monthText, suppliersCount } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
+import { OldPortalNote } from '../profile/old-portal-note'
 import { periodYear } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
 import { exactPrefixOf } from '../../lib/supplier-links'
@@ -124,7 +125,7 @@ export function WhoBand({ profile }: { readonly profile: BuyerProfile }) {
           <ShareStrip className="mt-3" segments={concentration.segments} label={t`Împărțirea valorii achizițiilor directe între firme`} track />
         </div>
       ) : null}
-      {/* A year before 2019 has contract awards only: their ranking alone, and one line saying why. */}
+      {/* A year before 2018 has contract awards only: their ranking alone, and one line saying why. */}
       {!profile.directPublished ? <p className={cn('mb-6', QUIET_NOTE_CLASS)}>{directFromText()}</p> : null}
       <div className={profile.directPublished ? 'grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12' : 'max-w-3xl'}>
         {profile.directPublished ? (
@@ -275,6 +276,7 @@ export function HowBand({ profile }: { readonly profile: BuyerProfile }) {
                   <ArrowUpRight className="size-3" aria-hidden="true" />
                 </AnalyticsLink>
               ) : null,
+              hasDirect ? <OldPortalNote key="old-portal" from={profile.period.from} to={profile.period.through ?? String(profile.period.year)} /> : null,
             ]}
           />
           <Stat

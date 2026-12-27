@@ -30,5 +30,5 @@ export const Route = createFileRoute('/ngos/')({
       staleWhileRevalidateSeconds: 86_400,
       vary: ['Accept-Encoding', 'Cookie'],
     }),
-  head: ({ loaderData, match }) => (loaderData ? buildNgoHubHead(loaderData.seo, match.context.locale) : {}),
+  head: ({ loaderData, match }) => (loaderData ? buildNgoHubHead(loaderData.seo, match.context.locale, match.context.siteUrl) : {}),
 })

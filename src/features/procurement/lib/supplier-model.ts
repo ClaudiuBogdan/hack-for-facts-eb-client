@@ -11,7 +11,7 @@ export type { AwardPartner, ContractPicture } from './supplier-awards-model'
 /**
  * One firm's procurement page (`/procurement/suppliers/$cui`). Two
  * populations, never summed: direct purchases (clean money, without VAT,
- * comparable from 2019) and contract awards (PROC-KB0Z step 1: counted from
+ * comparable from 2018) and contract awards (PROC-KB0Z step 1: counted from
  * procurement v3; their money is the money build's, per value kind).
  *
  * The profile is the direct purchases and the registry, read on the server.
@@ -97,7 +97,7 @@ export interface SupplierProfile {
   /** What the change compares with — the twelve months before, the year before; null for 2019 (legacy SEAP before it) and the year in progress. */
   readonly directPrev: GrainFigures | null
   readonly directYears: readonly YearPoint[]
-  /** The direct purchases month by month since 2019, as read (the years above are their sums): the months after `cutoff.direct` are still filling. */
+  /** The direct purchases month by month since 2018, as read (the years above are their sums): the months after `cutoff.direct` are still filling. */
   readonly directMonths: readonly MonthFigure[]
   /** Distinct institutions with a direct purchase from the firm per calendar year, the year in progress through the cutoff; null when the read failed. */
   readonly buyersByYear: readonly { readonly year: number; readonly count: number }[] | null
@@ -154,7 +154,7 @@ export interface SupplierView extends SupplierProfile {
   readonly countiesRankedBy: 'value' | 'count'
   readonly countiesOf: 'direct' | 'contracts'
   readonly categories: { readonly direct: readonly CategoryFigure[]; readonly contract: readonly CategoryFigure[] }
-  /** The first year with any record since 2019. */
+  /** The first year with any record since 2018. */
   readonly firstYear: number | null
 }
 
@@ -220,7 +220,7 @@ export function hasAnyRecord(profile: Pick<SupplierView, 'directYears' | 'contra
   return profile.directYears.some((point) => (point.count ?? 0) > 0) || profile.contractYears.some((point) => (point.count ?? 0) > 0)
 }
 
-/** Whether the contract awards were counted for every year since 2019: only then can the page say a firm never won one. */
+/** Whether the contract awards were counted for every year since 2018: only then can the page say a firm never won one. */
 export function contractHistoryWhole(profile: Pick<SupplierView, 'contractYearsCovered' | 'latest' | 'awardsState'>): boolean {
   if (profile.awardsState !== 'ready') return false
   for (let year = DIRECT_COMPARABLE_FROM; year <= profile.latest; year += 1) if (!profile.contractYearsCovered.has(year)) return false
