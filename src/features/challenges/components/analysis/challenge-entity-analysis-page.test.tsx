@@ -82,6 +82,8 @@ function buildHref(to: unknown, params?: Record<string, string>) {
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => settingsSearchMock(),
   useRouter: () => settingsRouterMock,
+  // The page's language, for the links that keep it (`useLinkLanguage`): Romanian.
+  useMatches: () => false,
   Link: ({ children, to, params, search, ...props }: any) => (
     <a
       href={buildHref(to, params)}
@@ -2280,6 +2282,23 @@ describe('ChallengeEntityAnalysisPage', () => {
     view.rerender(<ChallengeEntityAnalysisPage {...props} entityCui="87654321" state={nextState} />)
     expect(screen.queryByTestId('financial-summary')).not.toBeInTheDocument()
     expect(screen.queryByTestId('analysis-header')).not.toBeInTheDocument()
+  })
+
+  it('says on a court’s page what its other fiscal code has, through a year change, and on no other page (ENT-Y1J0)', () => {
+    const props = { entityCui: entityDetails.cui, pageVariant: 'entities' as const, languageQuery: 'ro' as const, state: DEFAULT_PAGE_STATE, onStateChange: vi.fn() }
+    const settled = { isLoading: false, isFetching: false, isError: false, refetch: vi.fn() }
+    const court = { ...entityDetails, courtCostsCounterpart: { cui: '47373081', name: 'TRIBUNALUL CLUJ', holds: 'STAFF_COSTS' } }
+    useEntityDetailsMock.mockReturnValue({ ...settled, data: court })
+    const view = render(<ChallengeEntityAnalysisPage {...props} />)
+    expect(screen.getByTestId('court-codes-line')).toHaveTextContent('Le găsiți la Tribunalul Cluj, cod fiscal 47373081.')
+
+    useEntityDetailsMock.mockReturnValue({ ...settled, isFetching: true, isPlaceholderData: true, data: court })
+    view.rerender(<ChallengeEntityAnalysisPage {...props} state={{ ...DEFAULT_PAGE_STATE, selectedYear: 2024 }} />)
+    expect(screen.getByTestId('court-codes-line')).toBeVisible()
+
+    useEntityDetailsMock.mockReturnValue({ ...settled, data: { ...entityDetails, cui: '87654321' } })
+    view.rerender(<ChallengeEntityAnalysisPage {...props} entityCui="87654321" />)
+    expect(screen.queryByTestId('court-codes-line')).toBeNull()
   })
 
   it('keeps the head and the procurement view on screen while another year loads', () => {
