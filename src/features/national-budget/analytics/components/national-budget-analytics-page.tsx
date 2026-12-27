@@ -931,7 +931,7 @@ function Answer({
     if (state.dupa === 'timp') return <TimeAnswer state={state} catalog={catalog} period={period} onChange={onChange} titleId="budget-advanced-title" />
     return <CategoriesAnswer state={state} catalog={catalog} period={period} onChange={onChange} />
   }
-  if (!edition && state.tip === 'lege' && state.dupa === 'legi') return <EditionsAnswer state={state} catalog={catalog} lawYear={lawYear} onChange={onChange} />
+  if (!edition && catalog.approved.editions.length && state.tip === 'lege' && state.dupa === 'legi') return <EditionsAnswer state={state} catalog={catalog} lawYear={lawYear} onChange={onChange} />
   if (!edition) {
     // The figures above already say the year asked has no law: the answer is the way to the newest one.
     const newest = yearsOfLaw(catalog.approved.editions)[0]
@@ -999,7 +999,7 @@ function YearsBand({
             ) : execution ? (
               <ExecutionYears state={state} catalog={catalog} period={period} onChange={onChange} titleId={titleId} />
             ) : (
-              <LawYears state={state} lawYears={lawYears} lawYear={lawYear} onChange={onChange} titleId={titleId} />
+              lawYears.length === 0 ? <Unavailable>{noLawText(state.an)}</Unavailable> : <LawYears editions={catalog.approved.editions} state={state} lawYears={lawYears} lawYear={lawYear} onChange={onChange} titleId={titleId} />
             )}
           </KeptRead>
         </div>
@@ -1038,6 +1038,7 @@ function ExecutionYears({
 }
 
 function LawYears({
+  editions,
   state,
   lawYears,
   lawYear,
@@ -1045,6 +1046,7 @@ function LawYears({
   titleId,
 }: {
   readonly state: AdvancedState
+  readonly editions: readonly BudgetApprovedEdition[]
   /** The laws the catalog holds: the bars run over their years. */
   readonly lawYears: readonly number[]
   readonly lawYear: number
@@ -1062,12 +1064,15 @@ function LawYears({
   })
   const chart = toAnalyticsSeries('approved', series)
   const points: BarPoint[] = series.periods.map((item) => {
-    const exact = chart.pointDetails[item.date]?.exact ?? null
+    // A series can cover years between the visible editions. Match its ID,
+    // even when a proposal and a law have the same budget year.
+    const rejected = item.status === 'AVAILABLE' && !editions.some((edition) => edition.id === item.edition?.id && edition.budgetYear === Number(item.date))
+    const exact = rejected ? null : chart.pointDetails[item.date]?.exact ?? null
     return {
       label: item.date,
       value: plotOf(exact),
       exact,
-      gap: exact ? undefined : approvedGap(item.status),
+      gap: exact ? undefined : approvedGap(rejected ? 'AMBIGUOUS' : item.status),
       title: t`${lawText(Number(item.date))}, aprobat pentru ${item.date}`,
     }
   })

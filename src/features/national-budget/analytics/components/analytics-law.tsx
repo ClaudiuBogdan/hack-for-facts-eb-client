@@ -174,10 +174,18 @@ export function FundsAnswer({ state, edition }: { readonly state: AdvancedState;
 
 export function EditionsAnswer({ state, catalog, lawYear, onChange }: { readonly state: AdvancedState; readonly catalog: BudgetNationalCatalog; readonly lawYear: number; readonly onChange: Change }) {
   const total = state.linie === 'venituri' ? 'REVENUE_TOTAL' : SPENDING_TOTAL_OF[state.fond]
-  const cells = useApprovedTotals({ totals: [total], funds: [FUND_OF[state.fond]], creditTypes: [creditTypeOf(state)] })
   const editions = [...catalog.approved.editions].sort((a, b) => a.budgetYear - b.budgetYear)
+  // The totals input accepts up to 20 explicit editions. Longer catalogs
+  // are read together and narrowed by exact edition before building columns.
+  const ids = new Set(editions.map((edition) => edition.id))
+  const cells = useApprovedTotals({
+    totals: [total],
+    funds: [FUND_OF[state.fond]],
+    creditTypes: [creditTypeOf(state)],
+    editionIds: ids.size && ids.size <= 20 ? [...ids] : undefined,
+  }).filter((cell) => ids.has(cell.edition.id))
   const years = [...new Set(cells.map((cell) => cell.measureYear))].sort((a, b) => a - b)
-  const at = (editionYear: number, year: number) => cells.find((cell) => cell.edition.budgetYear === editionYear && cell.measureYear === year)
+  const at = (id: string | undefined, year: number) => cells.find((cell) => cell.edition.id === id && cell.measureYear === year)
   if (cells.length === 0) return <Unavailable>{t`Nicio lege nu tipărește acest total.`}</Unavailable>
   return (
     <div>
@@ -202,8 +210,8 @@ export function EditionsAnswer({ state, catalog, lawYear, onChange }: { readonly
                   </button>
                 </TableCell>
                 {years.map((year) => {
-                  const cell = at(edition.budgetYear, year)
-                  const earlier = at(edition.budgetYear - 1, year)
+                  const cell = at(edition.id, year)
+                  const earlier = at(editions.find(item => item.budgetYear === edition.budgetYear - 1)?.id, year)
                   const moved = changeText(cell?.value ?? null, earlier?.value ?? null)
                   return (
                     <TableCell
@@ -240,9 +248,9 @@ export function EditionsAnswer({ state, catalog, lawYear, onChange }: { readonly
       <p className="mt-2 max-w-[72ch] text-xs text-muted-foreground">
         {t`${fundLabel(state.fond)}, ${state.linie === 'venituri' ? t`venituri` : t`cheltuieli`}. Îngroșat: ce a aprobat fiecare lege pentru anul ei; la dreapta, estimările ei pentru anii următori. O coloană arată cum s-a schimbat planul pentru acel an, de la o lege la alta. Legile inițiale, fără rectificări.`}
         {editions
-          .filter((edition) => cells.some((cell) => cell.edition.budgetYear === edition.budgetYear) && !cells.some((cell) => cell.edition.budgetYear === edition.budgetYear && cell.value !== null))
+          .filter((edition) => cells.some((cell) => cell.edition.id === edition.id) && !cells.some((cell) => cell.edition.id === edition.id && cell.value !== null))
           .map((edition) => {
-            const status = cells.find((cell) => cell.edition.budgetYear === edition.budgetYear)!.status
+            const status = cells.find((cell) => cell.edition.id === edition.id)!.status
             return ` ${t`${lawText(edition.budgetYear)}: ${approvedStatusText(status)}.`}`
           })
           .join('')}

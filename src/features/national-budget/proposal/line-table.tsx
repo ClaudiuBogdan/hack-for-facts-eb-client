@@ -2,17 +2,18 @@ import { useId, useState } from 'react'
 import { Link, useHydrated } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { ArrowDownWideNarrow, ChevronRight, Download, ListFilter, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { domains, change, flips, ordered, type Base, type BudgetLine } from './api/proposal'
-import { useProposalTotals } from './api/use-proposal-totals'
+import { institutions, total, domains, change, type Base, type BudgetLine } from './api/proposal'
 import { COLOR, remaining } from './flow-layout'
-import { download } from './api/download'
+import { i18n } from '@lingui/core'
+import { tableRows } from './api/table'
+import { DirectionLinks, TableOptions } from './table-tools'
 import { label, title, matches } from './names'
 import { lineLink, listLink, listByInstitution, PATH, route, useBase } from './navigation'
-import { exact, inBillions, reference, sign } from './numbers'
+import { amount, exact, inBillions, percent, reference, sign, tone } from './numbers'
 import { Annex, AxisChooser, Delta, ReferenceSelect, Section, linkStyle, sectionTitle } from './shared'
 
 // All comparison rates for a row fit in one cell on a phone, including the
@@ -24,8 +25,7 @@ function PhoneRates({ line, base, filtered }: { readonly line: BudgetLine; reado
     initial26: t`Buget inițial 2026`,
     old27: t`Prognoză 2027`,
   }
-  const references: Base[] =
-    base === 'old27' ? ['old27', 'prelim26', 'initial26'] : [base, base === 'initial26' ? 'prelim26' : 'initial26']
+  const references: Base[] = base === 'old27' ? ['old27', 'prelim26', 'initial26'] : [base, base === 'initial26' ? 'prelim26' : 'initial26']
   return references.map((item) => (
     <span key={item} className="mt-1 flex items-baseline justify-between gap-1">
       <span className="text-[11px] text-foreground/75">{labels[item]}</span>
@@ -35,24 +35,23 @@ function PhoneRates({ line, base, filtered }: { readonly line: BudgetLine; reado
 }
 
 export function LineTable() {
-  const { institutions } = useProposalTotals()
   const hydrated = useHydrated()
   const toolsId = useId()
   const [toolsOpen, setToolsOpen] = useState(false)
-  const compact = hydrated && !toolsOpen
   const search = route.useSearch()
-  const { lista, q = '', sens, ordine } = search
+  const { lista, q = '', sens } = search
   const byInstitution = listByInstitution(search)
   const axis = byInstitution ? 'institution' : 'domain'
   const base = useBase()
   const lines = lista === 'rest' ? institutions.slice(-remaining.length) : byInstitution ? institutions : domains
   const filterFlips = sens === 'schimbat'
-  const byDelta = ordine === 'diferenta'
-  const candidates = byDelta ? ordered(lines, base) : lines
-  const visible = candidates.filter((line) => (!filterFlips || flips(line)) && matches(line, q))
+  const candidates = lines.filter((line) => matches(line, q))
+  const { visible, increaseCount, decreaseCount, selected, difference } = tableRows(candidates, base, search, label, i18n.locale)
+  const filtered = Boolean(q.trim() || sens || lista === 'rest')
   const navigate = route.useNavigate()
   const [unrounded, setUnrounded] = useState(false)
   const money = unrounded ? exact : inBillions
+  const display = unrounded ? exact : amount
   const byTitle = byInstitution ? t`Instituție` : t({ message: 'Domeniu', context: 'spending purpose' })
   return (
     <Section id="tabel" className="pt-6 sm:pt-14">
@@ -104,76 +103,20 @@ export function LineTable() {
           </div>
         )}
       </div>
-      <div
-        id={toolsId}
-        className={cn(
-          'flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b py-2 sm:py-3.5 text-[13px]',
-          compact && !filterFlips && 'hidden sm:flex',
-        )}
-      >
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Link
-            preload={false}
-            to={PATH}
-            resetScroll={false}
-            hash="tabel"
-            hashScrollIntoView={false}
-            search={(old) => ({ ...old, sens: filterFlips ? undefined : 'schimbat' })}
-            className={cn(
-              'inline-flex min-h-9 items-center gap-2 rounded-md border px-3 py-1 text-pretty font-medium',
-              filterFlips ? 'border-primary/30 bg-primary/5 text-primary hover:bg-primary/10' : 'hover:bg-muted',
-            )}
-          >
-            {filterFlips ? (
-              <>
-                <span>
-                  <Trans>Filtru activ ({visible.length}) · Crește față de un reper din 2026 și scade față de celălalt</Trans>
-                </span>
-                <span className="sr-only">{t`Elimină filtrul`}</span>
-                <X className="size-4 shrink-0" aria-hidden="true" />
-              </>
-            ) : (
-              <>
-                <ListFilter className="size-4 shrink-0" aria-hidden="true" />
-                {t`Doar sumele care cresc într-o comparație și scad în cealaltă`}
-              </>
-            )}
-          </Link>
-          <Link
-            to={PATH}
-            preload={false}
-            resetScroll={false}
-            hash="tabel"
-            hashScrollIntoView={false}
-            search={(old) => ({ ...old, ordine: byDelta ? undefined : 'diferenta' })}
-            className={cn(
-              'inline-flex items-center gap-1.5 font-medium text-primary hover:underline',
-              compact && 'hidden sm:inline-flex',
-            )}
-          >
-            <ArrowDownWideNarrow aria-hidden="true" className="size-4" />
-            {byDelta ? t`Ordonează după sumă` : t`Ordonează după diferență`}
-          </Link>
-        </div>
-        {hydrated && (
-          <div className={cn('flex flex-wrap items-center gap-4', compact && 'hidden sm:flex')}>
-            <button type="button" className={cn(linkStyle, 'font-medium')} onClick={() => setUnrounded(!unrounded)}>
-              {unrounded ? t`Sume rotunjite` : t`Sume exacte în lei`}
-            </button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="gap-1.5"
-              disabled={!visible.length}
-              onClick={() => download(visible, base)}
-            >
-              <Download aria-hidden="true" />
-              {t`Descarcă CSV`}
-            </Button>
-          </div>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b py-2 sm:py-3">
+        <DirectionLinks all={candidates.length} up={increaseCount} down={decreaseCount} />
+        <TableOptions
+          id={toolsId}
+          open={toolsOpen}
+          visible={visible}
+          base={base}
+          exact={unrounded}
+          toggle={() => setUnrounded((value) => !value)}
+        />
       </div>
+      {filterFlips && (
+        <p className="pt-3 text-sm text-foreground/80">{t`Propunerea pe 2027 este între bugetul inițial pe 2026 și estimarea pentru întregul an. De aceea, sensul schimbării depinde de reper.`}</p>
+      )}
       {lista === 'rest' && (
         <p className="pt-3 text-sm">
           <Trans>Aici sunt cele {remaining.length} de instituții grupate la capătul graficului.</Trans>{' '}
@@ -182,9 +125,35 @@ export function LineTable() {
           </Link>
         </p>
       )}
-      <p className="pt-3 sm:pt-4 text-[13px] sm:text-sm font-medium" aria-live="polite">
-        {unrounded ? t`Sume exacte în lei` : t`Sume în miliarde de lei`}
-      </p>
+      {filtered && visible.length > 0 && (
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b py-3 text-sm tabular-nums" role="status">
+          <span>
+            {t`Selecție`} <strong>{display(selected)}</strong> · {percent((selected / total.draft27) * 100, false)} {t`din bugetul de stat`}
+          </span>
+          <span>
+            <strong className={tone(difference)}>
+              {sign(difference)}
+              {display(Math.abs(difference))}
+            </strong>{' '}
+            {t`față de`} {reference(base).toLowerCase()}
+          </span>
+          {(sens || q) && (
+            <Link
+              to={PATH}
+              preload={false}
+              hash="tabel"
+              resetScroll={false}
+              hashScrollIntoView={false}
+              search={(old) => ({ ...old, q: undefined, sens: undefined })}
+              className="ml-auto inline-flex items-center gap-1 text-[13px] hover:underline"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+              {t`Șterge filtrele`}
+            </Link>
+          )}
+        </div>
+      )}
+      <p className="pt-3 text-[13px] font-medium text-foreground/75">{unrounded ? t`Sume exacte în lei` : t`Sume în miliarde de lei`}</p>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-right text-sm tabular-nums">
           <caption className="sr-only">{t`Bugetul de stat. Sumele propuse și diferențele față de reperul ales.`}</caption>
@@ -196,11 +165,7 @@ export function LineTable() {
               <th scope="col" className="pl-2">
                 {t`Proiect 2027`}
                 <span className="block text-xs sm:hidden">
-                  {filterFlips ? (
-                    t`Schimbare față de`
-                  ) : (
-                    <Trans context="budget comparison">Față de {reference(base).toLowerCase()}</Trans>
-                  )}
+                  {filterFlips ? t`Schimbare față de` : <Trans context="budget comparison">Față de {reference(base).toLowerCase()}</Trans>}
                 </span>
               </th>
               <th scope="col" className="hidden pl-3 lg:table-cell">
@@ -210,9 +175,7 @@ export function LineTable() {
               <th scope="col" className="hidden pl-3 sm:table-cell">
                 <Trans context="budget comparison">Față de {reference(base).toLowerCase()}</Trans>
               </th>
-              {filterFlips && base === 'old27' && (
-                <th className="hidden pl-3 sm:table-cell" scope="col">{t`Față de estimarea pe 2026`}</th>
-              )}
+              {filterFlips && base === 'old27' && <th className="hidden pl-3 sm:table-cell" scope="col">{t`Față de estimarea pe 2026`}</th>}
               {filterFlips && (
                 <th className="hidden pl-3 sm:table-cell" scope="col">
                   {base === 'initial26' ? t`Față de estimarea pe 2026` : t`Față de bugetul inițial pe 2026`}
@@ -230,6 +193,9 @@ export function LineTable() {
                     <Link {...lineLink(line.id)} className="group flex items-center justify-between gap-1 py-3.5 hover:text-primary">
                       <span className="text-pretty [overflow-wrap:anywhere] group-hover:underline">
                         {unrounded ? title(line) : label(line)}
+                        {(line.id === 'i04' || line.id === 'i47') && base !== 'old27' && (
+                          <span className="block text-xs font-normal text-foreground/75">{t`Buget de personal transferat între ÎCCJ și CSM`}</span>
+                        )}
                       </span>
                       <span className="ledger-strip" aria-hidden="true">
                         <i
@@ -244,12 +210,15 @@ export function LineTable() {
                   </th>
                   <td className="whitespace-nowrap py-3 pl-2 font-semibold">
                     {money(line.valuesRon.draft27)}
+                    <span className="hidden text-xs font-normal text-foreground/70 lg:block">
+                      {percent((line.valuesRon.draft27 / total.draft27) * 100, false)} {t`din total`}
+                    </span>
                     <span className="block text-xs sm:hidden">
                       <PhoneRates line={line} base={base} filtered={filterFlips} />
                     </span>
                   </td>
                   <td className="hidden whitespace-nowrap pl-3 text-foreground/75 lg:table-cell">{money(line.valuesRon[base])}</td>
-                  <td className="hidden whitespace-nowrap pl-3 md:table-cell">
+                  <td className={cn('hidden whitespace-nowrap pl-3 md:table-cell', tone(delta))}>
                     {sign(delta)}
                     {money(Math.abs(delta))}
                   </td>
@@ -291,8 +260,7 @@ export function LineTable() {
       )}
       <p className="mt-4 text-[13px] text-foreground/75">
         <Trans>
-          Calculăm diferențele din sumele exacte, apoi rotunjim. Fișierul CSV conține rândurile selectate, cu valorile exacte și
-          sursele.
+          Calculăm diferențele din sumele exacte, apoi rotunjim. Fișierul CSV conține rândurile selectate, cu valorile exacte și sursele.
         </Trans>
       </p>
     </Section>

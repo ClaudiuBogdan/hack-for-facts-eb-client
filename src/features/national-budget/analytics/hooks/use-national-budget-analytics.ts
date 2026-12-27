@@ -38,8 +38,19 @@ export function nationalCatalogOptions() {
   return queryOptions({ queryKey: nationalCatalogKey, queryFn: ({ signal }) => fetchNationalCatalog(signal), staleTime: STALE, retry })
 }
 
+// The law reader also holds dated PDF proposals under its APPROVED measure.
+// Keep them on the dedicated page, out of rankings labelled as enacted laws.
+export function lawCatalog(catalog: Awaited<ReturnType<typeof fetchNationalCatalog>>) {
+  const editions = catalog.approved.editions.filter(edition =>
+    edition.id !== '2027:project_2027_assumed_20261223_pdf_v1' &&
+    edition.id !== '2027:dev_2027_assumed_20261223_pdf_v1'
+  )
+  if (editions.length === catalog.approved.editions.length) return catalog
+  return { ...catalog, approved: { ...catalog.approved, editions } }
+}
+
 export function useNationalCatalog() {
-  return useSuspenseQuery(nationalCatalogOptions()).data
+  return useSuspenseQuery({ ...nationalCatalogOptions(), select: lawCatalog }).data
 }
 
 /** A data read that, when its lane moved, sends the catalog to be read again before it fails. */

@@ -3,8 +3,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { domains, change, flips, ordered, type BudgetLine, type Base } from './api/proposal'
-import { useProposalTotals } from './api/use-proposal-totals'
+import { institutions, total, domains, change, flips, ordered, type BudgetLine, type Base } from './api/proposal'
 import { ChangeWeave } from './weave/change-weave'
 import { label } from './names'
 import { lineLink, listByInstitution, PATH, route, useBase } from './navigation'
@@ -76,7 +75,6 @@ function comparisonSummary(base: Base, baseline: string) {
 }
 
 export function Changes() {
-  const { total, institutions } = useProposalTotals()
   const base = useBase()
   const byInstitution = listByInstitution(route.useSearch())
   const lines = ordered(byInstitution ? institutions : domains, base)

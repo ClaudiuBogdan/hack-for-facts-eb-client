@@ -3,7 +3,7 @@ import type { BudgetApprovedTotalCell } from '@/schemas/national-budget-api'
 import { budgetEdition } from './edition-2027'
 import { amounts, editionId } from './api-2027.json'
 import { institutions, total } from './proposal'
-import { reconcileTotals } from './use-proposal-totals'
+import { reconcileTotals } from './verify-totals'
 import reviewed from './budget.json'
 
 function cell(authorityCode: string | null, value: number): BudgetApprovedTotalCell {
@@ -25,7 +25,7 @@ function cell(authorityCode: string | null, value: number): BudgetApprovedTotalC
   }
 }
 
-const rows = institutions.map(line => cell(line.code, line.valuesRon.draft27))
+const rows = institutions.map((line) => cell(line.code, line.valuesRon.draft27))
 const national = cell(null, total.draft27)
 
 describe('2027 budget API', () => {
@@ -35,7 +35,7 @@ describe('2027 budget API', () => {
     expect(prod.editionId).toBe(editionId)
     expect(dev.editionId).not.toBe(editionId)
     expect(budgetEdition('https://dev-api.transparenta.eu.example.org')).toEqual(prod)
-    const isolated = [national, ...rows].map(row => ({ ...row, edition: { ...row.edition, id: dev.editionId } }))
+    const isolated = [national, ...rows].map((row) => ({ ...row, edition: { ...row.edition, id: dev.editionId } }))
     expect(reconcileTotals(isolated, dev.editionId)).toEqual({ institutions, total })
     expect(() => reconcileTotals(isolated, prod.editionId)).toThrow()
     expect(() => reconcileTotals([national, ...rows], dev.editionId)).toThrow()
@@ -45,9 +45,9 @@ describe('2027 budget API', () => {
     const { functions, authorities, crosswalk, expenditureRon } = reviewed.stateBudget
     expect(amounts).toEqual({
       '/': expenditureRon.draft27,
-      ...Object.fromEntries(authorities.map(row => [row.code + '/', row.valuesRon.draft27])),
-      ...Object.fromEntries(functions.map(row => ['/' + row.code, row.valuesRon.draft27])),
-      ...Object.fromEntries(crosswalk.map(row => [row.authority + '/' + row.function, row.valuesRon.draft27])),
+      ...Object.fromEntries(authorities.map((row) => [row.code + '/', row.valuesRon.draft27])),
+      ...Object.fromEntries(functions.map((row) => ['/' + row.code, row.valuesRon.draft27])),
+      ...Object.fromEntries(crosswalk.map((row) => [row.authority + '/' + row.function, row.valuesRon.draft27])),
     })
   })
 
@@ -72,7 +72,7 @@ describe('2027 budget API', () => {
     { value: null },
     { status: 'AMBIGUOUS' },
     { matchCount: 2 },
-  ] satisfies Partial<BudgetApprovedTotalCell>[])('rejects a mismatched cell %o', patch => {
+  ] satisfies Partial<BudgetApprovedTotalCell>[])('rejects a mismatched cell %o', (patch) => {
     expect(() => reconcileTotals([{ ...national, ...patch }, ...rows])).toThrow()
   })
 })

@@ -4,10 +4,9 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { type BudgetLine, type Kind, total as chartTotal, breakdown } from './api/proposal'
-import { useProposalTotals } from './api/use-proposal-totals'
-import { lineLink, PATH } from './navigation'
-import { amount, billion, percent } from './numbers'
+import { type BudgetLine, type Kind, total, breakdown, allocationChange } from './api/proposal'
+import { lineLink, PATH, useBase } from './navigation'
+import { amount, billion, percent, sign, comparisonLabel } from './numbers'
 import { label } from './names'
 import { BudgetSearch } from './search'
 import { frame } from './shared'
@@ -15,7 +14,6 @@ import { endName } from './weave/labels'
 import type { Focus } from './weave/use-weave'
 
 function Lead({ line }: { readonly line?: BudgetLine }) {
-  const { total } = useProposalTotals()
   if (!line)
     return (
       <>
@@ -50,15 +48,19 @@ function Lead({ line }: { readonly line?: BudgetLine }) {
 }
 
 export function Trace({ focus }: { readonly focus: Focus }) {
-  if ('pair' in focus)
+  const base = useBase()
+  if ('pair' in focus) {
+    const { delta } = allocationChange(focus.pair.valuesRon, base)
     return (
       <>
         {label(focus.pair.left)} · {label(focus.pair.right)} · <strong>{amount(focus.size)}</strong>
+        {delta !== null && <> · {sign(delta)}{amount(Math.abs(delta))} {t`față de`} {comparisonLabel(base)}</>}
       </>
     )
+  }
   return (
     <>
-      {endName(focus, 1200)} · <strong>{amount(focus.amount)}</strong> · {percent((focus.amount / chartTotal.draft27) * 100, false)}{' '}
+      {endName(focus, 1200)} · <strong>{amount(focus.amount)}</strong> · {percent((focus.amount / total.draft27) * 100, false)}{' '}
       {t`din bugetul de stat`}
     </>
   )

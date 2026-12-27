@@ -1,0 +1,845 @@
+{
+  "sha256": "0ee38a653d18f129c40cfa512bb2f8b6b62bf44208f9f222c6d4b5d0c63af55b",
+  "rows": {
+    "/": {
+      "filed": 507666977000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=5"
+    },
+    "01/": {
+      "filed": 132790000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=4"
+    },
+    "02/": {
+      "filed": 259483000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Senatul%20Romaniei.pdf#page=5"
+    },
+    "03/": {
+      "filed": 531480000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Camera%20Deputatilor.pdf#page=5"
+    },
+    "04/": {
+      "filed": 527953000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=5"
+    },
+    "05/": {
+      "filed": 53389000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20Constitutionala.pdf#page=4"
+    },
+    "06/": {
+      "filed": 14538000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Legislativ.pdf#page=4"
+    },
+    "07/": {
+      "filed": 562998000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20de%20Conturi.pdf#page=4"
+    },
+    "08/": {
+      "filed": 79581000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Concurentei.pdf#page=4"
+    },
+    "09/": {
+      "filed": 24962000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Avocatul%20Poporului.pdf#page=4"
+    },
+    "10/": {
+      "filed": 26749000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Studierea%20Arhivelor%20Securitatii.pdf#page=4"
+    },
+    "11/": {
+      "filed": 76027000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20al%20Audiovizualului.pdf#page=4"
+    },
+    "13/": {
+      "filed": 2282691000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=9"
+    },
+    "14/": {
+      "filed": 1649787000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=6"
+    },
+    "15/": {
+      "filed": 8833723000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=7"
+    },
+    "16/": {
+      "filed": 14324480000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor.pdf#page=6"
+    },
+    "17/": {
+      "filed": 4298609000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=7"
+    },
+    "18/": {
+      "filed": 40531549000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=11"
+    },
+    "19/": {
+      "filed": 37346049000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=9"
+    },
+    "20/": {
+      "filed": 99370846000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=6"
+    },
+    "22/": {
+      "filed": 24662098000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=7"
+    },
+    "23/": {
+      "filed": 2095062000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=9"
+    },
+    "24/": {
+      "filed": 28410961000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=8"
+    },
+    "25/": {
+      "filed": 51064859000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=8"
+    },
+    "26/": {
+      "filed": 18973345000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Sanatatii.pdf#page=6"
+    },
+    "27/": {
+      "filed": 1530483000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Culturii.pdf#page=6"
+    },
+    "29/": {
+      "filed": 2434104000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Public.pdf#page=5"
+    },
+    "30/": {
+      "filed": 23151000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Integritate.pdf#page=4"
+    },
+    "31/": {
+      "filed": 5020300000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=6"
+    },
+    "32/": {
+      "filed": 850800000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=4"
+    },
+    "33/": {
+      "filed": 433843000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=5"
+    },
+    "34/": {
+      "filed": 1163907000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=5"
+    },
+    "35/": {
+      "filed": 2419346000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=7"
+    },
+    "36/": {
+      "filed": 1768781000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=6"
+    },
+    "37/": {
+      "filed": 490414000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=6"
+    },
+    "38/": {
+      "filed": 1866379000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20Sanitara%20Veterinara%20si%20pentru%20Siguranta%20Alimentelor.pdf#page=5"
+    },
+    "39/": {
+      "filed": 4328000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20stat%20pentru%20recunoasterea%20meritelor%20luptatorilor%20impotriva%20regimului%20comunist%20instaurat%20in%20Romania%20in%20perioada%201945-1989.pdf#page=4"
+    },
+    "40/": {
+      "filed": 201575000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=5"
+    },
+    "41/": {
+      "filed": 16063000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Oficiul%20Registrului%20National%20al%20Informatiilor%20Secrete%20de%20Stat.pdf#page=4"
+    },
+    "42/": {
+      "filed": 35971000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Combaterea%20Discriminarii%20.pdf#page=4"
+    },
+    "43/": {
+      "filed": 28618000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Presa%20AGERPRES.pdf#page=4"
+    },
+    "44/": {
+      "filed": 39446000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Institutul%20Cultural%20Roman.pdf#page=4"
+    },
+    "45/": {
+      "filed": 480000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Radiodifuziune.pdf#page=3"
+    },
+    "46/": {
+      "filed": 550000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Televiziune.pdf#page=3"
+    },
+    "47/": {
+      "filed": 4806089000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=6"
+    },
+    "48/": {
+      "filed": 327323000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=4"
+    },
+    "49/": {
+      "filed": 2916850000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=4"
+    },
+    "50/": {
+      "filed": 7845000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20de%20Supraveghere%20a%20Prelucrarii%20Datelor%20cu%20Caracter%20Personal.pdf#page=3"
+    },
+    "51/": {
+      "filed": 16583000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Economic%20si%20Social.pdf#page=4"
+    },
+    "52/": {
+      "filed": 41005000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20de%20Solutionare%20a%20Contestatiilor.pdf#page=4"
+    },
+    "53/": {
+      "filed": 31850000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20pentru%20Administrarea%20Activelor%20Statului.pdf#page=4"
+    },
+    "54/": {
+      "filed": 8041666000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=7"
+    },
+    "55/": {
+      "filed": 32913000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20pentru%20Restituirea%20Proprietatilor.pdf#page=4"
+    },
+    "56/": {
+      "filed": 11299000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Oamenilor%20de%20Stiinta%20din%20Romania.pdf#page=4"
+    },
+    "58/": {
+      "filed": 4483000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20de%20monitorizare%20a%20implementarii%20Conventiei.pdf#page=4"
+    },
+    "65/": {
+      "filed": 135937553000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=6"
+    },
+    "/51": {
+      "filed": 81419101000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=6"
+    },
+    "/53": {
+      "filed": 2218961000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=7"
+    },
+    "/54": {
+      "filed": 6766511000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=8"
+    },
+    "/55": {
+      "filed": 69180965000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=8"
+    },
+    "/56": {
+      "filed": 41761744000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=9"
+    },
+    "/60": {
+      "filed": 29985798000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=9"
+    },
+    "/61": {
+      "filed": 44061407000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=10"
+    },
+    "/65": {
+      "filed": 51315535000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=11"
+    },
+    "/66": {
+      "filed": 18810120000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=12"
+    },
+    "/67": {
+      "filed": 7301468000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=13"
+    },
+    "/68": {
+      "filed": 78960574000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=14"
+    },
+    "/70": {
+      "filed": 8831666000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=15"
+    },
+    "/74": {
+      "filed": 4091122000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=16"
+    },
+    "/80": {
+      "filed": 7716494000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=17"
+    },
+    "/81": {
+      "filed": 507917000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=18"
+    },
+    "/82": {
+      "filed": 158000000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=18"
+    },
+    "/83": {
+      "filed": 26635475000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=18"
+    },
+    "/84": {
+      "filed": 27375958000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=19"
+    },
+    "/85": {
+      "filed": 111392000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=20"
+    },
+    "/86": {
+      "filed": 397040000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=21"
+    },
+    "/87": {
+      "filed": 59729000,
+      "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=21"
+    },
+    "01/51": {
+      "filed": 121355000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=4"
+    },
+    "01/54": {
+      "filed": 800000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=5"
+    },
+    "01/67": {
+      "filed": 10635000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=5"
+    },
+    "02/51": {
+      "filed": 234983000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Senatul%20Romaniei.pdf#page=6"
+    },
+    "02/68": {
+      "filed": 24500000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Senatul%20Romaniei.pdf#page=6"
+    },
+    "03/51": {
+      "filed": 482480000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Camera%20Deputatilor.pdf#page=6"
+    },
+    "03/68": {
+      "filed": 49000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Camera%20Deputatilor.pdf#page=6"
+    },
+    "04/54": {
+      "filed": 20000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=5"
+    },
+    "04/61": {
+      "filed": 527879000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=6"
+    },
+    "04/68": {
+      "filed": 54000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=6"
+    },
+    "05/51": {
+      "filed": 53389000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20Constitutionala.pdf#page=4"
+    },
+    "13/51": {
+      "filed": 922140000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=11"
+    },
+    "13/61": {
+      "filed": null,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=12"
+    },
+    "13/67": {
+      "filed": 1152946000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=12"
+    },
+    "13/68": {
+      "filed": 48000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=13"
+    },
+    "13/80": {
+      "filed": 103500000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=13"
+    },
+    "13/81": {
+      "filed": 713000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=13"
+    },
+    "13/85": {
+      "filed": 55392000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=14"
+    },
+    "06/51": {
+      "filed": 14538000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Legislativ.pdf#page=4"
+    },
+    "07/51": {
+      "filed": 562998000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20de%20Conturi.pdf#page=5"
+    },
+    "08/51": {
+      "filed": 79581000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Concurentei.pdf#page=4"
+    },
+    "09/51": {
+      "filed": 24962000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Avocatul%20Poporului.pdf#page=4"
+    },
+    "10/51": {
+      "filed": 26749000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Studierea%20Arhivelor%20Securitatii.pdf#page=4"
+    },
+    "11/51": {
+      "filed": 76027000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20al%20Audiovizualului.pdf#page=4"
+    },
+    "19/51": {
+      "filed": 337113000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=13"
+    },
+    "19/61": {
+      "filed": 25432586000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=14"
+    },
+    "19/65": {
+      "filed": 422427000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=15"
+    },
+    "19/67": {
+      "filed": 179948000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=15"
+    },
+    "19/68": {
+      "filed": 10973975000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=15"
+    },
+    "14/51": {
+      "filed": 1596595000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=7"
+    },
+    "14/65": {
+      "filed": 13300000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=7"
+    },
+    "14/67": {
+      "filed": 39892000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=7"
+    },
+    "22/80": {
+      "filed": 100978000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=10"
+    },
+    "22/83": {
+      "filed": 24308307000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=10"
+    },
+    "22/86": {
+      "filed": 252813000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=11"
+    },
+    "18/51": {
+      "filed": 8438000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=13"
+    },
+    "18/54": {
+      "filed": 35394000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=13"
+    },
+    "18/60": {
+      "filed": 29985798000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=13"
+    },
+    "18/61": {
+      "filed": 1300196000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=14"
+    },
+    "18/65": {
+      "filed": 1400095000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=14"
+    },
+    "18/66": {
+      "filed": 493006000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=15"
+    },
+    "18/67": {
+      "filed": 180600000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=16"
+    },
+    "18/68": {
+      "filed": 7127022000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=16"
+    },
+    "18/70": {
+      "filed": 1000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=16"
+    },
+    "27/67": {
+      "filed": 1530483000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Culturii.pdf#page=8"
+    },
+    "24/54": {
+      "filed": 3000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+    },
+    "24/66": {
+      "filed": 5000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+    },
+    "24/67": {
+      "filed": 130000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+    },
+    "24/68": {
+      "filed": 900000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+    },
+    "24/84": {
+      "filed": 27375958000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=14"
+    },
+    "25/53": {
+      "filed": 1796073000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=12"
+    },
+    "25/65": {
+      "filed": 49193626000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=12"
+    },
+    "25/66": {
+      "filed": 3450000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=13"
+    },
+    "25/67": {
+      "filed": 71710000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=13"
+    },
+    "54/51": {
+      "filed": 4934016000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=11"
+    },
+    "54/54": {
+      "filed": 150000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=11"
+    },
+    "54/74": {
+      "filed": 3067500000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=12"
+    },
+    "54/80": {
+      "filed": 40000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=12"
+    },
+    "20/56": {
+      "filed": 41012588000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=8"
+    },
+    "20/65": {
+      "filed": 49000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=9"
+    },
+    "20/67": {
+      "filed": 4105000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=9"
+    },
+    "20/68": {
+      "filed": 58305153000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=9"
+    },
+    "16/51": {
+      "filed": 10063524000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor.pdf#page=8"
+    },
+    "16/54": {
+      "filed": 4260956000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor.pdf#page=9"
+    },
+    "65/51": {
+      "filed": 60532845000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=8"
+    },
+    "65/54": {
+      "filed": 1875400000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=8"
+    },
+    "65/55": {
+      "filed": 69180965000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=9"
+    },
+    "65/56": {
+      "filed": null,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=9"
+    },
+    "65/80": {
+      "filed": 4348343000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=9"
+    },
+    "35/51": {
+      "filed": 351721000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=9"
+    },
+    "35/80": {
+      "filed": 1778896000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+    },
+    "35/81": {
+      "filed": 10000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+    },
+    "35/82": {
+      "filed": 158000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+    },
+    "35/85": {
+      "filed": 56000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+    },
+    "35/86": {
+      "filed": 5000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=11"
+    },
+    "35/87": {
+      "filed": 59729000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=11"
+    },
+    "36/51": {
+      "filed": 122433000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+    },
+    "36/80": {
+      "filed": 1009917000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+    },
+    "36/81": {
+      "filed": 497204000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+    },
+    "36/86": {
+      "filed": 139227000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+    },
+    "17/54": {
+      "filed": 375000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=9"
+    },
+    "17/61": {
+      "filed": 3881715000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=9"
+    },
+    "17/66": {
+      "filed": 11500000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=10"
+    },
+    "17/68": {
+      "filed": 30394000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=10"
+    },
+    "15/51": {
+      "filed": 339823000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=10"
+    },
+    "15/70": {
+      "filed": 8333201000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=11"
+    },
+    "15/80": {
+      "filed": 160699000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=11"
+    },
+    "29/61": {
+      "filed": 2433904000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Public.pdf#page=6"
+    },
+    "29/68": {
+      "filed": 200000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Public.pdf#page=7"
+    },
+    "26/56": {
+      "filed": 749156000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Sanatatii.pdf#page=9"
+    },
+    "26/66": {
+      "filed": 18224189000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Sanatatii.pdf#page=9"
+    },
+    "23/70": {
+      "filed": 497465000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=13"
+    },
+    "23/74": {
+      "filed": 1023622000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=13"
+    },
+    "23/80": {
+      "filed": 113186000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=14"
+    },
+    "23/83": {
+      "filed": 460789000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=15"
+    },
+    "31/61": {
+      "filed": 3452455000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=7"
+    },
+    "31/65": {
+      "filed": 85000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=8"
+    },
+    "31/68": {
+      "filed": 1482845000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=8"
+    },
+    "32/61": {
+      "filed": 845000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=4"
+    },
+    "32/68": {
+      "filed": 5800000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=5"
+    },
+    "33/61": {
+      "filed": 432074000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=6"
+    },
+    "33/68": {
+      "filed": 1769000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=6"
+    },
+    "34/61": {
+      "filed": 1156973000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=7"
+    },
+    "34/68": {
+      "filed": 6934000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=7"
+    },
+    "42/51": {
+      "filed": 35971000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Combaterea%20Discriminarii%20.pdf#page=4"
+    },
+    "37/53": {
+      "filed": 411589000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=7"
+    },
+    "37/66": {
+      "filed": 72975000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=8"
+    },
+    "37/67": {
+      "filed": 5250000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=8"
+    },
+    "37/68": {
+      "filed": 600000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=8"
+    },
+    "44/67": {
+      "filed": 39446000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Institutul%20Cultural%20Roman.pdf#page=4"
+    },
+    "47/51": {
+      "filed": 214992000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=7"
+    },
+    "47/61": {
+      "filed": 4458025000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=8"
+    },
+    "47/65": {
+      "filed": 133072000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=8"
+    },
+    "51/51": {
+      "filed": 16583000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Economic%20si%20Social.pdf#page=4"
+    },
+    "52/51": {
+      "filed": 41005000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20de%20Solutionare%20a%20Contestatiilor.pdf#page=4"
+    },
+    "53/51": {
+      "filed": 31850000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20pentru%20Administrarea%20Activelor%20Statului.pdf#page=4"
+    },
+    "40/61": {
+      "filed": 140600000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=5"
+    },
+    "40/80": {
+      "filed": 60975000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=6"
+    },
+    "56/53": {
+      "filed": 11299000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Oamenilor%20de%20Stiinta%20din%20Romania.pdf#page=4"
+    },
+    "30/51": {
+      "filed": 23151000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Integritate.pdf#page=4"
+    },
+    "48/51": {
+      "filed": 108535000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=4"
+    },
+    "48/54": {
+      "filed": 218788000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=5"
+    },
+    "50/51": {
+      "filed": 7845000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20de%20Supraveghere%20a%20Prelucrarii%20Datelor%20cu%20Caracter%20Personal.pdf#page=3"
+    },
+    "38/83": {
+      "filed": 1866379000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20Sanitara%20Veterinara%20si%20pentru%20Siguranta%20Alimentelor.pdf#page=6"
+    },
+    "43/67": {
+      "filed": 28618000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Presa%20AGERPRES.pdf#page=4"
+    },
+    "45/67": {
+      "filed": 480000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Radiodifuziune.pdf#page=3"
+    },
+    "46/67": {
+      "filed": 550000000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Televiziune.pdf#page=3"
+    },
+    "41/51": {
+      "filed": 16063000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Oficiul%20Registrului%20National%20al%20Informatiilor%20Secrete%20de%20Stat.pdf#page=4"
+    },
+    "39/68": {
+      "filed": 4328000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20stat%20pentru%20recunoasterea%20meritelor%20luptatorilor%20impotriva%20regimului%20comunist%20instaurat%20in%20Romania%20in%20perioada%201945-1989.pdf#page=4"
+    },
+    "55/51": {
+      "filed": 32913000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20pentru%20Restituirea%20Proprietatilor.pdf#page=4"
+    },
+    "49/65": {
+      "filed": 19015000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=4"
+    },
+    "49/67": {
+      "filed": 2897835000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=4"
+    },
+    "58/51": {
+      "filed": 4483000,
+      "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20de%20monitorizare%20a%20implementarii%20Conventiei.pdf#page=4"
+    }
+  }
+}
