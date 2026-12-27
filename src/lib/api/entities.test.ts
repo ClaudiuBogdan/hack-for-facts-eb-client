@@ -168,6 +168,27 @@ describe("entities api", () => {
       expect(result?.latestCompleteYear).toBeNull();
     });
 
+    it.each([
+      ["no institution above", { cui1: null, cui2: null }, true],
+      ["only itself above", { cui1: " 4305857 ", cui2: "" }, true],
+      ["one above", { cui1: "4192910", cui2: null }, undefined],
+      ["one above beside itself", { cui1: "4305857", cui2: "4192910" }, undefined],
+      ["an answer that does not say", undefined, undefined],
+    ])("says that an institution stands alone only when the list says so: %s", async (_what, parents, expected) => {
+      vi.mocked(graphqlQuery).mockResolvedValueOnce({
+        entity: {
+          cui: "4305857",
+          organization: null,
+          territory: null,
+          reference: { name: "MUNICIPIUL CLUJ-NAPOCA", address: null, entityType: "uat", isUat: true, isTerritorialExecutive: true, defaultReportType: null, territory: null, parents },
+          budget: { presence: true, reportType: "EXECUTION_AGG_PRINCIPAL" },
+        },
+      }).mockResolvedValueOnce({ summary: [] });
+      const result = await getEntityDetails({ ...mockParams, cui: "4305857" });
+      expect(vi.mocked(graphqlQuery).mock.calls[0]?.[0]).toContain("parents { cui1 cui2 }");
+      expect(result?.stands_alone).toBe(expected);
+    });
+
     it("carries the data's newest complete year, which decides the partial year", async () => {
       vi.mocked(graphqlQuery)
         .mockResolvedValueOnce({

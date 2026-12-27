@@ -31,7 +31,12 @@ const SHARE_IMAGES = [
   "/national-budget/share-image.png?an=2025&lang=ro",
   "/pnrr/share-image.png",
   `/entities/${SAMPLE.cui}/share-image.png`,
+  `/primarie/${SAMPLE.cui}/share-image.png?year=2025&report_type=DETAILED&main_creditor_cui=${SAMPLE.cui}`,
+];
+// These views cannot be drawn exactly. Their fallback is independent of API availability.
+const GENERIC_INSTITUTION_IMAGES = [
   `/primarie/${SAMPLE.cui}/share-image.png`,
+  `/entities/${SAMPLE.cui}/share-image.png?year=2025&transferFilter=no-transfers`,
 ];
 
 /** Records the API has, one or more per record route whose head comes from a read: a made-up key would only say 404. */
@@ -274,8 +279,10 @@ try {
     failures.push(...RECORDS.map((path) => readFault(path, read.get(path))).filter(Boolean));
   }
   const cards = sectionCards(outputDir);
-  for (const path of SHARE_IMAGES) {
-    const { ok, said } = await checkBuiltShareImage({ base: reading.base, path, cookie: "user-locale=en; ui-theme=dark; currency=EUR", apiUp, cards });
+  const institutions = readFileSync(join(outputDir, "public", "assets", "images", "share", "institutions-ro.png"));
+  for (const path of [...SHARE_IMAGES, ...GENERIC_INSTITUTION_IMAGES]) {
+    const expectedCard = GENERIC_INSTITUTION_IMAGES.includes(path) ? institutions : undefined;
+    const { ok, said } = await checkBuiltShareImage({ base: reading.base, path, cookie: "user-locale=en; ui-theme=dark; currency=EUR", apiUp, cards, expectedCard });
     if (ok) console.log(`ok  ${said}`);
     else failures.push(said);
   }

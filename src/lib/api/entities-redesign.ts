@@ -68,6 +68,8 @@ const EntityMetadataResponseSchema = z.object({
           isUat: z.boolean(),
           isTerritorialExecutive: z.boolean(),
           defaultReportType: z.string().nullable(),
+          // Optional: recorded fixtures and mocks predate it (nothing is then said of who stands above).
+          parents: z.object({ cui1: z.string().nullable(), cui2: z.string().nullable() }).nullish(),
           territory: TerritorySchema.nullable(),
         })
         .nullable(),
@@ -138,6 +140,7 @@ const ENTITY_METADATA_QUERY = /* GraphQL */ `
         isUat
         isTerritorialExecutive
         defaultReportType
+        parents { cui1 cui2 }
         territory {
           id
           level
@@ -668,6 +671,8 @@ export async function fetchRedesignEntityDetails(
   const territory = metadata.reference?.territory ?? metadata.territory;
   const mappedTerritory = mapEntityTerritory(territory);
   const annualPopulation = metadata.annualPopulation ?? null;
+  const parents = metadata.reference?.parents;
+  const standsAlone = parents && [parents.cui1, parents.cui2].every((cui) => !cui?.trim() || cui.trim() === metadata.cui);
   const base: EntityDetailsData = {
     cui: metadata.cui,
     name:
@@ -680,6 +685,7 @@ export async function fetchRedesignEntityDetails(
     ),
     entity_type: metadata.reference?.entityType ?? null,
     ...(metadata.reference === null ? { unlisted: true as const } : {}),
+    ...(standsAlone ? { stands_alone: true as const } : {}),
     is_uat: metadata.reference?.isUat ?? false,
     is_territorial_executive: metadata.reference?.isTerritorialExecutive,
     annualPopulation,
