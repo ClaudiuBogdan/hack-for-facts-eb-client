@@ -17,6 +17,7 @@ import {
   negativeYearText,
   noDirectPurchasesText,
   noPublicMoneyText,
+  pnrrBatchesText,
   pnrrCorrectionText,
   recordsCount,
   recordsWindow,
@@ -200,6 +201,8 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
       lines.push(`- ${t._(msg`Angajamente PNRR, de ${pledged.amount}: obligații asumate, nu plăți; nu sunt adunate cu plățile.`)}`)
     }
     if (receipts.some((flow) => SEAP_FLOWS.has(flow.flowType))) lines.push('', t._(msg`Valorile din SEAP sunt cele atribuite, nu ce s-a plătit efectiv.`))
+    const batches = pnrrBatchesText(model)
+    if (batches) lines.push('', batches)
     const correction = pnrrCorrectionText(model)
     if (correction) lines.push('', correction)
     const period = directPurchasesPeriod(model)

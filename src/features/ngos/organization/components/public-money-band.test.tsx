@@ -44,7 +44,7 @@ const DIRECT: CompanyDirectRead = {
 const SUPPLIER: CompanyProcurementRead = {
   window: { from: '2021-03', to: '2026-05' },
   directAcquisitions: { status: 'ready', value: DIRECT },
-  contracts: { status: 'ready', value: { count: 4, withValue: 4, dataAsOf: '2026-11-30', floor: '2007-01-01', recent: [] } },
+  contracts: { status: 'ready', value: { count: 4, withValue: 4, awardsAsOf: '2026-11-28', floor: '2007-01-01', recent: [] } },
 }
 const BUYER: NgoBuyerDirectRead = { purchases: 20, counted: 18, countedValue: 255640, dataAsOf: '2026-12-01T08:49:51Z', years: [2023, 2026] }
 const NONE: NgoPublicMoney = {
@@ -179,7 +179,7 @@ describe('NgoPublicMoneyBand', () => {
     const row = (framework: boolean) => ({ id: String(Math.random()), grain: 'contract' as const, title: 'x', authority: { cui: null, name: null }, valueRon: null, date: '2025-01-01', ...(framework ? { framework: true } : {}) })
     const read: CompanyProcurementRead = {
       ...SUPPLIER,
-      contracts: { status: 'ready', value: { count: 3, withValue: 3, dataAsOf: '2026-11-30', floor: '2018-01-01', recent: [row(false), row(false), row(true)] } },
+      contracts: { status: 'ready', value: { count: 3, withValue: 3, awardsAsOf: '2026-11-28', floor: '2018-01-01', recent: [row(false), row(false), row(true)] } },
     }
     render(<NgoPublicMoneyBand cui={CUI} money={{ ...NONE, supplier: { status: 'ready', value: read } }} />)
     const supplier = block('Furnizor în achiziții publice')

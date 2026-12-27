@@ -202,7 +202,7 @@ export function HomeRecentBand({
   kind,
   onKind,
 }: {
-  /** The shown population's own newest complete month; null when the source has none yet, undefined until the national read says. */
+  /** The shown population's own newest month with enough data; null when the source has none yet, undefined until the national read says. */
   readonly month: string | null | undefined
   readonly national: NationalState
   /** The shown population's records: the direct purchases', or the contract awards'. */
@@ -226,14 +226,14 @@ export function HomeRecentBand({
               <>
                 {/* Ordered by date when the API refuses the value order: the lede says what the list holds then. */}
                 {recent.kind === 'contracte' && recent.data?.newestFirst ? (
-                  <Trans>Contractele atribuite în {monthText(month)}, cea mai nouă lună completă din SEAP, cele mai noi întâi.</Trans>
+                  <Trans>Contractele atribuite în {monthText(month)}, cea mai nouă lună cu destule date în SEAP, cele mai noi întâi.</Trans>
                 ) : (
-                  <Trans>Contractele atribuite cu cea mai mare valoare publicată în {monthText(month)}, cea mai nouă lună completă din SEAP.</Trans>
+                  <Trans>Contractele atribuite cu cea mai mare valoare publicată în {monthText(month)}, cea mai nouă lună cu destule date în SEAP.</Trans>
                 )}{' '}
                 <ProvisionalMark plain />
               </>
             ) : (
-              <Trans>Achizițiile directe cu cea mai mare valoare finalizate în {monthText(month)}, cea mai nouă lună completă din SEAP, fără TVA.</Trans>
+              <Trans>Achizițiile directe cu cea mai mare valoare finalizate în {monthText(month)}, cea mai nouă lună cu destule date în SEAP, fără TVA.</Trans>
             )
           ) : month === undefined && !national.isError ? (
             NATIONAL_LEDE_PENDING
@@ -260,7 +260,7 @@ export function HomeRecentBand({
           )
         ) : month === null ? (
           <p className="border-y py-4 text-sm text-muted-foreground">
-            <Trans>SEAP nu are încă o lună completă pentru acestea.</Trans>
+            <Trans>SEAP nu are încă o lună cu destule date pentru acestea.</Trans>
           </p>
         ) : recent.isError && !recent.data ? (
           <HubLoadError onRetry={recent.retry} />

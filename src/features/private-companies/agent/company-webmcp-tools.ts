@@ -278,7 +278,7 @@ function payersOf(read: CompanyProcurementRead, recordUrl: (row: ProcurementReco
       ? { status: 'unreadable' }
       : read.contracts.value === null
         ? { status: 'none-listed' }
-        : { status: 'ready', count: read.contracts.value.count, dataAsOf: read.contracts.value.dataAsOf, newest: read.contracts.value.recent.map(record) }
+        : { status: 'ready', count: read.contracts.value.count, dataAsOf: read.contracts.value.awardsAsOf, newest: read.contracts.value.recent.map(record) }
   if (!paymentGrainsOf(read).includes('achizitii-directe')) return { status: 'ready', contracts }
   const direct = read.directAcquisitions
   const directPurchases =

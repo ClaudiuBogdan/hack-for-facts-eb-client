@@ -210,7 +210,8 @@ describe('ProcurementSupplierPage', () => {
     // The relationship from the institution's side.
     expect(html).toContain('cel mai mare furnizor direct al ei: 29% din achizițiile ei')
     expect(html).toContain('href="/companies/9813902"')
-    expect(html).toContain('Datele SEAP merg până în iunie 2026.')
+    expect(html).toContain('Datele SEAP merg până în iunie 2026. Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări.')
+    expect(html.split('Ne oprim la ultima lună')).toHaveLength(2)
   })
 
   it('lists the bands in the owner’s order, the sales first and the firm last, and adds partners only for a firm that has them', async () => {
