@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { SEAP_WHOLE_YEAR } from '@/features/procurement/lib/direct-years'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const redirectMock = vi.fn((options: Record<string, unknown>) => ({ kind: 'redirect', options }))
@@ -28,7 +29,7 @@ const route = Route as unknown as {
 const search = Search as unknown as { readonly beforeLoad: (input: { readonly abortController: AbortController; readonly location: { readonly search: Record<string, unknown> } }) => Promise<void> }
 
 // The explorer's own default when a link named no period: the previous calendar year.
-const LAST_YEAR = new Date().getFullYear() - 1
+const LAST_YEAR = SEAP_WHOLE_YEAR
 
 /** What a `beforeLoad` threw: it imports the old explorer's translation, so it is async. */
 async function thrownBy(run: () => Promise<void>): Promise<unknown> {

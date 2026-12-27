@@ -23,9 +23,9 @@ const { echoWithholds, fetchProcurementSupplier, fetchProcurementSupplierDirect,
 
 type Raw = Record<string, unknown>
 
-/** Autumn: the year in progress has finished months behind it, whatever day the suite runs. */
-const TODAY = new Date('2026-09-27T10:00:00Z')
-const LATEST = homeYear(TODAY)
+/** Autumn of the year in progress: it has finished months behind it, whatever day the suite runs. */
+const LATEST = homeYear()
+const TODAY = new Date(`${LATEST + 1}-09-27T10:00:00Z`)
 const PART = LATEST + 1
 const series = (points: Record<string, string | null>) => [{ points: Object.entries(points).map(([bucket, value]) => ({ bucket, value })), meta: { buildId: '13' } }]
 const top = (key: string, recordCount: string, valueSum: string | null, shareOfScope: string | null = null) => ({ key, kind: 'top', recordCount, withValueCount: recordCount, valueSum, shareOfScope })

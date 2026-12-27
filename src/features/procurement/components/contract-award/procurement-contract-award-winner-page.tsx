@@ -18,6 +18,7 @@ import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
 import { useWinnerContractAwards } from '../../hooks/use-procurement-contract-award'
 import { caPartyLabel, caWinnerLinkOf, type CaSort, type CaWinnerRow, type WinnerContractAwards } from '../../lib/contract-award-model'
 import { beforeFloorText, caAmountText, caKindText, winnersUnnamedText } from '../../lib/contract-award-text'
+import { SEAP_WHOLE_YEAR } from '../../lib/direct-years'
 import { categoryOfCode } from '../../lib/home-categories'
 import { countText, dayText } from '../../lib/home-format'
 import { buildContractAwardWinnerDocumentTitle } from '../../lib/procurement-page-titles'
@@ -235,7 +236,7 @@ function WinnerRow({ row }: { readonly row: CaWinnerRow }) {
 /** Every year published (the default), or one year from the API's floor; until the floor is read, the year asked alone. */
 function WinnerYearSelect({ value, floor, onChoice }: { readonly value: number | null; readonly floor: string | null; readonly onChoice: (year: number | null) => void }) {
   const labelId = useId()
-  const newest = new Date().getUTCFullYear()
+  const newest = SEAP_WHOLE_YEAR + 1
   const first = floor === null ? (value ?? newest) : Number(floor.slice(0, 4))
   const years = floor === null ? (value === null ? [] : [value]) : Array.from({ length: Math.max(newest - first + 1, 1) }, (_, index) => newest - index)
   // An older address's year before the floor stays listed, so the select shows what the page says.
