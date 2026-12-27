@@ -135,7 +135,7 @@ export function LineTable() {
               {sign(difference)}
               {display(Math.abs(difference))}
             </strong>{' '}
-            {t`față de`} {reference(base).toLowerCase()}
+            {t({ message: 'față de', context: 'budget comparison' })} {reference(base).toLowerCase()}
           </span>
           {(sens || q) && (
             <Link
