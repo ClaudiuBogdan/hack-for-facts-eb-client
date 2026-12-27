@@ -73,6 +73,7 @@ import {
   fromGraphqlVoteChamber,
   type GraphqlChamber,
 } from "./parliament-translate";
+import { currentBillText } from "../../lib/bill-current-text";
 import { resolveGroupColor } from "../../lib/group-colors";
 import { foldSlug, foldText } from "../../lib/text-fold";
 import type {
@@ -1297,6 +1298,14 @@ export function mapBillDetail(
     ? mapBillAiMetadata(raw.aiMetadata)
     : undefined;
 
+  const relatedVotes = mapBillRelatedVotes(raw);
+  const currentText = currentBillText({
+    events: raw.events,
+    isLaw: Boolean(raw.finalLawNumber),
+    carriedFinalVoteDays: relatedVotes.flatMap((vote) =>
+      vote.linkRole === "final_adoption" && vote.outcome === "adoptat" && vote.heldAt ? [vote.heldAt.slice(0, 10)] : [],
+    ),
+  });
   const governmentRegistration = buildGovernmentRegistration(raw);
   // Kept as OUR classification with the rule that produced it, separately from
   // `billType` — which the same value now drives, but which the page prints as
@@ -1349,9 +1358,10 @@ export function mapBillDetail(
             ]
           : [];
       }),
+    ...(absoluteUrl(currentText?.url) ? { currentText } : {}),
     timeline,
     ...(lawMilestone ? { lawMilestone } : {}),
-    relatedVotes: mapBillRelatedVotes(raw),
+    relatedVotes,
     // Server-merged twin-pair dossier keys (requested view first); falls back
     // to the single requested key on servers without the field yet.
     dossierBillIds,
