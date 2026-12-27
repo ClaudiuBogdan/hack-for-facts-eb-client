@@ -19,7 +19,15 @@ Allow: /
 User-agent: Claude-SearchBot
 Allow: /
 
+# Parallel search indexing. Keep user-directed Shap-User requests separate.
+User-agent: ShapBot
+Allow: /
+Crawl-delay: 5
+
 # Model-training crawlers (ai-train=no)
+User-agent: MirendilBot
+Disallow: /
+
 User-agent: GPTBot
 Disallow: /
 
