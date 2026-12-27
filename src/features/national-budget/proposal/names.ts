@@ -165,10 +165,30 @@ export function title(line: BudgetLine) {
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
 
+function searchText(line: BudgetLine) {
+  return fold([line.code, title(line), label(line), line.name, keywords[line.id] ?? ''].join(' '))
+}
+
 export function matches(line: BudgetLine, query: string) {
   if (!query.trim()) return true
-  const words = fold(`${line.code} ${title(line)} ${label(line)} ${line.name} ${keywords[line.id] ?? ''}`)
+  const text = searchText(line)
   return fold(query)
     .split(/\s+/)
-    .every((word) => words.includes(word))
+    .every((word) => text.includes(word))
+}
+
+// A whole acronym (ANI, SIE) wins over a substring (bani, pensie).
+// Keep the chart order for equally good matches.
+export function rankedMatches(lines: readonly BudgetLine[], query: string) {
+  const terms = fold(query).split(/\s+/)
+  return lines
+    .flatMap((line) => {
+      const text = searchText(line)
+      if (!terms.every((term) => text.includes(term))) return []
+      const words = text.split(/[^\p{L}\p{N}]+/u)
+      const score = terms.reduce((sum, term) => sum + (words.includes(term) ? 2 : words.some((w) => w.startsWith(term)) ? 1 : 0), 0)
+      return [{ line, score }]
+    })
+    .sort((a, b) => b.score - a.score)
+    .map((result) => result.line)
 }

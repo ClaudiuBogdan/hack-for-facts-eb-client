@@ -4,8 +4,8 @@ export type ProposalSearch = {
   readonly baza?: 'initial' | 'prognoza'
   readonly lista?: 'institutii' | 'domenii' | 'rest'
   readonly q?: string
-  readonly sens?: 'schimbat'
-  readonly ordine?: 'diferenta'
+  readonly sens?: 'schimbat' | 'crestere' | 'scadere'
+  readonly ordine?: 'diferenta' | 'procent' | 'nume'
 }
 
 export function proposalSearch(s: Record<string, unknown>): ProposalSearch {
@@ -15,7 +15,7 @@ export function proposalSearch(s: Record<string, unknown>): ProposalSearch {
     baza: s.baza === 'initial' || s.baza === 'prognoza' ? s.baza : undefined,
     lista: s.lista === 'institutii' || s.lista === 'domenii' || s.lista === 'rest' ? s.lista : undefined,
     q: typeof s.q === 'string' ? s.q.slice(0, 80) || undefined : undefined,
-    sens: s.sens === 'schimbat' ? s.sens : undefined,
-    ordine: s.ordine === 'diferenta' ? s.ordine : undefined,
+    sens: s.sens === 'schimbat' || s.sens === 'crestere' || s.sens === 'scadere' ? s.sens : undefined,
+    ordine: s.ordine === 'diferenta' || s.ordine === 'procent' || s.ordine === 'nume' ? s.ordine : undefined,
   }
 }

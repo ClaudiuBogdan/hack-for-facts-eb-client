@@ -1,14 +1,17 @@
+import { filingFor } from './api/filing'
+import { Button } from '@/components/ui/button'
+import { downloadAllocations } from './api/download'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { Link } from '@tanstack/react-router'
-import { ArrowRight, Check, ChevronDown } from 'lucide-react'
+import { Link, useHydrated } from '@tanstack/react-router'
+import { ArrowRight, Check, ChevronDown, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { BASES, breakdown, change, edition, flips, type BudgetLine } from './api/proposal'
+import { BASES, allocationChange, breakdown, change, edition, flips, type BudgetLine } from './api/proposal'
 import { COLOR, OTHER } from './flow-layout'
 import { label, title } from './names'
 import { baseParam, lineLink, PATH, useBase } from './navigation'
 import { amount, exact, percent, reference, referenceNote, sign, tone } from './numbers'
-import { Annex, Delta, Outbound, Section, sectionTitle, linkStyle } from './shared'
+import { Annex, Delta, Outbound, ReferenceSelect, Section, sectionTitle, linkStyle } from './shared'
 
 function ContextNote({ line }: { readonly line: BudgetLine }) {
   switch (line.id) {
@@ -185,6 +188,7 @@ function CommonAmount({ line }: { readonly line: BudgetLine }) {
 
 function AllocationRows({ line }: { readonly line: BudgetLine }) {
   const base = useBase()
+  const hydrated = useHydrated()
   const list = breakdown(line)
   const domain = line.kind === 'domain'
   return (
@@ -196,16 +200,21 @@ function AllocationRows({ line }: { readonly line: BudgetLine }) {
         <span>
           {label(line)} · {amount(line.valuesRon.draft27)}
         </span>
-        <span>
-          {t`Variație față de`} {reference(base).toLowerCase()}
-        </span>
+        <div className="flex flex-wrap gap-2 items-center">
+          <ReferenceSelect hash="alocari" />
+          {hydrated && (
+            <Button variant="outline" type="button" size="sm" onClick={() => downloadAllocations(line, base)}>
+              <Download aria-hidden="true" />
+              {t`Descarcă CSV`}
+            </Button>
+          )}
+        </div>
       </div>
       <ul className="divide-y border-y">
         {list.map(({ other, left, valuesRon, filed2027 }) => {
           const allocation = valuesRon.draft27
           const share = allocation === null ? null : (allocation / line.valuesRon.draft27) * 100
-          const start = valuesRon[base]
-          const pct = start && allocation !== null ? ((allocation - start) / start) * 100 : null
+          const { delta, percent: pct } = allocationChange(valuesRon, base)
           return (
             <li key={other.id} className="grid items-center gap-2 py-4 lg:grid-cols-[1fr_auto] lg:gap-9">
               <Link {...lineLink(other.id)} className="group min-w-0">
@@ -221,11 +230,19 @@ function AllocationRows({ line }: { readonly line: BudgetLine }) {
                   </div>
                 )}
               </Link>
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] tabular-nums lg:grid lg:grid-cols-[7rem_5.3rem_10.6rem] lg:justify-items-end">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] tabular-nums lg:grid lg:grid-cols-[7rem_13rem_10.6rem] lg:justify-items-end">
                 <span className="text-foreground/75">
                   {share === null ? t`Fără sumă publicată` : <Trans>{percent(share, false)} din total</Trans>}
                 </span>
-                <span className={cn('font-medium', tone(pct ?? 0))}>{percent(pct)}</span>
+                {delta !== null ? (
+                  <span className={cn('font-semibold', tone(delta))}>
+                    {sign(delta)}
+                    {amount(Math.abs(delta))}
+                    {pct !== null && ' (' + percent(pct) + ')'}
+                  </span>
+                ) : allocation !== null ? (
+                  <span className="text-foreground/75">{t`Fără sumă la reperul ales`}</span>
+                ) : null}
                 <Annex source={filed2027} />
               </div>
             </li>
@@ -251,6 +268,8 @@ function AllocationRows({ line }: { readonly line: BudgetLine }) {
 }
 
 function Comparisons({ line }: { readonly line: BudgetLine }) {
+  const { filed, url } = filingFor(line)
+  const revision = filed === null ? null : line.valuesRon.draft27 - filed
   const current = useBase()
   return (
     <Section id="comparatii">
@@ -292,7 +311,19 @@ function Comparisons({ line }: { readonly line: BudgetLine }) {
           )
         })}
       </div>
-      <div className="mt-6 flex flex-wrap items-start justify-between gap-4 text-sm leading-6">
+      {revision !== null && revision !== 0 && filed !== null && (
+        <p className="mt-5 text-pretty leading-relaxed">
+          <Trans>
+            În proiectul din 21 decembrie, suma pentru 2027 era de {exact(filed)}. În versiunea din 23 decembrie, diferența este de{' '}
+            <strong className={tone(revision)}>
+              {sign(revision)}
+              {exact(Math.abs(revision))}
+            </strong>
+            .
+          </Trans>
+        </p>
+      )}
+      <div className="mt-6 grid items-start gap-5 text-sm leading-6 md:grid-cols-3">
         <div>
           <h3 className="font-semibold">
             {t`Proiectul pe 2027`} · {exact(line.valuesRon.draft27)}
@@ -303,6 +334,12 @@ function Comparisons({ line }: { readonly line: BudgetLine }) {
             </p>
           )}
           <Annex source={line.filed2027} />
+        </div>
+        <div>
+          <h3 className="font-semibold">
+            {t`Estimarea pe 2026`} · {exact(line.valuesRon.prelim26)}
+          </h3>
+          <Outbound url={url}>{t`Proiectul din 21 decembrie`}</Outbound>
         </div>
         <div>
           <h3 className="font-semibold">{t`Bugetul inițial și prognoza anterioară`}</h3>

@@ -77,3 +77,12 @@ export function flips(line: BudgetLine) {
 export function ordered(lines: readonly BudgetLine[], base: Base) {
   return [...lines].sort((a, b) => change(b.valuesRon, base).delta - change(a.valuesRon, base).delta)
 }
+
+// Blank cells are unpublished, never zero. Only the relative rate requires
+// a non-zero base. Used by the screen and its download.
+export function allocationChange(values: (typeof pairs)[number]['valuesRon'], base: Base) {
+  const before = values[base]
+  if (before === null || values.draft27 === null) return { delta: null, percent: null }
+  const delta = values.draft27 - before
+  return { delta, percent: before === 0 ? null : (delta / before) * 100 }
+}
