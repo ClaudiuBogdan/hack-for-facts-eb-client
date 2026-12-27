@@ -507,4 +507,43 @@ describe('ChartDataError', () => {
       expect(screen.queryByText(/auto-resolved/)).not.toBeInTheDocument()
     })
   })
+
+  describe('a filter that matches nothing', () => {
+    const NO_AMOUNTS = 'Unele serii nu au nicio sumă pentru filtrele alese.'
+    const RESOLVED = 'Some data issues were automatically resolved'
+    const filtered = new Set(['s-budget', 's-other'])
+    const empty = (seriesId = 's-budget') => createWarning({ type: 'empty_series', seriesId, message: 'no data points' })
+    const show = (warnings: DataValidationError[], errors: DataValidationError[] = []) =>
+      render(<ChartDataError validationResult={{ isValid: errors.length === 0, errors, warnings }} filteredSeriesIds={filtered} showDetails />)
+
+    it('says so, and claims no repair', () => {
+      show([empty(), empty('s-other')])
+      expect(screen.getByText(NO_AMOUNTS)).toBeInTheDocument()
+      expect(screen.queryByText(RESOLVED)).not.toBeInTheDocument()
+      expect(screen.queryByText(/auto-resolved/)).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['a point was removed as well', [empty(), createWarning({ type: 'invalid_y_value' })]],
+      ['the empty series has no filters', [empty('s-ins')]],
+      ['one of the empty series has no filters', [empty(), empty('s-ins')]],
+    ])('keeps the earlier words when %s', (_, warnings) => {
+      show(warnings)
+      expect(screen.queryByText(NO_AMOUNTS)).not.toBeInTheDocument()
+      expect(screen.getByText(RESOLVED)).toBeInTheDocument()
+      expect(screen.getByText(/auto-resolved/)).toBeInTheDocument()
+    })
+
+    it('keeps the words for reports that are missing, for years without a value and for errors', () => {
+      const { unmount } = show([empty(), createWarning({ type: 'missing_data' })])
+      expect(screen.getByText('Some series are unavailable. Review the details before using this chart.')).toBeInTheDocument()
+      unmount()
+      const years = show([empty(), createWarning({ type: 'incomplete_years', seriesId: 's-other' })])
+      expect(screen.getByText('Unele serii nu au date în toți anii graficului.')).toBeInTheDocument()
+      years.unmount()
+      show([empty()], [createError()])
+      expect(screen.getByText('Invalid data detected in chart series')).toBeInTheDocument()
+      expect(screen.queryByText(NO_AMOUNTS)).not.toBeInTheDocument()
+    })
+  })
 })
