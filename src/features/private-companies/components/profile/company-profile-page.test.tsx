@@ -505,6 +505,8 @@ describe('CompanyProfilePage', () => {
     render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_payment', totalRon: 100, count: 3 }], byYear } })))
     await registryPinned()
     expect(screen.getByText('Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori.')).toBeInTheDocument()
+    // Said for past years too, once: the ministry's newest payments can be missing in any of them.
+    expect(screen.getByText('Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi.')).toBeInTheDocument()
   })
 
   it('shows PNRR payments that add up to exactly 0 as 0 lei, and their year as a year with records', async () => {
@@ -528,6 +530,8 @@ describe('CompanyProfilePage', () => {
     render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [cancelled], byYear: [{ year: 2024, ...cancelled }] } })))
     await registryPinned()
     expect(document.querySelector('#bani-publici')).toHaveTextContent(/cu valori publicate de 0\slei\./u)
+    // No chart to stand under: said under the list.
+    expect(screen.getByText('Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi.')).toBeInTheDocument()
     expect(screen.queryByText('valoare nepublicată')).toBeNull()
   })
 

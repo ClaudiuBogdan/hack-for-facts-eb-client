@@ -44324,6 +44324,10 @@ msgstr "Ministry of Labour"
 msgid "Ministerul Muncii și Protecției Sociale"
 msgstr "Ministry of Labour and Social Protection"
 
+#: src/features/private-companies/lib/company-profile-text.ts:489
+msgid "Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi."
+msgstr "The ministry publishes PNRR payments in batches: the most recent ones may be missing."
+
 #: src/features/legal/lib/legal-vocabulary.ts:247
 #: src/features/national-budget/home/lib/home-format.ts:122
 msgid "Ministerul Sănătății"
