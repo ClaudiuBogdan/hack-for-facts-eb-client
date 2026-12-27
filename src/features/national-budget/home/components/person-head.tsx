@@ -265,7 +265,7 @@ export function SectionBar({ heroVisible }: { readonly heroVisible: boolean }) {
         <div className="flex shrink-0 items-center gap-4">
           <span className="hidden text-sm font-semibold tracking-tight md:block">{t`Bugetul național`}</span>
           <YearScope fallback={null}>
-            <YearPicker label={false} className={cn('shrink-0', heroVisible && 'hidden')} />
+            <YearPicker compact label={false} className={cn('shrink-0', heroVisible && 'hidden')} />
           </YearScope>
         </div>
         <ol ref={list} className="relative -mx-2.5 flex min-w-0 scroll-smooth overflow-x-auto motion-reduce:scroll-auto md:ml-auto md:mr-0">

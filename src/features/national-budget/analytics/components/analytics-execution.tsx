@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
-import { usePrefetchQuery, useQueryClient, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query'
+import { usePrefetchQuery, useQuery, useQueryClient, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query'
 import { ChevronRight, LineChart } from 'lucide-react'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { executionGridOptions, observationsOptions, useExecutionGrid, useSeriesEvidence } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
+import { executionGridOptions, observationsOptions, useExecutionGrid, useNationalCatalog, useSeriesEvidence } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { activeEdges } from '@/features/national-budget/analytics/lib/analytics-classes'
 import { BALANCE_ITEMS, type Cell, cellsOf, comparisonInput, focusOf, gdpShares, itemsOf, labelOf, pointsOf, windowInput, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
 import { billionsText, inSentence, moneyText, percentText } from '@/features/national-budget/analytics/lib/analytics-format'
 import { randOfItem, type AdvancedState } from '@/features/national-budget/analytics/lib/analytics-state'
-import { SECTION_OF, changeText, periodShort, periodText, previousText, reasonText, type ExecPeriod } from '@/features/national-budget/analytics/lib/analytics-view'
+import { SECTION_OF, componentLabel, changeText, periodShort, periodText, previousText, reasonText, type ExecPeriod } from '@/features/national-budget/analytics/lib/analytics-view'
 import { exactText } from '@/features/national-budget/analytics/lib/exact'
 import { SECTION_ROOT, rankedTree } from '@/features/national-budget/analytics/lib/lines'
 import { shiftYears, yearOf, type PeriodLabel } from '@/features/national-budget/analytics/lib/series'
@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import type { BudgetNationalCatalog, BudgetObservation, BudgetSection, BudgetSeriesBasis, PeriodType } from '@/schemas/national-budget-api'
 import { ChangeCell, DocumentLink, EvidenceIcon, EvidenceList, STICKY_HEAD, ShareCell, Spark, Unavailable } from './analytics-parts'
 import { PeriodBars } from './analytics-period-bars'
+import { sourceWindow, sourceLocator } from '../lib/observation-source'
 
 /**
  * The bulletins' answers, each a table of every number: the lines of a
@@ -94,37 +95,43 @@ function SeriesEvidence({ itemId, basis, type, date, open }: { readonly itemId: 
 }
 
 export function ObservationEvidence({ row }: { readonly row: BudgetObservation }) {
+  const client = useQueryClient()
+  const catalog = useNationalCatalog()
+  const input = sourceWindow(row)
+  const detail = useQuery({
+    ...observationsOptions(client, catalog.snapshots.execution, input ?? { months: [] }),
+    enabled: input !== null,
+  })
+  const locator = sourceLocator(row, detail.data?.rows ?? [])
   return (
-    <EvidenceList
-      items={[
-        [t`Rândul sursei`, `${row.lineItem ?? '—'} · ${row.component ?? '—'}`],
-        [t`Valoarea exactă`, row.value ? <span className="font-mono">{`${exactText(row.value)} lei`}</span> : t`gol în sursă`],
-        row.sourceToken
-          ? [
-              t`Tipărit`,
-              <span key="token" className="font-mono">
-                {row.sourceToken}
-              </span>,
-            ]
-          : null,
-        row.reportPeriod ? [t`Acoperă`, `${row.reportPeriod.start ?? '—'} – ${row.reportPeriod.end ?? '—'}`] : null,
-        row.locator
-          ? [
-              t`Celula`,
-              <span key="cell" className="font-mono">
-                {row.locator.cell ?? pdfCell(row.locator)}
-              </span>,
-            ]
-          : null,
-        [t`Buletinul`, <DocumentLink key="doc" url={row.document.url} sha256={row.document.sha256} />],
-        [
-          t`SHA-256`,
-          <span key="sha" className="break-all font-mono">
-            {row.document.sha256}
-          </span>,
-        ],
-      ]}
-    />
+    <>
+      <EvidenceList
+        items={[
+          [t`Rândul sursei`, `${row.lineItem ?? '—'} · ${row.component ? componentLabel(row.component) : '—'}`],
+          [t`Valoarea exactă`, row.value ? <span className="font-mono">{`${exactText(row.value)} lei`}</span> : t`gol în sursă`],
+          row.reportPeriod ? [t`Acoperă`, `${row.reportPeriod.start ?? '—'} – ${row.reportPeriod.end ?? '—'}`] : null,
+          locator
+            ? [t`Celula`, <span key="cell" className="font-mono">{locator.cell ?? pdfCell(locator)}</span>]
+            : input && detail.isFetching
+              ? [t`Celula`, t`Se citește proveniența…`]
+              : input && detail.isError
+                ? [t`Celula`, t`Proveniența nu s-a putut citi acum.`]
+                : null,
+          [t`Buletinul`, <DocumentLink key="doc" url={row.document.url} sha256={row.document.sha256} />],
+        ]}
+      />
+      <details className="mt-3 border-t pt-2">
+        <summary className="cursor-pointer font-medium">{t`Detalii`}</summary>
+        <div className="mt-2">
+          <EvidenceList
+            items={[
+              row.sourceToken ? [t`Valoare în fișier, înainte de conversie`, <span key="token" className="break-all font-mono">{row.sourceToken}</span>] : null,
+              [t`SHA-256`, <span key="sha" className="break-all font-mono">{row.document.sha256}</span>],
+            ]}
+          />
+        </div>
+      </details>
+    </>
   )
 }
 

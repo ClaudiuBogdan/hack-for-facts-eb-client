@@ -13,7 +13,8 @@ import { FUND_OF, LAW_FUNDS, SPENDING_CODE_OF, SPENDING_TOTAL_OF, SYNTHESIS_OF, 
 import { exactText, plotOf, thousandToLei } from '@/features/national-budget/analytics/lib/exact'
 import { focusQuestion } from '@/features/national-budget/analytics/lib/focus-question'
 import { cn } from '@/lib/utils'
-import type { BudgetApprovedCodes, BudgetApprovedEdition, BudgetApprovedRecord, BudgetApprovedTotalCell, BudgetNationalCatalog } from '@/schemas/national-budget-api'
+import { blank, chapterLevel, economicCode, titleLevel } from '../lib/law-rows'
+import type { BudgetApprovedEdition, BudgetApprovedRecord, BudgetApprovedTotalCell, BudgetNationalCatalog } from '@/schemas/national-budget-api'
 import { STICKY_HEAD, STICKY_HEAD_WIDE, ChangeCell, DocumentLink, EvidenceIcon, EvidenceList, ShareCell, Unavailable } from './analytics-parts'
 
 /**
@@ -31,12 +32,6 @@ function slotYears(edition: BudgetApprovedEdition): readonly number[] {
   return [...new Set(edition.slots.map((slot) => slot.measureYear))].sort((a, b) => a - b)
 }
 
-const blank = (value: string | null | undefined) => !value || value.trim() === ''
-const economicCode = (codes: BudgetApprovedCodes) => (codes.grupa ?? '').trim() || (codes.titlu ?? '').trim()
-/** A chapter's own total row: every code below the chapter blank. */
-const chapterLevel = (codes: BudgetApprovedCodes) => blank(codes.subcapitol) && blank(codes.paragraf) && economicCode(codes) === '' && blank(codes.articol) && blank(codes.alineat)
-/** A title (or a group of titles) under a chapter: no article. */
-const titleLevel = (codes: BudgetApprovedCodes) => blank(codes.subcapitol) && blank(codes.paragraf) && economicCode(codes) !== '' && blank(codes.articol) && blank(codes.alineat)
 /** The spending totals' own codes (5000 „total general", 5001 the state budget, 5005 „cheltuieli total"): never ranked as a chapter. */
 const totalCode = (capitol: string) => /^500\d$/u.test(capitol)
 
@@ -419,16 +414,15 @@ export function ChaptersAnswer({ state, edition, onChange }: { readonly state: A
   const spending = state.linie === 'cheltuieli'
   // One chapter (a chapter opened, or the total's own titles) is read alone: a page, not the law's ~500 rows in five.
   const only = spending ? (state.rand ?? (state.clasificare === 'titluri' ? SPENDING_CODE_OF[state.fond] : null)) : null
-  const { rows, truncated } = useApprovedRecords({
+  const { rows } = useApprovedRecords({
     editionId: edition.id,
     form: SYNTHESIS_OF[state.fond],
     rowRoles: [spending ? 'CREDIT' : 'DESCRIPTOR'],
     ...(spending ? { creditTypes: [creditTypeOf(state)] } : {}),
     ...(only ? { capitols: [only] } : {}),
-  })
+  }, spending && !only ? 'chapters' : 'all')
   const years = slotYears(edition)
   const year = edition.budgetYear
-  const cut = truncated ? <span className="block text-amber-700 dark:text-amber-400">{t`Lista e tăiată la 4.000 de rânduri.`}</span> : null
   if (!spending) {
     const total = rows.find((record) => record.codes.capitol === '0001' && blank(record.codes.paragraf))
     const deficit = rows.find((record) => record.codes.capitol === '9901' && blank(record.codes.subcapitol))
@@ -451,7 +445,6 @@ export function ChaptersAnswer({ state, edition, onChange }: { readonly state: A
               ? t`Legea tipărește și rândul „Deficit" (9901): ${moneyText(deficitLei.exact)}, care închide veniturile la nivelul cheltuielilor; nu e un venit, deci nu e în listă. `
               : ''}
             {t`Rândurile cu „se scad" sunt sumele date bugetelor locale.`}
-            {cut}
           </>
         }
       />
@@ -494,7 +487,6 @@ export function ChaptersAnswer({ state, edition, onChange }: { readonly state: A
         note={
           <>
             {t`Clasificația economică: ce fel de cheltuieli (salarii, bunuri, transferuri, investiții), sub grupele lor. Cota, din total.`}
-            {cut}
           </>
         }
       />
@@ -516,7 +508,6 @@ export function ChaptersAnswer({ state, edition, onChange }: { readonly state: A
       note={
         <>
           {t`Clasificația funcțională: pentru ce (învățământ, sănătate, apărare). Capitolele acoperă totalul; un capitol se deschide pe titluri.`}
-          {cut}
         </>
       }
     />
@@ -656,7 +647,7 @@ function AuthorityDetail({
   readonly name: string
   readonly onChange: Change
 }) {
-  const { rows } = useApprovedRecords({ editionId: edition.id, form: 'STATE_BUDGET_AUTHORITY_DETAIL', authorityCode: code, rowRoles: ['CREDIT'], creditTypes: [creditTypeOf(state)] })
+  const { rows } = useApprovedRecords({ editionId: edition.id, form: 'STATE_BUDGET_AUTHORITY_DETAIL', authorityCode: code, rowRoles: ['CREDIT'], creditTypes: [creditTypeOf(state)] }, 'authority')
   const years = slotYears(edition)
   const year = edition.budgetYear
   const total = rows.find((record) => record.codes.capitol === '5001' && chapterLevel(record.codes))

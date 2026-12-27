@@ -110,7 +110,7 @@ function Advanced({ state, set }: { readonly state: AdvancedState; readonly set:
   useBarHeight(page, bar)
   return (
     <div ref={page} className="relative w-full overflow-x-clip bg-background [--bar-h:2.8rem] sm:[--bar-h:2.75rem]">
-      <Head state={state} catalog={catalog} period={period} asked={asked} edition={edition} lawYear={lawYear} onChange={move} onFilters={() => setFilters(true)} />
+      <Head state={state} catalog={catalog} period={period} asked={asked} edition={edition} lawYear={lawYear} onChange={move} onFilters={() => setFilters(true)} onContents={() => setContents(true)} />
       <PopulationNav barRef={bar} state={state} onChange={move} onSearch={() => setContents(true)} />
       <FiguresRead model={shown} stale={stale} />
       <AnswerSection live={model} shown={shown} stale={stale} />
@@ -338,6 +338,7 @@ function Head({
   lawYear,
   onChange,
   onFilters,
+  onContents,
 }: {
   readonly state: AdvancedState
   readonly catalog: BudgetNationalCatalog
@@ -347,6 +348,7 @@ function Head({
   readonly lawYear: number
   readonly onChange: (patch: Partial<AdvancedState>) => void
   readonly onFilters: () => void
+  readonly onContents: () => void
 }) {
   const execution = isExecution(state.tip)
   const coverage = catalog.execution.coverage
@@ -375,7 +377,7 @@ function Head({
           <span className="hidden text-xs text-muted-foreground sm:inline">{fresh}</span>
         </div>
         <p className="mt-2 text-right text-xs text-muted-foreground sm:hidden">{fresh}</p>
-        <Headline state={state} catalog={catalog} period={execution ? period : null} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} />
+        <Headline state={state} catalog={catalog} period={execution ? period : null} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} onContents={onContents} />
         {/* The period (or the law's year) opens the row under the question, as on the other analysis pages. */}
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           {execution ? (
@@ -404,6 +406,7 @@ function Headline({
   lawYear,
   onChange,
   onFilters,
+  onContents,
 }: {
   readonly state: AdvancedState
   readonly catalog: BudgetNationalCatalog
@@ -412,15 +415,16 @@ function Headline({
   readonly lawYear: number
   readonly onChange: (patch: Partial<AdvancedState>) => void
   readonly onFilters: () => void
+  readonly onContents: () => void
 }) {
   if (state.tip === 'ministere' && state.dupa === 'aprobat' && state.rand && edition) {
     // The ministry's name is a read of its own, in its own boundary: while it reads, or if it fails, the question names the code.
     const byCode = (
-      <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: t`ordonatorul cu codul ${state.rand}` })} onChange={onChange} onFilters={onFilters} />
+      <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: t`ordonatorul cu codul ${state.rand}` })} onChange={onChange} onFilters={onFilters} onContents={onContents} />
     )
     return (
       <BandRead fallback={byCode} quiet={byCode} resetKey={`${edition.id}|${state.credite}`}>
-        <AuthorityHeadline state={state} catalog={catalog} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} />
+        <AuthorityHeadline state={state} catalog={catalog} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} onContents={onContents} />
       </BandRead>
     )
   }
@@ -441,6 +445,7 @@ function Headline({
       })}
       onChange={onChange}
       onFilters={onFilters}
+      onContents={onContents}
     />
   )
 }
@@ -459,6 +464,7 @@ function AuthorityHeadline({
   lawYear,
   onChange,
   onFilters,
+  onContents,
 }: {
   readonly state: AdvancedState
   readonly catalog: BudgetNationalCatalog
@@ -466,6 +472,7 @@ function AuthorityHeadline({
   readonly lawYear: number
   readonly onChange: (patch: Partial<AdvancedState>) => void
   readonly onFilters: () => void
+  readonly onContents: () => void
 }) {
   const client = useQueryClient()
   const editionId = useDeferredValue(edition.id)
@@ -474,17 +481,19 @@ function AuthorityHeadline({
     approvedTotalsOptions(client, catalog.snapshots.approved, { totals: ['AUTHORITY_EXPENDITURE_5001'], editionIds: [editionId], creditTypes: [credit], measures: ['APPROVED'] }),
   )
   const name = cells.find((cell) => cell.authority?.code === state.rand)?.authority?.name ?? t`ordonatorul cu codul ${state.rand ?? ''}`
-  return <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: name })} onChange={onChange} onFilters={onFilters} />
+  return <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: name })} onChange={onChange} onFilters={onFilters} onContents={onContents} />
 }
 
 function HeadlineText({
   parts,
   onChange,
   onFilters,
+  onContents,
 }: {
   readonly parts: ReturnType<typeof headlineParts>
   readonly onChange: (patch: Partial<AdvancedState>) => void
   readonly onFilters: () => void
+  readonly onContents: () => void
 }) {
   const text = headlineText(parts)
   const { box, title } = useFittedHeadline(text)
@@ -498,7 +507,7 @@ function HeadlineText({
             ) : part.role === 'row' || part.role === 'budget' ? (
               // The ✕ is a badge on the phrase's corner, out of the sentence: shown on hover or focus, always on a touch screen.
               <span className="group/phrase relative">
-                <Phrase onClick={onFilters}>{part.text}</Phrase>
+                <Phrase onClick={part.role === 'row' ? onContents : onFilters}>{part.text}</Phrase>
                 <button
                   type="button"
                   onClick={() => onChange(part.role === 'budget' ? { buget: null } : { rand: null })}

@@ -243,3 +243,17 @@ test('the chosen year survives the trip to advanced analysis and back', async ({
   await home.click()
   await expect(page.getByRole('heading', { name: 'Bilanțul, 2019' })).toBeVisible()
 })
+
+test('named bulletin lines carry their measure and year into the existing history view', async ({ page }) => {
+  await page.goto(ROUTE + '?an=2019')
+  await waitForHydration(page)
+  const links = page.locator('#bani li a[href*="/national-budget/analytics"]')
+  await expect(links.first()).toBeVisible()
+  expect(await links.count()).toBeGreaterThan(5)
+  for (const href of await links.evaluateAll((nodes) => nodes.map((node) => (node as HTMLAnchorElement).href))) {
+    const search = new URL(href).searchParams
+    expect(search.get('perioada')).toBe('2019')
+    expect(search.get('dupa')).toBe('timp')
+    expect(search.get('rand')).toMatch(/^(expenditure|revenue)\./u)
+  }
+})

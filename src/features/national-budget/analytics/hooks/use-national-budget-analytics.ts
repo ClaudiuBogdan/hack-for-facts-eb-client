@@ -8,6 +8,7 @@
  */
 import { queryOptions, useQuery, useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
 
+import { rowsForLawView, type LawView } from '../lib/law-rows'
 import type { BudgetSeriesBasis, PeriodType } from '@/schemas/national-budget-api'
 import {
   NationalBudgetApiError,
@@ -97,10 +98,13 @@ export function approvedSeriesOptions(client: QueryClient, snapshot: string, inp
   })
 }
 
-export function approvedRecordsOptions(client: QueryClient, snapshot: string, input: ApprovedRecordsInput) {
+export function approvedRecordsOptions(client: QueryClient, snapshot: string, input: ApprovedRecordsInput, view: LawView = 'all') {
   return queryOptions({
-    queryKey: [ROOT, 'records', snapshot, input] as const,
-    queryFn: ({ signal }) => guarded(client, () => fetchApprovedRecords(input, snapshot, signal)),
+    queryKey: [ROOT, 'records', snapshot, input, view] as const,
+    queryFn: ({ signal }) => guarded(client, async () => {
+      const result = await fetchApprovedRecords(input, snapshot, signal)
+      return { ...result, rows: rowsForLawView(result.rows, view) }
+    }),
     staleTime: STALE,
     retry,
   })
@@ -126,9 +130,9 @@ export function useApprovedSeries(input: ApprovedSeriesInput) {
   return useSuspenseQuery(approvedSeriesOptions(client, useSnapshots().approved, input)).data
 }
 
-export function useApprovedRecords(input: ApprovedRecordsInput) {
+export function useApprovedRecords(input: ApprovedRecordsInput, view: LawView = 'all') {
   const client = useQueryClient()
-  return useSuspenseQuery(approvedRecordsOptions(client, useSnapshots().approved, input)).data
+  return useSuspenseQuery(approvedRecordsOptions(client, useSnapshots().approved, input, view)).data
 }
 
 /** One value's evidence, read when its popover opens (not during the page's render). */
