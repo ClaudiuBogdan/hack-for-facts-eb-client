@@ -70,12 +70,16 @@ describe('split catalogues', () => {
     expect(changed).not.toHaveBeenCalled()
   })
 
-  it('splits only act pages within legislation', async () => {
+  it('uses the legislation pair for the hub, search, changes, analytics and act pages alone', async () => {
     const { getCatalogNamesForPathname } = await setup()
-    expect(getCatalogNamesForPathname(act.pathname)).toEqual(['core', 'legislation'])
-    expect(getCatalogNamesForPathname(act.pathname + '/')).toEqual(['core', 'legislation'])
-    for (const other of ['/legislation', '/legislation/acts/', '/legislation/search', act.pathname + '/text', act.pathname + '/share-image.png']) {
-      expect(getCatalogNamesForPathname(other)).toEqual(['messages'])
+    const pair = getCatalogNamesForPathname(act.pathname)
+    expect(pair).toEqual(['core', 'legislation'])
+    for (const path of ['/legislation', '/legislation/search', '/legislation/changes', '/legislation/analytics', act.pathname]) {
+      expect(getCatalogNamesForPathname(path)).toBe(pair)
+      expect(getCatalogNamesForPathname(path + '/')).toBe(pair)
+    }
+    for (const path of ['/legislation/acts', '/legislation/acts/', '/legislation/gazette', '/legislation/guide', '/legislation-old', act.pathname + '/text', act.pathname + '/share-image.png']) {
+      expect(getCatalogNamesForPathname(path)).toEqual(['messages'])
     }
   })
 

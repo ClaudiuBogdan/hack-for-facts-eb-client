@@ -3,7 +3,7 @@
 export const SPLIT_SCOPES = [
   { pattern: /^\/$/u, scope: ['core', 'landing'] },
   { pattern: /^\/national-budget(?:\/analytics)?\/?$/u, scope: ['core', 'budget'] },
-  { pattern: /^\/legislation\/acts\/[^/]+\/?$/u, scope: ['core', 'legislation'] },
+  { pattern: /^\/legislation(?:\/(?:acts\/[^/]+|analytics|changes|search))?\/?$/u, scope: ['core', 'legislation'] },
   { pattern: /^\/parlament(?:\/|$)/u, scope: ['core', 'parliament'] },
   { pattern: /^\/companies(?:\/|$)/u, scope: ['core', 'companies'] },
   { pattern: /^\/mos-craciun\/?$/u, scope: ['core', 'campaigns'] },
