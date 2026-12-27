@@ -76,8 +76,8 @@ export interface CompanyContractsRead {
   /** Contract-award records, every year published (a lot, a framework and its call-offs each count). */
   readonly count: number
   readonly withValue: number
-  /** The data's own date: what the coverage line says. */
-  readonly dataAsOf: string
+  /** The day the award data is from (`YYYY-MM-DD`): what the coverage line says; null says no date. */
+  readonly awardsAsOf: string | null
   /** The first day published. */
   readonly floor: string
   readonly recent: readonly ProcurementRecordRow[]
@@ -174,7 +174,7 @@ function contractsOf(awards: WinnerContractAwards): CompanyContractsRead {
   return {
     count: awards.recordCount,
     withValue: awards.valuedCount,
-    dataAsOf: awards.dataAsOf,
+    awardsAsOf: awards.awardsAsOf,
     floor: awards.floor,
     recent: awards.rows.map(contractRowOf),
   }
