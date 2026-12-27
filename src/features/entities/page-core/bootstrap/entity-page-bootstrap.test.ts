@@ -165,6 +165,12 @@ describe('entity-page-bootstrap', () => {
     expect(own()).not.toHaveProperty('ownReportType')
   })
 
+  it('carries that no institution stands above only when it is known', () => {
+    const of = (stands_alone?: true) => buildEntityPageSeoSnapshot({ executionContext: createExecutionContext(), entity: { ...createEntityDetails(), stands_alone } })
+    expect(of(true).standsAlone).toBe(true)
+    expect(of()).not.toHaveProperty('standsAlone')
+  })
+
   it('returns SSR placeholder params consistently regardless of blocking query selection', async () => {
     const executionContext = createExecutionContext()
     const exactQueryInputs = resolveEntityPageQueryInputs({ context: executionContext })

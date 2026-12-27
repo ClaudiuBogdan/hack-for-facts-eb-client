@@ -378,6 +378,41 @@ describe('buildEntityRouteHead', () => {
     expect(metaContent(entity.meta, { property: 'og:image' })).toContain('report_type=' + snapshot.defaultReportType)
   })
 
+  describe('/primarie, where the page can take the report and creditor of an institution above', () => {
+    const cityHall = (over: Partial<EntitySeoSnapshot> = {}, context: Partial<EntitySeoSnapshot['filterContext']> = {}): EntitySeoSnapshot => ({
+      ...BUCHAREST, standsAlone: true, filterContext: { ...BUCHAREST.filterContext, reportType: 'PRINCIPAL_AGGREGATED', ...context }, ...over,
+    })
+    const imageOf = (head: ReturnType<typeof headFor>) => metaContent(head.meta, { property: 'og:image' })
+
+    it.each(['ro', 'en'])('shows the picture of its page on /entities when none stands above (%s)', (lang) => {
+      const options = { locale: lang, urlLang: lang, search: {} }
+      const head = headFor({ ...options, snapshot: cityHall(), routeId: 'primarie' })
+      expect(imageOf(head)).toContain('/entities/4267117/share-image.png?')
+      expect(imageOf(head)).toContain('report_type=PRINCIPAL_AGGREGATED')
+      const own = headFor({ ...options, snapshot: BUCHAREST, routeId: 'entities' })
+      for (const property of ['og:image', 'og:image:alt', 'og:description']) expect(metaContent(head.meta, { property }), property).toBe(metaContent(own.meta, { property }))
+      expect(metaContent(head.meta, { name: 'robots' })).toBe('noindex,follow')
+    })
+
+    it('shows the general one when an institution stands above, or when it is not known', () => {
+      expectGeneric(headFor({ snapshot: cityHall({ standsAlone: undefined }), routeId: 'primarie', search: {} }))
+    })
+
+    it('shows its own money alone when the address asks for the detailed report', () => {
+      const snapshot = cityHall({ defaultReportType: 'DETAILED', ownReportType: 'PRINCIPAL_AGGREGATED' }, { reportType: 'DETAILED' })
+      const head = headFor({ snapshot, routeId: 'primarie', search: { report_type: 'DETAILED' } })
+      expect(imageOf(head)).toContain('report_type=DETAILED')
+      expect(metaContent(head.meta, { property: 'og:image:alt' })).toContain('fără instituțiile subordonate')
+      // Read for another address than this one.
+      expectGeneric(headFor({ snapshot, routeId: 'primarie', search: {} }))
+    })
+
+    it('still shows the general one with transfers excluded, or on a view without the budget', () => {
+      expectGeneric(headFor({ snapshot: cityHall(), routeId: 'primarie', search: { transferFilter: 'no-transfers' } }))
+      expect(imageOf(headFor({ snapshot: cityHall(), routeId: 'primarie', search: {}, showsBudget: false }))).toBeUndefined()
+    })
+  })
+
   it('never indexes /primarie, which shares the builder', () => {
     const head = headFor({ snapshot: BUCHAREST, routeId: 'primarie' })
 
