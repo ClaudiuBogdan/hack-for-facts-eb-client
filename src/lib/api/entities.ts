@@ -75,6 +75,8 @@ export interface EntityDetailsData {
   entity_type?: string | null;
   /** Reports a budget but is not on the public institutions list: its page is not indexed. */
   unlisted?: true;
+  /** The public list names no other institution above it; absent when it names one, or does not say. */
+  stands_alone?: true;
   is_uat?: boolean | null;
   is_territorial_executive?: boolean | null;
   uat?: {
