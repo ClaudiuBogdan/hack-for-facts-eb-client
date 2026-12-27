@@ -436,6 +436,10 @@ msgstr "Here, “for” meant rejecting the bill."
 msgid "„Proiecte de lege\" urmează legătura votului către un proiect. Celelalte categorii sunt deduse din titlul votului, care nu este standardizat. Numerele țin cont de celelalte filtre alese. Voturile noi ale Senatului ajung deocamdată neclasificate."
 msgstr "“Bills” follows the vote's link to a bill. The other categories are inferred from the vote's title, which is not standardised. The numbers take the other chosen filters into account. New Senate votes arrive unclassified for now."
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:87
+msgid "„Răspuns primit” apare la întrebările pentru care am găsit răspunsul în sursa parlamentară. Dacă lipsește, nu înseamnă că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
+msgstr "“Answer received” appears on questions for which we found the answer in the parliamentary source. If it is missing, that does not mean no answer was given. The answer summary is shown when available."
+
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:226
 msgid "„Reținut”: verificarea bilanțurilor ține valoarea deoparte ({why}), ca pe pagina firmei. Nu e un zero."
 msgstr "“Held back”: the check of the financial statements keeps the value aside ({why}), as on the company page. It is not a zero."
@@ -63751,8 +63755,8 @@ msgid "Status: {text}"
 msgstr "Status: {text}"
 
 #: src/features/parliament/components/member-intrebari-tab.tsx:87
-msgid "Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
-msgstr "The status shows whether an official answer is recorded in the parliamentary source. No recorded answer does not necessarily mean that no answer was given. The answer summary is shown when available."
+#~ msgid "Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
+#~ msgstr "The status shows whether an official answer is recorded in the parliamentary source. No recorded answer does not necessarily mean that no answer was given. The answer summary is shown when available."
 
 #: src/features/legal/components/legislation-acts-directory.tsx:282
 #~ msgid "Statut"
