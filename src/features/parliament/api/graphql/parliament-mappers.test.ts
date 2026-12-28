@@ -333,6 +333,21 @@ describe("mapVoteListItem", () => {
 });
 
 describe("a law's day of promulgation", () => {
+  it("is said only on the law's listed record: the two chambers print different days for some laws", () => {
+    const page = (canonicalBillKey: string | null, day: string | null) =>
+      mapBillDetail({ ...goldenBill, canonicalBillKey, promulgatedAt: day, promulgatedAtBasis: day ? "decree_event" : "undated_decree" }).lawMilestone;
+    for (const listed of [goldenBill.billKey, null]) {
+      expect(page(listed, "2023-12-20")).toMatchObject({ promulgatedAt: "2023-12-20" });
+      expect(page(listed, null)).toMatchObject({ promulgationDayMissing: true });
+    }
+    for (const day of ["2023-12-20", null]) {
+      const secondRecord = page("the-listed-record", day);
+      expect(secondRecord).toMatchObject({ lawNumber: goldenBill.finalLawNumber });
+      expect(secondRecord).not.toHaveProperty("promulgatedAt");
+      expect(secondRecord).not.toHaveProperty("promulgationDayMissing");
+    }
+  });
+
   const law = (promulgatedAt: string | null, promulgatedAtBasis: string | null) => mapBillDetail({ ...goldenBill, promulgatedAt, promulgatedAtBasis }).lawMilestone;
 
   it("is the day of the decree, whichever chamber's steps gave it", () => {
@@ -340,6 +355,16 @@ describe("a law's day of promulgation", () => {
       expect(law("2023-12-20", basis)).toMatchObject({ promulgatedAt: "2023-12-20" });
       expect(law("2023-12-20", basis)).not.toHaveProperty("promulgationDayMissing");
     }
+  });
+
+  it("names the chamber whose steps gave the day, where the API says so", () => {
+    const source = (billKey: string, promulgatedAtBasis: string) =>
+      mapBillDetail({ ...goldenBill, billKey, dossierBillKeys: ["12760", "senat:379-2012"], canonicalBillKey: null, promulgatedAt: "2023-12-20", promulgatedAtBasis }).lawMilestone?.promulgatedAtSource;
+    expect(source("12760", "decree_event")).toBe("camera");
+    expect(source("12760", "twin_decree_event")).toBe("senat");
+    expect(source("senat:379-2012", "decree_event")).toBe("senat");
+    expect(source("senat:379-2012", "twin_decree_event")).toBe("camera");
+    expect(source("12760", "a_later_value")).toBeUndefined();
   });
 
   it("counts in the law's own year or in the December before it, and otherwise nothing is said", () => {

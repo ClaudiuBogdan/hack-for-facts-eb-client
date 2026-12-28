@@ -65,14 +65,19 @@ export function BillDetailHero({ bill }: Props) {
   // = server statusText) — no fabricated Camera→Senat→final progression (the
   // real chamber position isn't known until the source exposes chamberCode).
   const updated = bill.lastUpdatedAt ? formatBillUpdatedAt(bill.lastUpdatedAt, locale) : null
-  // The day of the decree, or that our copy of the Chamber's steps has none (owner, 26 Dec 2026).
+  // The day of the decree with the chamber that prints it, or that our copy of the Chamber's steps has none (owner, 26 Dec 2026).
   const law = bill.lawMilestone
   const promulgatedDay = law?.promulgatedAt ? formatBillDate(law.promulgatedAt, locale) : null
-  const promulgation = promulgatedDay
-    ? t`Promulgată la ${promulgatedDay}`
-    : law?.promulgationDayMissing
-      ? t`Ziua promulgării nu apare în etapele pe care le avem de la Camera Deputaților.`
-      : null
+  const promulgation =
+    promulgatedDay && law?.promulgatedAtSource === 'camera'
+      ? t`Promulgată la ${promulgatedDay}, potrivit Camerei Deputaților`
+      : promulgatedDay && law?.promulgatedAtSource === 'senat'
+        ? t`Promulgată la ${promulgatedDay}, potrivit Senatului`
+        : promulgatedDay
+          ? t`Promulgată la ${promulgatedDay}`
+          : law?.promulgationDayMissing
+            ? t`Ziua promulgării nu apare în etapele pe care le avem de la Camera Deputaților.`
+            : null
 
   return (
     <section className="py-8 text-white" style={{ backgroundColor: heroColor }}>
