@@ -41,6 +41,21 @@ describe('ActDetailHeader — the legal_v2 bridge line', () => {
     expect(screen.getByText('Starea, legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține.')).toBeInTheDocument()
   })
 
+  it('never calls the status missing under a status it shows (LEG-GFST)', () => {
+    const rest = 'Legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține.'
+    const cases = [
+      { status: 'abrogat' as const, repeal: { from: '2007-07-26', by: null } },
+      { status: 'iesit-din-vigoare' as const, rejectedBy: { actId: '1', name: 'Legea nr. 8/2017' } },
+      { status: 'necunoscut' as const },
+    ]
+    for (const facts of cases) {
+      const { unmount } = render(<ActDetailHeader act={{ ...legalActDetailV2UnbridgedFixture, ...facts }} />)
+      expect(screen.getByText(rest)).toBeInTheDocument()
+      expect(screen.queryByText(/^Starea, legăturile/)).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
   it('gives no such reason for a known status, a stated repeal included', () => {
     for (const act of [legalActDetailV2Fixture, { ...legalActDetailV2Fixture, status: 'abrogat' as const, repeal: { from: '2026-08-25', by: null } }]) {
       const { unmount } = render(<ActDetailHeader act={act} />)

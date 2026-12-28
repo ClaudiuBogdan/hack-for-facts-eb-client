@@ -254,7 +254,8 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
         {/* legal_v2 serves identity, versions and text from the rebuilt
             corpus and BRIDGES the rest from the previous one by act id.
             One quiet line says so; an act the previous corpus does not
-            hold has no status, links or summary at all, and says that. */}
+            hold has no links or summary, and says that. Its status is
+            named with them only when none is shown above (LEG-GFST). */}
         {act.dataSource === 'legal_v2' && !isWithheld(act) ? (
           <p className="text-xs leading-5">
             {/* The status is out of this line when it is not from there, or is unknown and says why above. */}
@@ -263,6 +264,11 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
             ) : act.bridgedFields.length > 0 ? (
               <Trans>
                 Starea, legăturile și rezumatul provin din corpusul anterior.
+              </Trans>
+            ) : act.status !== null ? (
+              <Trans>
+                Legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul
+                anterior nu îl conține.
               </Trans>
             ) : (
               <Trans>
