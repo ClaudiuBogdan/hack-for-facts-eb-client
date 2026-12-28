@@ -8,7 +8,7 @@ import { resolve, ROOT, START_UP_ROOTS, staticGraph, valueImports } from './rout
 const SECTIONS: Record<string, readonly string[]> = {
   landing: ['index', 'landing'],
   companies: ['companies', 'private-companies'],
-  entities: ['entities', 'entity-analytics', 'commitments', 'entity-groups', 'challenges', 'provocare', 'primarie'],
+  entities: ['entities', 'audit-reports', 'court-audits', 'entity-analytics', 'commitments', 'entity-groups', 'challenges', 'provocare', 'primarie'],
   procurement: ['procurement', 'achizitii'],
   legislation: ['legal', 'legislation'],
   parliament: ['parlament', 'parliament'],

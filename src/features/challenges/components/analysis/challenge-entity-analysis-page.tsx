@@ -276,6 +276,11 @@ const DeferredEntityEnterprisesView = lazy(() =>
     default: module.EntityEnterprisesView,
   })),
 )
+const DeferredEntityAuditReportsView = lazy(() =>
+  import('./connected/entity-audit-reports-view').then((module) => ({
+    default: module.EntityAuditReportsView,
+  })),
+)
 const DeferredEntityPnrrView = lazy(() =>
   import('./connected/entity-pnrr-view').then((module) => ({
     default: module.EntityPnrrView,
@@ -333,6 +338,7 @@ const CHALLENGE_ENTITY_VIEW_LABELS = {
     ins: 'INS',
     'public-enterprises': 'Întreprinderi publice',
     pnrr: 'PNRR',
+    get 'audit-reports'() { return t`Rapoarte de audit` },
     profile: 'Contact',
   },
   en: {
@@ -342,6 +348,7 @@ const CHALLENGE_ENTITY_VIEW_LABELS = {
     ins: 'INS',
     'public-enterprises': 'Public enterprises',
     pnrr: 'PNRR',
+    get 'audit-reports'() { return t`Rapoarte de audit` },
     profile: 'Contact',
   },
 } as const satisfies Record<'ro' | 'en', Record<ChallengeEntityAnalysisView, string>>
@@ -2246,6 +2253,13 @@ export function ChallengeEntityAnalysisPage({
         })
       }
 
+      if (connected.audits || activeView === 'audit-reports') {
+        views.push({
+          id: 'audit-reports',
+          label: CHALLENGE_ENTITY_VIEW_LABELS[locale]['audit-reports'],
+        })
+      }
+
       views.push({
         id: 'profile',
         label: CHALLENGE_ENTITY_VIEW_LABELS[locale].profile,
@@ -2262,6 +2276,7 @@ export function ChallengeEntityAnalysisPage({
       locale,
       connected.enterprises,
       connected.pnrr,
+      connected.audits,
       activeView,
     ],
   )
@@ -2538,6 +2553,13 @@ export function ChallengeEntityAnalysisPage({
         return (
           <Suspense fallback={<EntityViewContentFallback />}>
             <DeferredEntityPnrrView cui={entityCui} locale={locale} onMainView={() => handleViewChange('main-info')} />
+          </Suspense>
+        )
+
+      case 'audit-reports':
+        return (
+          <Suspense fallback={<EntityViewContentFallback />}>
+            <DeferredEntityAuditReportsView cui={entityCui} entityName={entity.name} locale={locale} onMainView={() => handleViewChange('main-info')} />
           </Suspense>
         )
 
