@@ -176,7 +176,7 @@ export function WhoBand({ profile }: { readonly profile: BuyerProfile }) {
               <CountByYear
                 points={firms}
                 partYear={partYear}
-                partLabel={partYear === null ? '' : through ? t`${partYear}: an în curs, până în ${monthText(through)}` : t`${partYear}: an în curs`}
+                partLabel={partYear === null ? '' : through ? t`${partYear}: an incomplet, până în ${monthText(through)}` : t`${partYear}: an incomplet`}
                 picked={periodYear(profile.period)}
                 caption={<Trans>Furnizori de la care a cumpărat direct, pe an</Trans>}
                 label={t`Furnizori pe an, achiziții directe`}

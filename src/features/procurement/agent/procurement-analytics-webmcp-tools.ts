@@ -61,7 +61,7 @@ export const ProcurementRecordsInput = z
       .describe('Which records: direct-purchases (SEAP direct acquisitions), contract-awards (standalone contracts awarded) or framework-agreements.'),
     buyerCui: CUI_INPUT.optional().describe('The buying institution’s fiscal code (CUI), for example "4305857".'),
     supplierCui: CUI_INPUT.optional().describe('The supplier’s fiscal code (CUI), for example "14837428".'),
-    year: z.number().int().min(Number(FIRST_MONTH.slice(0, 4))).max(2099).optional().describe('One calendar year, for example 2024; the year in progress runs to the data’s last month.'),
+    year: z.number().int().min(Number(FIRST_MONTH.slice(0, 4))).max(2099).optional().describe('One calendar year, for example 2024; a year whose data is not complete yet runs to the data’s last month.'),
     fromMonth: MONTH_INPUT.optional().describe('First month of a period, as YYYY-MM (with toMonth; not with year).'),
     toMonth: MONTH_INPUT.optional().describe('Last month of a period, as YYYY-MM (with fromMonth).'),
     order: z.enum(['value', 'newest']).optional().describe('value: largest first (not for framework-agreements); newest: newest first. Default: value where the type has one, else newest.'),

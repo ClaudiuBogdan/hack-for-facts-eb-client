@@ -7,7 +7,7 @@ export const DIRECT_COMPARABLE_FROM = 2018
 /**
  * The last year SEAP's data holds whole: direct purchases and contract awards, both through December. Set by hand, never
  * from the calendar, and moved together with the API's constant of the same name (`page-cutoff.ts`). The year after it is
- * the year in progress. See docs/issues/PROC-009.
+ * an incomplete year, also once the calendar has ended it. See docs/issues/PROC-009.
  */
 export const SEAP_WHOLE_YEAR = 2025
 

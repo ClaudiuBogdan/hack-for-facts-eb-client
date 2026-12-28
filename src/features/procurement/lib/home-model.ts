@@ -135,8 +135,9 @@ function runningMonth(now: Date): string {
  * feed stops in steps, so its newest months thin out before they end — shown
  * as they are, they would read as a collapse. A month still running never
  * counts, however full: its days so far would be compared with a whole month.
- * The pages say the rule (`cutoffRuleText`); the API's sitemap keeps the same
- * one.
+ * Nor does the December after the described year: it would make its own year
+ * whole, which only `SEAP_WHOLE_YEAR` says. The pages say the rule
+ * (`cutoffRuleText`); the API's sitemap keeps the same one.
  */
 export function cutoffMonth(points: readonly MonthPoint[], year: number, now: Date = new Date()): string | null {
   const typical = points
@@ -146,7 +147,10 @@ export function cutoffMonth(points: readonly MonthPoint[], year: number, now: Da
   const median = typical[Math.floor(typical.length / 2)]
   if (median === undefined || median <= 0) return null
   const running = runningMonth(now)
-  const full = points.filter((point) => point.month < running && point.count >= median / 2).map((point) => point.month).sort()
+  const full = points
+    .filter((point) => point.month < running && point.month !== `${year + 1}-12` && point.count >= median / 2)
+    .map((point) => point.month)
+    .sort()
   return full[full.length - 1] ?? null
 }
 

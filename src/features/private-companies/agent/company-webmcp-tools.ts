@@ -174,7 +174,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
           // Null before the period direct purchases are counted for: not included, never zero.
           ...(direct ? { directPurchases: money.directPurchases && year.year < money.directPurchases.fromYear ? null : year.direct } : {}),
           other: year.other,
-          partial: year.year === money.openYear,
+          partial: money.openYears.includes(year.year),
         })),
       pnrrCommitments: (() => {
         const commitments = commitmentsOf(model)
@@ -213,7 +213,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       name: 'get_company_public_money',
       title: 'Company public money',
       description:
-        'Public money recorded for the company, by year: contract awards, direct purchases and other receipts (PNRR, budget), the current year partial; PNRR commitments apart. Also the SEAP buyers (`payers`) and the newest records, each with its kind and on-site record link, once the page has read them; "loading" until then. SEAP amounts are what was awarded, not what was paid. The buyers’ records are counted separately from the sums by year.',
+        'Public money recorded for the company, by year: contract awards, direct purchases and other receipts (PNRR, budget), a year whose data is not complete yet partial; PNRR commitments apart. Also the SEAP buyers (`payers`) and the newest records, each with its kind and on-site record link, once the page has read them; "loading" until then. SEAP amounts are what was awarded, not what was paid. The buyers’ records are counted separately from the sums by year.',
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {

@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CompanyAnalysisMetricAggregate } from '@/schemas/company-analytics'
+import type { CompanyAnalysisMetricAggregate, CompanyAnalysisRelease } from '@/schemas/company-analytics'
 import { aggregate, breakdownFixture, recordsFixture, releaseFixture, releaseRef, seriesFixture, statsFixture } from '../../api/company-analytics.fixture'
 import { CompanyAnalyticsSeedContext, createSeedStore } from '../../hooks/use-company-analytics'
 import { companyAnalyticsKeys, releaseOfKey } from '../../lib/company-analytics-keys'
@@ -39,6 +39,9 @@ const api = vi.hoisted(() => ({
   unavailable: (() => false) as (call: Call) => boolean,
   /** The figures' aggregates, when a test names them (else the fixture's). */
   metrics: null as readonly CompanyAnalysisMetricAggregate[] | null,
+  /** When the release was published, and its sources' own dates, when a test names them. */
+  publishedAt: null as string | null,
+  asOf: null as CompanyAnalysisRelease['asOf'] | null,
 }))
 
 const SIGNED_IN = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user-1' }, signOut: async () => {} }
@@ -77,10 +80,10 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
       if (api.refuseCursor(call)) return Promise.reject(refusal('after'))
       if (api.refuseAnonymous(call))
         return Promise.reject(new actual.GraphQLRequestError('sign in', { graphQLErrors: [{ message: 'sign in', extensions: { code: 'AUTH_REQUIRED' } }] }))
-      const release = releaseRef(String(variables.release ?? api.active), { publishedAt: null })
+      const release = releaseRef(String(variables.release ?? api.active), { publishedAt: api.publishedAt })
       switch (call.op) {
         case 'CompanyAnalysisRelease':
-          return Promise.resolve({ companyAnalysisRelease: releaseFixture({ release }) })
+          return Promise.resolve({ companyAnalysisRelease: releaseFixture({ release, ...(api.asOf ? { asOf: [...api.asOf] } : {}) }) })
         case 'CompanyAnalysisStats':
           return Promise.resolve({ companyAnalysisStats: statsFixture({ release, ...(api.metrics ? { metrics: [...api.metrics] } : {}) }) })
         case 'CompanyAnalysisRecords':
@@ -141,7 +144,41 @@ beforeEach(() => {
   api.refuseAnonymous = () => false
   api.unavailable = () => false
   api.metrics = null
+  api.publishedAt = null
+  api.asOf = null
   auth.value = SIGNED_IN
+})
+
+/** The head's dates, one string a part. */
+const DATES = /^(?:Statistici publicate|Registru:|Stare fiscală ANAF:)/u
+
+describe('the head’s dates', () => {
+  const fiscal = (retrieved: string) => ({ kind: 'fiscal_retrieved', id: null, published: null, retrieved, rows: '1' })
+  const dates = async () => {
+    renderPage()
+    await screen.findByText(FIGURES)
+    return screen.queryAllByText(DATES).map((part) => part.textContent)
+  }
+
+  it('gives each source its own date: the statistics, the registry, the tax status', async () => {
+    api.publishedAt = '2026-12-20T09:00:00Z'
+    api.asOf = [fiscal('2026-09-22T08:28:19Z/2026-10-30T08:56:36Z')]
+    expect(await dates()).toEqual(['Statistici publicate pe 20 December 2026', 'Registru: 30 September 2026', 'Stare fiscală ANAF: citită 22 September–30 October 2026'])
+  })
+
+  it('keeps both years of a reading across two, and says one day once', async () => {
+    api.asOf = [fiscal('2026-12-22T08:00:00Z/2027-01-04T08:00:00Z')]
+    expect(await dates()).toEqual(['Registru: 30 September 2026', 'Stare fiscală ANAF: citită 22 December 2026–4 January 2027'])
+    cleanup()
+    api.asOf = [fiscal('2026-12-22T08:00:00Z/2026-12-22T11:00:00Z')]
+    expect(await dates()).toEqual(['Registru: 30 September 2026', 'Stare fiscală ANAF: citită 22 December 2026'])
+  })
+
+  it('leaves out a source whose date is missing', async () => {
+    api.publishedAt = '2026-12-20T09:00:00Z'
+    api.asOf = [fiscal('fără dată')]
+    expect(await dates()).toEqual(['Statistici publicate pe 20 December 2026', 'Registru: 30 September 2026'])
+  })
 })
 
 describe('CompanyAnalyticsPage', () => {

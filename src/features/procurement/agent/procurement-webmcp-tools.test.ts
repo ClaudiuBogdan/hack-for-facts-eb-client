@@ -218,6 +218,8 @@ describe('get_procurement_record', () => {
       consortium: false,
       awardDate: '2024-03-08',
       noticeNumber: 'CAN1123456',
+      offersReceived: 4,
+      offersNote: null,
       amount: { basis: 'awarded-value', valueRon: 1250000.5, publishedCurrency: 'RON', vat: 'not-stated', inTotals: true, isPayment: false },
       latestPriceChange: null,
       lots: { total: 1, truncated: false, rows: [{ estimatedValue: 1300000, currency: 'RON' }] },

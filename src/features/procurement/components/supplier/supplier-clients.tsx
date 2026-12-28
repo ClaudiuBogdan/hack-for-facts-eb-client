@@ -125,7 +125,7 @@ export function SupplierClientsBand({ view }: { readonly view: SupplierView }) {
               <CountByYear
                 points={buyers}
                 partYear={partYear}
-                partLabel={partYear !== null ? t`${partYear}: an în curs` : ''}
+                partLabel={partYear !== null ? t`${partYear}: an incomplet` : ''}
                 picked={periodYear(view.period)}
                 caption={<Trans>Instituții care au cumpărat direct, pe an</Trans>}
                 label={t`Instituții cliente pe an`}
