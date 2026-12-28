@@ -179,6 +179,8 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'MapPopulation',
   'NationalBudgetFundingSources',
   'NgoBuyerDirect',
+  'NgoFinder',
+  'NgoFinderAccess',
   'NgoOrganization',
   'NgoPnrrProjects',
   'NgoRegistryProfile',

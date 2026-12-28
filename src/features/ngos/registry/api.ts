@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { graphqlQuery } from "@/lib/graphql/graphql-client";
 
-const snapshotSchema = z.object({
+export const snapshotSchema = z.object({
   id: z.string(),
   sourceDeclaredDate: z.string().nullable(),
   importedAt: z.string(),
@@ -52,7 +52,7 @@ export type RegistryPage = z.infer<
   typeof registryPageSchema
 >["ngoRegistryRecords"];
 
-const snapshotFields =
+export const snapshotFields =
   "id sourceDeclaredDate importedAt capturedAt refreshOverdue acceptedAt recordCount isCurrent sourceUrl coverageBasis nationalCompleteness";
 export const recordFields = `id sourceRowNumber registryNumber specialRegistryNumber sourceRegistrationDate category legalForm name nameWithheld court sourceRegistryStatus county locality sourceCui linkedOrganizationCui organizationCui isBranch sourceReportsPublicUtility snapshot { ${snapshotFields} }`;
 export const REGISTRY_LIST_QUERY = `query NgoRegistryRecords($filter: NgoRegistryFilter, $first: Int!, $after: String) {

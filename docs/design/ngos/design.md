@@ -1049,3 +1049,37 @@ not the purpose or the special-register number — one list shared by the page
 and both counting scripts (`scripts/lib/ngo-registry-repeat.mjs`), and no
 longer calls a number year before 1990 or after the export a typing slip: it
 is not counted, its meaning unknown, the number kept as published.
+
+## 20. The finder: advanced filters on the registry list (2026-12-28)
+
+`/ngos/registry` turns into the finder for a visitor who has its permission:
+the page's own head, status bar, tabs and filter panel over another query,
+`ngoFinder`. Everybody else keeps §15's page, unchanged.
+
+- **The API decides.** The page asks `ngoFinderAccess` in the browser, for a
+  signed-in visitor only, and loads the finder's code on its yes. A no, an
+  error and a timeout are the same: the list of §15. A refused read or file
+  brings that list back.
+- **The server's document never depends on it.** The document is cached for
+  everyone. The finder's six keys (`cui`, `neighbours`, `locality`,
+  `income`, `trend`, `activity`) are not in the route's search contract, so
+  the server neither reads nor redirects on them;
+  `tests/integration/ngo-registry-filters.spec.ts` holds the document to be
+  the same with and without them.
+- **The address** holds the question, as on every page. A fiscal code has 2
+  to 10 digits, the other keys a closed list of values (a locality: letters);
+  anything else is not used, sent or shown back. Where the page does not
+  apply the keys, one sentence says that some filters were not applied. The
+  keys leave the address in telemetry (`src/lib/privacy/ngo-finder-filters.ts`).
+- **One row is one organisation**, in the list, its count and the CSV; §15
+  counts registry entries. The API counts (`counts`), so there is no split by
+  locality or year, and no tabs or map where it gives no counts.
+- **The activity level** is the API's; the page shows it with the facts it
+  rests on, each with its source and date, and what the tax office says
+  beside it. A flagged income carries its mark; a missing one is a dash,
+  never zero; a missing statement is „nu o avem", never „nu a depus".
+- **Builds.** `isNgoFinderAvailable` (`src/config/env.ts`) names the
+  environments that have it.
+
+Code: `src/features/ngos/registry/finder/` (`finder-access.ts` is all the
+plain page loads of it).

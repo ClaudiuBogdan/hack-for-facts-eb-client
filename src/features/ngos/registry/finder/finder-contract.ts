@@ -1,0 +1,53 @@
+/**
+ * Every word the API's finder answers with (its contract, draft 4, 28
+ * December 2026). Each has its text in `finder-words.ts`. The API adds a
+ * word only after the page knows it; one that arrives all the same is read
+ * as null and shown as unknown, so it never takes the list down.
+ */
+
+export const ACTIVITIES = ['active', 'probably_active', 'inactive', 'unclear'] as const
+export type Activity = (typeof ACTIVITIES)[number]
+
+export const TRENDS = ['rising', 'falling', 'mixed'] as const
+export type Trend = (typeof TRENDS)[number]
+
+export const STATEMENT_STATES = ['filed', 'none_served', 'no_approved_cui'] as const
+
+export const REASONS = ['status_disagrees', 'status_not_recognised', 'no_approved_cui', 'no_recent_statement', 'income_not_usable', 'no_income'] as const
+export type Reason = (typeof REASONS)[number]
+
+export const CONFLICTS = ['registrationDate', 'name', 'category', 'status', 'publicUtility', 'county', 'locality'] as const
+export type Conflict = (typeof CONFLICTS)[number]
+
+export const SIGNAL_KINDS = ['registry_status', 'statement', 'tax_registration'] as const
+export type SignalKind = (typeof SIGNAL_KINDS)[number]
+
+export const SOURCES = ['ngo_register', 'finance_ministry', 'tax_office'] as const
+export type Source = (typeof SOURCES)[number]
+
+export const SIGNAL_VALUES = [
+  // the register's status
+  'registered',
+  'dissolved',
+  'in_liquidation',
+  'struck_off',
+  'status_disagrees',
+  'status_not_recognised',
+  // a year's statement
+  'income_above_zero',
+  'income_zero',
+  'income_negative',
+  'income_flagged',
+  'income_not_assessed',
+  'income_blank',
+  'none_served',
+  // the tax registration
+  'tax_active',
+  'tax_inactive',
+  'tax_winding_up_or_suspended',
+  'tax_not_registered',
+  'tax_not_known',
+  // a statement and the tax registration
+  'no_approved_cui',
+] as const
+export type SignalValue = (typeof SIGNAL_VALUES)[number]

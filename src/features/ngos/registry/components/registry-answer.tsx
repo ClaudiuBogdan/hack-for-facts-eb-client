@@ -12,7 +12,6 @@ import { formatNgoDate, formatNgoNumber, formatNgoShare } from '@/features/ngos/
 import type { RegistryRecord, RegistrySnapshot } from '../api'
 import type { NgoRegistrySummary } from '@/features/ngos/hub/registry-summary-types'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
-import { activeNumberLocale } from '@/features/statistics/lib/format'
 import { cn } from '@/lib/utils'
 import {
   activeFilters,
@@ -37,6 +36,7 @@ import {
   TABLE_PAGE_CAP,
 } from '../model'
 import { placeKey } from '../place'
+import { shortDate } from '../short-date'
 import { groupRows, isUnplaced, townLabel, unplacedOn, yearPoints, type RegistryFigure, type Tally } from '../counts'
 import type { RegistryReadState } from '../use-registry-read'
 import { ngoProfileLink } from '@/features/ngos/lib/ngo-address'
@@ -51,18 +51,6 @@ import { categoryLabel as formLabel } from '@/features/ngos/organization/words'
  */
 
 const CHIP = 'inline-flex min-h-9 items-center gap-1.5 border px-2.5 text-sm transition-colors hover:bg-muted/60'
-
-function shortDate(iso: string | null): string {
-  if (iso === null) return '—'
-  const date = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
-  if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat(activeNumberLocale(), {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date)
-}
 
 // ──────────────────────────────────────────────────────────── the figures ──
 
@@ -154,6 +142,30 @@ export function AnswerTabs({
   const tabs: readonly AnswerAxis[] = ['inregistrari', ...groupAxes(query)]
   // An axis waits for its count (its panel says so); only a selection that cannot be counted turns the axes off.
   const off = tally === null && (read.capped || error)
+  return (
+    <>
+      <AxisTabs tabs={tabs} axis={axis} off={off} recordsLabel={t`Înregistrări`} onAxis={onAxis} />
+      {read.capped ? (
+        <p className="mt-2 text-xs text-muted-foreground">{t`Cel puțin ${atLeast} de înregistrări: restrânge selecția pentru a o împărți.`}</p>
+      ) : null}
+    </>
+  )
+}
+
+/** The tabs themselves: the records under their name, then the axes; `off` leaves only the records. */
+export function AxisTabs({
+  tabs,
+  axis,
+  off,
+  recordsLabel,
+  onAxis,
+}: {
+  readonly tabs: readonly AnswerAxis[]
+  readonly axis: AnswerAxis
+  readonly off: boolean
+  readonly recordsLabel: string
+  readonly onAxis: (axis: AnswerAxis) => void
+}) {
   const usable = off ? (['inregistrari'] as const) : tabs
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
     const at = usable.indexOf(axis)
@@ -173,36 +185,31 @@ export function AnswerTabs({
     document.getElementById(answerTabId(next))?.focus()
   }
   return (
-    <>
-      <div role="tablist" aria-label={t`Cum răspunde`} onKeyDown={move} className="hide-scrollbar flex gap-x-4 overflow-x-auto border-b">
-        {tabs.map((tab) => {
-          const disabled = tab !== 'inregistrari' && off
-          const active = tab === axis
-          return (
-            <button
-              key={tab}
-              id={answerTabId(tab)}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls={ANSWER_PANEL}
-              tabIndex={active ? 0 : -1}
-              disabled={disabled}
-              onClick={() => onAxis(tab)}
-              className={cn(
-                'min-h-10 shrink-0 whitespace-nowrap border-b-2 px-0.5 pb-2 text-sm disabled:opacity-40 sm:min-h-0',
-                active ? 'border-primary font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {tab === 'inregistrari' ? t`Înregistrări` : groupLabel(tab)}
-            </button>
-          )
-        })}
-      </div>
-      {read.capped ? (
-        <p className="mt-2 text-xs text-muted-foreground">{t`Cel puțin ${atLeast} de înregistrări: restrânge selecția pentru a o împărți.`}</p>
-      ) : null}
-    </>
+    <div role="tablist" aria-label={t`Cum răspunde`} onKeyDown={move} className="hide-scrollbar flex gap-x-4 overflow-x-auto border-b">
+      {tabs.map((tab) => {
+        const disabled = tab !== 'inregistrari' && off
+        const active = tab === axis
+        return (
+          <button
+            key={tab}
+            id={answerTabId(tab)}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls={ANSWER_PANEL}
+            tabIndex={active ? 0 : -1}
+            disabled={disabled}
+            onClick={() => onAxis(tab)}
+            className={cn(
+              'min-h-10 shrink-0 whitespace-nowrap border-b-2 px-0.5 pb-2 text-sm disabled:opacity-40 sm:min-h-0',
+              active ? 'border-primary font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {tab === 'inregistrari' ? recordsLabel : groupLabel(tab)}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -449,6 +456,7 @@ export function GroupTable({
   counties,
   tally,
   axis,
+  countHeading,
   onChange,
   className,
 }: {
@@ -456,6 +464,8 @@ export function GroupTable({
   readonly counties: NgoRegistrySummary['counties']
   readonly tally: Tally
   readonly axis: GroupAxis
+  /** What a row counts, where it is not the registry's entries. */
+  readonly countHeading?: string
   readonly onChange: (query: RegistryQuery) => void
   readonly className?: string
 }) {
@@ -473,7 +483,7 @@ export function GroupTable({
           <TableRow>
             <TableHead className="w-8 text-right">#</TableHead>
             <TableHead>{groupHeading(axis)}</TableHead>
-            <TableHead className="text-right">{t`Înregistrări`}</TableHead>
+            <TableHead className="text-right">{countHeading ?? t`Înregistrări`}</TableHead>
             <TableHead className="hidden w-36 text-right sm:table-cell">{t`Din selecție`}</TableHead>
           </TableRow>
         </TableHeader>

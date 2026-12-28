@@ -1,11 +1,12 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import type { NgoRegistryCategoryKey, NgoRegistrySummary } from '@/features/ngos/hub/registry-summary-types'
 import { useWindowSize } from '@/hooks/useWindowSize'
 import { cn } from '@/lib/utils'
 import { useActiveOption } from '../use-active-option'
-import { Announce, CELL, Chip, FIELD, Group, Notice, OPTION, OptionGroup, Options, Row, TALL } from './filter-parts'
+import { afterFocusMoves } from './after-focus-moves'
+import { ACTIVE, Announce, CELL, Chip, FIELD, Group, Notice, OPTION, OptionGroup, Options, Row, TALL } from './filter-parts'
 import { categoryLabel, countText, EMPTY_QUERY, filterCount, registryNumberOf, STATUS_ORDER, statusLabel, type RegistryQuery } from '../model'
 import { countyPlaceOf, countyPlaces, searchCounties, type CountyPlace } from '../place'
 
@@ -24,18 +25,6 @@ import { countyPlaceOf, countyPlaces, searchCounties, type CountyPlace } from '.
 
 type Change = (query: RegistryQuery) => void
 
-const ACTIVE = 'border-primary bg-primary/5 font-semibold'
-
-/**
- * Runs `change` once the focus has landed where it was going. Closing a
- * list or swapping a field for its chip during the blur removes nodes while
- * the focus is on `body`; Radix's focus scope then takes it to the sheet,
- * and the tap or Tab that caused the blur goes nowhere (the field tapped
- * gets no focus, a phone no keyboard).
- */
-function afterFocusMoves(change: () => void) {
-  window.setTimeout(change, 0)
-}
 
 // ──────────────────────────────────────────────────────────────── what ──
 
@@ -328,10 +317,22 @@ function NumberField({ query, onChange }: { readonly query: RegistryQuery; reado
 
 // ──────────────────────────────────────────────────────────────── panel ──
 
+/** Rows and groups a page adds to the panel, with how many of them are set. */
+export interface ExtraFilters {
+  readonly active: number
+  /** A group of its own, after the place. */
+  readonly group: ReactNode
+  /** Under the county. */
+  readonly where: ReactNode
+  /** Under the registry number. */
+  readonly which: ReactNode
+}
+
 function FilterPanel({
   query,
   counties,
   phone,
+  extra,
   onChange,
   className,
 }: {
@@ -339,6 +340,7 @@ function FilterPanel({
   readonly counties: NgoRegistrySummary['counties']
   /** In a phone's bottom sheet: a search focused moves to the top, above the keyboard. */
   readonly phone: boolean
+  readonly extra?: ExtraFilters | undefined
   readonly onChange: Change
   readonly className?: string
 }) {
@@ -367,10 +369,13 @@ function FilterPanel({
       </Group>
       <Group title={t`Unde`}>
         <PlaceField query={query} counties={counties} onChange={onChange} />
+        {extra?.where}
       </Group>
+      {extra?.group}
       <Group title={t`Care`}>
         <NameField query={query} onChange={onChange} />
         <NumberField query={query} onChange={onChange} />
+        {extra?.which}
       </Group>
     </div>
   )
@@ -381,14 +386,16 @@ export function RegistryFilters({
   query,
   counties,
   count,
+  extra,
   onChange,
   open,
   onOpenChange,
 }: {
   readonly query: RegistryQuery
   readonly counties: NgoRegistrySummary['counties']
-  /** The selection's count, where it is counted. */
-  readonly count: number | null
+  /** The selection's count, where it is counted, as a text where it is not of entries. */
+  readonly count: number | string | null
+  readonly extra?: ExtraFilters
   readonly onChange: Change
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
@@ -396,9 +403,9 @@ export function RegistryFilters({
   const { width } = useWindowSize()
   const phone = width > 0 && width < 640
   // Counted as the „Filtre" button counts them; the status is the bar's, but „Șterge tot" clears it too.
-  const active = filterCount(query)
+  const active = filterCount(query) + (extra?.active ?? 0)
   const none = active === 0 && query.status === null
-  const shown = count !== null ? countText(count) : null
+  const shown = typeof count === 'number' ? countText(count) : count
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -418,7 +425,7 @@ export function RegistryFilters({
           {active > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{active}</span> : null}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-          <FilterPanel query={query} counties={counties} phone={phone} onChange={onChange} />
+          <FilterPanel query={query} counties={counties} phone={phone} extra={extra} onChange={onChange} />
         </div>
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
           <button

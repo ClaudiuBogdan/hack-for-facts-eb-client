@@ -44,6 +44,16 @@ export function CountyViewToggle({ view, onView, className }: { readonly view: C
   )
 }
 
+/** What the map counts, where it is not the registry's entries. */
+export interface CountyMapWords {
+  readonly legend: string
+  readonly unit: string
+  readonly countUnit: (count: number) => string
+  readonly unplaced: (count: number) => string
+}
+
+const questionAddress = (previous: Record<string, unknown>, next: RegistryQuery) => ({ ...siteKeys(previous), ...searchOf(next) })
+
 /**
  * The selection's entries by county on the map the NGO hub draws: the
  * choropleth ramp's five blues, more or fewer. Every county is drawn, at 0
@@ -55,10 +65,15 @@ export function RegistryCountyMap({
   query,
   counties,
   tally,
+  words,
+  addressOf = questionAddress,
 }: {
   readonly query: RegistryQuery
   readonly counties: NgoRegistrySummary['counties']
   readonly tally: Tally
+  readonly words?: CountyMapWords
+  /** The page's address for a narrowed question. */
+  readonly addressOf?: (previous: Record<string, unknown>, next: RegistryQuery) => Record<string, unknown>
 }) {
   const { i18n } = useLingui()
   const layer = useMemo<StatisticsHubCountyLayer>(
@@ -78,34 +93,35 @@ export function RegistryCountyMap({
   const unplaced = tally.total - layer.values.reduce((sum, county) => sum + county.value, 0)
   const definition = useMemo<HubCountyBandDefinition>(
     () => ({
-      legend: i18n._(msg`Înregistrări pe județe`),
-      unit: i18n._(msg({ message: 'înregistrări', context: 'registru ONG' })),
+      legend: words?.legend ?? i18n._(msg`Înregistrări pe județe`),
+      unit: words?.unit ?? i18n._(msg({ message: 'înregistrări', context: 'registru ONG' })),
       // Agreed with the figure, as Romanian counts: „1 înregistrare", „12 înregistrări", „92 de înregistrări".
-      countUnit: (count: number) => plural(count, { one: 'înregistrare', few: 'înregistrări', other: 'de înregistrări' }),
+      countUnit: words?.countUnit ?? ((count: number) => plural(count, { one: 'înregistrare', few: 'înregistrări', other: 'de înregistrări' })),
       digits: 0,
       ramp: 'steps',
       caveat:
         unplaced > 0
-          ? plural(unplaced, {
+          ? (words?.unplaced(unplaced) ??
+            plural(unplaced, {
               one: 'O înregistrare fără un județ recunoscut nu apare pe hartă.',
               few: '# înregistrări fără un județ recunoscut nu apar pe hartă.',
               other: '# de înregistrări fără un județ recunoscut nu apar pe hartă.',
-            })
+            }))
           : null,
       // The page's source line names the registry and its export once.
       source: null,
       // A county here narrows the selection; it opens no data of its own.
       open: i18n._(msg`Arată doar acest județ`),
     }),
-    [unplaced, i18n],
+    [unplaced, i18n, words],
   )
   const countyLink = useMemo(() => {
     const spelling = new Map(counties.map((county) => [county.code, county.source]))
     // The page's own address for the narrowed selection: its site keys (`lang`) kept, the reader left where they are.
     return (code: string): LinkOptions => {
       const next = drilled(query, 'judet', spelling.get(code) ?? '') ?? query
-      return { to: '/ngos/registry', search: (previous: Record<string, unknown>) => ({ ...siteKeys(previous), ...searchOf(next) }), resetScroll: false }
+      return { to: '/ngos/registry', search: (previous: Record<string, unknown>) => addressOf(previous, next), resetScroll: false }
     }
-  }, [counties, query])
+  }, [counties, query, addressOf])
   return <HubCountyBand layer={layer} definition={definition} countyLink={countyLink} list={false} />
 }

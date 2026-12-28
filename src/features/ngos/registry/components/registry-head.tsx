@@ -215,8 +215,7 @@ function QuestionsMenu({ onChange, triggerClassName }: { readonly onChange: (que
 }
 
 /** „Filtre", with how many are on. */
-function FiltersButton({ query, onClick, className }: { readonly query: RegistryQuery; readonly onClick: () => void; readonly className?: string }) {
-  const count = filterCount(query)
+function FiltersButton({ count, onClick, className }: { readonly count: number; readonly onClick: () => void; readonly className?: string }) {
   return (
     <button
       type="button"
@@ -251,6 +250,25 @@ function SentencePart({
   return <HeadlinePhrase text={phrase} removeLabel={t`Scoate „${phrase}”`} onOpen={onFilters} onRemove={() => onChange(without(query, key))} />
 }
 
+/** A phrase the headline adds to the question's own, with its ✕. */
+export interface HeadlineExtra {
+  readonly key: string
+  /** Said right after the county; the others come last, each after a comma. */
+  readonly afterCounty: boolean
+  readonly text: string
+  readonly onRemove: () => void
+}
+
+function ExtraPhrase({ extra, onFilters }: { readonly extra: HeadlineExtra; readonly onFilters: () => void }) {
+  const phrase = extra.text
+  return (
+    <>
+      {extra.afterCounty ? ' ' : ', '}
+      <HeadlinePhrase text={phrase} removeLabel={t`Scoate „${phrase}”`} onOpen={onFilters} onRemove={extra.onRemove} />
+    </>
+  )
+}
+
 /** The headline's size by its length, as the profiles size a name. */
 function headlineSize(text: string): string {
   if (text.length <= 36) return 'text-4xl sm:text-6xl'
@@ -263,6 +281,7 @@ export function RegistryHead({
   counties,
   snapshot,
   notes,
+  extras = [],
   onChange,
   onFilters,
 }: {
@@ -270,10 +289,12 @@ export function RegistryHead({
   readonly counties: NgoRegistrySummary['counties']
   readonly snapshot: RegistrySnapshot | null
   readonly notes: RegistryNotes
+  readonly extras?: readonly HeadlineExtra[]
   readonly onChange: (query: RegistryQuery) => void
   readonly onFilters: () => void
 }) {
   const parts = headlineParts(query, counties)
+  const placed = extras.filter((extra) => extra.afterCounty)
   const captured = snapshot ? formatNgoDate(snapshot.capturedAt.slice(0, 10)) : null
   const fresh = captured ? t`Export din ${captured}` : null
   return (
@@ -302,15 +323,17 @@ export function RegistryHead({
           id="registry-title"
           className={cn(
             'mt-6 max-w-5xl break-words font-extrabold leading-[1.02] tracking-tighter text-foreground sm:mt-8',
-            headlineSize(parts.map((part) => part.before + part.text).join('')),
+            headlineSize([...parts.map((part) => part.before + part.text), ...extras.map((extra) => `, ${extra.text}`)].join('')),
           )}
         >
           {parts.map((part) => (
             <Fragment key={part.role}>
               {part.before}
               <SentencePart part={part} query={query} onChange={onChange} onFilters={onFilters} />
+              {part.role === 'county' ? placed.map((extra) => <ExtraPhrase key={extra.key} extra={extra} onFilters={onFilters} />) : null}
             </Fragment>
           ))}
+          {extras.map((extra) => (extra.afterCounty ? null : <ExtraPhrase key={extra.key} extra={extra} onFilters={onFilters} />))}
         </h1>
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1">
           <AddFilter
@@ -326,7 +349,7 @@ export function RegistryHead({
             }
           />
           <FiltersButton
-            query={query}
+            count={filterCount(query) + extras.length}
             onClick={onFilters}
             className="min-h-11 border-0 px-0 font-normal text-muted-foreground hover:bg-transparent hover:text-foreground sm:min-h-0"
           />
@@ -362,16 +385,19 @@ const STATUS_ICON: Readonly<Record<NgoRegistryStatusKey | 'all', LucideIcon>> = 
 export function StatusNav({
   query,
   counties,
+  title,
   onChange,
 }: {
   readonly query: RegistryQuery
+  /** The question in words, where it says more than the registry's own filters. */
+  readonly title?: string
   readonly counties: NgoRegistrySummary['counties']
   readonly onChange: (query: RegistryQuery) => void
 }) {
   return (
     <nav aria-label={t`Starea în registru`} className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
       <RuledFrame className="flex items-center gap-6 overflow-x-auto py-0">
-        <span className="hidden min-w-0 truncate py-3 text-sm font-semibold text-foreground md:block md:max-w-md">{headline(query, counties)}</span>
+        <span className="hidden min-w-0 truncate py-3 text-sm font-semibold text-foreground md:block md:max-w-md">{title ?? headline(query, counties)}</span>
         <ol className="flex shrink-0 gap-4 sm:gap-6 md:ml-auto">
           {STATUS_ORDER.map((status) => {
             const active = query.status === status

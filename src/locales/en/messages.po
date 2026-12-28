@@ -199,6 +199,14 @@ msgstr ", and the net result came to zero"
 msgid ", ultimul vot înregistrat: {latestVote}"
 msgstr ", latest recorded vote: {latestVote}"
 
+#: src/features/ngos/registry/finder/finder-page.tsx:253
+msgid "; situațiile financiare {first}–{last}, Ministerul Finanțelor"
+msgstr "; financial statements {first}–{last}, Ministry of Finance"
+
+#: src/features/ngos/registry/finder/finder-page.tsx:254
+msgid "; starea înregistrării fiscale, ANAF."
+msgstr "; tax registration status, ANAF."
+
 #: src/features/national-budget/home/components/home-head.tsx:171
 #~ msgid "; ponderea în PIB nu e afișată: {deficitRefused}"
 #~ msgstr "; GDP share not shown: {deficitRefused}"
@@ -484,6 +492,10 @@ msgstr "“Title contains” searches the title, with diacritics not ignored: �
 #: src/features/justice/components/analysis/analysis-filters.tsx:178
 msgid "„Tribunalul Cluj\", „Sectorul 1\""
 msgstr "“Tribunalul Cluj”, “Sectorul 1”"
+
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:169
+msgid "„Turda”, „Sectorul 3”"
+msgstr "“Turda”, “Sectorul 3”"
 
 #: src/components/entities/views/ins-stats-view.derived.ts:126
 msgid "((Immigrants − Emigrants) / Population) × 1,000"
@@ -3846,6 +3858,10 @@ msgstr "{count, plural, one {# seat} other {# seats}}"
 msgid "{count, plural, one {# minute ago} other {# minutes ago}}"
 msgstr "{count, plural, one {# minute ago} other {# minutes ago}}"
 
+#: src/features/ngos/registry/finder/finder-words.ts:12
+msgid "{count, plural, one {# organizație} few {# organizații} other {# de organizații}}"
+msgstr "{count, plural, one {# organisation} other {# organisations}}"
+
 #: src/features/justice/lib/judicial-labels.ts:141
 msgid "{count, plural, one {# parte neclasificată} few {# părți neclasificate} other {# de părți neclasificate}}"
 msgstr "{count, plural, one {# unclassified party} other {# unclassified parties}}"
@@ -3987,9 +4003,17 @@ msgstr "{count, plural, one {One purchase, excluding VAT} other {# purchases, ex
 msgid "{count, plural, one {O întreprindere publică, a autorităților locale ({local}) sau a statului central ({central}). Cine o controlează, ce face, cât de mare e și în ce stare.} few {{members} întreprinderi publice: {local} ale autorităților locale, {central} ale statului central; autorități care le au în subordine: {authorities}. Cine le controlează, ce fac, cât de mari sunt și în ce stare.} other {{members} de întreprinderi publice: {local} ale autorităților locale, {central} ale statului central; autorități care le au în subordine: {authorities}. Cine le controlează, ce fac, cât de mari sunt și în ce stare.}}"
 msgstr "{count, plural, one {One public enterprise, of the local authorities ({local}) or of the central state ({central}). Who controls it, what it does, how large it is and its status.} other {{members} public enterprises: {local} of the local authorities, {central} of the central state; authorities that control them: {authorities}. Who controls them, what they do, how large they are and their status.}}"
 
+#: src/features/ngos/registry/finder/finder-page.tsx:234
+msgid "{count, plural, one {O organizație fără un județ clar nu apare pe hartă.} few {# organizații fără un județ clar nu apar pe hartă.} other {# de organizații fără un județ clar nu apar pe hartă.}}"
+msgstr "{count, plural, one {One organisation without a clear county is not on the map.} other {# organisations without a clear county are not on the map.}}"
+
 #: src/features/ngos/hub/ngo-county-band.tsx:45
 msgid "{count, plural, one {ONG} few {ONG-uri} other {de ONG-uri}}"
 msgstr "{count, plural, one {NGO} other {NGOs}}"
+
+#: src/features/ngos/registry/finder/finder-page.tsx:232
+msgid "{count, plural, one {organizație} few {organizații} other {de organizații}}"
+msgstr "{count, plural, one {organisation} other {organisations}}"
 
 #. placeholder {0}: formatCount(count, locale)
 #: src/features/public-enterprises/lib/hub-text.ts:244
@@ -4250,6 +4274,10 @@ msgstr "{figure} across {across}"
 msgid "{first} a cumpărat direct de la firmă în aproape fiecare an din {span}."
 msgstr "{first} bought directly from the firm in almost every year of {span}."
 
+#: src/features/ngos/registry/finder/finder-words.ts:180
+msgid "{first} sau {last}"
+msgstr "{first} or {last}"
+
 #: src/features/legal/lib/analytics-sentence.ts:64
 #: src/features/parliament/lib/stenogram-sitting-model.ts:353
 msgid "{first} și {last}"
@@ -4285,7 +4313,8 @@ msgstr "{firstName} awarded it {0} in {year}, the most."
 msgid "{firstName} i-a atribuit {0} în {year}."
 msgstr "{firstName} awarded it {0} in {year}."
 
-#: src/features/ngos/registry/components/registry-answer.tsx:386
+#: src/features/ngos/registry/components/registry-answer.tsx:393
+#: src/features/ngos/registry/finder/components/finder-table.tsx:229
 msgid "{firstText}–{lastText} din {totalText}"
 msgstr "{firstText}–{lastText} of {totalText}"
 
@@ -5580,6 +5609,10 @@ msgstr "{shownText} {0}, and there are more"
 msgid "{shownText} din {totalText} {noun}"
 msgstr "{shownText} of {totalText} {noun}"
 
+#: src/features/ngos/registry/finder/components/finder-table.tsx:74
+msgid "{source}, fișierul întregului an"
+msgstr "{source}, the whole year’s file"
+
 #: src/features/national-budget/home/components/home-budgets.tsx:92
 #~ msgid "{small, plural, one {Încă un buget} few {Celelalte # bugete} other {Celelalte # de bugete}}"
 #~ msgstr "{small, plural, one {One more budget} other {The other # budgets}}"
@@ -5855,6 +5888,10 @@ msgstr "{unattributedCount} with no recorded choice"
 #: src/features/map-viewer/model/map-viewer-warnings.ts:16
 msgid "{unavailable, plural, one {# place has no value because data is missing for some years.} other {# places have no value because data is missing for some years.}}"
 msgstr "{unavailable, plural, one {# place has no value because data is missing for some years.} other {# places have no value because data is missing for some years.}}"
+
+#: src/features/ngos/registry/finder/finder-page.tsx:153
+msgid "{unclear, plural, one {Încă una se potrivește, dar județul ei din registru e neclar.} few {Alte # se potrivesc, dar județul lor din registru e neclar.} other {Alte # se potrivesc, dar județul lor din registru e neclar.}}"
+msgstr "{unclear, plural, one {One more matches, but its county in the registry is unclear.} other {# more match, but their county in the registry is unclear.}}"
 
 #: src/features/private-companies/lib/company-profile-text.ts:398
 msgid "{uncounted, plural, one {Rezultatul net al încă unui bilanț nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} few {Rezultatul net al altor # bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} other {Rezultatul net al altor # de bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.}}"
@@ -6679,6 +6716,10 @@ msgstr "≥ {0}"
 msgid "≥ {lei}"
 msgstr "≥ {lei}"
 
+#: src/features/ngos/registry/finder/finder-words.ts:124
+msgid "0 lei"
+msgstr "0 lei"
+
 #: src/features/campaigns/buget/components/hub/campaign-subscription-map-legend.tsx:68
 msgid "0 participants"
 msgstr "0 participants"
@@ -6836,6 +6877,10 @@ msgstr "1 UAT assigned"
 msgid "1–{listed} din {total}, după {order}."
 msgstr "1–{listed} of {total}, by {order}."
 
+#: src/features/ngos/registry/finder/finder-words.ts:128
+msgid "1–10 mil."
+msgstr "1–10 M"
+
 #: src/features/legal/lib/analytics-labels.ts:100
 msgid "1–2 versiuni listate"
 msgstr "1–2 listed versions"
@@ -6860,6 +6905,10 @@ msgstr "1,000 inhabitants"
 msgid "10 sau mai multe"
 msgstr "10 or more"
 
+#: src/features/ngos/registry/finder/finder-words.ts:126
+msgid "10–100 mii"
+msgstr "10–100 K"
+
 #: src/features/elections/analytics/components/locality-measure-map.tsx:35
 msgid "10–20 puncte"
 msgstr "10–20 points"
@@ -6875,6 +6924,10 @@ msgstr "10–49 employees"
 #: src/features/ngos/hub/ngo-hub-labels.ts:49
 msgid "10.000–100.000"
 msgstr "10,000–100,000"
+
+#: src/features/ngos/registry/finder/finder-words.ts:127
+msgid "100 mii–1 mil."
+msgstr "100 K–1 M"
 
 #: src/features/elections/analytics/components/curse-view.tsx:255
 msgid "100 puncte"
@@ -8664,10 +8717,12 @@ msgstr "Series actions"
 #~ msgid "Activ"
 #~ msgstr "Activ"
 
+#: src/features/ngos/registry/finder/finder-words.ts:109
 #: src/features/public-enterprises/lib/enterprise-text.ts:64
 msgid "activă"
 msgstr "active"
 
+#: src/features/ngos/registry/finder/finder-words.ts:21
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:116
 #: src/features/public-enterprises/lib/hub-text.ts:117
 msgid "Activă"
@@ -8688,6 +8743,11 @@ msgstr "active"
 #: src/components/alerts/components/AlertEditorView.tsx:286
 #: src/components/charts/components/views/SeriesConfigView.tsx:360
 #: src/features/notifications/components/alerts/AlertCard.tsx:71
+msgid "Active"
+msgstr "Active"
+
+#: src/features/ngos/registry/finder/finder-words.ts:30
+msgctxt "organizații"
 msgid "Active"
 msgstr "Active"
 
@@ -8741,6 +8801,10 @@ msgstr "Fixed assets"
 #: src/features/public-enterprises/components/hub/public-enterprise-hub-page.tsx:188
 msgid "Active în lista ANAF"
 msgstr "Active on ANAF’s list"
+
+#: src/features/ngos/registry/finder/finder-words.ts:45
+msgid "active la ANAF"
+msgstr "active at ANAF"
 
 #: src/features/national-budget/analytics/lib/analytics-format.ts:91
 #: src/features/national-budget/analytics/lib/analytics-view.ts:327
@@ -8875,6 +8939,11 @@ msgstr "selected activity (derived): {0}"
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:563
 msgid "Activitate selectată exactă"
 msgstr "Exact selected activity"
+
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:50
+#: src/features/ngos/registry/finder/components/finder-table.tsx:164
+msgid "Activitatea"
+msgstr "Activity"
 
 #: src/features/parliament/components/member-profile-skeleton.tsx:222
 #: src/features/parliament/components/member-voting-tab.tsx:164
@@ -9853,6 +9922,10 @@ msgstr "Crop and animal production, hunting and related service activities"
 msgid "Ai atins maximul de {MAX_COMPARISON_TERRITORIES} teritorii. Scoate unul ca să adaugi altul."
 msgstr "You have reached the maximum of {MAX_COMPARISON_TERRITORIES} territories. Remove one to add another."
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:17
+msgid "Ai cerut mai multe fișiere într-un timp scurt. Așteaptă puțin și încearcă din nou."
+msgstr "You asked for several files in a short time. Wait a little and try again."
+
 #: src/components/data-trust/page-notice.tsx:59
 msgid "Ai găsit ceva greșit? Spune-ne și ne ajuți să verificăm mai repede."
 msgstr "Found something wrong? Tell us and you help us verify faster."
@@ -10101,6 +10174,10 @@ msgstr "Choose the group"
 #: src/features/landing/components/budget-map/map-picker.tsx:190
 msgid "Alege harta"
 msgstr "Choose the map"
+
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:162
+msgid "Alege întâi un județ"
+msgstr "Pick a county first"
 
 #: src/features/parliament/components/parliament-members-list-controls.tsx:219
 #: src/features/statistics/components/uat-map/uat-map-county-picker.tsx:40
@@ -11184,6 +11261,7 @@ msgstr "An unexpected error occurred"
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:229
 #: src/features/ngos/organization/components/profile-parts.tsx:469
+#: src/features/ngos/registry/finder/finder-words.ts:84
 #: src/features/private-companies/components/analytics/analytics-source.tsx:31
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:139
 #: src/features/private-companies/components/profile/company-years-band.tsx:243
@@ -11293,6 +11371,10 @@ msgstr "ANAF, inactive taxpayers"
 #: src/features/private-companies/lib/company-activity-text.ts:209
 msgid "ANAF, situația la {0}"
 msgstr "ANAF, status as of {0}"
+
+#: src/features/ngos/registry/finder/components/finder-table.tsx:115
+msgid "ANAF: {state}"
+msgstr "ANAF: {state}"
 
 #: src/features/private-companies/lib/company-activity-text.ts:209
 #: src/features/private-companies/lib/company-main-activity-text.ts:229
@@ -17576,6 +17658,10 @@ msgstr "The largest line, {name}, takes {part} of the money."
 msgid "Cel mai nou an"
 msgstr "Newest year"
 
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:72
+msgid "Cel mai nou an cu situație financiară, dintre {first}–{last}. Veniturile de verificat nu intră."
+msgstr "The newest year with a financial statement, among {first}–{last}. Revenue that needs checking is left out."
+
 #: src/features/national-budget/home/components/home-now.tsx:64
 #~ msgid "Cel mai nou an din buletine, {year}, față de anul dinainte; oricare ar fi anul ales mai sus."
 #~ msgstr "The latest year in the bulletins, {year}, against the year before; whatever year is chosen above."
@@ -18606,6 +18692,10 @@ msgstr "Choose the colours"
 #: src/features/statistics/components/entity/entity-ins-source-controls.tsx:181
 msgid "Choose values for all geographic source dimensions to inspect this selection."
 msgstr "Choose values for all geographic source dimensions to inspect this selection."
+
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:182
+msgid "CIF"
+msgstr "CIF"
 
 #: src/features/ngos/organization/head.ts:71
 msgid "CIF {cui}, din Registrul național ONG și ANAF."
@@ -20074,6 +20164,10 @@ msgstr "The fiscal CAEN code on ANAF’s record, grouped by its first two digits
 #: src/features/legal/lib/legal-hub-codes.ts:40
 msgid "Codul civil"
 msgstr "Civil Code"
+
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:183
+msgid "Codul de identificare fiscală"
+msgstr "Fiscal identification code (CIF)"
 
 #: src/features/justice/lib/judicial-labels.ts:244
 #: src/features/legal/lib/legal-hub-codes.ts:45
@@ -23050,6 +23144,10 @@ msgstr "with the most versions"
 msgid "Cu CIF"
 msgstr "With a CIF"
 
+#: src/features/ngos/registry/finder/finder-words.ts:163
+msgid "cu CIF-ul {code}"
+msgstr "with CIF {code}"
+
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:398
 msgid "Cu cine"
 msgstr "With whom"
@@ -23189,6 +23287,46 @@ msgstr "including VAT"
 #: src/features/elections/analytics/components/curse-view.tsx:119
 msgid "Cu un singur candidat"
 msgstr "With a single candidate"
+
+#: src/features/ngos/registry/finder/finder-words.ts:169
+msgid "cu venituri {trend}"
+msgstr "with revenue {trend}"
+
+#: src/features/ngos/registry/finder/finder-words.ts:134
+msgid "cu venituri de 0 lei"
+msgstr "with revenue of 0 lei"
+
+#: src/features/ngos/registry/finder/finder-words.ts:139
+msgid "cu venituri de peste 10 milioane de lei"
+msgstr "with revenue over 10 million lei"
+
+#: src/features/ngos/registry/finder/finder-words.ts:45
+msgid "cu venituri în {before} sau active la ANAF"
+msgstr "with revenue in {before}, or active at ANAF"
+
+#: src/features/ngos/registry/finder/finder-words.ts:43
+msgid "cu venituri în {last}"
+msgstr "with revenue in {last}"
+
+#: src/features/ngos/registry/finder/finder-words.ts:43
+msgid "cu venituri în ultimul an"
+msgstr "with revenue in the latest year"
+
+#: src/features/ngos/registry/finder/finder-words.ts:138
+msgid "cu venituri între 1 și 10 milioane de lei"
+msgstr "with revenue between 1 and 10 million lei"
+
+#: src/features/ngos/registry/finder/finder-words.ts:136
+msgid "cu venituri între 10.000 și 100.000 de lei"
+msgstr "with revenue between 10,000 and 100,000 lei"
+
+#: src/features/ngos/registry/finder/finder-words.ts:137
+msgid "cu venituri între 100.000 și 1 milion de lei"
+msgstr "with revenue between 100,000 and 1 million lei"
+
+#: src/features/ngos/registry/finder/finder-words.ts:135
+msgid "cu venituri sub 10.000 de lei"
+msgstr "with revenue under 10,000 lei"
 
 #: src/features/legal/components/hub/legislation-hub-head.tsx:288
 msgid "Cu versiuni consolidate"
@@ -23985,6 +24123,10 @@ msgstr "Date in the High Court's archive"
 msgid "Data din portal"
 msgstr "Date on the portal"
 
+#: src/features/ngos/registry/finder/finder-words.ts:71
+msgid "data din registru"
+msgstr "the registry date"
+
 #: src/features/ngos/registry/model.ts:538
 msgid "Data din registru se schimbă când intrarea se modifică; anul din numărul de registru rămâne. Lista vine în ordinea datei, cea mai recentă întâi."
 msgstr "The registry date changes when the entry changes; the year in the registry number stays. The list comes in date order, newest first."
@@ -24025,7 +24167,8 @@ msgstr "The date is the day of the last published stage. A bill for which the so
 msgid "Dată flux"
 msgstr "Dată flux"
 
-#: src/features/ngos/registry/components/registry-answer.tsx:341
+#: src/features/ngos/registry/components/registry-answer.tsx:348
+#: src/features/ngos/registry/finder/components/finder-table.tsx:172
 msgid "Data în registru"
 msgstr "Registry date"
 
@@ -25304,6 +25447,7 @@ msgstr "Of public utility"
 #: src/features/ngos/organization/components/years-matrix.tsx:67
 #: src/features/ngos/organization/head.ts:58
 #: src/features/ngos/organization/year-reading.ts:27
+#: src/features/ngos/registry/finder/components/finder-table.tsx:48
 msgid "de verificat"
 msgstr "needs checking"
 
@@ -25453,6 +25597,7 @@ msgstr "Decisions (decizii)"
 msgid "Decizională"
 msgstr "Decision-making chamber"
 
+#: src/features/ngos/registry/finder/finder-words.ts:110
 #: src/features/public-enterprises/components/enterprise/enterprise-parts.tsx:264
 msgid "declarată inactivă"
 msgstr "declared inactive"
@@ -27275,6 +27420,10 @@ msgstr "from {name} county"
 msgid "din legislația așa cum este"
 msgstr "in the legislation as it stands"
 
+#: src/features/ngos/registry/finder/finder-words.ts:159
+msgid "din localitatea „{place}”"
+msgstr "in the locality “{place}”"
+
 #: src/features/statistics/lib/territory-derived.ts:244
 msgid "din lungimea străzilor orășenești"
 msgstr "of the length of town streets"
@@ -27803,6 +27952,7 @@ msgid "dizolvat"
 msgstr "dissolved"
 
 #: src/features/ngos/hub/ngo-hub-labels.ts:57
+#: src/features/ngos/registry/finder/finder-words.ts:97
 msgid "dizolvată"
 msgstr "dissolved"
 
@@ -27818,6 +27968,10 @@ msgstr "dissolved"
 #: src/features/ngos/registry/model.ts:198
 msgid "Dizolvate"
 msgstr "Dissolved"
+
+#: src/features/ngos/registry/finder/finder-words.ts:47
+msgid "dizolvate, în lichidare sau radiate"
+msgstr "dissolved, in liquidation or struck off"
 
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:846
 msgid "Do you represent a legally established association?"
@@ -30141,6 +30295,10 @@ msgstr "Every value of the series"
 msgid "Every value of the series, the largest first."
 msgstr "Every value of the series, the largest first."
 
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:74
+msgid "Evoluția"
+msgstr "Trend"
+
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/figures/metro-coverage-parts.tsx:89
 #~ msgid "Evidențiază o parte a teritoriului"
 #~ msgstr "Highlight part of the territory"
@@ -30600,6 +30758,11 @@ msgstr "Export of {captured}"
 #: src/features/advanced-map-analytics/components/map-editor-bar.tsx:209
 msgid "Export the configuration"
 msgstr "Export the configuration"
+
+#: src/features/ngos/registry/finder/components/finder-export.tsx:67
+msgctxt "fișierul e în română"
+msgid "Exportă CSV"
+msgstr "Export CSV (in Romanian)"
 
 #: src/routes/entity-analytics.lazy.tsx:249
 msgid "Exporting…"
@@ -31138,6 +31301,10 @@ msgstr "No CPV category"
 msgid "Fără cele abrogate"
 msgstr "Without repealed acts"
 
+#: src/features/ngos/registry/finder/finder-words.ts:114
+msgid "fără CIF legat"
+msgstr "no linked CIF"
+
 #: src/features/ngos/organization/components/profile-parts.tsx:100
 msgid "Fără CIF legat"
 msgstr "No linked CIF"
@@ -31279,6 +31446,10 @@ msgstr "No date published in the source"
 #: src/features/parliament/components/stenogram-sitting-day-card.tsx:120
 msgid "Fără data ședinței, nu putem identifica ordinea de zi."
 msgstr "We cannot identify the agenda without the sitting date."
+
+#: src/features/ngos/registry/finder/finder-words.ts:113
+msgid "fără date"
+msgstr "no data"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1423
 #~ msgid "fără date"
@@ -31556,6 +31727,10 @@ msgstr "no published name"
 #: src/features/private-companies/components/analytics/analytics-axis.tsx:212
 msgid "Fără o activitate selectată: nu sunt domenii și nu sunt clasate."
 msgstr "Without a selected activity: not sectors, and not ranked."
+
+#: src/features/ngos/registry/finder/finder-words.ts:66
+msgid "fără o direcție clară"
+msgstr "without a clear direction"
 
 #: src/features/private-companies/lib/company-analytics-sentence.ts:85
 msgid "fără o localitate comună"
@@ -33729,6 +33904,11 @@ msgstr "File {ordinal} on data.gov.ro"
 msgid "Fișierul {year}"
 msgstr "The {year} file"
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:11
+#: src/features/ngos/registry/finder/components/finder-export.tsx:20
+msgid "Fișierul nu a putut fi descărcat. Încearcă din nou."
+msgstr "The file could not be downloaded. Try again."
+
 #: src/features/private-companies/components/profile/company-years-band.tsx:180
 #~ msgid "Fișierul bilanțului pe {year}, pe data.gov.ro"
 #~ msgstr "The file of the {year} statement, on data.gov.ro"
@@ -33964,6 +34144,7 @@ msgstr "For VS Code, use this MCP configuration."
 #~ msgstr "Form"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:397
+#: src/features/ngos/registry/finder/finder-words.ts:73
 msgid "forma"
 msgstr "the legal form"
 
@@ -36534,6 +36715,10 @@ msgstr "in the comparison"
 msgid "în contestație"
 msgstr "on challenge"
 
+#: src/features/ngos/registry/finder/finder-words.ts:64
+msgid "în creștere"
+msgstr "rising"
+
 #: src/features/procurement/components/buyer/buyer-bands.tsx:454
 #~ msgid "În context"
 #~ msgstr "In context"
@@ -36705,6 +36890,7 @@ msgid "În lei ai fiecărui an, fără ajustare cu inflația."
 msgstr "In each year’s lei, not adjusted for inflation."
 
 #: src/features/ngos/hub/ngo-hub-labels.ts:58
+#: src/features/ngos/registry/finder/finder-words.ts:98
 #: src/features/ngos/registry/model.ts:217
 #: src/features/ngos/registry/model.ts:270
 msgid "în lichidare"
@@ -36716,6 +36902,10 @@ msgstr "in liquidation"
 #: src/features/ngos/registry/model.ts:200
 msgid "În lichidare"
 msgstr "In liquidation"
+
+#: src/features/ngos/registry/finder/finder-words.ts:111
+msgid "în lichidare sau suspendată"
+msgstr "winding up or suspended"
 
 #: src/features/ngos/registry/registry-page.tsx:290
 #~ msgid "In liquidation"
@@ -36855,6 +37045,10 @@ msgstr "in revision or annulment challenge"
 #: src/features/private-companies/lib/company-analytics-text.ts:374
 msgid "în România"
 msgstr "in Romania"
+
+#: src/features/ngos/registry/finder/finder-words.ts:65
+msgid "în scădere"
+msgstr "falling"
 
 #: src/features/procurement/lib/contract-text.ts:252
 msgid "În SEAP: {count}."
@@ -37001,6 +37195,7 @@ msgstr "fiscally inactive: {0}"
 msgid "inactivă"
 msgstr "inactive"
 
+#: src/features/ngos/registry/finder/finder-words.ts:23
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:118
 #: src/features/public-enterprises/lib/hub-text.ts:118
 msgid "Inactivă"
@@ -37023,6 +37218,11 @@ msgstr "Fiscally inactive with ANAF"
 #: src/features/ngos/organization/components/profile-parts.tsx:76
 msgid "Inactivă fiscal: ce înseamnă"
 msgstr "Fiscally inactive: what it means"
+
+#: src/features/ngos/registry/finder/finder-words.ts:32
+msgctxt "organizații"
+msgid "Inactive"
+msgstr "Inactive"
 
 #: src/features/private-companies/components/profile/company-registry-band.tsx:56
 #~ msgid "Inactivă la ANAF"
@@ -38173,6 +38373,10 @@ msgstr "SEAP records"
 msgid "înregistrat"
 msgstr "registered"
 
+#: src/features/ngos/registry/finder/finder-words.ts:96
+msgid "înregistrată"
+msgstr "registered"
+
 #: src/features/ngos/organization/words.ts:106
 msgid "Înregistrată"
 msgstr "Registered"
@@ -39093,6 +39297,14 @@ msgstr "Inputs, {years}"
 msgid "Intrările calculului"
 msgstr "The calculation's inputs"
 
+#: src/features/ngos/registry/finder/components/finder-table.tsx:104
+msgid "Intrările din registru ale organizației nu se potrivesc la: {conflicts}."
+msgstr "The organisation’s registry entries disagree on: {conflicts}."
+
+#: src/features/ngos/registry/finder/finder-words.ts:54
+msgid "Intrările organizației din registru au stări diferite."
+msgstr "The organisation’s registry entries have different statuses."
+
 #: src/features/legal/components/changes/legislation-changes-page.tsx:220
 msgid "Intrate în vigoare"
 msgstr "In force"
@@ -39921,6 +40133,7 @@ msgstr "Counties in {period}"
 #~ msgstr "Counties on the map →"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:399
+#: src/features/ngos/registry/finder/finder-words.ts:76
 #: src/features/private-companies/lib/company-registry-text.ts:157
 #: src/features/statistics/components/territory/territory-header.tsx:75
 #: src/features/statistics/hooks/use-comparisons.ts:335
@@ -41162,6 +41375,8 @@ msgstr "Current legislature"
 #: src/features/ngos/hub/ngo-format.ts:37
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:266
 #: src/features/ngos/organization/head.ts:53
+#: src/features/ngos/registry/finder/components/finder-table.tsx:168
+#: src/features/ngos/registry/finder/components/finder-table.tsx:205
 #: src/features/private-companies/components/analytics/analytics-maps.tsx:107
 #: src/features/private-companies/lib/company-analytics-format.ts:23
 #: src/features/private-companies/lib/company-analytics-format.ts:35
@@ -41205,6 +41420,10 @@ msgstr "Lei per resident"
 #: src/features/campaigns/mos-craciun/components/santa-profit.tsx:35
 msgid "lei profit net în 2025"
 msgstr "lei net profit in 2025"
+
+#: src/features/ngos/registry/finder/components/finder-table.tsx:205
+msgid "lei, {trend}"
+msgstr "lei, {trend}"
 
 #: src/features/procurement/components/analytics/analytics-view.ts:69
 msgid "Lei, fără TVA"
@@ -42448,11 +42667,13 @@ msgid "Localitate neidentificată"
 msgstr "Unidentified locality"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:400
+#: src/features/ngos/registry/finder/finder-words.ts:77
 #: src/features/private-companies/lib/company-registry-text.ts:158
 msgid "localitatea"
 msgstr "the locality"
 
-#: src/features/ngos/registry/components/registry-answer.tsx:546
+#: src/features/ngos/registry/components/registry-answer.tsx:556
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:166
 msgid "Localitatea"
 msgstr "The locality"
 
@@ -42460,6 +42681,10 @@ msgstr "The locality"
 #: src/features/studies/components/study-explorer-page.tsx:54
 msgid "Localitatea aleasă: SIRUTA {0}."
 msgstr "Selected locality: SIRUTA {0}."
+
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:167
+msgid "Localitatea conține"
+msgstr "Locality contains"
 
 #: src/features/statistics/pages/statistics-hub-page.tsx:278
 #~ msgid "Localitatea ta"
@@ -44498,6 +44723,7 @@ msgstr "Ministry of Education and Research"
 #: src/features/legal/lib/legal-vocabulary.ts:253
 #: src/features/national-budget/home/components/person-head.tsx:114
 #: src/features/national-budget/home/lib/home-format.ts:123
+#: src/features/ngos/registry/finder/finder-words.ts:83
 #: src/features/private-companies/components/analytics/analytics-source.tsx:30
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:42
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:136
@@ -45457,6 +45683,14 @@ msgstr "not qualified ({0})"
 msgid "necalificată"
 msgstr "not qualified"
 
+#: src/features/ngos/registry/finder/finder-words.ts:24
+msgid "Neclară"
+msgstr "Unclear"
+
+#: src/features/ngos/registry/finder/finder-words.ts:33
+msgid "Neclare"
+msgstr "Unclear"
+
 #: src/components/identity/identity-confidence-badge.tsx:182
 #~ msgid "necesită dovezi suplimentare"
 #~ msgstr "necesită dovezi suplimentare"
@@ -45498,6 +45732,7 @@ msgstr "Discrepancies"
 msgid "necunoscut"
 msgstr "unknown"
 
+#: src/features/ngos/registry/finder/finder-words.ts:17
 #: src/features/parliament/components/bill-stages-timeline.tsx:257
 #: src/features/parliament/lib/bill-detail-theme.ts:77
 #: src/features/parliament/lib/formatting.ts:36
@@ -45609,6 +45844,10 @@ msgstr "Not loaded: {0}. The page says nothing from them."
 #: src/features/private-companies/components/profile/company-money-table.tsx:17
 msgid "neincluse"
 msgstr "not included"
+
+#: src/features/ngos/registry/finder/finder-words.ts:112
+msgid "neînregistrată"
+msgstr "not registered"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1699
 #~ msgid "nelegat"
@@ -46229,6 +46468,10 @@ msgstr "No agendas"
 #: src/features/parliament/components/parliament-main-bands.tsx:228
 msgid "Nicio ordine de zi în lista servită."
 msgstr "No agenda in the served list."
+
+#: src/features/ngos/registry/finder/finder-page.tsx:175
+msgid "Nicio organizație pentru această selecție."
+msgstr "No organisation for this selection."
 
 #: src/features/statistics/components/comparison-bar-chart.tsx:109
 #~ msgid "Nicio perioadă selectată."
@@ -46945,9 +47188,14 @@ msgstr "Unknown level"
 
 #: src/features/legal/components/analytics/analysis-answer.tsx:103
 #: src/features/legal/components/analytics/analysis-answer.tsx:116
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:51
 #: src/features/procurement/components/analytics/analytics-controls.tsx:297
 msgid "Nivelul"
 msgstr "Level"
+
+#: src/features/ngos/registry/finder/finder-page.tsx:88
+msgid "Nivelul de activitate e calculat din starea în registru, din veniturile ultimilor doi ani și din starea la ANAF. Apasă pe nivel pentru fiecare fapt, cu sursa și data lui."
+msgstr "The activity level is computed from the status in the registry, the revenue of the last two years and the status at ANAF. Press a level for each fact, with its source and date."
 
 #: src/features/justice/components/hub/justice-hub-bands.tsx:311
 #: src/features/justice/components/hub/justice-hub-hero.tsx:128
@@ -47957,7 +48205,8 @@ msgstr "Trade register number"
 #~ msgstr "Nr. înreg."
 
 #: src/features/ngos/organization/components/ngo-profile-head.tsx:63
-#: src/features/ngos/registry/components/registry-answer.tsx:340
+#: src/features/ngos/registry/components/registry-answer.tsx:347
+#: src/features/ngos/registry/finder/components/finder-table.tsx:171
 #: src/features/private-companies/components/profile/company-profile-head.tsx:422
 msgid "Nr. registru"
 msgstr "Registry no."
@@ -48149,6 +48398,10 @@ msgstr "We found no INS territory for this SIRUTA code."
 #: src/features/parliament/components/parliament-not-found-page.tsx:157
 msgid "Nu am găsit votul „{voteId}”. Verifică linkul sau revino la lista de voturi."
 msgstr "We could not find vote “{voteId}”. Check the link or return to the list of votes."
+
+#: src/features/ngos/registry/finder/finder-words.ts:56
+msgid "Nu am legat încă un CIF de această organizație, deci nu îi știm veniturile și starea la ANAF."
+msgstr "We have not linked a CIF to this organisation yet, so we do not know its revenue or its status at ANAF."
 
 #: src/features/elections/results/components/place-result-search.tsx:66
 msgid "Nu am putut afla dacă sunt voturi din străinătate."
@@ -48592,6 +48845,10 @@ msgstr "we do not cover every chamber for this day"
 msgid "Nu avem alegeri pentru această localitate."
 msgstr "We have no elections for this locality."
 
+#: src/features/ngos/registry/finder/finder-words.ts:49
+msgid "nu avem date suficiente"
+msgstr "we do not have enough data"
+
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:223
 msgid "nu avem metadate de acoperire; ziua nu este confirmată"
 msgstr "we have no coverage metadata; the day is not confirmed"
@@ -48599,6 +48856,10 @@ msgstr "we have no coverage metadata; the day is not confirmed"
 #: src/features/legal/components/reader/legal-reader-page.tsx:780
 msgid "Nu avem nicio formă a textului acestui act."
 msgstr "We hold no form of this act's text."
+
+#: src/features/ngos/registry/finder/finder-words.ts:120
+msgid "Nu avem nicio situație financiară a organizației. Poate lipsi din fișierele încărcate, poate fi reținută fiindcă două copii oficiale diferă, sau CIF-ul a fost legat după ultima încărcare."
+msgstr "We have no financial statement of this organisation. It may be missing from the loaded files, it may be held back because two official copies differ, or the CIF was linked after the last load."
 
 #: src/features/legal/lib/legal-vocabulary.ts:117
 msgid "Nu avem o dovadă sigură că actul este în vigoare sau abrogat."
@@ -48611,6 +48872,10 @@ msgstr "We have no reliable evidence of whether this act is in force or repealed
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:421
 msgid "Nu avem situații financiare disponibile pentru acest ONG. Lipsa lor nu înseamnă că organizația nu le-a depus."
 msgstr "We have no financial statements for this NGO. Their absence does not mean the organisation did not file them."
+
+#: src/features/ngos/registry/finder/finder-words.ts:57
+msgid "Nu avem situații financiare pentru ultimii doi ani."
+msgstr "We have no financial statements for the last two years."
 
 #: src/components/data-trust/source-provenance-drawer.tsx:102
 msgid "Nu avem un link public functional pentru aceasta resursa; lacuna este pastrata ca dovada, nu completata cu zero."
@@ -48930,6 +49195,10 @@ msgstr "no longer in business"
 #: src/features/legal/components/legislation-kpi-strip.tsx:71
 msgid "nu mai produc efecte"
 msgstr "no longer have effect"
+
+#: src/features/ngos/registry/finder/finder-words.ts:108
+msgid "nu o avem"
+msgstr "we do not have it"
 
 #: src/routes/justitie.index.tsx:242
 #~ msgid "Nu persistăm text liber sau nume de persoane. Pentru companii și instituții folosește filtrele publicabile."
@@ -49398,7 +49667,8 @@ msgstr "Nume din sursa"
 #~ msgid "Nume furnizor, serviciu, CUI sau licenta"
 #~ msgstr "Nume furnizor, serviciu, CUI sau licenta"
 
-#: src/features/ngos/registry/components/registry-answer.tsx:357
+#: src/features/ngos/registry/components/registry-answer.tsx:364
+#: src/features/ngos/registry/finder/components/finder-table.tsx:188
 msgid "Nume în curs de verificare"
 msgstr "Name pending verification"
 
@@ -49461,6 +49731,7 @@ msgid "nume@example.ro"
 msgstr "name@example.com"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:395
+#: src/features/ngos/registry/finder/finder-words.ts:72
 msgid "numele"
 msgstr "the name"
 
@@ -50976,7 +51247,8 @@ msgstr "administrative-territorial and electoral organisation"
 msgid "organizarea instituțiilor"
 msgstr "organisation of institutions"
 
-#: src/features/ngos/registry/components/registry-answer.tsx:339
+#: src/features/ngos/registry/components/registry-answer.tsx:346
+#: src/features/ngos/registry/finder/components/finder-table.tsx:163
 #: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:258
 msgid "Organizația"
 msgstr "Organisation"
@@ -50998,8 +51270,15 @@ msgstr "organisation"
 msgid "Organizație"
 msgstr "Organisation"
 
+#: src/features/ngos/registry/finder/finder-page.tsx:231
+msgctxt "căutător ONG"
+msgid "organizații"
+msgstr "organisations"
+
 #: src/features/ngos/hub/ngo-hub-page.tsx:295
 #: src/features/ngos/hub/ngo-money.tsx:31
+#: src/features/ngos/registry/finder/finder-page.tsx:163
+#: src/features/ngos/registry/finder/finder-page.tsx:185
 msgid "Organizații"
 msgstr "Organisations"
 
@@ -51014,6 +51293,10 @@ msgstr "Extraterritorial organisations"
 #: src/features/ngos/hub/ngo-hub-page.tsx:505
 msgid "organizații noi"
 msgstr "new organisations"
+
+#: src/features/ngos/registry/finder/finder-page.tsx:230
+msgid "Organizații pe județe"
+msgstr "Organisations by county"
 
 #: src/features/ngos/components/ngo-landing-page.tsx:251
 #~ msgid "organizatii si dovezi directe in schema ngo"
@@ -51039,7 +51322,8 @@ msgstr "Organisations in liquidation"
 #: src/features/elections/results/components/contest-list.tsx:246
 #: src/features/elections/results/components/contest-list.tsx:264
 #: src/features/elections/results/components/contest-list.tsx:282
-#: src/features/ngos/registry/components/registry-filters.tsx:111
+#: src/features/ngos/registry/components/registry-filters.tsx:100
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:35
 msgid "Oricare"
 msgstr "Any"
 
@@ -51312,7 +51596,8 @@ msgstr "The election's page"
 
 #: src/components/ui/pagination.tsx:122
 #: src/features/budget-map/components/map-page-table.tsx:286
-#: src/features/ngos/registry/components/registry-answer.tsx:396
+#: src/features/ngos/registry/components/registry-answer.tsx:403
+#: src/features/ngos/registry/finder/components/finder-table.tsx:231
 #: src/features/parliament/components/agenda-list-ledger.tsx:159
 #: src/features/parliament/components/bills-stages-rows.tsx:414
 #: src/features/parliament/components/parliament-members-list-rows.tsx:138
@@ -51397,7 +51682,8 @@ msgstr "An NGO's page exists when the National NGO Registry has a current entry 
 
 #: src/components/ui/pagination.tsx:167
 #: src/features/budget-map/components/map-page-table.tsx:289
-#: src/features/ngos/registry/components/registry-answer.tsx:406
+#: src/features/ngos/registry/components/registry-answer.tsx:413
+#: src/features/ngos/registry/finder/components/finder-table.tsx:234
 #: src/features/parliament/components/agenda-list-ledger.tsx:166
 #: src/features/parliament/components/bills-stages-rows.tsx:420
 #: src/features/parliament/components/parliament-members-list-rows.tsx:171
@@ -53350,6 +53636,10 @@ msgstr "over {number}"
 #: src/features/ngos/hub/ngo-hub-labels.ts:51
 msgid "peste 1 mil."
 msgstr "over 1 M"
+
+#: src/features/ngos/registry/finder/finder-words.ts:129
+msgid "Peste 10 mil."
+msgstr "Over 10 M"
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:62
 msgid "Peste 80% din creșterea plăților totale a venit din secțiunea de dezvoltare."
@@ -55443,6 +55733,14 @@ msgstr "Privire generală"
 msgid "Pro Tip"
 msgstr "Pro Tip"
 
+#: src/features/ngos/registry/finder/finder-words.ts:22
+msgid "Probabil activă"
+msgstr "Probably active"
+
+#: src/features/ngos/registry/finder/finder-words.ts:31
+msgid "Probabil active"
+msgstr "Probably active"
+
 #. placeholder {0}: kindLabel(a.guess.kind) ?? a.guess.kind
 #: src/features/legal/components/analytics/analysis-acts.tsx:156
 msgid "probabil: {0}"
@@ -56674,6 +56972,7 @@ msgid "radiat"
 msgstr "struck off"
 
 #: src/features/ngos/hub/ngo-hub-labels.ts:59
+#: src/features/ngos/registry/finder/finder-words.ts:99
 #: src/features/private-companies/components/hub/hub-leaders.tsx:16
 #: src/features/private-companies/lib/company-registry-text.ts:73
 msgid "radiată"
@@ -56749,6 +57048,10 @@ msgstr "Each budget's “Revenue – total” line. Four separate budgets: they 
 #: src/features/private-companies/components/profile/company-years-band.tsx:385
 msgid "rândul {0}"
 msgstr "row {0}"
+
+#: src/features/ngos/registry/finder/components/finder-table.tsx:79
+msgid "rândul {line}"
+msgstr "row {line}"
 
 #. placeholder {0}: totalCell?.value ? moneyText(totalCell.value) : '—'
 #: src/features/national-budget/analytics/components/analytics-law.tsx:632
@@ -57099,7 +57402,8 @@ msgstr "Answer received"
 #: src/features/legal/components/analytics/analysis-answer.tsx:82
 #: src/features/legal/components/analytics/legislation-analysis.tsx:118
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:194
-#: src/features/ngos/registry/components/registry-list-page.tsx:115
+#: src/features/ngos/registry/components/registry-list-page.tsx:100
+#: src/features/ngos/registry/finder/finder-page.tsx:146
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:178
 #: src/features/procurement/components/analytics/procurement-analytics-page.tsx:52
 msgid "Răspunsul"
@@ -57734,6 +58038,10 @@ msgstr "The AMEPIP register was not loaded when this was read"
 msgid "Registrul AMEPIP, {year}"
 msgstr "AMEPIP register, {year}"
 
+#: src/features/ngos/registry/finder/finder-page.tsx:83
+msgid "Registrul are deja un export mai nou; lista de aici nu îl folosește încă, ci pe cel din {captured}."
+msgstr "The registry already has a newer export; this list does not use it yet and is based on the one of {captured}."
+
 #: src/features/private-companies/lib/company-profile-text.ts:167
 msgid "Registrul are mai multe coduri de stare pentru firmă, între care „în funcțiune”; unele pot fi mențiuni, nu stări. Toate sunt listate în secțiunea Registru, niciunul nu e ales."
 msgstr "The registry holds several status codes for the company, among them \"in business\"; some may be annotations, not states. All are listed in the Registry section; none is chosen."
@@ -57829,8 +58137,13 @@ msgstr "The register covers domestic electoral rolls. Attendance also includes p
 msgid "Registrul declară acest CIF, iar la ANAF CIF-ul poartă același nume."
 msgstr "The registry declares this CIF, and at ANAF the CIF carries the same name."
 
+#: src/features/ngos/registry/finder/finder-words.ts:55
+msgid "Registrul folosește o stare pe care nu o recunoaștem."
+msgstr "The registry uses a status we do not recognise."
+
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:220
 #: src/features/ngos/organization/components/profile-parts.tsx:462
+#: src/features/ngos/registry/finder/finder-words.ts:82
 msgid "Registrul național ONG"
 msgstr "National NGO Registry"
 
@@ -59891,6 +60204,10 @@ msgstr "Write the county code, for example CJ or B."
 msgid "Scrie forma juridică, de exemplu SRL."
 msgstr "Write the legal form, for example SRL."
 
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:170
+msgid "Scrie numele localității, cu litere."
+msgstr "Write the locality’s name, in letters."
+
 #: src/features/statistics/components/comparison-dataset-picker.tsx:75
 #~ msgid "Scrie numele sau codul unui indicator, de exemplu „salariați\" sau „POP107D\"."
 #~ msgstr "Type the name or code of an indicator, for example “employees” or “POP107D”."
@@ -60200,6 +60517,7 @@ msgstr "Reading the provenance…"
 msgid "se citește…"
 msgstr "reading…"
 
+#: src/features/ngos/registry/finder/finder-page.tsx:150
 #: src/features/privacy/components/cookie-settings-page.tsx:133
 msgid "Se citește…"
 msgstr "Reading…"
@@ -60492,6 +60810,10 @@ msgstr "Loading…"
 #: src/features/procurement/lib/analytics-questions.ts:103
 msgid "Se numără doar contractele de sine stătătoare: plafoanele acordurilor-cadru și contractele subsecvente nu intră."
 msgstr "Only standalone contracts are counted: framework agreement ceilings and subsequent contracts are left out."
+
+#: src/features/ngos/registry/finder/components/finder-export.tsx:67
+msgid "Se pregătește fișierul…"
+msgstr "Preparing the file…"
 
 #: src/features/procurement/components/analytics/analytics-years.tsx:206
 #~ msgid "Se numără și acordurile-cadru."
@@ -61568,9 +61890,17 @@ msgstr "Selected UATs are already in group."
 msgid "selecția activității: {0}"
 msgstr "activity selection: {0}"
 
+#: src/features/ngos/registry/finder/finder-words.ts:201
+msgid "Selecția are {rows} de rânduri, iar un fișier poate avea cel mult {most}. Restrânge-o cu filtrele."
+msgstr "The selection has {rows} rows, and a file can have at most {most}. Narrow it with the filters."
+
 #: src/features/ngos/registry/model.ts:521
 msgid "Selecția are cel puțin {atLeast} de înregistrări: cifrele ei nu se calculează. Restrânge-o pentru un răspuns exact."
 msgstr "The selection has at least {atLeast} entries: its figures are not computed. Narrow it for an exact answer."
+
+#: src/features/ngos/registry/finder/finder-words.ts:198
+msgid "Selecția are prea multe rânduri pentru un fișier. Restrânge-o cu filtrele."
+msgstr "The selection has too many rows for a file. Narrow it with the filters."
 
 #: src/features/statistics/components/detail/detail-accordion.tsx:127
 #~ msgid "Selecția curentă nu are observații."
@@ -62621,6 +62951,10 @@ msgstr "and the High Court's archive, to {0}"
 msgid "și contra: {0}"
 msgstr "also against: {0}"
 
+#: src/features/ngos/registry/finder/finder-words.ts:156
+msgid "și din județele vecine"
+msgstr "and its neighbouring counties"
+
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:181
 #~ msgid "Și firmele cu județul necunoscut"
 #~ msgstr "Also companies with an unknown county"
@@ -62644,6 +62978,10 @@ msgstr "and {rest} more"
 #: src/features/procurement/lib/direct-purchase-text.ts:208
 msgid "și încă un produs"
 msgstr "and one more product"
+
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:161
+msgid "Și județele vecine"
+msgstr "Neighbouring counties too"
 
 #: src/features/national-budget/home/components/home-head.tsx:240
 #~ msgid "și pe ce se duc"
@@ -62903,9 +63241,14 @@ msgid "Situația din {year}, rând cu rând"
 msgstr "The {year} statement, row by row"
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:106
+#: src/features/ngos/registry/finder/finder-words.ts:91
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:87
 msgid "Situația financiară"
 msgstr "Financial statement"
+
+#: src/features/ngos/registry/finder/finder-words.ts:91
+msgid "Situația financiară pe {year}"
+msgstr "Financial statement for {year}"
 
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:111
 #~ msgid "Situația financiară pe {year}"
@@ -62990,6 +63333,10 @@ msgstr "This organisation's financial statements are not published on the platfo
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:434
 msgid "Situațiile financiare nu s-au încărcat. Asta nu spune nimic despre organizație."
 msgstr "The financial statements did not load. That says nothing about the organisation."
+
+#: src/features/ngos/registry/finder/finder-words.ts:59
+msgid "Situațiile financiare pe care le avem din ultimii doi ani nu au venituri peste zero."
+msgstr "The financial statements we have from the last two years show no revenue above zero."
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:411
 #~ msgid "Situațiile financiare nu sunt încă încărcate pentru acest CUI. Lipsa lor nu înseamnă că organizația nu le-a depus."
@@ -63655,6 +64002,10 @@ msgstr "ANAF tax status: read {fiscal}"
 msgid "Stare în registru"
 msgstr "Status in the register"
 
+#: src/features/ngos/registry/finder/components/finder-table.tsx:123
+msgid "stare neclară"
+msgstr "status unclear"
+
 #: src/features/private-companies/seo/private-company-hub-seo.ts:38
 #~ msgid "stare în registrul comerțului"
 #~ msgstr "trade register status"
@@ -63678,6 +64029,10 @@ msgstr "Unknown status"
 msgctxt "legal act"
 msgid "Stare necunoscută"
 msgstr "Status unknown"
+
+#: src/features/ngos/registry/finder/finder-words.ts:101
+msgid "stare nerecunoscută"
+msgstr "status not recognised"
 
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:74
 #~ msgid "Stare ONRC"
@@ -63717,6 +64072,7 @@ msgid "Stare: respinsă prin {rejectedBy}."
 msgstr "Status: rejected by {rejectedBy}."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:398
+#: src/features/ngos/registry/finder/finder-words.ts:74
 msgid "starea"
 msgstr "the status"
 
@@ -63757,7 +64113,8 @@ msgid "Starea în lista ANAF"
 msgstr "Status in ANAF’s list"
 
 #: src/features/ngos/hub/ngo-hub-page.tsx:488
-#: src/features/ngos/registry/components/registry-head.tsx:372
+#: src/features/ngos/registry/components/registry-head.tsx:398
+#: src/features/ngos/registry/finder/finder-words.ts:89
 msgid "Starea în registru"
 msgstr "Status in the registry"
 
@@ -63768,6 +64125,10 @@ msgstr "The enterprise’s status, by source"
 #: src/features/public-enterprises/lib/hub-head.ts:81
 msgid "Starea întreprinderilor, după fiecare sursă"
 msgstr "The enterprises’ status, by each source"
+
+#: src/features/ngos/registry/finder/finder-words.ts:90
+msgid "Starea la ANAF"
+msgstr "Status at ANAF"
 
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:117
 #~ msgid "Starea observată e cea mai avansată stare văzută în registru, nu dovada că firma e activă azi."
@@ -63798,6 +64159,7 @@ msgstr "The status, links and summary come from the earlier corpus."
 msgid "Stări"
 msgstr "Statuses"
 
+#: src/features/ngos/registry/finder/finder-words.ts:100
 #: src/features/public-enterprises/components/enterprise/enterprise-parts.tsx:70
 msgid "stări diferite"
 msgstr "different statuses"
@@ -64227,7 +64589,8 @@ msgstr "Clear all filters"
 
 #: src/features/justice/components/analysis/analysis-filters.tsx:202
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:692
-#: src/features/ngos/registry/components/registry-filters.tsx:430
+#: src/features/ngos/registry/components/registry-filters.tsx:437
+#: src/features/ngos/registry/finder/finder-page.tsx:178
 #: src/features/parliament/components/bills-stages-controls.tsx:259
 #: src/features/parliament/components/member-speeches-filter-sheet.tsx:293
 #: src/features/parliament/components/member-votes-filter-sheet.tsx:345
@@ -64376,6 +64739,10 @@ msgstr "under 0.1%"
 #: src/features/national-budget/home/lib/person-format.ts:33
 msgid "sub 1 leu"
 msgstr "under 1 leu"
+
+#: src/features/ngos/registry/finder/finder-words.ts:125
+msgid "Sub 10 mii"
+msgstr "Under 10 K"
 
 #: src/features/elections/analytics/components/locality-measure-map.tsx:35
 msgid "sub 5 puncte"
@@ -65254,6 +65621,10 @@ msgstr "Sources: <0>NGO registry<1> ↗</1><2> (opens in a new tab)</2></0>, {ca
 msgid "Surse: Portalul Legislativ și Monitorul Oficial"
 msgstr "Sources: Portalul Legislativ and the Official Gazette (Monitorul Oficial)"
 
+#: src/features/ngos/registry/finder/finder-page.tsx:252
+msgid "Surse: Registrul național ONG al Ministerului Justiției, export din {captured}"
+msgstr "Sources: the Ministry of Justice’s National NGO Registry, export of {captured}"
+
 #: src/components/charts/components/chart-view/ChartDisplayArea.tsx:220
 #: src/components/charts/redesign/chart-figure.tsx:135
 #: src/features/private-companies/components/analytics/analytics-source.tsx:84
@@ -65431,6 +65802,10 @@ msgstr "Comparison table: indicator values for each territory and period."
 #: src/features/ngos/registry/components/registry-answer.tsx:419
 msgid "Tabelul arată primele {0} de înregistrări: pentru celelalte, restrânge selecția cu filtrele."
 msgstr "The table shows the first {0} entries: for the rest, narrow the selection with the filters."
+
+#: src/features/ngos/registry/finder/components/finder-table.tsx:240
+msgid "Tabelul arată primele {most} de organizații: pentru celelalte, restrânge selecția sau exportă fișierul CSV."
+msgstr "The table shows the first {most} organisations: for the others, narrow the selection or export the CSV file."
 
 #: src/features/private-companies/components/profile/company-years-band.tsx:125
 msgid "Tabelul bilanțurilor"
@@ -69091,6 +69466,10 @@ msgstr "Last published on the platform: {0}"
 msgid "Ultima sincronizare: <0>{synced}</0>"
 msgstr "Last synced: <0>{synced}</0>"
 
+#: src/features/ngos/registry/finder/components/finder-table.tsx:133
+msgid "ultima situație financiară: {year}, {amount} lei"
+msgstr "latest financial statement: {year}, {amount} lei"
+
 #: src/features/statistics/agent/ins-dataset-markdown.ts:152
 #: src/features/statistics/components/detail/detail-series-summary.tsx:75
 #: src/features/statistics/components/detail/detail-skeletons.tsx:130
@@ -69291,6 +69670,10 @@ msgstr "A budget opens over time; its years start in 2019 (December 2023 is a PD
 msgid "Un buget: coloana lui, cum o tipăresc buletinele Excel (din 2019, nu toate lunile), de la 1 ianuarie."
 msgstr "One budget: its column, as the Excel bulletins print it (from 2019, not every month), from 1 January."
 
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:186
+msgid "Un CIF are între 2 și 10 cifre."
+msgstr "A CIF has 2 to 10 digits."
+
 #: src/features/elections/results/lib/race-words.ts:24
 msgid "Un clasament incomplet, provizoriu sau cu semnalări e marcat pe rândul lui; detaliile sunt pe pagina scrutinului."
 msgstr "An incomplete, provisional or flagged ranking is marked on its row; the details are on the contest’s page."
@@ -69365,6 +69748,7 @@ msgstr "A case counts at every court where it is registered: the same case, once
 msgid "Un exemplu, ca să vezi cum arată. Schimbă indicatorul sau teritoriile și comparația devine a ta."
 msgstr "An example, to show what it looks like. Change the indicator or the territories and the comparison becomes yours."
 
+#: src/features/ngos/registry/finder/finder-page.tsx:84
 #: src/features/ngos/registry/model.ts:514
 msgid "Un export nou al registrului întârzie: datele sunt din {captured}."
 msgstr "A new registry export is overdue: the data are from {captured}."
@@ -69436,6 +69820,10 @@ msgstr "A bill with no classifiable sign in the source has no initiator in the l
 #: src/features/parliament/components/votes-register-source.tsx:25
 msgid "Un rând este o divizare: o singură chemare la vot din plen. Ședințele comune ale celor două Camere apar sub numele „Camerele reunite\"."
 msgstr "One row is one division: a single call to vote in the plenary. Joint sittings of the two Chambers appear under the name “Joint sitting”."
+
+#: src/features/ngos/registry/finder/finder-page.tsx:87
+msgid "Un rând este o organizație. Dacă are mai multe intrări în registru și ele nu se potrivesc, valoarea lipsește."
+msgstr "A row is one organisation. If it has several registry entries and they disagree, the value is missing."
 
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:401
 msgid "Un rând fără valoare în această perioadă („—\", motivul la indicator) rămâne în arbore; grupa lui nu mai e suma rândurilor arătate."
@@ -69762,6 +70150,10 @@ msgstr "Some rankings have no separately published total to be checked against."
 #: src/features/parliament/components/committees-list-controls.tsx:227
 msgid "Unele comisii nu au tipul publicat. Ele apar ca „Tip nepublicat” și nu intră la filtrul de tip."
 msgstr "Some committees have no published type. They appear as “Type not published” and are not counted in the type filter."
+
+#: src/features/ngos/registry/finder/finder-access.ts:83
+msgid "Unele filtre din acest link nu au fost aplicate."
+msgstr "Some filters in this link were not applied."
 
 #: src/features/legal/components/legislation-honesty-notes.tsx:82
 #~ msgid "Unele documente nu au structură pe articole, deci navigarea pe articol nu le acoperă."
@@ -70403,6 +70795,10 @@ msgstr "public utility"
 #: src/features/ngos/registry/components/registry-head.tsx:116
 msgid "Utilitate publică"
 msgstr "Public utility"
+
+#: src/features/ngos/registry/finder/finder-words.ts:75
+msgid "utilitatea publică"
+msgstr "the public utility status"
 
 #: src/components/provenance/source-provenance.tsx:436
 #~ msgid "Utilitate publică (SGG)"
@@ -71320,6 +71716,10 @@ msgstr "VAT Reality Check"
 msgid "VAT, Income, Profit"
 msgstr "VAT, Income, Profit"
 
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:153
+msgid "Vecinii"
+msgstr "Neighbours"
+
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1711
 #~ msgid "vechi"
 #~ msgstr "vechi"
@@ -71368,6 +71768,10 @@ msgstr "revenue"
 msgid "Venituri"
 msgstr "Revenue"
 
+#: src/features/ngos/registry/finder/components/finder-table.tsx:167
+msgid "Venituri {year}"
+msgstr "Revenue {year}"
+
 #: src/components/entities/EntityFinancialTrendsTable.tsx:65
 #: src/features/entities/agent/entity-markdown.ts:271
 msgid "Venituri − cheltuieli"
@@ -71389,6 +71793,10 @@ msgstr "Revenue of {amount} in {year}, needs checking, from the published financ
 #: src/features/ngos/organization/head.ts:63
 msgid "Venituri de {amount} în {year}, din situațiile financiare publicate."
 msgstr "Revenue of {amount} in {year}, from the published financial statements."
+
+#: src/features/ngos/registry/finder/finder-words.ts:105
+msgid "venituri de verificat"
+msgstr "revenue that needs checking"
 
 #: src/features/ngos/organization/components/ngo-years-chart.tsx:276
 msgid "Venituri de verificat"
@@ -71436,6 +71844,14 @@ msgstr "Revenue minus spending of the city halls and the county council, as a pe
 msgid "Venituri minus cheltuieli, ca procent din venituri"
 msgstr "Revenue minus spending, as a percentage of revenue"
 
+#: src/features/ngos/registry/finder/finder-words.ts:107
+msgid "venituri necompletate"
+msgstr "revenue left blank"
+
+#: src/features/ngos/registry/finder/finder-words.ts:106
+msgid "venituri neevaluate"
+msgstr "revenue not assessed"
+
 #: src/features/national-budget/home/lib/home-format.ts:25
 msgid "Venituri nefiscale"
 msgstr "Non-tax revenue"
@@ -71445,6 +71861,10 @@ msgctxt "national budget classification"
 msgid "Venituri nefiscale"
 msgstr "Non-tax revenue"
 
+#: src/features/ngos/registry/finder/finder-words.ts:104
+msgid "venituri negative"
+msgstr "negative revenue"
+
 #: src/features/ngos/hub/ngo-hub-page.tsx:222
 msgid "Venituri non-profit în {financeYear}"
 msgstr "Non-profit revenue in {financeYear}"
@@ -71452,6 +71872,10 @@ msgstr "Non-profit revenue in {financeYear}"
 #: src/features/budget-map/lib/map-page-measures.ts:80
 msgid "Venituri pe locuitor"
 msgstr "Revenue per resident"
+
+#: src/features/ngos/registry/finder/finder-words.ts:102
+msgid "venituri peste zero"
+msgstr "revenue above zero"
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:1077
 msgid "venituri prevăzute"
@@ -71511,6 +71935,10 @@ msgctxt "national budget classification"
 msgid "Venituri totale"
 msgstr "Total revenue"
 
+#: src/features/ngos/registry/finder/finder-words.ts:103
+msgid "venituri zero"
+msgstr "zero revenue"
+
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:758
 msgid "venituri, {when}"
 msgstr "revenue, {when}"
@@ -71519,9 +71947,17 @@ msgstr "revenue, {when}"
 msgid "Venituri, {year}"
 msgstr "Revenue, {year}"
 
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:70
+msgid "Venituri, lei"
+msgstr "Revenue, lei"
+
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:812
 msgid "Veniturile acoperă"
 msgstr "Revenue covers"
+
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:76
+msgid "Veniturile din {first}–{last}, toți cei trei ani, neajustate cu inflația."
+msgstr "Revenue in {first}–{last}, all three years, not adjusted for inflation."
 
 #. placeholder {0}: months.year
 #. placeholder {1}: months.year - 1
@@ -71601,6 +72037,14 @@ msgstr "The revenues and spending of Romania's public budgets, by chapter and su
 #: src/routes/budget-explorer.tsx:48
 msgid "Veniturile și cheltuielile publice pe sectoare bugetare, după clasificația funcțională sau economică, pentru perioada aleasă."
 msgstr "Public revenue and spending by budget sector, by functional or economic classification, for the chosen period."
+
+#: src/features/ngos/registry/finder/finder-page.tsx:89
+msgid "Veniturile sunt cele din situațiile financiare depuse, în lei, neajustate cu inflația. Le avem doar pentru organizațiile de care am legat un CIF."
+msgstr "Revenue comes from the filed financial statements, in lei, not adjusted for inflation. We have it only for the organisations we have linked a CIF to."
+
+#: src/features/ngos/registry/finder/finder-words.ts:58
+msgid "Veniturile sunt necompletate, neevaluate sau de verificat."
+msgstr "The revenue is left blank, not assessed or needs checking."
 
 #. placeholder {0}: periods[0]
 #. placeholder {1}: periods[periods.length - 1]

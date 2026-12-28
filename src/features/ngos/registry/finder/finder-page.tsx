@@ -1,0 +1,257 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { msg, plural, t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+import { RuledFrame } from '@/components/landing-skin/ruled-frame'
+import { formatNgoDate, formatNgoNumber, formatNgoShare } from '@/features/ngos/hub/ngo-format'
+import { NGO_REGISTRY_SUMMARY } from '@/features/ngos/hub/registry-summary'
+import type { NgoRegistrySummary } from '@/features/ngos/hub/registry-summary-types'
+import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
+import { AnswerPanel, AxisTabs, GroupTable, Pending, RegistryFigures, type AnswerAxis } from '../components/registry-answer'
+import { CountyViewToggle, RegistryCountyMap, type CountyMapWords, type CountyView } from '../components/registry-county-map'
+import { RegistryFilters } from '../components/registry-filters'
+import { RegistryHead, StatusNav } from '../components/registry-head'
+import { RegistryShell } from '../components/registry-list-page'
+import { tallyFromData, type RegistryFigure, type Tally } from '../counts'
+import { queryOf, TABLE_PAGE, type GroupAxis, type RegistryNotes, type RegistryQuery } from '../model'
+import { withView } from '../registry-search'
+import { useAddressed } from '../use-addressed'
+import { viewOf } from '../view'
+import { FinderExport } from './components/finder-export'
+import { ActivityFilters, CodeFilter, PlaceFilters } from './components/finder-filters'
+import { FinderTable } from './components/finder-table'
+import { unappliedText, useRefuseFinder } from './finder-access'
+import type { FinderCounts, FinderPage } from './finder-api'
+import { ACTIVITIES } from './finder-contract'
+import { asFinderQuery, EMPTY_FINDER, filtersOf, finderAddress, finderFilterOf, finderKey, withFilters, type FinderQuery } from './finder-search'
+import { activitiesLabel, activityBasis, filterPhrases, finderTitle, isEmptyFinder, organizationsText } from './finder-words'
+import { useFinderRead } from './use-finder'
+
+/**
+ * `/ngos/registry` with the advanced filters: the registry page's own head,
+ * status bar, tabs and filter panel, over the finder's list — one row an
+ * organisation, counted by the API. Rendered in the browser only, after the
+ * API has said that the visitor may use it.
+ */
+
+/** The API's counts as the page's tally, so its breakdowns and its map draw them. */
+function tallyOf(total: number, counts: FinderCounts, counties: NgoRegistrySummary['counties']): Tally {
+  const pairs = (list: FinderCounts['county']) => list.map(({ value, count }) => [value, count] as const)
+  const spelling = new Map(counties.map((county) => [county.code, county.source]))
+  return tallyFromData({
+    capturedAt: null,
+    total,
+    withCui: 0,
+    by: {
+      judet: pairs(counts.county).map(([value, count]) => [value === null ? null : (spelling.get(value) ?? value), count] as const),
+      forma: pairs(counts.category),
+      stare: pairs(counts.status),
+      localitate: [],
+      an: [],
+    },
+  })
+}
+
+/** The axes the API counts, less those the question fixes; with the neighbours in, the counties are several again. */
+function axesOf(query: FinderQuery): readonly GroupAxis[] {
+  return [
+    ...(query.county === null || query.neighbours ? (['judet'] as const) : []),
+    ...(query.category === null ? (['forma'] as const) : []),
+    ...(query.status === null ? (['stare'] as const) : []),
+  ]
+}
+
+/** How active the selection is: its organisations on each level it may hold; one level alone is the count itself. */
+function activityFigures(head: FinderPage | null, years: readonly number[], picked: FinderQuery['activity']): readonly RegistryFigure[] {
+  const counts = head?.counts
+  const levels = picked.length > 0 ? picked : ACTIVITIES
+  if ((head && !counts) || levels.length === 1) return []
+  return levels.map((level) => {
+    const count = counts?.activity.find((item) => item.value === level)?.count ?? 0
+    const share = head && head.totalCount > 0 ? formatNgoShare(count / head.totalCount) : null
+    const basis = activityBasis(level, years)
+    return { key: level, label: activitiesLabel(level), value: counts ? formatNgoNumber(count) : null, note: share ? `${share}, ${basis}` : basis }
+  })
+}
+
+function notesOf(head: FinderPage | null, unapplied: boolean): RegistryNotes {
+  const snapshot = head?.snapshot
+  const captured = snapshot ? formatNgoDate(snapshot.capturedAt.slice(0, 10)) : ''
+  return {
+    alerts: [
+      ...(unapplied ? [unappliedText()] : []),
+      ...(snapshot && !snapshot.isCurrent ? [t`Registrul are deja un export mai nou; lista de aici nu îl folosește încă, ci pe cel din ${captured}.`] : []),
+      ...(snapshot?.isCurrent && snapshot.refreshOverdue ? [t`Un export nou al registrului întârzie: datele sunt din ${captured}.`] : []),
+    ],
+    facts: [
+      t`Un rând este o organizație. Dacă are mai multe intrări în registru și ele nu se potrivesc, valoarea lipsește.`,
+      t`Nivelul de activitate e calculat din starea în registru, din veniturile ultimilor doi ani și din starea la ANAF. Apasă pe nivel pentru fiecare fapt, cu sursa și data lui.`,
+      t`Veniturile sunt cele din situațiile financiare depuse, în lei, neajustate cu inflația. Le avem doar pentru organizațiile de care am legat un CIF.`,
+    ],
+  }
+}
+
+export function NgoFinderPage({ search }: { readonly search: Record<string, unknown> }) {
+  const navigate = useNavigate({ from: '/ngos/registry/' })
+  const counties = NGO_REGISTRY_SUMMARY.counties
+  const { query: plain, unread } = queryOf(search, counties)
+  const { filters, unused } = filtersOf(search, plain.county)
+  const query: FinderQuery = { ...plain, ...filters }
+  const key = finderKey(query)
+  const view = viewOf(search)
+  const change = (next: RegistryQuery | FinderQuery) =>
+    void navigate({ search: (previous: Record<string, unknown>) => finderAddress(previous, asFinderQuery(next)), resetScroll: false })
+  // What the page could not use leaves the address with the first change, a change of view too.
+  const onView = (next: Parameters<typeof withView>[1]) =>
+    void navigate({ search: (previous: Record<string, unknown>) => withView(withFilters(previous, query), next), replace: true, resetScroll: false })
+
+  const [open, setOpen] = useState(false)
+  const [axis, setAxis] = useAddressed<AnswerAxis>(view.axis, '', (next) => onView({ by: next === 'inregistrari' ? undefined : next }))
+  const [countyView, setCountyView] = useAddressed<CountyView>(view.countyView, '', (next) => onView({ view: next === 'map' ? 'map' : undefined }))
+  const [asked, setPage] = useAddressed(view.page, key, (next) => onView({ page: next > 1 ? next : undefined }))
+  const read = useFinderRead(query, counties, asked)
+  const refuse = useRefuseFinder()
+  useEffect(() => {
+    if (read.refused) refuse()
+  }, [read.refused, refuse])
+
+  const { head, years } = read
+  const total = head?.totalCount ?? null
+  const page = total ? Math.min(asked, Math.ceil(total / TABLE_PAGE)) : asked
+  const phrases = filterPhrases(query)
+  const tally = head?.counts && total !== null ? tallyOf(total, head.counts, counties) : null
+  const axes = axesOf(query)
+  // The tabs stay while a question is read; without the API's counts there are none.
+  const tabs = head && !tally ? [] : axes
+  const shownAxis = axis !== 'inregistrari' && tabs.includes(axis) ? axis : 'inregistrari'
+  const figures = activityFigures(head, years, query.activity)
+  const unclear = head?.unclearCountyCount ?? 0
+  const selection = { filter: finderFilterOf(query, counties), includeNeighbours: query.neighbours }
+  // A county picked from the breakdown is that county alone.
+  const drill = (next: RegistryQuery) => change(shownAxis === 'judet' ? { ...next, neighbours: false } : next)
+
+  return (
+    <RegistryShell>
+      <RegistryHead
+        query={query}
+        counties={counties}
+        snapshot={head?.snapshot ?? null}
+        notes={notesOf(head, unused || unread.length > 0)}
+        extras={phrases.map((phrase) => ({ ...phrase, onRemove: () => change(phrase.next) }))}
+        onChange={change}
+        onFilters={() => setOpen(true)}
+      />
+      <StatusNav query={query} counties={counties} title={finderTitle(query, counties)} onChange={change} />
+      {read.failed && !head ? null : figures.length > 0 ? <RegistryFigures figures={figures} /> : null}
+      <section className="border-b" aria-label={t`Răspunsul`}>
+        <RuledFrame className="py-12 sm:py-16">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p className="text-sm" aria-live="polite">
+              <span className="text-lg font-semibold tabular-nums">{total === null ? (read.failed ? '' : t`Se citește…`) : organizationsText(total)}</span>
+              {unclear > 0 ? (
+                <span className="block text-muted-foreground">
+                  {plural(unclear, {
+                    one: 'Încă una se potrivește, dar județul ei din registru e neclar.',
+                    few: 'Alte # se potrivesc, dar județul lor din registru e neclar.',
+                    other: 'Alte # se potrivesc, dar județul lor din registru e neclar.',
+                  })}
+                </span>
+              ) : null}
+            </p>
+            <FinderExport key={key} selection={selection} disabled={!total} onRefused={refuse} />
+          </div>
+          <AxisTabs tabs={['inregistrari', ...tabs]} axis={shownAxis} off={false} recordsLabel={t`Organizații`} onAxis={setAxis} />
+          <AnswerPanel axis={shownAxis}>
+            <div className="mt-3">
+              {shownAxis === 'judet' && tally ? <CountyViewToggle view={countyView} onView={setCountyView} className="mb-3 mt-1" /> : null}
+              {read.failed && !head ? (
+                <div className="py-6">
+                  <HubLoadError onRetry={read.retry} />
+                </div>
+              ) : head === null ? (
+                <Pending rows={10} />
+              ) : total === 0 ? (
+                <div className="py-6 text-sm text-muted-foreground">
+                  <p>{t`Nicio organizație pentru această selecție.`}</p>
+                  {isEmptyFinder(query) ? null : (
+                    <button type="button" onClick={() => change(EMPTY_FINDER)} className="mt-3 inline-flex min-h-11 items-center border px-3 font-medium text-foreground hover:bg-muted sm:min-h-10">
+                      {t`Șterge tot`}
+                    </button>
+                  )}
+                </div>
+              ) : shownAxis === 'judet' && tally && countyView === 'map' ? (
+                <FinderCountyMap key={key} query={query} counties={counties} tally={tally} />
+              ) : shownAxis !== 'inregistrari' && tally ? (
+                <GroupTable key={`${shownAxis}:${key}`} query={query} counties={counties} tally={tally} axis={shownAxis} countHeading={t`Organizații`} onChange={drill} />
+              ) : (
+                <>
+                  <FinderTable rows={read.rows} total={head.totalCount} years={years} page={page} onPage={setPage} />
+                  {read.reading && read.rows.length <= (page - 1) * TABLE_PAGE ? <Pending rows={6} /> : null}
+                  {read.failed ? (
+                    <div className="mt-3">
+                      <HubLoadError onRetry={read.retry} />
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </AnswerPanel>
+        </RuledFrame>
+      </section>
+      <RuledFrame className="py-8">
+        <Sources head={head} />
+      </RuledFrame>
+      <RegistryFilters
+        query={query}
+        counties={counties}
+        count={total === null ? null : organizationsText(total)}
+        extra={{
+          active: phrases.length,
+          group: <ActivityFilters query={query} years={years} onChange={change} />,
+          where: <PlaceFilters query={query} onChange={change} />,
+          which: <CodeFilter query={query} onChange={change} />,
+        }}
+        onChange={change}
+        open={open}
+        onOpenChange={setOpen}
+      />
+    </RegistryShell>
+  )
+}
+
+/** A county of the map is that county alone. */
+const countyAddress = (previous: Record<string, unknown>, next: RegistryQuery) => finderAddress(previous, { ...asFinderQuery(next), neighbours: false })
+
+/** The registry's county map, counting organisations. */
+function FinderCountyMap(props: { readonly query: FinderQuery; readonly counties: NgoRegistrySummary['counties']; readonly tally: Tally }) {
+  const { i18n } = useLingui()
+  const words = useMemo<CountyMapWords>(
+    () => ({
+      legend: i18n._(msg`Organizații pe județe`),
+      unit: i18n._(msg({ message: 'organizații', context: 'căutător ONG' })),
+      countUnit: (count) => plural(count, { one: 'organizație', few: 'organizații', other: 'de organizații' }),
+      unplaced: (count) =>
+        plural(count, {
+          one: 'O organizație fără un județ clar nu apare pe hartă.',
+          few: '# organizații fără un județ clar nu apar pe hartă.',
+          other: '# de organizații fără un județ clar nu apar pe hartă.',
+        }),
+    }),
+    [i18n],
+  )
+  return <RegistryCountyMap {...props} words={words} addressOf={countyAddress} />
+}
+
+/** The three sources the list is made of. */
+function Sources({ head }: { readonly head: FinderPage | null }) {
+  if (!head) return null
+  const captured = formatNgoDate(head.snapshot.capturedAt.slice(0, 10))
+  const [last, , first] = head.loadedYears
+  return (
+    <p className="text-xs leading-relaxed text-muted-foreground">
+      {t`Surse: Registrul național ONG al Ministerului Justiției, export din ${captured}`}
+      {last && first ? t`; situațiile financiare ${first}–${last}, Ministerul Finanțelor` : ''}
+      {t`; starea înregistrării fiscale, ANAF.`}
+    </p>
+  )
+}

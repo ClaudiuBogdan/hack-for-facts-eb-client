@@ -6,6 +6,7 @@ import { NGO_REGISTRY_SUMMARY } from '@/features/ngos/hub/registry-summary'
 import type { RegistrySearch } from '../api'
 import { figuresOf } from '../counts'
 import { groupAxes, notesOf, queryOf, questionOf, selectionKey, TABLE_PAGE, type RegistryQuery } from '../model'
+import { useAddressed } from '../use-addressed'
 import { viewOf } from '../view'
 import { FIRST_READ_TABLE_PAGES, useRegistryRead, type RegistrySeed } from '../use-registry-read'
 import { AnswerPanel, AnswerTabs, GroupTable, Pending, RecordsTable, RegistryFigures, SourceLine, YearsBars, type AnswerAxis } from './registry-answer'
@@ -29,26 +30,7 @@ import { RegistryHead, StatusNav } from './registry-head'
  * its page, and a shared link opens the same tab, list or map.
  */
 
-/**
- * One piece of the answer's view: shown at once, written to the address
- * after. The address wins whenever it changes (Back, a link) or the
- * selection does (`scope`) — not by remounting the page on a new address,
- * which would close and reopen the filter sheet, its focus lost.
- */
-function useAddressed<T>(fromAddress: T, scope: string, write: (value: T) => void): readonly [T, (value: T) => void] {
-  const [local, setLocal] = useState({ from: fromAddress, scope, value: fromAddress })
-  const current = local.from === fromAddress && local.scope === scope
-  if (!current) setLocal({ from: fromAddress, scope, value: fromAddress })
-  return [
-    current ? local.value : fromAddress,
-    (value: T) => {
-      setLocal({ from: fromAddress, scope, value })
-      write(value)
-    },
-  ] as const
-}
-
-function Shell({ children }: { readonly children: ReactNode }) {
+export function RegistryShell({ children }: { readonly children: ReactNode }) {
   return (
     // Clip, not hide: the crux marks overhang the frame, and a hidden overflow would unstick the bar.
     <div className="relative w-full overflow-x-clip bg-background">{children}</div>
@@ -58,12 +40,15 @@ function Shell({ children }: { readonly children: ReactNode }) {
 export function NgoRegistryListPage({
   search,
   seed,
+  notice,
   onSearch,
   onView,
 }: {
   readonly search: RegistrySearch
   /** What the server read for the address it rendered. */
   readonly seed: RegistrySeed | null
+  /** One sentence above the answer. */
+  readonly notice?: string | null
   /** A new question, as the route's address. */
   readonly onSearch: (query: RegistryQuery) => void
   /**
@@ -107,13 +92,14 @@ export function NgoRegistryListPage({
   const uncountable = tally === null && (read.capped || state.error)
   const shownAxis: AnswerAxis = axis === 'inregistrari' || !groupAxes(query).includes(axis) || uncountable ? 'inregistrari' : axis
   return (
-    <Shell>
+    <RegistryShell>
       <RegistryHead query={query} counties={counties} snapshot={read.snapshot} notes={notes} onChange={onSearch} onFilters={() => setFilters(true)} />
       <StatusNav query={query} counties={counties} onChange={onSearch} />
       {/* A failed first read is said once, in the answer; the band waits for the retry. */}
       {state.error && read.pending ? null : <RegistryFigures figures={figures} />}
       <section className="border-b" aria-label={t`Răspunsul`}>
         <RuledFrame className="py-12 sm:py-16">
+          {notice ? <p className="mb-6 border-l-2 border-amber-600/60 pl-3 text-sm text-foreground">{notice}</p> : null}
           <AnswerTabs query={query} read={read} tally={tally} error={state.error} axis={shownAxis} onAxis={setAxis} />
           <AnswerPanel axis={shownAxis}>
             {shownAxis === 'inregistrari' ? (
@@ -143,6 +129,6 @@ export function NgoRegistryListPage({
         <SourceLine snapshot={read.snapshot} tally={tally} />
       </RuledFrame>
       <RegistryFilters query={query} counties={counties} count={tally?.total ?? null} onChange={onSearch} open={filters} onOpenChange={setFilters} />
-    </Shell>
+    </RegistryShell>
   )
 }
