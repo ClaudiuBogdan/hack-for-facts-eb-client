@@ -1599,6 +1599,12 @@ export const ParliamentBillLawMilestoneSchema = z.object({
   lawYear: z.number().int().optional(),
   actId: z.string().optional(),
   actTitle: z.string().optional(),
+  /** The day of the promulgation decree, `YYYY-MM-DD`; not the day of the Official Gazette. */
+  promulgatedAt: z.string().optional(),
+  /** Whose steps gave the day; absent where the API does not say. The two chambers print different days for some laws. */
+  promulgatedAtSource: ParliamentChamberSchema.optional(),
+  /** The Chamber's steps were read and hold no day of promulgation. Absent for a bill without them, or where the API does not say why. */
+  promulgationDayMissing: z.boolean().optional(),
 });
 export type ParliamentBillLawMilestone = z.infer<
   typeof ParliamentBillLawMilestoneSchema

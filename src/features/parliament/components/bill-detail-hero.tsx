@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
-import { formatBillUpdatedAt, getRecordTitle } from '../lib/formatting'
+import { formatBillDate, formatBillUpdatedAt, getRecordTitle } from '../lib/formatting'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { getBillCurrentStageLabel, getBillTypeLabel } from '../lib/bill-labels'
 import { BillLawName } from './bill-law-name'
@@ -65,6 +65,19 @@ export function BillDetailHero({ bill }: Props) {
   // = server statusText) — no fabricated Camera→Senat→final progression (the
   // real chamber position isn't known until the source exposes chamberCode).
   const updated = bill.lastUpdatedAt ? formatBillUpdatedAt(bill.lastUpdatedAt, locale) : null
+  // The day of the decree with the chamber that prints it, or that our copy of the Chamber's steps has none (owner, 26 Dec 2026).
+  const law = bill.lawMilestone
+  const promulgatedDay = law?.promulgatedAt ? formatBillDate(law.promulgatedAt, locale) : null
+  const promulgation =
+    promulgatedDay && law?.promulgatedAtSource === 'camera'
+      ? t`Promulgată la ${promulgatedDay}, potrivit Camerei Deputaților`
+      : promulgatedDay && law?.promulgatedAtSource === 'senat'
+        ? t`Promulgată la ${promulgatedDay}, potrivit Senatului`
+        : promulgatedDay
+          ? t`Promulgată la ${promulgatedDay}`
+          : law?.promulgationDayMissing
+            ? t`Ziua promulgării nu apare în etapele pe care le avem de la Camera Deputaților.`
+            : null
 
   return (
     <section className="py-8 text-white" style={{ backgroundColor: heroColor }}>
@@ -98,6 +111,7 @@ export function BillDetailHero({ bill }: Props) {
           <p className="mt-1 text-lg font-bold leading-snug text-white">
             {bill.lawMilestone ? <BillLawName law={bill.lawMilestone} /> : getBillCurrentStageLabel(bill)}
           </p>
+          {promulgation ? <p className="mt-1 max-w-[17rem] text-sm text-white/80">{promulgation}</p> : null}
           {/*
             NO route to the stages here. "Etape" is one of the four tabs a few
             centimetres below, and the Detalii tab carries "Vezi toate etapele

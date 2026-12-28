@@ -162,6 +162,30 @@ const stagesBill = () =>
   })
 
 describe('the bill dossier in English', () => {
+  it('prints the day of promulgation under the law, or that our steps hold none', () => {
+    const hero = (law: object) =>
+      render(
+        <BillProfileLayout bill={fullBill({ lawMilestone: { lawNumber: '78', lawYear: 2026, ...law } })} activeTab="detalii">
+          <span />
+        </BillProfileLayout>,
+      )
+    const dated = hero({ promulgatedAt: '2026-06-26' })
+    expect(screen.getByText('Promulgated on 26 June 2026')).toBeInTheDocument()
+    dated.unmount()
+    const chamber = hero({ promulgatedAt: '2026-08-05', promulgatedAtSource: 'camera' })
+    expect(screen.getByText('Promulgated on 5 August 2026, according to the Chamber of Deputies')).toBeInTheDocument()
+    chamber.unmount()
+    const senate = hero({ promulgatedAt: '2026-08-04', promulgatedAtSource: 'senat' })
+    expect(screen.getByText('Promulgated on 4 August 2026, according to the Senate')).toBeInTheDocument()
+    senate.unmount()
+    const missing = hero({ promulgationDayMissing: true })
+    expect(screen.getByText('The promulgation date does not appear in the steps we have from the Chamber of Deputies.')).toBeInTheDocument()
+    missing.unmount()
+    // The API does not say why there is no day: nothing is printed.
+    hero({})
+    expect(screen.queryByText(/promulgat/iu)).not.toBeInTheDocument()
+  })
+
   it('translates the hero, its procedure flags and the tab menu', () => {
     render(
       <BillProfileLayout bill={fullBill({ lawMilestone: { lawNumber: '78', lawYear: 2026 } })} activeTab="detalii">

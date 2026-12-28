@@ -212,6 +212,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'ParliamentMemberVotes',
   'ParliamentMembers',
   'ParliamentMembersList',
+  'ParliamentPromulgatedLaws',
   'ParliamentResolve',
   'ParliamentSeats',
   'ParliamentSpeech',
