@@ -172,7 +172,7 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
       const directAmount = (year: (typeof years)[number]) =>
         money.directPurchases && year.year < money.directPurchases.fromYear ? t._(msg`neincluse`) : amount(year.direct)
       const otherAmount = (year: (typeof years)[number]) => (year.otherZero ? lei(0) : amount(year.other))
-      const label = (year: (typeof years)[number]) => (year.year === money.openYear ? t._(msg`${year.year} (parțial)`) : String(year.year))
+      const label = (year: (typeof years)[number]) => (money.openYears.includes(year.year) ? t._(msg`${year.year} (parțial)`) : String(year.year))
       lines.push(
         directShown
           ? `| ${t._(msg`An`)} | ${cell(flowLabel('procurement_contract'))} | ${cell(flowLabel('direct_acquisition'))} | ${t._(msg`PNRR și buget`)} |`

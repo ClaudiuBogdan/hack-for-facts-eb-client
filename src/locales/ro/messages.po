@@ -5158,8 +5158,8 @@ msgid "{offers} până la termen."
 msgstr "{offers} până la termen."
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:272
-msgid "{openYear} e anul în curs: bara lui nu e un an întreg."
-msgstr "{openYear} e anul în curs: bara lui nu e un an întreg."
+#~ msgid "{openYear} e anul în curs: bara lui nu e un an întreg."
+#~ msgstr "{openYear} e anul în curs: bara lui nu e un an întreg."
 
 #: src/features/private-companies/components/analytics/analytics-choices.tsx:32
 msgid "{option} · parțial"
@@ -5239,23 +5239,40 @@ msgstr "{partners, plural, one {încă o firmă} few {alte # firme} other {alte 
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:178
 #: src/features/procurement/components/supplier/supplier-clients.tsx:128
-msgid "{partYear}: an în curs"
-msgstr "{partYear}: an în curs"
+#~ msgid "{partYear}: an în curs"
+#~ msgstr "{partYear}: an în curs"
 
 #: src/features/procurement/components/profile/profile-time-charts.tsx:281
-msgid "{partYear}: an în curs, date incomplete"
-msgstr "{partYear}: an în curs, date incomplete"
+#~ msgid "{partYear}: an în curs, date incomplete"
+#~ msgstr "{partYear}: an în curs, date incomplete"
 
 #. placeholder {0}: monthText(through)
 #: src/features/procurement/components/buyer/buyer-bands.tsx:178
 #: src/features/procurement/components/profile/profile-time-charts.tsx:284
-msgid "{partYear}: an în curs, până în {0}"
-msgstr "{partYear}: an în curs, până în {0}"
+#~ msgid "{partYear}: an în curs, până în {0}"
+#~ msgstr "{partYear}: an în curs, până în {0}"
 
 #. placeholder {0}: monthText(through)
 #: src/features/procurement/components/profile/profile-time-charts.tsx:283
-msgid "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
-msgstr "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
+#~ msgid "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
+#~ msgstr "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:179
+#: src/features/procurement/components/profile/profile-time-charts.tsx:283
+#: src/features/procurement/components/supplier/supplier-clients.tsx:128
+msgid "{partYear}: an incomplet"
+msgstr "{partYear}: an incomplet"
+
+#. placeholder {0}: monthText(through)
+#: src/features/procurement/components/buyer/buyer-bands.tsx:179
+#: src/features/procurement/components/profile/profile-time-charts.tsx:286
+msgid "{partYear}: an incomplet, până în {0}"
+msgstr "{partYear}: an incomplet, până în {0}"
+
+#. placeholder {0}: monthText(through)
+#: src/features/procurement/components/profile/profile-time-charts.tsx:285
+msgid "{partYear}: an incomplet, până în {0}, calculat de Transparenta.eu din lunile publicate"
+msgstr "{partYear}: an incomplet, până în {0}, calculat de Transparenta.eu din lunile publicate"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:128
 msgid "{pauses, plural, one {o pauză} few {# pauze} other {# de pauze}}"
@@ -6365,8 +6382,12 @@ msgstr "{zeros} cu valoarea 0"
 #~ msgstr "* an în curs, doar lunile complete"
 
 #: src/features/procurement/components/home/home-charts.tsx:405
-msgid "* an în curs, doar lunile cu destule date"
-msgstr "* an în curs, doar lunile cu destule date"
+#~ msgid "* an în curs, doar lunile cu destule date"
+#~ msgstr "* an în curs, doar lunile cu destule date"
+
+#: src/features/procurement/components/home/home-charts.tsx:405
+msgid "* an incomplet, doar lunile cu destule date"
+msgstr "* an incomplet, doar lunile cu destule date"
 
 #: src/features/statistics/components/detail/detail-observations-table.tsx:315
 msgid "* Teritoriul rândurilor marcate este interpretat din coordonatele INS, nu o unitate administrativă exactă."
@@ -8054,8 +8075,12 @@ msgstr "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
 #~ msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:218
-msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
-msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+
+#: src/features/procurement/components/entity/entity-procurement-cards.tsx:218
+msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/procurement/lib/analytics-text.ts:161
 #: src/features/procurement/lib/buyer-text.ts:107
@@ -11025,14 +11050,13 @@ msgid "An de sfârșit"
 msgstr "An de sfârșit"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:367
-#: src/features/procurement/components/profile/profile-years-chart.tsx:145
 msgid "an în curs"
 msgstr "an în curs"
 
 #. placeholder {0}: monthText(cutoff.direct)
 #: src/features/procurement/components/profile/profile-years-chart.tsx:145
-msgid "an în curs, până în {0}"
-msgstr "an în curs, până în {0}"
+#~ msgid "an în curs, până în {0}"
+#~ msgstr "an în curs, până în {0}"
 
 #. placeholder {0}: monthText(lastMonth, 'long')
 #. placeholder {1}: monthText(archiveMonth, 'long')
@@ -11041,16 +11065,27 @@ msgstr "an în curs, până în {0}"
 #~ msgstr "an în curs, până în {0} (arhiva ÎCCJ: {1})"
 
 #: src/features/procurement/components/profile/profile-top-row.tsx:23
-msgid "An în curs: date incomplete"
-msgstr "An în curs: date incomplete"
+#~ msgid "An în curs: date incomplete"
+#~ msgstr "An în curs: date incomplete"
 
 #: src/features/justice/components/analysis/analysis-view.tsx:27
 #: src/features/justice/components/analysis/analysis-years.tsx:64
 #: src/features/justice/components/court/justice-court-page.tsx:215
 #: src/features/justice/components/justice-years-chart.tsx:48
 #: src/features/justice/components/justice-years-chart.tsx:73
+#: src/features/private-companies/components/profile/company-money-band.tsx:270
+#: src/features/procurement/components/profile/profile-years-chart.tsx:147
 msgid "an incomplet"
 msgstr "an incomplet"
+
+#: src/features/procurement/components/profile/profile-top-row.tsx:22
+msgid "An incomplet"
+msgstr "An incomplet"
+
+#. placeholder {0}: monthText(cutoff.direct)
+#: src/features/procurement/components/profile/profile-years-chart.tsx:147
+msgid "an incomplet, până în {0}"
+msgstr "an incomplet, până în {0}"
 
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:490
 msgid "an întreg"
@@ -11735,8 +11770,8 @@ msgid "Anul hotărârii"
 msgstr "Anul hotărârii"
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:261
-msgid "anul în curs"
-msgstr "anul în curs"
+#~ msgid "anul în curs"
+#~ msgstr "anul în curs"
 
 #: src/features/national-budget/home/components/person-head.tsx:201
 msgid "Anul în curs"
@@ -11747,8 +11782,8 @@ msgstr "Anul în curs"
 #~ msgstr "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:351
-msgid "Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
-msgstr "Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgid "Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgstr "Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/national-budget/home/components/home-now.tsx:64
 #~ msgid "Anul în curs, {year}, oricare ar fi anul ales mai sus."
@@ -11757,6 +11792,10 @@ msgstr "Anul în curs merge până la ultima lună cu destule date în SEAP. Sum
 #: src/features/national-budget/home/components/person-year.tsx:230
 msgid "Anul în curs, lună de lună"
 msgstr "Anul în curs, lună de lună"
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:351
+msgid "Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+msgstr "Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/parliament/components/stenograme-controls.tsx:167
 msgid "Anul intervențiilor"
@@ -21808,8 +21847,13 @@ msgstr "Contractele subsecvente din anunț"
 
 #. placeholder {0}: view.awardsFloor.slice(0, 4)
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:459
-msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
-msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+#~ msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+#~ msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+
+#. placeholder {0}: view.awardsFloor.slice(0, 4)
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:459
+msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
+msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
 
 #. placeholder {0}: periodText(profile.period)
 #: src/features/procurement/components/supplier/supplier-bands.tsx:213
@@ -23299,8 +23343,8 @@ msgid "Cum au evoluat "
 msgstr "Cum au evoluat "
 
 #: src/features/procurement/lib/analytics-questions.ts:99
-msgid "Cum au evoluat achizițiile directe din 2019?"
-msgstr "Cum au evoluat achizițiile directe din 2019?"
+#~ msgid "Cum au evoluat achizițiile directe din 2019?"
+#~ msgstr "Cum au evoluat achizițiile directe din 2019?"
 
 #: src/features/procurement/lib/analytics-questions.ts:101
 msgid "Cum au evoluat contractele, pe trimestre?"
@@ -24541,6 +24585,14 @@ msgstr "Datele nu s-au putut actualiza. Se afișează ultimul răspuns primit."
 #: src/features/studies/components/study-figure.tsx:64
 msgid "Datele nu se pot descărca încă: verificăm condițiile de reutilizare ale surselor."
 msgstr "Datele nu se pot descărca încă: verificăm condițiile de reutilizare ale surselor."
+
+#: src/features/private-companies/components/profile/company-money-band.tsx:282
+msgid "Datele pentru {firstOpen} nu sunt încă întregi: bara lui nu e un an întreg."
+msgstr "Datele pentru {firstOpen} nu sunt încă întregi: bara lui nu e un an întreg."
+
+#: src/features/private-companies/components/profile/company-money-band.tsx:284
+msgid "Datele pentru {firstOpen} și {nextOpen} nu sunt încă întregi: barele lor nu sunt ani întregi."
+msgstr "Datele pentru {firstOpen} și {nextOpen} nu sunt încă întregi: barele lor nu sunt ani întregi."
 
 #: src/components/provenance/source-provenance.tsx:604
 #~ msgid "Datele pot fi depășite"
@@ -36360,8 +36412,8 @@ msgid "În curând"
 msgstr "În curând"
 
 #: src/features/procurement/components/profile/profile-year-select.tsx:108
-msgid "în curs"
-msgstr "în curs"
+#~ msgid "în curs"
+#~ msgstr "în curs"
 
 #: src/routes/justitie.cautare.tsx:63
 #~ msgid "În curs"
@@ -37392,6 +37444,7 @@ msgstr "Venituri vs. Cheltuieli"
 #~ msgstr "Venituri/Cheltuieli"
 
 #: src/features/elections/results/lib/race-words.ts:7
+#: src/features/procurement/components/profile/profile-year-select.tsx:108
 msgid "incomplet"
 msgstr "incomplet"
 
@@ -40972,8 +41025,12 @@ msgid "Lei / locuitor"
 msgstr "Lei / locuitor"
 
 #: src/features/procurement/lib/analytics-questions.ts:99
-msgid "Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial."
-msgstr "Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial."
+#~ msgid "Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial."
+#~ msgstr "Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial."
+
+#: src/features/procurement/lib/analytics-questions.ts:99
+msgid "Lei ai fiecărui an, neajustați cu inflația; ultimul an poate fi incomplet."
+msgstr "Lei ai fiecărui an, neajustați cu inflația; ultimul an poate fi incomplet."
 
 #: src/features/procurement/components/home/home-context-bands.tsx:123
 #: src/features/procurement/lib/analytics-text.ts:387
@@ -45178,8 +45235,12 @@ msgid "Navigation"
 msgstr "Navigare"
 
 #: src/features/procurement/lib/profile-period-text.ts:29
-msgid "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări."
-msgstr "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări."
+msgid "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări."
+msgstr "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări."
+
+#: src/features/procurement/lib/profile-period-text.ts:29
+#~ msgid "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări."
+#~ msgstr "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări."
 
 #: src/features/procurement/lib/direct-purchase-text.ts:229
 msgid "Neacceptată la timp"
@@ -68958,8 +69019,12 @@ msgstr "Un an"
 #~ msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
 
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:464
-msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
-msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+#~ msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+#~ msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:464
+msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
+msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
 
 #: src/features/private-companies/lib/company-profile-text.ts:494
 msgid "Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori."

@@ -26,7 +26,7 @@ export function periodBeforeText(period: ProfilePeriod): string {
 
 /** How the last month is chosen (`cutoffMonth`), said once on a page, in its notes. */
 export function cutoffRuleText(): string {
-  return t`Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări.`
+  return t`Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări.`
 }
 
 /** A span of months: „iunie 2025 – mai 2026". */

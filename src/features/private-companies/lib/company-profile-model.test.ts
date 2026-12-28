@@ -737,7 +737,7 @@ describe('buildCompanyProfileModel', () => {
     }
   })
 
-  it('calls only the calendar year in progress a part of a year, never a company’s last active year', () => {
+  it('calls a year after SEAP’s last whole one a part of a year, never a company’s last active year', () => {
     const withMoneyTo = (year: number) =>
       companyProfile({
         publicMoney: {
@@ -750,10 +750,12 @@ describe('buildCompanyProfileModel', () => {
           ],
         },
       })
-    const now = new Date(2026, 8, 24)
-    expect(buildCompanyProfileModel(withMoneyTo(2026), { now }).money.openYear).toBe(2026)
+    const openYears = (year: number) => buildCompanyProfileModel(withMoneyTo(year)).money.openYears
+    expect(openYears(2026)).toEqual([2026])
+    // Records of 2027 do not make 2026 whole.
+    expect(openYears(2027)).toEqual([2026, 2027])
     // A company whose last contract was in 2023 has a whole 2023.
-    expect(buildCompanyProfileModel(withMoneyTo(2023), { now }).money.openYear).toBeNull()
+    expect(openYears(2023)).toEqual([])
   })
 
   it('counts records with no amount from the flows when the source gives no years', () => {
