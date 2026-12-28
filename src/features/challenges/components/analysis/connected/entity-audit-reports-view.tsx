@@ -1,13 +1,14 @@
 import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
-import { CatalogueNotes, ReportList } from '@/features/court-audits/components/report-list'
+import { ArrowRight } from 'lucide-react'
+import { ReportsByYear } from '@/features/court-audits/components/report-list'
+import { CatalogueNotes } from '@/features/court-audits/components/report-parts'
 import type { PageLocale } from './entity-connected-format'
 import { NotRead, PageCard, Pending } from './entity-connected-parts'
 import { useEntityAuditReports } from './use-entity-audit-reports'
 
-export function EntityAuditReportsView({ cui, entityName, locale, onMainView }: {
+export function EntityAuditReportsView({ cui, locale, onMainView }: {
   readonly cui: string
-  readonly entityName: string
   readonly locale: PageLocale
   readonly onMainView: () => void
 }) {
@@ -18,10 +19,14 @@ export function EntityAuditReportsView({ cui, entityName, locale, onMainView }: 
   }
   return (
     <PageCard labelledBy="entity-view-audit-reports-title">
-      <h2 id="entity-view-audit-reports-title" className="text-xl font-bold tracking-tight sm:text-2xl">
-        {t`Rapoarte de audit`}
-      </h2>
-      <div className="mt-2 mb-5"><CatalogueNotes readOn={state.data.catalogueReadOn} locale={locale} /></div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 id="entity-view-audit-reports-title" className="text-xl font-bold tracking-tight sm:text-2xl">
+          {t`Rapoarte de audit`}
+          {state.data.total > 0 ? <span className="ml-2 font-normal tabular-nums text-muted-foreground">{state.data.total}</span> : null}
+        </h2>
+        <CatalogueNotes readOn={state.data.catalogueReadOn} locale={locale} />
+      </div>
+      <p className="mb-5 mt-1 text-sm text-muted-foreground">{t`Ce a verificat Curtea de Conturi la această instituție.`}</p>
       {state.kind === 'none' && (
         <>
           <p role="status" className="text-sm">{t`Nu apar rapoarte pentru această instituție.`}</p>
@@ -30,9 +35,10 @@ export function EntityAuditReportsView({ cui, entityName, locale, onMainView }: 
           </button>
         </>
       )}
-      <ReportList reports={state.data.items} locale={locale} entityName={entityName} />
-      <Link to="/audit-reports" search={locale === 'en' ? { lang: 'en' } : {}} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-        {t`Rapoartele de audit din toată țara`}
+      <ReportsByYear reports={state.data.items} locale={locale} />
+      <Link to="/audit-reports" search={locale === 'en' ? { lang: 'en' } : {}} className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {t`Caută la altă instituție`}
+        <ArrowRight aria-hidden="true" className="size-4" />
       </Link>
     </PageCard>
   )

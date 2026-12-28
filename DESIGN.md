@@ -1121,6 +1121,16 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-28 — The audit reports' list opens with a search, and every control says its
+  own state.** `/audit-reports`: whose report comes first (a field over institutions'
+  names), then county and year as buttons that show the value chosen with its own ✕, then
+  the kinds as boxes that say what each audit asks and how many reports it has under the
+  other filters. A report is one compact row with one button per file. The notes on the
+  list stand behind the day it was read, and in full where nothing is found. The rows
+  follow their own list's width, so the institution's page uses the same parts.
+  *Why:* the owner asked for a cleaner page with controls that are intuitive and useful;
+  a reader comes for one institution. The sentence headline of `/ngos/registry` was not
+  taken: four plain questions are quicker to use as visible controls.
 - **2026-12-24 — A final vote's page says which chamber adopted the bill, and on whose
   word.** In the line under the counts: „Adoptat de Senat, potrivit fișei proiectului pe
   senat.ro", by the rule of the share card (`features/parliament/lib/final-vote-record.ts`).

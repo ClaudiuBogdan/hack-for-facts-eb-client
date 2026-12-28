@@ -2559,7 +2559,7 @@ export function ChallengeEntityAnalysisPage({
       case 'audit-reports':
         return (
           <Suspense fallback={<EntityViewContentFallback />}>
-            <DeferredEntityAuditReportsView cui={entityCui} entityName={entity.name} locale={locale} onMainView={() => handleViewChange('main-info')} />
+            <DeferredEntityAuditReportsView cui={entityCui} locale={locale} onMainView={() => handleViewChange('main-info')} />
           </Suspense>
         )
 
