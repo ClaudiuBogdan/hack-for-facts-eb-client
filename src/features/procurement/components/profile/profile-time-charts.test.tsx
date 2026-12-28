@@ -47,11 +47,11 @@ describe('YearsChart', () => {
   it('says the year in progress is computed by Transparenta.eu only where its caller sums it', () => {
     const columns = [column(2025), column(2026, { part: true })]
     const { unmount } = wrap(<YearsChart columns={columns} picked={2025} hasDirect partYear={2026} through="2026-05" text={TEXT} partComputed onChoice={vi.fn()} />)
-    expect(screen.getByText(/^2026: an în curs, până în .+, calculat de Transparenta\.eu din lunile publicate$/u)).toBeInTheDocument()
+    expect(screen.getByText(/^2026: an incomplet, până în .+, calculat de Transparenta\.eu din lunile publicate$/u)).toBeInTheDocument()
     unmount()
     // A bar the API counts itself (a supplier's contracts): no such words.
     wrap(<YearsChart columns={columns} picked={2025} hasDirect={false} partYear={2026} through="2026-05" text={TEXT} onChoice={vi.fn()} />)
-    expect(screen.getByText(/^2026: an în curs, până în /u).textContent).not.toContain('Transparenta.eu')
+    expect(screen.getByText(/^2026: an incomplet, până în /u).textContent).not.toContain('Transparenta.eu')
   })
 
   it('says once for the whole chart when every year is a sum of months (the supplier page)', () => {
@@ -59,7 +59,7 @@ describe('YearsChart', () => {
     wrap(<YearsChart columns={columns} picked={2025} hasDirect partYear={2026} through="2026-05" text={TEXT} allComputed onChoice={vi.fn()} />)
     expect(screen.getAllByText(/calculat[ăe]* de Transparenta\.eu/u)).toHaveLength(1)
     expect(screen.getByText('Achizițiile directe pe ani: sume calculate de Transparenta.eu din lunile publicate.')).toBeInTheDocument()
-    expect(screen.getByText(/^2026: an în curs, până în /u).textContent).not.toContain('Transparenta.eu')
+    expect(screen.getByText(/^2026: an incomplet, până în /u).textContent).not.toContain('Transparenta.eu')
   })
 
   it('keeps its table for assistive technology in a clipped box of its own, so a phone never scrolls sideways', () => {
@@ -139,10 +139,10 @@ describe('MonthsGrid', () => {
 
 describe('CountByYear', () => {
   it('names each year’s count, the year in progress in its own words', () => {
-    wrap(<CountByYear points={countYearsOf([{ year: 2019, count: 5 }, { year: 2021, count: 7 }], 2022)} partYear={2022} partLabel="2022: an în curs" picked={2021} caption="Firme pe an" label="Firme pe an" countOf={(count) => `${count} firme`} />)
+    wrap(<CountByYear points={countYearsOf([{ year: 2019, count: 5 }, { year: 2021, count: 7 }], 2022)} partYear={2022} partLabel="2022: an incomplet" picked={2021} caption="Firme pe an" label="Firme pe an" countOf={(count) => `${count} firme`} />)
     // A year between two the series names had none, and is drawn as none.
     expect(screen.getAllByRole('button').map((bar) => bar.getAttribute('aria-label'))).toEqual(['2019: 5 firme', '2020: 0 firme', '2021: 7 firme', '2022: 0 firme'])
-    expect(screen.getAllByText('2022: an în curs').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('2022: an incomplet').length).toBeGreaterThan(0)
   })
 
   it('draws nothing for no answer', () => {

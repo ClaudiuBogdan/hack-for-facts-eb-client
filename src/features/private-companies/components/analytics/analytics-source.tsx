@@ -5,7 +5,7 @@ import type { DecimalLocale } from '@/lib/exact-decimal'
 import { cn } from '@/lib/utils'
 import type { CompanyAnalysisRelease } from '@/schemas/company-analytics'
 import { countText, localeOf } from '../../lib/company-analytics-format'
-import { sourceEditionText } from '../../lib/company-analytics-source'
+import { dateText, sourceEditionText, spanText } from '../../lib/company-analytics-source'
 
 /**
  * Where the figures come from, at the foot: the sources, the release and
@@ -16,13 +16,6 @@ import { sourceEditionText } from '../../lib/company-analytics-source'
  * numbers sit behind one marker in the head.
  */
 
-function dateText(value: string | null, locale: string): string | null {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' })
-}
-
 type AsOfEntry = CompanyAnalysisRelease['asOf'][number]
 
 /** A financial year's source family, as its `<year>:<source>` id names it. */
@@ -30,14 +23,6 @@ function financialSource(source: string | undefined): string {
   if (source === 'mfp') return t`Ministerul Finanțelor`
   if (source === 'anaf') return t`ANAF`
   return source || '—'
-}
-
-/** The fiscal entry's `<first>/<last>` retrieval span, both ends as dates; null when it is not two readable times. */
-function spanText(value: string | null, locale: string): { readonly from: string; readonly to: string } | null {
-  const ends = value?.split('/') ?? []
-  if (ends.length !== 2) return null
-  const [from, to] = ends.map((end) => (Number.isNaN(new Date(end).getTime()) ? null : dateText(end, locale)))
-  return from && to ? { from, to } : null
 }
 
 /**

@@ -210,7 +210,7 @@ describe('ProcurementSupplierPage', () => {
     // The relationship from the institution's side.
     expect(html).toContain('cel mai mare furnizor direct al ei: 29% din achizițiile ei')
     expect(html).toContain('href="/companies/9813902"')
-    expect(html).toContain('Datele SEAP merg până în iunie 2026. Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări.')
+    expect(html).toContain('Datele SEAP merg până în iunie 2026. Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări.')
     expect(html.split('Ne oprim la ultima lună')).toHaveLength(2)
   })
 
@@ -350,7 +350,7 @@ describe('ProcurementSupplierPage', () => {
     fireEvent.keyDown(select, { key: 'ArrowDown' })
     const options = await screen.findAllByRole('option')
     expect(options.map((option) => option.textContent?.slice(0, 4))).toEqual(['Ulti', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018'])
-    expect(options[1]).toHaveTextContent('în curs')
+    expect(options[1]).toHaveTextContent('incomplet')
     expect(options[2]).toHaveTextContent(/mil\. lei · 1 contract/)
     expect(options[4]).toHaveTextContent('fără vânzări')
     // 2020: no direct purchase, and its contract awards not counted (before the floor): never „no sales".
@@ -389,8 +389,11 @@ describe('ProcurementSupplierPage', () => {
   })
 
   it('says how recent the year in progress is, and compares it with nothing', () => {
-    const html = renderToStaticMarkup(page({ year: 2026 }, { choice: 2026, profile: supplierProfile({ period: yearPeriod(2026, '2026-05'), directPrev: null }) }))
+    const html = renderToStaticMarkup(page({ year: 2026 }, { choice: 2026, profile: supplierProfile({ period: yearPeriod(2026, '2026-05'), directPrev: null, directYears: [...supplierProfile().directYears, { year: 2026, value: 1_000_000, count: 3 }] }) }))
     expect(html).toContain('Date actualizate până la 31 mai 2026')
+    // Under the sales by year with its last month, and under the clients by year.
+    expect(html).toContain('2026: an incomplet, până în iunie 2026')
+    expect(html).toContain('2026: an incomplet</p>')
     expect(html).not.toContain('față de')
     // A client's page opens on the same year.
     expect(html).toContain('data-search="{&quot;year&quot;:2026}"')

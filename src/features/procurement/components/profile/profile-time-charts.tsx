@@ -280,10 +280,10 @@ export function YearsChart({
         <p className={cn('mt-3 inline-flex items-center gap-1.5', QUIET_NOTE_CLASS)}>
           <span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/70" />
           {!through
-            ? t`${partYear}: an în curs, date incomplete`
+            ? t`${partYear}: an incomplet`
             : partComputed && !allComputed
-              ? t`${partYear}: an în curs, până în ${monthText(through)}, calculat de Transparenta.eu din lunile publicate`
-              : t`${partYear}: an în curs, până în ${monthText(through)}`}
+              ? t`${partYear}: an incomplet, până în ${monthText(through)}, calculat de Transparenta.eu din lunile publicate`
+              : t`${partYear}: an incomplet, până în ${monthText(through)}`}
         </p>
       ) : null}
       {allComputed ? <p className={cn('mt-1', QUIET_NOTE_CLASS)}>{t`Achizițiile directe pe ani: sume calculate de Transparenta.eu din lunile publicate.`}</p> : null}
@@ -558,7 +558,7 @@ export function CountByYear({
 }: {
   readonly points: readonly { readonly year: number; readonly count: number }[]
   readonly partYear: number | null
-  /** What the year in progress is said as: „2026: an în curs". */
+  /** What the incomplete year is said as: „2026: an incomplet". */
   readonly partLabel: string
   readonly picked: number | null
   readonly caption: ReactNode

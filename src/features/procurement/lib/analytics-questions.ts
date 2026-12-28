@@ -1,6 +1,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { DEFAULT_QUERY, POPULATIONS, repaired, takesFilter, type FilterKey, type PopulationId, type Query } from './analytics-model'
+import { SEAP_WHOLE_YEAR } from './direct-years'
 
 /**
  * Ready questions: each a query on the same engine, so a question is a link
@@ -22,8 +23,8 @@ export interface Question {
 }
 
 const CLUJ = { level: 'judet', values: ['CJ'] }
-// The questions over years run to the end of the current one: the page stops at the data's cutoff.
-const THROUGH = `${new Date().getFullYear()}-12`
+// The questions over years run to the end of the first incomplete one: the page stops at the data's cutoff.
+const THROUGH = `${SEAP_WHOLE_YEAR + 1}-12`
 
 function question(id: string, group: QuestionGroup, text: MessageDescriptor, patch: Partial<Query> & { readonly tip?: PopulationId }, trap?: MessageDescriptor): Question {
   const tip = patch.tip ?? DEFAULT_QUERY.tip
@@ -96,7 +97,7 @@ export const QUESTIONS: readonly Question[] = [
   question('local', 'unde', msg`Cumpără local instituțiile din județul Cluj?`, { filters: { loc: CLUJ }, dupa: { axis: 'loc_firma', level: 'judet' } }, msg`Sediul firmei nu e locul lucrării.`),
   question('unde-castiga', 'unde', msg`Unde câștigă contracte firmele din județul Cluj?`, { tip: 'contracte', filters: { loc_firma: CLUJ }, dupa: { axis: 'loc', level: 'judet' } }),
 
-  question('din-2018', 'cand', msg`Cum au evoluat achizițiile directe din 2018?`, { period: { kind: 'months', from: '2018-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'year' } }, msg`Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial.`),
+  question('din-2018', 'cand', msg`Cum au evoluat achizițiile directe din 2018?`, { period: { kind: 'months', from: '2018-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'year' } }, msg`Lei ai fiecărui an, neajustați cu inflația; ultimul an poate fi incomplet.`),
   question('decembrie', 'cand', msg`Se cumpără mai mult în decembrie?`, { period: { kind: 'months', from: '2023-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'month' } }),
   question('trimestre', 'cand', msg`Cum au evoluat contractele, pe trimestre?`, { tip: 'contracte', period: { kind: 'months', from: '2022-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'quarter' } }, msg`Sursele acoperă diferit fiecare an, iar din 2026 rândurile vin mai ales din e-licitație: urmăriți forma, nu nivelul.`),
 

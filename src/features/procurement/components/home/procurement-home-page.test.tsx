@@ -314,7 +314,7 @@ describe('ProcurementHomePage', () => {
     const band = document.getElementById('in-timp') as HTMLElement
     await waitFor(() => expect(within(band).getByText(/Luna cu cele mai mari achiziții directe din 2025: decembrie 2025, 2,4\smld\.\slei\./u)).toBeInTheDocument())
     fireEvent.click(within(band).getByRole('button', { name: 'Despre aceste cifre' }))
-    expect(await screen.findByText('Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări.')).toBeInTheDocument()
+    expect(await screen.findByText('Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări.')).toBeInTheDocument()
   })
 
   it('fails a chart in its own band, with a retry, and leaves its figure out of the hero', async () => {

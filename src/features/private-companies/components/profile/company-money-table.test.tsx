@@ -14,7 +14,7 @@ const money = {
     { year: 2025, contracts: 0, direct: 82_000, other: 0, count: 2, unvalued: 0 },
     { year: 2026, contracts: 300_000, direct: 0, other: 0, count: 1, unvalued: 0 },
   ],
-  openYear: 2026,
+  openYears: [2026],
 } as unknown as CompanyProfileModel['money']
 
 describe('CompanyMoneyTable', () => {
@@ -27,7 +27,7 @@ describe('CompanyMoneyTable', () => {
     expect(screen.getByRole('table').querySelector('caption')?.textContent).toMatch(/lei/u)
   })
 
-  it('has one row per year, the bars’ series as columns, and the current year marked partial', () => {
+  it('has one row per year, the bars’ series as columns, and an incomplete year marked partial', () => {
     render(<CompanyMoneyTable money={money} />)
     const table = within(screen.getByRole('table'))
     expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toHaveLength(4)

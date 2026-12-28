@@ -216,7 +216,7 @@ export function YearsCard({ profile, onYear }: { readonly profile: BuyerProfile;
       note={
         <p>
           <Trans>
-            Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP.
+            Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP.
             Sumele sunt în lei ai fiecărui an, fără inflație.
           </Trans>{' '}
           {profile.cutoff.direct ? cutoffRuleText() : null}

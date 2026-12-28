@@ -7,7 +7,7 @@ import { flowLabel } from '../../lib/company-profile-text'
 /**
  * The public-money chart's data as a table, collapsed under it (contract C6, CSEO-012): the same years and sums the
  * bars draw, in the server's HTML, so a reader without JavaScript or an agent reads them too. A year with no payment
- * of a kind is a dash, as it has no bar; the current year is marked partial. PNRR commitments stay out, as they stay
+ * of a kind is a dash, as it has no bar; an incomplete year is marked partial. PNRR commitments stay out, as they stay
  * out of the bars: an obligation, not a payment.
  */
 export function CompanyMoneyTable({ money }: { readonly money: CompanyProfileModel['money'] }) {
@@ -40,7 +40,7 @@ export function CompanyMoneyTable({ money }: { readonly money: CompanyProfileMod
           {money.byYear.map((year) => (
             <TableRow key={year.year}>
               <TableHead scope="row" className="font-normal">
-                {year.year === money.openYear ? t`${year.year} (parțial)` : String(year.year)}
+                {money.openYears.includes(year.year) ? t`${year.year} (parțial)` : String(year.year)}
               </TableHead>
               <TableCell className="text-right tabular-nums">{cell(year.contracts)}</TableCell>
               {direct ? <TableCell className="text-right tabular-nums">{directCell(year)}</TableCell> : null}
