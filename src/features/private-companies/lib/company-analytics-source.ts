@@ -15,6 +15,22 @@ export function sourceEditionText(release: CompanyAnalysisReleaseRef, locale: 'r
   return sourcePublishedAt ? t`ediția ONRC ${editionId}, publicată de ONRC pe ${civilDateText(sourcePublishedAt, locale)}` : t`ediția ONRC ${editionId}, cu data publicării necunoscută`
 }
 
+/** A source's day in words; an unreadable date as it comes. */
+export function dateText(value: string | null, locale: string): string | null {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' })
+}
+
+/** The fiscal entry's `<first>/<last>` retrieval span, both ends as dates; null when it is not two readable times. */
+export function spanText(value: string | null, locale: string): { readonly from: string; readonly to: string } | null {
+  const ends = value?.split('/') ?? []
+  if (ends.length !== 2) return null
+  const [from, to] = ends.map((end) => (Number.isNaN(new Date(end).getTime()) ? null : dateText(end, locale)))
+  return from && to ? { from, to } : null
+}
+
 /**
  * The directory's pinned edition is the analysis release's own — the same
  * published edition and publication — so the directory's names may stand

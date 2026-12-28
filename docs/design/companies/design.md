@@ -533,9 +533,10 @@ then three rounds on the same day. Where it stands:
 
 The head, polished after the NGO registry's the same day:
 
-- **The NGO head's chrome**: the way back and the data's date at the top
-  („Date actualizate pe 11 octombrie 2026", the release's publication; the
-  ONRC edition's date on hover), the quiet controls (text-sm, the filters'
+- **The NGO head's chrome**: the way back and each source's date at the top
+  („Statistici publicate pe 20 decembrie 2026 · Registru: 3 decembrie 2026 ·
+  Stare fiscală ANAF: citită 22 septembrie–30 octombrie 2026"; on a phone one
+  a line, under the way back), the quiet controls (text-sm, the filters'
   count in the accent's square, an „i" or an amber count for the notes), the
   blue crux on the head's bottom rule, the selection on the pinned bar's
   left with the modes at its right.

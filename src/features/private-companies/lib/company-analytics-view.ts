@@ -194,10 +194,25 @@ export function pointText(point: CompanyAnalysisSeriesPoint, series: CompanyAnal
   return t`${point.fiscalYear}: ${exactValueText(sum, series.unit, locale)} · raportat de ${countText(point.metric.contributors, locale)} din ${companiesCountText(point.filers, locale)} cu situație`
 }
 
-/** The last year when it holds fewer statements than the year before: observed partial coverage (a recent year still being filed), never „complete". */
+/** The last year and the one before it, when the last holds fewer statements: observed partial coverage, never „complete". */
+function partialYear(release: CompanyAnalysisRelease) {
+  const [last, before] = [...release.years].sort((a, b) => b.fiscalYear - a.fiscalYear)
+  return last && before && compareDecimal(last.statements, before.statements) < 0 ? { last, before } : null
+}
+
 export function partialYears(release: CompanyAnalysisRelease): ReadonlySet<number> {
-  const years = [...release.years].sort((a, b) => a.fiscalYear - b.fiscalYear)
-  const last = years[years.length - 1]
-  const before = years[years.length - 2]
-  return last && before && compareDecimal(last.statements, before.statements) < 0 ? new Set([last.fiscalYear]) : new Set()
+  const partial = partialYear(release)
+  return new Set(partial ? [partial.last.fiscalYear] : [])
+}
+
+/** Why a year may be incomplete, by its own count; null for a year that is not partial. */
+export function partialYearText(release: CompanyAnalysisRelease, year: number, locale: DecimalLocale): string | null {
+  const partial = partialYear(release)
+  if (partial?.last.fiscalYear !== year) return null
+  const { last, before } = partial
+  const count = countText(last.statements, locale)
+  const statements = plural(Number(last.statements), { one: `${count} situație financiară`, few: `${count} situații financiare`, other: `${count} de situații financiare` })
+  const fewer = countText(String(Number(before.statements) - Number(last.statements)), locale)
+  const yearBefore = before.fiscalYear
+  return t`${year} poate fi incomplet: avem ${statements}, cu ${fewer} mai puține decât pentru ${yearBefore}.`
 }
