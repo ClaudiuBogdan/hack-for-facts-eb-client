@@ -22,8 +22,8 @@ function CourtLink({ url, label, lang, of }: { readonly url: string; readonly la
 }
 
 /** What a reader must know of the list before reading it: the day it was read, and what a missing report does not mean. */
-export function CatalogueNotes({ readOn, locale }: { readonly readOn: string; readonly locale: SupportedLocale }) {
-  return <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">{catalogueNotes(readOn, locale)}</p>
+export function CatalogueNotes({ readOn, locale, more }: { readonly readOn: string; readonly locale: SupportedLocale; readonly more?: string }) {
+  return <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">{[catalogueNotes(readOn, locale), more].filter(Boolean).join(' ')}</p>
 }
 
 /** The reports as the Court prints them. Titles and labels are Romanian in every language of the page. */

@@ -1,11 +1,11 @@
 import { t } from '@lingui/core/macro'
+import type { AuditPage } from '@/features/court-audits/api/reports'
 import { catalogueNotes, reportSummary } from '@/features/court-audits/model'
 import { formatCount, type PageLocale } from './entity-connected-format'
 import { ConnectedCard } from './entity-connected-parts'
-import type { EntityAuditPage } from './use-entity-audit-reports'
 
 export function AuditReportsCard({ model, locale, onOpen }: {
-  readonly model: EntityAuditPage
+  readonly model: AuditPage
   readonly locale: PageLocale
   readonly onOpen: () => void
 }) {

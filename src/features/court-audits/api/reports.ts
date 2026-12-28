@@ -29,8 +29,10 @@ const reportSchema = z.object({
 const responseSchema = z.object({
   courtAuditReports: z.object({
     items: z.array(reportSchema),
+    page: z.number().int().positive(),
     total: z.number().int().nonnegative(),
-    catalogueReadOn: z.iso.date().nullable(),
+    // Null when nothing is loaded: no list to speak of, so the read counts as failed.
+    catalogueReadOn: z.iso.date(),
   }),
 })
 
@@ -39,7 +41,7 @@ export type AuditPage = z.infer<typeof responseSchema>['courtAuditReports']
 
 const REPORTS_QUERY = `query CourtAuditReports($filter: CourtAuditReportsFilter, $page: Int!, $pageSize: Int!) {
   courtAuditReports(filter: $filter, page: $page, pageSize: $pageSize) {
-    total catalogueReadOn
+    page total catalogueReadOn
     items {
       id isFollowUp auditType reportNumber date dateKind followedReportNumber followedReportDate
       title auditedBody entityCui sourceUrl documents { role url }

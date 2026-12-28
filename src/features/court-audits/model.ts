@@ -22,7 +22,8 @@ function reportDate(report: AuditReport, locale: SupportedLocale) {
   const date = day(report.date, locale)
   if (report.dateKind === 'report') return t`raport din ${date}`
   if (report.dateKind === 'follow_up') return t`verificare din ${date}`
-  return report.isFollowUp
+  // On a follow-up it is the date of the audit it follows; where that report's own date is said too, once is enough.
+  return report.isFollowUp && !report.followedReportDate
     ? t`în catalog cu data ${date} (data auditului la care se referă verificarea)`
     : t`în catalog cu data ${date}`
 }

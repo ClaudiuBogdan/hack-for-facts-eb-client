@@ -27,6 +27,8 @@ describe('audit report wording', () => {
     const entry = { ...report, reportNumber: null, dateKind: 'catalogue' } as const
     expect(reportSummary(entry, 'ro')).toBe('Audit financiar · în catalog cu data 5 februarie 2024')
     expect(reportSummary({ ...entry, isFollowUp: true }, 'ro')).toBe('Verificarea măsurilor · în catalog cu data 5 februarie 2024 (data auditului la care se referă verificarea)')
+    // The followed report's own date stands behind it: one date once, and never two that disagree without a word.
+    expect(reportSummary({ ...entry, isFollowUp: true, followedReportNumber: 'EX-1', followedReportDate: '2024-01-31' }, 'ro')).toBe('Verificarea măsurilor · în catalog cu data 5 februarie 2024 · la raportul nr. EX-1 din 31 ianuarie 2024')
     expect(catalogueNotes('2025-03-08', 'en')).toContain('8 March 2025')
   })
 

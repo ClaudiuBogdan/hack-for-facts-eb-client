@@ -16,7 +16,8 @@ describe('audit reports route', () => {
   it('drops invalid parameters independently and accepts both year boundaries', () => {
     const current = new Date().getFullYear()
     expect(auditSearchSchema.parse({ page: -1, year: 2010, county: 'Exemplu', type: 'example', followUp: false })).toEqual({ followUp: false })
-    expect(auditSearchSchema.parse({ year: current + 1 }).year).toBeUndefined()
+    // The clock is no bound; an address with a later year finds nothing, and the filter shows it.
+    expect(auditSearchSchema.parse({ year: current + 1 }).year).toBe(current + 1)
     // No filter works that the page does not show.
     expect(auditSearchSchema.parse({ type: 'other' }).type).toBeUndefined()
     for (const year of [2011, current]) expect(auditSearchSchema.parse({ year }).year).toBe(year)

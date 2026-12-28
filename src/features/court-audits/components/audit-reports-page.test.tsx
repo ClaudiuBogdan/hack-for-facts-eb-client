@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import { mockMatchMedia } from '@/test/helpers'
 import { auditCounties, auditSearchSchema } from '../search'
 import { report, results } from '../test/fixtures'
 import { AuditReportsPage } from './audit-reports-page'
@@ -42,6 +43,8 @@ describe('national audit reports', () => {
   beforeEach(() => {
     read.mockReset().mockResolvedValue({ courtAuditReports: results([report], 43) })
     visitor.isSignedIn = false
+    // A touch screen's own pickers: the same choices, and a test can change them.
+    mockMatchMedia(true)
   })
 
   it('renders the public first page from the loader, even at a later address', async () => {
@@ -72,6 +75,7 @@ describe('national audit reports', () => {
 
   it('sends exact catalogue filters, including false, on a signed-in later page', async () => {
     visitor.isSignedIn = true
+    read.mockResolvedValue({ courtAuditReports: results([report], 43, 2) })
     const county = auditCounties().find(({ label }) => label.includes(' '))!
     const change = show({ year: '2024', county: county.value, type: 'compliance', followUp: 'false', page: '2' })
     expect(await screen.findByText('43 de rapoarte')).toBeInTheDocument()
@@ -84,7 +88,7 @@ describe('national audit reports', () => {
     expect(change).toHaveBeenCalledWith({ page: 3 })
     fireEvent.change(screen.getByRole('combobox', { name: 'Etapă' }), { target: { value: 'true' } })
     expect(change).toHaveBeenLastCalledWith({ followUp: true, page: undefined })
-    fireEvent.change(screen.getByRole('combobox', { name: 'An' }), { target: { value: '' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'An' }), { target: { value: 'all' } })
     expect(change).toHaveBeenLastCalledWith({ year: undefined, page: undefined })
   })
 
@@ -109,10 +113,107 @@ describe('national audit reports', () => {
     read.mockResolvedValue({ courtAuditReports: results([]) })
     const change = show({ type: 'performance' })
     expect(await screen.findByText('0 rapoarte')).toBeInTheDocument()
+    expect(screen.getByText('Niciun raport din listă nu corespunde filtrelor alese.')).toBeInTheDocument()
     expect(screen.getByText(/citit la 8 martie 2025/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
     expect(change).toHaveBeenCalledWith({ type: undefined, county: undefined, year: undefined, followUp: undefined, page: undefined })
     expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
+  })
+
+  it('reads again in the browser by itself after a failed read on the server', async () => {
+    const queryClient = new QueryClient()
+    const page = (search: Record<string, unknown>, serverFailed: boolean) => (
+      <QueryClientProvider client={queryClient}>
+        <AuditReportsPage search={auditSearchSchema.parse(search)} locale="ro" serverFailed={serverFailed} onChange={vi.fn()} />
+      </QueryClientProvider>
+    )
+    vi.stubEnv('SSR', true)
+    let failed: boolean
+    try {
+      read.mockRejectedValueOnce(new Error('unavailable'))
+      const loader = Route.options.loader
+      if (typeof loader !== 'function') throw new Error('Missing loader')
+      failed = (await loader({ context: { queryClient }, deps: {} } as never)).failed
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(failed).toBe(true)
+    visitor.isSignedIn = true
+    const container = document.body.appendChild(document.createElement('div'))
+    container.innerHTML = renderToString(page({}, failed))
+    expect(container).toHaveTextContent('nu se pot citi acum')
+    let answer: (value: unknown) => void = () => {}
+    read.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
+    const { rerender } = render(page({}, failed), { container, hydrate: true })
+    // The browser is reading: no failure is known to it yet.
+    expect(await screen.findByText('Se citesc rapoartele…')).toBeInTheDocument()
+    expect(screen.queryByText(/nu se pot citi acum/)).toBeNull()
+    answer({ courtAuditReports: results([report], 43) })
+    expect(await screen.findByText('43 de rapoarte')).toBeInTheDocument()
+    expect(read).toHaveBeenCalledTimes(2)
+    // The next page is being read: that is no failure, although the server's read had failed.
+    read.mockReturnValueOnce(new Promise(() => {}))
+    rerender(page({ page: 2 }, failed))
+    expect(screen.queryByText(/nu se pot citi acum/)).toBeNull()
+    expect(screen.getByText(report.title)).toBeInTheDocument()
+  })
+
+  it('keeps the last answer and the notes in place while the next one is read', async () => {
+    const queryClient = new QueryClient()
+    const page = (search: Record<string, unknown>) => (
+      <QueryClientProvider client={queryClient}>
+        <AuditReportsPage search={auditSearchSchema.parse(search)} locale="ro" serverFailed={false} onChange={vi.fn()} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(page({}))
+    const count = await screen.findByText('43 de rapoarte')
+    expect(count.closest('[aria-busy]')).toHaveAttribute('aria-busy', 'false')
+    let answer: (value: unknown) => void = () => {}
+    read.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
+    rerender(page({ year: 2024 }))
+    expect(screen.getByText(/citit la 8 martie 2025/)).toBeInTheDocument()
+    expect(screen.getByText(report.title).closest('[aria-busy]')).toHaveAttribute('aria-busy', 'true')
+    answer({ courtAuditReports: results([{ ...report, title: 'Raport din 2024' }], 7) })
+    expect(await screen.findByText('7 rapoarte')).toBeInTheDocument()
+    expect(screen.getByText('Raport din 2024')).toBeInTheDocument()
+    expect(screen.queryByText(report.title)).toBeNull()
+  })
+
+  it('names the page that the rows are of, also while the next one is read', async () => {
+    visitor.isSignedIn = true
+    const queryClient = new QueryClient()
+    const page = (search: Record<string, unknown>) => (
+      <QueryClientProvider client={queryClient}>
+        <AuditReportsPage search={auditSearchSchema.parse(search)} locale="ro" serverFailed={false} onChange={vi.fn()} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(page({}))
+    expect(await screen.findByText(/1–20 din 43/)).toBeInTheDocument()
+    let answer: (value: unknown) => void = () => {}
+    read.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
+    rerender(page({ page: 2 }))
+    expect(screen.getByText(/1–20 din 43/)).toBeInTheDocument()
+    answer({ courtAuditReports: results([{ ...report, title: 'Raport de pe pagina 2' }], 43, 2) })
+    expect(await screen.findByText(/21–40 din 43/)).toBeInTheDocument()
+    // Signed out: the later page's rows go at once.
+    visitor.isSignedIn = false
+    read.mockReturnValueOnce(new Promise(() => {}))
+    queryClient.removeQueries({ queryKey: ['court-audits', { filter: {}, page: 1, pageSize: 20 }] })
+    rerender(page({ page: 2 }))
+    expect(screen.queryByText('Raport de pe pagina 2')).toBeNull()
+  })
+
+  it('says what the list holds, and offers no year after the reading', async () => {
+    show()
+    expect(await screen.findByText(/Cele mai multe rapoarte din listă sunt din 2023 încoace\./)).toBeInTheDocument()
+    const years = screen.getByRole('combobox', { name: 'An' }).querySelectorAll('option')
+    expect([years[1]?.textContent, years[years.length - 1]?.textContent]).toEqual(['2025', '2011'])
+    expect(screen.queryByText(/nu au județ în catalog/)).toBeNull()
+  })
+
+  it('says with a county that some reports have none', async () => {
+    show({ county: 'Cluj' })
+    expect(await screen.findByText('Unele rapoarte nu au județ în catalog și nu apar când alegi un județ.')).toBeInTheDocument()
   })
 
   it('offers retry on failure without claiming zero', async () => {

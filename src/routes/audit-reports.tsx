@@ -13,8 +13,11 @@ export const Route = createFileRoute('/audit-reports')({
     if (!import.meta.env.SSR || !shouldBlockLoaderForSsr()) return { failed: false }
     // Only the public first page goes into the document, even on a link to a later page.
     const { reportsQuery } = await import('@/features/court-audits/api/reports')
-    const page = await context.queryClient.fetchQuery(reportsQuery(deps)).catch(() => null)
-    return { failed: !page?.catalogueReadOn }
+    const query = reportsQuery(deps)
+    const page = await context.queryClient.fetchQuery(query).catch(() => null)
+    // A failed read stays here: with it in the document the browser would not read again by itself.
+    if (!page) context.queryClient.removeQueries({ queryKey: query.queryKey, exact: true })
+    return { failed: !page }
   },
   headers: () => createNoStoreHeaders(),
   head: ({ match }) => {

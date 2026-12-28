@@ -16,6 +16,6 @@ export const report: AuditReport = {
   documents: [],
 }
 
-export function results(items: AuditReport[] = [report], total = items.length): AuditPage {
-  return { items, total, catalogueReadOn: '2025-03-08' }
+export function results(items: AuditReport[] = [report], total = items.length, page = 1): AuditPage {
+  return { items, page, total, catalogueReadOn: '2025-03-08' }
 }

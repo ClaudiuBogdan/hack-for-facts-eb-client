@@ -15,7 +15,8 @@ export function auditCounties() {
 
 export const auditSearchSchema = lazySchema(() => z.object({
   type: z.enum(AUDIT_TYPES).optional(),
-  year: z.coerce.number().int().min(FIRST_YEAR).refine(year => year <= new Date().getFullYear()).optional(),
+  // No bound from a clock: around New Year the server's and the browser's differ.
+  year: z.coerce.number().int().min(FIRST_YEAR).max(2100).optional(),
   county: z.enum(auditCounties().map(({ value }) => value)).optional(),
   followUp: z.union([z.boolean(), z.enum(['true', 'false']).transform(value => value === 'true')]).optional(),
   page: z.coerce.number().int().positive().max(2147483647).optional(),
