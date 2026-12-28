@@ -81,6 +81,20 @@ msgstr "Numărul achizițiilor din ianuarie–martie 2018 nu se compară cu alte
 msgid "Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2018."
 msgstr "Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2018."
 
+#: src/features/landing/components/search/search-parts.tsx:345
+msgid "Am căutat „{searched}”."
+msgstr "Am căutat „{searched}”."
+
+#: src/features/challenges/components/analysis/court-codes-line.tsx:21
+#: src/features/entities/agent/entity-markdown.ts:293
+msgid "Legea 304/2022"
+msgstr "Legea 304/2022"
+
+#: src/features/challenges/components/analysis/court-codes-line.tsx:32
+#: src/features/entities/agent/entity-markdown.ts:297
+msgid "Din 2023, cheltuielile de personal ale instanței și cele legate de ele sunt cuprinse în bugetul Înaltei Curți de Casație și Justiție ({law}, art. 142). Le găsiți la {other}."
+msgstr "Din 2023, cheltuielile de personal ale instanței și cele legate de ele sunt cuprinse în bugetul Înaltei Curți de Casație și Justiție ({law}, art. 142). Le găsiți la {other}."
+
 #: src/features/statistics/components/detail/detail-accordion.tsx:224
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (nicio observație pentru selecția curentă)"
@@ -4978,6 +4992,11 @@ msgstr "{name}, {form}."
 msgid "{name}, {when}"
 msgstr "{name}, {when}"
 
+#: src/features/challenges/components/analysis/court-codes-line.tsx:26
+#: src/features/entities/agent/entity-markdown.ts:294
+msgid "{name}, cod fiscal {code}"
+msgstr "{name}, cod fiscal {code}"
+
 #. placeholder {0}: lawText(year)
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:884
 msgid "{name}, din {0}"
@@ -9874,6 +9893,11 @@ msgstr "aici e activitatea principală presupusă"
 #: src/features/private-companies/components/profile/company-activities-band.tsx:345
 msgid "aici e activitatea selectată"
 msgstr "aici e activitatea selectată"
+
+#: src/features/challenges/components/analysis/court-codes-line.tsx:36
+#: src/features/entities/agent/entity-markdown.ts:298
+msgid "Aici sunt, din 2023, cheltuielile de personal ale instanței și cele legate de ele, cuprinse în bugetul Înaltei Curți de Casație și Justiție. Celelalte cheltuieli și achizițiile sunt la {other}."
+msgstr "Aici sunt, din 2023, cheltuielile de personal ale instanței și cele legate de ele, cuprinse în bugetul Înaltei Curți de Casație și Justiție. Celelalte cheltuieli și achizițiile sunt la {other}."
 
 #: src/features/procurement/lib/direct-purchase-text.ts:353
 msgid "aici, {above} peste mediană"
@@ -47970,6 +47994,10 @@ msgstr ""
 #~ msgid "Nu am găsit niciun act pentru „{q}” — dar asta nu înseamnă că prevederea nu există în legislație."
 #~ msgstr "Nu am găsit niciun act pentru „{q}” — dar asta nu înseamnă că prevederea nu există în legislație."
 
+#: src/features/landing/components/search/search-parts.tsx:345
+msgid "Nu am găsit nimic pentru „{typed}”. Am căutat „{searched}”."
+msgstr "Nu am găsit nimic pentru „{typed}”. Am căutat „{searched}”."
+
 #: src/features/statistics/pages/statistics-dataset-detail-page.tsx:165
 #: src/routes/ins/seturi/$cod.lazy.tsx:60
 msgid "Nu am găsit o matrice INS cu acest cod."
@@ -59863,11 +59891,6 @@ msgstr "Scurtături"
 msgid "Scurtături tastatură"
 msgstr "Scurtături tastatură"
 
-#: src/features/landing/components/search/landing-search.tsx:206
-#: src/features/landing/components/search/search-parts.tsx:375
-msgid "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
-msgstr "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
-
 #: src/lib/ins/ins-metric-registry.ts:111
 msgid "SDG 2020"
 msgstr "SDG 2020"
@@ -69610,6 +69633,10 @@ msgstr "Unele rezultate nu s-au încărcat."
 msgid "Unele serii nu au date în toți anii graficului."
 msgstr "Unele serii nu au date în toți anii graficului."
 
+#: src/components/charts/components/ChartDataError.tsx:254
+msgid "Unele serii nu au nicio sumă pentru filtrele alese."
+msgstr "Unele serii nu au nicio sumă pentru filtrele alese."
+
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:106
 msgid "Unele valori din adresă nu au putut fi citite"
 msgstr "Unele valori din adresă nu au putut fi citite"
@@ -71445,6 +71472,12 @@ msgstr "Verifică din nou listele ANAF"
 #~ msgid "Verifică filtrele sau încearcă din nou mai târziu."
 #~ msgstr ""
 
+
+
+#: src/features/landing/components/search/landing-search.tsx:207
+#: src/features/landing/components/search/search-parts.tsx:384
+msgid "Verifică ghilimelele și cratimele din căutare."
+msgstr "Verifică ghilimelele și cratimele din căutare."
 #: src/routes/justitie.dosare.$caseId.tsx:64
 #~ msgid "Verifică identificatorul dosarului sau pornește din căutarea de cauze."
 #~ msgstr ""

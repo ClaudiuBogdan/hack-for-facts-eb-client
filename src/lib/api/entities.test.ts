@@ -169,6 +169,26 @@ describe("entities api", () => {
     });
 
     it.each([
+      ["a court's other code", { cui: "47373081", name: "TRIBUNALUL CLUJ", holds: "STAFF_COSTS" }, { cui: "47373081", name: "TRIBUNALUL CLUJ", holds: "STAFF_COSTS" }],
+      ["none, as for any other institution", null, undefined],
+      ["none, for costs this page has no words for", { cui: "47373081", name: "TRIBUNALUL CLUJ", holds: "SOMETHING_NEW" }, undefined],
+    ])("carries %s (ENT-Y1J0)", async (_what, courtCostsCounterpart, expected) => {
+      vi.mocked(graphqlQuery).mockResolvedValueOnce({
+        entity: {
+          cui: "4565300",
+          organization: { name: "TRIBUNALUL CLUJ" },
+          territory: null,
+          reference: null,
+          budget: { presence: true, reportType: "EXECUTION_DETAILED" },
+          courtCostsCounterpart,
+        },
+      }).mockResolvedValueOnce({ summary: [] });
+      const result = await getEntityDetails({ ...mockParams, cui: "4565300" });
+      expect(vi.mocked(graphqlQuery).mock.calls[0]?.[0]).toContain("courtCostsCounterpart { cui name holds }");
+      expect(result?.courtCostsCounterpart).toEqual(expected);
+    });
+
+    it.each([
       ["no institution above", { cui1: null, cui2: null }, true],
       ["only itself above", { cui1: " 4305857 ", cui2: "" }, true],
       ["one above", { cui1: "4192910", cui2: null }, undefined],

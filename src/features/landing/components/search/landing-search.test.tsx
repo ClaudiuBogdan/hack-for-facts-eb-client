@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { Building2, ChartNoAxesCombined } from 'lucide-react'
 import { fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient, render, screen, waitFor, within } from '@/test/test-utils'
 import type { EntitySearchHit } from '@/schemas/entity-search'
 import { LandingSearch } from '@/features/landing/components/search/landing-search'
@@ -994,6 +994,56 @@ describe('LandingSearch — the way on to a fuller search (the legislation hub, 
     navigate.mockReset()
     searchEntities.mockReset()
     searchEntities.mockResolvedValue(response([IASI, CLUJ]))
+  })
+
+  describe('a search made again in another form (PRJ-NZ93; owner, 25 December 2026)', () => {
+    const again = (query: string, searchedFor: string | null, hits: readonly EntitySearchHit[]) => ({ ...response(hits), query, searchedFor })
+    afterEach(() => searchLaws.mockReset().mockResolvedValue([]))
+
+    it('says above the results what was typed, that it found nothing, and what was searched', async () => {
+      searchEntities.mockResolvedValue(again('SC Dedeman SRL', 'Dedeman', [IASI]))
+      const { user } = setup()
+      await typeAndWait(user, 'SC Dedeman SRL')
+      const said = 'Nu am găsit nimic pentru „SC Dedeman SRL”. Am căutat „Dedeman”.'
+      const line = await screen.findByText(said)
+      expect(line.compareDocumentPosition(screen.getByRole('option', { name: /Municipiul Iași/u })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // Read out too, before the number of results.
+      expect(screen.getByText(`${said} 1 rezultat.`, { exact: false })).toBeInTheDocument()
+    })
+
+    it('claims nothing of a text longer than ten words, which is searched by its first ten alone', async () => {
+      const ten = 'unu doi trei patru cinci sase sapte opt noua zece'
+      searchEntities.mockResolvedValue(again(`${ten} unsprezece`, ten, []))
+      const { user, input } = setup()
+      await user.click(input)
+      await user.type(input, `${ten} unsprezece`)
+      // Nothing found: the answer names the words searched, not the ones typed.
+      expect(await screen.findByText(/Niciun rezultat pentru/u)).toHaveTextContent(`Niciun rezultat pentru ${ten}.`)
+      expect(screen.queryByText(/Am căutat/u)).toBeNull()
+
+      searchEntities.mockResolvedValue(again(`${ten} doisprezece`, ten, [IASI]))
+      await user.clear(input)
+      await user.type(input, `${ten} doisprezece`)
+      expect(await screen.findByText(`Am căutat „${ten}”.`)).toBeInTheDocument()
+      expect(screen.queryByText(/Nu am găsit nimic pentru/u)).toBeNull()
+    })
+
+    it('names the ten words searched when only laws were found for a longer text', async () => {
+      const ten = 'unu doi trei patru cinci sase sapte opt noua zece'
+      searchEntities.mockResolvedValue(again(`${ten} unsprezece`, ten, []))
+      searchLaws.mockResolvedValue([{ ...IASI, id: 'law:1', docType: 'legal_act', title: 'Legea unu', href: '/legislation/acts/1', identifiers: [] }])
+      const { user, input } = setup()
+      await user.click(input)
+      await user.type(input, `${ten} unsprezece`)
+      expect(await screen.findByText(/în afara legislației\.$/u, { selector: 'p' })).toHaveTextContent(`Niciun rezultat pentru ${ten} în afara legislației.`)
+    })
+
+    it('says nothing of a text searched as typed', async () => {
+      searchEntities.mockResolvedValue(again('dedeman', null, [IASI]))
+      const { user } = setup()
+      await typeAndWait(user, 'dedeman')
+      expect(screen.queryByText(/Am căutat/u)).toBeNull()
+    })
   })
 
   it('adds nothing without the prop: no row after an answer, the plain empty sentence, and Enter on no answer stays', async () => {

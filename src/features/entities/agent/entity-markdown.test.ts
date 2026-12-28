@@ -160,6 +160,16 @@ describe('renderEntityMarkdown', () => {
     expect(markdown).toContain('[Populația, INS](https://transparenta.eu/ins/seturi/POP107D)')
   })
 
+  it('says of a court with two fiscal codes what the other one has, linked (ENT-Y1J0)', () => {
+    const court = (holds: string, locale?: 'en') => render({ locale, details: { ...DETAILS, courtCostsCounterpart: { cui: '47373081', name: 'TRIBUNALUL CLUJ', holds } } })
+    expect(court('STAFF_COSTS')).toContain('([Legea 304/2022](https://transparenta.eu/legislation/acts/133621), art. 142). Le găsiți la [Tribunalul Cluj, cod fiscal 47373081](https://transparenta.eu/entities/47373081.md).')
+    expect(court('OTHER_COSTS')).toContain('Celelalte cheltuieli și achizițiile sunt la [Tribunalul Cluj, cod fiscal 47373081](https://transparenta.eu/entities/47373081.md).')
+    const english = court('STAFF_COSTS', 'en')
+    expect(english).toContain('](https://transparenta.eu/legislation/acts/133621?lang=en)')
+    expect(english).toContain('](https://transparenta.eu/entities/47373081.md?lang=en)')
+    expect(render()).not.toContain('cod fiscal')
+  })
+
   it('never cites INS’s matrix API: our dataset page, another table’s TEMPO page, or the name alone (owner, 5 Dec 2026)', () => {
     const withSource = (sourceUrl: string) => render({ details: { ...DETAILS, annualPopulation: { metadata: { sourceUrl } } } })
     expect(render()).not.toContain('tempo-ins')

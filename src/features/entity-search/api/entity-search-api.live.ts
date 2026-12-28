@@ -28,6 +28,7 @@ import { EntitySearchWithheldError, isServiceUnavailable } from './search-withhe
 function noSearchResult(): EntitySearchResult {
   return {
     query: '',
+    searchedFor: null,
     engine: 'meili',
     // A blank query is answered without any network call, so nothing degraded.
     degraded: false,
