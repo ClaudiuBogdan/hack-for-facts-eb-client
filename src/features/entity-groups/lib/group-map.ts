@@ -23,8 +23,12 @@ export function geoJsonSirutaCodes(geoJson: GeoJsonObject | undefined): Readonly
   return new Set((geoJson as FeatureCollection).features.map((feature) => String(feature.properties?.natcode ?? '').trim()).filter(Boolean))
 }
 
+/** The Bucharest City Hall's SIRUTA code: the UAT map draws the six sectors in its place. */
+const BUCHAREST_CITY_HALL = '179132'
+
 /** A UAT that is not a county, with a SIRUTA code: it could have a shape on the UAT map. */
-export const isMapUat = (member: GroupIdentity) => member.isUat === true && member.category !== 'uat_county' && member.territorialSirutaCode !== null
+export const isMapUat = (member: GroupIdentity) =>
+  member.isUat === true && member.category !== 'uat_county' && member.territorialSirutaCode !== null && member.territorialSirutaCode !== BUCHAREST_CITY_HALL
 
 /**
  * A member is on the map when it is a UAT (not a county) whose SIRUTA code has a shape in the UAT GeoJSON. County

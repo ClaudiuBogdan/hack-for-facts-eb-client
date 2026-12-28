@@ -262,6 +262,10 @@ test.describe('Entity group page', () => {
     })
     page.on('pageerror', (error) => errors.push(`page error: ${error.message}`))
     const { reportTypes } = await answerBrowserReads(page)
+    const borders: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/geojson/')) borders.push(request.url())
+    })
 
     const response = await page.goto(CANONICAL)
     expect(response?.status()).toBe(200)
@@ -278,8 +282,13 @@ test.describe('Entity group page', () => {
     await expect(page.getByText('Vezi datele graficului', { exact: true })).toHaveCount(1)
 
     // The map: the six sectors in the outline, the City Hall (no shape on the UAT map) named under it.
+    // It starts when the reader comes near it: until then its place is there and no borders are asked for.
     const map = page.getByTestId('entity-group-map')
+    await expect(map).toBeVisible()
+    expect(borders).toEqual([])
     await map.scrollIntoViewIfNeeded()
+    // Unseen until the borders are here: its place is held.
+    await expect(page.getByTestId('entity-group-map-off')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByTestId('entity-group-map-off')).toHaveText('1 din 7 instituții nu are un teritoriu pe hartă: Municipiul București', { timeout: 15_000 })
     expect((await map.getAttribute('data-map-members'))?.split(',').sort()).toEqual(SECTORS.map((sector) => sector.siruta).sort())
 
