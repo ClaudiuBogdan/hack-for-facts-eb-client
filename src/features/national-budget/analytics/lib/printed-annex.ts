@@ -24,6 +24,26 @@ function matchesTotal(total: BudgetApprovedRecord, chapters: readonly BudgetAppr
   return sum === BigInt(expected)
 }
 
+// The historical annex has one untyped 5001 total per principal authority.
+// Check the complete set against the state synthesis, including its forecasts.
+export function printedAuthorities(edition: BudgetApprovedEdition, state: ReturnType<typeof printedAnnex>, rows: readonly BudgetApprovedRecord[]) {
+  if (!state || state.total.codes.capitol !== '5001') return null
+  const year = edition.budgetYear
+  const expected = year === 2016 ? 56 : year === 2017 ? 62 : null
+  if (rows.length !== expected || new Set(rows.map((row) => row.authority.code)).size !== expected) return null
+  if (rows.some((row) => row.codes.capitol !== '5001' || !chapterLevel(row.codes) || row.rowRole !== 'DESCRIPTOR' ||
+    row.creditType !== null || row.authority.code === '999' || !row.authority.name.trim() ||
+    row.document.sha256 !== rows[0]?.document.sha256)) return null
+  if (state.years.some((y) => !reconciles(state.total, rows, year, y))) return null
+  return { ...state, authorities: rows }
+}
+
+function reconciles(total: BudgetApprovedRecord, rows: readonly BudgetApprovedRecord[], year: number, column: number) {
+  return [total, ...rows].every((row) => row.values.some((v) => v.measureYear === column &&
+    (column === year ? v.measure === 'APPROVED' && v.field === `PROGRAM_${year}` : v.measure === 'FORECAST'))) &&
+    matchesTotal(total, rows, column)
+}
+
 /** The printed total is the denominator. The sum only checks completeness. */
 export function printedAnnex(edition: BudgetApprovedEdition, fund: LawFund, rows: readonly BudgetApprovedRecord[]) {
   const year = edition.budgetYear
@@ -37,9 +57,7 @@ export function printedAnnex(edition: BudgetApprovedEdition, fund: LawFund, rows
   const totals = top.filter((row) => row.codes.capitol === code)
   const total = totals[0]
   if (!total || totals.length !== 1 || chapters.length === 0 || new Set(chapters.map((row) => row.codes.capitol)).size !== chapters.length) return null
-  const validColumn = (y: number) => [total, ...chapters].every((row) =>
-    row.values.some((v) => v.measureYear === y && (y === year ? v.measure === 'APPROVED' && v.field === `PROGRAM_${year}` : v.measure === 'FORECAST')),
-  ) && matchesTotal(total, chapters, y)
+  const validColumn = (y: number) => reconciles(total, chapters, year, y)
   if (!validColumn(year)) return null
   const forecasts = new Set(edition.slots.map((slot) => slot.measureYear).filter((y) => y > year && validColumn(y)))
   const years = [year, ...forecasts].sort((a, b) => a - b)

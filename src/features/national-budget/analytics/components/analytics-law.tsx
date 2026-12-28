@@ -4,7 +4,7 @@ import { useQueryClient, useSuspenseQueries } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { approvedTotalsOptions, useApprovedRecords, useApprovedTotals, usePrintedAnnex } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
+import { approvedTotalsOptions, useApprovedRecords, useApprovedTotals, usePrintedAnnex, usePrintedAuthorities, usePrintedFunds } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { activeEdges } from '@/features/national-budget/analytics/lib/analytics-classes'
 import { creditTypeOf, visibleEditionIds } from '@/features/national-budget/analytics/lib/analytics-data'
 import { billionsText, moneyText } from '@/features/national-budget/analytics/lib/analytics-format'
@@ -303,7 +303,7 @@ function LawLinesTable({
             <TableHead className="text-right">
               <YearHead year={approvedYear} approved={approvedYear} />
             </TableHead>
-            <TableHead className="hidden w-32 text-right sm:table-cell">{t`Cota`}</TableHead>
+            {total && <TableHead className="hidden w-32 text-right sm:table-cell">{t`Cota`}</TableHead>}
             {ahead.map((year, index) => (
               <TableHead key={year} className={cn('text-right', index === 0 ? 'hidden md:table-cell' : 'hidden lg:table-cell')}>
                 <YearHead year={year} approved={approvedYear} />
@@ -347,9 +347,11 @@ function LawLinesTable({
                 >
                   {now.exact ? moneyText(now.exact) : '—'}
                 </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  {line.group ? null : <ShareCell part={valueFor(line.record, approvedYear).exact} whole={valueFor(total, approvedYear).exact} widest={widest} />}
-                </TableCell>
+                {total && (
+                  <TableCell className="hidden sm:table-cell">
+                    {line.group ? null : <ShareCell part={now.exact} whole={totalExact} widest={widest} />}
+                  </TableCell>
+                )}
                 {ahead.map((year, index) => {
                   const value = valueFor(line.record, year)
                   return (
@@ -369,7 +371,7 @@ function LawLinesTable({
             <TableRow className="text-muted-foreground hover:bg-transparent">
               <TableCell />
               <TableCell>{t`Total`}</TableCell>
-              <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{totalExact ? moneyText(totalExact) : '—'}</TableCell>
+              <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums text-foreground" title={totalExact ? `${exactText(totalExact, 0)} lei` : undefined}>{totalExact ? moneyText(totalExact) : '—'}</TableCell>
               <TableCell className="hidden sm:table-cell" />
               {ahead.map((year, index) => {
                 const value = valueFor(total, year)
@@ -585,6 +587,63 @@ export function ChaptersAnswer({ state, edition, onChange }: { readonly state: A
 
 // ──────────────────────────────────────────────────────── authorities ──
 
+function PrintedNote() {
+  return <p className="mb-3 max-w-[72ch] text-sm text-muted-foreground">{t`Anexa nu separă creditele bugetare de cele de angajament. Sumele pentru anii următori sunt estimările de atunci.`}</p>
+}
+
+export function PrintedFunds({ state, edition }: { readonly state: AdvancedState; readonly edition: BudgetApprovedEdition }) {
+  const funds = usePrintedFunds(edition)
+  const revenue = state.linie === 'venituri'
+  const lines = funds.flatMap(({ fund, annex }) => {
+    const record = revenue ? annex?.revenue : annex?.total
+    return record ? [{ key: fund, label: fundLabel(fund), record }] : []
+  })
+  if (lines.length !== LAW_FUNDS.length) return <Unavailable>{t`Nu am putut verifica sumele din această anexă.`}</Unavailable>
+  const years = slotYears(edition).filter((y) => funds.every(({ annex }) => annex?.years.includes(y)))
+  return (
+    <>
+      {!revenue && <PrintedNote />}
+      <LawLinesTable
+        lines={lines}
+        total={undefined}
+        years={years}
+        approvedYear={edition.budgetYear}
+        head={revenue ? t`Venituri prevăzute` : t`Cheltuieli aprobate`}
+        ranked={false}
+        note={
+          <>
+            {t`Fiecare buget este prezentat separat. Dacă le-am aduna, am număra de două ori transferurile dintre ele.`}
+            {edition.budgetYear === 2017 && <p>{t`Fondurile externe nerambursabile din secțiunea 08 apar separat în anexe și nu intră în aceste sume.`}</p>}
+          </>
+        }
+      />
+    </>
+  )
+}
+
+export function PrintedAuthorities({ state, edition, onChange }: { readonly state: AdvancedState; readonly edition: BudgetApprovedEdition; readonly onChange: Change }) {
+  const annex = usePrintedAuthorities(edition)
+  if (!annex) return <Unavailable>{t`Nu am putut verifica sumele din această anexă.`}</Unavailable>
+  const year = edition.budgetYear
+  const lines = annex.authorities.map((record) => ({ key: record.authority.code, label: record.authority.name, record, opens: true })).sort(byApproved(year))
+  const selected = lines.find((line) => line.key === state.rand)
+  return (
+    <>
+      <PrintedNote />
+      {selected ? (
+        <AuthorityDetail state={state} edition={edition} code={selected.key} name={selected.label} onChange={onChange} original={{ record: selected.record, years: annex.years }} />
+      ) : state.rand ? (
+        <Unavailable><button type="button" className="underline" onClick={() => onChange({ rand: null })}>{t`Toți ordonatorii din ${lawText(year)}`}</button></Unavailable>
+      ) : (
+        <LawLinesTable lines={lines} total={annex.total} years={annex.years} approvedYear={year} head={t`Ordonatorul principal`}
+          onOpen={(line) => onChange({ rand: line.key })}
+          note={t`Lista include și alte instituții, pe lângă ministere. Cota arată cât reprezintă suma din anexa 3 în bugetul de stat. Codurile instituțiilor se pot schimba de la un an la altul.`}
+        />
+      )}
+    </>
+  )
+}
+
 export function AuthoritiesAnswer({
   state,
   catalog,
@@ -708,21 +767,30 @@ function AuthorityDetail({
   edition,
   code,
   name,
+  original,
   onChange,
 }: {
   readonly state: AdvancedState
   readonly edition: BudgetApprovedEdition
   readonly code: string
+  readonly original?: { readonly record: BudgetApprovedRecord; readonly years: readonly number[] }
   readonly name: string
   readonly onChange: Change
 }) {
-  const { rows } = useApprovedRecords({ editionId: edition.id, form: 'STATE_BUDGET_AUTHORITY_DETAIL', authorityCode: code, rowRoles: ['CREDIT'], creditTypes: [creditTypeOf(state)] }, 'authority')
-  const years = slotYears(edition)
+  const { rows } = useApprovedRecords({ editionId: edition.id, form: 'STATE_BUDGET_AUTHORITY_DETAIL', authorityCode: code,
+    ...(original ? { rowRoles: ['DESCRIPTOR'] as const } : { rowRoles: ['CREDIT'] as const, creditTypes: [creditTypeOf(state)] }),
+  }, 'authority')
+  const years = original?.years ?? slotYears(edition)
   const year = edition.budgetYear
   const total = rows.find((record) => record.codes.capitol === '5001' && chapterLevel(record.codes))
+  if (original && (!total || total.recordIndex !== original.record.recordIndex || total.document.sha256 !== original.record.document.sha256 ||
+    rows.some((row) => row.authority.code !== code || row.creditType !== null || row.rowRole !== 'DESCRIPTOR') ||
+    years.some((y) => valueFor(total, y).exact !== valueFor(original.record, y).exact))) {
+    return <Unavailable>{t`Nu am putut verifica sumele din această anexă.`}</Unavailable>
+  }
   const chapters = rows
-    .filter((record) => chapterLevel(record.codes) && !totalCode(record.codes.capitol) && !record.codes.capitol.endsWith('00'))
-    .map((record) => ({ key: record.codes.capitol, label: chapterLabel(record.codes.capitol, record.contextLabel), record }))
+    .filter((record) => chapterLevel(record.codes) && (original ? /^(?:5[1-9]|[6-8]\d)01$/u.test(record.codes.capitol) : !totalCode(record.codes.capitol) && !record.codes.capitol.endsWith('00')))
+    .map((record) => ({ key: record.codes.capitol, label: chapterLabel(record.codes.capitol, record.contextLabel ?? record.label), record }))
     .sort(byApproved(year))
   const titles = titleLines(
     rows.filter((record) => record.codes.capitol === '5001' && titleLevel(record.codes)),

@@ -13,10 +13,10 @@ import { stopCounting } from '@/features/landing/components/count-up'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { useAnalyticsState } from '@/features/national-budget/analytics/hooks/use-analytics-state'
 import { useBudgetFigures } from '@/features/national-budget/analytics/hooks/use-budget-lines'
-import { approvedRecordsOptions, approvedTotalsOptions, executionGridOptions, observationsOptions, useApprovedSeries, usePrintedAnnex, useExecutionGrid, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
+import { approvedRecordsOptions, approvedTotalsOptions, executionGridOptions, observationsOptions, useApprovedSeries, usePrintedAnnex, usePrintedAuthorities, useExecutionGrid, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { type BarPoint, visibleEditionIds, cellsOf, comparisonInput, creditTypeOf, editionOf, focusOf, gdpShares, itemsOf, labelOf, largestShare, pointsOf, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
 import { inSentence, moneyText, monthText, shortName } from '@/features/national-budget/analytics/lib/analytics-format'
-import { TABS, usesPrintedChapters, itemOfRand, type AdvancedState, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
+import { TABS, usesPrintedAmounts, itemOfRand, type AdvancedState, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
 import { approvedStatusText, budgetPhrase, budgetWhen, changeOf, chapterLabel, componentLabel, cumulativeOf, type ExecPeriod, execPeriodOf, FUND_OF, fundLabel, headlineParts, headlineText, isExecution, lastCompleteYear, lawText, periodText, populationLabel, previousText, SECTION_OF, shareOf, SPENDING_TOTAL_OF, TOP_DEPTH, yearsOfLaw } from '@/features/national-budget/analytics/lib/analytics-view'
 import { absDecimal, exactFigure, isNegative, plotOf, thousandToLei } from '@/features/national-budget/analytics/lib/exact'
 import { SECTION_ROOT, cutLines } from '@/features/national-budget/analytics/lib/lines'
@@ -32,7 +32,7 @@ import { ContentsSheet, SearchButton } from './analytics-contents'
 import { AnswerBar, FiltersButton, FilterSheet, LawYearMenu, PeriodMenu, QuestionsMenu, Trail } from './analytics-controls'
 import { CategoriesAnswer, TimeAnswer } from './analytics-execution'
 import { printedAmount } from '../lib/printed-annex'
-import { AuthoritiesAnswer, ChaptersAnswer, EditionsAnswer, FundsAnswer, PrintedChapters } from './analytics-law'
+import { AuthoritiesAnswer, ChaptersAnswer, EditionsAnswer, FundsAnswer, PrintedChapters, PrintedAuthorities, PrintedFunds } from './analytics-law'
 import { BandRead, NotesMarker, ShareIcon, TablePending, Unavailable } from './analytics-parts'
 import { PeriodBars } from './analytics-period-bars'
 
@@ -420,12 +420,13 @@ function Headline({
 }) {
   if (state.tip === 'ministere' && state.dupa === 'aprobat' && state.rand && edition) {
     // The ministry's name is a read of its own, in its own boundary: while it reads, or if it fails, the question names the code.
+    const Name = usesPrintedAmounts(state) ? PrintedAuthorityHeadline : AuthorityHeadline
     const byCode = (
       <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: t`ordonatorul cu codul ${state.rand}` })} onChange={onChange} onFilters={onFilters} onContents={onContents} />
     )
     return (
       <BandRead fallback={byCode} quiet={byCode} resetKey={`${edition.id}|${state.credite}`}>
-        <AuthorityHeadline state={state} catalog={catalog} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} onContents={onContents} />
+        <Name state={state} catalog={catalog} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} onContents={onContents} />
       </BandRead>
     )
   }
@@ -458,6 +459,12 @@ function Headline({
  * name shown until the new read is in (another ministry of the same law is
  * already in the read).
  */
+function PrintedAuthorityHeadline({ state, edition, lawYear, onChange, onFilters, onContents }: Parameters<typeof AuthorityHeadline>[0]) {
+  const annex = usePrintedAuthorities(edition)
+  const name = annex?.authorities.find((row) => row.authority.code === state.rand)?.authority.name ?? t`ordonatorul cu codul ${state.rand ?? ''}`
+  return <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: name })} onChange={onChange} onFilters={onFilters} onContents={onContents} />
+}
+
 function AuthorityHeadline({
   state,
   catalog,
@@ -682,10 +689,10 @@ function Figures(props: {
     ) : state.tip === 'sold' ? (
       <BalanceFigures {...props} />
     ) : props.edition ? (
-      state.tip === 'ministere' ? (
+      usesPrintedAmounts(state) && !props.edition.hasConflictingInterpretations ? (
+        state.tip === 'ministere' ? <PrintedAuthorityFigures edition={props.edition} state={state} /> : <PrintedFigures edition={props.edition} state={state} />
+      ) : state.tip === 'ministere' ? (
         <AuthorityFigures {...props} edition={props.edition} />
-      ) : usesPrintedChapters(state) && !props.edition.hasConflictingInterpretations ? (
-        <PrintedFigures edition={props.edition} state={state} />
       ) : (
         <LawFigures {...props} edition={props.edition} />
       )
@@ -891,6 +898,30 @@ function AuthorityFigures({ catalog, state, edition }: { readonly catalog: Budge
   const rows = approved
     .flatMap((cell) => (cell.authority ? [{ code: cell.authority.code, name: cell.authority.name, status: cell.status, lei: plotOf(cell.value), exact: cell.value }] : []))
     .sort((a, b) => (b.lei ?? -Infinity) - (a.lei ?? -Infinity))
+  return authorityBand(state, year, rows, approvedTotal, next, (code) => ahead.find((cell) => cell.authority?.code === code)?.value ?? null)
+}
+
+function PrintedAuthorityFigures({ edition, state }: { readonly edition: BudgetApprovedEdition; readonly state: AdvancedState }) {
+  const annex = usePrintedAuthorities(edition)
+  if (!annex) return null
+  const year = edition.budgetYear
+  const rows = annex.authorities.map((record) => {
+    const exact = thousandToLei(printedAmount(record, year)!)
+    return { code: record.authority.code, name: record.authority.name, status: 'AVAILABLE' as const, exact, lei: plotOf(exact) }
+  }).sort((a, b) => (b.lei ?? -Infinity) - (a.lei ?? -Infinity))
+  const next = annex.years.includes(year + 1) ? printedAmount(annex.total, year + 1) : null
+  return authorityBand(state, year, rows, thousandToLei(printedAmount(annex.total, year)!), next === null ? null : thousandToLei(next), (code) => {
+    if (next === null) return null
+    const value = printedAmount(annex.authorities.find((row) => row.authority.code === code), year + 1)
+    return value === null ? null : thousandToLei(value)
+  })
+}
+
+function authorityBand(
+  state: AdvancedState, year: number,
+  rows: readonly { readonly code: string; readonly name: string; readonly exact: string | null; readonly status: BudgetApprovedStatus }[],
+  approvedTotal: string | null, next: string | null, forecast: (code: string) => string | null,
+) {
   const empty = t`Legea pe ${year} nu are ordonatori în date.`
   const facts: HubFact[] = []
   const opened = state.rand ? rows.findIndex((row) => row.code === state.rand) : -1
@@ -903,7 +934,7 @@ function AuthorityFigures({ catalog, state, edition }: { readonly catalog: Budge
     const share = shareOf(own.exact, approvedTotal)
     if (share !== null && approvedTotal !== null) facts.push(percent('share', share, t`Din bugetul de stat`, moneyText(approvedTotal), 1))
     facts.push({ key: 'rank', value: opened + 1, digits: 0, label: t`Locul între ordonatori`, note: t`din ${rows.length}, după suma aprobată`, link: asIs })
-    const estimate = ahead.find((cell) => cell.authority?.code === own.code)?.value ?? null
+    const estimate = forecast(own.code)
     if (estimate !== null) add(facts, money('next', estimate, t`Estimare pentru ${year + 1}`, t`${name}, din ${lawText(year)}`))
     return <Band facts={facts} empty={empty} />
   }
@@ -979,9 +1010,14 @@ function Answer({
   if (edition.hasConflictingInterpretations && ((state.tip === 'ministere' && state.rand) || (state.tip === 'lege' && state.dupa === 'capitole'))) {
     return <Unavailable>{t`Legea pe ${edition.budgetYear}: ${approvedStatusText('AMBIGUOUS')}.`}</Unavailable>
   }
+  if (usesPrintedAmounts(state)) {
+    if (edition.hasConflictingInterpretations) return <Unavailable>{approvedStatusText('AMBIGUOUS')}</Unavailable>
+    if (state.tip === 'ministere') return <PrintedAuthorities state={state} edition={edition} onChange={onChange} />
+    if (state.dupa === 'fonduri') return <PrintedFunds state={state} edition={edition} />
+    return <PrintedChapters state={state} edition={edition} onChange={onChange} />
+  }
   if (state.tip === 'ministere') return <AuthoritiesAnswer state={state} catalog={catalog} edition={edition} onChange={onChange} />
   if (state.dupa === 'legi') return <EditionsAnswer state={state} catalog={catalog} lawYear={lawYear} onChange={onChange} />
-  if (usesPrintedChapters(state)) return <PrintedChapters state={state} edition={edition} onChange={onChange} />
   if (state.dupa === 'capitole') return <ChaptersAnswer state={state} edition={edition} onChange={onChange} />
   return <FundsAnswer state={state} edition={edition} />
 }
@@ -1103,7 +1139,7 @@ function LawYears({
   return (
     <PeriodBars
       points={points}
-      caption={usesPrintedChapters(state)
+      caption={usesPrintedAmounts(state) && total !== 'REVENUE_TOTAL'
         ? `${inSentence(fundLabel(fund))}, ${state.credite === 'angajament' ? t`credite de angajament` : t`credite bugetare`}. ${t`Graficul compară doar anii în care legea precizează tipul creditelor. Sumele din 2016 și 2017 apar separat, în tabele.`}`
         : t`${inSentence(fundLabel(fund))}, ${total === 'REVENUE_TOTAL' ? t`venituri prevăzute` : t`cheltuieli aprobate`} de legea fiecărui an`}
       selected={String(lawYear)}

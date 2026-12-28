@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { BudgetApprovedEdition, BudgetApprovedRecord } from '@/schemas/national-budget-api'
-import { filterCount, parseAdvanced, usesPrintedChapters } from './analytics-state'
+import { filterCount, parseAdvanced, usesPrintedAmounts, usesPrintedChapters } from './analytics-state'
 import { rowsForLawView } from './law-rows'
-import { printedAmount, printedAnnex } from './printed-annex'
+import { printedAmount, printedAnnex, printedAuthorities } from './printed-annex'
 
 const edition: BudgetApprovedEdition = {
   id: '2017:law_2017_as_published_in_monitorul_oficial',
@@ -55,6 +55,30 @@ describe('spending printed without a credit type', () => {
     expect(read({ ...a, values: a.values.slice(0, 1) })?.years).toEqual([2017])
     expect(printedAnnex({ ...edition, hasConflictingInterpretations: true }, 'asigurari', [total, a])).toBeNull()
     expect(printedAnnex({ ...edition, id: '2017:other' }, 'asigurari', [total, a])).toBeNull()
+  })
+
+  it('requires a complete set of distinct authorities matching the state and its forecasts', () => {
+    const state = printedAnnex(edition, 'stat', [row('5001', '62'), row('6501', '62')])
+    const rows = Array.from({ length: 62 }, (_, i) => ({
+      ...row('5001', '1'), authority: { code: String(i + 1), name: 'Agency ' + String(i + 1) },
+    }))
+    const check = (first: BudgetApprovedRecord) => printedAuthorities(edition, state, [first, ...rows.slice(1)])
+    const first = rows[0]!
+    expect(check(first)?.authorities).toEqual(rows)
+    expect(printedAuthorities(edition, state, rows.slice(1))).toBeNull()
+    expect(check(rows[1]!)).toBeNull()
+    expect(check({ ...first, authority: { ...first.authority, code: '999' } })).toBeNull()
+    expect(check({ ...first, codes: { ...first.codes, grupa: '10' } })).toBeNull()
+    expect(check({ ...first, creditType: 'BUDGET_CREDITS' })).toBeNull()
+    expect(check({ ...first, values: [first.values[0]!, { ...first.values[1]!, value: '2' }] })).toBeNull()
+  })
+
+  it.each(['ministere', 'lege'])('ignores inapplicable credit filters in the older %s view only', (tip) => {
+    const state = parseAdvanced({ tip, an: 2017, credite: 'angajament' })
+    expect(usesPrintedAmounts(state)).toBe(true)
+    expect(filterCount(state)).toBe(1)
+    expect(usesPrintedAmounts({ ...state, an: 2018 })).toBe(false)
+    expect(filterCount({ ...state, an: 2018 })).toBe(2)
   })
 
   it('reserves the separate view for the two law years and ignores an inapplicable credit filter', () => {

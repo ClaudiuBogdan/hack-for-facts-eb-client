@@ -469,6 +469,7 @@ export function headlineParts({
     return [{ text: t`Ce aprobă legea bugetului pe ${year}?` }]
   }
   if (authorityName) return [{ text: t`Pe ce cheltuie ` }, row(authorityName), { text: t` în legea pe ${year}?` }]
+  if (year === 2016 || year === 2017) return [{ text: t`Cât primește fiecare ordonator principal în legea pe ${year}?` }]
   return [{ text: t`Cât primește fiecare minister în legea pe ${year}?` }]
 }
 
