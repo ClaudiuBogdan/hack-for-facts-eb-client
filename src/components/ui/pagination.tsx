@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,12 @@ export function Pagination({
   const to = totalCount === 0 ? 0 : Math.min(safeCurrent * pageSize, totalCount);
 
   const pageItems = useMemo(() => buildPageItems(safeCurrent, totalPages, Math.max(3, maxVisiblePages)), [safeCurrent, totalPages, maxVisiblePages]);
+
+  // The field is the reader's own while they type; a new page, however it was reached, writes its number there.
+  const jumpRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (jumpRef.current) jumpRef.current.value = String(safeCurrent);
+  }, [safeCurrent]);
 
   // Until the visitor is known, nothing moves past the first page.
   const held = gate === "pending";
@@ -188,6 +194,7 @@ export function Pagination({
               <Trans>Mergi la</Trans>
             </span>
             <Input
+              ref={jumpRef}
               type="number"
               min={1}
               max={totalPages}
