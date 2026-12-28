@@ -895,11 +895,12 @@ function classifyBillTypeFromText(
  * by generalising from a handful of rows ordered by key instead of classifying
  * the whole population. The counts above are the whole population.
  *
- * Bills with no server classification (22,706) keep the text rule unchanged.
+ * Bills with no server classification (22,706) keep the text rule, except where
+ * the page itself lists members as initiators: those are never the Government's
+ * (PARL-EBJ4; the Chamber prints "Proiect de Lege" on members' bills too).
  */
-function classifyBillType(
-  raw: Pick<RawParliamentBillSummary, "billType" | "title" | "initiatorType">,
-): BillType {
+function classifyBillType(raw: BillSummarySource): BillType {
+  if (raw.initiators?.length) return "parlamentar";
   const fromText = classifyBillTypeFromText(raw.billType, raw.title);
   // Only reachable now for a title that LEADS with the ordinance form, i.e. one
   // bill in the live corpus. "More specific and true" beats "less specific and
@@ -992,8 +993,11 @@ function billYear(raw: RawParliamentBillSummary): number {
   return raw.plxYear ?? raw.senateYear ?? new Date().getFullYear();
 }
 
+/** A bill's summary fields; a bill read on its own page also brings its listed initiators. */
+type BillSummarySource = RawParliamentBillSummary & Partial<Pick<RawParliamentBillDetail, "initiators">>;
+
 export function mapBillSummary(
-  raw: RawParliamentBillSummary,
+  raw: BillSummarySource,
   events?: readonly RawParliamentBillEvent[],
 ): ParliamentBillSummary {
   const originatingChamber = deriveOriginatingChamber(raw);
@@ -1248,7 +1252,6 @@ export function mapBillDetail(
   const dossierBillIds = raw.dossierBillKeys ?? [raw.billKey];
   const timeline = buildBillTimeline(raw.events, dossierBillIds, raw.billKey);
 
-  const initiator = raw.initiators[0];
   // A parliamentary bill whose initiators we could not RESOLVE to member rows is
   // still a parliamentary bill. It used to fall through to the `guvern` arm and
   // print "Guvernul României" — naming the wrong initiator on 1,244 live bills
@@ -1258,12 +1261,10 @@ export function mapBillDetail(
     summary.billType === "parlamentar"
       ? {
           type: "parlamentar" as const,
-          ...(initiator
-            ? {
-                memberId: initiator.mandateKey,
-                memberName: initiator.fullName ?? undefined,
-              }
-            : {}),
+          memberCount: raw.initiators.length,
+          members: raw.initiators
+            .slice(0, 3)
+            .flatMap(({ mandateKey, fullName }) => (fullName ? [{ memberId: mandateKey, memberName: fullName }] : [])),
         }
       : summary.billType === "cetateni"
         ? {

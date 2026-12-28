@@ -83,7 +83,7 @@ function fullBill(overrides: Record<string, unknown> = {}): ParliamentBillDetail
     lastEventDescription: 'Report filed',
     objectOfRegulation: 'Sets the rules for tenders.',
     longTitle: 'Law on public procurement',
-    initiator: { type: 'parlamentar', memberId: '2:2024:7', memberName: 'Ion Popescu' },
+    initiator: { type: 'parlamentar', memberCount: 1, members: [{ memberId: '2:2024:7', memberName: 'Ion Popescu' }] },
     aiMetadata: {
       summary: 'A short summary.',
       topic: 'Procurement',
@@ -265,6 +265,17 @@ describe('the bill dossier in English', () => {
     expect(screen.getByText('Senate', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Vote details' })).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
+  })
+
+  it('counts the initiating members in English and names the first three', () => {
+    const members = ['Ana Unu', 'Ion Doi', 'Eva Trei'].map((memberName, i) => ({ memberId: `2:2024:${i}`, memberName }))
+    const many = render(<BillDetailsTab bill={fullBill({ initiator: { type: 'parlamentar', memberCount: 107, members } })} />)
+    expect(screen.getByText('107 members of Parliament').parentElement).toHaveTextContent('107 members of ParliamentAna Unu, Ion Doi, Eva Trei and 104 others')
+    expect(pageText()).not.toMatch(ROMANIAN)
+    many.unmount()
+
+    render(<BillDetailsTab bill={fullBill({ initiator: { type: 'parlamentar', memberCount: 4, members } })} />)
+    expect(screen.getByText('4 members of Parliament').parentElement).toHaveTextContent('Eva Trei and one other')
   })
 
   it('names a Government bill and a citizens\' initiative in English on the initiator card', () => {

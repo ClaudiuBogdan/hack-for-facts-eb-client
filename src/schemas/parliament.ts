@@ -1470,8 +1470,9 @@ export type ParliamentBillPassage = z.infer<typeof ParliamentBillPassageSchema>;
 export const ParliamentBillInitiatorSchema = z.object({
   type: z.enum(["guvern", "parlamentar", "cetateni"]),
   departmentName: z.string().optional(),
-  memberId: z.string().optional(),
-  memberName: z.string().optional(),
+  /** All members listed as initiators; `members` holds only the first three, in the served order. */
+  memberCount: z.number().int().nonnegative().optional(),
+  members: z.array(z.object({ memberId: z.string(), memberName: z.string() })).optional(),
 });
 export type ParliamentBillInitiator = z.infer<
   typeof ParliamentBillInitiatorSchema

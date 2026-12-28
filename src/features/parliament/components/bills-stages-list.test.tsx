@@ -145,6 +145,14 @@ describe('a row', () => {
     expect(screen.getByText(/Clasificarea noastră, după felul inițiativei/)).toBeInTheDocument()
   })
 
+  it("says in words that the Government's registration number decided, never the rule's own name", () => {
+    useBillsList.mockReturnValue({ ...settled, data: page(1, [row({ initiativeKind: 'government', initiativeKindMethod: 'government_number' })], { pageSize: 25 }) })
+    render(<BillsStagesList search={{}} />)
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: /Guvern/ }))
+    expect(screen.getByText(/Clasificarea noastră, după numărul de înregistrare la Guvern/)).toBeInTheDocument()
+    expect(screen.queryByText(/government_number/)).toBeNull()
+  })
+
   it('never makes up a date: a bill the source dated nowhere says so', () => {
     useBillsList.mockReturnValue({ ...settled, data: page(1, [row({ lastUpdatedAt: undefined })], { pageSize: 25 }) })
     render(<BillsStagesList search={{}} />)

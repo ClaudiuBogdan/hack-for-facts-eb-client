@@ -4435,6 +4435,10 @@ msgstr "{indicatorCount, plural, one {one indicator with data} other {# indicato
 msgid "{inForceShare} din total"
 msgstr "{inForceShare} of the total"
 
+#: src/features/parliament/components/bill-details-tab.tsx:328
+msgid "{initiatorCount, plural, one {# parlamentar} few {# parlamentari} other {# de parlamentari}}"
+msgstr "{initiatorCount, plural, one {# member of Parliament} other {# members of Parliament}}"
+
 #: src/features/ngos/hub/ngo-hub-parts.tsx:124
 msgid "{inLiquidation, plural, one {# organizație în lichidare, încă în registru.} few {# organizații în lichidare, încă în registru.} other {# de organizații în lichidare, încă în registru.}}"
 msgstr "{inLiquidation, plural, one {# organisation in liquidation, still in the registry.} other {# organisations in liquidation, still in the registry.}}"
@@ -5172,6 +5176,10 @@ msgstr "{option} · partial"
 #: src/features/legal/components/hub/legislation-hub.tsx:251
 msgid "{ordinances, plural, one {# ordonanță de urgență} few {# ordonanțe de urgență} other {# de ordonanțe de urgență}}"
 msgstr "{ordinances, plural, one {# emergency ordinance} other {# emergency ordinances}}"
+
+#: src/features/parliament/components/bill-details-tab.tsx:344
+msgid "{otherInitiators, plural, one {și încă unul} few {și încă #} other {și încă #}}"
+msgstr "{otherInitiators, plural, one {and one other} other {and # others}}"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:313
 msgid "{others, plural, one {# act.} few {# acte.} other {# de acte.}}"
@@ -28538,8 +28546,8 @@ msgid "După domiciliu: cine pleacă fără să-și schimbe domiciliul rămâne 
 msgstr "By domicile: whoever leaves without changing their domicile is still counted."
 
 #: src/features/parliament/lib/bills-list-labels.ts:57
-msgid "după felul inițiativei publicat de Camera Deputaților: proiect de lege (Guvern) sau propunere legislativă (parlamentari)"
-msgstr "by the kind of initiative published by the Chamber of Deputies: bill (Government) or legislative proposal (members of Parliament)"
+msgid "după felul inițiativei publicat de Camera Deputaților"
+msgstr "by the kind of initiative the Chamber of Deputies publishes"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:169
 msgid "după firmele cu situații"
@@ -28594,6 +28602,10 @@ msgstr "By the number of cases dated {0}."
 #: src/features/private-companies/lib/company-analytics-text.ts:167
 msgid "după numărul de firme"
 msgstr "by number of companies"
+
+#: src/features/parliament/lib/bills-list-labels.ts:58
+msgid "după numărul de înregistrare la Guvern"
+msgstr "by its Government registration number"
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:588
 #~ msgid "După numărul mediu de salariați din bilanțurile pe {YEAR} și variația față de {previousYear}."
