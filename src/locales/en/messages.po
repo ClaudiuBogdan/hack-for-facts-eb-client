@@ -644,6 +644,11 @@ msgstr "{0, plural, one {at # court} other {at # courts}}"
 msgid "{0, plural, one {, un indicator} few {, # indicatori} other {, # de indicatori}}"
 msgstr "{0, plural, one {, one indicator} other {, # indicators}}"
 
+#. placeholder {0}: Number(last.statements)
+#: src/features/private-companies/lib/company-analytics-view.ts:237
+msgid "{0, plural, one {{count} situație financiară} few {{count} situații financiare} other {{count} de situații financiare}}"
+msgstr "{0, plural, one {{count} financial statement} other {{count} financial statements}}"
+
 #. placeholder {0}: Number(count)
 #: src/features/private-companies/lib/company-analytics-view.ts:47
 msgid "{0, plural, one {{text} firmă} few {{text} firme} other {{text} de firme}}"
@@ -2018,8 +2023,8 @@ msgstr "{0} is incomplete: since November 2026 the courts have been moving, one 
 
 #. placeholder {0}: question.year
 #: src/features/private-companies/components/analytics/analytics-head.tsx:273
-msgid "{0} e incomplet: situațiile financiare încă se depun."
-msgstr "{0} is incomplete: financial statements are still being filed."
+#~ msgid "{0} e incomplet: situațiile financiare încă se depun."
+#~ msgstr "{0} is incomplete: financial statements are still being filed."
 
 #. placeholder {0}: question.year
 #. placeholder {1}: cutoffText(source)
@@ -6296,6 +6301,10 @@ msgstr "{year} is a year in progress (layer computed on {computed})."
 #: src/features/entities/agent/entity-markdown.ts:242
 msgid "{year} nu este ajustat la inflație: indicele pentru {year} nu este publicat încă."
 msgstr "{year} is not adjusted for inflation: the {year} price index is not published yet."
+
+#: src/features/private-companies/lib/company-analytics-view.ts:240
+msgid "{year} poate fi incomplet: avem {statements}, cu {fewer} mai puține decât pentru {yearBefore}."
+msgstr "{year} may be incomplete: we have {statements}, {fewer} fewer than for {yearBefore}."
 
 #: src/features/procurement/lib/supplier-text.ts:361
 msgid "{year} sau mai devreme"
@@ -11218,8 +11227,8 @@ msgid "ANAF, contribuabili inactivi"
 msgstr "ANAF, inactive taxpayers"
 
 #: src/features/private-companies/components/analytics/analytics-head.tsx:131
-msgid "ANAF, ONRC"
-msgstr "ANAF, ONRC"
+#~ msgid "ANAF, ONRC"
+#~ msgstr "ANAF, ONRC"
 
 #. placeholder {0}: dateText(anaf.snapshotDate)
 #. placeholder {0}: dateText(selection.anafStatusDate)
@@ -24156,8 +24165,8 @@ msgid "Date actualizate până la {0} {1}"
 msgstr "Data up to date through {0} {1}"
 
 #: src/features/private-companies/components/analytics/analytics-head.tsx:129
-msgid "Date actualizate pe {published}"
-msgstr "Data updated on {published}"
+#~ msgid "Date actualizate pe {published}"
+#~ msgstr "Data updated on {published}"
 
 #: src/features/parliament/components/parliament-info-sheet.tsx:52
 msgid "Date agregate din {sourceList}. Verificați informațiile critice pe site-urile oficiale ale Camerei Deputaților și Senatului."
@@ -57478,6 +57487,10 @@ msgstr "Register unavailable"
 #~ msgid "Registru MJ dupa nume"
 #~ msgstr "Registru MJ dupa nume"
 
+#: src/features/private-companies/components/analytics/analytics-head.tsx:137
+msgid "Registru: {registry}"
+msgstr "Registry: {registry}"
+
 #: src/features/ngos/registry/components/registry-filters.tsx:361
 #: src/features/ngos/registry/components/registry-head.tsx:292
 msgid "Registrul"
@@ -57671,8 +57684,8 @@ msgid "registrul ONRC, ediția {0}"
 msgstr "ONRC registry, edition {0}"
 
 #: src/features/private-companies/components/analytics/analytics-head.tsx:128
-msgid "Registrul ONRC: ediția din {registry}"
-msgstr "ONRC register: the {registry} edition"
+#~ msgid "Registrul ONRC: ediția din {registry}"
+#~ msgstr "ONRC register: the {registry} edition"
 
 #: src/features/private-companies/components/profile/company-profile-states.tsx:194
 msgid "Registrul s-a schimbat"
@@ -63422,6 +63435,10 @@ msgstr "Common ONRC status"
 #~ msgid "Stare fiscală"
 #~ msgstr "Tax status"
 
+#: src/features/private-companies/components/analytics/analytics-head.tsx:137
+msgid "Stare fiscală ANAF: citită {fiscal}"
+msgstr "ANAF tax status: read {fiscal}"
+
 #: src/features/private-companies/components/profile/company-registry-band.tsx:102
 msgid "Stare în registru"
 msgstr "Status in the register"
@@ -63726,6 +63743,10 @@ msgstr "Usage statistics"
 #: src/routes/ins/teritorii/$siruta.tsx:105
 msgid "Statistici INS"
 msgstr "INS statistics"
+
+#: src/features/private-companies/components/analytics/analytics-head.tsx:137
+msgid "Statistici publicate pe {published}"
+msgstr "Statistics published on {published}"
 
 #: src/components/sidebar/nav-main.tsx:86
 #: src/features/landing/lib/landing-groups.ts:155
