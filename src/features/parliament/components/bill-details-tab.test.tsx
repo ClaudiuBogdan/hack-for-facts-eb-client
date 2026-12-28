@@ -127,6 +127,34 @@ describe('BillDetailsTab — no long-title restatement', () => {
   })
 })
 
+describe('BillDetailsTab — Inițiator', () => {
+  const members = ['Unu Ana', 'Doi Ion', 'Trei Eva'].map((memberName, i) => ({ memberId: `2:2024:${i}`, memberName }))
+  const card = () => screen.getByRole('heading', { name: 'Inițiator' }).closest('section')!
+
+  it.each([
+    [2, '2 parlamentariUnu Ana, Doi Ion'],
+    [3, '3 parlamentariUnu Ana, Doi Ion, Trei Eva'],
+    [4, '4 parlamentariUnu Ana, Doi Ion, Trei Eva și încă unul'],
+    [19, '19 parlamentariUnu Ana, Doi Ion, Trei Eva și încă 16'],
+    [20, '20 de parlamentariUnu Ana, Doi Ion, Trei Eva și încă 17'],
+    [23, '23 de parlamentariUnu Ana, Doi Ion, Trei Eva și încă 20'],
+    [101, '101 parlamentariUnu Ana, Doi Ion, Trei Eva și încă 98'],
+    [119, '119 parlamentariUnu Ana, Doi Ion, Trei Eva și încă 116'],
+    [120, '120 de parlamentariUnu Ana, Doi Ion, Trei Eva și încă 117'],
+  ])('says how many members initiated the bill and names the first three (%i)', (memberCount, text) => {
+    render(<BillDetailsTab bill={buildBill({ initiator: { type: 'parlamentar', memberCount, members: members.slice(0, memberCount) } })} />)
+    expect(card()).toHaveTextContent(`Inițiator${text}`)
+    expect(within(card()).getByRole('link', { name: 'Doi Ion' })).toHaveAttribute('href', '/parlament/membri/2:2024:1?lang=en')
+    expect(card()).not.toHaveTextContent('Guvernul')
+  })
+
+  it('keeps the card with the name for a bill of one member', () => {
+    render(<BillDetailsTab bill={buildBill({ initiator: { type: 'parlamentar', memberCount: 1, members: members.slice(0, 1) } })} />)
+    expect(within(card()).getByRole('link', { name: /Unu Ana/ })).toHaveTextContent('Inițiator parlamentar')
+    expect(card()).not.toHaveTextContent('1 parlamentar')
+  })
+})
+
 describe('BillDetailsTab — Versiunea curentă a proiectului', () => {
   const report = { documentId: 'd-1', label: 'Raport comisie', url: 'https://www.cdep.ro/rp234.doc' }
 
