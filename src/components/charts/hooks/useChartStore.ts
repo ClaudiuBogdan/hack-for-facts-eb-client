@@ -16,6 +16,7 @@ import { generateRandomColor } from '../components/chart-renderer/utils';
 import { Analytics } from '@/lib/analytics';
 import { useUserCurrency } from '@/lib/hooks/useUserCurrency';
 import { useChartHistory } from './useChartHistory';
+import { getAdvancedMapDatasetCopyTitle } from '@/features/maps-hub/utils/copy-title';
 
 interface ValidationResult {
   isValid: boolean;
@@ -28,7 +29,7 @@ export function duplicateChartSeries(originalSeries: Series): Series {
   return {
     ...originalSeries,
     id: crypto.randomUUID(),
-    label: `${originalSeries.label} (Copy)`,
+    label: getAdvancedMapDatasetCopyTitle(originalSeries.label),
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -91,28 +92,25 @@ export function useChartStore() {
     }
     Analytics.capture(Analytics.EVENTS.ChartDeleted, { chart_id: chart.id });
     navigate({ to: "/charts" });
-    toast.success("Chart Deleted", {
-      description: "The chart has been deleted.",
-    });
+    toast.success(t`Chart deleted`);
   }, [chart.id, navigate]);
 
   const duplicateChart = useCallback(async () => {
     const newChartId = crypto.randomUUID();
     Analytics.capture(Analytics.EVENTS.ChartDuplicated, { chart_id: chart.id, new_chart_id: newChartId });
-    navigate({ to: "/charts/$chartId", params: { chartId: newChartId }, replace: false, search: (prev) => ({ ...prev, chart: { ...prev.chart, id: newChartId, title: `${prev.chart?.title} (Copy)` } as Chart }) });
-    toast.success("Chart Duplicated", {
-      description: "The chart has been duplicated.",
-    });
+    navigate({ to: "/charts/$chartId", params: { chartId: newChartId }, replace: false, search: (prev) => ({ ...prev, chart: { ...prev.chart, id: newChartId, title: prev.chart?.title ? getAdvancedMapDatasetCopyTitle(prev.chart.title) : '' } as Chart }) });
+    toast.success(t`Chart duplicated`);
   }, [chart.id, navigate]);
 
 
 
   const addSeries = useCallback(() => {
+    const number = chart.series.length + 1;
     const newSeries: Series = SeriesSchema.parse({
       id: crypto.randomUUID(),
       type: 'line-items-aggregated-yearly',
       enabled: true,
-      label: `New Series ${chart.series.length + 1}`,
+      label: t`New series ${number}`,
       // Transfers included by default (BUD-1WE7); the series filter offers to exclude them.
       filter: {
         account_category: 'ch',
@@ -133,8 +131,9 @@ export function useChartStore() {
   }, [chart, updateChart, goToSeriesConfig, defaultNormalization]);
 
   const addAnnotation = useCallback(() => {
+    const number = chart.annotations.length + 1;
     const newAnnotation: TAnnotation = AnnotationSchema.parse({
-      title: `New Annotation ${chart.annotations.length + 1}`,
+      title: t`New annotation ${number}`,
       type: 'annotation' as const,
     });
 
@@ -171,7 +170,7 @@ export function useChartStore() {
     const duplicated: TAnnotation = {
       ...original,
       id: crypto.randomUUID(),
-      title: original.title ? `${original.title} (Copy)` : original.title,
+      title: original.title ? getAdvancedMapDatasetCopyTitle(original.title) : original.title,
     };
 
     updateChart((prev) => ({

@@ -23,9 +23,10 @@ export function SeriesToolbar() {
       const prevSeries = chart.series.filter((s) => !newSeriesIds.includes(s.id));
       const merged = [...prevSeries, ...newSeriesData].filter((s, index, self) => index === self.findIndex((t) => t.id === s.id));
       setSeries(merged);
-      toast.success('Series Pasted', { description: `Added ${newSeriesData.length} series from clipboard.` });
+      const names = newSeriesData.map((s) => s.label).join(', ');
+      toast.success(t`Added to the chart: ${names}`);
     } catch {
-      toast.error('Paste Failed', { description: 'Could not access or parse clipboard.' });
+      toast.error(t`Pasting failed`, { description: t`Copy a series first.` });
     }
   };
 

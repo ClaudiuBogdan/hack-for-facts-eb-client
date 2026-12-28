@@ -1,5 +1,6 @@
 import { useMemo, useState, useCallback } from "react";
 import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import {
   AlertTriangle,
   Info,
@@ -198,6 +199,8 @@ export function ChartDataError({
   const [isExpanded, setIsExpanded] = useState(showDetails);
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
 
+  const errorCount = validationResult.errors.length;
+  const warningCount = validationResult.warnings.length;
   const { hasErrors, hasWarnings, total, headerTone, iconTone } = useMemo(() => {
     const hasErrors = validationResult.errors.length > 0;
     const hasWarnings = validationResult.warnings.length > 0;
@@ -260,18 +263,16 @@ export function ChartDataError({
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
             {hasErrors && (
               <Badge variant="destructive">
-                {validationResult.errors.length} error
-                {validationResult.errors.length !== 1 ? "s" : ""}
+                <Trans>Errors: {errorCount}</Trans>
               </Badge>
             )}
             {hasWarnings && (
               <Badge variant="secondary">
-                {validationResult.warnings.length} warning
-                {validationResult.warnings.length !== 1 ? "s" : ""}
+                <Trans>Warnings: {warningCount}</Trans>
               </Badge>
             )}
             <Badge variant={hasErrors ? "destructive" : "secondary"}>
-              {total} issue{total !== 1 ? "s" : ""}
+              <Trans>Issues: {total}</Trans>
             </Badge>
 
             <Button

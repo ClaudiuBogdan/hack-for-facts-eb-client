@@ -625,6 +625,11 @@ msgstr "(TED {tedNo}, se deschide într-o filă nouă)"
 msgid "(ultimele 200 de observații)"
 msgstr "(ultimele 200 de observații)"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:243
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:244
+msgid "(untitled)"
+msgstr "(fără titlu)"
+
 #: src/features/statistics/lib/territory-derived.ts:150
 msgid "(Σ POP307A − Σ POP308A) / Σ POP108D × 1.000"
 msgstr "(Σ POP307A − Σ POP308A) / Σ POP108D × 1.000"
@@ -7082,6 +7087,10 @@ msgstr "A câștigat contracte de la instituții din {0}; cele mai multe, din {1
 msgid "A câștigat contracte de la instituții din {0}."
 msgstr "A câștigat contracte de la instituții din {0}."
 
+#: src/components/charts/local-store/charts-store.ts:187
+msgid "A category with this name already exists"
+msgstr "Există deja o categorie cu acest nume"
+
 #: src/features/procurement/lib/caveat-text.ts:190
 msgid "A ceiling is the maximum a framework agreement commits, counted once per framework — an upper bound on what may be spent, not money spent. Frameworks with inconsistent values are left out entirely, and ceiling totals are not sliced by buyer, supplier or area."
 msgstr "Plafonul este maximul angajat printr-un acord-cadru, numărat o singură dată per acord — o limită superioară a ceea ce s-ar putea cheltui, nu bani cheltuiți. Acordurile-cadru cu valori inconsecvente sunt excluse complet, iar totalurile de plafon nu se defalcă pe cumpărător, furnizor sau zonă."
@@ -9440,6 +9449,10 @@ msgstr "Adaugă UAT-uri în acest grup"
 msgid "Add Value Filter Rule"
 msgstr "Adaugă regulă de filtrare a valorilor"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:122
+msgid "added {added}"
+msgstr "adăugate {added}"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:315
 #~ msgid "Add view"
 #~ msgstr "Adaugă vizualizare"
@@ -9451,6 +9464,15 @@ msgstr "S-au adăugat {addedMemberCount} UAT-uri în grup."
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1542
 msgid "Added 1 UAT to group."
 msgstr "S-a adăugat 1 UAT în grup."
+
+#: src/routes/charts/index.lazy.tsx:46
+msgid "Added to favorites"
+msgstr "Adăugat la favorite"
+
+#: src/components/charts/components/chart-config/SeriesToolbar.tsx:27
+#: src/components/charts/hooks/useCopyPaste.ts:86
+msgid "Added to the chart: {names}"
+msgstr "Adăugat în grafic: {names}"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4604
 msgid "Adding UATs"
@@ -11584,6 +11606,10 @@ msgstr "Adnotarea {0}"
 msgid "Annotation Configuration"
 msgstr "Configurare adnotare"
 
+#: src/components/charts/hooks/useCopyPasteAnnotations.ts:24
+msgid "Annotation copied"
+msgstr "Adnotare copiată"
+
 #: src/components/charts/components/views/AnnotationConfigView.tsx:53
 msgid "Annotation not found"
 msgstr "Adnotarea nu a fost găsită"
@@ -11593,6 +11619,10 @@ msgstr "Adnotarea nu a fost găsită"
 #: src/components/charts/redesign/annotation-section.tsx:24
 msgid "Annotations"
 msgstr "Adnotări"
+
+#: src/components/charts/hooks/useCopyPasteAnnotations.ts:51
+msgid "Annotations added to the chart: {count}"
+msgstr "Adnotări adăugate în grafic: {count}"
 
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:166
 msgid "Announcement"
@@ -13533,6 +13563,10 @@ msgstr "Backup înainte de exportul configurației"
 msgid "Backup before config import"
 msgstr "Backup înainte de importul configurației"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:60
+msgid "Backup saved"
+msgstr "Copia de rezervă a fost salvată"
+
 #: src/components/entities/entity-financial-trends-plot.tsx:358
 msgid "Balance"
 msgstr "Balanță"
@@ -14544,6 +14578,7 @@ msgstr "Editare date în masă"
 
 #: src/components/charts/redesign/chart-toolbar.tsx:121
 #: src/components/charts/redesign/chart-toolbar.tsx:141
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:59
 msgid "Bulk edit filters"
 msgstr "Editare în masă a filtrelor"
 
@@ -15112,6 +15147,10 @@ msgstr "Nu se poate salva: {values}."
 #: src/routes/$lang/learning/index.lazy.tsx:337
 #: src/routes/alerts/$alertId/index.lazy.tsx:324
 #: src/routes/unsubscribe.$token.tsx:112
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:273
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:143
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:168
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:222
 msgid "Cancel"
 msgstr "Anulează"
 
@@ -15952,6 +15991,14 @@ msgstr "Categoriile, de la cea mai mare"
 msgid "Categoriile, domeniile și cuvintele-cheie sunt atribuite automat de un model pe baza textului actului — nu sunt o clasificare legală."
 msgstr "Categoriile, domeniile și cuvintele-cheie sunt atribuite automat de un model pe baza textului actului — nu sunt o clasificare legală."
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:49
+msgid "Category created"
+msgstr "Categorie creată"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:96
+msgid "Category deleted"
+msgstr "Categorie ștearsă"
+
 #: src/features/procurement/components/procurement-rankings-view.tsx:271
 #: src/features/ngos/registry/registry-page.tsx:246
 #~ msgid "Category"
@@ -15965,6 +16012,10 @@ msgstr "Categoriile, domeniile și cuvintele-cheie sunt atribuite automat de un 
 #: src/components/charts/components/chart-categories/ChartCategories.tsx:162
 msgid "Category name"
 msgstr "Nume categorie"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:78
+msgid "Category renamed"
+msgstr "Categorie redenumită"
 
 #: src/features/studies/components/study-article-page.tsx:27
 msgid "Câteva date interesante"
@@ -18140,6 +18191,10 @@ msgstr "Întrebare de provocare"
 msgid "Challenges"
 msgstr "Provocări"
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:155
+msgid "Change the category's name. Find it in the search with #name."
+msgstr "Schimbă numele categoriei. O găsești în căutare cu #nume."
+
 #. placeholder {0}: trajectory.fromYear
 #. placeholder {1}: trajectory.toYear
 #: src/features/private-companies/components/sections/private-company-trajectory.tsx:57
@@ -18180,6 +18235,10 @@ msgstr "Configurare"
 msgid "Chart Configuration"
 msgstr "Configurare grafic"
 
+#: src/components/charts/hooks/useCopyPaste.ts:22
+msgid "Chart copied"
+msgstr "Graficul a fost copiat"
+
 #: src/components/charts/components/ChartDataError.tsx:239
 msgid "Chart Data Error"
 msgstr "Eroare în datele graficului"
@@ -18191,6 +18250,15 @@ msgstr "Eroare în datele graficului"
 #: src/components/charts/components/ChartDataError.tsx:239
 msgid "Chart Data Warning"
 msgstr "Avertisment pentru datele graficului"
+
+#: src/components/charts/hooks/useChartStore.ts:95
+#: src/routes/charts/index.lazy.tsx:29
+msgid "Chart deleted"
+msgstr "Graficul a fost șters"
+
+#: src/components/charts/hooks/useChartStore.ts:102
+msgid "Chart duplicated"
+msgstr "Graficul a fost duplicat"
 
 #: src/components/charts/components/chart-config/ChartInfoCard.tsx:28
 msgid "Chart Information"
@@ -18215,6 +18283,15 @@ msgstr "Tip grafic"
 #: src/routes/charts/$chartId/route.tsx:90
 msgid "Charts"
 msgstr "Grafice"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:96
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:185
+msgid "Charts added: {added}"
+msgstr "Grafice adăugate: {added}"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:218
+msgid "Charts that already exist"
+msgstr "Grafice care există deja"
 
 #: src/features/challenges/components/player/challenge-step-player.utils.ts:241
 msgid "Check"
@@ -20853,6 +20930,10 @@ msgstr "Configurează numele hărții și verifică starea acesteia."
 msgid "Confirm"
 msgstr "Confirmă"
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:219
+msgid "Confirm delete"
+msgstr "Confirmă ștergerea"
+
 #: src/routes/cookies.lazy.tsx:255
 #~ msgid "Confirm choices"
 #~ msgstr "Confirmă alegerile"
@@ -22233,6 +22314,10 @@ msgstr ""
 msgid "Copy"
 msgstr "Copiază"
 
+#: src/components/charts/components/chart-config/SeriesToolbar.tsx:29
+msgid "Copy a series first."
+msgstr "Copiază mai întâi o serie."
+
 #: src/components/charts/components/chart-annotations/AnnotationItemMenu.tsx:51
 #: src/components/charts/redesign/annotation-section.tsx:89
 msgid "Copy Annotation"
@@ -22310,6 +22395,11 @@ msgstr "Copiază linkul public"
 #: src/features/advanced-map-datasets/components/series-bar.tsx:239
 msgid "Copy the rows shown ({shown})"
 msgstr "Copiază rândurile afișate ({shown})"
+
+#: src/components/charts/hooks/useCopyPaste.ts:61
+#: src/components/charts/hooks/useCopyPasteAnnotations.ts:26
+msgid "Copying failed"
+msgstr "Copierea nu a reușit"
 
 #: src/features/statistics/pages/statistics-dataset-detail-page.tsx:198
 msgid "Corectează selecția sau șterge filtrul invalid. Nu am folosit date implicite în locul lui."
@@ -22509,6 +22599,14 @@ msgstr "UAT-urile nu au putut fi încărcate"
 #: src/components/charts/components/series-config/ins-dimension-values-list.tsx:52
 msgid "Could not load units"
 msgstr "Nu s-au putut încărca unitățile"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:109
+msgid "Could not read the file"
+msgstr "Fișierul nu a putut fi citit"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:67
+msgid "Could not save the backup"
+msgstr "Copia de rezervă nu a putut fi salvată"
 
 #: src/hooks/useSendBugReport.ts:29
 #: src/hooks/useSendBugReport.ts:32
@@ -22713,6 +22811,10 @@ msgstr "Creanțe"
 #: src/features/private-companies/lib/company-analytics-text.ts:49
 msgid "Creanțele"
 msgstr "Creanțele"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:145
+msgid "Create"
+msgstr "Creează"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:488
 msgid "Create a group workspace before configuring a grouped series."
@@ -25701,6 +25803,7 @@ msgstr "Degetul în sus numără voturile „pentru\", cel în jos voturile „�
 #: src/features/notifications/components/alerts/AlertCard.tsx:128
 #: src/features/notifications/components/NotificationCard.tsx:132
 #: src/routes/alerts/$alertId/index.lazy.tsx:330
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:215
 msgid "Delete"
 msgstr "Șterge"
 
@@ -28782,6 +28885,10 @@ msgstr "Duplică seria de date"
 msgid "Duplicate Series"
 msgstr "Duplică seria"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:124
+msgid "duplicated {duplicated}"
+msgstr "duplicate {duplicated}"
+
 #: src/features/procurement/components/contract/contract-block.tsx:181
 #: src/features/procurement/components/procedure/procedure-block.tsx:228
 msgid "Durata"
@@ -29583,6 +29690,11 @@ msgstr "Energie electrică, termică și gaze"
 msgid "Energie, gaze și combustibili"
 msgstr "Energie, gaze și combustibili"
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:40
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:71
+msgid "Enter a category name"
+msgstr "Scrie un nume pentru categorie"
+
 #: src/components/theme/language-toggle.tsx:52
 #~ msgid "English"
 #~ msgstr "Engleză"
@@ -29761,6 +29873,10 @@ msgstr "Eroare: Seria nu a fost găsită"
 #: src/components/charts/components/ChartDataError.tsx:319
 msgid "Errors"
 msgstr "Erori"
+
+#: src/components/charts/components/ChartDataError.tsx:266
+msgid "Errors: {errorCount}"
+msgstr "Erori: {errorCount}"
 
 #: src/features/privacy/lib/consent-categories.ts:28
 msgid "Esențiale"
@@ -32562,6 +32678,10 @@ msgstr "Filtrele marcate ca excludere vor elimina din rezultate datele care core
 msgid "Filters out missing or non-numeric points before chart mapping."
 msgstr "Filtrează punctele lipsă sau non-numerice înainte de maparea graficului."
 
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:49
+msgid "Filters updated"
+msgstr "Filtre actualizate"
+
 #: src/features/procurement/components/procurement-hub-filter-sheet.tsx:745
 #~ msgid "Filters, {activeCount} active"
 #~ msgstr "Filtre active: {activeCount}"
@@ -32947,6 +33067,10 @@ msgstr "Finanțe"
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:103
 msgid "Finanțele"
 msgstr "Finanțele"
+
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:60
+msgid "Find a filter value and replace it in all series."
+msgstr "Caută o valoare de filtru și înlocuiește-o în toate seriile."
 
 #: src/features/ngos/registry/registry-page.tsx:201
 #~ msgid "Find current records with this registry number"
@@ -34814,6 +34938,10 @@ msgstr "Grup {0}"
 msgid "Group / UAT"
 msgstr "Grup / UAT"
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:130
+msgid "Group charts in a category. Find it in the search with #name."
+msgstr "Grupează graficele într-o categorie. O găsești în căutare cu #nume."
+
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2332
 msgid "Group deleted"
 msgstr "Grupul a fost șters"
@@ -35193,6 +35321,10 @@ msgstr "Hemiciclul: {label}, {litCount} evidențiate de filtrul listei."
 #: src/features/parliament/components/parliament-members-list-seats.tsx:153
 msgid "Hemiciclul: {label}."
 msgstr "Hemiciclul: {label}."
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:235
+msgid "Here"
+msgstr "Aici"
 
 #: src/features/learning/components/interactive/BudgetFootprintRevealer.tsx:344
 msgid "Hidden infrastructure you used"
@@ -35757,12 +35889,18 @@ msgstr "Împărțită la toți locuitorii, nu doar la cei racordați: amestecă 
 
 #: src/features/advanced-map-datasets/components/series-bar.tsx:132
 #: src/features/advanced-map-datasets/components/series-import-dialog.tsx:197
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:274
 msgid "Import"
 msgstr "Importă"
 
 #: src/features/advanced-map-analytics/components/map-editor-bar.tsx:213
 msgid "Import a configuration"
 msgstr "Importă o configurație"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:127
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:127
+msgid "Import finished"
+msgstr "Import încheiat"
 
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:790
 #~ msgid "Import applied"
@@ -36812,6 +36950,10 @@ msgstr "În stânga, de unde vin banii; în dreapta, bugetele, în culorile lor.
 #: src/features/ngos/organization/components/purpose-section.tsx:66
 msgid "În textul din registru, semnul <0>{token}</0> ține locul unuia sau mai multor cuvinte, ascunse ca date personale. Semnul nu spune ce a înlocuit: uneori e un cuvânt obișnuit. Textul ascuns nu se poate citi pe platformă."
 msgstr "În textul din registru, semnul <0>{token}</0> ține locul unuia sau mai multor cuvinte, ascunse ca date personale. Semnul nu spune ce a înlocuit: uneori e un cuvânt obișnuit. Textul ascuns nu se poate citi pe platformă."
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:236
+msgid "In the backup"
+msgstr "În copie"
 
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:296
 msgid "In the group “{title}”"
@@ -39472,6 +39614,10 @@ msgstr "Este nedefinit"
 msgid "Issued at"
 msgstr "Emis la"
 
+#: src/components/charts/components/ChartDataError.tsx:275
+msgid "Issues: {total}"
+msgstr "Probleme: {total}"
+
 #: src/features/procurement/components/contract/contract-block.tsx:381
 msgid "Istoria contractului"
 msgstr "Istoria contractului"
@@ -40049,6 +40195,10 @@ msgstr "k, de la 1 la 6"
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:450
 msgid "Keep <0>{0}</0> in CC so we can track the request"
 msgstr "Păstrezi <0>{0}</0> în CC pentru a putea urmări cererea"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:267
+msgid "Keep both"
+msgstr "Le păstrăm pe amândouă"
 
 #: src/features/advanced-map-datasets/components/series-history-dialog.tsx:86
 msgid "Keep the current version"
@@ -45704,6 +45854,20 @@ msgstr "Neverificate încă de platformă, pe țară: {0}."
 msgid "New"
 msgstr "Nou"
 
+#: src/components/charts/hooks/useChartStore.ts:136
+msgid "New annotation {number}"
+msgstr "Adnotare nouă {number}"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:119
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:120
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:128
+msgid "New category"
+msgstr "Categorie nouă"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:227
+msgid "New charts: {newCount}. Already here: {conflictCount}."
+msgstr "Grafice noi: {newCount}. Deja aici: {conflictCount}."
+
 #: src/features/agent/components/agent-page.tsx:134
 msgid "New conversation"
 msgstr "Conversație nouă"
@@ -45742,6 +45906,10 @@ msgstr "Noua realitate"
 #: src/features/advanced-map-datasets/components/series-page.tsx:263
 msgid "New series"
 msgstr "Serie nouă"
+
+#: src/components/charts/hooks/useChartStore.ts:113
+msgid "New series {number}"
+msgstr "Serie nouă {number}"
 
 #: src/components/charts/components/chart-config/FilterBulkEdit.tsx:109
 msgid "New value"
@@ -49994,6 +50162,10 @@ msgstr "Observații (opțional)"
 msgid "Observatorul MDLPA"
 msgstr "Observatorul MDLPA"
 
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:117
+msgid "Occurrences: {replacementCount}"
+msgstr "Apariții: {replacementCount}"
+
 #: src/features/national-budget/home/lib/home-format.ts:210
 msgid "oct."
 msgstr "oct."
@@ -51971,6 +52143,10 @@ msgstr "Lipirea a eșuat"
 #: src/features/advanced-map-analytics/group-workspace-import.ts:441
 msgid "Paste or upload a CSV file first."
 msgstr "Lipiți sau încărcați mai întâi un fișier CSV."
+
+#: src/components/charts/components/chart-config/SeriesToolbar.tsx:29
+msgid "Pasting failed"
+msgstr "Lipirea nu a reușit"
 
 #: src/features/campaigns/buget/admin/components/CampaignAdminBulkReviewDialog.tsx:226
 #~ msgid "Paste spreadsheet rows here…"
@@ -58078,6 +58254,10 @@ msgstr "Elimină din grup"
 msgid "Remove option"
 msgstr "Elimină opțiunea"
 
+#: src/routes/charts/index.lazy.tsx:46
+msgid "Removed from favorites"
+msgstr "Scos de la favorite"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:389
 #~ msgid "Remove this view?"
 #~ msgstr "Elimini această vizualizare?"
@@ -58097,8 +58277,13 @@ msgstr "UAT eliminat din grup."
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5006
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5307
 #: src/features/maps-hub/components/map-row.tsx:93
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:211
 msgid "Rename"
 msgstr "Redenumește"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:153
+msgid "Rename category"
+msgstr "Redenumește categoria"
 
 #: src/features/maps-hub/components/map-rename-dialog.tsx:40
 msgid "Rename the map"
@@ -58187,6 +58372,14 @@ msgstr "Reperele pe județ și pe țară nu s-au încărcat de această dată; c
 msgid "Replace"
 msgstr "Înlocuiește"
 
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:134
+msgid "Replace “{fromValue}” with “{toValue}” in the filter {fieldName}? Occurrences: {replacementCount}"
+msgstr "Înlocuiești „{fromValue}” cu „{toValue}” la filtrul {fieldName}? Apariții: {replacementCount}"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:263
+msgid "Replace the ones here"
+msgstr "Le înlocuim pe cele de aici"
+
 #: src/features/advanced-map-datasets/components/series-import-dialog.tsx:180
 msgid "Replace the values you already have for the same UATs"
 msgstr "Înlocuiește valorile pe care le ai deja la aceleași UAT-uri"
@@ -58194,6 +58387,14 @@ msgstr "Înlocuiește valorile pe care le ai deja la aceleași UAT-uri"
 #: src/components/charts/components/chart-config/FilterBulkEdit.tsx:95
 msgid "Replace value"
 msgstr "Înlocuiește valoarea"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:123
+msgid "replaced {replaced}"
+msgstr "înlocuite {replaced}"
+
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:49
+msgid "Replacements: {replacementCount}"
+msgstr "Înlocuiri: {replacementCount}"
 
 #: src/components/commitments/IntervalTable.tsx:187
 msgid "Report"
@@ -59543,6 +59744,7 @@ msgstr "Sau mergi direct la"
 #: src/features/advanced-map-analytics/components/map-editor-bar.tsx:133
 #: src/features/advanced-map-datasets/components/series-bar.tsx:146
 #: src/routes/alerts/$alertId/index.lazy.tsx:279
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:170
 msgid "Save"
 msgstr "Salvează"
 
@@ -61804,6 +62006,10 @@ msgstr "Serii"
 msgid "Series Color"
 msgstr "Culoare serie"
 
+#: src/components/charts/hooks/useCopyPaste.ts:57
+msgid "Series copied"
+msgstr "Serie copiată"
+
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1641
 msgid "Series copied to clipboard"
 msgstr "Seria a fost copiată în clipboard"
@@ -62962,9 +63168,17 @@ msgstr "Situațiile pe {year}, după venituri, în lei"
 msgid "Skip"
 msgstr "Sări peste"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:259
+msgid "Skip them: add only the new charts"
+msgstr "Le sărim: adăugăm doar graficele noi"
+
 #: src/features/learning/components/interactive/GuidedPlatformTour.tsx:344
 msgid "Skip tour"
 msgstr "Sări peste tur"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:125
+msgid "skipped {skipped}"
+msgstr "sărite {skipped}"
 
 #. placeholder {0}: clusterId || rowNumber
 #: src/features/advanced-map-analytics/group-workspace-import.ts:394
@@ -63137,6 +63351,10 @@ msgstr "Unele bugete nu apar pe hartă, fiindcă țin de un teritoriu mai mare: 
 #: src/features/map-viewer/model/map-viewer-warnings.ts:13
 msgid "Some budgets couldn't be matched to a place on the map."
 msgstr "Unele bugete nu au putut fi legate de un loc de pe hartă."
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:220
+msgid "Some charts in the backup are already here. Choose what to do with them."
+msgstr "Unele grafice din copie sunt deja aici. Alege ce facem cu ele."
 
 #: src/components/charts/components/ChartDataError.tsx:248
 msgid "Some data issues were automatically resolved"
@@ -65920,6 +66138,10 @@ msgstr "Linia bugetară, categoria sau alocarea pe care o contești…"
 msgid "The calculation depends on INS or company data with missing coverage or an undefined result. Inspect its source series."
 msgstr "Calculul depinde de date INS sau despre firme cu acoperire lipsă ori cu un rezultat nedefinit. Verifică seriile sursă."
 
+#: src/components/charts/components/series-config/CalculationConfig.tsx:37
+msgid "The calculation would depend on itself."
+msgstr "Calculul ar ajunge să depindă de el însuși."
+
 #: src/features/challenges/components/hub/QuickResourcesPreview.tsx:40
 msgid "The campaign request period has ended."
 msgstr "Perioada de cereri a campaniei s-a încheiat."
@@ -66108,6 +66330,12 @@ msgstr "grupul nu a putut fi calculat"
 #: src/features/map-analysis/components/distribution-section.tsx:233
 msgid "The histogram's ranges"
 msgstr "Intervalele histogramei"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:104
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:135
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:164
+msgid "The import failed"
+msgstr "Importul nu a reușit"
 
 #: src/components/charts/hooks/useChartData.ts:839
 msgid "The INS aggregate cannot be represented as a finite value."
@@ -66684,6 +66912,10 @@ msgstr "Acest set de date nu a fost găsit. Alege alt set de date mai jos."
 #: src/features/statistics/components/entity/native-entity-ins-view.tsx:271
 msgid "This entity has no canonical geographic area linked to INS."
 msgstr "Această entitate nu are o zonă geografică canonică asociată cu INS."
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:83
+msgid "This file is not a backup"
+msgstr "Fișierul nu este o copie de rezervă"
 
 #: src/lib/map-series/value-filters.ts:767
 msgid "This filter's operator is not supported."
@@ -72613,6 +72845,10 @@ msgstr "Avertismente despre date"
 msgid "Warnings detected"
 msgstr "Avertismente detectate"
 
+#: src/components/charts/components/ChartDataError.tsx:271
+msgid "Warnings: {warningCount}"
+msgstr "Avertismente: {warningCount}"
+
 #: src/components/entities/views/ins-stats-view.derived.ts:342
 msgid "Water"
 msgstr "Apă"
@@ -72831,6 +73067,10 @@ msgstr "Ce arată pagina"
 #: src/features/learning/components/interactive/VATReformCard.tsx:33
 msgid "What this means"
 msgstr "Ce înseamnă asta"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:255
+msgid "What to do with them"
+msgstr "Ce facem cu ele"
 
 #: src/features/procurement/lib/value-basis-meta.ts:36
 #~ msgid "What was budgeted — the estimated value published before award; strongest on procedures."
@@ -73059,6 +73299,10 @@ msgstr "Ai solicitat platformei să trimită cererea de dezbatere publică în n
 #: src/features/challenges/components/player/challenge-step-player.utils.ts:448
 msgid "You can continue, but this step will not be marked complete yet."
 msgstr "Poți continua, dar acest pas nu va fi marcat ca finalizat încă."
+
+#: src/components/charts/hooks/useCopyPaste.ts:58
+msgid "You can paste it into another chart."
+msgstr "O poți lipi în alt grafic."
 
 #: src/components/filters/economic-classification-filter/EconomicClassificationList.tsx:70
 msgid "You can search by: name (ex: Agriculture) • code (ex: 43.00, 43.00.10) • explicit prefix: ec:43.00"

@@ -294,7 +294,7 @@ describe('CalculationConfig', () => {
       fireEvent.click(screen.getByText('Add Number'))
 
       expect(mockToastError).toHaveBeenCalledWith(
-        'This change would create a circular dependency.'
+        'The calculation would depend on itself.'
       )
     })
 

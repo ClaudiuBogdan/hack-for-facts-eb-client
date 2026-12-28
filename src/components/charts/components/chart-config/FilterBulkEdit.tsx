@@ -29,6 +29,7 @@ export function FilterBulkEdit({ withCard = true, onClose }: FilterBulkEditProps
     const [toValue, setToValue] = useState<string>('');
     const replacementCount = useMemo(() => (bulkField && fromValue) ? countPotentialReplacements(chart, bulkField, fromValue) : 0, [chart, bulkField, fromValue]);
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const fieldName = filterKeyMap(bulkField || '');
 
     const handleReplace = () => {
         if (!bulkField) return;
@@ -45,7 +46,7 @@ export function FilterBulkEdit({ withCard = true, onClose }: FilterBulkEditProps
         updateChart(updated);
         setConfirmOpen(false);
         Analytics.capture(Analytics.EVENTS.ChartUpdated, bulkReplaceEventProperties(bulkField, replacementCount));
-        toast.success('Filters updated', { description: `Replaced ${replacementCount} occurrence${replacementCount === 1 ? '' : 's'}.`, icon: <CheckCircle2 className="h-4 w-4 text-green-600" /> });
+        toast.success(t`Filters updated`, { description: t`Replacements: ${replacementCount}`, icon: <CheckCircle2 className="h-4 w-4 text-green-600" /> });
         setFromValue('');
         setToValue('');
         onClose?.();
@@ -55,8 +56,8 @@ export function FilterBulkEdit({ withCard = true, onClose }: FilterBulkEditProps
         <div className="py-6">
             <div className="flex items-center justify-between mb-4">
                 <div>
-                    <h2 className="text-lg font-semibold">Bulk edit filters</h2>
-                    <p className="text-sm text-muted-foreground">Find and replace a filter value across all series.</p>
+                    <h2 className="text-lg font-semibold"><Trans>Bulk edit filters</Trans></h2>
+                    <p className="text-sm text-muted-foreground"><Trans>Find a filter value and replace it in all series.</Trans></p>
                 </div>
                 <RefreshCw className="h-4 w-4 text-muted-foreground" />
             </div>
@@ -113,7 +114,7 @@ export function FilterBulkEdit({ withCard = true, onClose }: FilterBulkEditProps
 
             <div className="mt-4 flex items-center justify-between">
                 <div className="text-sm text-muted-foreground">
-                    {replacementCount > 0 ? <Trans>Found {replacementCount} occurrence{replacementCount === 1 ? '' : 's'}</Trans> : <Trans>No matches yet</Trans>}
+                    {replacementCount > 0 ? <Trans>Occurrences: {replacementCount}</Trans> : <Trans>No matches yet</Trans>}
                 </div>
                 <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                     <AlertDialogTrigger asChild>
@@ -130,7 +131,7 @@ export function FilterBulkEdit({ withCard = true, onClose }: FilterBulkEditProps
                         <AlertDialogHeader>
                             <AlertDialogTitle><Trans>Confirm replace</Trans></AlertDialogTitle>
                             <AlertDialogDescription>
-                                {`Replace "${fromValue}" with "${toValue}" in ${filterKeyMap(bulkField || '')} across ${replacementCount} occurrence${replacementCount === 1 ? '' : 's'}?`}
+                                <Trans>Replace “{fromValue}” with “{toValue}” in the filter {fieldName}? Occurrences: {replacementCount}</Trans>
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
