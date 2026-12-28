@@ -357,6 +357,14 @@ describe('the act head and a long subject', () => {
     }
   })
 
+  it('says of a rejected ordinance which law rejected it, beside a cut subject too, with no limit in time', () => {
+    const act: LegalActDetail = { ...ACT, status: 'iesit-din-vigoare', rejectedBy: { actId: '144315', name: 'Legea nr. 117/2001' } }
+    const description = (subject: string) => metaOf(buildLegalActRouteHead({ act, access: { indexable: true, open: true, subject }, locale: 'ro', siteUrl: SITE, search: {} }), 'description') ?? ''
+    expect(description('privind apele')).toContain('Stare: respinsă prin Legea nr. 117/2001.')
+    expect(description(subjectOf(334))).toMatch(/… Stare: respinsă prin Legea nr\. 117\/2001\.$/u)
+    expect(description(subjectOf(334)).length).toBeLessThanOrEqual(160)
+  })
+
   it('closes a subject that stands whole with a full stop, and one that is cut with the ellipsis alone', () => {
     const whole = `privind ${'măsuri '.repeat(17)}publice`
     const act: LegalActDetail = { ...ACT, displayCitation: 'HG nr. 171/2000', actType: 'hotarare' }

@@ -2,12 +2,15 @@ import { GraphQLRequestError, graphqlQuery, type GraphQLQueryOptions } from '@/l
 
 /** The act's whole repeal, read by `mapRepeal` (`lib/act-repeal.ts`). */
 export const REPEAL_FIELD = 'repeal { from by { actId displayCitation canonical { den } } }'
+/** The law by which Parliament rejected an ordinance, read by `mapRejectedBy` (`lib/act-repeal.ts`); null for every other act. */
+export const REJECTED_FIELD = 'rejectedBy { actId displayCitation }'
 /** Why the act's facts are left out (`lib/act-withheld.ts`); null for almost every act. */
 export const WITHHELD_FIELD = 'withheldReason'
 
 /** The fields of `LegalAct` an API of an earlier release does not serve, by the name its refusal gives. */
 const NEW_FIELDS: ReadonlyMap<string, string> = new Map([
   ['repeal', REPEAL_FIELD],
+  ['rejectedBy', REJECTED_FIELD],
   ['withheldReason', WITHHELD_FIELD],
 ])
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapRepeal, repealSaid } from './act-repeal'
+import { mapRejectedBy, mapRepeal, repealSaid } from './act-repeal'
 
 const by = (actId: string, displayCitation: string | null, den: string | null = null) => ({ actId, displayCitation, canonical: { den } })
 
@@ -16,6 +16,13 @@ describe('mapRepeal', () => {
   it('keeps the day when the repealing act is not public, and is no repeal without a day', () => {
     expect(mapRepeal({ from: '2024-12-31', by: null })).toEqual({ from: '2024-12-31', by: null })
     for (const nothing of [undefined, null, {}, { from: null, by: by('1', 'Legea nr. 1/2020') }, { from: 'curând', by: null }]) expect(mapRepeal(nothing)).toBeNull()
+  })
+})
+
+describe('mapRejectedBy', () => {
+  it('names the law that rejected the ordinance, and nothing for any other act', () => {
+    expect(mapRejectedBy({ actId: '144315', displayCitation: 'Legea nr. 117/2001' })).toEqual({ actId: '144315', name: 'Legea nr. 117/2001' })
+    for (const nothing of [undefined, null, { actId: '1', displayCitation: null }]) expect(mapRejectedBy(nothing)).toBeNull()
   })
 })
 

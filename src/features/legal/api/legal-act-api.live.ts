@@ -4,8 +4,8 @@ import {
   type LegalActStatus,
 } from '@/schemas/legal'
 import { noticePortal } from '../lib/act-notices'
-import { mapRepeal } from '../lib/act-repeal'
-import { queryActs, REPEAL_FIELD, WITHHELD_FIELD } from './act-fields'
+import { mapRejectedBy, mapRepeal } from '../lib/act-repeal'
+import { queryActs, REJECTED_FIELD, REPEAL_FIELD, WITHHELD_FIELD } from './act-fields'
 
 /**
  * Live act-detail adapter — one `legalAct` round-trip for the whole page.
@@ -50,6 +50,7 @@ const ACT_DETAIL_QUERY = /* GraphQL */ `
       status
       statusEvidence
       ${REPEAL_FIELD}
+      ${REJECTED_FIELD}
       ${WITHHELD_FIELD}
       entryIntoForce
       inDegree
@@ -507,6 +508,7 @@ function mapAct(raw: RawAct): LegalActDetail {
     status: mapStatus(raw.status),
     statusEvidence: mapStatusEvidence(raw.statusEvidence),
     repeal: mapRepeal(raw.repeal),
+    rejectedBy: mapRejectedBy(raw.rejectedBy),
     withheldReason: asString(raw.withheldReason),
     entryIntoForce: asString(raw.entryIntoForce),
     inDegree: asNullableInt(raw.inDegree),

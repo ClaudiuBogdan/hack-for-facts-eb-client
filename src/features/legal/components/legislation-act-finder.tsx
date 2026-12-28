@@ -24,7 +24,7 @@ import { formatLegalDate, formatLegalNumber } from '../lib/legal-format'
 import { legalIssuerLabel } from '../lib/legal-vocabulary'
 import { browseFilter, finderBrowseQueryKey, isSearchFiltered, readSearchFilters, repealedActsSearched, searchArgs, searchHitName, searchOfFilters, usesSummaries, type SearchFilters } from '../lib/search-filters'
 import { groupProvisions, markWords, questionWords, type ProvisionGroup } from '../lib/search-marks'
-import { ActRepealLine } from './act-repeal-line'
+import { ActRejectedLine, ActRepealLine } from './act-repeal-line'
 import { LegalInfoNote } from './hub/legislation-hub-chrome'
 import { ACT_LINK } from './reader/act-page-grid'
 import { LegalStatusBadge } from './legal-status-badge'
@@ -860,6 +860,7 @@ function LeadAct({ lead, hit, provisions }: { readonly lead: LegalResolveHit; re
         {hit !== null ? <ListStatusBadge status={hit.act.status} className="text-base" /> : <LegalStatusBadge status={hinted.success ? hinted.data : null} className="text-base" />}
       </div>
       {hit !== null ? <ActRepealLine repeal={hit.repeal} status={hit.act.status} className="mt-2 text-base text-foreground" linkClassName="font-medium underline underline-offset-4" /> : null}
+      {hit?.rejectedBy ? <ActRejectedLine law={hit.rejectedBy} className="mt-2 text-base text-foreground" linkClassName="font-medium underline underline-offset-4" /> : null}
       {hit !== null && hit.description !== null ? <p className="mt-3 max-w-[70ch] text-base leading-relaxed text-muted-foreground">{hit.description}</p> : null}
       {hit !== null ? <ActFacts hit={hit} cited="never" /> : null}
       {provisions.length > 0 ? (

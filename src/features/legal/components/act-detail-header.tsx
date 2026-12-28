@@ -18,7 +18,7 @@ import {
   isUnknownStatus,
   unknownStatusReason,
 } from '../lib/legal-vocabulary'
-import { ActRepealNote } from './act-repeal-line'
+import { ActRejectedLine, ActRepealNote } from './act-repeal-line'
 import { LegalStatusBadge } from './legal-status-badge'
 import { ACT_COLUMN, ACT_GRID, ACT_GRID_THREE, ACT_LINK, ACT_TITLE_ID } from './reader/act-page-grid'
 
@@ -164,6 +164,11 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
           {/* What is unknown, and why, in sight: the word alone reads as an error (owner, 22 December 2026). */}
           {isUnknownStatus(act.status) ? <p className="text-sm leading-6 text-muted-foreground">{unknownStatusReason()}</p> : null}
           <ActRepealNote actId={act.actId} repeal={act.repeal} status={act.status} />
+          {act.rejectedBy ? (
+            <div role="note" className="basis-full border-l-2 border-muted-foreground/40 py-0.5 pl-4 text-sm leading-6">
+              <ActRejectedLine law={act.rejectedBy} className="font-medium text-foreground" />
+            </div>
+          ) : null}
           {/* Beside the status, never behind a click, and on an act with no status too: the act's changes may be
               missing all the same (owner, 22 December 2026). */}
           {changesLimit !== null ? (
@@ -249,7 +254,8 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
         {/* legal_v2 serves identity, versions and text from the rebuilt
             corpus and BRIDGES the rest from the previous one by act id.
             One quiet line says so; an act the previous corpus does not
-            hold has no status, links or summary at all, and says that. */}
+            hold has no links or summary, and says that. Its status is
+            named with them only when none is shown above (LEG-GFST). */}
         {act.dataSource === 'legal_v2' && !isWithheld(act) ? (
           <p className="text-xs leading-5">
             {/* The status is out of this line when it is not from there, or is unknown and says why above. */}
@@ -258,6 +264,11 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
             ) : act.bridgedFields.length > 0 ? (
               <Trans>
                 Starea, legăturile și rezumatul provin din corpusul anterior.
+              </Trans>
+            ) : act.status !== null ? (
+              <Trans>
+                Legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul
+                anterior nu îl conține.
               </Trans>
             ) : (
               <Trans>
