@@ -14629,6 +14629,10 @@ msgstr "This year's bulletin has no totals."
 msgid "buletinul acoperă altă perioadă"
 msgstr "the bulletin covers a different period"
 
+#: src/features/national-budget/analytics/lib/analytics-view.ts:123
+msgid "buletinul definește altfel acest rând"
+msgstr "the bulletin defines this line differently"
+
 #: src/features/national-budget/home/components/home-head.tsx:178
 #~ msgid "Buletinul de referință pentru PIB"
 #~ msgstr "GDP source bulletin"
@@ -17789,6 +17793,10 @@ msgstr "The 16 domains the corpus covers."
 msgid "Cele 17 obiective ONU, până în 2030"
 msgstr "The 17 UN goals, to 2030"
 
+#: src/features/national-budget/analytics/lib/analytics-view.ts:125
+msgid "cele două buletine nu se pot compara"
+msgstr "the two bulletins cannot be compared"
+
 #: src/features/legal/lib/analytics-sentence.ts:191
 msgid "cele mai citate"
 msgstr "the most cited"
@@ -18303,10 +18311,12 @@ msgid "Chapter"
 msgstr "Chapter"
 
 #: src/components/charts/components/views/ChartConfigView.tsx:25
+#: src/components/charts/components/views/SeriesConfigView.tsx:277
 msgid "Chart"
 msgstr "Chart"
 
 #: src/components/charts/components/views/ChartConfigView.tsx:30
+#: src/components/charts/components/views/SeriesConfigView.tsx:283
 msgid "Chart Config"
 msgstr "Chart Config"
 
@@ -24352,6 +24362,10 @@ msgstr "data.gov.ro, XLSX"
 #: src/components/charts/components/series-config/InsSeriesEditor.tsx:599
 msgid "Dataset"
 msgstr "Dataset"
+
+#: src/components/charts/components/series-config/StaticSeriesEditor.tsx:33
+msgid "Dataset Configuration"
+msgstr "Dataset Configuration"
 
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:127
 msgid "Dataset details"
@@ -34803,6 +34817,10 @@ msgstr "confirmed coverage gap"
 #: src/features/national-budget/analytics/lib/analytics-view.ts:112
 msgid "gol în buletin"
 msgstr "blank in the bulletin"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:117
+msgid "gol în buletinul dinainte"
+msgstr "blank in the previous bulletin"
 
 #: src/features/national-budget/analytics/components/analytics-budgets.tsx:120
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:101
@@ -57186,6 +57204,14 @@ msgstr "Rows not shown: another {0} acts."
 #~ msgid "rândurile unei asocieri, într-unul"
 #~ msgstr "a consortium's rows, as one"
 
+#: src/features/national-budget/analytics/lib/analytics-view.ts:110
+msgid "rândul lipsește din datele noastre"
+msgstr "this line is missing from our data"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:112
+msgid "rândul lipsește din datele noastre pentru buletinul dinainte"
+msgstr "this line is missing from our data for the previous bulletin"
+
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:158
 #: src/features/map-analysis/components/distribution-section.tsx:237
 msgid "Range"
@@ -71013,6 +71039,14 @@ msgstr "boolean value"
 #: src/features/procurement/components/supplier/supplier-rows.tsx:121
 msgid "valoare maximă"
 msgstr "maximum value"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:119
+msgid "valoare neclară în buletin"
+msgstr "unclear value in the bulletin"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:121
+msgid "valoare neclară în buletinul dinainte"
+msgstr "unclear value in the previous bulletin"
 
 #: src/features/procurement/lib/enum-labels.ts:89
 #~ msgid "Valoare neatribuibilă"
