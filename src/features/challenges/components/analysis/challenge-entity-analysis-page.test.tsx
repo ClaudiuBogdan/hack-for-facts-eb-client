@@ -396,7 +396,10 @@ vi.mock('@/components/entities/views/ins-stats-view', () => ({
   ),
 }))
 
-const connectedPresence = vi.hoisted(() => ({ current: { enterprises: false, pnrr: false } }))
+const connectedPresence = vi.hoisted(() => ({ current: { enterprises: false, pnrr: false, audits: false } }))
+vi.mock('./connected/entity-audit-reports-view', () => ({
+  EntityAuditReportsView: () => <div data-testid="entity-audit-reports-view" />,
+}))
 vi.mock('./connected/entity-pnrr-view', () => ({
   EntityPnrrView: () => <div data-testid="entity-pnrr-view" />,
 }))
@@ -5233,32 +5236,41 @@ function getLatestGroupedLineItemsProps(): Record<string, any> {
 
 describe('ChallengeEntityAnalysisPage — connected views', () => {
   it('offers „Întreprinderi publice" only with a portfolio and „PNRR" only with projects, before „Contact"', () => {
-    connectedPresence.current = { enterprises: false, pnrr: false }
+    connectedPresence.current = { enterprises: false, pnrr: false, audits: false }
     const { unmount } = renderAnalysisPage()
     const header = () => within(screen.getByTestId('analysis-header'))
     expect(header().queryByRole('button', { name: 'Întreprinderi publice' })).not.toBeInTheDocument()
     expect(header().queryByRole('button', { name: 'PNRR' })).not.toBeInTheDocument()
+    expect(header().queryByRole('button', { name: 'Rapoarte de audit' })).not.toBeInTheDocument()
     unmount()
 
-    connectedPresence.current = { enterprises: true, pnrr: true }
+    connectedPresence.current = { enterprises: true, pnrr: true, audits: true }
     renderAnalysisPage()
     const labels = header()
       .getAllByRole('button')
       .map((button) => button.textContent)
     expect(labels.indexOf('Întreprinderi publice')).toBeGreaterThan(-1)
     expect(labels.indexOf('PNRR')).toBe(labels.indexOf('Întreprinderi publice') + 1)
-    expect(labels.indexOf('Contact')).toBe(labels.indexOf('PNRR') + 1)
-    connectedPresence.current = { enterprises: false, pnrr: false }
+    expect(labels.indexOf('Rapoarte de audit')).toBe(labels.indexOf('PNRR') + 1)
+    expect(labels.indexOf('Contact')).toBe(labels.indexOf('Rapoarte de audit') + 1)
+    connectedPresence.current = { enterprises: false, pnrr: false, audits: false }
+  })
+
+  it('keeps the audit view selected when opened by a direct link', async () => {
+    connectedPresence.current = { enterprises: false, pnrr: false, audits: false }
+    renderAnalysisPage({ state: { activeView: 'audit-reports' } })
+    expect(within(screen.getByTestId('analysis-header')).getByRole('button', { name: 'Rapoarte de audit' })).toBeInTheDocument()
+    expect(await screen.findByTestId('entity-audit-reports-view')).toBeInTheDocument()
   })
 
   it('lists the view a link opened even before (or without) its data, so the header names it', () => {
-    connectedPresence.current = { enterprises: false, pnrr: false }
+    connectedPresence.current = { enterprises: false, pnrr: false, audits: false }
     renderAnalysisPage({ state: { activeView: 'pnrr' } })
     expect(within(screen.getByTestId('analysis-header')).getByRole('button', { name: 'PNRR' })).toBeInTheDocument()
   })
 
   it('loads the cards for every institution, in the page’s year: any may have purchases (owner, 6 Dec 2026)', () => {
-    connectedPresence.current = { enterprises: false, pnrr: false }
+    connectedPresence.current = { enterprises: false, pnrr: false, audits: false }
     renderAnalysisPage()
     expect(screen.getByTestId('entity-connected-cards')).toHaveAttribute('data-year', String(DEFAULT_PAGE_STATE.selectedYear))
   })
