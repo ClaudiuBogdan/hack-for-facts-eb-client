@@ -126,6 +126,39 @@ describe('the finder’s page', () => {
     expect(within(screen.getByRole('navigation', { name: 'Starea în registru' })).getByText('ONG-urile din județul Cluj și din județele vecine, active sau neclare')).toBeInTheDocument()
   })
 
+  it('says a missing link only where the question can find organisations without a CIF', async () => {
+    show({ income: 'zero' })
+    await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
+    const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
+    expect(figures).toHaveTextContent('nu avem date suficiente')
+    expect(figures).not.toHaveTextContent('nu am legat')
+  })
+
+  it('says of an organisation without income that the last two years show none, not every year', async () => {
+    const signals = [...signalsOf('registered', 'income_zero', 'income_zero', 'tax_not_known')]
+    api.fetchFinderPage.mockResolvedValue(finderPage([finderRow({ activity: 'unclear', activityReason: 'no_income', income: incomeOf({ 2025: '0', 2024: '0', 2023: '1450' }), incomeTrend: 'falling', signals })]))
+    show()
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Neclară' }))[0]!)
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Situațiile financiare pe care le avem din ultimii doi ani nu au venituri peste zero.')
+  })
+
+  it('keeps the API’s own words for a withheld name off the page', async () => {
+    api.fetchFinderPage.mockResolvedValue(finderPage([finderRow({ nameWithheld: true, name: '[name pending verification]' })]))
+    show()
+    expect(await screen.findByRole('link', { name: 'Nume în curs de verificare' })).not.toHaveAttribute('title')
+  })
+
+  it('reads on to a far page even when every answer comes at once', async () => {
+    api.fetchFinderPage.mockImplementation((_selection: unknown, { after }: { readonly after: string | null }) => {
+      const from = Number(after ?? 0)
+      const rows = Array.from({ length: 100 }, (_, index) => finderRow({ id: `g${from + index}`, name: `ASOCIATIA ${from + index}` }))
+      return Promise.resolve(finderPage(rows, { totalCount: 1000, pageInfo: { hasNextPage: true, endCursor: String(from + 100) } }))
+    })
+    show({ page: 9 })
+    expect(await screen.findByRole('link', { name: 'ASOCIATIA 200' })).toBeInTheDocument()
+    expect(api.fetchFinderPage).toHaveBeenCalledTimes(3)
+  })
+
   it('has no tabs and no figures where the API gives no counts', async () => {
     api.fetchFinderPage.mockResolvedValue(finderPage([finderRow()], { counts: null }))
     show()

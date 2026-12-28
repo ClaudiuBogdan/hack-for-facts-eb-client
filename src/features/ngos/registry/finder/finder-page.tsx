@@ -24,7 +24,7 @@ import { unappliedText, useRefuseFinder } from './finder-access'
 import type { FinderCounts, FinderPage } from './finder-api'
 import { ACTIVITIES } from './finder-contract'
 import { asFinderQuery, EMPTY_FINDER, filtersOf, finderAddress, finderFilterOf, finderKey, withFilters, type FinderQuery } from './finder-search'
-import { activitiesLabel, activityBasis, filterPhrases, finderTitle, isEmptyFinder, organizationsText } from './finder-words'
+import { activitiesLabel, activityBasis, asksLinked, filterPhrases, finderTitle, isEmptyFinder, organizationsText } from './finder-words'
 import { useFinderRead } from './use-finder'
 
 /**
@@ -62,14 +62,14 @@ function axesOf(query: FinderQuery): readonly GroupAxis[] {
 }
 
 /** How active the selection is: its organisations on each level it may hold; one level alone is the count itself. */
-function activityFigures(head: FinderPage | null, years: readonly number[], picked: FinderQuery['activity']): readonly RegistryFigure[] {
+function activityFigures(head: FinderPage | null, years: readonly number[], query: FinderQuery): readonly RegistryFigure[] {
   const counts = head?.counts
-  const levels = picked.length > 0 ? picked : ACTIVITIES
+  const levels = query.activity.length > 0 ? query.activity : ACTIVITIES
   if ((head && !counts) || levels.length === 1) return []
   return levels.map((level) => {
     const count = counts?.activity.find((item) => item.value === level)?.count ?? 0
     const share = head && head.totalCount > 0 ? formatNgoShare(count / head.totalCount) : null
-    const basis = activityBasis(level, years)
+    const basis = activityBasis(level, years, asksLinked(query))
     return { key: level, label: activitiesLabel(level), value: counts ? formatNgoNumber(count) : null, note: share ? `${share}, ${basis}` : basis }
   })
 }
@@ -124,7 +124,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   // The tabs stay while a question is read; without the API's counts there are none.
   const tabs = head && !tally ? [] : axes
   const shownAxis = axis !== 'inregistrari' && tabs.includes(axis) ? axis : 'inregistrari'
-  const figures = activityFigures(head, years, query.activity)
+  const figures = activityFigures(head, years, query)
   const unclear = head?.unclearCountyCount ?? 0
   const selection = { filter: finderFilterOf(query, counties), includeNeighbours: query.neighbours }
   // A county picked from the breakdown is that county alone.

@@ -5,7 +5,7 @@ import { afterFocusMoves } from '../../components/after-focus-moves'
 import { ACTIVE, CELL, Chip, FIELD, Group, Row } from '../../components/filter-parts'
 import { ACTIVITIES, TRENDS } from '../finder-contract'
 import { finderCuiOf, INCOME_BANDS, localityOf, type FinderQuery } from '../finder-search'
-import { activitiesLabel, activityBasis, bandLabel, trendLabel } from '../finder-words'
+import { activitiesLabel, activityBasis, asksLinked, bandLabel, trendLabel } from '../finder-words'
 
 /** The advanced filters, as rows and one group of the registry's filter panel, built of its parts. */
 
@@ -61,7 +61,7 @@ export function ActivityFilters({ query, years, onChange }: FilterProps & { read
                 className={cn(CELL, 'py-1.5 text-left leading-snug', picked && ACTIVE)}
               >
                 {activitiesLabel(level)}
-                <span className="block text-xs font-normal text-muted-foreground">{activityBasis(level, years)}</span>
+                <span className="block text-xs font-normal text-muted-foreground">{activityBasis(level, years, asksLinked(query))}</span>
               </button>
             )
           })}

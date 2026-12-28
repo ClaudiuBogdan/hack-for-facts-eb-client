@@ -26,6 +26,8 @@ function RegistryRoutePage() {
     retry: false,
   })
   const access = unavailable ? 'refused' : answer
+  // Filters the list does not follow leave the address with the visitor's first change.
+  const kept = (previous: Record<string, unknown>) => (access === 'refused' ? withoutFinderKeys(previous) : previous)
   if (access === 'granted' && finder) return <finder.NgoFinderPage search={search} />
   return (
     <NgoRegistryListPage
@@ -35,14 +37,11 @@ function RegistryRoutePage() {
       // A change of question stays where the reader is: the page answers in place, it is not a new page.
       // The site's own keys (`lang`) stay: only the question changes.
       onSearch={(query) =>
-        void navigate({
-          search: (previous) => ({ ...siteKeys(access === 'refused' ? withoutFinderKeys(previous) : previous), ...searchOf(query) }),
-          resetScroll: false,
-        })
+        void navigate({ search: (previous) => ({ ...siteKeys(kept(previous)), ...searchOf(query) }), resetScroll: false })
       }
       // The answer's view rewrites the address in place: Back leaves the page, it does not step through its tabs and pages.
       onView={(view) =>
-        void navigate({ search: (previous) => withView(previous, view), replace: true, resetScroll: false })
+        void navigate({ search: (previous) => withView(kept(previous), view), replace: true, resetScroll: false })
       }
     />
   )

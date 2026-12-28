@@ -44,7 +44,8 @@ export function useFinderRead(query: FinderQuery, counties: NgoRegistrySummary['
   const { fetchNextPage, isFetching, isError } = result
   useEffect(() => {
     if (short && !isFetching && !isError) void fetchNextPage()
-  }, [short, isFetching, isError, fetchNextPage])
+    // The pages read, too: an answer that comes at once leaves everything else as it was.
+  }, [short, pages.length, isFetching, isError, fetchNextPage])
   return {
     head: pages[0] ?? null,
     rows,

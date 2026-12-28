@@ -35,8 +35,11 @@ const ACTIVITIES_LABEL: Readonly<Record<Activity, () => string>> = {
 /** The level as many organisations have it: the filter's option and the figure's name. */
 export const activitiesLabel = (activity: Activity): string => ACTIVITIES_LABEL[activity]()
 
-/** What puts an organisation on a level, in a few words; `years` are the loaded ones, newest first. */
-export function activityBasis(activity: Activity, years: readonly number[]): string {
+/**
+ * What puts an organisation on a level, in a few words; `years` are the loaded ones, newest first. Where the question
+ * finds only organisations with a linked CIF (`linked`), a missing link is no reason for an unclear one.
+ */
+export function activityBasis(activity: Activity, years: readonly number[], linked: boolean): string {
   const [last, before] = years
   switch (activity) {
     case 'active':
@@ -46,7 +49,7 @@ export function activityBasis(activity: Activity, years: readonly number[]): str
     case 'inactive':
       return t`dizolvate, în lichidare sau radiate`
     case 'unclear':
-      return t`de obicei fiindcă nu am legat încă un CIF`
+      return linked ? t`nu avem date suficiente` : t`de obicei fiindcă nu am legat încă un CIF`
   }
 }
 
@@ -186,6 +189,11 @@ export function finderTitle(query: FinderQuery, counties: NgoRegistrySummary['co
   const placed = phrases.filter((phrase) => phrase.afterCounty).map((phrase) => ` ${phrase.text}`)
   const plain = headlineParts(query, counties).map((part) => part.before + part.text + (part.role === 'county' ? placed.join('') : ''))
   return [plain.join(''), ...phrases.filter((phrase) => !phrase.afterCounty).map((phrase) => phrase.text)].join(', ')
+}
+
+/** Whether the question finds only organisations with a linked CIF: by the CIF itself, or by their income. */
+export function asksLinked(query: FinderQuery): boolean {
+  return query.cui !== null || query.income !== null || query.trend !== null
 }
 
 export function isEmptyFinder(query: FinderQuery): boolean {
