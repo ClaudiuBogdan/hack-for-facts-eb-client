@@ -48,7 +48,7 @@ export function isInstitution(entity: { readonly reference: object | null; reado
 
 const QUERY = `query EntityIdentity($cui: CUI!, $populationYear: Int! = 1, $includePopulation: Boolean! = false) {
   entity(cui: $cui) {
-    cui organization { name } reference { cui } budget { presence reportType }
+    cui organization { name } reference { cui isUat } budget { presence reportType }
     annualPopulation(year: $populationYear) @include(if: $includePopulation) {
       territoryId year population
       metadata { sourceYearMin sourceYearMax maxCarryAge carriedCount provisionalCount sourceUrl }
@@ -62,7 +62,7 @@ const responseSchema = z.object({
       cui: z.string(),
       annualPopulation: AnnualPopulationSchema.nullable().optional(),
       organization: z.object({ name: z.string() }).nullable(),
-      reference: z.object({ cui: z.string() }).nullable(),
+      reference: z.object({ cui: z.string(), isUat: z.boolean() }).nullable(),
       budget: z.object({ presence: z.boolean(), reportType: z.string().nullable() }).nullable(),
       territory: EntityTerritorySchema.nullable(),
     })
@@ -74,7 +74,7 @@ export async function fetchEntityIdentity(
   cui: string,
   signal?: AbortSignal,
   populationYear?: number,
-): Promise<Pick<EntityDetailsData, "cui" | "name" | "uat" | "annualPopulation" | "is_territorial_executive"> | null> {
+): Promise<Pick<EntityDetailsData, "cui" | "name" | "is_uat" | "uat" | "annualPopulation" | "is_territorial_executive"> | null> {
   if (!/^[0-9]{1,10}$/.test(cui)) throw new RangeError("Invalid entity CUI");
   signal?.throwIfAborted();
   const raw = await graphqlQuery<unknown>(
@@ -92,6 +92,7 @@ export async function fetchEntityIdentity(
     ...(populationYear === undefined ? {} : { annualPopulation: annual, is_territorial_executive: annual !== null }),
     cui,
     name: entity.organization?.name ?? cui,
+    is_uat: entity.reference?.isUat ?? false,
     uat: territory === null || populationYear === undefined ? territory : { ...territory, population: annual?.population ?? null },
   };
 }

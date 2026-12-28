@@ -363,7 +363,7 @@ vi.mock('@/components/commitments/IntervalTable', () => ({
 }))
 
 vi.mock('@/components/entities/views/native-commitments-view', () => ({
- NativeCommitmentsView: (props: {entity?:{cui?:string};currentYear:number;reportType:string}) => <div data-testid="native-commitments-dashboard">{props.entity?.cui}:{props.currentYear}:{props.reportType}</div>,
+ NativeCommitmentsView: (props: {entity?:{cui?:string};currentYear:number;reportType:string;headerSlot?:React.ReactNode}) => <div data-testid="native-commitments-dashboard">{props.entity?.cui}:{props.currentYear}:{props.reportType}{props.headerSlot}</div>,
 }))
 vi.mock('@/components/entities/views/Commitments', () => ({
   CommitmentsView: (props: any) => (
@@ -1276,6 +1276,20 @@ describe('ChallengeEntityAnalysisPage', () => {
     expect(screen.queryByTestId('commitments-view')).not.toBeInTheDocument()
     expect(useEntityDetailsMock).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ enabled: false }))
     expect(useEntityExecutionLineItemsMock).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }), expect.anything())
+  })
+
+  it.each([
+    [true, /Totalurile includ atât primăria/],
+    [false, /Totalurile includ atât angajamentele raportate direct de entitate/],
+  ])('says of the commitments whose they are (city hall: %s)', async (is_uat, words) => {
+    runtimeApiMode.value = 'redesign'
+    const ordinaryQuery = useQueryMock.getMockImplementation()
+    useQueryMock.mockImplementation((options: any) => options.queryKey?.[0] === 'entityIdentity' ? {
+      data: options.select({ cui: '12345678', name: 'Entity', is_uat, uat: { id: 1, level: 'uat' } }),
+      isLoading: false, isFetching: false, isError: false, isSuccess: true, isPlaceholderData: false, error: null, refetch: vi.fn(),
+    } : ordinaryQuery?.(options))
+    renderAnalysisPage({ state: { activeView: 'commitments', reportType: 'PRINCIPAL_AGGREGATED' } })
+    expect(await screen.findByTestId('native-commitments-dashboard')).toHaveTextContent(words)
   })
 
   it.each([false, true])(
