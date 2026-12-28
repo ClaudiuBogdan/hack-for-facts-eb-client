@@ -40683,6 +40683,10 @@ msgstr "Legăturile documentelor legii sunt în așteptare; fiecare document are
 msgid "Legăturile nu sunt disponibile pentru acest act."
 msgstr "Legăturile nu sunt disponibile pentru acest act."
 
+#: src/features/legal/components/act-detail-header.tsx:269
+msgid "Legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
+msgstr "Legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
+
 #: src/features/legal/components/act-detail-header.tsx:262
 msgid "Legăturile și rezumatul provin din corpusul anterior."
 msgstr "Legăturile și rezumatul provin din corpusul anterior."

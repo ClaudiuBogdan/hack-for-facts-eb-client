@@ -40687,6 +40687,10 @@ msgstr "Links to the law's documents are pending; each document has its SHA-256 
 msgid "Legăturile nu sunt disponibile pentru acest act."
 msgstr "Links are not available for this act."
 
+#: src/features/legal/components/act-detail-header.tsx:269
+msgid "Legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
+msgstr "The links and summary are not available for this act: the earlier corpus does not contain it."
+
 #: src/features/legal/components/act-detail-header.tsx:262
 msgid "Legăturile și rezumatul provin din corpusul anterior."
 msgstr "The links and summary come from the earlier corpus."
