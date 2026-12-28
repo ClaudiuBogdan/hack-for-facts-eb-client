@@ -313,8 +313,9 @@ describe('ProcurementBuyerPage', () => {
     expect(html).toContain('Costalex Construct SRL')
     expect(html).toContain('Construct &amp; Acting SRL')
     expect(html).toContain('href="/entities/4364446"')
+    expect(html).toContain('2026: an incomplet, până în mai 2026')
     // How that month is chosen, once on the page.
-    expect(html).toContain('Datele merg până în mai 2026. Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări.')
+    expect(html).toContain('Datele merg până în mai 2026. Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări.')
     expect(html.split('Ne oprim la ultima lună')).toHaveLength(2)
     // The bands' titles carry the page's own ids.
     expect(html).toContain('id="institution-ani-title"')
@@ -801,7 +802,7 @@ describe('ProcurementBuyerPage', () => {
     fireEvent.keyDown(select, { key: 'ArrowDown' })
     const options = await screen.findAllByRole('option')
     expect(options.map((option) => option.textContent?.slice(0, 4))).toEqual(['Ulti', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018'])
-    expect(options[1]).toHaveTextContent('în curs')
+    expect(options[1]).toHaveTextContent('incomplet')
     fireEvent.click(screen.getByRole('option', { name: /^2019/ }))
     expect(lastSearch()).toEqual({ year: 2019 })
   })

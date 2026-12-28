@@ -216,7 +216,9 @@ function MoneyFlows({ model, className }: { readonly model: CompanyProfileModel;
 }
 
 function MoneyChart({ model, className }: { readonly model: CompanyProfileModel; readonly className?: string }) {
-  const { byYear, commitments, undated, openYear, directPurchases } = model.money
+  const { byYear, commitments, undated, openYears, directPurchases } = model.money
+  // Two only between a year's end and the day its data is whole.
+  const [firstOpen, nextOpen] = openYears
   const negativeYear = negativeYearText(model)
   const batches = pnrrBatchesText(model)
   // A year with no payment of a kind has no bar of that kind, not a zero one.
@@ -265,18 +267,24 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
           const year = byYear[index]
           if (!year) return null
           const parts = [
-            year.year === openYear ? t`anul în curs` : null,
+            openYears.includes(year.year) ? t`an incomplet` : null,
             year.unvalued > 0 && year.count > year.unvalued ? t`și ${unvaluedNote(year.unvalued)}` : null,
           ].filter((part): part is string => part !== null)
-          return parts.length > 0 ? { text: parts.join('; '), quiet: year.year === openYear } : null
+          return parts.length > 0 ? { text: parts.join('; '), quiet: openYears.includes(year.year) } : null
         }}
         shadeEmpty={false}
       />
       <CompanyMoneyTable money={model.money} />
       <div className="mt-4 space-y-1.5">
-        {openYear !== null ? (
+        {firstOpen !== undefined ? (
           <p className="text-xs text-muted-foreground">
-            <Trans>{openYear} e anul în curs: bara lui nu e un an întreg.</Trans>
+            {nextOpen === undefined ? (
+              <Trans>Datele pentru {firstOpen} nu sunt încă întregi: bara lui nu e un an întreg.</Trans>
+            ) : (
+              <Trans>
+                Datele pentru {firstOpen} și {nextOpen} nu sunt încă întregi: barele lor nu sunt ani întregi.
+              </Trans>
+            )}
           </p>
         ) : null}
         {batches ? <p className="text-xs text-muted-foreground">{batches}</p> : null}
