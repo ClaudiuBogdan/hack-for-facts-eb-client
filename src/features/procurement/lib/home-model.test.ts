@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { cutoffMonth, homeYear, isUnpublishedProcedure, perResidents, procedureLabel, seriesSpan, tidyName, tidyTitle, truncatePartYear } from './home-model'
 
 describe('the year', () => {
-  it('describes the last complete calendar year', () => {
-    expect(homeYear(new Date('2026-09-27T10:00:00Z'))).toBe(2025)
+  it('describes the last year whole in SEAP’s data, whatever the calendar says: 2026 does not become whole on 1 January', () => {
+    vi.setSystemTime(new Date('2027-01-04T10:00:00Z'))
+    expect(homeYear()).toBe(2025)
+    vi.useRealTimers()
   })
 })
 
