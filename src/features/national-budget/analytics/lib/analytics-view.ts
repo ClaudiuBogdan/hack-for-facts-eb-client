@@ -89,11 +89,9 @@ export function previousText(period: ExecPeriod): string {
   return periodText(shiftYears(period.label, -1), period.basis)
 }
 
-/** Why an execution period has no value, in a few words. The code is open-ended: an unknown one is said as written. */
+/** Why an execution period has no value, in a few words. The code is open-ended: an unknown one says only that there is none. */
 export function reasonText(reason: string | null): string {
   switch (reason) {
-    case null:
-      return t`fără valoare`
     case 'missing_endpoint_release':
       return t`lipsește buletinul lunii`
     case 'missing_predecessor_release':
@@ -108,10 +106,25 @@ export function reasonText(reason: string | null): string {
       return t`înainte de primul buletin încărcat`
     case 'no_budget_columns':
       return t`buletinul nu are coloana acestui buget (buletin PDF)`
+    case 'absent_endpoint_item':
+      return t`rândul lipsește din datele noastre`
+    case 'absent_predecessor_item':
+      return t`rândul lipsește din datele noastre pentru buletinul dinainte`
     case 'blank_in_source':
+    case 'blank_endpoint_value':
       return t`gol în buletin`
+    case 'blank_predecessor_value':
+      return t`gol în buletinul dinainte`
+    case 'unresolved_endpoint_value':
+      return t`valoare neclară în buletin`
+    case 'unresolved_predecessor_value':
+      return t`valoare neclară în buletinul dinainte`
+    case 'definition_change':
+      return t`buletinul definește altfel acest rând`
+    case 'incompatible_operand_qualifiers':
+      return t`cele două buletine nu se pot compara`
     default:
-      return reason.replace(/_/gu, ' ')
+      return t`fără valoare`
   }
 }
 

@@ -14487,6 +14487,10 @@ msgstr "Buletinul acestui an nu are totalurile."
 msgid "buletinul acoperă altă perioadă"
 msgstr "buletinul acoperă altă perioadă"
 
+#: src/features/national-budget/analytics/lib/analytics-view.ts:123
+msgid "buletinul definește altfel acest rând"
+msgstr "buletinul definește altfel acest rând"
+
 #: src/features/national-budget/home/components/home-head.tsx:178
 #~ msgid "Buletinul de referință pentru PIB"
 #~ msgstr "Buletinul de referință pentru PIB"
@@ -17642,6 +17646,10 @@ msgstr "Cele 16 domenii pe care le acoperă corpusul."
 #: src/features/statistics/lib/landing-constants.ts:36
 msgid "Cele 17 obiective ONU, până în 2030"
 msgstr "Cele 17 obiective ONU, până în 2030"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:125
+msgid "cele două buletine nu se pot compara"
+msgstr "cele două buletine nu se pot compara"
 
 #: src/features/legal/lib/analytics-sentence.ts:191
 msgid "cele mai citate"
@@ -34547,6 +34555,10 @@ msgstr "gol de acoperire confirmat"
 #: src/features/national-budget/analytics/lib/analytics-view.ts:112
 msgid "gol în buletin"
 msgstr "gol în buletin"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:117
+msgid "gol în buletinul dinainte"
+msgstr "gol în buletinul dinainte"
 
 #: src/features/national-budget/analytics/components/analytics-budgets.tsx:120
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:101
@@ -56799,6 +56811,14 @@ msgstr "Rândurile nearătate: alte {0} acte."
 #~ msgid "rândurile unei asocieri, într-unul"
 #~ msgstr "rândurile unei asocieri, într-unul"
 
+#: src/features/national-budget/analytics/lib/analytics-view.ts:110
+msgid "rândul lipsește din datele noastre"
+msgstr "rândul lipsește din datele noastre"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:112
+msgid "rândul lipsește din datele noastre pentru buletinul dinainte"
+msgstr "rândul lipsește din datele noastre pentru buletinul dinainte"
+
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:158
 #: src/features/map-analysis/components/distribution-section.tsx:237
 msgid "Range"
@@ -70517,6 +70537,14 @@ msgstr "valoare logică"
 #: src/features/procurement/components/supplier/supplier-rows.tsx:121
 msgid "valoare maximă"
 msgstr "valoare maximă"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:119
+msgid "valoare neclară în buletin"
+msgstr "valoare neclară în buletin"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:121
+msgid "valoare neclară în buletinul dinainte"
+msgstr "valoare neclară în buletinul dinainte"
 
 #: src/features/procurement/lib/enum-labels.ts:89
 #~ msgid "Valoare neatribuibilă"
