@@ -9,10 +9,10 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { cn } from '@/lib/utils'
-import { sourceEditionText } from '../../lib/company-analytics-source'
-import { caenRuleOf, companyAnalyticsCaveats } from '../../lib/company-analytics-text'
+import { sourceEditionText, spanText } from '../../lib/company-analytics-source'
+import { caenRuleOf, civilDateText, companyAnalyticsCaveats } from '../../lib/company-analytics-text'
 import { DEFAULT_STATE, filterCount, withScope, type CompanyAnalyticsState } from '../../lib/company-analytics-url'
-import { heldOf, partialYears } from '../../lib/company-analytics-view'
+import { heldOf, partialYearText } from '../../lib/company-analytics-view'
 import { STATUS_ACTIVE } from '../../lib/company-status-codes'
 import { phrasesOf, sentenceOf } from '../../lib/company-analytics-sentence'
 import { withoutChip } from '../../lib/company-analytics-scope-text'
@@ -22,7 +22,7 @@ import { AddFilter } from './analytics-add-filter'
 
 /**
  * The head, in the NGO registry's and the procurement analytics page's
- * language: the way back and the data's date, the selection as the headline
+ * language: the way back and each source's date, the selection as the headline
  * — a filter's phrase opens the panel, its ✕ drops it — then one row of
  * controls: the two choices every answer makes (the fiscal year, the
  * measure) as dropdowns, the ways to change the rest (a filter by name, the
@@ -49,7 +49,7 @@ export function AnalyticsHead({ page, onFilters }: { readonly page: CompanyAnaly
       <TwoLayerLattice idPrefix="company-analytics" />
       <RuledFrame className="py-10 sm:py-12 lg:py-14">
         <CornerTicks />
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
           <MonoLabel className="flex flex-wrap items-center gap-2 text-muted-foreground">
             <Link to="/companies" className="group inline-flex items-center gap-1.5 hover:text-foreground">
               <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
@@ -116,19 +116,35 @@ function dayText(value: string | null | undefined, locale: string): string | nul
   return date.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' })
 }
 
-/** When the release was published — the registry's own edition on hover: the place and the state are as of that day. */
+/** The days a source was read, the year once when both ends share it: „22 septembrie–30 octombrie 2026". */
+function readDaysText(retrieved: string | null | undefined, locale: string): string | null {
+  const span = spanText(retrieved ?? null, locale)
+  if (!span) return null
+  if (span.from === span.to) return span.to
+  const year = span.to.slice(-5)
+  return `${span.from.endsWith(year) ? span.from.slice(0, -5) : span.from}–${span.to}`
+}
+
+/** What each date means: when the statistics were published, the registry's own edition, the days ANAF's tax status was read. A source without its date is left out. */
 function Freshness({ page }: { readonly page: CompanyAnalyticsPageData }) {
   const { live, release, locale } = page
-  if (release.isPending) return <span className="h-4 w-44 animate-pulse bg-muted/60" aria-hidden="true" />
-  const published = dayText(live?.release.publishedAt, locale)
-  if (!live || !published) return null
-  const registry = dayText(live.asOf.find((entry) => entry.kind === 'onrc_edition')?.published, locale)
-  // The sources named beside the date; on a phone, under it.
+  if (release.isPending) return <span className="h-12 w-full animate-pulse bg-muted/60 sm:w-80 xl:h-4" aria-hidden="true" />
+  if (!live) return null
+  const published = dayText(live.release.publishedAt, locale)
+  const edition = live.release.source.sourcePublishedAt
+  const registry = edition && civilDateText(edition, locale)
+  const fiscal = readDaysText(live.asOf.find((entry) => entry.kind === 'fiscal_retrieved')?.retrieved, locale)
+  const dates = [published && t`Statistici publicate pe ${published}`, registry && t`Registru: ${registry}`, fiscal && t`Stare fiscală ANAF: citită ${fiscal}`].filter((date) => date !== null)
+  if (dates.length === 0) return null
+  // One a line, under the way back on a phone and beside it on a wider screen; in one row where the three fit.
   return (
-    <span className="text-right text-xs tabular-nums text-muted-foreground" title={registry ? t`Registrul ONRC: ediția din ${registry}` : undefined}>
-      <span className="whitespace-nowrap">{t`Date actualizate pe ${published}`}</span>
-      <span className="hidden sm:inline"> · </span>
-      <span className="block whitespace-nowrap sm:inline">{t`ANAF, ONRC`}</span>
+    <span className="w-full text-[0.6875rem] tabular-nums text-muted-foreground max-sm:tracking-tight sm:w-auto sm:text-right sm:text-xs">
+      {dates.map((date, index) => (
+        <span key={date} className="block xl:inline">
+          {index > 0 ? <span className="hidden xl:inline"> · </span> : null}
+          <span>{date}</span>
+        </span>
+      ))}
     </span>
   )
 }
@@ -267,10 +283,11 @@ function NotesMarker({ page }: { readonly page: CompanyAnalyticsPageData }) {
   const { live, question, stats, locale } = page
   if (!live || !question) return null
   const selected = stats.data?.metrics.find((aggregate) => aggregate.metric === question.metric)
-  // Amber only when this answer is off: a year still filling, or more than 1% of its statements without a usable value.
+  // Amber only when this answer is off: a year with fewer statements than the one before, or more than 1% of its statements without a usable value.
   const warnings: string[] = []
   const notes: string[] = []
-  if (partialYears(live).has(question.year)) warnings.push(t`${question.year} e incomplet: situațiile financiare încă se depun.`)
+  const partial = partialYearText(live, question.year, locale)
+  if (partial) warnings.push(partial)
   if (selected) {
     const held = Number(heldOf(selected.coverage))
     const missing = Number(selected.coverage.missing)

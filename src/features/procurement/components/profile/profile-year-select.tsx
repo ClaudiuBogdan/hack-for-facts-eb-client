@@ -105,7 +105,7 @@ export function ProfileYearSelect({
                   {option > latest ? (
                     <MonoLabel className="text-amber-700 dark:text-amber-300">
                       <span className="sr-only">, </span>
-                      {t`în curs`}
+                      {t`incomplet`}
                     </MonoLabel>
                   ) : null}
                   {points ? (

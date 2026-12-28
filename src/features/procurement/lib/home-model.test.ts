@@ -21,8 +21,18 @@ describe('cutoffMonth', () => {
     const points = months({ '2025-11': 100, '2025-12': 100, '2026-10': 90, '2026-11': 80, '2026-12': 95 })
     expect(cutoffMonth(points, 2025, new Date('2026-12-27T10:00:00Z'))).toBe('2026-11')
     expect(cutoffMonth(points, 2025, new Date('2026-12-31T21:59:00Z'))).toBe('2026-11')
-    // Midnight in Bucharest: December is over.
-    expect(cutoffMonth(points, 2025, new Date('2026-12-31T22:01:00Z'))).toBe('2026-12')
+    // Midnight in Bucharest: a month is over.
+    expect(cutoffMonth(points, 2025, new Date('2026-11-30T21:59:00Z'))).toBe('2026-10')
+    expect(cutoffMonth(points, 2025, new Date('2026-11-30T22:01:00Z'))).toBe('2026-11')
+  })
+
+  it('never stops at the December that would make an incomplete year whole: only `SEAP_WHOLE_YEAR` does', () => {
+    const points = months({ '2025-11': 100, '2025-12': 100, '2026-10': 90, '2026-11': 80, '2026-12': 95, '2027-01': 90 })
+    const january = new Date('2027-01-04T10:00:00Z')
+    expect(cutoffMonth(points, 2025, january)).toBe('2026-11')
+    // The whole year moved by hand: its December counts, as every finished month after it.
+    expect(cutoffMonth(points, 2026, january)).toBe('2026-12')
+    expect(cutoffMonth(points, 2026, new Date('2027-02-04T10:00:00Z'))).toBe('2027-01')
   })
 
   it('has no cutoff when the year has no records', () => {
