@@ -73370,3 +73370,19 @@ msgstr "Sumele din anexa la legea pe {year}"
 #: src/features/national-budget/analytics/components/analytics-law.tsx:404
 msgid "Proiecte cu fonduri externe nerambursabile 2014–2020"
 msgstr "Proiecte cu fonduri externe nerambursabile 2014–2020"
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:615
+msgid "Fiecare buget este prezentat separat. Dacă le-am aduna, am număra de două ori transferurile dintre ele."
+msgstr "Fiecare buget este prezentat separat. Dacă le-am aduna, am număra de două ori transferurile dintre ele."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:616
+msgid "Fondurile externe nerambursabile din secțiunea 08 apar separat în anexe și nu intră în aceste sume."
+msgstr "Fondurile externe nerambursabile din secțiunea 08 apar separat în anexe și nu intră în aceste sume."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:640
+msgid "Lista include și alte instituții, pe lângă ministere. Cota arată cât reprezintă suma din anexa 3 în bugetul de stat. Codurile instituțiilor se pot schimba de la un an la altul."
+msgstr "Lista include și alte instituții, pe lângă ministere. Cota arată cât reprezintă suma din anexa 3 în bugetul de stat. Codurile instituțiilor se pot schimba de la un an la altul."
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:472
+msgid "Cât primește fiecare ordonator principal în legea pe {year}?"
+msgstr "Cât primește fiecare ordonator principal în legea pe {year}?"

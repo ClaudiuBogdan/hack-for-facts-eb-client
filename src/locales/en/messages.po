@@ -73374,3 +73374,19 @@ msgstr "Amounts from the annex to the {year} budget law"
 #: src/features/national-budget/analytics/components/analytics-law.tsx:404
 msgid "Proiecte cu fonduri externe nerambursabile 2014–2020"
 msgstr "Projects funded by external grants, 2014–2020"
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:615
+msgid "Fiecare buget este prezentat separat. Dacă le-am aduna, am număra de două ori transferurile dintre ele."
+msgstr "The four budgets are shown separately. Adding them would count transfers twice."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:616
+msgid "Fondurile externe nerambursabile din secțiunea 08 apar separat în anexe și nu intră în aceste sume."
+msgstr "The annexes list external grants under section 08 separately. These amounts exclude them."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:640
+msgid "Lista include și alte instituții, pe lângă ministere. Cota arată cât reprezintă suma din anexa 3 în bugetul de stat. Codurile instituțiilor se pot schimba de la un an la altul."
+msgstr "The list includes ministries and other institutions. Each share is the amount in Annex 3 divided by the state budget total. Institution codes can change from year to year."
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:472
+msgid "Cât primește fiecare ordonator principal în legea pe {year}?"
+msgstr "How much does each principal budget holder receive under the {year} budget law?"
