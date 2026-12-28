@@ -1671,6 +1671,8 @@ export const ParliamentBillDetailSchema = ParliamentBillSummarySchema.extend({
   summary: z.string().optional(),
   initiator: ParliamentBillInitiatorSchema,
   documents: z.array(ParliamentBillDocumentSchema),
+  /** The bill's own text as it stands, absent when our data does not hold it (`currentBillText`). */
+  currentText: z.object({ url: z.string().url(), label: z.string() }).optional(),
   // `passage` (the legacy 3-column tracker) is deprecated + optional; the etape
   // tab now renders `timeline`. Kept optional so the mock detail path still parses.
   passage: ParliamentBillPassageSchema.optional(),

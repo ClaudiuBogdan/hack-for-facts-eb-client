@@ -16,6 +16,10 @@
       "type": "guvern",
       "departmentName": "Ministerul Finanțelor"
     },
+    "currentText": {
+      "label": "Forma adoptată de Cameră",
+      "url": "https://www.cdep.ro/pls/legis/legis_pck.htp_act?ida=3"
+    },
     "documents": [
       {
         "documentId": "pl-x-2026-buget-doc-1",
