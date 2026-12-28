@@ -1,5 +1,6 @@
 import { holdsValidCnp, maskValidCnps } from '@/lib/privacy/cnp'
 import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
+import { withoutFinderFilters } from './ngo-finder-filters'
 import { withoutCodesInTitle, withoutNamedCodes, withoutProcurementPartyCodes } from './procurement-party-codes'
 import { holdsSearchParam, isDecodedCampaignKey, isSearchTermKey, isSearchTermPair, SEARCH_TERM_MASK, withoutSearchTerms } from './search-terms'
 
@@ -385,7 +386,8 @@ export function sanitizeJusticeTelemetryString(value: string): string {
   // TEL-001: no procurement party code, nor a fiscal code named in text, in any telemetry string, whatever the justice passes make of it;
   // nor a reader's search text (any `q` parameter, docs/design/landing-search-query-param.md), masked first, while its value's
   // boundaries are still encoded (the passes after it decode whole strings).
-  return withoutPersonalCodes(withoutNamedCodes(withoutProcurementPartyCodes(sanitizeJusticeTelemetryStringOnly(withoutSearchTerms(value)))))
+  // The NGO registry's advanced filters go before both, for the same reason.
+  return withoutPersonalCodes(withoutNamedCodes(withoutProcurementPartyCodes(sanitizeJusticeTelemetryStringOnly(withoutSearchTerms(withoutFinderFilters(value))))))
 }
 
 /**
