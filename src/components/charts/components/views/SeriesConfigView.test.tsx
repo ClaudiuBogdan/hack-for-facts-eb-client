@@ -36,7 +36,7 @@ global.ResizeObserver = ResizeObserverMock
 
 // Mock Lingui
 vi.mock('@lingui/react/macro', () => ({
-  Trans: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  Trans: ({ children }: { children: React.ReactNode }) => <span data-translated="">{children}</span>,
 }))
 
 vi.mock('@lingui/core/macro', () => ({
@@ -229,15 +229,14 @@ describe('SeriesConfigView', () => {
     it('renders configure series heading', () => {
       render(<SeriesConfigView />)
 
-      expect(screen.getByText('Configure Series')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Configure Series' })).toBeInTheDocument()
     })
 
     it('renders breadcrumb navigation', () => {
       render(<SeriesConfigView />)
 
-      expect(screen.getByText('Chart')).toBeInTheDocument()
-      expect(screen.getByText('Chart Config')).toBeInTheDocument()
-      expect(screen.getByText('Config')).toBeInTheDocument()
+      const steps = [...screen.getByRole('navigation').querySelectorAll('[data-translated]')].map(step => step.textContent)
+      expect(steps).toEqual(['Chart', 'Chart Config', 'Configure Series'])
     })
 
     it('renders view chart button', () => {

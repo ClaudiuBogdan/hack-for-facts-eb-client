@@ -18157,10 +18157,12 @@ msgid "Chapter"
 msgstr "Chapter"
 
 #: src/components/charts/components/views/ChartConfigView.tsx:25
+#: src/components/charts/components/views/SeriesConfigView.tsx:277
 msgid "Chart"
 msgstr "Chart"
 
 #: src/components/charts/components/views/ChartConfigView.tsx:30
+#: src/components/charts/components/views/SeriesConfigView.tsx:283
 msgid "Chart Config"
 msgstr "Chart Config"
 
@@ -24144,6 +24146,10 @@ msgstr "data.gov.ro, XLSX"
 #: src/components/charts/components/series-config/InsSeriesEditor.tsx:599
 msgid "Dataset"
 msgstr "Dataset"
+
+#: src/components/charts/components/series-config/StaticSeriesEditor.tsx:33
+msgid "Dataset Configuration"
+msgstr "Dataset Configuration"
 
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:127
 msgid "Dataset details"
