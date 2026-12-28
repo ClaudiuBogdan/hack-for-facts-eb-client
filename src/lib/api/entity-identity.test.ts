@@ -63,6 +63,16 @@ describe("canonical entity identity independent of fiscal reads", () => {
     expect((await fetchEntityIdentity("123"))?.is_uat).toBe(false);
     expect((await fetchEntityIdentity("123"))?.is_uat).toBe(false);
   });
+  it("says which report the institution makes, as the budget view reads it", async () => {
+    const made = async (reportType: string | null) => {
+      vi.mocked(graphqlQuery).mockResolvedValueOnce({ entity: { cui: "123", organization: null, reference: null, budget: { presence: true, reportType }, territory: null } });
+      return (await fetchEntityIdentity("123"))?.entity_report_type;
+    };
+    expect(await made("EXECUTION_AGG_PRINCIPAL")).toBe("PRINCIPAL_AGGREGATED");
+    expect(await made("EXECUTION_AGG_SECONDARY")).toBe("SECONDARY_AGGREGATED");
+    expect(await made("EXECUTION_DETAILED")).toBe("DETAILED");
+    expect(await made(null)).toBe("DETAILED");
+  });
   it("distinguishes missing entity from missing geographic anchor", async () => {
     vi.mocked(graphqlQuery)
       .mockResolvedValueOnce({ entity: null })
