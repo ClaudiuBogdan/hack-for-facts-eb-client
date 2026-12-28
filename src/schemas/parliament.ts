@@ -1290,12 +1290,12 @@ export const MemberWrittenQuestionSchema = z.object({
   /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
   titleMissing: z.boolean().optional(),
   /**
-   * Whether a response is RECORDED in the source (cdep/senat). The server's
-   * `responseStatus` is a raw source string, not an answered/unanswered fact:
-   * a null only means no response document is recorded — it must never be
-   * presented as "waiting for an answer" as if that were verified.
+   * Whether a response is RECORDED in the source (cdep/senat), as our reading of
+   * the question's page found it. Absent when that page was not read, or not read
+   * whole: then neither may be said. No recorded response must never be presented
+   * as "waiting for an answer" as if that were verified.
    */
-  status: z.enum(["raspuns", "fara_raspuns_inregistrat"]),
+  status: z.enum(["raspuns", "fara_raspuns_inregistrat"]).optional(),
   answerSummary: z.string().optional(),
   /** Official cdep.ro / senat.ro page for this question (server §6 traceability). */
   sourceUrl: z.string().url().optional(),
@@ -1470,8 +1470,9 @@ export type ParliamentBillPassage = z.infer<typeof ParliamentBillPassageSchema>;
 export const ParliamentBillInitiatorSchema = z.object({
   type: z.enum(["guvern", "parlamentar", "cetateni"]),
   departmentName: z.string().optional(),
-  memberId: z.string().optional(),
-  memberName: z.string().optional(),
+  /** All members listed as initiators; `members` holds only the first three, in the served order. */
+  memberCount: z.number().int().nonnegative().optional(),
+  members: z.array(z.object({ memberId: z.string(), memberName: z.string() })).optional(),
 });
 export type ParliamentBillInitiator = z.infer<
   typeof ParliamentBillInitiatorSchema
@@ -1667,6 +1668,8 @@ export const ParliamentBillDetailSchema = ParliamentBillSummarySchema.extend({
   summary: z.string().optional(),
   initiator: ParliamentBillInitiatorSchema,
   documents: z.array(ParliamentBillDocumentSchema),
+  /** The bill's own text as it stands, absent when our data does not hold it (`currentBillText`). */
+  currentText: z.object({ url: z.string().url(), label: z.string() }).optional(),
   // `passage` (the legacy 3-column tracker) is deprecated + optional; the etape
   // tab now renders `timeline`. Kept optional so the mock detail path still parses.
   passage: ParliamentBillPassageSchema.optional(),

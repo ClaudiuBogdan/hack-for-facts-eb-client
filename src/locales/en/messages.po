@@ -436,6 +436,10 @@ msgstr "Here, “for” meant rejecting the bill."
 msgid "„Proiecte de lege\" urmează legătura votului către un proiect. Celelalte categorii sunt deduse din titlul votului, care nu este standardizat. Numerele țin cont de celelalte filtre alese. Voturile noi ale Senatului ajung deocamdată neclasificate."
 msgstr "“Bills” follows the vote's link to a bill. The other categories are inferred from the vote's title, which is not standardised. The numbers take the other chosen filters into account. New Senate votes arrive unclassified for now."
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:87
+msgid "„Răspuns primit” apare la întrebările pentru care am găsit răspunsul în sursa parlamentară. Dacă lipsește, nu înseamnă că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
+msgstr "“Answer received” appears on questions for which we found the answer in the parliamentary source. If it is missing, that does not mean no answer was given. The answer summary is shown when available."
+
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:226
 msgid "„Reținut”: verificarea bilanțurilor ține valoarea deoparte ({why}), ca pe pagina firmei. Nu e un zero."
 msgstr "“Held back”: the check of the financial statements keeps the value aside ({why}), as on the company page. It is not a zero."
@@ -4440,6 +4444,10 @@ msgstr "{indicatorCount, plural, one {one indicator with data} other {# indicato
 msgid "{inForceShare} din total"
 msgstr "{inForceShare} of the total"
 
+#: src/features/parliament/components/bill-details-tab.tsx:328
+msgid "{initiatorCount, plural, one {# parlamentar} few {# parlamentari} other {# de parlamentari}}"
+msgstr "{initiatorCount, plural, one {# member of Parliament} other {# members of Parliament}}"
+
 #: src/features/ngos/hub/ngo-hub-parts.tsx:124
 msgid "{inLiquidation, plural, one {# organizație în lichidare, încă în registru.} few {# organizații în lichidare, încă în registru.} other {# de organizații în lichidare, încă în registru.}}"
 msgstr "{inLiquidation, plural, one {# organisation in liquidation, still in the registry.} other {# organisations in liquidation, still in the registry.}}"
@@ -5177,6 +5185,10 @@ msgstr "{option} · partial"
 #: src/features/legal/components/hub/legislation-hub.tsx:251
 msgid "{ordinances, plural, one {# ordonanță de urgență} few {# ordonanțe de urgență} other {# de ordonanțe de urgență}}"
 msgstr "{ordinances, plural, one {# emergency ordinance} other {# emergency ordinances}}"
+
+#: src/features/parliament/components/bill-details-tab.tsx:344
+msgid "{otherInitiators, plural, one {și încă unul} few {și încă #} other {și încă #}}"
+msgstr "{otherInitiators, plural, one {and one other} other {and # others}}"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:313
 msgid "{others, plural, one {# act.} few {# acte.} other {# de acte.}}"
@@ -7567,6 +7579,7 @@ msgstr "This measure is available by county only."
 msgid "Această pagină rulează pe date demonstrative: două acte reale, copiate din producție la 1 august 2026. Cifrele și statutul erau corecte atunci, nu neapărat astăzi."
 msgstr "This page runs on demonstration data: two real acts, copied from production on 1 August 2026. The figures and status were correct then, not necessarily today."
 
+#: src/components/errors/late-part.tsx:10
 #: src/features/legal/components/hub/legislation-hub-parts.tsx:48
 msgid "Această parte nu s-a încărcat."
 msgstr "This part did not load."
@@ -28599,8 +28612,8 @@ msgid "După domiciliu: cine pleacă fără să-și schimbe domiciliul rămâne 
 msgstr "By domicile: whoever leaves without changing their domicile is still counted."
 
 #: src/features/parliament/lib/bills-list-labels.ts:57
-msgid "după felul inițiativei publicat de Camera Deputaților: proiect de lege (Guvern) sau propunere legislativă (parlamentari)"
-msgstr "by the kind of initiative published by the Chamber of Deputies: bill (Government) or legislative proposal (members of Parliament)"
+msgid "după felul inițiativei publicat de Camera Deputaților"
+msgstr "by the kind of initiative the Chamber of Deputies publishes"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:169
 msgid "după firmele cu situații"
@@ -28655,6 +28668,10 @@ msgstr "By the number of cases dated {0}."
 #: src/features/private-companies/lib/company-analytics-text.ts:167
 msgid "după numărul de firme"
 msgstr "by number of companies"
+
+#: src/features/parliament/lib/bills-list-labels.ts:58
+msgid "după numărul de înregistrare la Guvern"
+msgstr "by its Government registration number"
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:588
 #~ msgid "După numărul mediu de salariați din bilanțurile pe {YEAR} și variația față de {previousYear}."
@@ -37219,6 +37236,7 @@ msgid "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 msgstr "Try another legislature, another chamber or another committee type."
 
 #: src/components/entities/FloatingEntitySearch.tsx:138
+#: src/components/errors/late-part.tsx:12
 #: src/components/filters/filter-sheet/filter-sheet-parts.tsx:137
 #: src/components/maps/county/use-county-map-geometry.tsx:26
 #: src/features/budget-map/components/map-page-map.tsx:157
@@ -63830,8 +63848,8 @@ msgid "Status: {text}"
 msgstr "Status: {text}"
 
 #: src/features/parliament/components/member-intrebari-tab.tsx:87
-msgid "Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
-msgstr "The status shows whether an official answer is recorded in the parliamentary source. No recorded answer does not necessarily mean that no answer was given. The answer summary is shown when available."
+#~ msgid "Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
+#~ msgstr "The status shows whether an official answer is recorded in the parliamentary source. No recorded answer does not necessarily mean that no answer was given. The answer summary is shown when available."
 
 #: src/features/legal/components/legislation-acts-directory.tsx:282
 #~ msgid "Statut"
