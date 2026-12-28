@@ -16,6 +16,10 @@ msgstr ""
 msgid " (active)"
 msgstr " (active)"
 
+#: src/features/court-audits/components/report-list.tsx:19
+msgid " (se deschide într-o filă nouă)"
+msgstr " (opens in a new tab)"
+
 #: src/components/maps/charts/UatPopulationSpendingScatterPlot.tsx:51
 #: src/components/maps/charts/UatPopulationSpendingScatterPlot.tsx:167
 #: src/components/maps/charts/UatTopNBarChart.tsx:80
@@ -838,6 +842,11 @@ msgstr "{0, plural, one {# publication} other {# publications}}"
 #: src/features/parliament/components/parliament-main-bands.tsx:231
 #~ msgid "{0, plural, one {# punct} few {# puncte} other {# de puncte}}"
 #~ msgstr "{0, plural, one {# item} other {# items}}"
+
+#. placeholder {0}: data.total
+#: src/features/court-audits/components/audit-reports-page.tsx:85
+msgid "{0, plural, one {# raport} few {# rapoarte} other {# de rapoarte}}"
+msgstr "{0, plural, one {# report} other {# reports}}"
 
 #. placeholder {0}: offers.withdrawn
 #: src/features/procurement/lib/contract-text.ts:61
@@ -10435,6 +10444,10 @@ msgstr "Alocat"
 #~ msgid "Also appears in"
 #~ msgstr "Also appears in"
 
+#: src/features/court-audits/model.ts:16
+msgid "Alt audit"
+msgstr "Other audit"
+
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:703
 msgid "Alt județ comun decât"
 msgstr "A common county other than"
@@ -10838,6 +10851,10 @@ msgstr "Am urmărit repartizările la liceu din <0>iulie 2026</0> de la școlile
 #: src/features/campaigns/mos-craciun/lib/santa-data.ts:67
 msgid "Amânat pe 24 decembrie"
 msgstr "Adjourned to 24 December"
+
+#: src/features/court-audits/components/audit-reports-page.tsx:29
+msgid "Ambele etape"
+msgstr "Both stages"
 
 #: src/features/parliament/lib/bill-stages-view.ts:52
 msgid "Ambele fișe, turnate în aceleași trei coloane. Momentele consemnate de amândouă apar de două ori."
@@ -13090,6 +13107,22 @@ msgstr "Voted, {0}"
 #: src/features/elections/analytics/components/harta-shared.tsx:57
 msgid "Au votat: {0}"
 msgstr "Voted: {0}"
+
+#: src/features/court-audits/model.ts:15
+msgid "Audit al performanței"
+msgstr "Performance audit"
+
+#: src/features/court-audits/model.ts:14
+msgid "Audit de conformitate"
+msgstr "Compliance audit"
+
+#: src/features/court-audits/model.ts:13
+msgid "Audit financiar"
+msgstr "Financial audit"
+
+#: src/features/court-audits/components/audit-reports-page.tsx:30
+msgid "Audituri inițiale"
+msgstr "Initial audits"
 
 #: src/features/learning/components/interactive/VATReformCard.tsx:26
 msgid "Aug 1, 2025"
@@ -16298,6 +16331,10 @@ msgstr "Search {0} values"
 msgid "Caută proiecte de lege"
 msgstr "Search bills"
 
+#: src/routes/audit-reports.tsx:25
+msgid "Caută rapoarte de audit și verificări ale măsurilor după tipul auditului, an și județ."
+msgstr "Find audit reports and follow-ups by audit type, year and county."
+
 #: src/features/statistics/pages/statistics-dataset-explorer-page.tsx:132
 msgid "Caută seturi de date"
 msgstr "Search datasets"
@@ -17470,6 +17507,10 @@ msgstr "newest case: {0}"
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:543
 #~ msgid "cel mai recent pe {0}"
 #~ msgstr "the most recent on {0}"
+
+#: src/features/challenges/components/analysis/connected/entity-audit-reports-card.tsx:23
+msgid "Cel mai recent raport"
+msgstr "Latest report"
 
 #: src/features/parliament/components/bill-outcome-summary.tsx:46
 msgid "Cel mai recent vot asociat"
@@ -23108,6 +23149,10 @@ msgstr "CUI {code} (name not published)"
 msgid "CUI {cui}"
 msgstr "CUI {cui}"
 
+#: src/features/court-audits/components/report-list.tsx:51
+msgid "CUI {entityCui}"
+msgstr "CUI {entityCui}"
+
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:276
 msgid "CUI {typed}"
 msgstr "CUI {typed}"
@@ -26971,6 +27016,10 @@ msgstr "The state budget paid out {paid} {period}. Of every 100 lei:"
 #: src/features/private-companies/components/profile/company-business-band.tsx:229
 #~ msgid "din care stocuri"
 #~ msgstr "of which inventories"
+
+#: src/features/court-audits/model.ts:51
+msgid "Din catalogul online al Curții de Conturi, citit la {date}."
+msgstr "From the online catalogue of the Court of Accounts, read on {date}."
 
 #: src/features/national-budget/analytics/lib/analytics-view.ts:423
 msgid "Din ce s-a încasat în "
@@ -36340,6 +36389,14 @@ msgstr "In Bucharest the sector mayors are counted."
 msgid "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."
 msgstr "In Bucharest these results cover the sectors. The General Mayor and General Council have separate contests."
 
+#: src/features/court-audits/model.ts:27
+msgid "în catalog cu data {date}"
+msgstr "dated {date} in the catalogue"
+
+#: src/features/court-audits/model.ts:26
+msgid "în catalog cu data {date} (data auditului la care se referă verificarea)"
+msgstr "dated {date} in the catalogue (the date of the original audit)"
+
 #: src/features/legal/components/analytics/analysis-acts.tsx:32
 msgid "În câte decizii ale instanțelor e numit, după titlurile lor"
 msgstr "In how many court decisions it is named, going by their titles"
@@ -40251,6 +40308,18 @@ msgstr "To the first supplier"
 msgid "La promulgare"
 msgstr "Awaiting promulgation"
 
+#: src/features/court-audits/model.ts:34
+msgid "la raportul din {date}"
+msgstr "on the report dated {date}"
+
+#: src/features/court-audits/model.ts:33
+msgid "la raportul nr. {number}"
+msgstr "on report no. {number}"
+
+#: src/features/court-audits/model.ts:32
+msgid "la raportul nr. {number} din {date}"
+msgstr "on report no. {number} dated {date}"
+
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:70
 #: src/features/parliament/lib/bill-labels.ts:51
 msgid "La Senat"
@@ -41392,6 +41461,10 @@ msgstr "Their absence says nothing about the organisation."
 #: src/features/statistics/components/uat-map/uat-map-series.ts:168
 msgid "Lipsa unei valori pentru locuințe terminate nu înseamnă zero. Hașurile arată date lipsă; 0 este o valoare înregistrată."
 msgstr "A missing value for completed dwellings does not mean zero. Hatching marks missing data; 0 is a recorded value."
+
+#: src/features/court-audits/model.ts:52
+msgid "Lipsa unui raport nu înseamnă că instituția nu a fost auditată."
+msgstr "The absence of a report does not mean the institution was not audited."
 
 #: src/features/elections/hooks/use-issue-descriptions.ts:15
 msgid "Lipsesc date pentru locul indicat după cod. Un total cu acest marcaj are acoperire parțială."
@@ -48305,6 +48378,10 @@ msgstr "We could not check which institutions are in the group."
 msgid "Nu am putut verifica listele ANAF."
 msgstr "We could not check the ANAF lists."
 
+#: src/features/challenges/components/analysis/connected/entity-audit-reports-view.tsx:27
+msgid "Nu apar rapoarte pentru această instituție."
+msgstr "No reports are listed for this institution."
+
 #: src/features/procurement/lib/buyer-text.ts:113
 msgid "Nu apare ca cumpărător în SEAP din {DIRECT_COMPARABLE_FROM} încoace."
 msgstr "It does not appear as a buyer in SEAP since {DIRECT_COMPARABLE_FROM}."
@@ -48911,6 +48988,10 @@ msgstr "Not all figures are verified by the platform yet."
 #: src/features/elections/front-door/components/front-door-bands.tsx:65
 msgid "Nu toate rândurile sunt încă verificate de platformă."
 msgstr "Not every row is verified by the platform yet."
+
+#: src/features/court-audits/model.ts:53
+msgid "Nu toate rapoartele din catalog apar aici."
+msgstr "Not all reports in the catalogue are listed here."
 
 #: src/features/parliament/components/stenograme-list-parts.tsx:39
 msgid "Nu toate ședințele au stenograma publicată. Unde scrie „Doar linkul oficial”, păstrăm ședința și adresa ei la sursă, dar textul dezbaterii nu este servit aici; nu înseamnă că ședința nu a avut loc."
@@ -56740,6 +56821,18 @@ msgstr "Rank filter count must be a positive integer."
 #~ msgid "Rankings stay on awarded value (the population's anchor money); the selected value logic applies to the totals and the monthly chart."
 #~ msgstr "Rankings stay on awarded value (the population's anchor money); the selected value logic applies to the totals and the monthly chart."
 
+#: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:341
+#: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:351
+#: src/features/challenges/components/analysis/connected/entity-audit-reports-card.tsx:15
+#: src/features/challenges/components/analysis/connected/entity-audit-reports-view.tsx:22
+msgid "Rapoarte de audit"
+msgstr "Audit reports"
+
+#: src/features/court-audits/components/audit-reports-page.tsx:72
+#: src/routes/audit-reports.tsx:24
+msgid "Rapoarte de audit ale Curții de Conturi"
+msgstr "Audit reports of the Court of Accounts"
+
 #: src/features/privacy/lib/consent-categories.ts:46
 msgid "Rapoarte de erori"
 msgstr "Error reports"
@@ -56753,6 +56846,22 @@ msgstr "reports and notices"
 msgid "Rapoartele"
 msgstr "The reports"
 
+#: src/features/challenges/components/analysis/connected/entity-audit-reports-card.tsx:17
+msgid "Rapoartele Curții de Conturi despre această instituție."
+msgstr "Reports by the Court of Accounts about this institution."
+
+#: src/features/challenges/components/analysis/connected/entity-audit-reports-view.tsx:17
+msgid "Rapoartele de audit"
+msgstr "Audit reports"
+
+#: src/features/challenges/components/analysis/connected/entity-audit-reports-view.tsx:35
+msgid "Rapoartele de audit din toată țara"
+msgstr "Audit reports nationwide"
+
+#: src/features/court-audits/components/audit-reports-page.tsx:77
+msgid "Rapoartele de audit nu se pot citi acum."
+msgstr "Audit reports are unavailable right now."
+
 #: src/features/public-institutions/components/public-institutions-page.tsx:37
 msgid "rapoartele ordonatorilor principali de credite, cu instituțiile din subordine la un loc"
 msgstr "the main authorising officers' reports, with their subordinate institutions together"
@@ -56764,6 +56873,10 @@ msgstr "the secondary authorising officers' reports, with their subordinate inst
 #: src/features/legal/lib/legal-vocabulary.ts:142
 msgid "Raport"
 msgstr "Report"
+
+#: src/features/court-audits/model.ts:23
+msgid "raport din {date}"
+msgstr "report dated {date}"
 
 #: src/features/parliament/components/agenda-item-row.tsx:128
 msgid "Raport:"
@@ -56815,6 +56928,10 @@ msgstr "Reported in SEAP"
 #: src/components/shared/procurement-data/request-dataset-action.tsx:39
 msgid "Raportează o problemă de date"
 msgstr "Raportează o problemă de date"
+
+#: src/features/court-audits/model.ts:59
+msgid "Raportul"
+msgstr "Report"
 
 #: src/features/public-institutions/components/public-institutions-page.tsx:34
 msgid "raportul fiecărei instituții"
@@ -59941,6 +60058,10 @@ msgstr "Searching…"
 msgid "se citesc"
 msgstr "being read"
 
+#: src/features/court-audits/components/audit-reports-page.tsx:81
+msgid "Se citesc rapoartele…"
+msgstr "Loading reports…"
+
 #: src/features/ngos/registry/components/registry-answer.tsx:99
 msgid "se citește"
 msgstr "reading"
@@ -62607,6 +62728,10 @@ msgstr "The only contract awarded in {year} was negotiated without prior notice.
 #: src/features/procurement/lib/supplier-text.ts:344
 msgid "Singurul contract din {year} a fost câștigat împreună cu alți câștigători, în asociere."
 msgstr "The only contract in {year} was won together with other winners, in a consortium."
+
+#: src/features/court-audits/model.ts:62
+msgid "Sinteză"
+msgstr "Summary"
 
 #: src/features/studies/lib/study-route-head.ts:49
 msgid "Sinteză vizuală"
@@ -66862,6 +66987,10 @@ msgstr "Tips and tricks"
 #: src/features/procurement/components/home/home-context-bands.tsx:244
 msgid "Tipul"
 msgstr "Type"
+
+#: src/features/court-audits/components/audit-reports-page.tsx:26
+msgid "Tipul auditului"
+msgstr "Audit type"
 
 #: src/features/legal/components/analytics/analysis-answer.tsx:72
 msgid "Tipul normalizat al actului."
@@ -71448,6 +71577,11 @@ msgstr "We are verifying the data, so some figures may change until we finish."
 msgid "Verificarea listei, de două ori"
 msgstr "Checking the list, twice"
 
+#: src/features/court-audits/model.ts:41
+#: src/features/court-audits/model.ts:60
+msgid "Verificarea măsurilor"
+msgstr "Follow-up"
+
 #: src/features/elections/catalog/contest-figures.ts:81
 #: src/features/elections/results/lib/locality-leaders.ts:87
 msgid "Verificarea unora dintre cifre este incompletă."
@@ -71456,6 +71590,10 @@ msgstr "Verification is incomplete for some figures."
 #: src/features/public-investments/components/DataStatusBadge.tsx:22
 msgid "Verificări active"
 msgstr "Verificări active"
+
+#: src/features/court-audits/components/audit-reports-page.tsx:31
+msgid "Verificări ale măsurilor"
+msgstr "Follow-ups"
 
 #: src/features/parliament/components/votes-register-filters.tsx:37
 msgid "Verificări de prezență"
@@ -71741,6 +71879,10 @@ msgstr "View the bill"
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1604
 #~ msgid "Vezi proveniența datelor"
 #~ msgstr "Vezi proveniența datelor"
+
+#: src/features/challenges/components/analysis/connected/entity-audit-reports-card.tsx:19
+msgid "Vezi rapoartele"
+msgstr "View reports"
 
 #: src/features/legal/components/legislation-search-filters.tsx:382
 msgid "Vezi rezultatele"
@@ -73292,3 +73434,12 @@ msgstr "Amounts from the annex to the {year} budget law"
 #: src/features/national-budget/analytics/components/analytics-law.tsx:404
 msgid "Proiecte cu fonduri externe nerambursabile 2014–2020"
 msgstr "Projects funded by external grants, 2014–2020"
+
+
+#: src/features/court-audits/components/audit-reports-page.tsx:89
+msgid "Nu există rapoarte pentru filtrele alese."
+msgstr "No reports match the selected filters."
+
+#: src/features/court-audits/model.ts:24
+msgid "verificare din {date}"
+msgstr "follow-up dated {date}"

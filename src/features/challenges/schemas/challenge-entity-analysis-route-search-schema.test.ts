@@ -352,6 +352,7 @@ describe('challenge entity view values', () => {
   it('reads the public-enterprises and PNRR views from the address, an unknown one as the main view', () => {
     expect(normalizeChallengeEntityAnalysisSearch({ view: 'public-enterprises' } as never).view).toBe('public-enterprises')
     expect(normalizeChallengeEntityAnalysisSearch({ view: 'pnrr' } as never).view).toBe('pnrr')
+    expect(normalizeChallengeEntityAnalysisSearch({ view: 'audit-reports' } as never).view).toBe('audit-reports')
     expect(normalizeChallengeEntityAnalysisSearch({ view: 'nothing-like-it' } as never).view).toBe('main-info')
   })
 })

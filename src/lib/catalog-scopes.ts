@@ -7,7 +7,7 @@ export const SPLIT_SCOPES = [
   { pattern: /^\/parlament(?:\/|$)/u, scope: ['core', 'parliament'] },
   { pattern: /^\/companies(?:\/|$)/u, scope: ['core', 'companies'] },
   { pattern: /^\/mos-craciun\/?$/u, scope: ['core', 'campaigns'] },
-  { pattern: /^\/(?:entities|entity-analytics|provocare|primarie)(?:\/|$)/u, scope: ['core', 'entities'] },
+  { pattern: /^\/(?:entities|audit-reports|entity-analytics|provocare|primarie)(?:\/|$)/u, scope: ['core', 'entities'] },
 ] as const
 
 /** On `window`: the language whose full catalogue the browser has stored for later (`script-chain.ts`). */

@@ -36,6 +36,7 @@ const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly R
   },
   // The map previews' definitions build and parse four map states when they load.
   { family: 'entity page map previews', modules: [/^src\/features\/challenges\/components\/analysis\/challenge-entity-public-maps\.ts$/] },
+  { family: 'audit reports', modules: [/^src\/features\/court-audits\/(?!search\.ts$)/] },
   { family: 'NGO registry', modules: [/^src\/features\/ngos\/registry\/api\.ts$/] },
   // Reached by the NGO pages' and procurement analytics' heads only for a company's display name.
   {
