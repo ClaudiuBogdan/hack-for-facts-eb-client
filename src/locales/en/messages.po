@@ -25312,6 +25312,10 @@ msgstr "on labour disputes"
 msgid "de minori și familie"
 msgstr "on minors and family"
 
+#: src/features/ngos/registry/finder/finder-words.ts:49
+msgid "de obicei fiindcă nu am legat încă un CIF"
+msgstr "usually because we have not linked a CIF yet"
+
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:14
 msgid "de orașe au pierdut locuitori între recensămintele din 2011 și 2021."
 msgstr "de orașe au pierdut locuitori între recensămintele din 2011 și 2021."
@@ -48844,10 +48848,6 @@ msgstr "we do not cover every chamber for this day"
 #: src/features/elections/place/components/place-page.tsx:428
 msgid "Nu avem alegeri pentru această localitate."
 msgstr "We have no elections for this locality."
-
-#: src/features/ngos/registry/finder/finder-words.ts:49
-msgid "nu avem date suficiente"
-msgstr "we do not have enough data"
 
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:223
 msgid "nu avem metadate de acoperire; ziua nu este confirmată"

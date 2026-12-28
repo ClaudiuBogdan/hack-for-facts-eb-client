@@ -112,6 +112,8 @@ describe('the finder’s page', () => {
     expect(screen.getByText(/Alte 34 se potrivesc/)).toBeInTheDocument()
     const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
     expect(within(figures).getByText('1.000')).toBeInTheDocument()
+    // Most unclear ones are a link we have not made: said at their number, not found out behind a row.
+    expect(figures).toHaveTextContent('Neclare0,0%, de obicei fiindcă nu am legat încă un CIF')
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Organizații', 'Pe forme', 'Pe stări'])
     fireEvent.click(screen.getByRole('tab', { name: 'Pe forme' }))
     expect(within(screen.getByRole('tabpanel')).getByRole('button', { name: /Asociații/ })).toBeInTheDocument()

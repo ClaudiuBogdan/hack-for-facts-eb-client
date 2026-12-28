@@ -46,7 +46,7 @@ export function activityBasis(activity: Activity, years: readonly number[]): str
     case 'inactive':
       return t`dizolvate, în lichidare sau radiate`
     case 'unclear':
-      return t`nu avem date suficiente`
+      return t`de obicei fiindcă nu am legat încă un CIF`
   }
 }
 
