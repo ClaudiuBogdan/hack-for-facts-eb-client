@@ -55959,6 +55959,14 @@ msgstr "Promulgated as law"
 msgid "Promulgată la {promulgatedDay}"
 msgstr "Promulgated on {promulgatedDay}"
 
+#: src/features/parliament/components/bill-detail-hero.tsx:73
+msgid "Promulgată la {promulgatedDay}, potrivit Camerei Deputaților"
+msgstr "Promulgated on {promulgatedDay}, according to the Chamber of Deputies"
+
+#: src/features/parliament/components/bill-detail-hero.tsx:75
+msgid "Promulgată la {promulgatedDay}, potrivit Senatului"
+msgstr "Promulgated on {promulgatedDay}, according to the Senate"
+
 #: src/routes/justitie.dosare.$caseId.tsx:245
 #~ msgid "Pronunțare"
 #~ msgstr "Pronunțare"

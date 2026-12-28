@@ -1256,10 +1256,16 @@ const NO_PROMULGATION_DAY: ReadonlySet<string> = new Set(["undated_decree", "no_
  */
 function promulgationOf(
   raw: Pick<RawParliamentBillDetail, "billKey" | "canonicalBillKey" | "dossierBillKeys" | "finalLawYear" | "promulgatedAt" | "promulgatedAtBasis">,
-): Pick<ParliamentBillLawMilestone, "promulgatedAt" | "promulgationDayMissing"> {
+): Pick<ParliamentBillLawMilestone, "promulgatedAt" | "promulgatedAtSource" | "promulgationDayMissing"> {
   const { promulgatedAt: day, finalLawYear: year } = raw;
   if (raw.canonicalBillKey && raw.canonicalBillKey !== raw.billKey) return {};
-  if (day) return year != null && (day.startsWith(`${year}-`) || day.startsWith(`${year - 1}-12-`)) ? { promulgatedAt: day } : {};
+  if (day) {
+    if (year == null || !(day.startsWith(`${year}-`) || day.startsWith(`${year - 1}-12-`))) return {};
+    // The record whose step gave the day: this one, or the other chamber's.
+    const twin = raw.dossierBillKeys?.find((key) => key !== raw.billKey);
+    const source = { decree_event: raw.billKey, twin_decree_event: twin }[raw.promulgatedAtBasis ?? ""];
+    return { promulgatedAt: day, ...(source ? { promulgatedAtSource: source.startsWith("senat:") ? "senat" : "camera" } : {}) };
+  }
   const hasChamberSteps = (raw.dossierBillKeys ?? [raw.billKey]).some((key) => !key.startsWith("senat:"));
   return hasChamberSteps && NO_PROMULGATION_DAY.has(raw.promulgatedAtBasis ?? "") ? { promulgationDayMissing: true } : {};
 }

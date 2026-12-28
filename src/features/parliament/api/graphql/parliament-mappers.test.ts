@@ -357,6 +357,16 @@ describe("a law's day of promulgation", () => {
     }
   });
 
+  it("names the chamber whose steps gave the day, where the API says so", () => {
+    const source = (billKey: string, promulgatedAtBasis: string) =>
+      mapBillDetail({ ...goldenBill, billKey, dossierBillKeys: ["12760", "senat:379-2012"], canonicalBillKey: null, promulgatedAt: "2023-12-20", promulgatedAtBasis }).lawMilestone?.promulgatedAtSource;
+    expect(source("12760", "decree_event")).toBe("camera");
+    expect(source("12760", "twin_decree_event")).toBe("senat");
+    expect(source("senat:379-2012", "decree_event")).toBe("senat");
+    expect(source("senat:379-2012", "twin_decree_event")).toBe("camera");
+    expect(source("12760", "a_later_value")).toBeUndefined();
+  });
+
   it("counts in the law's own year or in the December before it, and otherwise nothing is said", () => {
     const signed = (finalLawYear: number, promulgatedAt: string) => mapBillDetail({ ...goldenBill, finalLawYear, promulgatedAt, promulgatedAtBasis: "decree_event" }).lawMilestone;
     expect(signed(2016, "2016-01-15")).toMatchObject({ promulgatedAt: "2016-01-15" });
