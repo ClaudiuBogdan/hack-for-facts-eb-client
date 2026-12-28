@@ -190,6 +190,14 @@ describe('renderEntityMarkdown', () => {
     expect(markdown).toContain('[Populația, INS](https://transparenta.eu/ins/seturi/POP107D)')
   })
 
+  it('names the secondary creditor in the explainer, also when only its own report is asked', () => {
+    // As the loader hands them over: the shown report is the default one, and another report of the institution's own stands beside it.
+    const secondary = (reportType: string, own?: string) => render({ reportType, snapshot: { defaultReportType: reportType, ownReportType: own }, details: { ...DETAILS, is_uat: false } })
+    expect(secondary('SECONDARY_AGGREGATED')).toContain('agregate la nivel de ordonator secundar de credite')
+    expect(secondary('DETAILED', 'SECONDARY_AGGREGATED')).toContain('Instituțiile finanțate prin ea nu sunt incluse.')
+    expect(secondary('PRINCIPAL_AGGREGATED', 'SECONDARY_AGGREGATED')).toContain('agregate la nivel de ordonator principal de credite')
+  })
+
   it('says of a court with two fiscal codes what the other one has, linked (ENT-Y1J0)', () => {
     const court = (holds: string, locale?: 'en') => render({ locale, details: { ...DETAILS, courtCostsCounterpart: { cui: '47373081', name: 'TRIBUNALUL CLUJ', holds } } })
     expect(court('STAFF_COSTS')).toContain('([Legea 304/2022](https://transparenta.eu/legislation/acts/133621), art. 142). Le găsiți la [Tribunalul Cluj, cod fiscal 47373081](https://transparenta.eu/entities/47373081.md).')
