@@ -332,6 +332,56 @@ describe("mapVoteListItem", () => {
   });
 });
 
+describe("a law's day of promulgation", () => {
+  it("is said only on the law's listed record: the two chambers print different days for some laws", () => {
+    const page = (canonicalBillKey: string | null, day: string | null) =>
+      mapBillDetail({ ...goldenBill, canonicalBillKey, promulgatedAt: day, promulgatedAtBasis: day ? "decree_event" : "undated_decree" }).lawMilestone;
+    for (const listed of [goldenBill.billKey, null]) {
+      expect(page(listed, "2023-12-20")).toMatchObject({ promulgatedAt: "2023-12-20" });
+      expect(page(listed, null)).toMatchObject({ promulgationDayMissing: true });
+    }
+    for (const day of ["2023-12-20", null]) {
+      const secondRecord = page("the-listed-record", day);
+      expect(secondRecord).toMatchObject({ lawNumber: goldenBill.finalLawNumber });
+      expect(secondRecord).not.toHaveProperty("promulgatedAt");
+      expect(secondRecord).not.toHaveProperty("promulgationDayMissing");
+    }
+  });
+
+  const law = (promulgatedAt: string | null, promulgatedAtBasis: string | null) => mapBillDetail({ ...goldenBill, promulgatedAt, promulgatedAtBasis }).lawMilestone;
+
+  it("is the day of the decree, whichever chamber's steps gave it", () => {
+    for (const basis of ["decree_event", "twin_decree_event"]) {
+      expect(law("2023-12-20", basis)).toMatchObject({ promulgatedAt: "2023-12-20" });
+      expect(law("2023-12-20", basis)).not.toHaveProperty("promulgationDayMissing");
+    }
+  });
+
+  it("counts in the law's own year or in the December before it, and otherwise nothing is said", () => {
+    const signed = (finalLawYear: number, promulgatedAt: string) => mapBillDetail({ ...goldenBill, finalLawYear, promulgatedAt, promulgatedAtBasis: "decree_event" }).lawMilestone;
+    expect(signed(2016, "2016-01-15")).toMatchObject({ promulgatedAt: "2016-01-15" });
+    expect(signed(1998, "1997-12-31")).toMatchObject({ promulgatedAt: "1997-12-31" });
+    // Law 6/2016 and Law 210/2019 as served on 26 December 2026.
+    for (const [year, day] of [[2016, "2015-01-15"], [2019, "2018-11-08"], [1996, "1997-01-10"]] as const) {
+      expect(signed(year, day)).not.toHaveProperty("promulgatedAt");
+      expect(signed(year, day)).not.toHaveProperty("promulgationDayMissing");
+    }
+  });
+
+  it("is said to be missing only where the API says the steps hold none", () => {
+    for (const basis of ["undated_decree", "no_decree"]) expect(law(null, basis)).toMatchObject({ promulgationDayMissing: true });
+    for (const basis of [null, "a_later_value"]) expect(law(null, basis)).not.toHaveProperty("promulgationDayMissing");
+    expect(mapBillDetail(goldenBill).lawMilestone).not.toHaveProperty("promulgatedAt");
+  });
+
+  it("is not said to be missing from the Chamber's steps when only the Senate has the bill", () => {
+    const undated = (billKey: string, dossierBillKeys: string[]) =>
+      mapBillDetail({ ...goldenBill, billKey, dossierBillKeys, promulgatedAt: null, promulgatedAtBasis: "no_decree" }).lawMilestone;
+    expect(undated("senat:639-2026", ["senat:639-2026"])).not.toHaveProperty("promulgationDayMissing");
+    expect(undated("senat:379-2014", ["senat:379-2014", "14119"])).toMatchObject({ promulgationDayMissing: true });
+  });
+});
+
 // ── golden bill: 12760 → Legea 423/2023 → vote cdep:29892 ──────────────────
 
 const goldenBill: RawParliamentBillDetail = {

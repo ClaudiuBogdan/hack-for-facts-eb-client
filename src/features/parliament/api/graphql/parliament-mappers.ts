@@ -36,6 +36,7 @@ import {
   type ParliamentAiBillMetadata,
   type ParliamentAiControlItemMetadata,
   type ParliamentBillDetail,
+  type ParliamentBillLawMilestone,
   type ParliamentBillInitiatorClassification,
   type ParliamentBillProcedure,
   type ParliamentBillRelatedVote,
@@ -1240,6 +1241,29 @@ function primeRelatedVoteSummary(v: {
   return summary;
 }
 
+/** The bases that say the steps were read and hold no day of promulgation. Any other value explains nothing. */
+const NO_PROMULGATION_DAY: ReadonlySet<string> = new Set(["undated_decree", "no_decree"]);
+
+/**
+ * What a law's page says of its promulgation: the day, that the Chamber's steps hold none, or nothing.
+ *
+ * A day counts only in the law's own year or in the December before it (laws 1 to 9 of 1998 were signed in December
+ * 1997): the source prints a few in a wrong year (Law 6/2016), and then the page says nothing at all. The missing day
+ * is said only of a bill that has steps from the Chamber.
+ *
+ * This line stands only on the law's listed record: the two chambers print different days for 3% of the laws, and a law
+ * has one day. The steps keep each chamber's own day, with its source.
+ */
+function promulgationOf(
+  raw: Pick<RawParliamentBillDetail, "billKey" | "canonicalBillKey" | "dossierBillKeys" | "finalLawYear" | "promulgatedAt" | "promulgatedAtBasis">,
+): Pick<ParliamentBillLawMilestone, "promulgatedAt" | "promulgationDayMissing"> {
+  const { promulgatedAt: day, finalLawYear: year } = raw;
+  if (raw.canonicalBillKey && raw.canonicalBillKey !== raw.billKey) return {};
+  if (day) return year != null && (day.startsWith(`${year}-`) || day.startsWith(`${year - 1}-12-`)) ? { promulgatedAt: day } : {};
+  const hasChamberSteps = (raw.dossierBillKeys ?? [raw.billKey]).some((key) => !key.startsWith("senat:"));
+  return hasChamberSteps && NO_PROMULGATION_DAY.has(raw.promulgatedAtBasis ?? "") ? { promulgationDayMissing: true } : {};
+}
+
 /**
  * Map a full bill detail. Real `documents`, `relatedVotes`, `initiators`, and
  * `summary` (from the final-law act link) come from GraphQL; the chronological
@@ -1289,6 +1313,7 @@ export function mapBillDetail(
         ...(lawLink?.legalAct?.title
           ? { actTitle: lawLink.legalAct.title }
           : {}),
+        ...promulgationOf(raw),
       }
     : undefined;
   const summaryText = lawMilestone
