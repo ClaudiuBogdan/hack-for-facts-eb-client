@@ -69520,6 +69520,10 @@ msgstr "Unele rezultate nu s-au încărcat."
 msgid "Unele serii nu au date în toți anii graficului."
 msgstr "Unele serii nu au date în toți anii graficului."
 
+#: src/components/charts/components/ChartDataError.tsx:254
+msgid "Unele serii nu au nicio sumă pentru filtrele alese."
+msgstr "Unele serii nu au nicio sumă pentru filtrele alese."
+
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:106
 msgid "Unele valori din adresă nu au putut fi citite"
 msgstr "Unele valori din adresă nu au putut fi citite"
