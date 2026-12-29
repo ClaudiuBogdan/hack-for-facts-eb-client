@@ -121,42 +121,61 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
   )
 }
 
-/**
- * The key prints values as the tiles do, signs included, and says in words where a range is open. A list beside its
- * swatches while the map is narrow, one band across the map once every range fits under its own colour.
- */
+/** Match classOf at each boundary. Screen readers get the same inequalities in words. */
 function ColorKey({ classes, id }: { readonly classes: Classes; readonly id: MetricId }) {
   const { breaks, signed } = classes
-  const text = (size: number) => bareValue(signed ? -size : size, id)
-  const rangeOf = (step: number) => {
-    if (breaks.length === 0) return signed ? t`sub 0` : t`toate valorile`
-    if (step === 0) {
-      const limit = text(breaks[0])
-      // Both ends: „peste −1,2" alone would take in the surpluses too.
-      return signed ? t`sub 0, peste ${limit}` : t`sub ${limit}`
+  const rangeOf = (step: number): { readonly label: string; readonly spoken: string } => {
+    // The end nearer zero is part of the class, the further one is not. Undefined where the class is open.
+    const near = step === 0 ? undefined : breaks[step - 1]
+    const far = breaks[step]
+    const nearText = near === undefined ? '' : bareValue(signed ? -near : near, id)
+    const farText = far === undefined ? '' : bareValue(signed ? -far : far, id)
+
+    if (signed) {
+      const nearSpoken = near === undefined ? '' : bareValue(near, id)
+      const farSpoken = far === undefined ? '' : bareValue(far, id)
+      if (near === undefined) {
+        return far === undefined
+          ? { label: '< 0', spoken: t`sub 0` }
+          : { label: t`< 0 și > ${farText}`, spoken: t`sub 0 și peste minus ${farSpoken}` }
+      }
+      return far === undefined
+        ? { label: `≤ ${nearText}`, spoken: t`cel mult minus ${nearSpoken}` }
+        : {
+            label: t`≤ ${nearText} și > ${farText}`,
+            spoken: t`cel mult minus ${nearSpoken} și peste minus ${farSpoken}`,
+          }
     }
-    const from = text(breaks[step - 1])
-    if (step === breaks.length) return signed ? t`cel mult ${from}` : t`cel puțin ${from}`
-    const to = text(breaks[step])
-    return signed ? `${from}…${to}` : `${from}–${to}`
+    if (near === undefined) {
+      return far === undefined
+        ? { label: t`toate valorile`, spoken: t`toate valorile` }
+        : { label: `< ${farText}`, spoken: t`sub ${farText}` }
+    }
+    return far === undefined
+      ? { label: `≥ ${nearText}`, spoken: t`cel puțin ${nearText}` }
+      : { label: t`≥ ${nearText} și < ${farText}`, spoken: t`cel puțin ${nearText} și sub ${farText}` }
   }
   const steps = Array.from({ length: breaks.length + 1 }, (_, step) => step)
   const entries = [
-    ...(signed ? [{ label: t`0 sau peste`, tone: SURPLUS }] : []),
-    ...steps.map((step) => ({ label: rangeOf(step), tone: toneOf(classes, step) })),
+    ...(signed ? [{ label: '≥ 0', spoken: t`0 sau peste`, tone: SURPLUS }] : []),
+    ...steps.map((step) => ({ ...rangeOf(step), tone: toneOf(classes, step) })),
   ]
   return (
     <ul
       aria-label={t`Legenda culorilor`}
       className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 @md:grid-cols-3 @2xl:flex @2xl:gap-x-1"
     >
-      {entries.map(({ label, tone }) => (
+      {entries.map(({ label, spoken, tone }) => (
         <li key={label} className="flex min-w-0 items-center gap-1.5 @2xl:block @2xl:flex-1">
           <span
             className={cn('block h-3 w-3.5 shrink-0 rounded-[2px] @2xl:h-2.5 @2xl:w-full', tone)}
             aria-hidden="true"
           />
-          <span className="block text-xs tabular-nums tracking-tight text-foreground @2xl:mt-1 @2xl:text-[11px] @3xl:text-xs">
+          <span className="sr-only">{spoken}</span>
+          <span
+            className="block text-xs tabular-nums tracking-tight text-foreground @2xl:mt-1 @2xl:text-[11px] @3xl:text-xs"
+            aria-hidden="true"
+          >
             {label}
           </span>
         </li>

@@ -87,3 +87,11 @@
 - [Revenue in 2025](http://127.0.0.1:4617/development/eurostat/explorer?indicator=TR&year=2025) was 35.6% of GDP in Romania. It ranked 24th among 26 reporting members. Denmark lacked a value.
 - [Romania and Poland](http://127.0.0.1:4617/development/eurostat/explorer?indicator=B9&peer=PL&year=2025) switched order during the period. Romania’s balance was 2.1 percentage points above Poland’s in 2015. The greatest absolute distance was 5.5 points below Poland in 2021. The closest was 0.1 points below in 2016.
 - [Romania and Hungary](http://127.0.0.1:4617/development/eurostat/explorer?indicator=B9&peer=HU&year=2017) both had a balance of −2.5% of GDP in 2017, a gap of zero. Equal extreme distances open the latest matching year.
+
+## Map legend · 30 December 2026
+
+**Decision** · At each nonzero boundary the value belongs to the band farther from zero. State which endpoint is included. Zero joins the nonnegative band on the balance map. Spoken labels describe the same comparisons in Romanian. The data, thresholds and colors are unchanged.
+
+**Saved examples** · [Spain’s balance in 2025](http://127.0.0.1:4617/development/eurostat/explorer?view=map&indicator=B9&peer=ES&year=2025) was −2.4% of GDP, in the band above −3.4% through −2.4% inclusive. [Malta’s education spending in 2024](http://127.0.0.1:4617/development/eurostat/explorer?view=map&indicator=GF09&peer=MT&year=2024) was 4.7%, in the band from 4.7% inclusive up to 5% exclusive. [Poland’s debt in 2023](http://127.0.0.1:4617/development/eurostat/explorer?view=map&indicator=GD&peer=PL&year=2023) was 49.5%, in the band from 49.5% inclusive up to 68.8% exclusive.
+
+**Visual review** · Checked the same examples in light and dark Chromium. Tile values, flags and selection marks fit at 320–390 px and around the type-size changes at map widths of 320 and 576 px. The review included Greece’s 209.4% debt, provisional Dutch spending and Luxembourg’s provisional PPS index.
