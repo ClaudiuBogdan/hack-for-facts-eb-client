@@ -10,12 +10,12 @@ import { actsAfterOffChart, actsBeforeOffChart, actsWithoutYearOffChart } from '
 import { BAND_FIRST_YEAR, actsAfter, actsBefore, actsCount, bandWindow, yearBars, type YearBar } from '../../lib/analytics-years-band'
 import { AnalyticsProblem } from './analytics-notes'
 
-/** The layer's last year when it is in progress, and its note: its bar is a part of a year. */
+/** The incomplete year (`incompleteYear`) and its note: its bar is a part of a year. */
 export type PartialYear = { readonly year: number; readonly label: string }
 
 /**
  * The selection's acts a year, under every answer: from 1990 unless the reader asks for every year, the chosen
- * period dark, the layer's year in progress dashed and named. A click on a year asks the same question of that
+ * period dark, the incomplete year dashed and named. A click on a year asks the same question of that
  * year; on the chosen year, of every year again. An empty selection keeps its axis.
  */
 export function AnalysisYearsBand({
