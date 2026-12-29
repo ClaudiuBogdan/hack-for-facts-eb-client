@@ -64,7 +64,7 @@ async function importRoute() {
       readonly params: { readonly cui: string }
       readonly loaderData?: unknown
     }) => { readonly meta?: ReadonlyArray<Record<string, unknown>> }
-    headers: (input: { readonly loaderData?: unknown }) => Record<string, string>
+    headers: (input: { readonly loaderData?: unknown; readonly match?: unknown }) => Record<string, string>
   }
 }
 
@@ -294,8 +294,12 @@ describe('/companies/$cui loader', () => {
     const route = await importRoute()
     const closedSignal = { 'Content-Signal': 'search=no, ai-input=no, ai-train=no' }
 
-    expect(route.headers({ loaderData: { cui: '2816464', seo: { open: false } } })).toEqual(closedSignal)
-    expect(route.headers({ loaderData: { cui: '2816464', seo: { open: true } } })).toEqual({})
+    // The same in Romanian and in English: llms.txt says that a page's own signal comes first.
+    for (const locale of ['ro', 'en']) {
+      const match = { context: { locale } }
+      expect(route.headers({ loaderData: { cui: '2816464', seo: { open: false } }, match })).toEqual(closedSignal)
+      expect(route.headers({ loaderData: { cui: '2816464', seo: { open: true } }, match })).toEqual({})
+    }
     // A shell past the deadline names no company yet, and the browser may show a closed one: closed too.
     expect(route.headers({ loaderData: { cui: '2816464', ssrStatus: 'timed-out' } })).toMatchObject({ ...closedSignal, 'Retry-After': '5' })
   })

@@ -3,7 +3,10 @@ import { globSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SEARCH_STATUSES } from '@/features/legal/lib/search-filters'
+import { parseAdvanced } from '@/features/national-budget/analytics/lib/analytics-state'
 import { POPULATIONS, unreadParams } from '@/features/procurement/lib/analytics-model'
+import { insShareViewSearch } from '@/features/statistics/lib/ins-share-address'
+import { STUDY_INDEX } from '@/features/studies/registry/study-index'
 import { stripMarkdownSuffix } from './representation'
 import { DESCRIBEDBY_LINK, MARKDOWN_RENDERERS } from './markdown-response'
 
@@ -159,8 +162,95 @@ describe('llms.txt', () => {
     expect(read('src/routes/legislation/acts/$actId.tsx')).not.toMatch(/legal-render|fetchLegalRender|useLegalRender/u)
   })
 
+  it('names the map of local budgets: without it a model asks back where it should open the page', () => {
+    expect(LLMS.split('\n').find((line) => line.startsWith('- [Compare municipal spending]'))).toMatch(/\]\(https:\/\/transparenta\.eu\/map\)/u)
+  })
+
   it('is short enough to be read whole', () => {
-    expect([...LLMS].length).toBeLessThanOrEqual(8_000)
+    expect([...LLMS].length).toBeLessThanOrEqual(6_000)
+  })
+
+  it('opens with three tasks, each with its guide, its Romanian words and the look-alike to avoid', () => {
+    const tasks = LLMS.split('\n').filter((line) => line.startsWith('- ')).slice(0, 3)
+    const expected = [
+      ['/.well-known/agent-skills/compare-municipal-spending/SKILL.md', 'primării', 'different totals'],
+      ['/api-guide.md#procurement', 'by buyer or supplier CUI', 'proves a payment'],
+      ['/api-guide.md#ins-statistics', 'statistici', 'different counts'],
+    ]
+    expected.forEach(([guide, romanian, lookalike], index) => {
+      expect(tasks[index]).toContain(`](https://transparenta.eu${guide})`)
+      expect(tasks[index]).toContain(romanian)
+      expect(tasks[index]).toContain(lookalike)
+    })
+  })
+
+  it('gives the settings that decide a scope or a period in full, as the pages read them', () => {
+    const pinned = [...LLMS.matchAll(/`?(?:https:\/\/transparenta\.eu)?(\/(?:entities|national-budget)[^\s`)]*)\?([^\s`)]+)/gu)].map(([, page, query]) => ({ page, query: Object.fromEntries(new URLSearchParams(query)) }))
+    expect(pinned.find(({ page }) => page.startsWith('/entities'))?.query).toEqual({ year: '2024', report_type: 'DETAILED' })
+    expect(LLMS).toContain('`report_type=PRINCIPAL_AGGREGATED` adds the institutions')
+    const national = pinned.filter(({ page }) => page === '/national-budget/analytics').map(({ query }) => parseAdvanced(query))
+    expect(national).toEqual([expect.objectContaining({ tip: 'cheltuieli', perioada: '2024' }), expect.objectContaining({ tip: 'sold', perioada: '2024' })])
+    // The homepage's Markdown holds each national figure for its latest period alone, with its source: the guide says so.
+    expect(LLMS).toMatch(/`\/index\.md`[^\n]*latest annual GDP/u)
+  })
+
+  it('tells an agent to ask for the total and for the year when a question leaves them out', () => {
+    for (const text of [LLMS, read('public/.well-known/agent-skills/compare-municipal-spending/SKILL.md')]) expect(text.split(/[.\n]/u).some((sentence) => [/\bask/iu, /year/iu, /scope|total/iu].every((word) => word.test(sentence)))).toBe(true)
+  })
+
+  it('names no study that is not published', () => {
+    const named = [...LLMS.matchAll(/transparenta\.eu\/studii\/([\w-]+)/gu)].map(([, slug]) => slug)
+    expect(named.length).toBeGreaterThan(0)
+    const published = STUDY_INDEX.filter(({ status }) => status === 'published').map(({ slug }) => slug)
+    for (const slug of named) expect(published).toContain(slug)
+  })
+
+  it('keeps the terms for search, cited answers and training word for word', () => {
+    expect(LLMS.split('\n')).toContain(
+      '- Search indexing and AI answers with source links are allowed. Obtain written permission before using the service for text and data mining or AI training. See the [terms of use](https://transparenta.eu/terms), the Content-Signal in [robots.txt](https://transparenta.eu/robots.txt) and the [text and data mining policy](https://transparenta.eu/.well-known/tdmrep.json).',
+    )
+  })
+
+  it('says, apart from the general terms, that what a page says of itself comes first', () => {
+    const lines = LLMS.split('\n')
+    expect(lines).toContain('- A page’s own Content-Signal and robots rule come first.')
+    // Next to the terms, so that both are read.
+    expect(lines.findIndex((line) => line.startsWith('- A page’s own Content-Signal'))).toBe(lines.findIndex((line) => line.startsWith('- Search indexing and AI answers')) + 1)
+    expect(GUIDE).toMatch(/A page's own Content-Signal and robots rule come before the general terms/u)
+  })
+
+  it('sends a question about a bill to its own page: the search of votes by its number lists one chamber', () => {
+    expect(LLMS.split('\n').find((line) => line.startsWith('- [Parliament]'))).toContain('both chambers’ votes on its page')
+  })
+
+  it('gives the comparison a way without MCP that needs none of its calls or fields', () => {
+    const [withMcp, without] = read('public/.well-known/agent-skills/compare-municipal-spending/SKILL.md').split('\n## Without MCP\n')
+    expect(withMcp).toContain('get_budget_entity_snapshot')
+    for (const scope of ['DETAILED', 'PRINCIPAL_AGGREGATED']) expect(without).toContain(`report_type=${scope}`)
+    expect(without).toContain('/entities/{cui}.md?year={year}')
+    expect(without).not.toMatch(/get_budget|meta\.|item\.|EXECUTION_|tools\/list|steps? \d/u)
+    // The header fields it names are the ones the Markdown writes (entity-markdown.ts).
+    const source = read('src/features/entities/agent/entity-markdown.ts')
+    for (const field of ['period', 'currency', 'report_type', 'url']) {
+      expect(without).toContain(`\`${field}\``)
+      expect(source).toMatch(new RegExp(`\`${field}: `, 'u'))
+    }
+  })
+
+  it('asks for the citation that shows one figure: a record’s own page, a statistic with its place and year', () => {
+    expect(LLMS).toMatch(/For one record, cite its page, if it has one/u)
+    expect(LLMS).toMatch(/cite it with its place and years/u)
+    expect(GUIDE).toContain('https://transparenta.eu/ins/seturi/POP107D.md?teritoriu=siruta%3A54975&din=2026&pana=2026')
+  })
+
+  it('links the procurement records themselves, not the breakdown the bare address opens', () => {
+    expect(LLMS).toContain('](https://transparenta.eu/procurement/analytics?dupa=inregistrari)')
+  })
+
+  it('asks for the address with its filters: the canonical one can open another figure', () => {
+    for (const text of [LLMS, GUIDE]) expect(text).toMatch(/`url`[^\n]*`canonical`/u)
+    // A study's Markdown has no such field: its chapters are linked instead.
+    expect(LLMS).toMatch(/`url` when present/u)
   })
 
   it.each([
@@ -195,6 +285,61 @@ describe('api-guide.md', () => {
     const examples = [...pages.matchAll(/https:\/\/transparenta\.eu\/procurement\/analytics\?([^)\s]+)/gu)].map(([, query]) => Object.fromEntries(new URLSearchParams(query)))
     expect(examples.length).toBeGreaterThan(0)
     for (const example of examples) expect(unreadParams(example)).toEqual([])
+    const datasets = [...pages.matchAll(/https:\/\/transparenta\.eu\/ins\/seturi\/\w+\.md\?([^)\s]+)/gu)].map(([, query]) => Object.fromEntries(new URLSearchParams(query)))
+    expect(datasets.length).toBeGreaterThan(1)
+    // As the router reads the address: a year is a number.
+    const typed = (example: Record<string, string>) => Object.fromEntries(Object.entries(example).map(([key, value]) => [key, /^\d+$/u.test(value) ? Number(value) : value]))
+    for (const example of datasets) expect(insShareViewSearch(typed(example))).toEqual(typed(example))
+  })
+
+  it('says what a count of purchases or suppliers is, on a page that counts every record and on one that counts those with a value (PROC-G0YS)', () => {
+    const section = GUIDE.slice(GUIDE.indexOf('## Procurement'), GUIDE.indexOf('## INS statistics'))
+    expect(section).toMatch(/number of records[^\n]*not a number of purchases made/u)
+    expect(section).toMatch(/only when the same answer gives it for those filters[^\n]*not available/u)
+    const suppliers = section.split('\n').find((line) => line.startsWith('- The number of suppliers'))
+    for (const rule of ['each disclosed fiscal code once', 'all undisclosed suppliers together as one', 'records without a supplier left out', 'not a number of firms', 'either all listed records or only those with a counted value', 'another measure']) expect(suppliers).toContain(rule)
+    // Refused and unconfirmed records are a matter of direct purchases alone: a framework agreement lists no amount.
+    for (const line of section.split('\n').filter((text) => /refused|counted value/u.test(text))) expect(line).toMatch(/direct purchases/iu)
+    expect(section).toMatch(/missing count is unavailable, not zero/u)
+    // llms.txt sends the reader there: the rule itself, said here, made a model answer with it and open nothing.
+    expect(LLMS.split('\n').find((line) => line.includes('#procurement'))).toMatch(/Read there what its counts mean/u)
+    // The pages' short labels stand beside these numbers: a model that repeats them says something false in its first sentence.
+    expect(section).toMatch(/Say from your first sentence what is counted[^\n]*records of direct purchases[^\n]*supplier groups[^\n]*labels/u)
+    // The parts that answers left out, in one place, as a list to write from.
+    const whole = section.split('\n').find((line) => line.startsWith('- A whole answer about direct purchases gives'))
+    for (const part of ['number of records', 'refused', 'amount', 'period', 'VAT', 'where the pages show them', 'left out', 'how many of the listed records you read', 'filters', 'payment']) expect(whole).toContain(part)
+    // Not every list holds one; and only a counted value is known to be in lei without VAT (direct-purchase-value-text.ts).
+    expect(whole).toContain('may be among them, unless a value range applies')
+    // Contract awards hold the orders under framework agreements too; whether VAT is in an award is said only by some of their pages (contract-award-text.ts).
+    expect(section).toMatch(/`contracte` for contract awards, which may include orders under framework agreements/u)
+    expect(section).toMatch(/often does not say whether an awarded value or a ceiling includes VAT: report what the record's page says/u)
+    expect(section).toMatch(/12 months up to the last one with enough data/u)
+    expect(section).toMatch(/counted value of direct purchases is in lei, excluding VAT\.[^\n]*not counted[^\n]*currency[^\n]*not confirmed/u)
+    expect(section).not.toMatch(/Direct purchase values are in lei/u)
+    expect(section).toMatch(/empty list for a supplier's code does not prove that it sold nothing/u)
+    // No link: an award whose details are not here yet, and every framework agreement, though its page opens under its record's id (procurement-analytics-api.ts).
+    expect(section).toMatch(/gives a record no link, say so and cite the filtered list/u)
+    expect(section).toMatch(/contract-awards\/\{recordId\}`, also for a framework agreement, which the list does not link/u)
+    expect(section).not.toMatch(/one without details|no page of its own/u)
+    expect(section).toMatch(/first 25 records at most[^\n]*Later pages need sign-in/u)
+    expect(section).toMatch(/amount needs its period, or the date of its record/u)
+  })
+
+  it('asks for an address with its place and years for every INS figure, the national one too', () => {
+    expect(GUIDE).toMatch(/For each figure cite the `url`[^\n]*for Romania too, as in `teritoriu=cod%3ARO&din=2025&pana=2025`/u)
+  })
+
+  it('keeps the exceptions that the pages know: a repealed act found by its citation, an edition with no count, a series shorter than its dataset', () => {
+    expect(GUIDE).toMatch(/left out, unless `q` is exactly one citation with no other filter/u)
+    expect(GUIDE).toMatch(/The act page can say so, with their number/u)
+    expect(GUIDE).toMatch(/outside the years of the chosen series/u)
+    expect(GUIDE).toMatch(/registered unemployment rate/u)
+  })
+
+  it('promises no national figure and no indexed act where the pages do not', () => {
+    expect(GUIDE).not.toMatch(/a dataset opens on Romania and/u)
+    expect(GUIDE).toMatch(/Romania where the dataset has a national figure/u)
+    expect(GUIDE).not.toMatch(/is not indexed; the bare address is\./u)
   })
 
   it('points to no export it gives no address for', () => {

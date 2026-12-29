@@ -76,9 +76,10 @@ describe('LandingPage', () => {
       const links = Array.from(node.querySelectorAll('a'), (link) => link.getAttribute('href'))
       expect(links).toContain('/entities/4305857?lang=en')
       expect(links).toContain('/public-institutions?lang=en')
-      expect(links).toContain('/ins/seturi/CON111B?lang=en')
+      expect(links).toContain('https://ec.europa.eu/eurostat/web/products-euro-indicators/w/2-21102026-ap')
+      expect(links).toContain('/studii?lang=en')
       expect(links).toContain('/national-budget/analytics?perioada=2025&lang=en')
-      expect(links).toContain('/national-budget/analytics?tip=sold&lang=en')
+      expect(links).toContain('/national-budget/analytics?tip=sold&perioada=2025&lang=en')
       for (const path of ['/companies', '/procurement', '/legislation']) {
         expect(links.filter((href) => href === path + '?lang=en')).toHaveLength(2)
         expect(links).not.toContain(path)
@@ -117,10 +118,13 @@ describe('LandingPage', () => {
     for (const fact of NATIONAL_FACTS) {
       expect(html).toContain(formatFact(fact, locale))
     }
-    // Each figure leads to the platform's own page on its data.
-    for (const href of ['/ins/seturi/CON111B', '/national-budget/analytics?perioada=2025', '/national-budget/analytics?tip=sold', '/ins/seturi/POP105A']) {
+    // Each figure leads to a page that shows it, and the published studies are linked.
+    for (const href of ['https://ec.europa.eu/eurostat/web/products-euro-indicators/w/2-21102026-ap', '/national-budget/analytics?perioada=2025', '/national-budget/analytics?tip=sold&amp;perioada=2025', '/ins/seturi/POP105A', '/studii']) {
       expect(html).toContain(`href="${href}"`)
     }
+    expect(html).toContain('Eurostat · România, GDP mp, 2025 · prețuri curente, provizoriu')
+    // Every tile opens in the same tab.
+    expect(html).not.toMatch(/<a href="https:\/\/ec\.europa\.eu\/[^>]*target=/u)
     expect(html).toContain(FOUNDER.name)
     for (const angel of ANGELS) expect(html).toContain(angel.name)
     // The people close the page, after the map, and keep their contributors row.

@@ -11530,6 +11530,10 @@ msgstr "Analize ale dosarelor"
 msgid "Analize avansate"
 msgstr "Analize avansate"
 
+#: src/features/landing/lib/landing-groups.ts:179
+msgid "Analize pe date publice verificate, cu sursa și metoda fiecărei cifre."
+msgstr "Analize pe date publice verificate, cu sursa și metoda fiecărei cifre."
+
 #: src/features/studies/components/study-catalogue-page.tsx:27
 msgid "Analize pe date publice verificate. Fiecare cifră are sursa, perioada și definiția ei, ca să poată fi verificată."
 msgstr "Analize pe date publice verificate. Fiecare cifră are sursa, perioada și definiția ei, ca să poată fi verificată."
@@ -30389,6 +30393,10 @@ msgstr "Europarlamentare și consilii locale"
 msgid "Eurostat"
 msgstr ""
 
+#: src/features/landing/lib/national-facts.ts:81
+msgid "Eurostat · România, GDP mp, 2025 · prețuri curente, provizoriu"
+msgstr "Eurostat · România, GDP mp, 2025 · prețuri curente, provizoriu"
+
 #: src/features/national-budget/home/components/person-debt.tsx:63
 msgid "Eurostat: deficitul pe 2025, a doua notificare (21 octombrie 2026)"
 msgstr "Eurostat: deficitul pe 2025, a doua notificare (21 octombrie 2026)"
@@ -38597,10 +38605,6 @@ msgstr "înregistrate; populația INS, 1 ianuarie {year}"
 #: src/features/landing/lib/national-facts.ts:138
 msgid "INS · 1 ian. 2026 · provizoriu"
 msgstr "INS · 1 ian. 2026 · provizoriu"
-
-#: src/features/landing/lib/national-facts.ts:67
-msgid "INS · 2025 · provizoriu"
-msgstr "INS · 2025 · provizoriu"
 
 #: src/components/entities/entity-population-badge.tsx:36
 msgid "INS · sum of local populations"
@@ -54475,6 +54479,10 @@ msgstr ""
 msgid "Populația, INS"
 msgstr "Populația, INS"
 
+#: src/features/statistics/pages/statistics-hub-page.tsx:443
+msgid "Populația, munca și accesul la servicii, cu sursele și metodele fiecărei cifre."
+msgstr "Populația, munca și accesul la servicii, cu sursele și metodele fiecărei cifre."
+
 #. placeholder {0}: countyPopulationNote()
 #: src/features/procurement/components/analytics/analytics-answer.tsx:309
 msgid "Populația: {0}"
@@ -64959,11 +64967,16 @@ msgstr "Structura nu a putut fi citită."
 msgid "studenți"
 msgstr "studenți"
 
+#: src/features/landing/lib/landing-groups.ts:178
 #: src/features/studies/components/study-catalogue-page.tsx:24
 #: src/features/studies/lib/study-route-head.ts:39
 #: src/routes/studii/index.tsx:36
 msgid "Studii"
 msgstr "Studii"
+
+#: src/features/statistics/pages/statistics-hub-page.tsx:440
+msgid "Studiu: unde trăiesc, muncesc și se deplasează românii"
+msgstr "Studiu: unde trăiesc, muncesc și se deplasează românii"
 
 #. placeholder {0}: format(to!)
 #. placeholder {0}: format(to)
