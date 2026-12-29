@@ -24,7 +24,7 @@ type Kept<T> = {
  *
  * For `keepMs` an answer serves every render. After that, and once it is not current any more (`isCurrent`), it still
  * does, while one read behind it brings the next: a render waits only where nothing is kept, and never longer than
- * `WAIT_MS`. Past `maxAgeMs` an answer is dropped. A failed read is tried again once a minute, and no render waits for
+ * `waitMs`. Past `maxAgeMs` an answer is dropped. A failed read is tried again once a minute, and no render waits for
  * that try: a page costs the same while the API is down.
  *
  * For public answers every reader gets alike: the read carries no reader's signal and no identity.
@@ -32,11 +32,14 @@ type Kept<T> = {
 export function createKeptSideRead<T>({
   keepMs,
   maxAgeMs,
+  waitMs = WAIT_MS,
   isWhole = () => true,
   maxKeys = Number.POSITIVE_INFINITY,
 }: {
   readonly keepMs: number
   readonly maxAgeMs: number
+  /** For a page whose links or names are in this read: a longer wait than the usual one where nothing is kept. */
+  readonly waitMs?: number
   /** An answer that is not whole is a failed read. */
   readonly isWhole?: (value: T) => boolean
   /** Bounds the answers kept: the one asked for longest ago goes first. */
@@ -86,7 +89,7 @@ export function createKeptSideRead<T>({
     const isRetry = kept.failed
     if (!isFresh && !kept.flight && (!kept.failed || Date.now() - kept.triedAt >= RETRY_MS)) start(kept, read)
     const { flight } = kept
-    if (!kept.answer && flight && !isRetry) await sideRead(() => flight, undefined, { ms: WAIT_MS, isServer: true })
+    if (!kept.answer && flight && !isRetry) await sideRead(() => flight, undefined, { ms: waitMs, isServer: true })
     return kept.answer?.value
   }
 }
