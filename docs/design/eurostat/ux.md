@@ -15,4 +15,21 @@
 
 **Decision** · An explicit refresh may send the requested dimensions and reader’s IP to Eurostat. Ordinary chart interactions and local search should work from the saved files. A shared selection must not imply a frozen revision of a live response.
 
-**Next** · Evaluate Romanian search with real questions, then expand the most requested comparisons. Offer pinned citations and revision diffs before using refreshed figures in published studies. Regional comparisons require a reviewed NUTS vintage and geographic crosswalk.
+**Next** · Compare the [illustrative searches](#romanian-discovery-review) with questions from readers before expanding the comparisons. Offer pinned citations and revision diffs before using refreshed figures in published studies. Regional comparisons require a reviewed NUTS vintage and geographic crosswalk.
+
+## Romanian discovery review
+
+**Illustrative examples** · On 29 December 2026 we compared the old and new rankings on the same saved catalogue using 118 hand-written search strings. This included accent pairs, inflections, common phrases, narrower measures and 24 code spellings (21 distinct products). This is a focused review, with no claim about overall relevance.
+
+| Example | Previous first suggestion | Revised destination |
+| --- | --- | --- |
+| cheltuieli cu pensiile | All social protection expenditure | Pension expenditure as % of GDP, `tps00103` |
+| pensionari | All social protection expenditure | Pension beneficiaries, `spr_pns_ben` |
+| taxe și impozite | Total government revenue | National accounts tax aggregates, `gov_10a_taxag` |
+| cheltuieli cu spitalele | All health expenditure | Expenditure by provider, `hlth_sha11_hp` |
+| șomaj în rândul tinerilor | No result | Youth unemployment rate by sex, `tesem140` |
+| rata șomajului / rata somajului | Rate chart only | Rate chart and the source catalogue, starting with `tps00203` |
+
+**Decision** · A chart shortcut needs a title, an unambiguous product code or a reviewed name. Otherwise Enter moves to the result list. Keep the official dataset title visible. A table may require selecting the provider, tax type, age or unit in Eurostat. The catalogue suggests a place to investigate and does not guarantee a figure for every combination.
+
+**Limits** · “Pensii” now lists spending, breakdowns by type and beneficiaries first. “Pensie medie” and “pensii private” have no direct match in this review. A failed search does not establish that the source has no such data. All 24 code examples kept their exact product first.

@@ -19,7 +19,14 @@ import { Toggle } from '@/components/ui/toggle'
 import { formatNumber } from '@/lib/utils'
 import type { MetricId } from '@/features/eurostat/model'
 import { metricList } from '../labels'
-import { loadCatalog, searchMetrics, searchProducts, type CatalogFilters, type Product } from './catalog-data'
+import {
+  findNamedMetric,
+  loadCatalog,
+  searchMetrics,
+  searchProducts,
+  type CatalogFilters,
+  type Product,
+} from './catalog-data'
 import { DatasetResults, MetricResults } from './results'
 
 const FIRST_ROWS = 20
@@ -147,15 +154,15 @@ function CatalogSearch({
     const rows = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-result]') ?? [])
 
     if (fromInput) {
-      const typed = query.trim().toLowerCase()
-      // One dataset can feed several indicators: its code alone does not say which one is meant.
-      const isSharedCode = metrics.length > 1 && metrics.some((metric) => metric.code.toLowerCase() === typed)
-      if (event.key === 'Enter' && typed && metrics.length > 0 && !isSharedCode) {
+      // Enter opens a chart only when the query names it; otherwise it moves to the results.
+      const named = event.key === 'Enter' ? findNamedMetric(metrics, query) : undefined
+      if (named) {
         event.preventDefault()
-        onSelect(metrics[0].id)
+        onSelect(named.id)
       } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
         event.preventDefault()
-        rows[0]?.focus()
+        // A fast Enter can arrive before deferred dataset results catch up with the field.
+        if (metrics.length > 0 || query === deferredQuery) rows[0]?.focus()
       }
       return
     }

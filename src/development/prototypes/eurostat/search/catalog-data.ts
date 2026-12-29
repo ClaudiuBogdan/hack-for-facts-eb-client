@@ -58,6 +58,7 @@ const STOP_WORDS = new Set([
   'ale',
   'a',
   'pentru',
+  'randul',
   'the',
   'of',
   'and',
@@ -69,7 +70,10 @@ const ALIASES: readonly (readonly [stem: string, terms: readonly string[]])[] = 
   ['locuitor', ['per capita', 'inhabitant']],
   ['popula', ['population']],
   ['somaj', ['unemployment']],
-  ['somer', ['unemployed', 'unemployment']],
+  // People, not the rate.
+  ['somer', ['unemployed']],
+  ['tiner', ['youth', 'young']],
+  ['rata', ['rate']],
   ['sarac', ['poverty']],
   ['excluziun', ['exclusion']],
   ['pret', ['price', 'hicp']],
@@ -80,15 +84,19 @@ const ALIASES: readonly (readonly [stem: string, terms: readonly string[]])[] = 
   ['public', ['government', 'public']],
   ['cheltui', ['expenditure']],
   ['venit', ['revenue', 'income']],
-  ['tax', ['tax']],
+  ['taxel', ['tax']],
   ['impozit', ['tax']],
+  ['contribut', ['contribution']],
+  ['social', ['social']],
   ['educat', ['education']],
   ['invatam', ['education']],
   ['scoal', ['school', 'education']],
+  ['scoli', ['school']],
   ['elev', ['pupils']],
   ['student', ['students']],
   ['sanat', ['health']],
   ['spital', ['hospital']],
+  ['paturi', ['beds']],
   ['medic', ['physicians', 'medical', 'doctors']],
   ['protect', ['protection']],
   ['pensi', ['pension']],
@@ -138,19 +146,61 @@ const ALIASES: readonly (readonly [stem: string, terms: readonly string[]])[] = 
   ['varst', ['age']],
 ]
 
-/** Words a reader may use for the reviewed indicators beyond the title. */
+/** What an alias says is measured. It must be in the title: a topic named "expenditure" also holds hospital beds. */
+const MEASURE_TERMS = new Set(['expenditure', 'rate'])
+
+/** "Pensii" with nothing else: spending and beneficiaries come before subgroups. Not "pensionari" or "pension". */
+const PENSIONS = ['pensia', 'pensie', 'pensii'] as const
+
+/**
+ * Whole queries, as word stems in any order, for datasets that a word by word search misses or ranks low.
+ * Every word of the query must be accounted for, so "pensie medie" or "pensii private" does not land here.
+ */
+const PRODUCT_PHRASES: Readonly<Record<string, readonly string[]>> = {
+  gov_10a_taxag: [
+    'taxe',
+    'impozit',
+    'taxe impozit',
+    'venit fiscal',
+    'venit taxe',
+    'venit impozit',
+    'tax revenue',
+    // "Impozit pe venit", as searchProducts rewrites it: the set has taxes on income (D51, D51A).
+    'impozit income',
+  ],
+  hlth_sha11_hp: ['cheltui spital'],
+  spr_exp_pens: PENSIONS,
+  tps00103: PENSIONS,
+  // Counts people.
+  spr_pns_ben: [...PENSIONS, 'pensionar', 'numar pensionar', 'beneficiar pensii'],
+  // Age groups and thousands of people are available in the table, beyond the chart's rate.
+  une_rt_a: ['somer', 'numar somer', 'tiner somer'],
+}
+
+/**
+ * Words a reader may use for the reviewed indicators beyond the title.
+ * Only synonyms: a part of the total (pensions, taxes, hospitals) is a different measure.
+ */
 const METRIC_TAGS: Readonly<Record<MetricId, string>> = {
   B9: 'deficit bugetar excedent sold buget balance surplus',
   GD: 'datorie publica guvernamentala debt',
   TE: 'cheltuieli bugetare publice buget stat expenditure',
-  TR: 'venituri bugetare publice buget stat taxe impozite revenue',
-  GF09: 'cheltuieli educatie invatamant scoala education cofog',
-  GF07: 'cheltuieli sanatate spitale health cofog',
-  GF10: 'cheltuieli protectie sociala pensii ajutoare social protection cofog',
-  GF02: 'cheltuieli aparare armata militar defence cofog',
+  TR: 'venituri bugetare publice buget stat revenue',
+  GF09: 'cheltuieli educatie invatamant education cofog',
+  GF07: 'cheltuieli sanatate health healthcare cofog',
+  GF10: 'cheltuieli protectie sociala social protection cofog',
+  GF02: 'cheltuieli aparare armata militar defence defense cofog',
   AROPE: 'saracie excluziune sociala risc arope poverty',
-  UNE: 'somaj someri munca unemployment',
+  UNE: 'somaj unemployment',
   PPS: 'pib pe cap de locuitor putere de cumparare pps gdp per capita',
+}
+
+/** Full names, beside the title, that mean this indicator and no other. Enter opens it directly. */
+const METRIC_NAMES: Readonly<Partial<Record<MetricId, readonly string[]>>> = {
+  B9: ['deficit bugetar', 'deficit public', 'budget deficit'],
+  GD: ['datoria publica', 'datorie publica', 'public debt'],
+  AROPE: ['arope'],
+  UNE: ['rata somajului', 'unemployment rate'],
 }
 
 const normalize = (text: string): string => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim()
@@ -206,8 +256,19 @@ function aliasTerms(token: string): readonly string[] {
   })
 }
 
-function scoreTerm(product: Product, term: string): number {
+function matchesPhrase(product: Product, tokens: readonly string[]): boolean {
+  const phrases = PRODUCT_PHRASES[product.code.toLowerCase()] ?? []
+  return phrases.some((phrase) => {
+    const stems = phrase.split(' ')
+    return (
+      stems.length === tokens.length && stems.every((stem) => tokens.some((token) => token.startsWith(stem)))
+    )
+  })
+}
+
+function scoreTerm(product: Product, term: string, titleOnly = false): number {
   if (product.titleText.includes(` ${term}`)) return 10
+  if (titleOnly) return 0
   if (term.length >= 3 && product.code.toLowerCase().includes(term)) return 6
   if (term.length >= 4 && product.titleText.includes(term)) return 5
   if (product.topicText.includes(` ${term}`)) return 3
@@ -222,14 +283,16 @@ const isCovered = (product: Product, filters: CatalogFilters): boolean =>
 export const hasRomania = (product: Product): boolean => (product.geoMask & ROMANIA_BIT) !== 0
 export const hasUnion = (product: Product): boolean => (product.geoMask & UNION_BIT) !== 0
 
-/** Every word must be found, as typed or through its English terms. An exact code comes first. */
+/** Every word must be found, as typed or through its English terms. An exact code comes first, then a known phrase. */
 export function searchProducts(
   products: readonly Product[],
   query: string,
   filters: CatalogFilters
 ): readonly Product[] {
   const code = normalize(query)
-  const terms = toTokens(query).map((token) => [token, ...aliasTerms(token)])
+  // "Impozit pe venit" is a tax on income; "venit" alone may also be revenue.
+  const tokens = toTokens(code.replace(/\bpe venit[a-z]*/g, 'income'))
+  const terms = tokens.map((token) => ({ token, aliases: aliasTerms(token) }))
   // A query of punctuation or link words alone names nothing.
   if (code && terms.length === 0) return []
   const thisYear = new Date().getFullYear()
@@ -241,16 +304,23 @@ export function searchProducts(
     let score = 0
     if (code && productCode === code) score += 1000
     else if (code && productCode.startsWith(code)) score += 40
-    let found = true
-    for (const alternatives of terms) {
-      const best = Math.max(...alternatives.map((term) => scoreTerm(product, term)))
-      if (best === 0) {
-        found = false
-        break
+    if (matchesPhrase(product, tokens)) {
+      score += 100
+    } else {
+      let found = true
+      for (const { token, aliases } of terms) {
+        let best = scoreTerm(product, token)
+        for (const term of aliases) {
+          best = Math.max(best, scoreTerm(product, term, MEASURE_TERMS.has(term)))
+        }
+        if (!best) {
+          found = false
+          break
+        }
+        score += best
       }
-      score += best
+      if (!found) continue
     }
-    if (!found) continue
     // Between equal matches: Romanian coverage, recent data, then the shorter, more general title.
     if (hasRomania(product)) score += 2
     if (hasUnion(product)) score += 1
@@ -261,6 +331,15 @@ export function searchProducts(
 
   return hits.sort((a, b) => b.score - a.score).map((hit) => hit.product)
 }
+
+/**
+ * Drops a Romanian ending, or a plural "s", from a longer word: "șomajului" finds "șomaj".
+ * A fixed number of letters would also join different words, such as "unemployed" and "unemployment".
+ */
+const withoutEnding = (token: string): string =>
+  token.length > 5
+    ? token.replace(/^(.{4,}?)(?:urilor|ului|urile|ilor|elor|ile|ele|uri|ul|ei|ii|ea|ia|a|e|i|u|s)$/, '$1')
+    : token
 
 /** The reviewed indicators for a query. They need no catalog, unless a topic is chosen. */
 export function searchMetrics(
@@ -277,14 +356,27 @@ export function searchMetrics(
       const source = products.find((product) => product.code.toLowerCase() === code)
       if (!source?.themes.includes(theme)) return false
     }
-    const words = toWords(`${metric.title} ${METRIC_TAGS[metric.id]}`).trim().split(' ')
-    return tokens.every(
-      (token) =>
-        (token.length >= 3 && code.includes(token)) ||
-        // Five shared letters cover Romanian endings: "șomajului" finds "șomaj".
-        words.some((word) => word.startsWith(token.length > 5 ? token.slice(0, 5) : token))
-    )
+    const names = METRIC_NAMES[metric.id] ?? []
+    const words = toWords([metric.title, METRIC_TAGS[metric.id], ...names].join(' '))
+      .trim()
+      .split(' ')
+    return tokens.every((token) => {
+      if (token.length >= 3 && code.includes(token)) return true
+      const stem = token.startsWith('cheltuial') ? 'cheltuieli' : withoutEnding(token)
+      return words.some((word) => word.startsWith(stem))
+    })
   })
+}
+
+/** Only a complete name or unique source code can open a chart directly. */
+export function findNamedMetric(metrics: readonly Metric[], query: string): Metric | undefined {
+  const code = normalize(query)
+  const sameCode = metrics.filter((metric) => metric.code.toLowerCase() === code)
+  if (sameCode.length > 0) return sameCode.length === 1 ? sameCode[0] : undefined
+  const name = toWords(query)
+  return metrics.find((metric) =>
+    [metric.title, ...(METRIC_NAMES[metric.id] ?? [])].some((known) => toWords(known) === name)
+  )
 }
 
 export const dataBrowserUrl = (code: string): string =>
