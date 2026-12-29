@@ -325,6 +325,10 @@ describe('api-guide.md', () => {
     expect(section).toMatch(/amount needs its period, or the date of its record/u)
   })
 
+  it('names the page of a locality’s statistics, which no section page links before scripts run', () => {
+    expect(GUIDE).toMatch(/`\/ins\/teritorii\/\{siruta\}`[^\n]*\]\(https:\/\/transparenta\.eu\/ins\/teritorii\/54975\)/u)
+  })
+
   it('asks for an address with its place and years for every INS figure, the national one too', () => {
     expect(GUIDE).toMatch(/For each figure cite the `url`[^\n]*for Romania too, as in `teritoriu=cod%3ARO&din=2025&pana=2025`/u)
   })

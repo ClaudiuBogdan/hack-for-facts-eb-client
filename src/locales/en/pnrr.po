@@ -222,10 +222,6 @@ msgstr "{records} records in this selection"
 msgid "{records} source records"
 msgstr "{records} source records"
 
-#: src/features/pnrr/seo/pnrr-live-seo.ts:94
-msgid "{reportedProjectCount} projects as reported by MIPE in the active release."
-msgstr "{reportedProjectCount} projects as reported by MIPE in the active release."
-
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:436
 msgid "{shownCount} loaded records"
 msgstr "{shownCount} loaded records"
@@ -2024,6 +2020,10 @@ msgstr "PNRR components group thematic reforms and investments. They help with f
 msgid "PNRR details are temporarily unavailable."
 msgstr "PNRR details are temporarily unavailable."
 
+#: src/features/pnrr/seo/pnrr-live-seo.ts:60
+msgid "PNRR in Romania: national totals allocated, received and paid, where available, and the projects reported by MIPE, by component, county and beneficiary."
+msgstr "PNRR in Romania: national totals allocated, received and paid, where available, and the projects reported by MIPE, by component, county and beneficiary."
+
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:250
 msgid "PNRR Measure"
 msgstr "PNRR Measure"
@@ -2120,10 +2120,6 @@ msgstr "Progress over 100%"
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1803
 msgid "Progress ratio reported by MIPE"
 msgstr "Progress ratio reported by MIPE"
-
-#: src/features/pnrr/seo/pnrr-live-seo.ts:60
-msgid "Progress, national totals and county distribution for PNRR projects reported by MIPE. The MIPE snapshot and ORDS capture dates appear separately."
-msgstr "Progress, national totals and county distribution for PNRR projects reported by MIPE. The MIPE snapshot and ORDS capture dates appear separately."
 
 #: src/features/pnrr/components/PnrrAnomalyInfoPanel.tsx:313
 msgid "Proiecte"

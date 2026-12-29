@@ -61,6 +61,18 @@ export const SHARE_CARDS = {
 
 export type ShareCardId = keyof typeof SHARE_CARDS
 
+/** What a shared link says of a page without words of its own, in the language of its address: beside the cards, for the same reason. */
+export const SITE_SHARE_WORDS = {
+  ro: {
+    title: 'Transparenta.eu - Date despre finanțele publice din România',
+    description: 'Explorează datele despre finanțele publice din România: grafice, hărți și analize.',
+  },
+  en: {
+    title: 'Transparenta.eu - Romania Public Finance Data',
+    description: 'Explore Romania public finance data with charts, maps, and analytics.',
+  },
+} as const
+
 /** The sections that have a card, by the first part of their addresses. Any other page shows the general one. */
 const SECTION_CARDS = new Map<string | undefined, ShareCardId>([
   ['parlament', 'parliament'],

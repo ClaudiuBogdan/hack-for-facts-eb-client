@@ -94,6 +94,14 @@ describe('campaign-seo', () => {
     expect(metadata.canonicalUrl).not.toContain('?lang=en')
   })
 
+  it('describes the campaign with what the page shows, on the page in search only', () => {
+    const nodes = (pageKind: 'landing' | 'hub' | 'principal-map') => buildCampaignRouteHead({ pageKind, locale: 'ro', entityCui: '12345678', siteUrl: 'https://transparenta.eu' }).scripts.map(({ children }) => JSON.parse(children) as Record<string, unknown>)
+    expect(nodes('landing').map((node) => node['@type'])).toEqual(['WebPage', 'CreativeWork'])
+    // schema.org has no type Campaign, a CreativeWork no start and end, and the page shows no such dates.
+    for (const node of nodes('landing')) for (const key of ['additionalType', 'startDate', 'endDate', 'about']) expect(node).not.toHaveProperty(key)
+    expect([...nodes('hub'), ...nodes('principal-map')]).toEqual([])
+  })
+
   it('names an address and its pair on the page in search only', () => {
     const addressesOf = (head: ReturnType<typeof buildCampaignRouteHead>) => [...head.links, ...head.meta.filter((tag) => ('name' in tag && tag.name === 'canonical') || ('property' in tag && tag.property === 'og:url'))]
     const siteUrl = 'https://transparenta.eu'

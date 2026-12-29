@@ -56,12 +56,21 @@ export function buildContractDocumentTitle(i18n: I18n, options: { readonly id: s
 
 /**
  * A contract award (PROC-KB0Z step 1) is named by what was awarded and, for an
- * authority, who awarded it; a person buyer's masked name never goes in a title.
+ * authority, who awarded it (`authorityName` is an authority's alone). One buyer can award two contracts of one name:
+ * the award's day tells them apart, where it is a date.
  */
-export function buildContractAwardDocumentTitle(i18n: I18n, options: { readonly title?: string | null; readonly authorityName?: string | null }): string {
+export function buildContractAwardDocumentTitle(
+  i18n: I18n,
+  options: { readonly title?: string | null; readonly authorityName?: string | null; readonly awardDay?: string | null },
+): string {
   const title = options.title?.trim() || i18n._(msg`Contract atribuit`)
-  const authority = options.authorityName?.trim()
-  return authority ? `${title} — ${authority} — ${suffix(i18n)}` : `${title} — ${suffix(i18n)}`
+  const given = options.awardDay?.slice(0, 10) ?? ''
+  const awarded = new Date(`${given}T00:00:00Z`)
+  // A day that no calendar has („2025-02-29”) would become the next one.
+  const day = Number.isNaN(awarded.getTime()) || awarded.toISOString().slice(0, 10) !== given
+    ? null
+    : new Intl.DateTimeFormat(i18n.locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(awarded)
+  return [title, options.authorityName?.trim(), day, suffix(i18n)].filter(Boolean).join(' — ')
 }
 
 /**

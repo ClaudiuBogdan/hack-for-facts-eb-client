@@ -1,7 +1,7 @@
 import { msg } from '@lingui/core/macro'
 import type { I18n } from '@lingui/core'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
-import { buildRouteHead, type SeoLocale } from '@/lib/page-head'
+import { buildRouteHead, localizedPageUrl, type SeoLocale } from '@/lib/page-head'
 import { countyNameRo } from '@/lib/territory-counties'
 import type { PlaceIdentity } from './place'
 
@@ -66,7 +66,7 @@ export function placeHead({
         '@context': 'https://schema.org',
         '@type': 'WebPage',
         name: `${withCounty} — ${elections}`,
-        url: `${siteUrl}${path}`,
+        url: localizedPageUrl({ siteUrl, path, locale }),
         inLanguage: locale,
         about: { '@type': 'AdministrativeArea', name: withCounty, identifier: { '@type': 'PropertyValue', propertyID: 'SIRUTA', value: siruta } },
       },
