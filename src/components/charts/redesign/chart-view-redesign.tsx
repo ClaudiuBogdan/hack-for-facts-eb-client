@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { usePersistedState } from '@/lib/hooks/usePersistedState'
+import { keepLanguage } from '@/lib/keep-language'
 import { cn } from '@/lib/utils'
 import type { Chart } from '@/schemas/charts'
 import { ChartCoverageNotice } from '../components/chart-coverage-notice'
@@ -24,9 +25,6 @@ interface ChartViewRedesignProps {
   /** The page's one undo history: the buttons act on the same steps as Ctrl+Z and Ctrl+Shift+Z. */
   readonly history: ChartHistoryControls
 }
-
-/** The address's keys that are the site's, not this page's (`lang`): all the way home carries. */
-const siteKeys = (previous: Record<string, unknown>): Record<string, unknown> => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})
 
 /** Whether each series' filters are listed in its row: the browser key the earlier page kept it under. */
 const SERIES_FILTERS_OPEN_KEY = 'chart-filters-summary-open'
@@ -92,11 +90,11 @@ export function ChartViewRedesign({ history }: ChartViewRedesignProps) {
 function WayHome() {
   return (
     <nav aria-label={t`Ești aici`} className="text-sm text-muted-foreground">
-      <Link to="/" search={siteKeys as never} className="transition-colors hover:text-foreground">
+      <Link to="/" search={keepLanguage as never} className="transition-colors hover:text-foreground">
         {t`Acasă`}
       </Link>
       <Separator />
-      <Link to="/charts" className="transition-colors hover:text-foreground">
+      <Link to="/charts" search={keepLanguage as never} className="transition-colors hover:text-foreground">
         {t`Grafice`}
       </Link>
       <Separator />
