@@ -22,10 +22,9 @@ export async function loadMapShare({ params: { publicId }, signal }: {
     throw error
   })
   if (payload === null) return null
-  const map = decodePublicMapPayload(payload)
+  // Whole: a map without its figures would be kept as its picture, an empty country.
+  const map = decodePublicMapPayload(payload, { whole: true })
   if (map.publicId !== publicId || signal.aborted) return null
-  // Never kept as the map's picture: an empty country.
-  if (map.groupedSeriesData === undefined) throw new Error('The public map came without its figures')
   const config = map.lastSnapshot.config
   const title = [...publicMapHeadOf(map)?.title ?? ''].slice(0, NAME_CHARACTERS).join('')
   // Reuse the viewer's server render, including its calculation, filtering and missing-data rules.

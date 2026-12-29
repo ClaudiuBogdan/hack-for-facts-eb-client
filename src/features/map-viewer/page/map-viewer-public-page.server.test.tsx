@@ -84,7 +84,7 @@ describe('MapViewerPublicPage on the server (spec §12)', () => {
   })
 
   it.each(['map', 'table', 'analysis'])('renders the title and no figures for a map that came without them (%s view)', async (view) => {
-    const { groupedSeriesData: _figures, ...read } = publicRead.data
+    const { groupedSeriesData: _figures, ...read } = recordedRead(withoutPopulation) as typeof publicRead.data
     const html = await streamedHtml({ read, search: { view } })
     expect(html).toContain('TEST public map viewer 2026-12-06')
     expect(html).toContain('Loading')

@@ -229,13 +229,19 @@ export function prepareAdvancedMapAnalyticsMapDelete(mapId: string): Promise<Pre
 }
 
 /**
- * A public map's payload (`fetchPublicMapPayload`), decoded. Without its figures (`groupedSeriesData`), the map page
- * reads them itself. Without the map, it is an error: the decoder's defaults would make it an empty, untitled map.
+ * A public map's payload (`fetchPublicMapPayload`), decoded. Without the map, it is an error: the decoder's defaults
+ * would make it an empty, untitled one. Without its figures (`groupedSeriesData`), the map page reads them itself;
+ * `whole`: a reader who needs them gets an error.
  */
-export function decodePublicMapPayload(payload: unknown): AdvancedMapAnalyticsMapDetail {
+export function decodePublicMapPayload(payload: unknown, { whole = false }: { readonly whole?: boolean } = {}): AdvancedMapAnalyticsMapDetail {
   const { publicId, snapshot } = asRecord(payload);
-  if (typeof publicId !== 'string' || typeof snapshot !== 'object' || snapshot === null) {
+  const { state } = asRecord(snapshot);
+  if (typeof publicId !== 'string' || publicId.trim() === '' || typeof state !== 'object' || state === null || Array.isArray(state)) {
     throw new AdvancedMapAnalyticsApiError('Public map response without a map.', 500, 'PUBLIC_MAP_MISSING');
   }
-  return normalizeMapDetail(payload);
+  const map = normalizeMapDetail(payload);
+  if (whole && map.groupedSeriesData === undefined) {
+    throw new AdvancedMapAnalyticsApiError('Public map response without its figures.', 500, 'BUNDLED_GROUPED_SERIES_MISSING');
+  }
+  return map;
 }

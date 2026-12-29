@@ -538,9 +538,12 @@ describe('advanced-map-analytics api client', () => {
     expect(map.title).toBe('Public map');
     expect(map.groupedSeriesData).toBeUndefined();
     expect(String(fetchMock.mock.lastCall?.[0])).toMatch(/\/public\/map_public\?figuresWaitMs=1500$/u);
+    // A reader who needs the whole map is told that its figures are missing.
+    const payload = await fetchPublicMapPayload('map_public');
+    expect(() => decodePublicMapPayload(payload, { whole: true })).toThrow('Public map response without its figures.');
   });
 
-  it.each([{}, { publicId: 'map_public' }, null])('refuses an answer without a map, never an empty untitled one: %j', (payload) => {
+  it.each([{}, { publicId: 'map_public' }, { publicId: 'map_public', snapshot: {} }, { publicId: 'map_public', snapshot: [] }, { publicId: 'map_public', snapshot: { state: [] } }, { publicId: ' ', snapshot: { state: {} } }, { publicId: 123, snapshot: { state: {} } }, null])('refuses an answer without a map, never an empty untitled one: %j', (payload) => {
     expect(() => decodePublicMapPayload(payload)).toThrow('Public map response without a map.');
   });
 

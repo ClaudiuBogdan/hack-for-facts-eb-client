@@ -53,8 +53,12 @@ const FIGURES_WAIT_MS = 1_500;
  * for them itself. A map the page already has is read again whole, so it never loses the figures it shows.
  */
 export function readPublicMapForPage(queryClient: QueryClient, publicId: string, signal?: AbortSignal): Promise<unknown> {
-  const known = queryClient.getQueryData(publicMapQueryKey(publicId)) !== undefined;
-  return fetchPublicMapPayload(publicId, { signal, figuresWaitMs: known ? undefined : FIGURES_WAIT_MS });
+  return fetchPublicMapPayload(publicId, { signal, figuresWaitMs: hasPublicMap(queryClient, publicId) ? undefined : FIGURES_WAIT_MS });
+}
+
+/** Whether the page already has the map: a new read of it must be whole, or the map it has stays. */
+export function hasPublicMap(queryClient: QueryClient, publicId: string): boolean {
+  return queryClient.getQueryData(publicMapQueryKey(publicId)) !== undefined;
 }
 
 type Read = { readonly payload: Promise<unknown>; readonly startedAt: number; readonly abort: AbortController; readonly timer: ReturnType<typeof setTimeout> };

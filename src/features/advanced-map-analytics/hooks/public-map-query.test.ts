@@ -191,4 +191,6 @@ it('reads a map the page already has again whole, so it never loses the figures 
   startPublicMapRead(queryClient, 'm8');
 
   expect(fetchPayload.mock.calls.map(([, options]) => options.figuresWaitMs)).toEqual([undefined, undefined]);
+  // The first answer may come without its figures, a later one never.
+  expect(decode.mock.calls.map(([, options]) => options)).toEqual([{ whole: false }, { whole: true }]);
 });

@@ -1,6 +1,6 @@
 import { useOptionalUser } from '@/lib/auth';
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { dropPublicMapReads, keepPublicMapGone, PUBLIC_MAP_STALE_MS, publicMapQueryKey, readPublicMapForPage, takePublicMapRead } from './public-map-read';
+import { dropPublicMapReads, hasPublicMap, keepPublicMapGone, PUBLIC_MAP_STALE_MS, publicMapQueryKey, readPublicMapForPage, takePublicMapRead } from './public-map-read';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 import {
   createAdvancedMapAnalyticsMap,
@@ -170,7 +170,8 @@ export function advancedMapAnalyticsPublicMapQueryOptions(publicId: string) {
         // fetch takes it, so a visit makes one request; a retry or a refetch
         // asks the network again, as any query does. The server starts none:
         // it reads here, and its render is hydrated as is.
-        return decodePublicMapPayload(await (takePublicMapRead(publicId) ?? readPublicMapForPage(client, publicId)));
+        const payload = await (takePublicMapRead(publicId) ?? readPublicMapForPage(client, publicId));
+        return decodePublicMapPayload(payload, { whole: hasPublicMap(client, publicId) });
       } catch (error) {
         // A map the API said is gone stays gone until a read succeeds: a later
         // failure of another kind does not bring back the copy the cache holds.

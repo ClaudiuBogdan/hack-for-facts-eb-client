@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { useAdvancedMapAnalyticsSeriesData, advancedMapAnalyticsSeriesDataQueryOptions } from '@/hooks/useAdvancedMapAnalyticsSeriesData';
@@ -64,6 +64,34 @@ function makeGroupedResponse(input: {
 describe('useAdvancedMapAnalyticsSeriesData', () => {
   beforeEach(() => {
     fetchGroupedSeriesDataMock.mockReset();
+  });
+
+  it('is loading while a read waits for the network, but not a map that needs no read', async () => {
+    onlineManager.setOnline(false);
+    try {
+      const read = renderHook(() => useAdvancedMapAnalyticsSeriesData({
+        series: [createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly')], defaultCurrency: 'RON', defaultInflationAdjusted: false,
+      }), { wrapper: createWrapper() });
+      const local = renderHook(() => useAdvancedMapAnalyticsSeriesData({ series: [], defaultCurrency: 'RON', defaultInflationAdjusted: false }), { wrapper: createWrapper() });
+
+      expect(read.result.current.isLoading).toBe(true);
+      expect(local.result.current.isLoading).toBe(false);
+      expect(fetchGroupedSeriesDataMock).not.toHaveBeenCalled();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
+  it('stays loading while a started read goes on, also when its reader is switched off', async () => {
+    fetchGroupedSeriesDataMock.mockReturnValue(new Promise(() => {}));
+    const series = [createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly')];
+    const { result, rerender } = renderHook(
+      ({ enabled }) => useAdvancedMapAnalyticsSeriesData({ series, enabled, defaultCurrency: 'RON', defaultInflationAdjusted: false }),
+      { wrapper: createWrapper(), initialProps: { enabled: true } },
+    );
+    await waitFor(() => expect(fetchGroupedSeriesDataMock).toHaveBeenCalled());
+    rerender({ enabled: false });
+    expect(result.current.isLoading).toBe(true);
   });
 
   it('keeps query cache stable when only activeSeriesId changes', async () => {
@@ -1085,6 +1113,8 @@ describe('native map request identity', () => {
     const other = advancedMapAnalyticsSeriesDataQueryOptions({series, granularity: 'County', authScope: 'other'});
     expect(uat.queryKey).not.toEqual(county.queryKey);
     expect(county.queryKey).not.toEqual(other.queryKey);
+    // A public map's read has a time limit: it never shares a request with one that has none.
+    expect(advancedMapAnalyticsSeriesDataQueryOptions({ series, publicViewer: true }).queryKey).not.toEqual(advancedMapAnalyticsSeriesDataQueryOptions({ series }).queryKey);
     expect(county.staleTime).toBe(0);
     expect(county.gcTime).toBe(0);
   });

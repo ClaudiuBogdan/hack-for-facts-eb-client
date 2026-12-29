@@ -149,15 +149,17 @@ export function useAdvancedMapAnalyticsSeriesData(
     groupWorkspaces: params.groupWorkspaces,
     activeGroupWorkspaceId: params.activeGroupWorkspaceId,
   });
-  const readsLive = compatibleBundle === undefined && isBrowser && (params.enabled ?? true);
   const groupedDataQuery = useQuery<GroupedSeriesDataResponse, Error>({
     ...seriesDataQueryOptions,
-    enabled: readsLive,
+    enabled: compatibleBundle === undefined && isBrowser && (params.enabled ?? true),
     // While only the group set changes, the previous values stay on screen; group values that no longer match a
     // request are dropped below.
     placeholderData: (previousData, previousQuery) =>
       previousQuery && hasSameBaseRequest(previousQuery.queryKey, seriesDataQueryOptions.queryKey) ? previousData : undefined,
   });
+
+  // Offline, a map's read is paused, not loading: it has no figures yet, which is not „no data".
+  const waitsForNetwork = groupedDataQuery.isPaused && groupedDataQuery.isPending && remoteGroupedSeriesState.remoteBaseSeries.length > 0;
 
   const population = useMapPopulationSeries(normalizedSeries, params.granularity ?? 'UAT', params.enabled ?? true, relevantWarningSeriesIds);
 
@@ -350,8 +352,7 @@ export function useAdvancedMapAnalyticsSeriesData(
     activeCanonicalValues: resolvedActiveSeriesId
       ? calculated.valuesBySeriesId.get(resolvedActiveSeriesId)
       : undefined,
-    // Pending, not only fetching: a read paused offline has no values yet either, which is not „no data".
-    isLoading: population.isLoading || (readsLive && groupedDataQuery.isPending),
+    isLoading: population.isLoading || (compatibleBundle === undefined && (groupedDataQuery.isLoading || waitsForNetwork)),
     isFetching: population.isFetching || (compatibleBundle === undefined && groupedDataQuery.isFetching),
     error: population.error ?? (compatibleBundle === undefined ? groupedDataQuery.error ?? null : null),
   };
@@ -376,7 +377,8 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
   const publicRead = params.publicViewer && !normalizedRemoteBaseSeries.some(
     (series) => series.type === 'uploaded-map-dataset' && series.datasetId
   );
-  const authScope = publicRead ? 'anonymous' : params.authScope ?? 'anonymous';
+  // Its own scope: a public read has a time limit, and never shares a request with one that has none.
+  const authScope = publicRead ? 'public' : params.authScope ?? 'anonymous';
   const baseSeriesHash = remoteGroupedSeriesState.remoteBaseSeriesHash;
   const granularity = params.granularity ?? 'UAT';
   const groups = buildFinancialMapGroupRequests({
@@ -407,7 +409,7 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
 
       const series = normalizedRemoteBaseSeries.map((entry) => serializeRemoteFetchSeriesForRequest(entry)) as typeof normalizedRemoteBaseSeries;
       // One limit for a try, its second request (without the groups) included.
-      const limit = params.publicViewer ? { signal: AbortSignal.timeout(PUBLIC_FIGURES_LIMIT_MS) } : undefined;
+      const limit = publicRead ? { signal: AbortSignal.timeout(PUBLIC_FIGURES_LIMIT_MS) } : undefined;
       const read = (request: GroupedSeriesDataRequest) => (limit ? fetchGroupedSeriesData(request, limit) : fetchGroupedSeriesData(request));
       if (groups.length === 0) {
         return read({ granularity, series });

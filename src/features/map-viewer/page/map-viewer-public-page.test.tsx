@@ -714,6 +714,22 @@ describe('MapViewerPublicPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: TITLE })).toBeInTheDocument()
   })
 
+  it('keeps the map and its figures when a new read of it comes back without them', async () => {
+    const { client } = renderPage({ search: { view: 'table' } })
+    await waitFor(() => expect(document.querySelectorAll('tbody tr').length).toBeGreaterThan(0))
+    const rows = document.querySelectorAll('tbody tr').length
+    const { groupedSeriesData: _figures, ...read } = publicRead.data
+    fetchPayload.mockResolvedValue(read)
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['advanced-map-analytics', 'public', PUBLIC_ID] })
+      // Until the page has drawn the answer.
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    expect(fetchPayload).toHaveBeenCalled()
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(rows)
+    expect(fetchGrouped).not.toHaveBeenCalled()
+  })
+
   it("shows the unavailable card once a refetch confirms the cached map is gone (404), leaves the map's title and says so (Astra 1)", async () => {
     const onUnavailable = vi.fn()
     const { client } = renderPage({ onUnavailable })
