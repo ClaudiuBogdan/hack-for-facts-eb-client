@@ -286,7 +286,7 @@ export function WhatBand({ view, choice, onChoice }: { readonly view: SupplierVi
   const { i18n } = useLingui()
   const [all, setAll] = useState(false)
   const grain = choice === 'directe' ? 'direct' : 'contract'
-  const rows: readonly CategoryFigure[] = grain === 'contract' ? view.categories.contract : view.categories.direct
+  const rows: readonly CategoryFigure[] = grain === 'contract' ? view.contracts.categories : view.directCategories
   const shown = all ? rows : rows.slice(0, CATEGORIES_SHOWN)
   const both = (view.direct.count ?? 0) > 0 && view.contracts.count > 0
   const period = periodText(view.period)

@@ -341,7 +341,9 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
       })
     : []
 
-  const { leaves, unknown } = levelCpvLeaves(CPV_LEVELS.map(([level]) => cpvBuckets(breakdown(`direct${level}`))))
+  // Unread, the head's sentence says no category; none is invented for it.
+  const categoriesUnread = raw.directDivisions === undefined
+  const { leaves, unknown } = categoriesUnread ? { leaves: [], unknown: null } : levelCpvLeaves(CPV_LEVELS.map(([level]) => cpvBuckets(breakdown(`direct${level}`))))
 
   return {
     cui,
@@ -369,6 +371,7 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
       !reads.names.raw ||
       !reads.span.raw ||
       !reads.weights.raw ||
+      categoriesUnread ||
       // The chart's year in progress and the data's date hang on it, whichever year the page shows.
       reads.cutoffFailed,
   }
@@ -381,7 +384,7 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
  * their keys. What the page can do without has a limit of its own on the
  * server (`sideRead`): the registry's record, the names, the weights, the
  * years. `onNaming` is handed the firm's name apart from the profile, for a
- * server render whose keys, figures or categories failed.
+ * server render whose keys or figures failed.
  */
 export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice, signal?: AbortSignal, onNaming?: (named: Promise<SupplierNamed | null>) => void): Promise<SupplierProfile> {
   const latest = homeYear()
@@ -397,7 +400,8 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   // The year's clients go alone, so the weights they start begin early; the slow span since 2018 rides with the figures.
   const keysRead = analysis('ProcurementSupplierKeys', supplierKeyFields(cui, period), signal)
   const figuresRead = analysis('ProcurementSupplierFigures', [...supplierFigureFields(cui, period), ...supplierMonthFields(cui, latest), ...supplierSpanFields(cui, latest)], signal)
-  const categoriesRead = analysis('ProcurementSupplierCategories', supplierCategoryFields(cui, period), signal)
+  // One sentence of the head's: late or failed, the page goes out without it, served once and read again.
+  const categoriesRead = sideRead((limit) => analysis('ProcurementSupplierCategories', supplierCategoryFields(cui, period), limit), signal)
 
   // Its own request under its own short deadline, and one the page does without: late, failed or malformed, the profile
   // goes out whole without that chart. It never rejects, so it can neither fail the profile nor hold it to the caller's deadline.
@@ -419,13 +423,15 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   })
   // Clients that could not be read fail the profile; the firm's own label is still asked for.
   const listedRead = keysRead.then((keys) => institutionCodes(ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.map((row) => row.cui)))
-  const namesRead = Promise.all([listedRead.catch(() => []), spanClients.catch(() => [])]).then(async ([listed, span]) => {
+  // A code the figures' echo says is withheld is not among the codes looked up (D6).
+  const ownRead = figuresRead.then((figures) => (echoWithholds(figures.direct, cui) ? [] : [cui]))
+  const namesRead = Promise.all([ownRead.catch(() => [cui]), listedRead.catch(() => []), spanClients.catch(() => [])]).then(async ([own, listed, span]) => {
     // D6: the publication the institutions' codes were read under; the release names fallback sends them, so it goes under it.
     const seenWithKeys = newestKey()
-    const cuis = [...new Set([cui, ...listed, ...span])]
+    const cuis = [...new Set([...own, ...listed, ...span])]
     // Without the registry's record the label is what names the page: it may take as long as the page itself.
     const ms = (await registryRead) ? SIDE_READ_DEADLINE_MS : Infinity
-    const raw = (await sideRead((limit) => graphqlQuery<Raw>(SUPPLIER_NAMES_QUERY, { cuis }, { operationName: 'ProcurementSupplierNames', signal: limit }), signal, { ms })) ?? null
+    const raw = cuis.length === 0 ? {} : ((await sideRead((limit) => graphqlQuery<Raw>(SUPPLIER_NAMES_QUERY, { cuis }, { operationName: 'ProcurementSupplierNames', signal: limit }), signal, { ms })) ?? null)
     // The spine holds a placeholder for some institutions; the firm's own direct purchases from them carry their name.
     const labelled = new Set(raw ? buyerLabelsSchema.parse(raw.labels ?? []).flatMap((label, index) => (label.status === 'named' && label.canonicalName ? [cuis[index]] : [])) : [])
     const directCuis = new Set([...listed, ...span])
@@ -457,7 +463,7 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
     cutoffRead,
   ])
   const profile = mapSupplierProfile(cui, period, latest, {
-    raw: { ...keys, ...figuresRaw, ...categoriesRaw },
+    raw: { ...keys, ...figuresRaw, ...(categoriesRaw ?? {}) },
     names,
     span,
     weights,

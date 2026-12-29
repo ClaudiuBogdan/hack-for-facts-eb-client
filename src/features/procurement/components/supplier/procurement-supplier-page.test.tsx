@@ -684,6 +684,18 @@ describe('ProcurementSupplierPage', () => {
     expect(contractsBand().textContent).toContain('Pentru acest cod fiscal nu sunt listate contracte atribuite printr-o procedură.')
   })
 
+  it('sends a withheld code in no further read when the server’s answer came incomplete', async () => {
+    const api = await import('../../api/procurement-supplier-api')
+    vi.mocked(api.fetchProcurementSupplier).mockClear()
+    vi.mocked(api.fetchProcurementSupplierDirect).mockClear()
+    // Neither the profile's second read nor the largest purchases the server could not send.
+    render(page({}, { choice: 2025, profile: supplierProfile({ withheld: true, partial: true }), direct: undefined }))
+    await vi.waitFor(() => expect(document.getElementById('contracte')).not.toBeNull())
+    expect(vi.mocked(api.fetchProcurementSupplier)).not.toHaveBeenCalled()
+    expect(vi.mocked(api.fetchProcurementSupplierDirect)).not.toHaveBeenCalled()
+    expect(awards.read).not.toHaveBeenCalled()
+  })
+
   it('names no firm from the registry before the profile says the code is not withheld', async () => {
     // A client-side navigation: no seed, the profile on its way, the registry already answering.
     registry.company.mockResolvedValue(supplierProfile().registry)

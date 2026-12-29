@@ -155,7 +155,6 @@ export interface SupplierView extends SupplierProfile {
   readonly counties: readonly CountyFigureRow[]
   readonly countiesRankedBy: 'value' | 'count'
   readonly countiesOf: 'direct' | 'contracts'
-  readonly categories: { readonly direct: readonly CategoryFigure[]; readonly contract: readonly CategoryFigure[] }
   /** The first year with any record since 2018. */
   readonly firstYear: number | null
 }
@@ -207,7 +206,6 @@ export function supplierView(profile: SupplierProfile, state: SupplierAwardsStat
     counties: byDirect ? directCounties : contracts.counties,
     countiesRankedBy: byDirect ? profile.directCountiesRankedBy : 'count',
     countiesOf: byDirect ? 'direct' : 'contracts',
-    categories: { direct: profile.directCategories, contract: contracts.categories },
     firstYear,
   }
 }

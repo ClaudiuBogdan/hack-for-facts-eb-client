@@ -172,8 +172,9 @@ function ProcurementSupplierPageBody({
   const rootRef = useRef<HTMLDivElement>(null)
   const { choice } = initial
   const profileQuery = useProcurementSupplier(cui, choice, initial.profile)
-  const directQuery = useProcurementSupplierDirect(cui, choice, initial.direct)
   const read = profileQuery.data
+  // Once the profile says the API withholds the code, the code is sent in no further read (D6).
+  const directQuery = useProcurementSupplierDirect(cui, choice, initial.direct, !read?.withheld)
   // The contract awards, read in the browser only (PROC-KB0Z step 1): the server render carries no winner. They are read for
   // the profile shown — its own resolved window — and only once it is the period asked, so two periods never stand together.
   // Never for a code the API withholds: it is sent in no further read (D6), and is said as any code with no awards listed.
@@ -205,7 +206,7 @@ function ProcurementSupplierPageBody({
   }, [fellBack, directQuery.dataUpdatedAt, profileQuery.dataUpdatedAt, refetchProfile])
   // A seed a failed follow-up left partial is read again once, when the page mounts: the cache's seed rule (`DA_QUERY_CACHE`)
   // spares a mount its read, which is right for a whole seed only.
-  const partialSeed = useRef(initial.profile?.partial === true)
+  const partialSeed = useRef(initial.profile?.partial === true && !initial.profile.withheld)
   useEffect(() => {
     if (!partialSeed.current) return
     partialSeed.current = false
