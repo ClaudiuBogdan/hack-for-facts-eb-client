@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { Trans } from '@lingui/react/macro'
+import { Button } from '@/components/ui/button'
 import type { MetricId } from '@/features/eurostat/model'
 import { EuropeMap } from '../atlas/map'
 import { SourceActions } from '../explorer.source'
 import { useExplorer } from '../explorer.state'
-import { formatDay } from '../labels'
+import { countryName, formatDay } from '../labels'
 import { DataTable } from './data-table'
 import { Graphic } from './graphic'
 import { Indicators } from './indicators'
@@ -16,8 +17,22 @@ import { ViewSwitch, YearStepper } from './view'
  * The chart and map share the same selection. Hovering previews a year without editing the URL.
  */
 export function ExplorerPage() {
-  const { metric, series, peer, year, years, missingYear, view, setMetric, setPeer, setYear, setView, live } =
-    useExplorer()
+  const {
+    metric,
+    series,
+    peer,
+    year,
+    years,
+    missingYear,
+    invalid,
+    repairLink,
+    view,
+    setMetric,
+    setPeer,
+    setYear,
+    setView,
+    live,
+  } = useExplorer()
   const [hover, setHover] = useState<number | null>(null)
   // Kept here, so a look at the map does not undo it.
   const [pairOnly, setPairOnly] = useState<boolean | null>(null)
@@ -26,7 +41,9 @@ export function ExplorerPage() {
   // Only the chart previews a year, and a year under the pointer can outlive the series it belongs to.
   const shown = view === 'chart' && hover !== null && years.includes(hover) ? hover : year
   const retrieved = formatDay(series.retrieved)
-  const { code } = metric
+  const { code, title } = metric
+  const peerName = countryName(peer)
+  const hasInvalidLink = Object.values(invalid).some(Boolean)
   const shared = { series, peer, metric }
 
   const openFromIndex = (id: MetricId) => {
@@ -65,6 +82,45 @@ export function ExplorerPage() {
             <ViewSwitch view={view} onView={setView} />
           </div>
         </header>
+        {hasInvalidLink ? (
+          <div className="mt-3 border-l-2 border-primary bg-muted/50 px-3 pt-2 text-sm">
+            <div role="status" className="space-y-1">
+              {invalid.indicator ? (
+                <p>
+                  <Trans>Indicatorul din link nu este disponibil. Este afișat „{title}”.</Trans>
+                </p>
+              ) : null}
+              {invalid.peer ? (
+                <p>
+                  <Trans>
+                    Codul de țară din link nu poate fi folosit aici. Comparația este cu {peerName}.
+                  </Trans>
+                </p>
+              ) : null}
+              {invalid.year ? (
+                <p>
+                  <Trans>Anul din link nu este valid. Este afișat {year}.</Trans>
+                </p>
+              ) : null}
+              {invalid.view ? (
+                <p>
+                  <Trans>Vizualizarea din link nu există. Este afișat graficul.</Trans>
+                </p>
+              ) : null}
+            </div>
+            <Button
+              variant="link"
+              className="h-11 px-0 text-primary underline underline-offset-4 sm:h-9"
+              onClick={() => {
+                repairLink()
+                // The button leaves with the notice; the focus goes to the selection it described.
+                top.current?.focus({ preventScroll: true })
+              }}
+            >
+              <Trans>Actualizează linkul</Trans>
+            </Button>
+          </div>
+        ) : null}
         {missingYear === undefined ? null : (
           <p className="mt-2 text-sm">
             <Trans>

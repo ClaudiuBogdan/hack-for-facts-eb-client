@@ -106,3 +106,9 @@
 - [Poverty or social exclusion in France](http://127.0.0.1:4617/development/eurostat/explorer?indicator=AROPE&peer=FR) has breaks in 2020 and 2022. The farthest and closest years lie on different sides of both breaks.
 - [Unemployment in Spain](http://127.0.0.1:4617/development/eurostat/explorer?indicator=UNE&peer=ES) is marked `d` for 2021–25. Eurostat labels this a differing definition. That flag alone does not date a break in the series.
 - [Revenue in Denmark](http://127.0.0.1:4617/development/eurostat/explorer?indicator=TR&peer=DK&year=2024) lacks 2024 and 2025, leaving nine shared years through 2023. The [balance against Poland](http://127.0.0.1:4617/development/eurostat/explorer?indicator=B9&peer=PL) has all eleven years without a break or differing definition.
+
+## Shared links · 30 December 2026
+
+**Decision** · An omitted field uses the normal default. When an unsupported choice would silently change the comparison, explain the substitution beside the controls. Keep the incoming address until the reader chooses to repair it. Preserve valid settings and unrelated search parameters. An explicit year in the series is valid even if the selected countries have no value that year.
+
+**Review example** · For the saved 2024 debt figures, Greece (`EL`) is 153.5% of GDP and the EU aggregate is 80.3%. A link with `peer=GR` previously displayed the latter silently. No alias is inferred. The reader can choose Greece explicitly.
