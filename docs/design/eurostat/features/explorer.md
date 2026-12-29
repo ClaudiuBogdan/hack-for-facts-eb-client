@@ -1,0 +1,53 @@
+# Romania in the EU
+
+**Owner** · Client statistics and visualization. [Reader needs](../ux.md) · [Local setup and architecture](../design.md)
+
+## Reading the comparison
+
+**Decision** · Start at `/development/eurostat/explorer` with Romania and the published EU-27 aggregate. Show the balance with its source sign. A negative value means net borrowing. Eurostat’s [ESA general government measure](https://ec.europa.eu/eurostat/cache/metadata/en/gov_10dd_esms.htm) differs from the national cash execution measure.
+
+**Decision** · Compare observations in the same year, unit and statistical definition. When no year is specified, use the latest common year. A deliberately selected gap must remain visible. Show the number of member states reporting, use competition ranks for ties and exclude the EU aggregate. Report Romania minus its peer in percentage points, or index points for purchasing power.
+
+## Selection and discovery
+
+**Decision** · The shareable fields are `indicator`, `peer` and `year`. For example, [education spending versus Poland in 2024](http://127.0.0.1:4617/development/eurostat/explorer?indicator=GF09&peer=PL&year=2024) selects a COFOG function. The search dialog, hover state and an optional live response are private to the tab. A new tab opens with the saved sample.
+
+**Decision** · Start with an immediately legible chart, then offer the complete index on demand. Searching for “șomaj” should lead to the unemployment comparison. A product without a reviewed comparison opens its official table. The original standalone experiment included a raw dimension-code form. Keep that in the experiment until dimensions have readable labels and the app can distinguish valid joint selections from individual codes.
+
+**Decision** · The page renders from the sample on the server. An explicit refresh makes one credential-free direct request, with no referrer. While it runs, leave the prior figures visible. Only adopt a valid response for the selected indicator. Include the dataset identifier, retrieval date, source update and status flags in the CSV. Preserve every member and the published aggregate.
+
+## Data contract
+
+**Fact** · The [sample files](../../../../src/development/prototypes/eurostat/fixtures/) are Eurostat Statistics responses retrieved on 29 December 2026. Each requests annual data from 2015 for the 27 member states and `EU27_2020`. The latter is Eurostat's aggregate. Every dataset retains its own update date and flags.
+
+| Dataset | Selections | Display |
+| --- | --- | --- |
+| [gov_10dd_edpt1](https://ec.europa.eu/eurostat/databrowser/view/gov_10dd_edpt1/default/table?lang=en) | S13, B9 and GD | Balance and consolidated gross debt, % GDP |
+| [gov_10a_main](https://ec.europa.eu/eurostat/databrowser/view/gov_10a_main/default/table?lang=en) | S13, TE and TR | Spending and revenue, % GDP |
+| [gov_10a_exp](https://ec.europa.eu/eurostat/databrowser/view/gov_10a_exp/default/table?lang=en) | S13, TE, GF02, GF07, GF09 and GF10 | Defence, health, education and social protection, % GDP |
+| [ilc_peps01n](https://ec.europa.eu/eurostat/databrowser/view/ilc_peps01n/default/table?lang=en) | Total age and sex | Risk of poverty or social exclusion, % population |
+| [une_rt_a](https://ec.europa.eu/eurostat/databrowser/view/une_rt_a/default/table?lang=en) | Sex total, ages 15–74 | Unemployment, % labour force |
+| [tec00114](https://ec.europa.eu/eurostat/databrowser/view/tec00114/default/table?lang=en) | GDP, VI_PPS_EU27_2020_HAB | GDP per capita in purchasing power standards, EU-27 = 100 |
+
+**Fact** · The captured [English table of contents](https://ec.europa.eu/eurostat/api/dissemination/catalogue/toc/txt?lang=en) contains 10,641 product placements. Grouping by code yields 7,752 distinct products. The [metabase](https://ec.europa.eu/eurostat/api/dissemination/catalogue/metabase.txt.gz) lists RO for 6,459 products and both RO and EU27_2020 for 4,612. Country filters check geographic codes, never joint availability. The catalogue’s end date can exceed the last comparable year.
+
+**Decision** · Keep the official title and code, all topic paths and separate Romanian aliases. The compact catalogue pairs product rows with a path dictionary. Each row holds code, title, type, data and structure dates, first and last periods, source count, path indices and a geography mask (1 for RO, 2 for EU27_2020). Refresh both files together and check duplicates before replacing the sample.
+
+## Review cases
+
+- The opening comparison shows −7.8% and −3.1% for 2025, a −4.7 percentage point gap. Romania ranks 27th of 27 by descending balance.
+- Education defaults to 2024 at 4% versus 4.7%. Romania’s 2025 result is absent. In 2025 public revenue has 26 reporting members.
+- Romanian GDP per capita in PPS is 79 in 2025 and provisional. Display the flag and use index points for differences.
+- A zero plots at zero. Missing values and breaks interrupt a line. Source flags remain recoverable in the table or export.
+- A failed, delayed or malformed response leaves the last usable comparison intact. No automatic retry loop. Readers should see which version they are viewing.
+- Verify that a keyboard user can choose the year and peer and reach the exact numbers. At narrow widths the comparison comes before the ranking, and neither requires horizontal page scrolling.
+
+**Scope** · This is a local design prototype with real data. There is no production integration, live SLA, complete translation, scheduled sync or guarantee of availability across the full catalogue. Follow [Eurostat’s reuse guidance](https://ec.europa.eu/eurostat/help/copyright-notice) on attribution, translations and modified figures before publishing.
+
+## Iteration record · 29 December 2026
+
+**Decision** · Keep the single [explorer](http://127.0.0.1:4617/development/eurostat/explorer?v=explore) in the client shell. The opening version put a full 27-row list before the mobile source actions. The compact version shows the leaders, Romania and nearby ranks, the peer and the last member, with a way to expand the list. Fixed numeric columns keep zero aligned even with negative values and flags.
+
+**Decision** · Keep an explicitly selected year through peer and indicator changes. [2025 social protection](http://127.0.0.1:4617/development/eurostat/explorer?indicator=GF10&peer=NL&year=2025) has a single reporting member. Suppress ranks when fewer than two members report and offer a move to the latest year where both countries have values. Never fill gaps silently.
+
+**Fact** · Directly fetching the Vite asset URL for the local JSON index returned an HTML 404. Loading the index as a lazy raw module restored all 7,752 products and kept them out of the initial chart. The reviewed indicators remain available when loading the full index fails.
