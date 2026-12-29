@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -85,22 +85,27 @@ export function Catalog({
         className="flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[min(52rem,calc(100vw-2rem))] sm:border"
       >
         {/* Mounted with the dialog, so each opening starts from a clean search. */}
-        <CatalogSearch current={current} onSelect={select} />
+        <CatalogSearch open={open} current={current} onSelect={select} />
       </DialogContent>
     </Dialog>
   )
 }
 
 function CatalogSearch({
+  open,
   current,
   onSelect,
 }: {
+  /** False while the dialog is still fading out. */
+  readonly open: boolean
   readonly current?: MetricId
   readonly onSelect: (id: MetricId) => void
 }) {
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<CatalogFilters>(NO_FILTERS)
   const [limit, setLimit] = useState(FIRST_ROWS)
+  /** Enter or ArrowDown came before the results; the first one takes the focus when they are ready. */
+  const [isQueued, setIsQueued] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -123,8 +128,19 @@ function CatalogSearch({
   )
   const metrics = searchMetrics(metricList(), query, filters.theme, products)
 
-  /** New results are read from the top. */
+  /** The dataset rows on screen answer the query in the field. */
+  const isReady = !catalog.isPending && query === deferredQuery
+  const isWaiting = isQueued && !isReady
+
+  // Before paint, so no key can land between the results and the focus. Leaving the field clears the request.
+  useLayoutEffect(() => {
+    if (!isQueued || !isReady || !open || document.activeElement !== inputRef.current) return
+    rootRef.current?.querySelector<HTMLElement>('[data-result]')?.focus()
+  }, [isQueued, isReady, open])
+
+  /** New results are read from the top, and a focus request for the old ones is dropped. */
   const resetList = () => {
+    setIsQueued(false)
     setLimit(FIRST_ROWS)
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }
@@ -161,16 +177,23 @@ function CatalogSearch({
         onSelect(named.id)
       } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
         event.preventDefault()
-        // A fast Enter can arrive before deferred dataset results catch up with the field.
-        if (metrics.length > 0 || query === deferredQuery) rows[0]?.focus()
+        // Indicators come first and always match the field; datasets can be a moment behind it.
+        if (metrics.length > 0 || isReady) rows[0]?.focus()
+        else setIsQueued(true)
+      } else if (event.key === 'Escape') {
+        setIsQueued(false)
       }
       return
     }
 
     const index = current ? rows.indexOf(current) : -1
-    if (event.key === 'ArrowDown') {
+    if (event.key === 'Enter' && event.repeat) {
+      // Enter still held down from the field must not open the row it has just reached.
       event.preventDefault()
-      rows[index + 1]?.focus()
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      // Past the indicators, only datasets that match the field.
+      if (isReady || index + 1 < metrics.length) rows[index + 1]?.focus()
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       if (index === 0) inputRef.current?.focus()
@@ -180,7 +203,9 @@ function CatalogSearch({
 
   const metricCount = formatNumber(metrics.length)
   const datasetCount = formatNumber(datasets.length)
-  const isEmpty = catalog.isSuccess && isBrowsing && metrics.length === 0 && datasets.length === 0
+  const isEmpty =
+    catalog.isSuccess && isBrowsing && !isWaiting && metrics.length === 0 && datasets.length === 0
+  const waitingText = t`Se încarcă rezultatele. Vei trece automat la primul.`
 
   return (
     <div ref={rootRef} onKeyDown={handleKeyDown} className="flex min-h-0 flex-1 flex-col">
@@ -207,6 +232,7 @@ function CatalogSearch({
             spellCheck={false}
             value={query}
             onChange={(event) => changeQuery(event.target.value)}
+            onBlur={() => setIsQueued(false)}
             aria-label={t`Caută indicatori și seturi de date`}
             placeholder={t`Caută un indicator sau cod`}
             className="h-full min-w-0 flex-1 text-ellipsis rounded-none border-0 bg-transparent pl-2.5 pr-0 text-base sm:px-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 md:text-base dark:bg-transparent"
@@ -278,11 +304,13 @@ function CatalogSearch({
       </div>
 
       <p role="status" className="sr-only">
-        {catalog.isPending
-          ? t`Se încarcă catalogul`
-          : isBrowsing && catalog.isSuccess
-            ? t`Indicatori cu grafic: ${metricCount}. Seturi de date: ${datasetCount}.`
-            : ''}
+        {isWaiting
+          ? waitingText
+          : catalog.isPending
+            ? t`Se încarcă catalogul`
+            : isBrowsing && catalog.isSuccess
+              ? t`Indicatori cu grafic: ${metricCount}. Seturi de date: ${datasetCount}.`
+              : ''}
       </p>
 
       <div
@@ -297,7 +325,9 @@ function CatalogSearch({
           <MetricResults metrics={metrics} current={current} onSelect={onSelect} />
         ) : null}
 
-        {catalog.isPending && isBrowsing ? <LoadingRows /> : null}
+        {isWaiting || (catalog.isPending && isBrowsing) ? (
+          <LoadingRows label={isWaiting ? waitingText : t`Se încarcă catalogul`} />
+        ) : null}
 
         {catalog.isError ? (
           <div role="alert" className="space-y-3 px-4 pt-4 sm:px-6">
@@ -318,7 +348,8 @@ function CatalogSearch({
           </div>
         ) : null}
 
-        {datasets.length > 0 ? (
+        {/* While a focus request waits, the rows of the previous query give way to the loading ones. */}
+        {datasets.length > 0 && !isWaiting ? (
           <DatasetResults
             products={datasets}
             limit={limit}
@@ -407,9 +438,11 @@ function CoverageToggle({
   )
 }
 
-function LoadingRows() {
+/** The status line of the dialog reads the label out, so this copy is only for the eye. */
+function LoadingRows({ label }: { readonly label: string }) {
   return (
     <div className="space-y-5 px-4 pt-4 sm:px-6" aria-hidden="true">
+      <p className="text-sm text-muted-foreground">{label}</p>
       {[0, 1, 2, 3].map((row) => (
         <div key={row} className="space-y-2">
           <Skeleton className="h-4 w-3/4" />
