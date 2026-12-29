@@ -4,8 +4,8 @@ import { caBuyerShown, caWinnerShown, type CaPartyShown } from './contract-award
 import { tidyTitle } from './home-model'
 
 /**
- * The front door's contract awards (`/procurement`, „Cele mai mari contracte"
- * and „Cele mai noi"): the analytics page's own records read (the national
+ * The front door's contract awards (`/procurement`, „Cele mai mari
+ * contracte"): the analytics page's own records read (the national
  * contract-award list, by value), one row per award.
  *
  * A records row names a supplier only for an award with one winner the API
@@ -19,8 +19,8 @@ import { tidyTitle } from './home-model'
  * name never touched.
  */
 
-/** How many of the year's largest contract awards „Firmele care vând statului" lists. */
-export const HOME_LARGEST_AWARDS = 8
+/** How many of the largest contract awards the page lists, of the year or of the newest month. */
+export const HOME_LARGEST_AWARDS = 6
 
 export interface HomeAward {
   /** The award's id: its page is `/procurement/contract-awards/$id` when `linked`. */

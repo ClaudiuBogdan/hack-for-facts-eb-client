@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { FocusEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
-import { countText, dayText, moneyFigure, moneyText, monthText, percentText } from '../../lib/home-format'
+import { countText, moneyFigure, moneyText, monthText, percentText } from '../../lib/home-format'
 import { shortMonthNames } from '../../lib/home-month-names'
 import { PROCEDURE_OPEN, PROCEDURE_SIMPLIFIED, PROCEDURE_UNPUBLISHED, procedureShare, squarify, type MonthGrid, type ProcedureYear, type ValueBand } from '../../lib/home-trends'
 
@@ -75,83 +75,6 @@ export function LegendMark({ className, children }: { readonly className: string
       <span className={cn('size-3 shrink-0 rounded-[2px]', className)} aria-hidden="true" />
       <span>{children}</span>
     </span>
-  )
-}
-
-/** How a segment is filled: by its rank among the named ones, hatched for what no one party holds, a grey hatch for the rest. */
-export type ShareFill = 'first' | 'second' | 'third' | 'unattributed' | 'rest'
-
-const FILLS: Readonly<Record<ShareFill, string>> = {
-  first: 'bg-choropleth-5',
-  second: 'bg-choropleth-4',
-  third: 'bg-choropleth-3',
-  unattributed: 'bg-[repeating-linear-gradient(135deg,hsl(var(--primary))_0_2px,transparent_2px_6px)] bg-primary/15',
-  rest: 'bg-[repeating-linear-gradient(135deg,hsl(var(--muted-foreground)/0.3)_0_1.5px,transparent_1.5px_7px)] bg-muted/70',
-}
-
-// ────────────────────────────────────────────────────────── share bar ──
-
-export interface ShareSegment {
-  readonly key: string
-  readonly label: string
-  /** 0–1 of the bar's whole: the segment's width. */
-  readonly width: number
-  /** The figure the tooltip leads with — a share the API served, as text; none for a segment the API serves no figure for. */
-  readonly figure?: string
-  readonly fill: ShareFill
-}
-
-/**
- * One whole as a bar of segments. The legend under it names the fills and
- * prints the figures the API served; a segment's tooltip (pointer, focus,
- * tap) names it.
- */
-export function ShareBar({
-  title,
-  segments,
-  legend,
-}: {
-  /** What the bar is the whole of: its accessible name. */
-  readonly title: string
-  readonly segments: readonly ShareSegment[]
-  readonly legend: readonly { readonly key: string; readonly label: ReactNode; readonly figure?: string; readonly fill: ShareFill }[]
-}) {
-  const { ref, tip, hide, bind } = useTip()
-  const current = segments.find((segment) => segment.key === tip?.key) ?? null
-  return (
-    <figure>
-      <figcaption className="sr-only">{title}</figcaption>
-      <div ref={ref} className="relative flex h-9 w-full gap-0.5" onPointerLeave={hide}>
-        {segments
-          .filter((segment) => segment.width > 0)
-          .map((segment) => (
-            <button
-              key={segment.key}
-              type="button"
-              className={cn('block h-full min-w-1 outline-hidden transition-opacity focus-visible:ring-2 focus-visible:ring-ring', FILLS[segment.fill], current !== null && current.key !== segment.key && 'opacity-50')}
-              style={{ width: `${(segment.width * 100).toFixed(2)}%` }}
-              aria-label={segment.figure ? `${segment.label}: ${segment.figure}` : segment.label}
-              {...bind(segment.key)}
-            />
-          ))}
-        {tip && current ? (
-          <TipBox tip={tip}>
-            {current.figure ? <TipValue>{current.figure}</TipValue> : null}
-            {current.label}
-          </TipBox>
-        ) : null}
-      </div>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
-        {legend.map((entry) => (
-          <li key={entry.key}>
-            <LegendMark className={FILLS[entry.fill]}>
-              {entry.figure ? <span className="font-semibold tabular-nums text-foreground">{entry.figure} </span> : null}
-              {entry.label}
-            </LegendMark>
-          </li>
-        ))}
-      </ul>
-    </figure>
   )
 }
 
@@ -237,90 +160,6 @@ export function Treemap({ title, items }: { readonly title: string; readonly ite
       <figcaption className="sr-only">{title}</figcaption>
       <TreemapPlot items={items} width={640} height={400} className="hidden sm:block" />
       <TreemapPlot items={items} width={340} height={440} className="sm:hidden" />
-    </figure>
-  )
-}
-
-// ───────────────────────────────────────────── the year's largest contracts ──
-
-function yearFraction(date: string, year: number): number | null {
-  const at = Date.parse(`${date.slice(0, 10)}T00:00:00Z`)
-  const from = Date.UTC(year, 0, 1)
-  const to = Date.UTC(year + 1, 0, 1)
-  return Number.isNaN(at) || at < from || at >= to ? null : (at - from) / (to - from)
-}
-
-export interface SpikeItem {
-  readonly id: string
-  /** `YYYY-MM-DD`; an item without a day of the year takes no spike. */
-  readonly date: string | null
-  readonly value: number
-  readonly title: string
-  /** The line under the title in the tooltip: who bought. */
-  readonly note: string
-}
-
-/**
- * The year's largest contracts along its months: a spike per contract, where
- * it was signed, as tall as its value. Each spike is a button a pointer, a
- * tap or the keyboard opens the tooltip of; the rows under the chart carry
- * the contracts' names and links.
- */
-export function ContractSpikes({ title, items, year }: { /** The chart's accessible name. */ readonly title: string; readonly items: readonly SpikeItem[]; readonly year: number }) {
-  const [active, setActive] = useState<string | null>(null)
-  const placed = items.flatMap((row) => {
-    const at = row.date ? yearFraction(row.date, year) : null
-    return at === null ? [] : [{ row, at, value: row.value }]
-  })
-  const max = Math.max(...placed.map((spike) => spike.value), 1)
-  const months = shortMonthNames()
-  const current = placed.find((spike) => spike.row.id === active) ?? null
-  return (
-    <figure>
-      <figcaption className="sr-only">{title}</figcaption>
-      <div className="relative h-44 border-b border-foreground/30 sm:h-52" onPointerLeave={() => setActive(null)}>
-        {Array.from({ length: 11 }, (_, index) => (
-          <span key={index} className="absolute inset-y-0 w-px bg-border/60" style={{ left: `${(((index + 1) / 12) * 100).toFixed(2)}%` }} aria-hidden="true" />
-        ))}
-        <span className="absolute left-0 top-0 text-xs tabular-nums text-muted-foreground" aria-hidden="true">
-          {moneyText(max)}
-        </span>
-        {placed.map(({ row, at, value }) => (
-          // The hit area is wider than the spike and as tall as the plot: a pointer aims at a day, not at 6 px.
-          <button
-            key={row.id}
-            type="button"
-            className="group absolute inset-y-0 -ml-2 flex w-4 items-end justify-center outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            style={{ left: `${(at * 100).toFixed(2)}%` }}
-            onPointerEnter={() => setActive(row.id)}
-            onFocus={() => setActive(row.id)}
-            onBlur={() => setActive(null)}
-            onClick={() => setActive(row.id)}
-            aria-label={`${moneyText(value)}, ${row.date ? dayText(row.date) : ''}: ${row.title}`}
-          >
-            <span className={cn('block w-1.5 transition-colors', active === row.id ? 'bg-foreground' : 'bg-primary/70 group-hover:bg-primary')} style={{ height: `${Math.max((value / max) * 100, 2).toFixed(1)}%` }} />
-          </button>
-        ))}
-        {current ? (
-          <div
-            role="tooltip"
-            className={cn(TIP_CLASS, 'mb-1.5', current.at < 0.3 ? '' : current.at > 0.7 ? '-translate-x-full' : '-translate-x-1/2')}
-            style={{ left: `${(current.at * 100).toFixed(2)}%`, bottom: `${Math.min(Math.max((current.value / max) * 100, 2), 70).toFixed(1)}%` }}
-          >
-            <TipValue>{moneyText(current.value)}</TipValue>
-            <span className="line-clamp-3 block text-foreground">{current.row.title}</span>
-            {current.row.date ? dayText(current.row.date) : ''}
-            {current.row.note ? ` · ${current.row.note}` : ''}
-          </div>
-        ) : null}
-      </div>
-      <div className="mt-1.5 grid grid-cols-12 text-center text-xs text-muted-foreground" aria-hidden="true">
-        {months.map((month, index) => (
-          <span key={month} className={cn(index % 2 === 1 && 'max-sm:invisible')}>
-            {month}
-          </span>
-        ))}
-      </div>
     </figure>
   )
 }

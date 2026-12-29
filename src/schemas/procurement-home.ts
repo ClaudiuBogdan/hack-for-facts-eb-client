@@ -8,42 +8,35 @@ import { EXPLORER_KEYS } from '@/features/procurement/lib/legacy-links'
 
 /**
  * The front door's choices, each in the URL so a view can be shared: whose
- * buyers the buyers' band ranks, whose money the categories show, what "who sells"
- * lists, what the county map is coloured by, which records are newest. A value
- * the page does not know is dropped, and the default is never written.
+ * money the categories show, whose the buyers and the sellers are ranked by,
+ * what the county map is coloured by, and whether the largest contracts are
+ * the year's or the newest month's. A value the page does not know is
+ * dropped, and the default is never written.
  */
-export const PROCUREMENT_HOME_BUYERS = ['directe', 'contracte'] as const
-export type ProcurementHomeBuyers = (typeof PROCUREMENT_HOME_BUYERS)[number]
-
 export const PROCUREMENT_HOME_MONEY = ['contracte', 'directe'] as const
 export type ProcurementHomeMoney = (typeof PROCUREMENT_HOME_MONEY)[number]
-
-export const PROCUREMENT_HOME_SELLERS = ['contracte', 'directe'] as const
-export type ProcurementHomeSellers = (typeof PROCUREMENT_HOME_SELLERS)[number]
 
 export const PROCUREMENT_HOME_MAP = ['lei', 'contracte'] as const
 export type ProcurementHomeMap = (typeof PROCUREMENT_HOME_MAP)[number]
 
-export const PROCUREMENT_HOME_RECENT = ['contracte', 'directe'] as const
-export type ProcurementHomeRecent = (typeof PROCUREMENT_HOME_RECENT)[number]
+export const PROCUREMENT_HOME_LARGEST = ['an', 'luna'] as const
+export type ProcurementHomeLargest = (typeof PROCUREMENT_HOME_LARGEST)[number]
 
 export const PROCUREMENT_HOME_DEFAULTS = {
-  cumparatori: 'directe',
-  bani: 'contracte',
-  firme: 'contracte',
   indicator: 'lei',
-  recente: 'contracte',
+  bani: 'contracte',
+  cine: 'contracte',
+  mari: 'an',
 } as const satisfies Required<ProcurementHomeSearch>
 
 /** Built on first use: the front door's route, which the route tree loads on every page, validates with it. */
 export const procurementHomeSearchSchema = lazySchema(() =>
   z
     .object({
-      cumparatori: z.enum(PROCUREMENT_HOME_BUYERS).optional().catch(undefined),
-      bani: z.enum(PROCUREMENT_HOME_MONEY).optional().catch(undefined),
-      firme: z.enum(PROCUREMENT_HOME_SELLERS).optional().catch(undefined),
       indicator: z.enum(PROCUREMENT_HOME_MAP).optional().catch(undefined),
-      recente: z.enum(PROCUREMENT_HOME_RECENT).optional().catch(undefined),
+      bani: z.enum(PROCUREMENT_HOME_MONEY).optional().catch(undefined),
+      cine: z.enum(PROCUREMENT_HOME_MONEY).optional().catch(undefined),
+      mari: z.enum(PROCUREMENT_HOME_LARGEST).optional().catch(undefined),
     })
     .catch({}),
 )

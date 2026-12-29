@@ -14,6 +14,8 @@ export interface AwardMark {
   /** In lei; null when the analysis counts none for it. */
   readonly amount: number | null
   readonly title: string | null
+  /** Its published record is not in the API's release now: shown, its page not linked. */
+  readonly unlinked?: true
 }
 
 /** The largest records of a scope, up to a page of them, and how many the scope holds. */

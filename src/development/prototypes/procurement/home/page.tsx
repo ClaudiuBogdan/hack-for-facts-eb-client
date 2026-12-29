@@ -12,7 +12,7 @@ import { HomeCountiesBand } from '@/features/procurement/components/home/home-co
 import { HomeBand, HomeSectionNav } from '@/features/procurement/components/home/home-section-nav'
 import { ProcurementHomeSearchField } from '@/features/procurement/components/home/procurement-home-search-field'
 import { OUT_LINK_CLASS } from '@/features/procurement/components/supplier/supplier-parts'
-import { useProcurementHomeAwards, useProcurementHomeCategories, useProcurementHomeNational, useProcurementHomeRecentAwards } from '@/features/procurement/hooks/use-procurement-home'
+import { useProcurementHomeAwards, useProcurementHomeCategories, useProcurementHomeNational, useProcurementHomeMonthAwards } from '@/features/procurement/hooks/use-procurement-home'
 import { useProcurementHomeSellers, useProcurementHomeTrends } from '@/features/procurement/hooks/use-procurement-home-trends'
 import { frameworksCount } from '@/features/procurement/lib/buyer-text'
 import { contractsCount, countText, directPurchasesBig } from '@/features/procurement/lib/home-format'
@@ -87,7 +87,7 @@ export function HomePage() {
   const sellers = useProcurementHomeSellers(year)
   const marks = useNationalMarks(year)
   const month = national.data?.cutoff.contract ?? null
-  const recent = useProcurementHomeRecentAwards(month)
+  const recent = useProcurementHomeMonthAwards(month)
   const read = national.data ? countedDirect(national.data) : undefined
   const state = <T,>(query: { readonly data: T | undefined; readonly isError: boolean; readonly refetch: () => unknown }) => ({ data: query.data, isError: query.isError, retry: () => void query.refetch() })
   const nationalState = { ...state(national), data: read }

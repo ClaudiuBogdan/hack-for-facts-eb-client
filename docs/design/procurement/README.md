@@ -6,7 +6,7 @@ where to read about one page today. A page that gets a new design gets its own f
 
 | Page | Route | Read |
 | --- | --- | --- |
-| Front door | `/procurement` | `design.md` §12; shorter version, chosen, not built yet: [`features/home-page.md`](features/home-page.md) |
+| Front door | `/procurement` | `design.md` §12; shorter version, built: [`features/home-page.md`](features/home-page.md) |
 | Institution | `/procurement/institutions/$cui` | `design.md` §13, §15; new shape, built: [`features/profile-pages.md`](features/profile-pages.md) |
 | Supplier | `/procurement/suppliers/$cui` | `design.md` §14, §15; new shape, built: [`features/profile-pages.md`](features/profile-pages.md) |
 | Awarded contract | `/procurement/contract-awards/$id` | new shape, built: [`features/contract-award-page.md`](features/contract-award-page.md) |

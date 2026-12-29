@@ -1,35 +1,51 @@
 # The front door, shorter
 
-`/procurement`. Prototype: `/development/procurement/home-page` (`?v=scurt`), read live from
-the API. Code: `src/development/prototypes/procurement/home/`, `profile/`, `shared/`. The
-design it shortens is `design.md` §12.
+`/procurement`. The design it shortens is `design.md` §12. Prototype, kept:
+`/development/procurement/home-page` (`?v=scurt`).
 
-Status: **chosen by the owner, 29 December 2026.** To be built on the real page.
+Status: **built, 29 December 2026**, in the shape the owner chose that day.
 
-## What the page lacks today
+## Why
 
-- It is 9,850 px on a desktop and 12,589 px on a phone, in ten bands.
-- The buyers and the sellers are two bands of ten rows, one under the other, though the page's
-  title asks both in one sentence.
-- The largest contracts are listed twice: of the year, and of the newest month.
-- The last band repeats the shortcuts under the search.
-- Nothing explains an „acord-cadru" or what „atribuită" means.
+- It was 9,850 px on a desktop and 12,589 px on a phone, in ten bands.
+- The buyers and the sellers were two bands of ten rows, one under the other, though the
+  page's title asks both in one sentence.
+- The largest contracts were listed twice: of the year, and of the newest month.
+- The last band repeated the shortcuts under the search.
+- Nothing explained an „acord-cadru" or what „atribuită" means.
 
-## What changes
+## The bands
 
-- **Cine cumpără și cine vinde** in one band, side by side, under one choice: contracts or
-  direct purchases. Joint wins are a sentence under the firms, not a row among them.
-- **Cele mai mari contracte** in one band: the year, with its 50 largest as points by date and
-  value, or the newest whole month.
-- **Cum citești cifrele** closes the page: five terms, what is not counted, and the ways into
-  the analysis that „De aici poți începe" held. The search's shortcuts link to it.
-- The number of direct purchases is the counted one: 2.23 million in 2025, not 2.36. The
-  bands by size on the same page already add up to it.
+| Band | What it answers | Read |
+| --- | --- | --- |
+| Hero | the search, five figures that stand out, each a link to its band | the bands' own reads |
+| Four figures | how much, how many, who | national read (server) |
+| `judete` | what each county buys | national read |
+| `ce` | what the money buys | categories (server) |
+| `cine` | who buys and who sells, side by side, under one choice of money (`?cine=directe`) | national read; the contracts' winners in the browser |
+| `mari` | the largest contracts of the year, with the 50 largest by date and value, or of the newest month (`?mari=luna`) | the list on the server; the drawing and the month in the browser, each only while shown |
+| `cum`, `in-timp` | how it is bought, and when | trends, in the browser |
+| `despre` | the page's words, each once, and the ways into the analysis | none |
 
-The county map, the categories, the procedures and sizes, and the months stay as they are.
+Measured: 7,235 px on a desktop and 10,971 px on a phone.
 
-Measured: 7,115 px on a desktop and 10,874 px on a phone.
+## Rules of its own
 
-## Decided (owner, 29 December 2026)
+- Under the firms, the value no firm can be credited with is said in sentences at the API's
+  own shares: joint wins, and suppliers the platform cannot name. They are no rows of the
+  ranking.
+- Where the API ranks a side by number, nothing is said of value. Where it gives no order by
+  value, the largest contracts are the newest, said as that, and there is no drawing.
+- `#cine-cumpara` and `#cine-vinde` still lead to their side of the band.
 
-- The front door takes this shape, on the test site first.
+## Not done yet
+
+- The number of direct purchases still counts every record
+  ([`DA-010`](../issues/DA-010-purchase-count-holds-refused-offers.md)). With it, `despre`
+  says how many records are not counted.
+
+## Code
+
+`components/home/`: `procurement-home-page`, `home-parties-band`, `home-largest-band`,
+`home-chart-bands`, `home-context-bands`, `home-parts`. Shared with the institution's and the
+supplier's page: `components/profile/{compact-rank,glossary}`, `components/awards/`.

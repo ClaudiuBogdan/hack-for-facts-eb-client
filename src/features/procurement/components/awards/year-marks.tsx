@@ -77,7 +77,7 @@ function Mark({ mark, isThis, left, top }: { readonly mark: DrawnMark; readonly 
     <TooltipProvider delayDuration={0} disableHoverableContent>
       <Tooltip>
         <TooltipTrigger asChild>
-          {isThis ? (
+          {isThis || mark.unlinked ? (
             <span className={className} style={place}>
               {dot}
             </span>

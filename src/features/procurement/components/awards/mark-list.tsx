@@ -65,6 +65,7 @@ function MarkRow({ mark, place, current }: { readonly mark: PlacedMark['mark']; 
       <span className={cn('whitespace-nowrap pt-0.5 text-right text-sm tabular-nums text-foreground', current && 'font-semibold')}>{moneyText(mark.amount)}</span>
     </>
   )
+  if (mark.unlinked && !current) return <div className={grid}>{body}</div>
   return current ? (
     <div className={cn(grid, 'bg-primary/5')} aria-current="page">
       {body}

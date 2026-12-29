@@ -16,7 +16,7 @@ describe('readProcurementHomeForSsr', () => {
     expect(api.fetchProcurementHomeNational).toHaveBeenCalledWith(2025, expect.anything())
     expect(api.fetchProcurementHomeCategories).toHaveBeenCalledWith(2025, expect.anything())
     // The whole year, eight awards, under a deadline of their own.
-    expect(api.fetchProcurementHomeAwards).toHaveBeenCalledWith({ from: '2025-01', to: '2025-12' }, 8, expect.any(AbortSignal))
+    expect(api.fetchProcurementHomeAwards).toHaveBeenCalledWith({ from: '2025-01', to: '2025-12' }, 6, expect.any(AbortSignal))
   })
 
   it('leaves out a failed read, and the others stand', async () => {

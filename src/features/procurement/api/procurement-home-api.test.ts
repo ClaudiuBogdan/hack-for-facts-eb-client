@@ -13,7 +13,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
   graphqlQuery: (...args: unknown[]) => graphqlQuery(...args),
 }))
 
-const { AWARD_PARTIES_DEADLINE_MS, awardPartiesQuery, fetchGroupedContracts, fetchProcurementHomeAwards, fetchProcurementHomeNational, fetchProcurementHomeRecentDirect, mapProcurementHomeCategories } = await import('./procurement-home-api')
+const { AWARD_PARTIES_DEADLINE_MS, awardPartiesQuery, fetchGroupedContracts, fetchProcurementHomeAwards, fetchProcurementHomeMarks, fetchProcurementHomeNational, mapProcurementHomeCategories } = await import('./procurement-home-api')
 const { GraphQLRequestError } = await import('@/lib/graphql/graphql-client')
 const { procurementHomeCategoriesQuery, procurementHomeCategoriesResponseSchema } = await import('./graphql/procurement-home-queries')
 
@@ -200,39 +200,47 @@ describe('fetchGroupedContracts', () => {
   })
 })
 
-describe('fetchProcurementHomeRecentDirect', () => {
+describe('fetchProcurementHomeMarks', () => {
   beforeEach(() => graphqlQuery.mockReset())
 
-  it('reads the month’s records from the analysis, by the value its figures sum; counted ones only; a withheld title named by its category', async () => {
-    const item = (id: string, valueRon: string | null, fields: Record<string, unknown> = {}) => ({
-      id,
-      date: '2026-05-03',
-      title: 'Servicii de proiectare',
-      cpvLabel: null,
-      authority: { cui: '1', name: 'PRIMARIA', displayName: null, displayKind: 'authority' },
-      supplier: { cui: '2', name: 'FIRMA', displayName: null, displayKind: 'company' },
-      valueRon,
-      ...fields,
+  const answer = (overrides: Record<string, unknown> = {}) => ({
+    l: {
+      total: '96123',
+      meta: { answerability: 'answered', disclosureKey: 'off' },
+      items: ['5500000000', null].map((valueRon, index) => ({
+        id: `ca-${index}`,
+        date: '2025-05-14',
+        title: 'Autostrada',
+        displayTitle: null,
+        cpvLabel: null,
+        authority: { cui: '16054368', name: 'CNAIR', displayName: null, displayKind: 'authority' },
+        supplier: { cui: null, name: null, displayName: null, displayKind: null },
+        valueRon,
+        detailsAvailable: index === 0,
+      })),
+      ...overrides,
+    },
+  })
+
+  it('reads a first page of the year’s contract awards by value, with how many the year has', async () => {
+    graphqlQuery.mockResolvedValueOnce(answer())
+    const marks = await fetchProcurementHomeMarks(2025)
+    const [, variables] = graphqlQuery.mock.calls[0] as [string, Record<string, unknown>]
+    expect(variables).toMatchObject({ s: { grain: 'contract', recordKind: 'contract_award', from: '2025-01', to: '2025-12' }, sort: 'value_desc', page: 1, pageSize: 50 })
+    expect(marks).toEqual({
+      total: 96_123,
+      rows: [
+        { id: 'ca-0', day: '2025-05-14', title: 'Autostrada', amount: 5_500_000_000 },
+        { id: 'ca-1', day: '2025-05-14', title: 'Autostrada', amount: null, unlinked: true },
+      ],
     })
-    graphqlQuery.mockResolvedValueOnce({
-      l: {
-        meta: { disclosureKey: 'off' },
-        items: [
-          item('a'.repeat(64), '270000'),
-          item('b', '1000', { title: null, cpvLabel: 'Servicii de arhitectură', supplier: { cui: null, name: null, displayName: null, displayKind: 'natural_person' } }),
-          item('c', null),
-        ],
-      },
-    })
-    const records = await fetchProcurementHomeRecentDirect('2026-05', 8)
-    const [query, variables] = graphqlQuery.mock.calls[0] as [string, { s: Record<string, unknown> }]
-    expect(query).toContain('procurementRecords(scope: $s, sort: value_desc, page: 1, pageSize: 8)')
-    expect(variables.s).toEqual({ from: '2026-05', to: '2026-05', grain: 'direct_acquisition' })
-    expect(records.map((record) => [record.id, record.value, record.title])).toEqual([
-      ['a'.repeat(64), 270_000, 'Servicii de proiectare'],
-      ['b', 1000, 'Servicii de arhitectură'],
-    ])
-    expect(records[1]?.winners).toEqual([{ cui: null, name: '', withheld: true }])
+  })
+
+  it('draws nothing of an abstaining answer, nor of one with no total', async () => {
+    graphqlQuery.mockResolvedValueOnce(answer({ meta: { answerability: 'abstained', disclosureKey: 'off' } }))
+    expect(await fetchProcurementHomeMarks(2025)).toBeNull()
+    graphqlQuery.mockResolvedValueOnce(answer({ total: null }))
+    expect(await fetchProcurementHomeMarks(2025)).toBeNull()
   })
 })
 

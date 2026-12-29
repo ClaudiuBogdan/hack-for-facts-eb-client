@@ -9,6 +9,7 @@ import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
 import { useProfileAwards } from '../../hooks/use-profile-reads'
 import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
 import { drawableMarks, type AwardMarks } from '../../lib/award-marks'
+import { marksCaption } from '../../lib/award-marks-text'
 import { frameworksCount } from '../../lib/buyer-text'
 import { caWindowOf, floorCut, type CaTotalFigure } from '../../lib/contract-award-model'
 import { beforeFloorText, winnersUnnamedText } from '../../lib/contract-award-text'
@@ -18,6 +19,7 @@ import { groupByNotice, type ProfileSide } from '../../lib/notice-groups'
 import { periodYear, type ProfilePeriod } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
 import { MarkList } from '../awards/mark-list'
+import { MarksHeading } from '../awards/marks-heading'
 import { YearMarks } from '../awards/year-marks'
 import { AnalyticsLink, CAPTION_CLASS, EMPTY_CLASS, OUT_LINK_CLASS, QUIET_NOTE_CLASS, ShareStrip } from '../supplier/supplier-parts'
 import { AwardGroups } from './award-groups'
@@ -119,14 +121,6 @@ function partOfPeriodText(shown: number, total: number): string {
 /** Fewer contracts than this are read faster in the list than in a drawing. */
 const DRAWN_FROM = 5
 
-/** What the drawing holds, counted as drawn: a contract with no amount in lei has no place in it, nor a firm's joint win. */
-function marksCaption(marks: AwardMarks, drawn: number, side: ProfileSide, words: string): string {
-  const count = contractsCount(drawn)
-  if (marks.rows.length < marks.total) return t`Cele mai mari din ${words}, după dată și valoare: ${count} din ${countText(marks.total)}`
-  if (drawn === marks.total) return t`Contractele din ${words}, după dată și valoare`
-  return side === 'firm' ? t`${count} din ${words} câștigate singură, după dată și valoare` : t`${count} din ${words} cu valoare în lei, după dată și valoare`
-}
-
 const SORT_OF = { noi: 'awardDayDesc', valoare: 'amountDesc' } as const satisfies Readonly<Record<ProcurementProfileAwardOrder, string>>
 
 /**
@@ -227,10 +221,7 @@ function PeriodMarks({ marks, side, period }: { readonly marks: AwardMarks; read
   const caption = marksCaption(marks, drawn, side, periodText(period))
   return (
     <div>
-      <h3 className={CAPTION_CLASS}>{caption}</h3>
-      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-        <Trans>Fiecare punct e un contract. Pe scara din stânga, fiecare treaptă e de zece ori mai mare.</Trans>
-      </p>
+      <MarksHeading caption={caption} />
       <div className="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12">
         <YearMarks marks={marks.rows} from={period.from} label={caption} className="min-w-0 lg:col-span-7" />
         <MarkList marks={marks.rows} className="min-w-0 lg:col-span-5" />
