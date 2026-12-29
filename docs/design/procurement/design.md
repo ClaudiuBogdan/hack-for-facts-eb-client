@@ -3,6 +3,8 @@
 > Build-ready design decisions for the procurement domain. Pairs with `ux.md` and
 > the per-feature files in `features/`. Labels: **Fact** / **Decision** /
 > **Assumption**. Open questions are blockers only.
+>
+> Looking for one page? [`README.md`](README.md) says where each is designed.
 
 ---
 
