@@ -95,8 +95,11 @@ buildRouteHead({
 
 - **Request routing** (`representation.ts`): a GET or HEAD that prefers `text/markdown`, or a
   `.md` address on a path in `MARKDOWN_PAGE_PATHS`, goes to the router as a marked HTML
-  request. Any other `Accept` gets `text/html;q=0.01` added, except on APIs and server
-  functions. The marker is honoured for GET and HEAD only, and a client cannot set it.
+  request. Any other `Accept` gets `text/html;q=0.01` added, except on the backend proxy.
+  The marker is honoured for GET and HEAD only, and a client cannot set it.
+- **Methods** (`src/server/request-method.ts`): a method an address does not take gets 405
+  with `Allow`, and `OPTIONS` gets 204 with the same list. A route that takes more than GET
+  and HEAD is added to the list there.
 - **Registry** (`markdown-response.ts`): `MARKDOWN_RENDERERS['<routeId>'] = { covers, prepare?, render }`.
   - `covers(loaderData)`: which views have a markdown form; the other tabs answer in HTML.
   - `prepare`: reads made for the markdown only, each under its own deadline, never for a
