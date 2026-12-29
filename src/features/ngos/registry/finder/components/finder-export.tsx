@@ -41,10 +41,13 @@ function save(blob: Blob, filename: string) {
  */
 export function FinderExport({
   selection,
+  labels,
   disabled,
   onRefused,
 }: {
   readonly selection: FinderSelection
+  /** The labels of the user's own list, for the file's column. */
+  readonly labels: readonly string[] | undefined
   readonly disabled: boolean
   /** The API no longer lets this visitor ask. */
   readonly onRefused: () => void
@@ -62,7 +65,7 @@ export function FinderExport({
   const run = async () => {
     setState({ busy: true, error: null })
     try {
-      const { blob, filename } = await fetchFinderCsv(selection, { includeNotes })
+      const { blob, filename } = await fetchFinderCsv(selection, { includeNotes, ownListLabels: labels })
       save(blob, filename)
       setState({ busy: false, error: null })
       setOpen(false)

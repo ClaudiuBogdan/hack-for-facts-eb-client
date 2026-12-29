@@ -181,6 +181,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'NgoBuyerDirect',
   'NgoFinder',
   'NgoFinderAccess',
+  'NgoFinderListCheck',
   'NgoOrganization',
   'NgoPnrrProjects',
   'NgoRegistryProfile',

@@ -39,6 +39,7 @@ export function finderRow(overrides: Partial<FinderRow> = {}): FinderRow {
     activity: 'active',
     activityReason: null,
     signals: [...signalsOf('registered', 'income_above_zero', 'income_above_zero', 'tax_active')],
+    relation: null,
     ...overrides,
   }
 }
@@ -49,11 +50,13 @@ export function finderPage(rows: readonly FinderRow[], overrides: Partial<Finder
     pageInfo: { hasNextPage: false, endCursor: null },
     totalCount: rows.length,
     unclearCountyCount: null,
+    withoutCodeCount: 0,
     counts: {
       county: [{ value: 'CJ', count: rows.length }],
       category: [{ value: 'association', count: rows.length }],
       status: [{ value: 'Inregistrat', count: rows.length }],
       activity: [{ value: 'active', count: rows.length }],
+      relation: null,
     },
     loadedYears: [2025, 2024, 2023],
     snapshot: { ...snapshot, refreshOverdue: false },

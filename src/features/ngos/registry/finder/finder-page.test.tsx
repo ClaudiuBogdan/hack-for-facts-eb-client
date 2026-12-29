@@ -111,6 +111,7 @@ describe('the finder’s page', () => {
           category: [{ value: 'association', count: 4000 }, { value: null, count: 321 }],
           status: [{ value: 'Inregistrat', count: 4321 }],
           activity: [{ value: 'active', count: 1000 }, { value: 'inactive', count: 3321 }],
+          relation: null,
         },
       }),
     )

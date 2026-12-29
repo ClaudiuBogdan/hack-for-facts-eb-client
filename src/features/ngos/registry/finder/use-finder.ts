@@ -3,8 +3,9 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import type { NgoRegistrySummary } from '@/features/ngos/hub/registry-summary-types'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { PAGE_SIZE, READ_CAP_PAGES, TABLE_PAGE } from '../model'
-import { fetchFinderPage, isFinderRefusal, type FinderPage, type FinderRow } from './finder-api'
+import { fetchFinderPage, isFinderRefusal, type FinderPage, type FinderRow, type FinderSelection } from './finder-api'
 import { finderFilterOf, finderKey, type FinderQuery } from './finder-search'
+import type { OwnList } from './own-list/own-list'
 
 const STALE_MS = 5 * 60_000
 
@@ -22,12 +23,18 @@ export interface FinderRead {
   readonly retry: () => void
 }
 
+/** The question as the API takes it, for the list and for the file; the user's own list goes along with each one. */
+export function selectionOf(query: FinderQuery, counties: NgoRegistrySummary['counties'], list: OwnList | null): FinderSelection {
+  return { filter: finderFilterOf(query, counties), includeNeighbours: query.neighbours, ...(list ? { ownList: list.groups.map(({ codes }) => codes) } : {}) }
+}
+
 /** The finder's list, 100 rows a request, as far as the table's page needs and never past 20 requests: the file has them all. */
-export function useFinderRead(query: FinderQuery, counties: NgoRegistrySummary['counties'], tablePage: number): FinderRead {
+export function useFinderRead(query: FinderQuery, counties: NgoRegistrySummary['counties'], list: OwnList | null, tablePage: number): FinderRead {
   const result = useInfiniteQuery({
-    queryKey: ['ngo-finder', finderKey(query)],
+    // The list by its id: its codes stand in no key.
+    queryKey: ['ngo-finder', finderKey(query), list?.id ?? null],
     queryFn: ({ pageParam, signal }) =>
-      fetchFinderPage({ filter: finderFilterOf(query, counties), includeNeighbours: query.neighbours }, { first: PAGE_SIZE, after: pageParam, signal }),
+      fetchFinderPage(selectionOf(query, counties, list), { first: PAGE_SIZE, after: pageParam, signal }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => (page.pageInfo.hasNextPage ? page.pageInfo.endCursor : undefined),
     // For the years alone: another question's rows and counts are never shown under this one.

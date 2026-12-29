@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { msg, plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
+import { useOptionalAuth } from '@/lib/auth'
 import { formatNgoDate, formatNgoNumber, formatNgoShare } from '@/features/ngos/hub/ngo-format'
 import { NGO_REGISTRY_SUMMARY } from '@/features/ngos/hub/registry-summary'
 import type { NgoRegistrySummary } from '@/features/ngos/hub/registry-summary-types'
@@ -23,9 +24,11 @@ import { FinderTable } from './components/finder-table'
 import { unappliedText, useRefuseFinder } from './finder-access'
 import type { FinderCounts, FinderPage } from './finder-api'
 import { ACTIVITIES } from './finder-contract'
-import { asFinderQuery, EMPTY_FINDER, filtersOf, finderAddress, finderFilterOf, finderKey, withFilters, type FinderQuery } from './finder-search'
-import { activitiesLabel, activityBasis, asksLinked, filterPhrases, finderTitle, isEmptyFinder, organizationsText } from './finder-words'
-import { useFinderRead } from './use-finder'
+import { asFinderQuery, EMPTY_FINDER, filtersOf, finderAddress, finderKey, withFilters, type FinderQuery } from './finder-search'
+import { activitiesLabel, activityBasis, asksLinked, filterPhrases, finderTitle, isEmptyFinder, organizationsText, relationLabel } from './finder-words'
+import { deleteOwnList, relationsOf, saveOwnList, useOwnList, type OwnList, type Relation } from './own-list/own-list'
+import { OwnListFilter } from './own-list/own-list-filter'
+import { selectionOf, useFinderRead } from './use-finder'
 
 /**
  * `/ngos/registry` with the advanced filters: the registry page's own head,
@@ -95,7 +98,10 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   const navigate = useNavigate({ from: '/ngos/registry/' })
   const counties = NGO_REGISTRY_SUMMARY.counties
   const { query: plain, unread } = queryOf(search, counties)
-  const { filters, unused } = filtersOf(search, plain.county)
+  const userId = useOptionalAuth()?.user?.id ?? null
+  const list = useOwnList(userId)
+  const relations = relationsOf(list)
+  const { filters, unused } = filtersOf(search, plain.county, relations)
   const query: FinderQuery = { ...plain, ...filters }
   const key = finderKey(query)
   const view = viewOf(search)
@@ -109,7 +115,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   const [axis, setAxis] = useAddressed<AnswerAxis>(view.axis, '', (next) => onView({ by: next === 'inregistrari' ? undefined : next }))
   const [countyView, setCountyView] = useAddressed<CountyView>(view.countyView, '', (next) => onView({ view: next === 'map' ? 'map' : undefined }))
   const [asked, setPage] = useAddressed(view.page, key, (next) => onView({ page: next > 1 ? next : undefined }))
-  const read = useFinderRead(query, counties, asked)
+  const read = useFinderRead(query, counties, list, asked)
   const refuse = useRefuseFinder()
   useEffect(() => {
     if (read.refused) refuse()
@@ -128,7 +134,20 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   // One level alone has no figures to stand under, so the count carries its reason.
   const [level] = query.activity.length === 1 ? query.activity : []
   const unclear = head?.unclearCountyCount ?? 0
-  const selection = { filter: finderFilterOf(query, counties), includeNeighbours: query.neighbours }
+  // With another list the question starts afresh: from the first page, and without the labels that are gone.
+  const askWith = (next: OwnList | null) => {
+    const ids = relationsOf(next).map(({ id }) => id)
+    change({ ...query, relation: query.relation.filter(({ id }) => ids.includes(id)) })
+  }
+  const saveList = (next: OwnList) => {
+    const kept = userId !== null && saveOwnList(userId, next)
+    if (kept) askWith(next)
+    return kept
+  }
+  const dropList = () => {
+    if (userId !== null) deleteOwnList(userId)
+    askWith(null)
+  }
   // A county picked from the breakdown is that county alone.
   const drill = (next: RegistryQuery) => change(shownAxis === 'judet' ? { ...next, neighbours: false } : next)
 
@@ -151,6 +170,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
             <p className="text-sm" aria-live="polite">
               <span className="text-lg font-semibold tabular-nums">{total === null ? (read.failed ? '' : t`Se citește…`) : organizationsText(total)}</span>
               {level && total !== null ? <span className="block text-muted-foreground">{`${activitiesLabel(level)}: ${activityBasis(level, years, asksLinked(query))}`}</span> : null}
+              {head && list ? <ListLine head={head} relations={relations} /> : null}
               {unclear > 0 ? (
                 <span className="block text-muted-foreground">
                   {plural(unclear, {
@@ -161,7 +181,13 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
                 </span>
               ) : null}
             </p>
-            <FinderExport selection={selection} disabled={!total} onRefused={refuse} />
+            <FinderExport
+              selection={selectionOf(query, counties, list)}
+              // The file is in Romanian, a row without a label too.
+              labels={list?.groups.map(({ label }) => label ?? 'în listă')}
+              disabled={!total}
+              onRefused={refuse}
+            />
           </div>
           <AxisTabs tabs={['inregistrari', ...tabs]} axis={shownAxis} off={false} recordsLabel={t`Organizații`} onAxis={setAxis} />
           <AnswerPanel axis={shownAxis}>
@@ -188,7 +214,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
                 <GroupTable key={`${shownAxis}:${key}`} query={query} counties={counties} tally={tally} axis={shownAxis} countHeading={t`Organizații`} onChange={drill} />
               ) : (
                 <>
-                  <FinderTable rows={read.rows} total={head.totalCount} years={years} page={page} onPage={setPage} />
+                  <FinderTable rows={read.rows} relations={relations} total={head.totalCount} years={years} page={page} onPage={setPage} />
                   {read.reading && read.rows.length <= (page - 1) * TABLE_PAGE ? <Pending rows={6} /> : null}
                   {read.failed ? (
                     <div className="mt-3">
@@ -210,7 +236,12 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
         count={total === null ? null : organizationsText(total)}
         extra={{
           active: phrases.length,
-          group: <ActivityFilters query={query} years={years} onChange={change} />,
+          group: (
+            <>
+              <ActivityFilters query={query} years={years} onChange={change} />
+              <OwnListFilter query={query} list={list} counts={head?.counts?.relation ?? null} edition={head?.snapshot.id ?? null} onChange={change} onSave={saveList} onDelete={dropList} onRefused={refuse} />
+            </>
+          ),
           where: <PlaceFilters query={query} onChange={change} />,
           which: <CodeFilter query={query} onChange={change} />,
         }}
@@ -219,6 +250,30 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
         onOpenChange={setOpen}
       />
     </RegistryShell>
+  )
+}
+
+/** How many of the selection are on the user's list, by label, and how many it cannot know. */
+function ListLine({ head, relations }: { readonly head: FinderPage; readonly relations: readonly Relation[] }) {
+  const counts = head.counts?.relation
+  const unknown = head.withoutCodeCount
+  const labels = relations
+    .filter(({ word }) => word !== 'none')
+    .map((relation) => `${relationLabel(relation)} ${formatNgoNumber(counts?.find(({ value }) => value === relation.word)?.count ?? 0)}`)
+    .join(', ')
+  return (
+    <>
+      {counts ? <span className="block text-muted-foreground">{t`Din lista mea: ${labels}.`}</span> : null}
+      {unknown > 0 ? (
+        <span className="block text-muted-foreground">
+          {plural(unknown, {
+            one: 'O organizație de aici nu are încă un CIF legat, deci nu știm dacă e în listă.',
+            few: '# organizații de aici nu au încă un CIF legat, deci nu știm dacă sunt în listă.',
+            other: '# de organizații de aici nu au încă un CIF legat, deci nu știm dacă sunt în listă.',
+          })}
+        </span>
+      ) : null}
+    </>
   )
 }
 

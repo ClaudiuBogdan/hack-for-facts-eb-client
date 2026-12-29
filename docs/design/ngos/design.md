@@ -1061,9 +1061,9 @@ the page's own head, status bar, tabs and filter panel over another query,
   error and a timeout are the same: the list of §15. A refused read or file
   brings that list back.
 - **The server's document never depends on it.** The document is cached for
-  everyone. The finder's six keys (`cui`, `neighbours`, `locality`,
-  `income`, `trend`, `activity`) are not in the route's search contract, so
-  the server neither reads nor redirects on them;
+  everyone. The finder's seven keys (`cui`, `neighbours`, `locality`,
+  `income`, `trend`, `activity`, `relation`) are not in the route's search
+  contract, so the server neither reads nor redirects on them;
   `tests/integration/ngo-registry-filters.spec.ts` holds the document to be
   the same with and without them.
 - **The address** holds the question, as on every page. A fiscal code has 2
@@ -1078,6 +1078,15 @@ the page's own head, status bar, tabs and filter panel over another query,
   rests on, each with its source and date, and what the tax office says
   beside it. A flagged income carries its mark; a missing one is a dash,
   never zero; a missing statement is „nu o avem", never „nu a depus".
+- **The user's own list** (`finder/own-list/`) is a CSV read in the browser.
+  Only values that pass a fiscal code's check digit leave the computer, from a
+  column the file names or the user picks, never one guessed from its content:
+  a telephone looks like a code. The API says which codes it does not know;
+  the rest stay in this browser's storage under the account's id, until the
+  user deletes them or chooses another file, and go with each question, by
+  place. The labels leave the browser only with a file, for its column; the
+  address holds a random id for each. After a new export of the registry the
+  page asks for the file again, since codes it did not know are not kept.
 - **The CSV goes into other programs**, so its first line names the columns.
   „Exportă CSV" opens a panel that says how to read the file; a box, off at
   first, puts the notes on the sources above that line (`includeNotes`).

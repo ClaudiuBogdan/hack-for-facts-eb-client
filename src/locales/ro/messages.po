@@ -3767,6 +3767,10 @@ msgstr "{count, plural, one {# anulată} few {# anulate} other {# de anulate}}"
 msgid "{count, plural, one {# atenționare} few {# atenționări} other {# de atenționări}}"
 msgstr "{count, plural, one {# atenționare} few {# atenționări} other {# de atenționări}}"
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:203
+msgid "{count, plural, one {# CIF} few {# CIF-uri} other {# de CIF-uri}}"
+msgstr "{count, plural, one {# CIF} few {# CIF-uri} other {# de CIF-uri}}"
+
 #: src/features/entity-groups/components/group-messages.tsx:19
 msgid "{count, plural, one {# cod nu este o instituție publică cunoscută și a fost lăsat deoparte: {codes}} few {# coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}} other {# de coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}}}"
 msgstr "{count, plural, one {# cod nu este o instituție publică cunoscută și a fost lăsat deoparte: {codes}} few {# coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}} other {# de coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}}}"
@@ -4555,6 +4559,10 @@ msgstr "{kind} din {where}."
 msgid "{kind}, cu {people} în județ."
 msgstr "{kind}, cu {people} în județ."
 
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:77
+msgid "{known, plural, one {Un CIF găsit în registru. Lista stă doar în acest browser, până o ștergi.} few {# CIF-uri găsite în registru. Lista stă doar în acest browser, până o ștergi.} other {# de CIF-uri găsite în registru. Lista stă doar în acest browser, până o ștergi.}}"
+msgstr "{known, plural, one {Un CIF găsit în registru. Lista stă doar în acest browser, până o ștergi.} few {# CIF-uri găsite în registru. Lista stă doar în acest browser, până o ștergi.} other {# de CIF-uri găsite în registru. Lista stă doar în acest browser, până o ștergi.}}"
+
 #: src/features/procurement/components/procurement-party-ranking.tsx:323
 msgid "{label} — shared records by value"
 msgstr "{label} — înregistrări comune după valoare"
@@ -5158,6 +5166,10 @@ msgstr "{name}: vânzări (cifra de afaceri), an de an, și profitul sau pierder
 msgid "{named} and others"
 msgstr "{named} și altele"
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:18
+msgid "{named} și încă {rest}"
+msgstr "{named} și încă {rest}"
+
 #: src/features/procurement/lib/contract-award-text.ts:37
 msgid "{native}, fără echivalent în lei"
 msgstr "{native}, fără echivalent în lei"
@@ -5229,6 +5241,10 @@ msgstr "{offCount, plural, one {# din {institutions} nu are un teritoriu pe hart
 #: src/features/procurement/components/contract/contract-block.tsx:309
 msgid "{offers} până la termen."
 msgstr "{offers} până la termen."
+
+#: src/features/ngos/registry/finder/finder-words.ts:86
+msgid "{on} sau fără legătură cu ea"
+msgstr "{on} sau fără legătură cu ea"
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:274
 #~ msgid "{openYear} e anul în curs: bara lui nu e un an întreg."
@@ -5909,6 +5925,10 @@ msgstr "{uncounted, plural, one {Rezultatul net al încă unui bilanț nu e num�
 #: src/features/map-analysis/components/report-layout.ts:51
 msgid "{unit}, logarithmic scale"
 msgstr "{unit}, scară logaritmică"
+
+#: src/features/ngos/registry/finder/finder-page.tsx:272
+msgid "{unknown, plural, one {O organizație de aici nu are încă un CIF legat, deci nu știm dacă e în listă.} few {# organizații de aici nu au încă un CIF legat, deci nu știm dacă sunt în listă.} other {# de organizații de aici nu au încă un CIF legat, deci nu știm dacă sunt în listă.}}"
+msgstr "{unknown, plural, one {O organizație de aici nu are încă un CIF legat, deci nu știm dacă e în listă.} few {# organizații de aici nu au încă un CIF legat, deci nu știm dacă sunt în listă.} other {# de organizații de aici nu au încă un CIF legat, deci nu știm dacă sunt în listă.}}"
 
 #: src/features/ngos/registry/components/registry-answer.tsx:625
 msgid "{unknownText} fără an valid în număr."
@@ -7727,6 +7747,10 @@ msgstr "același candidat independent, reales"
 msgid "Același candidat independent, reales: {count}. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana."
 msgstr "Același candidat independent, reales: {count}. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana."
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:41
+msgid "Același CIF apare cu două etichete diferite. Rânduri de verificat: {rows}."
+msgstr "Același CIF apare cu două etichete diferite. Rânduri de verificat: {rows}."
+
 #: src/features/private-companies/lib/company-main-activity-text.ts:297
 msgid "același cod ca ANAF"
 msgstr "același cod ca ANAF"
@@ -7759,6 +7783,10 @@ msgstr "Aceleași înscrieri ca în ediția din {from}."
 #: src/features/national-budget/home/lib/person-format.ts:88
 msgid "aceleași luni din {0}"
 msgstr "aceleași luni din {0}"
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:98
+msgid "Acest browser nu a putut păstra lista."
+msgstr "Acest browser nu a putut păstra lista."
 
 #. placeholder {0}: number(act.amendedAfterPublication)
 #: src/features/legal/components/act-warnings.tsx:113
@@ -10149,6 +10177,10 @@ msgstr "Alege această serie"
 msgid "Alege alt an din meniul de sus."
 msgstr "Alege alt an din meniul de sus."
 
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:94
+msgid "Alege alt fișier"
+msgstr "Alege alt fișier"
+
 #: src/features/statistics/components/detail/detail-empty-state.tsx:52
 #~ msgid "Alege altă frecvență din selecție."
 #~ msgstr "Alege altă frecvență din selecție."
@@ -10183,6 +10215,18 @@ msgstr "Alege cel puțin două instituții publice și vezi-le veniturile și ch
 #: src/features/entity-groups/components/group-editor.tsx:50
 msgid "Alege cel puțin două instituții."
 msgstr "Alege cel puțin două instituții."
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:151
+msgid "Alege coloana"
+msgstr "Alege coloana"
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:121
+msgid "Alege coloana cu CIF-uri și, dacă ai, pe cea cu etichete: membru, partener."
+msgstr "Alege coloana cu CIF-uri și, dacă ai, pe cea cu etichete: membru, partener."
+
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:94
+msgid "Alege fișierul"
+msgstr "Alege fișierul"
 
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:157
 #~ msgid "Alege coordonatele seriei"
@@ -10268,6 +10312,10 @@ msgstr "Alege un an din graficul de mai jos."
 #: src/features/legal/components/analytics/analysis-years-band.tsx:84
 msgid "Alege un an pentru a-l citi singur."
 msgstr "Alege un an pentru a-l citi singur."
+
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:82
+msgid "Alege un CSV cu CIF-urile membrilor sau partenerilor tăi, ca să filtrezi după relația cu ei. Fișierul rămâne pe computer: trimitem doar CIF-urile, fără să le păstrăm, iar etichetele numai când descarci CSV-ul."
+msgstr "Alege un CSV cu CIF-urile membrilor sau partenerilor tăi, ca să filtrezi după relația cu ei. Fișierul rămâne pe computer: trimitem doar CIF-urile, fără să le păstrăm, iar etichetele numai când descarci CSV-ul."
 
 #: src/features/procurement/components/buyer/buyer-charts.tsx:129
 #~ msgid "Alege un an: pagina îl descrie."
@@ -10978,6 +11026,10 @@ msgstr "Am găsit {0} semnale de abrogare care se contrazic între ele. Statutul
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/access.tsx:55
 msgid "Am găsit <0>{total} de comune</0> cu cel mult {limit} de persoane după domiciliu la 1 ianuarie 2025. Cât ar dura drumul cu mașina până la un oraș pentru majoritatea locuitorilor fiecărei comune?"
 msgstr ""
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:209
+msgid "Am găsit în registru {known} din {all}."
+msgstr "Am găsit în registru {known} din {all}."
 
 #: src/features/legal/components/legislation-act-finder.tsx:605
 msgid "Am găsit potriviri, dar nu le-am putut afișa"
@@ -15029,6 +15081,10 @@ msgstr "Calificat după altă politică sau ediție: nu se compară cu ceilalți
 msgid "call-offs"
 msgstr "contracte subsecvente"
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:133
+msgid "Cam jumătate dintre organizațiile din registru nu au încă un CIF legat, deci un membru al tău poate fi una dintre ele."
+msgstr "Cam jumătate dintre organizațiile din registru nu au încă un CIF legat, deci un membru al tău poate fi una dintre ele."
+
 #: src/features/procurement/lib/value-basis-meta.ts:24
 #~ msgid "Call-offs (subsequent contracts)"
 #~ msgstr "Contracte subsecvente"
@@ -18816,6 +18872,14 @@ msgstr "CIF-ul"
 msgid "CIF-ul declarat"
 msgstr "CIF-ul declarat"
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:128
+msgid "CIF-uri negăsite"
+msgstr "CIF-uri negăsite"
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:101
+msgid "CIF-urile nu au putut fi căutate în registru. Încearcă din nou."
+msgstr "CIF-urile nu au putut fi căutate în registru. Încearcă din nou."
+
 #: src/features/elections/hooks/use-issue-descriptions.ts:24
 msgid "Cifra a fost preluată dintr-o sursă secundară sau confirmată prin comparație cu o astfel de sursă."
 msgstr "Cifra a fost preluată dintr-o sursă secundară sau confirmată prin comparație cu o astfel de sursă."
@@ -20370,6 +20434,26 @@ msgstr "Restrânge grupul"
 #: src/features/national-budget/analytics/components/analytics-budgets.tsx:227
 msgid "Coloana {0} din buletin, de la 1 ianuarie; anii, din decembriile cu buletin Excel."
 msgstr "Coloana {0} din buletin, de la 1 ianuarie; anii, din decembriile cu buletin Excel."
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:110
+msgid "Coloana {place}"
+msgstr "Coloana {place}"
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:24
+msgid "Coloana aleasă nu are niciun CIF valid."
+msgstr "Coloana aleasă nu are niciun CIF valid."
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:149
+msgid "Coloana cu CIF-uri"
+msgstr "Coloana cu CIF-uri"
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:160
+msgid "Coloana cu etichete"
+msgstr "Coloana cu etichete"
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:32
+msgid "Coloana cu etichete are {count} valori diferite, iar o listă poate avea cel mult {most}. Alege altă coloană sau „Fără etichete”."
+msgstr "Coloana cu etichete are {count} valori diferite, iar o listă poate avea cel mult {most}. Alege altă coloană sau „Fără etichete”."
 
 #. placeholder {0}: view.text
 #: src/features/national-budget/home/components/home-budgets.tsx:121
@@ -27550,6 +27634,18 @@ msgstr "din județul {name}"
 msgid "din legislația așa cum este"
 msgstr "din legislația așa cum este"
 
+#: src/features/ngos/registry/finder/finder-words.ts:85
+msgid "din lista mea"
+msgstr "din lista mea"
+
+#: src/features/ngos/registry/finder/finder-words.ts:85
+msgid "din lista mea ({names})"
+msgstr "din lista mea ({names})"
+
+#: src/features/ngos/registry/finder/finder-page.tsx:269
+msgid "Din lista mea: {labels}."
+msgstr "Din lista mea: {labels}."
+
 #: src/features/ngos/registry/finder/finder-words.ts:159
 msgid "din localitatea „{place}”"
 msgstr "din localitatea „{place}”"
@@ -31698,6 +31794,10 @@ msgctxt "headline"
 msgid "fără emitent"
 msgstr "fără emitent"
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:162
+msgid "Fără etichete"
+msgstr "Fără etichete"
+
 #: src/features/legal/components/reader/legal-reader-page.tsx:803
 msgid "Fără expresie canonică"
 msgstr "Fără expresie canonică"
@@ -31790,6 +31890,14 @@ msgstr "fără județ comun ({0})"
 #: src/features/private-companies/lib/company-analytics-scope-text.ts:65
 msgid "fără județ comun (orice motiv)"
 msgstr "fără județ comun (orice motiv)"
+
+#: src/features/ngos/registry/finder/finder-words.ts:76
+msgid "Fără legătură"
+msgstr "Fără legătură"
+
+#: src/features/ngos/registry/finder/finder-words.ts:83
+msgid "fără legătură cu lista mea"
+msgstr "fără legătură cu lista mea"
 
 #: src/features/ngos/components/ngo-profile-page.tsx:913
 #~ msgid "Fara legaturi de finantare"
@@ -34055,6 +34163,18 @@ msgstr "Fișierul {ordinal} pe data.gov.ro"
 msgid "Fișierul {year}"
 msgstr "Fișierul {year}"
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:27
+msgid "Fișierul are {count} CIF-uri, iar o listă poate avea cel mult {most}."
+msgstr "Fișierul are {count} CIF-uri, iar o listă poate avea cel mult {most}."
+
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:106
+msgid "Fișierul CSV cu lista"
+msgstr "Fișierul CSV cu lista"
+
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:89
+msgid "Fișierul nu a putut fi citit. Salvează-l ca CSV și încearcă din nou."
+msgstr "Fișierul nu a putut fi citit. Salvează-l ca CSV și încearcă din nou."
+
 #: src/features/ngos/registry/finder/components/finder-export.tsx:11
 #: src/features/ngos/registry/finder/components/finder-export.tsx:20
 msgid "Fișierul nu a putut fi descărcat. Încearcă din nou."
@@ -34192,6 +34312,10 @@ msgstr "Folosește Ctrl + scroll pentru zoom pe hartă"
 #: src/features/map-viewer/map/map-viewer-map.tsx:399
 msgid "Folosește două degete pentru a muta harta"
 msgstr "Folosește două degete pentru a muta harta"
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:193
+msgid "Folosește lista"
+msgstr "Folosește lista"
 
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:221
 msgid "Folosește meniul „Categorii” al unui grafic ca să-l adaugi aici."
@@ -34783,6 +34907,7 @@ msgstr "Găsește un act normativ după număr (Legea 98/2016), după nume (Codu
 
 #: src/features/entity-groups/components/institution-picker.tsx:415
 #: src/features/legal/components/legislation-search-filters.tsx:382
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:137
 #: src/features/statistics/components/detail/detail-scope-sentence.tsx:294
 msgid "Gata"
 msgstr "Gata"
@@ -37071,6 +37196,11 @@ msgstr "În lichidare"
 #: src/features/ngos/registry/finder/finder-words.ts:111
 msgid "în lichidare sau suspendată"
 msgstr "în lichidare sau suspendată"
+
+#: src/features/ngos/registry/finder/finder-words.ts:77
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:175
+msgid "În listă"
+msgstr "În listă"
 
 #: src/features/ngos/registry/registry-page.tsx:290
 #~ msgid "In liquidation"
@@ -42232,6 +42362,11 @@ msgstr "Lista județelor nu s-a încărcat."
 msgid "lista lor, mai jos"
 msgstr "lista lor, mai jos"
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:120
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:52
+msgid "Lista mea"
+msgstr "Lista mea"
+
 #: src/features/parliament/components/member-profile-route-layout.tsx:61
 msgid "Lista membrilor"
 msgstr "Lista membrilor"
@@ -46948,6 +47083,10 @@ msgstr "Niciun capitol nu se potrivește căutării."
 msgid "Niciun câștigător publicat"
 msgstr "Niciun câștigător publicat"
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:207
+msgid "Niciun CIF din fișier nu e în registru, deci lista nu a fost păstrată."
+msgstr "Niciun CIF din fișier nu e în registru, deci lista nu a fost păstrată."
+
 #: src/features/ngos/organization/components/profile-parts.tsx:424
 msgid "Niciun CIF legat"
 msgstr "Niciun CIF legat"
@@ -49379,6 +49518,10 @@ msgstr "Nu înseamnă dizolvare: starea din registru e separată."
 msgid "Nu intră în totaluri."
 msgstr "Nu intră în totaluri."
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:127
+msgid "Nu le-am găsit pe acestea:"
+msgstr "Nu le-am găsit pe acestea:"
+
 #: src/features/public-enterprises/lib/enterprise-text.ts:131
 msgid "Nu mai apare în nicio listă a întreprinderilor publice."
 msgstr "Nu mai apare în nicio listă a întreprinderilor publice."
@@ -50171,6 +50314,10 @@ msgstr "O eroare de citire nu înseamnă că acest parlamentar nu are întrebăr
 #: src/features/parliament/components/member-interese-tab.tsx:48
 msgid "O eroare de citire nu înseamnă că nu există declarații publicate."
 msgstr "O eroare de citire nu înseamnă că nu există declarații publicate."
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:37
+msgid "O etichetă poate avea cel mult {most} de caractere. Rânduri cu etichete mai lungi: {rows}."
+msgstr "O etichetă poate avea cel mult {most} de caractere. Rânduri cu etichete mai lungi: {rows}."
 
 #: src/features/parliament/components/parliament-hub-bills-section.tsx:48
 #~ msgid "O eroare de citire nu înseamnă că nu există proiecte de lege în lucru. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă."
@@ -57268,6 +57415,10 @@ msgstr "rândul {0}"
 msgid "rândul {line}"
 msgstr "rândul {line}"
 
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:130
+msgid "rândul {row}: {code}"
+msgstr "rândul {row}: {code}"
+
 #. placeholder {0}: totalCell?.value ? moneyText(totalCell.value) : '—'
 #: src/features/national-budget/analytics/components/analytics-law.tsx:632
 msgid "Rândul 5001 al fiecărui ordonator principal din anexa 3 a legii pe {year}; cota, din totalul bugetului de stat ({0}). Un ordonator se deschide pe domenii și titluri. Codul din lege nu e CUI-ul instituției și se poate schimba de la o lege la alta: ordonatorii nu se urmăresc peste ani după cod."
@@ -57314,6 +57465,10 @@ msgstr "rândul tipărit 9901, bugetul de stat"
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:605
 msgid "Rândul, în mld. lei"
 msgstr "Rândul, în mld. lei"
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:180
+msgid "Rânduri fără un CIF valid, care nu se trimit: {leftOut}."
+msgstr "Rânduri fără un CIF valid, care nu se trimit: {leftOut}."
 
 #: src/features/ngos/components/ngo-landing-page.tsx:95
 #~ msgid "Randuri"
@@ -58273,6 +58428,10 @@ msgstr "Registrul are mai multe coduri de stare pentru firmă, între care „î
 msgid "Registrul are mai multe coduri de stare pentru firmă; unele pot fi mențiuni, nu stări. Toate sunt listate în secțiunea Registru, niciunul nu e ales."
 msgstr "Registrul are mai multe coduri de stare pentru firmă; unele pot fi mențiuni, nu stări. Toate sunt listate în secțiunea Registru, niciunul nu e ales."
 
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:85
+msgid "Registrul are un export mai nou decât cel în care am căutat lista. Alege fișierul din nou, ca să le găsim și pe cele noi."
+msgstr "Registrul are un export mai nou decât cel în care am căutat lista. Alege fișierul din nou, ca să le găsim și pe cele noi."
+
 #: src/features/public-enterprises/lib/enterprise-text.ts:254
 msgid "registrul comerțului"
 msgstr "registrul comerțului"
@@ -58590,6 +58749,10 @@ msgstr "Reîncearcă partea {0}"
 #: src/components/classification-explorer/ClassificationSiblings.tsx:33
 msgid "Related Categories"
 msgstr "Categorii conexe"
+
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:54
+msgid "Relația"
+msgstr "Relația"
 
 #: src/features/public-enterprises/lib/tab-config.ts:57
 #~ msgid "Relații"
@@ -60702,6 +60865,10 @@ msgstr "Se așteaptă traducerea"
 #: src/features/legal/components/legislation-act-finder.tsx:932
 msgid "Se caută"
 msgstr "Se caută"
+
+#: src/features/ngos/registry/finder/own-list/own-list-dialog.tsx:193
+msgid "Se caută în registru…"
+msgstr "Se caută în registru…"
 
 #: src/features/legal/components/legislation-search-skeleton.tsx:15
 #~ msgid "Se caută în legislație"
@@ -64835,6 +65002,10 @@ msgstr "Șterge filtrul de perioadă"
 #: src/features/statistics/components/detail/detail-empty-state.tsx:69
 msgid "Șterge filtrul teritorial"
 msgstr "Șterge filtrul teritorial"
+
+#: src/features/ngos/registry/finder/own-list/own-list-filter.tsx:98
+msgid "Șterge lista"
+msgstr "Șterge lista"
 
 #: src/features/statistics/components/detail/detail-empty-state.tsx:81
 msgid "Șterge selecția"

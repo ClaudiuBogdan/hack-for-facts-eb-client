@@ -5,7 +5,7 @@
  * is nested in another (the cookie settings' `redirect`), escaped whole, in
  * part or several times, or written in HTML (`&amp;`).
  */
-export const FINDER_KEYS = ['cui', 'neighbours', 'locality', 'income', 'trend', 'activity'] as const
+export const FINDER_KEYS = ['cui', 'neighbours', 'locality', 'income', 'trend', 'activity', 'relation'] as const
 
 const KEYS: ReadonlySet<string> = new Set(FINDER_KEYS)
 

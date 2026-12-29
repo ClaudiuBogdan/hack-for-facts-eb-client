@@ -1,6 +1,6 @@
 /**
- * Every word the API's finder answers with (its contract, draft 4, 28
- * December 2026). Each has its text in `finder-words.ts`. The API adds a
+ * Every word the API's finder answers with (its contract, draft 4 of 28
+ * December 2026, and draft 4 of its version 1.1, a day later). Each has its text in `finder-words.ts`. The API adds a
  * word only after the page knows it; one that arrives all the same is read
  * as null and shown as unknown, so it never takes the list down.
  */
@@ -18,6 +18,10 @@ export type Reason = (typeof REASONS)[number]
 
 export const CONFLICTS = ['registrationDate', 'name', 'category', 'status', 'publicUtility', 'county', 'locality'] as const
 export type Conflict = (typeof CONFLICTS)[number]
+
+/** The labels of the user's own list by their place in it, and an organisation that is not on it. */
+export const RELATIONS = ['group_1', 'group_2', 'group_3', 'group_4', 'group_5', 'none'] as const
+export type RelationWord = (typeof RELATIONS)[number]
 
 export const SIGNAL_KINDS = ['registry_status', 'statement', 'tax_registration'] as const
 export type SignalKind = (typeof SIGNAL_KINDS)[number]

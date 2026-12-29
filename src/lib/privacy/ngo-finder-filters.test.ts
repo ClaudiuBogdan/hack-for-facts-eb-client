@@ -3,7 +3,7 @@ import { withoutFinderFilters } from './ngo-finder-filters'
 import { sanitizeJusticeTelemetryString } from './sensitive-route-sanitizer'
 
 const SITE = 'https://transparenta.eu'
-const FILTERED = `${SITE}/ngos/registry?county=CLUJ&cui=12345678&neighbours=yes&locality=a%26b&income=zero&trend=rising&activity=active%2Cunclear&page=2`
+const FILTERED = `${SITE}/ngos/registry?county=CLUJ&cui=12345678&neighbours=yes&locality=a%26b&income=zero&trend=rising&activity=active%2Cunclear&relation=labc%2Cnone&page=2`
 
 describe('withoutFinderFilters', () => {
   it('takes the advanced filters out of the registry’s address and leaves the rest', () => {
