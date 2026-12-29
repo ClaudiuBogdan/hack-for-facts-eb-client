@@ -62,8 +62,8 @@ export function uncountedYearsText(profile: Pick<SupplierView, 'awardsFloor' | '
   const without = years.filter((year) => !profile.contractYearsCovered.has(year))
   const unpublished = without.some((year) => year < floor)
   const uncounted = without.some((year) => year >= floor)
-  if (unpublished && uncounted) return t`contracte nepublicate sau nenumărate aici`
-  return unpublished ? t`contracte nepublicate` : t`contracte nenumărate aici`
+  if (unpublished && uncounted) return t`contracte nepublicate sau al căror număr nu e afișat aici`
+  return unpublished ? t`contracte nepublicate` : t`numărul contractelor nu e afișat aici`
 }
 
 /**

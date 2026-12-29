@@ -367,6 +367,9 @@ describe('ProcurementHomePage', () => {
     render(page())
     const band = document.getElementById('despre') as HTMLElement
     expect(within(band).getByText('Acord-cadru')).toBeInTheDocument()
+    // The number of suppliers holds the unnamed ones as one: never called a number of firms.
+    expect(within(band).getByText('Furnizorii fără nume sau cod afișat sunt numărați împreună, ca unul singur. Achizițiile fără furnizor în date nu intră în acest număr.')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Cifre-cheie' })).getByText('Furnizori la achiziții directe')).toBeInTheDocument()
     const ways = within(within(band).getByRole('navigation', { name: 'Mai departe' })).getAllByRole('link')
     expect(ways.map((way) => JSON.parse(way.getAttribute('data-search') ?? '{}'))).toEqual([
       { tip: 'contracte', perioada: 2025, dupa: 'inregistrari' },

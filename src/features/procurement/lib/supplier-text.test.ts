@@ -287,12 +287,12 @@ describe('the years without a count of contracts', () => {
   const said = (floor: string | null, counted: readonly number[]) => uncountedYearsText({ awardsFloor: floor, contractYearsCovered: new Set(counted) }, [2018, 2019, 2020, 2021])
 
   it('says a published year the page did not count as not counted here, never as not published', () => {
-    expect(said('2018-01-01', [2020, 2021])).toBe('contracte nenumărate aici')
-    expect(said(null, [2021])).toBe('contracte nenumărate aici')
+    expect(said('2018-01-01', [2020, 2021])).toBe('numărul contractelor nu e afișat aici')
+    expect(said(null, [2021])).toBe('numărul contractelor nu e afișat aici')
   })
 
   it('says not published only before the first day published, and both where both are', () => {
     expect(said('2020-01-01', [2020, 2021])).toBe('contracte nepublicate')
-    expect(said('2020-01-01', [2021])).toBe('contracte nepublicate sau nenumărate aici')
+    expect(said('2020-01-01', [2021])).toBe('contracte nepublicate sau al căror număr nu e afișat aici')
   })
 })

@@ -20,7 +20,8 @@ import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
 import { countyRecordsSearch, startSearches } from '../../lib/home-links'
 import { Bone, HomeBand, TextPending, type NationalState } from './home-chrome'
 import { Glossary } from '../profile/glossary'
-import { OUT_LINK_CLASS } from '../supplier/supplier-parts'
+import { SuppliersNote } from '../profile/suppliers-note'
+import { OUT_LINK_CLASS, QUIET_NOTE_CLASS } from '../supplier/supplier-parts'
 import { takesFilter } from '../../lib/analytics-model'
 
 /** A lede the national read writes, until it lands: two lines, three on a phone. */
@@ -207,6 +208,9 @@ export function HomeReadingBand({ read, year }: { readonly read: NationalRead | 
       <HubSectionHead titleId="procurement-home-reading-title" title={<Trans>Cum citești cifrele</Trans>} />
       <div className="mt-8" data-reveal>
         <Glossary>
+          <div className={`mt-8 max-w-[80ch] ${QUIET_NOTE_CLASS}`}>
+            <SuppliersNote />
+          </div>
           <nav aria-label={t`Mai departe`} className="mt-10 flex flex-wrap gap-x-8 gap-y-1 border-t pt-4">
             {ways.map((way) => (
               <Link key={way.key} to="/procurement/analytics" search={way.search} className={OUT_LINK_CLASS}>

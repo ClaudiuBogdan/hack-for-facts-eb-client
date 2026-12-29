@@ -18,6 +18,7 @@ import { CompactRank } from '../profile/compact-rank'
 import { PeriodContracts } from '../profile/contracts-band'
 import { PartyYearsMatrix } from '../profile/party-years-matrix'
 import { ReadingBand } from '../profile/profile-bands'
+import { SuppliersNote } from '../profile/suppliers-note'
 import { Band, CAPTION_CLASS, EMPTY_CLASS, QUIET_NOTE_CLASS } from '../supplier/supplier-parts'
 
 /**
@@ -199,6 +200,8 @@ export function AboutBand({ profile }: { readonly profile: BuyerProfile }) {
   ].filter((fact): fact is NonNullable<typeof fact> => fact !== null)
   return (
     <ReadingBand idPrefix={INSTITUTION_IDS} facts={facts} through={profile.cutoff.direct}>
+      {/* The years' chart says the number too, where the period has none (before 2018). */}
+      {profile.direct.suppliers !== null || profile.firmsByYear?.length ? <SuppliersNote /> : null}
       {rate !== null ? (
         <p>
           <Trans>Pe locuitor: achizițiile directe împărțite la populația unității administrativ-teritoriale (INS), calculat de Transparenta.eu.</Trans>

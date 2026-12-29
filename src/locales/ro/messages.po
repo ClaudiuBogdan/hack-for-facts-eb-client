@@ -22115,8 +22115,8 @@ msgid "contracte necitite"
 msgstr "contracte necitite"
 
 #: src/features/procurement/lib/supplier-text.ts:66
-msgid "contracte nenumărate aici"
-msgstr "contracte nenumărate aici"
+#~ msgid "contracte nenumărate aici"
+#~ msgstr "contracte nenumărate aici"
 
 #: src/features/procurement/lib/supplier-text.ts:66
 msgid "contracte nepublicate"
@@ -22127,8 +22127,12 @@ msgstr "contracte nepublicate"
 #~ msgstr "contracte nepublicate pentru acest an"
 
 #: src/features/procurement/lib/supplier-text.ts:65
-msgid "contracte nepublicate sau nenumărate aici"
-msgstr "contracte nepublicate sau nenumărate aici"
+msgid "contracte nepublicate sau al căror număr nu e afișat aici"
+msgstr "contracte nepublicate sau al căror număr nu e afișat aici"
+
+#: src/features/procurement/lib/supplier-text.ts:65
+#~ msgid "contracte nepublicate sau nenumărate aici"
+#~ msgstr "contracte nepublicate sau nenumărate aici"
 
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:113
 msgid "Contracte și acorduri-cadru"
@@ -33927,7 +33931,7 @@ msgstr "firme"
 #: src/features/landing/lib/landing-groups.ts:101
 #: src/features/landing/lib/search-filters.ts:79
 #: src/features/private-companies/components/analytics/analytics-add-filter.tsx:36
-#: src/features/private-companies/components/analytics/analytics-answer.tsx:99
+#: src/features/private-companies/components/analytics/analytics-answer.tsx:104
 #: src/features/private-companies/components/analytics/analytics-axis.tsx:149
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:340
 #: src/features/private-companies/components/analytics/analytics-head.tsx:56
@@ -33940,8 +33944,6 @@ msgstr "firme"
 #: src/features/private-companies/components/profile/company-profile-states.tsx:144
 #: src/features/private-companies/seo/private-company-seo.ts:134
 #: src/features/procurement/components/analytics/analytics-filters.tsx:169
-#: src/features/procurement/components/analytics/analytics-view.ts:73
-#: src/features/procurement/components/analytics/analytics-view.ts:76
 msgid "Firme"
 msgstr "Firme"
 
@@ -33951,8 +33953,8 @@ msgstr "Firme"
 
 #: src/features/procurement/components/home/procurement-home-page.tsx:255
 #: src/features/procurement/components/home/procurement-home-page.tsx:339
-msgid "Firme care au vândut direct statului"
-msgstr "Firme care au vândut direct statului"
+#~ msgid "Firme care au vândut direct statului"
+#~ msgstr "Firme care au vândut direct statului"
 
 #: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:239
 msgid "Firme câștigătoare"
@@ -35120,6 +35122,8 @@ msgstr "Furnizor nenumit"
 msgid "furnizori"
 msgstr "furnizori"
 
+#: src/features/procurement/components/analytics/analytics-view.ts:73
+#: src/features/procurement/components/analytics/analytics-view.ts:76
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:153
 msgid "Furnizori"
 msgstr "Furnizori"
@@ -35127,6 +35131,11 @@ msgstr "Furnizori"
 #: src/features/procurement/components/buyer/buyer-bands.tsx:181
 #~ msgid "Furnizori de la care a cumpărat direct, pe an"
 #~ msgstr "Furnizori de la care a cumpărat direct, pe an"
+
+#: src/features/procurement/components/home/procurement-home-page.tsx:253
+#: src/features/procurement/components/home/procurement-home-page.tsx:327
+msgid "Furnizori la achiziții directe"
+msgstr "Furnizori la achiziții directe"
 
 #: src/features/procurement/components/home/home-chart-bands.tsx:497
 #: src/features/procurement/components/home/home-chart-bands.tsx:575
@@ -35179,6 +35188,10 @@ msgstr "Furnizorii apar așa cum îi publică sursa: persoanele fizice sunt un s
 #: src/features/procurement/components/buyer/buyer-bands.tsx:109
 msgid "Furnizorii apar așa cum îi publică sursa: persoanele fizice sunt un singur grup, fără nume. O firmă înregistrată cu două coduri fiscale apare de două ori, așa că partea celor mai mari poate fi mai mare decât arată lista."
 msgstr "Furnizorii apar așa cum îi publică sursa: persoanele fizice sunt un singur grup, fără nume. O firmă înregistrată cu două coduri fiscale apare de două ori, așa că partea celor mai mari poate fi mai mare decât arată lista."
+
+#: src/features/procurement/components/profile/suppliers-note.tsx:11
+msgid "Furnizorii fără nume sau cod afișat sunt numărați împreună, ca unul singur. Achizițiile fără furnizor în date nu intră în acest număr."
+msgstr "Furnizorii fără nume sau cod afișat sunt numărați împreună, ca unul singur. Achizițiile fără furnizor în date nu intră în acest număr."
 
 #: src/features/procurement/components/home/home-chart-bands.tsx:558
 #~ msgid "Furnizorii nenumiți sunt cei pe care platforma nu îi poate numi."
@@ -50239,6 +50252,10 @@ msgstr "Numărul achizițiilor din ianuarie–martie 2018 nu se compară cu alte
 #: src/features/procurement/components/home/home-context-bands.tsx:446
 #~ msgid "Numărul contractelor din {0} nu e disponibil acum."
 #~ msgstr "Numărul contractelor din {0} nu e disponibil acum."
+
+#: src/features/procurement/lib/supplier-text.ts:66
+msgid "numărul contractelor nu e afișat aici"
+msgstr "numărul contractelor nu e afișat aici"
 
 #: src/features/legal/components/legislation-domain-grid.tsx:68
 msgid "Numărul de acte pe domeniu nu a putut fi încărcat."
@@ -69259,13 +69276,23 @@ msgstr "Top 15 UAT-uri după suma totală"
 
 #: src/features/procurement/components/analytics/analytics-view.ts:74
 #: src/features/procurement/components/analytics/analytics-view.ts:77
-msgid "Top 5 firme"
-msgstr "Top 5 firme"
+#~ msgid "Top 5 firme"
+#~ msgstr "Top 5 firme"
 
 #: src/features/procurement/components/analytics/analytics-view.ts:74
 #: src/features/procurement/components/analytics/analytics-view.ts:77
-msgid "Top 5 firme, din lei"
-msgstr "Top 5 firme, din lei"
+#~ msgid "Top 5 firme, din lei"
+#~ msgstr "Top 5 firme, din lei"
+
+#: src/features/procurement/components/analytics/analytics-view.ts:74
+#: src/features/procurement/components/analytics/analytics-view.ts:77
+msgid "Top 5 furnizori"
+msgstr "Top 5 furnizori"
+
+#: src/features/procurement/components/analytics/analytics-view.ts:74
+#: src/features/procurement/components/analytics/analytics-view.ts:77
+msgid "Top 5 furnizori, din lei"
+msgstr "Top 5 furnizori, din lei"
 
 #: src/features/justice/components/analysis/analysis-view.tsx:32
 msgid "Top 5 instanțe, din dosare"

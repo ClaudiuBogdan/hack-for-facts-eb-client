@@ -250,7 +250,7 @@ function HomeFiguresPending({ year }: { readonly year: number }) {
     { key: 'direct', term: <Trans>Achiziții directe, {year}</Trans> },
     { key: 'contracts', term: <Trans>Contracte atribuite, {year}</Trans> },
     { key: 'buyers', term: <Trans>Instituții cu achiziții directe</Trans> },
-    { key: 'suppliers', term: <Trans>Firme care au vândut direct statului</Trans> },
+    { key: 'suppliers', term: <Trans>Furnizori la achiziții directe</Trans> },
   ]
   return (
     <div aria-busy="true">
@@ -324,7 +324,7 @@ function homeFacts(read: NationalRead): readonly HubFact[] {
       key: 'suppliers',
       value: direct.suppliers,
       digits: 0,
-      label: <Trans>Firme care au vândut direct statului</Trans>,
+      label: <Trans>Furnizori la achiziții directe</Trans>,
       note: contract.suppliers !== null ? <Trans>{countText(contract.suppliers)} au câștigat contracte</Trans> : '',
       link: toBand('cine-vinde'),
     })

@@ -1,3 +1,4 @@
+import { SuppliersNote } from '../profile/suppliers-note'
 import { useState, type ReactNode } from 'react'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
@@ -329,6 +330,7 @@ export function MethodBody({ query, answer, className }: { readonly query: Query
           </p>
         ) : null}
         {answer.cutoff ? <p>{cutoffRuleText()}</p> : null}
+        {answer.concentration.data?.firms != null ? <SuppliersNote /> : null}
         {query.valoare ? <p>{t`Un filtru de valoare păstrează doar înregistrările cu valoare publicată; și numărul lor se schimbă.`}</p> : null}
         {query.titlu ? <p>{t`„Titlul conține" caută în titlu, fără diacritice ignorate: „deszăpezire" și „deszapezire" dau răspunsuri diferite.`}</p> : null}
         {adds !== null ? <p>{adds ? t`Rândurile listei, cu „Restul" și cele necunoscute, se adună la total.` : t`Rândurile listei nu se adună exact la total: citirile nu sunt din același moment.`}</p> : null}

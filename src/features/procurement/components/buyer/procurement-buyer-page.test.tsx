@@ -144,6 +144,15 @@ describe('ProcurementBuyerPage', () => {
     expect(awardsRead).not.toHaveBeenCalled()
   })
 
+  it('says what a number of suppliers holds wherever one stands, the years’ chart included', () => {
+    const note = 'Furnizorii fără nume sau cod afișat sunt numărați împreună, ca unul singur. Achizițiile fără furnizor în date nu intră în acest număr.'
+    const base = buyerProfile()
+    expect(renderToStaticMarkup(page())).toContain(note)
+    const unread = { ...base.direct, suppliers: null }
+    expect(renderToStaticMarkup(page({}, { ...INITIAL, profile: buyerProfile({ direct: unread, firmsByYear: [{ year: 2025, count: 56 }] }) }))).toContain(note)
+    expect(renderToStaticMarkup(page({}, { ...INITIAL, profile: buyerProfile({ direct: unread, firmsByYear: null }) }))).not.toContain(note)
+  })
+
   it('shows a year before 2018 by its contract awards, its direct purchases said published from 2018, never „none" (owner, 1 December 2026)', () => {
     const profile = buyerProfile({
       period: yearPeriod(2017),
