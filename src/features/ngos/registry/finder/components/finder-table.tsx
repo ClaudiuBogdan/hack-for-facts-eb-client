@@ -16,7 +16,7 @@ import { shortDate } from '../../short-date'
 import type { FinderIncome, FinderRow, FinderSignal } from '../finder-api'
 import type { Activity } from '../finder-contract'
 import type { Relation } from '../own-list/own-list'
-import { activityLabel, conflictLabel, noStatementText, reasonText, relationLabel, signalKindLabel, signalValueLabel, sourceLabel, trendLabel } from '../finder-words'
+import { activityLabel, conflictLabel, groupText, noStatementText, reasonText, relationLabel, signalKindLabel, signalValueLabel, sourceLabel, trendLabel } from '../finder-words'
 
 /**
  * The finder's rows: one organisation each, with its activity level, what
@@ -198,6 +198,7 @@ export function FinderTable({
                     {rowMeta(row)}
                     <span className="xl:hidden">{` · ${row.registryNumber}`}</span>
                   </span>
+                  {row.outOfFocus ? <span className="mt-0.5 block text-xs text-muted-foreground">{groupText(row.outOfFocus)}</span> : null}
                   <span className="flex flex-wrap items-center gap-x-3 sm:hidden">
                     <Level row={row} />
                     <TaxLine row={row} />

@@ -4,7 +4,7 @@ import { fetchApi } from '@/lib/api/request-credentials'
 import { graphqlQuery, GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import { snapshotFields, snapshotSchema } from '../api'
-import { ACTIVITIES, CONFLICTS, REASONS, RELATIONS, SIGNAL_KINDS, SIGNAL_VALUES, SOURCES, STATEMENT_STATES, TRENDS } from './finder-contract'
+import { ACTIVITIES, CONFLICTS, REASONS, RELATIONS, SPECIAL_GROUPS, SIGNAL_KINDS, SIGNAL_VALUES, SOURCES, STATEMENT_STATES, TRENDS } from './finder-contract'
 
 /**
  * The finder's list and its file. Both carry the visitor's token and are
@@ -54,6 +54,8 @@ const rowSchema = z.object({
   signals: z.array(signalSchema),
   /** The row's place in the user's own list; null where the question carries none. */
   relation: word(RELATIONS).nullable(),
+  /** The one of the six groups its type or its name points to. */
+  outOfFocus: word(SPECIAL_GROUPS).nullable(),
 })
 
 const countSchema = z.array(z.object({ value: z.string().nullable(), count: z.number().int() }))
@@ -66,6 +68,8 @@ const pageSchema = z.object({
     unclearCountyCount: z.number().int().nullable(),
     /** Rows without a linked fiscal code: a list cannot know them. */
     withoutCodeCount: z.number().int(),
+    /** Rows of the six groups in the whole question, shown or hidden. */
+    outOfFocusCount: z.number().int(),
     /** Null: not available. Absent past the first page, which does not ask for them. */
     counts: z.object({ county: countSchema, category: countSchema, status: countSchema, activity: countSchema, relation: countSchema.nullable() }).nullish(),
     loadedYears: z.array(z.number().int()),
@@ -80,14 +84,14 @@ export type FinderPage = z.infer<typeof pageSchema>['ngoFinder']
 export type FinderCounts = NonNullable<FinderPage['counts']>
 
 const COUNT = '{ value count }'
-export const FINDER_QUERY = `query NgoFinder($filter: NgoFinderFilter, $includeNeighbours: Boolean, $ownList: [[String!]!], $first: Int, $after: String, $withCounts: Boolean!) {
-  ngoFinder(filter: $filter, includeNeighbours: $includeNeighbours, ownList: $ownList, first: $first, after: $after) {
+export const FINDER_QUERY = `query NgoFinder($filter: NgoFinderFilter, $includeNeighbours: Boolean, $hideOutOfFocus: Boolean, $ownList: [[String!]!], $first: Int, $after: String, $withCounts: Boolean!) {
+  ngoFinder(filter: $filter, includeNeighbours: $includeNeighbours, hideOutOfFocus: $hideOutOfFocus, ownList: $ownList, first: $first, after: $after) {
     edges { node {
       id registryNumber registrationDate name nameWithheld category status county countyCode locality cui conflicts statementState
       income { fiscalYear amount suspected sourceUrl sourceRowNumber } incomeTrend activity activityReason
-      signals { kind value fiscalYear asOf source sourceUrl } relation
+      signals { kind value fiscalYear asOf source sourceUrl } relation outOfFocus
     } }
-    pageInfo { hasNextPage endCursor } totalCount unclearCountyCount withoutCodeCount loadedYears
+    pageInfo { hasNextPage endCursor } totalCount unclearCountyCount withoutCodeCount outOfFocusCount loadedYears
     counts @include(if: $withCounts) { county ${COUNT} category ${COUNT} status ${COUNT} activity ${COUNT} relation ${COUNT} }
     snapshot { ${snapshotFields} }
   }
@@ -98,6 +102,7 @@ const FORBIDDEN = 'FORBIDDEN'
 export interface FinderSelection {
   readonly filter: Record<string, unknown>
   readonly includeNeighbours: boolean
+  readonly hideOutOfFocus?: true
   /** The user's own list: its codes, by label. Only ever a variable: the API keeps a query's text, never its variables. */
   readonly ownList?: readonly (readonly string[])[]
 }

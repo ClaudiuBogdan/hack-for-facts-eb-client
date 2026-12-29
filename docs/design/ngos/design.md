@@ -1061,9 +1061,9 @@ the page's own head, status bar, tabs and filter panel over another query,
   error and a timeout are the same: the list of §15. A refused read or file
   brings that list back.
 - **The server's document never depends on it.** The document is cached for
-  everyone. The finder's seven keys (`cui`, `neighbours`, `locality`,
-  `income`, `trend`, `activity`, `relation`) are not in the route's search
-  contract, so the server neither reads nor redirects on them;
+  everyone. The finder's eight keys (`cui`, `neighbours`, `locality`,
+  `income`, `trend`, `activity`, `relation`, `groups`) are not in the route's
+  search contract, so the server neither reads nor redirects on them;
   `tests/integration/ngo-registry-filters.spec.ts` holds the document to be
   the same with and without them.
 - **The address** holds the question, as on every page. A fiscal code has 2
@@ -1078,6 +1078,13 @@ the page's own head, status bar, tabs and filter panel over another query,
   rests on, each with its source and date, and what the tax office says
   beside it. A flagged income carries its mark; a missing one is a dash,
   never zero; a missing statement is „nu o avem", never „nu a depus".
+- **Six groups** (religious bodies; hunting and fishing; inter-municipal
+  development; mutual aid; breeders and growers; owners and tenants) are in
+  the list at first (the owner, 29 December 2026). A line under the count says
+  how many there are, which groups, and that the mark comes from the
+  registry's type or from words in the name; a button in it hides them from
+  the list, the counts and the file (`groups=hidden`). A row says „grup după
+  tip sau nume", never that the organisation is one.
 - **The user's own list** (`finder/own-list/`) is a CSV read in the browser.
   Only values that pass a fiscal code's check digit leave the computer, from a
   column the file names or the user picks, never one guessed from its content:

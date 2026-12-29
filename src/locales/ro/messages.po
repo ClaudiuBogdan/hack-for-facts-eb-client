@@ -3982,6 +3982,10 @@ msgstr "{count, plural, one {# zi de ședință} few {# zile de ședință} othe
 msgid "{count, plural, one {+# cerere} few {+# cereri} other {+# de cereri}}"
 msgstr "{count, plural, one {+# cerere} few {+# cereri} other {+# de cereri}}"
 
+#: src/features/ngos/registry/finder/finder-words.ts:111
+msgid "{count, plural, one {Am ascuns una care pare, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.} few {Am ascuns # care par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.} other {Am ascuns # care par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.}}"
+msgstr "{count, plural, one {Am ascuns una care pare, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.} few {Am ascuns # care par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.} other {Am ascuns # care par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.}}"
+
 #: src/features/legal/components/act-versions-band.tsx:173
 msgid "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni} other {Arată toate cele # de versiuni}}"
 msgstr "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni} other {Arată toate cele # de versiuni}}"
@@ -4056,6 +4060,10 @@ msgstr "{count, plural, one {Toate cele # puncte} few {Toate cele # puncte} othe
 #: src/features/statistics/components/detail/detail-year-window-control.tsx:98
 msgid "{count, plural, one {un an} few {# ani} other {# de ani}}"
 msgstr "{count, plural, one {un an} few {# ani} other {# de ani}}"
+
+#: src/features/ngos/registry/finder/finder-words.ts:116
+msgid "{count, plural, one {Una pare, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.} few {# par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.} other {# par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.}}"
+msgstr "{count, plural, one {Una pare, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.} few {# par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.} other {# par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: {names}.}}"
 
 #: src/features/parliament/lib/votes-register-format.ts:34
 msgid "{count, plural, one {vot} few {voturi} other {de voturi}}"
@@ -10069,6 +10077,10 @@ msgstr "aici, prețul median"
 msgid "Ajustat cu inflația"
 msgstr "Ajustat cu inflația"
 
+#: src/features/ngos/registry/finder/finder-words.ts:93
+msgid "ajutor reciproc"
+msgstr "ajutor reciproc"
+
 #: src/features/national-budget/home/components/home-budgets.tsx:53
 #: src/features/national-budget/home/components/home-law.tsx:45
 #~ msgid "ajutoarele de șomaj și programele de ocupare"
@@ -12897,6 +12909,10 @@ msgstr "Arată venituri"
 msgid "Arată voturile"
 msgstr "Arată voturile"
 
+#: src/features/ngos/registry/finder/finder-page.tsx:179
+msgid "Arată-le"
+msgstr "Arată-le"
+
 #~ msgid "ArcGIS API"
 #~ msgstr ""
 
@@ -13063,6 +13079,10 @@ msgstr "Ascunde transcrierea"
 #: src/features/public-enterprises/components/enterprise/enterprise-bands.tsx:254
 msgid "Ascunde valorile, pe ani"
 msgstr "Ascunde valorile, pe ani"
+
+#: src/features/ngos/registry/finder/finder-page.tsx:179
+msgid "Ascunde-le"
+msgstr "Ascunde-le"
 
 #: src/features/ngos/organization/components/purpose-section.tsx:50
 msgid "Ascuns în registru: {label}. De ce?"
@@ -23178,6 +23198,10 @@ msgstr "Creditor"
 msgid "Creează un grup"
 msgstr "Creează un grup"
 
+#: src/features/ngos/registry/finder/finder-words.ts:94
+msgid "crescători și cultivatori"
+msgstr "crescători și cultivatori"
+
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:27
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:35
 msgid "Criteriu"
@@ -23665,6 +23689,10 @@ msgstr "Culoarea arată răspunsul cu cele mai multe voturi. Alege un județ pen
 #: src/components/charts/redesign/series-section.tsx:150
 msgid "Culoarea seriei {name}"
 msgstr "Culoarea seriei {name}"
+
+#: src/features/ngos/registry/finder/finder-words.ts:90
+msgid "culte și asociații religioase"
+msgstr "culte și asociații religioase"
 
 #: src/features/ngos/hub/ngo-hub-labels.ts:34
 msgid "Culte și organizații religioase"
@@ -26931,6 +26959,10 @@ msgstr "Dezvoltare durabilă — Orizont 2020"
 #: src/features/statistics/lib/landing-constants.ts:36
 msgid "Dezvoltare durabilă — Ținte 2030"
 msgstr "Dezvoltare durabilă — Ținte 2030"
+
+#: src/features/ngos/registry/finder/finder-words.ts:92
+msgid "dezvoltare intercomunitară"
+msgstr "dezvoltare intercomunitară"
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:31
 msgid "Dezvoltarea explică peste 80% din creștere"
@@ -31842,6 +31874,14 @@ msgstr "Fără fișă în buget"
 msgid "Fără grupuri: citim doar membrii legislaturii curente."
 msgstr "Fără grupuri: citim doar membrii legislaturii curente."
 
+#: src/features/ngos/registry/finder/finder-words.ts:224
+msgid "fără grupurile aparte"
+msgstr "fără grupurile aparte"
+
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:199
+msgid "Fără grupurile aparte"
+msgstr "Fără grupurile aparte"
+
 #: src/features/justice/lib/justice-format.ts:238
 #~ msgid "fără ICCJ"
 #~ msgstr ""
@@ -35418,6 +35458,10 @@ msgstr "Grup de instituții publice"
 msgid "Grup de interes economic"
 msgstr "Grup de interes economic"
 
+#: src/features/ngos/registry/finder/finder-words.ts:101
+msgid "grup după tip sau nume: {name}"
+msgstr "grup după tip sau nume: {name}"
+
 #: src/features/private-companies/lib/company-legal-forms.ts:20
 msgid "Grup european de interes economic"
 msgstr "Grup european de interes economic"
@@ -35485,6 +35529,7 @@ msgstr "Grupul parlamentar nu a putut fi încărcat"
 msgid "Grupul rămâne cum era."
 msgstr "Grupul rămâne cum era."
 
+#: src/features/ngos/registry/finder/components/finder-filters.tsx:197
 #: src/features/parliament/components/parliament-group-detail-page.tsx:277
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:51
 #: src/features/parliament/components/parliament-members-list-controls.tsx:302
@@ -56857,6 +56902,10 @@ msgstr "pronunțare {0}"
 msgid "Propose a specific and realistic change. For example: \"Redistribute 500,000 lei from personnel expenses to school infrastructure investments.\""
 msgstr "Propune o modificare specifică și realistă. De exemplu: «Redistribuirea a 500.000 lei de la cheltuieli de personal către investiții în infrastructură școlară.»"
 
+#: src/features/ngos/registry/finder/finder-words.ts:95
+msgid "proprietari și chiriași"
+msgstr "proprietari și chiriași"
+
 #: src/features/justice/lib/judicial-labels.ts:58
 msgid "Proprietate intelectuală"
 msgstr "Proprietate intelectuală"
@@ -72085,6 +72134,10 @@ msgstr "Valori pe UAT"
 #: src/components/commitments/CommitmentsTable.tsx:66
 msgid "Values decreased between months - possible correction or reclassification"
 msgstr "Valorile au scăzut între luni - posibilă corecție sau reclasificare"
+
+#: src/features/ngos/registry/finder/finder-words.ts:91
+msgid "vânătoare și pescuit"
+msgstr "vânătoare și pescuit"
 
 #: src/features/procurement/lib/enum-labels.ts:85
 #~ msgid "Valută străină"

@@ -21,6 +21,7 @@ const FULL: FinderQuery = {
   trend: 'rising',
   activity: ['active', 'probably_active'],
   relation: [PARTNER, NONE],
+  hideGroups: true,
 }
 
 describe('the advanced filters in the address', () => {
@@ -34,7 +35,7 @@ describe('the advanced filters in the address', () => {
     expect(written).not.toContain('Partener')
     const search = parseAppSearch(written)
     expect(filtersOf(search, 'CLUJ', RELATIONS)).toEqual({
-      filters: { cui: '12345678', neighbours: true, locality: 'Turda', income: '100k-1m', trend: 'rising', activity: ['active', 'probably_active'], relation: [PARTNER, NONE] },
+      filters: { cui: '12345678', neighbours: true, locality: 'Turda', income: '100k-1m', trend: 'rising', activity: ['active', 'probably_active'], relation: [PARTNER, NONE], hideGroups: true },
       unused: false,
     })
     expect(holdsFinderKeys(search)).toBe(true)
@@ -52,6 +53,7 @@ describe('the advanced filters in the address', () => {
     ['digits for a locality', { locality: `Turda ${'2'.repeat(13)}` }],
     ['neighbours without a county', { neighbours: 'yes' }],
     ['a label of another list', { relation: 'lxyz' }],
+    ['another word for the groups', { groups: 'shown' }],
   ])('drops %s and says that something was not used', (_case, search) => {
     expect(filtersOf(search, null, RELATIONS)).toEqual({ filters: EMPTY_FILTERS, unused: true })
   })

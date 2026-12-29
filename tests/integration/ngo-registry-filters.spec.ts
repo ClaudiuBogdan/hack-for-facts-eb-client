@@ -10,7 +10,7 @@ import { test, expect } from '../utils/ssr-api/test'
 import { waitForHydration } from '../utils/test-helpers'
 
 const PLAIN = '/ngos/registry?registryNumber=24238%2FA%2F2017'
-const ADVANCED = '&cui=12345678&locality=Turda&income=zero&trend=rising&activity=active%2Cunclear&relation=labc'
+const ADVANCED = '&cui=12345678&locality=Turda&income=zero&trend=rising&activity=active%2Cunclear&relation=labc&groups=hidden'
 const SENTENCE = 'Unele filtre din acest link nu au fost aplicate.'
 
 /** A document without what every render writes anew: its clock readings. */

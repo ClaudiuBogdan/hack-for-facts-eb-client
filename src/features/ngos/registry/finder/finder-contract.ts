@@ -23,6 +23,10 @@ export type Conflict = (typeof CONFLICTS)[number]
 export const RELATIONS = ['group_1', 'group_2', 'group_3', 'group_4', 'group_5', 'none'] as const
 export type RelationWord = (typeof RELATIONS)[number]
 
+/** The six groups a user can take out of the list, marked by the register's type or by words in the name. */
+export const SPECIAL_GROUPS = ['religious', 'hunting_fishing', 'inter_municipal', 'mutual_aid', 'breeders_growers', 'owners_tenants'] as const
+export type SpecialGroup = (typeof SPECIAL_GROUPS)[number]
+
 export const SIGNAL_KINDS = ['registry_status', 'statement', 'tax_registration'] as const
 export type SignalKind = (typeof SIGNAL_KINDS)[number]
 

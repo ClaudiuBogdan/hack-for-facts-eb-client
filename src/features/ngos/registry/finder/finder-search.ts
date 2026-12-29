@@ -10,7 +10,7 @@ import type { Relation } from './own-list/own-list'
 
 /**
  * The advanced filters and their address: the plain question's six keys
- * plus the seven below. The server never reads these: `validateRegistrySearch`
+ * plus the eight below. The server never reads these: `validateRegistrySearch`
  * does not know them, so the page's HTML is the same with and without them,
  * and only the browser, once the API has said yes, puts them to use.
  *
@@ -44,11 +44,13 @@ export interface FinderFilters {
   readonly activity: readonly Activity[]
   /** Any of these relations to the user's own list; none is every one. Only ever with a list. */
   readonly relation: readonly Relation[]
+  /** Without the six groups (`SPECIAL_GROUPS`), which the list holds at first. */
+  readonly hideGroups: boolean
 }
 
 export type FinderQuery = RegistryQuery & FinderFilters
 
-export const EMPTY_FILTERS: FinderFilters = { cui: null, neighbours: false, locality: null, income: null, trend: null, activity: [], relation: [] }
+export const EMPTY_FILTERS: FinderFilters = { cui: null, neighbours: false, locality: null, income: null, trend: null, activity: [], relation: [], hideGroups: false }
 export const EMPTY_FINDER: FinderQuery = { ...EMPTY_QUERY, ...EMPTY_FILTERS }
 
 /** A fiscal code as typed or as the address holds it (which reads digits as a number); null for anything that is none. */
@@ -80,6 +82,7 @@ export function filtersOf(search: Record<string, unknown>, county: string | null
     trend: oneOf(TRENDS, search.trend),
     activity: ACTIVITIES.filter((level) => levels.includes(level)),
     relation: relations.filter(({ id }) => related.includes(id)),
+    hideGroups: search.groups === 'hidden',
   }
   const read = finderSearchOf({ ...EMPTY_FINDER, ...filters })
   const unused =
@@ -99,6 +102,7 @@ function finderSearchOf(filters: FinderFilters): Partial<Record<(typeof FINDER_K
     ...(filters.income ? { income: filters.income } : {}),
     ...(filters.trend ? { trend: filters.trend } : {}),
     ...(filters.activity.length > 0 ? { activity: filters.activity.join(',') } : {}),
+    ...(filters.hideGroups ? { groups: 'hidden' } : {}),
     ...(filters.relation.length > 0 ? { relation: filters.relation.map(({ id }) => id).join(',') } : {}),
   }
 }

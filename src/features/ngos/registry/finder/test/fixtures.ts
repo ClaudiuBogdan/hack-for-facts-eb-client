@@ -40,6 +40,7 @@ export function finderRow(overrides: Partial<FinderRow> = {}): FinderRow {
     activityReason: null,
     signals: [...signalsOf('registered', 'income_above_zero', 'income_above_zero', 'tax_active')],
     relation: null,
+    outOfFocus: null,
     ...overrides,
   }
 }
@@ -51,6 +52,7 @@ export function finderPage(rows: readonly FinderRow[], overrides: Partial<Finder
     totalCount: rows.length,
     unclearCountyCount: null,
     withoutCodeCount: 0,
+    outOfFocusCount: 0,
     counts: {
       county: [{ value: 'CJ', count: rows.length }],
       category: [{ value: 'association', count: rows.length }],

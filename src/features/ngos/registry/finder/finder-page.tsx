@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { msg, plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
@@ -19,13 +19,13 @@ import { withView } from '../registry-search'
 import { useAddressed } from '../use-addressed'
 import { viewOf } from '../view'
 import { FinderExport } from './components/finder-export'
-import { ActivityFilters, CodeFilter, PlaceFilters } from './components/finder-filters'
+import { ActivityFilters, CodeFilter, GroupsFilter, PlaceFilters } from './components/finder-filters'
 import { FinderTable } from './components/finder-table'
 import { unappliedText, useRefuseFinder } from './finder-access'
 import type { FinderCounts, FinderPage } from './finder-api'
 import { ACTIVITIES } from './finder-contract'
 import { asFinderQuery, EMPTY_FINDER, filtersOf, finderAddress, finderKey, withFilters, type FinderQuery } from './finder-search'
-import { activitiesLabel, activityBasis, asksLinked, filterPhrases, finderTitle, isEmptyFinder, organizationsText, relationLabel } from './finder-words'
+import { activitiesLabel, activityBasis, asksLinked, filterPhrases, finderTitle, groupsText, isEmptyFinder, organizationsText, relationLabel } from './finder-words'
 import { deleteOwnList, relationsOf, saveOwnList, useOwnList, type OwnList, type Relation } from './own-list/own-list'
 import { OwnListFilter } from './own-list/own-list-filter'
 import { selectionOf, useFinderRead } from './use-finder'
@@ -117,6 +117,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   const [asked, setPage] = useAddressed(view.page, key, (next) => onView({ page: next > 1 ? next : undefined }))
   const read = useFinderRead(query, counties, list, asked)
   const refuse = useRefuseFinder()
+  const groupsId = useId()
   useEffect(() => {
     if (read.refused) refuse()
   }, [read.refused, refuse])
@@ -171,6 +172,14 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
               <span className="text-lg font-semibold tabular-nums">{total === null ? (read.failed ? '' : t`Se citește…`) : organizationsText(total)}</span>
               {level && total !== null ? <span className="block text-muted-foreground">{`${activitiesLabel(level)}: ${activityBasis(level, years, asksLinked(query))}`}</span> : null}
               {head && list ? <ListLine head={head} relations={relations} /> : null}
+              {read.marked > 0 ? (
+                <span className="block max-w-3xl text-muted-foreground">
+                  <span id={groupsId}>{groupsText(read.marked, query.hideGroups)}</span>{' '}
+                  <button type="button" aria-describedby={groupsId} onClick={() => change({ ...query, hideGroups: !query.hideGroups })} className="min-h-11 font-medium text-foreground underline underline-offset-4 sm:min-h-0">
+                    {query.hideGroups ? t`Arată-le` : t`Ascunde-le`}
+                  </button>
+                </span>
+              ) : null}
               {unclear > 0 ? (
                 <span className="block text-muted-foreground">
                   {plural(unclear, {
@@ -243,7 +252,12 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
             </>
           ),
           where: <PlaceFilters query={query} onChange={change} />,
-          which: <CodeFilter query={query} onChange={change} />,
+          which: (
+            <>
+              <CodeFilter query={query} onChange={change} />
+              <GroupsFilter query={query} onChange={change} />
+            </>
+          ),
         }}
         onChange={change}
         open={open}

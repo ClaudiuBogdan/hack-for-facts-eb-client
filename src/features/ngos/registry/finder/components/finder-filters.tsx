@@ -5,7 +5,7 @@ import { afterFocusMoves } from '../../components/after-focus-moves'
 import { ACTIVE, CELL, Chip, FIELD, Group, Row } from '../../components/filter-parts'
 import { ACTIVITIES, TRENDS } from '../finder-contract'
 import { finderCuiOf, INCOME_BANDS, localityOf, type FinderQuery } from '../finder-search'
-import { activitiesLabel, activityBasis, asksLinked, bandLabel, trendLabel } from '../finder-words'
+import { activitiesLabel, activityBasis, asksLinked, bandLabel, groupNames, trendLabel } from '../finder-words'
 
 /** The advanced filters, as rows and one group of the registry's filter panel, built of its parts. */
 
@@ -188,5 +188,17 @@ export function CodeFilter({ query, onChange }: FilterProps) {
       read={(text) => finderCuiOf(text.replace(/\s+/gu, ''))}
       onSet={(cui) => onChange({ ...query, cui })}
     />
+  )
+}
+
+/** Under the code: the six groups out of the list, as the line under the count does it. */
+export function GroupsFilter({ query, onChange }: FilterProps) {
+  return (
+    <Row label={t`Grupuri`}>
+      <button type="button" aria-pressed={query.hideGroups} onClick={() => onChange({ ...query, hideGroups: !query.hideGroups })} className={cn(CELL, 'w-full py-1.5 text-left leading-snug', query.hideGroups && ACTIVE)}>
+        {t`Fără grupurile aparte`}
+        <span className="block text-xs font-normal text-muted-foreground">{groupNames()}</span>
+      </button>
+    </Row>
   )
 }

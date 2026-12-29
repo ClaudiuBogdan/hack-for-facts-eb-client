@@ -196,6 +196,59 @@ describe('the finder’s page', () => {
     expect(document.body.textContent).not.toContain('1'.repeat(11))
   })
 
+  it('shows the six groups at first, says how many there are and what they are, and hides them with one click', async () => {
+    api.fetchFinderPage.mockResolvedValue(finderPage([finderRow({ outOfFocus: 'hunting_fishing' }), finderRow({ id: 'g2', name: 'FUNDATIA EXEMPLU' })], { totalCount: 4321, outOfFocusCount: 1234 }))
+    show({ county: 'CLUJ' })
+    const row = (await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })).closest('tr')!
+    // What the mark rests on is said; the page never says that it is one.
+    expect(row).toHaveTextContent('grup după tip sau nume: vânătoare și pescuit')
+    expect(screen.getByRole('link', { name: 'FUNDATIA EXEMPLU' }).closest('tr')).not.toHaveTextContent('grup')
+    const answer = screen.getByRole('region', { name: 'Răspunsul' })
+    expect(answer).toHaveTextContent(
+      '1.234 par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: culte și asociații religioase, vânătoare și pescuit, dezvoltare intercomunitară, ajutor reciproc, crescători și cultivatori, proprietari și chiriași.',
+    )
+    expect(api.fetchFinderPage.mock.lastCall?.[0]).toEqual({ filter: { countyCode: { eq: 'CJ' } }, includeNeighbours: false })
+    const hide = within(answer).getByRole('button', { name: 'Ascunde-le' })
+    expect(hide).toHaveAccessibleDescription(/^1\.234 par.*proprietari și chiriași\./u)
+    fireEvent.click(hide)
+    expect(addressAfter({ county: 'CLUJ' })).toEqual({ county: 'CLUJ', groups: 'hidden' })
+  })
+
+  it('keeps the switch, and the focus on it, while the list without the groups is read', async () => {
+    const queryClient = createTestQueryClient()
+    api.fetchFinderPage.mockResolvedValueOnce(finderPage([finderRow()], { outOfFocusCount: 7 })).mockReturnValue(new Promise(() => {}))
+    const view = render(<NgoFinderPage search={{}} />, { queryClient })
+    const button = await screen.findByRole('button', { name: 'Ascunde-le' })
+    button.focus()
+    view.rerender(<NgoFinderPage search={{ groups: 'hidden' }} />)
+    // The same number, shown or hidden: known before the answer.
+    expect(screen.getByText(/^Am ascuns 7 care par/u)).toBeInTheDocument()
+    expect(button).toHaveFocus()
+    expect(button).toHaveTextContent('Arată-le')
+    // Another question's number is not this one's.
+    view.rerender(<NgoFinderPage search={{ groups: 'hidden', county: 'CLUJ' }} />)
+    expect(screen.queryByText(/care par/u)).toBeNull()
+  })
+
+  it('keeps the hidden groups counted, in the question and out of the file', async () => {
+    api.fetchFinderPage.mockResolvedValue(finderPage([finderRow()], { outOfFocusCount: 1 }))
+    api.fetchFinderCsv.mockRejectedValue(new Error('offline'))
+    show({ groups: 'hidden' })
+    fireEvent.click(within(await openExport()).getByRole('button', { name: 'Descarcă' }))
+    await waitFor(() => expect(api.fetchFinderCsv.mock.lastCall?.[0]).toEqual({ filter: {}, includeNeighbours: false, hideOutOfFocus: true }))
+    expect(api.fetchFinderPage.mock.lastCall?.[0]).toEqual({ filter: {}, includeNeighbours: false, hideOutOfFocus: true })
+    expect(screen.getByRole('heading', { level: 1, hidden: true })).toHaveTextContent('fără grupurile aparte')
+    expect(screen.getByText(/^Am ascuns una care pare/u)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Arată-le', hidden: true }))
+    expect(addressAfter({ groups: 'hidden' })).toEqual({})
+  })
+
+  it('says nothing of the groups where there is none', async () => {
+    show()
+    await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
+    expect(document.body).not.toHaveTextContent('grupuri aparte')
+  })
+
   it('says when the registry already has a newer export than the list', async () => {
     const page = finderPage([finderRow()])
     api.fetchFinderPage.mockResolvedValue({ ...page, snapshot: { ...page.snapshot, isCurrent: false } })
@@ -212,6 +265,8 @@ describe('the finder’s page', () => {
     expect(within(panel).getByRole('button', { name: /Și județele vecine/ })).toBeDisabled()
     fireEvent.click(within(panel).getByRole('button', { name: /^Neclare/ }))
     expect(addressAfter({})).toEqual({ activity: 'unclear' })
+    fireEvent.click(within(panel).getByRole('button', { name: /^Fără grupurile aparte.*vânătoare și pescuit/ }))
+    expect(addressAfter({})).toEqual({ groups: 'hidden' })
     const code = within(panel).getByRole('textbox', { name: 'Codul de identificare fiscală' })
     fireEvent.change(code, { target: { value: '1'.repeat(11) } })
     fireEvent.submit(code)
