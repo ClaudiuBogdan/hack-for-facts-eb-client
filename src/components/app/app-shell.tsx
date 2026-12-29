@@ -54,7 +54,7 @@ export function AppShell({
   const hasSentryConsent = useSentryConsent();
   const hideMobileBottomDock = shouldHideMobileBottomDock(pathname);
   // A page that doesn't exist is no page being worked on: the not-found page shows no notice.
-  const notFound = useRouterState({ select: (state) => state.matches.some((match) => match.status === "notFound" || match.globalNotFound) });
+  const notFound = useRouterState({ select: (state) => state.matches.some((match) => match.status === "notFound" || match._notFound) });
   // A full-bleed viewer fills the window under the page notice: the main area is at least the window's height (not on
   // its not-found card).
   const fullHeight = isFullHeightPage(pathname) && !notFound;

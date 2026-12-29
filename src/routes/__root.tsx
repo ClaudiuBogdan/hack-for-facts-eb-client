@@ -15,6 +15,7 @@ import { siteOrganizationId } from "@/lib/site-organization";
 import {
   DEFAULT_LOCALE,
   dynamicActivate,
+  addsTextsOnIntent,
   preloadCatalogs,
   normalizeLocale,
   resolveLocale,
@@ -57,7 +58,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       if (active !== null && active !== locale) return loadAsDocument(location.href);
     }
     await Promise.all([
-      preload ? preloadCatalogs({ locale, pathname: location.pathname }) : dynamicActivate(locale, { pathname: location.pathname }),
+      // The router follows a redirect met on intent itself, past `quietRoutePreloads`: the target's texts are added here,
+      // ahead of its code.
+      preload && !addsTextsOnIntent(locale, location.pathname)
+        ? preloadCatalogs({ locale, pathname: location.pathname })
+        : dynamicActivate(locale, { pathname: location.pathname }),
       prepareChartLink({ pathname: location.pathname, search: location.searchStr }),
     ])
 

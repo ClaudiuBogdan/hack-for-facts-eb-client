@@ -4,7 +4,7 @@ import { DA_DISCLOSURE_CHANGE_BOUND_SECONDS, removeDaQueriesWhenUnshown } from '
 import { noteKey, subscribeNewestKey } from '@/lib/disclosure-key'
 import { createElement, Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { notifyManager, useQuery, useQueryClient, type Query, type QueryClient, type QueryFunction, type QueryFunctionContext } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { useRouter, type AnyRouter } from '@tanstack/react-router'
 import { readDisclosureNow } from '../api/procurement-da-release-status'
 
 /**
@@ -79,6 +79,21 @@ export function seedVersionsOf(matches: readonly { readonly loaderData?: unknown
     const data = match.loaderData
     return data && typeof data === 'object' && 'disclosure' in data ? [(data as { readonly disclosure?: string | null }).disclosure ?? null] : []
   })
+}
+
+/**
+ * The same for the pages the router keeps after they are left or preloaded. The router lists them to nobody but
+ * `clearCache`'s filter, and this one keeps every page it is shown.
+ */
+export function cachedSeedVersionsOf(router: Pick<AnyRouter, 'clearCache'>): readonly (string | null)[] {
+  const kept: { readonly loaderData?: unknown }[] = []
+  router.clearCache({
+    filter: (match) => {
+      kept.push(match)
+      return false
+    },
+  })
+  return seedVersionsOf(kept)
 }
 
 /** When the server renders the page was seeded from read their publication. */
@@ -184,7 +199,8 @@ export function useDisclosureWatch(): void {
           // Pages left keep their seeds in the router's cache: none outlives the bound.
           router.clearCache()
           // A tab with nothing watched (another section of the site) only changes state: its loaders are not run again.
-          if (holdsWatched(client, router.state.matches)) void purgePublication(client, { clearCache: () => router.clearCache(), invalidate: () => router.invalidate() })
+          // While a page loads, the router keeps the one being left where neither list shows it, for a way back.
+          if (holdsWatched(client, router.state.matches) || router.state.status === 'pending') void purgePublication(client, { clearCache: () => router.clearCache(), invalidate: () => router.invalidate() })
         },
         Math.max(0, lastReadAt() + UNREADABLE_AFTER_MS + 1 - Date.now()),
       )
@@ -219,7 +235,7 @@ export function useDisclosureWatch(): void {
     const changed =
       before !== null
         ? before !== version
-        : [...served, ...seedVersionsOf(router.state.matches), ...seedVersionsOf(router.stores.cachedMatches.get())].some((seed) => seed !== version)
+        : [...served, ...seedVersionsOf(router.state.matches), ...cachedSeedVersionsOf(router)].some((seed) => seed !== version)
     if (changed) void purgePublication(client, purgeRouter)
     // readAt: each successful reading, the same publication included, may end an unreadable spell.
   }, [client, router, served, version, readAt])

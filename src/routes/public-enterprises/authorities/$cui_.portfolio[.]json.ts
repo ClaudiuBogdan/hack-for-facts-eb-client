@@ -30,7 +30,8 @@ const VERSIONED = {
  * its own: a copy is cached a day under the version it is, a request for
  * another (a client of another deploy, mid-rollout) is a 409 nothing keeps,
  * and a request with no version is served uncached. An unknown authority is a
- * 404, never cached.
+ * 404, never cached. Beside the page (`$cui_`), not under it: Start would run the
+ * page's own params check first, and answer its `notFound()` with a 200.
  */
 async function respond(request: Request, cui: string): Promise<Response> {
   const asked = new URL(request.url).searchParams.get('v')
@@ -43,7 +44,7 @@ async function respond(request: Request, cui: string): Promise<Response> {
   return json(200, portfolio, asked === null ? UNCACHED : VERSIONED)
 }
 
-export const Route = createFileRoute('/public-enterprises/authorities/$cui/portfolio.json')({
+export const Route = createFileRoute('/public-enterprises/authorities/$cui_/portfolio.json')({
   server: {
     handlers: {
       GET: ({ request, params }) => respond(request, params.cui),

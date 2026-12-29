@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 type RenderContext = { readonly router: unknown; readonly request: Request; readonly responseHeaders: Headers }
 const start = vi.hoisted(() => ({
   render: null as null | ((ctx: RenderContext) => Promise<Response>),
-  loaderStatus: 200,
+  /** What `setResponseStatus` was last given, by a loader or by the entry. */
+  setStatus: undefined as undefined | number,
 }))
 
 vi.mock('@tanstack/react-start/server', () => ({
@@ -16,10 +17,12 @@ vi.mock('@tanstack/react-start/server', () => ({
     start.render = render
     return async () => new Response()
   },
+  // As Start answers: a status set on the response wins over the router's.
   defaultStreamHandler: async ({ router, responseHeaders }: { readonly router: ReturnType<typeof routerWith>; readonly responseHeaders: Headers }) =>
-    new Response('<html>…</html>', { status: router.stores.statusCode.get(), headers: responseHeaders }),
+    new Response('<html>…</html>', { status: start.setStatus ?? router._serverResult.status, headers: responseHeaders }),
   getRequestUrl: () => new URL('https://transparenta.eu/alegeri/ro:european:2007'),
-  getResponseStatus: () => start.loaderStatus,
+  getResponseStatus: () => start.setStatus ?? 200,
+  setResponseStatus: (status: number) => void (start.setStatus = status),
 }))
 vi.mock('@/lib/i18n-server-catalogs', () => ({ installServerCatalogs: () => undefined }))
 vi.mock('@/lib/i18n-request-scope', () => ({ installRequestScopedI18n: () => undefined, runWithRequestI18n: <T>(callback: () => T) => callback() }))
@@ -27,8 +30,7 @@ vi.mock('@/lib/i18n-request-scope', () => ({ installRequestScopedI18n: () => und
 await import('./server')
 
 function routerWith(status: number) {
-  let current = status
-  return { stores: { statusCode: { get: () => current, set: (next: number) => void (current = next) } }, state: { matches: [] } }
+  return { _serverResult: { type: 'render', status }, state: { matches: [] } }
 }
 
 const answer = (routerStatus: number) =>
@@ -41,11 +43,11 @@ const answer = (routerStatus: number) =>
 
 describe('src/server.ts, a page served as a 503', () => {
   beforeEach(() => {
-    start.loaderStatus = 200
+    start.setStatus = undefined
   })
 
   it('names when to come back, and is kept by no cache', async () => {
-    start.loaderStatus = 503
+    start.setStatus = 503
     const response = await answer(200)
     expect(response.status).toBe(503)
     expect(Object.fromEntries(response.headers)).toMatchObject({ 'retry-after': '5', 'cache-control': 'no-store', 'cdn-cache-control': 'no-store' })
@@ -55,7 +57,9 @@ describe('src/server.ts, a page served as a 503', () => {
     const whole = await answer(200)
     expect(whole.headers.get('cdn-cache-control')).toBe('s-maxage=600')
     expect(whole.headers.has('retry-after')).toBe(false)
-    start.loaderStatus = 503
-    expect((await answer(404)).headers.has('retry-after')).toBe(false)
+    start.setStatus = 503
+    const missing = await answer(404)
+    expect(missing.status).toBe(404)
+    expect(missing.headers.has('retry-after')).toBe(false)
   })
 })

@@ -52,6 +52,6 @@ describe('the addresses beside it', () => {
     ['/entities/4305857', '/entities/$cui'],
     ['/entities', '/entities/'],
   ])('%s is the page of %s', (address, routeId) => {
-    expect(router.getMatchedRoutes(address).foundRoute?.id).toBe(routeId)
+    expect(router.getMatchedRoutes(address)[2]?.id).toBe(routeId)
   })
 })

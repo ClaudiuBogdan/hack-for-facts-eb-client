@@ -28,6 +28,7 @@ vi.mock('../api/procurement-da-release-status', () => ({
 const router = vi.hoisted(() => ({
   matches: [] as { loaderData?: unknown }[],
   cachedMatches: [] as { loaderData?: unknown }[],
+  status: 'idle' as 'idle' | 'pending',
   invalidate: vi.fn(() => Promise.resolve()),
   clearCache: vi.fn(),
   resolved: [] as (() => void)[],
@@ -36,9 +37,12 @@ const router = vi.hoisted(() => ({
 const routerInstance = vi.hoisted(() => ({ current: null as unknown }))
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => (routerInstance.current ??= {
-    stores: { cachedMatches: { get: () => router.cachedMatches } },
     invalidate: router.invalidate,
-    clearCache: router.clearCache,
+    // As the router's: the filter says which of the kept pages go, and none given means all.
+    clearCache: router.clearCache.mockImplementation((options?: { filter?: (match: { loaderData?: unknown }) => boolean }) => {
+      const filter = options?.filter
+      router.cachedMatches = filter ? router.cachedMatches.filter((match) => !filter(match)) : []
+    }),
     subscribe: (_event: string, listener: () => void) => {
       router.resolved.push(listener)
       return () => {
@@ -46,7 +50,7 @@ vi.mock('@tanstack/react-router', () => ({
       }
     },
     get state() {
-      return { matches: router.matches }
+      return { matches: router.matches, status: router.status }
     },
   }),
 }))
@@ -68,6 +72,7 @@ beforeEach(() => {
   release.onRead = null
   router.matches = []
   router.cachedMatches = []
+  router.status = 'idle'
   router.invalidate.mockClear()
   router.clearCache.mockClear()
   router.resolved = []
@@ -144,7 +149,9 @@ describe('useDisclosureWatch', () => {
     router.cachedMatches = [{ loaderData: { disclosure: 'on:t1:d6:p1' } }]
     watch.rerender()
     await waitFor(() => expect(client.getQueryData(['procurement', 'supplier', 'x'])).toBeUndefined())
-    expect(router.clearCache).toHaveBeenCalled()
+    // Without a filter: every kept page goes, not only looked at.
+    expect(router.clearCache).toHaveBeenCalledWith()
+    expect(router.cachedMatches).toEqual([])
     expect(router.invalidate).toHaveBeenCalled()
   })
 
@@ -364,6 +371,24 @@ describe('privacy fails closed: what review 8 found', () => {
     expect(isDisclosureUnreadable()).toBe(true)
     expect(router.clearCache).toHaveBeenCalledWith()
     expect(isSeedCurrent({ disclosure: 'on:t1:d6:p1' })).toBe(false)
+  })
+
+  it('the deadline passing while the next page still loads purges too: the page being left is then in neither list', async () => {
+    vi.useFakeTimers()
+    forgetVerifiedPublicationForTests()
+    const client = newClient()
+    release.failing = true
+    router.status = 'pending'
+    render(
+      <QueryClientProvider client={client}>
+        <DisclosureWatch />
+      </QueryClientProvider>,
+    )
+    await at(659_000)
+    expect(router.invalidate).not.toHaveBeenCalled()
+    await at(2_000)
+    expect(isDisclosureUnreadable()).toBe(true)
+    expect(router.invalidate).toHaveBeenCalledTimes(1)
   })
 
   it('a CDN copy\'s age counts: the clock starts from when its render read the publication, not from hydration', async () => {

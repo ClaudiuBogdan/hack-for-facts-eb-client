@@ -844,7 +844,7 @@ Sibiu transport ADIs); a list that drops the sector's number (Sector 3); two spe
 - **Reads.** Only server code imports the snapshot. The route's loader reads it behind `import.meta.env.SSR`
   (`api/authority-portfolio-server.ts`), so the client bundle drops the read and the file. A client-side
   navigation fetches the authority's part from `/public-enterprises/authorities/$cui/portfolio.json`, a server
-  route (`$cui/portfolio[.]json.ts`), and parses it against the schema. That path is outside `/api`, which the
+  route (`$cui_.portfolio[.]json.ts`), and parses it against the schema. That path is outside `/api`, which the
   dev server proxies to the API. The router keeps a portfolio once read (`staleTime: Infinity`); the page caches
   publicly (`s-maxage=3600`), the JSON likewise. An authority the snapshot does not hold, or a path that is not
   a canonical CUI, is a 404 with the way back, and offers no link a 404 might answer.

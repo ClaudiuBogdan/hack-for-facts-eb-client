@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { createMemoryHistory, createRouter, HeadContent, RouterContextProvider, type AnyRoute } from '@tanstack/react-router'
+import { getSsrStatus } from '@tanstack/react-router/ssr/server'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FUNKY } from '@/features/ngos/organization/test/fixtures'
@@ -65,7 +66,7 @@ async function shareTags(href: string, loaderData?: unknown) {
   )
   const of = (key: string) => [...html.matchAll(/<meta ([^>]*)\/>/gu)].map((match) => match[1]!).filter((tag) => tag.includes(`"${key}"`)).map((tag) => /content="([^"]*)"/u.exec(tag)?.[1]?.replace(/&amp;/gu, '&'))
   return {
-    status: instance.state.statusCode,
+    status: getSsrStatus(instance),
     image: of('og:image'),
     alt: of('og:image:alt'),
     size: [...of('og:image:width'), ...of('og:image:height')],
