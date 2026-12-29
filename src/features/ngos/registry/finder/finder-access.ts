@@ -1,10 +1,11 @@
-import { useCallback } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useHydrated } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { isNgoFinderAvailable } from '@/config/env'
 import { useOptionalAuth } from '@/lib/auth'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
+import { authStore } from '@/lib/auth/auth-store'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { FINDER_KEYS } from '@/lib/privacy/ngo-finder-filters'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
@@ -36,12 +37,16 @@ export async function fetchFinderAccess(signal?: AbortSignal): Promise<boolean> 
  */
 export type FinderAccess = 'off' | 'pending' | 'granted' | 'refused'
 
+/** Whether sign-in gave up loading: the visitor stays unknown for good. */
+const signInFailed = () => authStore.getSnapshot().clerkUnavailable
+
 const accessKey = (userId: string | null) => ['ngo-finder-access', userId] as const
 
 export function useFinderAccess(): FinderAccess {
   const available = isNgoFinderAvailable()
   const hydrated = useHydrated()
   const auth = useOptionalAuth()
+  const unknowable = useSyncExternalStore(authStore.subscribe, signInFailed, () => false)
   const userId = auth?.isLoaded && auth.isSignedIn ? (auth.user?.id ?? null) : null
   const answer = useQuery({
     queryKey: accessKey(userId),
@@ -54,7 +59,7 @@ export function useFinderAccess(): FinderAccess {
   })
   if (!available) return 'off'
   // The server's document is everyone's: it never depends on the visitor.
-  if (!hydrated || (auth && !auth.isLoaded)) return 'pending'
+  if (!hydrated || (auth && !auth.isLoaded && !unknowable)) return 'pending'
   if (userId === null || answer.isError) return 'refused'
   if (answer.isPending) return 'pending'
   return answer.data === true ? 'granted' : 'refused'

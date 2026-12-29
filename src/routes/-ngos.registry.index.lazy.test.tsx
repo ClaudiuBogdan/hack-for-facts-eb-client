@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createTestQueryClient, fireEvent, render, screen, waitFor } from '@/test/test-utils'
-import type { AuthContextValue } from '@/lib/auth/auth-store'
+import { authStore, type AuthContextValue } from '@/lib/auth/auth-store'
 
 const state = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
@@ -21,8 +21,9 @@ vi.mock('@/config/env', () => ({ getApiBaseUrl: () => 'https://api.example.com',
 vi.mock('@/lib/auth', () => ({ useOptionalAuth: () => state.auth }))
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: state.graphqlQuery }))
 vi.mock('@/features/ngos/registry/components/registry-list-page', () => ({
-  NgoRegistryListPage: ({ notice, onSearch }: { readonly notice?: string | null; readonly onSearch: (query: object) => void }) => (
+  NgoRegistryListPage: ({ notice, onSearch, onView }: { readonly notice?: string | null; readonly onSearch: (query: object) => void; readonly onView: (view: object) => void }) => (
     <div>
+      <button onClick={() => onView({ by: 'an' })}>View</button>
       <button onClick={() => onSearch({ status: null, county: 'CLUJ', category: null, publicUtility: null, q: null, registryNumber: null })}>List</button>
       <p>{notice}</p>
     </div>
@@ -73,6 +74,16 @@ describe('the registry page', () => {
     expect(screen.queryByText('Finder')).toBeNull()
     screen.getByText('List').click()
     expect(state.navigate.mock.lastCall?.[0].search({ lang: 'en', activity: 'active', cui: 12345678 })).toEqual({ lang: 'en', county: 'CLUJ' })
+    screen.getByText('View').click()
+    expect(state.navigate.mock.lastCall?.[0].search({ lang: 'en', trend: 'up', county: 'CLUJ' })).toEqual({ lang: 'en', county: 'CLUJ', by: 'an' })
+  })
+
+  it('says it too when sign-in itself cannot load', async () => {
+    state.auth = visitor(false, false)
+    vi.spyOn(authStore, 'getSnapshot').mockReturnValue({ ...authStore.getSnapshot(), clerkUnavailable: true })
+    await show()
+    expect(screen.getByText(SENTENCE)).toBeInTheDocument()
+    vi.restoreAllMocks()
   })
 
   it('goes back to the list, with the sentence, when the API takes its yes back', async () => {

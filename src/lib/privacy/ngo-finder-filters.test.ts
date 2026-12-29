@@ -22,6 +22,7 @@ describe('withoutFinderFilters', () => {
 
   it('finds them where the address was escaped in part, or written in HTML', () => {
     expect(withoutFinderFilters('/cookies?redirect=/ngos/registry%3Flocality%3DTurda%26county%3DCLUJ%26activity%3Dactive&lang=en')).toBe('/cookies?redirect=/ngos/registry%3Fcounty%3DCLUJ&lang=en')
+    expect(withoutFinderFilters('/cookies?redirect=/ngos/registry?county=CLUJ%26locality=Turda%26page=2')).toBe('/cookies?redirect=/ngos/registry?county=CLUJ%26page=2')
     expect(withoutFinderFilters('<a href="/ngos/registry?county=CLUJ&amp;activity=active&amp;page=2">')).toBe('<a href="/ngos/registry?county=CLUJ&amp;page=2">')
   })
 

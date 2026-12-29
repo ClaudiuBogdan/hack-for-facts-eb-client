@@ -27,7 +27,8 @@ const LEVEL_MARK: Readonly<Record<Activity, { readonly Icon: LucideIcon; readonl
   active: { Icon: CircleCheck, tone: 'text-emerald-700 dark:text-emerald-400' },
   probably_active: { Icon: CircleDashed, tone: 'text-emerald-700 dark:text-emerald-400' },
   inactive: { Icon: CircleMinus, tone: 'text-muted-foreground' },
-  unclear: { Icon: CircleHelp, tone: 'text-amber-700 dark:text-amber-400' },
+  // Quiet: what we do not know is no warning about the organisation.
+  unclear: { Icon: CircleHelp, tone: 'text-muted-foreground' },
 }
 
 /** What the tax office says that the level does not: anything but „active". */
@@ -183,7 +184,7 @@ export function FinderTable({
                   <Link
                     {...(ngoProfileLink({ cui: row.cui, registryNumber: row.registryNumber }) ?? { to: '/ngos/registry' })}
                     className={cn('line-clamp-2 break-words font-medium hover:underline', row.activity === 'inactive' ? 'text-muted-foreground' : 'text-foreground')}
-                    title={row.name ?? undefined}
+                    title={row.nameWithheld ? undefined : (row.name ?? undefined)}
                   >
                     {row.nameWithheld ? t`Nume în curs de verificare` : (row.name ?? row.registryNumber)}
                   </Link>

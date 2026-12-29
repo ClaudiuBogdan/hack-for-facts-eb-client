@@ -48849,6 +48849,10 @@ msgstr "we do not cover every chamber for this day"
 msgid "Nu avem alegeri pentru această localitate."
 msgstr "We have no elections for this locality."
 
+#: src/features/ngos/registry/finder/finder-words.ts:52
+msgid "nu avem date suficiente"
+msgstr "we do not have enough data"
+
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:223
 msgid "nu avem metadate de acoperire; ziua nu este confirmată"
 msgstr "we have no coverage metadata; the day is not confirmed"
