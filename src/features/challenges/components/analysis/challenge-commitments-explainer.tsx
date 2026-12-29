@@ -8,6 +8,8 @@ import type { ChallengeLocale } from '../../types'
 type ChallengeCommitmentsExplainerProps = {
   readonly periodMovements?: boolean
   readonly locale: ChallengeLocale
+  /** Whom the first sentence is about: only a city hall is called one. */
+  readonly subject: 'city-hall' | 'entity'
   readonly reportType: Extract<
     GqlReportType,
     'PRINCIPAL_AGGREGATED' | 'SECONDARY_AGGREGATED' | 'DETAILED'
@@ -25,6 +27,10 @@ const EXPLAINER_COPY = {
       'Această pagină arată angajamentele bugetare agregate la nivel de ordonator principal. Totalurile includ atât primăria, cât și instituțiile finanțate prin același ordonator principal.',
     detailedPrimary:
       'Această pagină arată doar angajamentele bugetare raportate direct de primărie. Instituțiile finanțate prin același ordonator principal nu sunt incluse.',
+    aggregatedEntity:
+      'Această pagină arată angajamentele bugetare agregate la nivel de ordonator principal. Totalurile includ atât angajamentele raportate direct de entitate, cât și instituțiile finanțate prin același ordonator principal.',
+    detailedEntity:
+      'Această pagină arată doar angajamentele bugetare raportate direct de această entitate. Instituțiile finanțate prin același ordonator principal nu sunt incluse.',
     perCapita:
       'Valorile sunt afișate per capita, împărțite la numărul de locuitori.',
     inflationAdjusted:
@@ -44,6 +50,10 @@ const EXPLAINER_COPY = {
       'This page shows budget commitments aggregated at the main-creditor level. Totals include both the city hall and institutions financed through the same main creditor.',
     detailedPrimary:
       'This page shows only the budget commitments reported directly by the city hall. Institutions financed through the same main creditor are excluded.',
+    aggregatedEntity:
+      'This page shows budget commitments aggregated at the main-creditor level. Totals include both the commitments reported directly by the entity and the institutions financed through the same main creditor.',
+    detailedEntity:
+      'This page shows only the budget commitments reported directly by this entity. Institutions financed through the same main creditor are excluded.',
     perCapita:
       'Values are displayed per capita, divided by the number of inhabitants.',
     inflationAdjusted:
@@ -59,6 +69,7 @@ const EXPLAINER_COPY = {
 
 export function ChallengeCommitmentsExplainer({
   locale,
+  subject,
   periodMovements = false,
   reportType,
   inflationAdjusted,
@@ -68,8 +79,8 @@ export function ChallengeCommitmentsExplainer({
   const copy = EXPLAINER_COPY[locale]
   const primaryParagraph =
     reportType !== 'DETAILED'
-      ? copy.aggregatedPrimary
-      : copy.detailedPrimary
+      ? subject === 'city-hall' ? copy.aggregatedPrimary : copy.aggregatedEntity
+      : subject === 'city-hall' ? copy.detailedPrimary : copy.detailedEntity
 
   const filterSuffix = [
     isPerCapita ? copy.perCapita : null,

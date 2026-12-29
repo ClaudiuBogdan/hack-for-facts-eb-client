@@ -1250,12 +1250,22 @@ const NO_PROMULGATION_DAY: ReadonlySet<string> = new Set(["undated_decree", "no_
  * A day counts only in the law's own year or in the December before it (laws 1 to 9 of 1998 were signed in December
  * 1997): the source prints a few in a wrong year (Law 6/2016), and then the page says nothing at all. The missing day
  * is said only of a bill that has steps from the Chamber.
+ *
+ * This line stands only on the law's listed record: the two chambers print different days for 3% of the laws, and a law
+ * has one day. The steps keep each chamber's own day, with its source.
  */
 function promulgationOf(
-  raw: Pick<RawParliamentBillDetail, "billKey" | "dossierBillKeys" | "finalLawYear" | "promulgatedAt" | "promulgatedAtBasis">,
-): Pick<ParliamentBillLawMilestone, "promulgatedAt" | "promulgationDayMissing"> {
+  raw: Pick<RawParliamentBillDetail, "billKey" | "canonicalBillKey" | "dossierBillKeys" | "finalLawYear" | "promulgatedAt" | "promulgatedAtBasis">,
+): Pick<ParliamentBillLawMilestone, "promulgatedAt" | "promulgatedAtSource" | "promulgationDayMissing"> {
   const { promulgatedAt: day, finalLawYear: year } = raw;
-  if (day) return year != null && (day.startsWith(`${year}-`) || day.startsWith(`${year - 1}-12-`)) ? { promulgatedAt: day } : {};
+  if (raw.canonicalBillKey && raw.canonicalBillKey !== raw.billKey) return {};
+  if (day) {
+    if (year == null || !(day.startsWith(`${year}-`) || day.startsWith(`${year - 1}-12-`))) return {};
+    // The record whose step gave the day: this one, or the other chamber's.
+    const twin = raw.dossierBillKeys?.find((key) => key !== raw.billKey);
+    const source = { decree_event: raw.billKey, twin_decree_event: twin }[raw.promulgatedAtBasis ?? ""];
+    return { promulgatedAt: day, ...(source ? { promulgatedAtSource: source.startsWith("senat:") ? "senat" : "camera" } : {}) };
+  }
   const hasChamberSteps = (raw.dossierBillKeys ?? [raw.billKey]).some((key) => !key.startsWith("senat:"));
   return hasChamberSteps && NO_PROMULGATION_DAY.has(raw.promulgatedAtBasis ?? "") ? { promulgationDayMissing: true } : {};
 }

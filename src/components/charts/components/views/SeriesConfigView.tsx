@@ -274,18 +274,18 @@ export function SeriesConfigView() {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <a href="#" onClick={(e) => { e.preventDefault(); goToOverview(); }}>Chart</a>
+                <a href="#" onClick={(e) => { e.preventDefault(); goToOverview(); }}><Trans>Chart</Trans></a>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <a href="#" onClick={(e) => { e.preventDefault(); goToConfig(); }}>Chart Config</a>
+                <a href="#" onClick={(e) => { e.preventDefault(); goToConfig(); }}><Trans>Chart Config</Trans></a>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>Config</BreadcrumbPage>
+              <BreadcrumbPage><Trans>Configure Series</Trans></BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
