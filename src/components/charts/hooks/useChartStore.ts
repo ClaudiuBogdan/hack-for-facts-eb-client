@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { chartsStore } from '../local-store/charts-store';
 import { generateRandomColor } from '../components/chart-renderer/utils';
 import { Analytics } from '@/lib/analytics';
+import { keepLanguage } from '@/lib/keep-language';
 import { useUserCurrency } from '@/lib/hooks/useUserCurrency';
 import { useChartHistory } from './useChartHistory';
 import { getAdvancedMapDatasetCopyTitle } from '@/features/maps-hub/utils/copy-title';
@@ -91,7 +92,7 @@ export function useChartStore() {
       return;
     }
     Analytics.capture(Analytics.EVENTS.ChartDeleted, { chart_id: chart.id });
-    navigate({ to: "/charts" });
+    navigate({ to: "/charts", search: keepLanguage as never });
     toast.success(t`Chart deleted`);
   }, [chart.id, navigate]);
 
