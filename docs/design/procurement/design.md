@@ -1388,6 +1388,8 @@ the hospital's direct-purchase money in 2025).
 - **Context is the purchase's own year** (the year in progress through the
   cutoff), not the last twelve months: a 2021 purchase's page describes
   2021, whenever it is read. Party links carry that year.
+  A purchase dated after the year in progress carries the pair's years on to its own
+  month, so the count and the chart hold it; every year not whole in SEAP is dashed.
 - **The receipt is sorted by money**, numbered as SEAP lists it, with each
   line's share; a line the value leaves out is struck and said; the total is
   the purchase's value.
