@@ -483,6 +483,12 @@ function listing(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')} ${t`și`} ${parts[parts.length - 1]}`
 }
 
+/** The newest PNRR payments can be missing in any year, a past one too (owner, 27 December 2026); null without payments. */
+export function pnrrBatchesText(model: CompanyProfileModel): string | null {
+  const paid = model.money.flows.some((flow) => flow.flowType === 'pnrr_payment' && flow.count > 0)
+  return paid ? t`Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi.` : null
+}
+
 /** Why the PNRR records can outnumber the payments; null without at least two. */
 export function pnrrCorrectionText(model: CompanyProfileModel): string | null {
   const records = model.money.flows.find((flow) => flow.flowType === 'pnrr_payment')?.count ?? 0
@@ -567,16 +573,18 @@ export function flowPeriod(flowType: string, rows: PrivateCompanyPublicMoney['by
 
 /**
  * The contract awards the company won, as the winner's list serves them: from which year, how many, how many carry a
- * value, and the date the data runs to. Counted apart from the contracts of `moneyLede`.
+ * value, and the day the data is from when the API says it. Counted apart from the contracts of `moneyLede`.
  */
-export function awardsLede(contracts: Pick<CompanyContractsRead, 'count' | 'withValue' | 'dataAsOf' | 'floor'>): string {
+export function awardsLede(contracts: Pick<CompanyContractsRead, 'count' | 'withValue' | 'awardsAsOf' | 'floor'>): string {
   const from = contracts.floor.slice(0, 4)
   const awards = plural(contracts.count, { one: '# contract atribuit', few: '# contracte atribuite', other: '# de contracte atribuite' })
   return [
     t`Din ${from}, SEAP numește firma câștigătoare în ${awards}.`,
     contracts.withValue < contracts.count ? t`Valoarea e publicată pentru ${count(contracts.withValue)} din ${awards}.` : t`Toate au valoarea publicată.`,
-    t`Date până la ${dateText(contracts.dataAsOf.slice(0, 10))}.`,
-  ].join(' ')
+    contracts.awardsAsOf ? t`Date până la ${dateText(contracts.awardsAsOf)}.` : null,
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 /** The months of the company's own records in a SEAP list — not the source's coverage. */

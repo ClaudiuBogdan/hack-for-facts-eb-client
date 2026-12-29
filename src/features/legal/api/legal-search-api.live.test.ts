@@ -223,6 +223,7 @@ describe('fetchLegalSearchLive', () => {
         description: 'Codul muncii reglementează raporturile de muncă.',
         name: 'CODUL MUNCII din 24 ianuarie 2003',
         repeal: null,
+        rejectedBy: null,
       },
       {
         score: 0.4,
@@ -240,6 +241,7 @@ describe('fetchLegalSearchLive', () => {
         description: null,
         name: 'COD FISCAL 22/12/2003',
         repeal: null,
+        rejectedBy: null,
       },
       expect.objectContaining({ act: expect.objectContaining({ actId: '30413' }), name: null }),
     ])

@@ -84,7 +84,7 @@ export function MemberIntrebariTab({ member }: Props) {
     >
       <aside className={memberDetailNoticeClassName}>
         <p>
-          {t`Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil.`}
+          {t`„Răspuns primit” apare la întrebările pentru care am găsit răspunsul în sursa parlamentară. Dacă lipsește, nu înseamnă că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil.`}
         </p>
       </aside>
 
@@ -113,21 +113,23 @@ export function MemberIntrebariTab({ member }: Props) {
                 title={getRecordTitle(entry)}
                 meta={[
                   submitted ? t`Depusă ${submitted}` : undefined,
-                  getQuestionStatusLabel(entry.status),
+                  entry.status ? getQuestionStatusLabel(entry.status) : undefined,
                   entry.answerSummary,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
                 trailing={
-                  <span
-                    className={`rounded-none px-2 py-1 text-xs font-semibold ${
-                      entry.status === "raspuns"
-                        ? "bg-parliament-success/10 text-parliament-commons"
-                        : "bg-parliament-surface text-parliament-muted"
-                    }`}
-                  >
-                    {getQuestionStatusLabel(entry.status)}
-                  </span>
+                  entry.status ? (
+                    <span
+                      className={`rounded-none px-2 py-1 text-xs font-semibold ${
+                        entry.status === "raspuns"
+                          ? "bg-parliament-success/10 text-parliament-commons"
+                          : "bg-parliament-surface text-parliament-muted"
+                      }`}
+                    >
+                      {getQuestionStatusLabel(entry.status)}
+                    </span>
+                  ) : undefined
                 }
               />
               {entry.sourceUrl ? (

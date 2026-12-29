@@ -769,6 +769,16 @@ describe('getCalculationDependencies', () => {
 // getAllDependencies
 // ============================================================================
 describe('getAllDependencies', () => {
+  it('does not follow the calculation left on a series whose type was changed, itself or as a dependency', () => {
+    const item = (id: string, type: string, args?: string[]) => ({ id, type, label: id, ...(args ? { calculation: { op: 'sum', args } } : {}) }) as unknown as Series
+    const old = item('old', 'line-items-aggregated-yearly')
+    const changed = item('changed', 'line-items-aggregated-yearly', ['old'])
+    const total = item('total', 'aggregated-series-calculation', ['changed'])
+    const chart = { series: [old, changed, total] }
+    expect(getAllDependencies(changed, chart)).toEqual([changed])
+    expect(getAllDependencies(total, chart)).toEqual([changed])
+  })
+
   it('should return dependencies for calculation series', () => {
     const calcSeries = createCalculationSeries('calc', { op: 'sum', args: ['a', 'b'] })
     const chart: Chart = {

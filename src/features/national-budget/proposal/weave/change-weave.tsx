@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro'
 import { type BudgetLine, type Base, change } from '../api/proposal'
 import { label } from '../names'
 import { PATH, lineLink } from '../navigation'
-import { amount, inBillions, percent, sign } from '../numbers'
+import { amount, inBillions, percent, sign, tone } from '../numbers'
 
 type ChangeRows = {
   readonly rising: readonly BudgetLine[]
@@ -14,17 +14,7 @@ type ChangeRows = {
 
 const volume = (lines: readonly BudgetLine[], base: Base) => lines.reduce((sum, row) => sum + change(row.valuesRon, base).delta, 0)
 
-function Half({
-  lines,
-  base,
-  peak,
-  net,
-}: {
-  readonly lines: readonly BudgetLine[]
-  readonly base: Base
-  readonly peak: number
-  readonly net: number
-}) {
+function partition(lines: readonly BudgetLine[], base: Base, peak: number) {
   const sum = volume(lines, base)
   const up = sum > 0
   const byInstitution = lines[0].kind === 'institution'
@@ -38,7 +28,41 @@ function Half({
     chunks.push({ line, value, count: 1 })
     remainder -= value
   }
+  const rest = lines.slice(chunks.length)
   if (remainder) chunks.push({ value: remainder, count: lines.length - chunks.length })
+  return { lines, up, byInstitution, sum, chunks, rest, base, peak }
+}
+
+type Partition = ReturnType<typeof partition>
+
+function MoreChanges({ group }: { readonly group: Partition }) {
+  const { rest, up, base } = group
+  if (!rest.length) return null
+  return (
+    <div>
+      <h4 className="mb-1 font-semibold">{up ? t`Alte creșteri` : t`Alte scăderi`}</h4>
+      {rest.slice(0, 4).map((row) => {
+        const { delta } = change(row.valuesRon, base)
+        return (
+          <Link
+            key={row.id}
+            {...lineLink(row.id)}
+            className="flex items-baseline justify-between gap-4 border-t border-current/15 py-2 hover:underline"
+          >
+            {label(row)}
+            <span className={`shrink-0 font-semibold tabular-nums ${tone(delta)}`}>
+              {sign(delta)}
+              {amount(Math.abs(delta))}
+            </span>
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
+
+function Half({ group, net }: { readonly group: Partition; readonly net: number }) {
+  const { lines, up, byInstitution, sum, chunks, base, peak } = group
   return (
     <div className="change-half" data-up={up ? '' : undefined}>
       <div className="change-caption">
@@ -78,7 +102,7 @@ function Half({
                 ...old,
                 lista: byInstitution ? 'institutii' : 'domenii',
                 ordine: 'diferenta',
-                sens: undefined,
+                sens: up ? 'crestere' : 'scadere',
                 q: undefined,
               })}
               className="change-strip"
@@ -108,10 +132,16 @@ export function ChangeWeave({ rising, falling, base }: ChangeRows) {
   const decrease = volume(falling, base)
   const peak = Math.max(increase, -decrease)
   const net = increase + decrease
+  const up = partition(rising, base, peak)
+  const down = partition(falling, base, peak)
   return (
     <figure className="change-weave">
-      <Half lines={rising} base={base} peak={peak} net={net} />
-      <Half lines={falling} base={base} peak={peak} net={net} />
+      <Half group={up} net={net} />
+      <Half group={down} net={net} />
+      <div className="mt-6 grid grid-cols-2 gap-14 text-[15px]">
+        <MoreChanges group={up} />
+        <MoreChanges group={down} />
+      </div>
       <figcaption>{t`Lățimea arată schimbarea în miliarde de lei. Sumele sunt rotunjite, fără ajustare pentru inflație.`}</figcaption>
     </figure>
   )

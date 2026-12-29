@@ -22,6 +22,8 @@
  */
 
 import { test as base, type Request } from '@playwright/test'
+import { RECORDED_DAY } from '../fixtures/ssr-api/recorded-day.mjs'
+import { moveClockTo } from './recorded-clock.mjs'
 
 // The browser's API. `INTERNAL_API_URL` is the server render's (the browser never reads it, and in the
 // integration steps it may be the local ssr-api fixture origin), so it is not the guard's to watch.
@@ -49,7 +51,10 @@ function describe(request: Request): string {
 export const test = base.extend<{ apiGuard: void }>({
   apiGuard: [
     async ({ context }, use, testInfo) => {
-      const failing = Boolean(process.env.CI) && (process.env.E2E_MODE ?? 'mock') === 'mock'
+      const mocked = (process.env.E2E_MODE ?? 'mock') === 'mock'
+      // The browser on the day its answers were recorded, as the app's server is (TEST-004).
+      if (mocked) await context.addInitScript(moveClockTo, RECORDED_DAY)
+      const failing = Boolean(process.env.CI) && mocked
       const unrouted: string[] = []
       await context.route(isApiRequest, async (route) => {
         const request = route.request()

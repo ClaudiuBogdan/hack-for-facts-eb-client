@@ -52,6 +52,7 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
   const statesPortalIssue = hasNoPublication && headPublication(act) !== null
   const repealed = repealSaid(act.repeal, act.status) === 'happened'
   const repealingLaw = act.repeal?.by?.name
+  const rejectingLaw = act.rejectedBy?.name
   const clause = reviewedRepealOf(act.actId)?.clause
   // Where the status comes from (owner, 24 December 2026): read in the texts, the Portal's own mark for any other repealed
   // act (the server keeps no repeal that only a link states), or derived. An act with no known status shows none to explain.
@@ -87,7 +88,12 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
           {
             key: 'ccr',
             tone: 'warning' as const,
-            body: repealed && repealingLaw !== undefined && clause !== undefined ? (
+            body: rejectingLaw !== undefined ? (
+              <Trans>
+                Respingerea este citită direct în {rejectingLaw}, nu dedusă din legăturile
+                dintre acte.
+              </Trans>
+            ) : repealed && repealingLaw !== undefined && clause !== undefined ? (
               <Trans>
                 Abrogarea este citită direct în {repealingLaw}, {clause}, nu dedusă din
                 legăturile dintre acte.

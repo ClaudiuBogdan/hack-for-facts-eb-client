@@ -9,6 +9,7 @@ import {
   legalActStatusSchema,
   type LegalActDetail,
   type LegalActsPage,
+  type LegalActRejectedBy,
   type LegalActRepeal,
   type LegalActStatus,
   type LegalFinderSearch,
@@ -119,14 +120,14 @@ function actAddress(siteUrl: string, lang: Locale | undefined, actId: string, se
 }
 
 /**
- * Where the act's status comes from: a text that repeals the act; the reading of the texts that name it, which found no
+ * Where the act's status comes from: a text that repeals the act or rejects it; the reading of the texts that name it, which found no
  * whole repeal in force (the status then rests on its recorded changes); or the links between acts and the Portal's
  * marks, on legal_v2 read from the previous corpus where that corpus holds the act.
  */
 function statusOrigin(act: LegalActDetail) {
   if (act.dataSource === 'legal') return 'legal-corpus' as const
   if (act.bridgedFields.includes('status')) return 'bridged-from-previous-corpus' as const
-  if (repealSaid(act.repeal, act.status) === 'happened') return 'stated-in-legal-text' as const
+  if (act.rejectedBy || repealSaid(act.repeal, act.status) === 'happened') return 'stated-in-legal-text' as const
   return act.statusEvidence?.signal === 'reviewed_text' ? ('reviewed-against-legal-texts' as const) : ('not-held' as const)
 }
 
@@ -136,6 +137,10 @@ function repealOut(repeal: LegalActRepeal | null | undefined, status: LegalActSt
   if (!repeal || said === null) return null
   return { state: said === 'happened' ? ('repealed' as const) : ('repeal-ahead' as const), from: repeal.from, by: repeal.by === null ? null : { citation: repeal.by.name, url: actAddress(siteUrl, lang, repeal.by.actId) } }
 }
+
+/** The law by which Parliament rejected this ordinance: out of force, and not repealed. Null for every other act. */
+const rejectedByOut = (law: LegalActRejectedBy | null | undefined, siteUrl: string, lang: Locale | undefined) =>
+  law ? { citation: law.name, url: actAddress(siteUrl, lang, law.actId) } : null
 
 const issuerOf = (slug: string | null) => (slug === null ? null : { slug, label: legalIssuerLabel(slug) })
 
@@ -380,6 +385,7 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
               citation: leadHit !== null ? searchHitName(leadHit) : lead.label,
               reportedStatus: leadHit !== null ? leadHit.act.status : hintedStatus(lead.hint),
               repeal: leadHit !== null ? repealOut(leadHit.repeal, leadHit.act.status, siteUrl, lang) : null,
+              rejectedBy: rejectedByOut(leadHit?.rejectedBy, siteUrl, lang),
               url: actUrl(lead.value),
               matchedProvisions: provisionsOut(lead.value, leadGroups),
             },
@@ -609,6 +615,7 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
         origin: statusOrigin(act),
         contradictedAbrogations: act.statusEvidence?.contradictedAbrogations ?? null,
         repeal: repealOut(act.repeal, act.status, siteUrl, lang),
+        rejectedBy: rejectedByOut(act.rejectedBy, siteUrl, lang),
       },
       // Set when the page leaves out the act's summary, status, days, links and text: `several_acts` means several different
       // acts are held under this number, and the editions and gazette issues below belong to different ones.

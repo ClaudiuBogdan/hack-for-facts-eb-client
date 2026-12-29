@@ -5,12 +5,13 @@ import { ChevronRight, Search, X } from 'lucide-react'
 
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
-import { approvedTotalsOptions } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
+import { approvedTotalsOptions, printedAuthorityOptions } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { creditTypeOf, labelOf } from '@/features/national-budget/analytics/lib/analytics-data'
 import { rank } from '@/features/national-budget/analytics/lib/analytics-search'
 import { DEFAULTS, TABS, itemOfRand, randOfItem, type AdvancedState, type BudgetKey, type Dupa } from '@/features/national-budget/analytics/lib/analytics-state'
 import { BUDGET_COMPONENTS, QUESTIONS, SECTION_OF, componentLabel, isExecution, lawChapters } from '@/features/national-budget/analytics/lib/analytics-view'
-import { plotOf } from '@/features/national-budget/analytics/lib/exact'
+import { printedAmount } from '../lib/printed-annex'
+import { plotOf, thousandToLei } from '@/features/national-budget/analytics/lib/exact'
 import { SECTION_ROOT, isSubtotal, parentOf, treeLines } from '@/features/national-budget/analytics/lib/lines'
 import { useWindowSize } from '@/hooks/useWindowSize'
 import { cn } from '@/lib/utils'
@@ -84,6 +85,8 @@ function lineNodes(catalog: BudgetNationalCatalog, state: AdvancedState, tip: 'c
 /** The newest (or chosen) law's ministries, largest first; read without holding the page. */
 function useMinistries(catalog: BudgetNationalCatalog, edition: BudgetApprovedEdition | null) {
   const client = useQueryClient()
+  const printed = edition?.budgetYear === 2016 || edition?.budgetYear === 2017
+  const { data: original } = useQuery({ ...printedAuthorityOptions(client, catalog.snapshots.approved, edition), enabled: printed })
   const { data } = useQuery({
     ...approvedTotalsOptions(client, catalog.snapshots.approved, {
       totals: ['AUTHORITY_EXPENDITURE_5001'],
@@ -91,8 +94,11 @@ function useMinistries(catalog: BudgetNationalCatalog, edition: BudgetApprovedEd
       creditTypes: [creditTypeOf(DEFAULTS)],
       measures: ['APPROVED'],
     }),
-    enabled: edition !== null,
+    enabled: edition !== null && !printed,
   })
+  if (printed) return (original?.authorities ?? []).map((row) => ({
+    ...row.authority, lei: plotOf(thousandToLei(printedAmount(row, edition.budgetYear)!))!,
+  })).sort((a, b) => b.lei - a.lei)
   return (data ?? []).flatMap((cell) => (cell.authority ? [{ code: cell.authority.code, name: cell.authority.name, lei: plotOf(cell.value) ?? 0 }] : [])).sort((a, b) => b.lei - a.lei)
 }
 

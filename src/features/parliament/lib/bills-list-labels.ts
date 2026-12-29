@@ -54,7 +54,8 @@ export const SORT_LABEL: Readonly<Record<BillSortBy, MessageDescriptor>> = {
 
 /** The rule behind a row's initiator, in words (`initiativeKindMethod`); an unnamed rule is shown as served. */
 const INITIATIVE_METHOD_TEXT: Readonly<Record<string, MessageDescriptor>> = {
-  cdep_tip_initiativa_prefix: msg`după felul inițiativei publicat de Camera Deputaților: proiect de lege (Guvern) sau propunere legislativă (parlamentari)`,
+  cdep_tip_initiativa_prefix: msg`după felul inițiativei publicat de Camera Deputaților`,
+  government_number: msg`după numărul de înregistrare la Guvern`,
   'initiators:guvern': msg`după lista inițiatorilor: Guvernul este printre ei`,
   'initiators:members': msg`după lista inițiatorilor: numai parlamentari`,
 }

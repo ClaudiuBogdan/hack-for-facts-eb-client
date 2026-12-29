@@ -142,12 +142,16 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
   }
   // The status and the date after which it may be out of date are one part: never one without the other.
   const changesLimit = LEGAL_CHANGES_KNOWN_UNTIL === null ? null : formatLegalDate(LEGAL_CHANGES_KNOWN_UNTIL, locale)
+  // A rejected ordinance is out of force for good: no later change can overtake that.
+  const { rejectedBy } = seo
   const statusPart =
     statusWord === null
       ? null
-      : changesLimit === null
-        ? translate(msg`Stare: ${statusWord}.`)
-        : translate(msg`Stare: ${statusWord} (schimbările de după ${changesLimit} pot lipsi).`)
+      : rejectedBy !== null
+        ? translate(msg`Stare: respinsă prin ${rejectedBy}.`)
+        : changesLimit === null
+          ? translate(msg`Stare: ${statusWord}.`)
+          : translate(msg`Stare: ${statusWord} (schimbările de după ${changesLimit} pot lipsi).`)
   const inForcePart = inForce === null ? null : translate(msg`Intrare în vigoare: ${inForce}.`)
   const issuePart =
     issueNumber === null ? null : issueDay === null ? translate(msg`Publicat în Monitorul Oficial nr. ${issueNumber}.`) : translate(msg`Publicat în Monitorul Oficial nr. ${issueNumber} din ${issueDay}.`)

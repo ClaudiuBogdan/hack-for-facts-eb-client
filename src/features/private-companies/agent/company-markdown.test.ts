@@ -162,6 +162,7 @@ describe('renderCompanyMarkdown', () => {
   it('has no direct-purchase column when no year has a direct purchase (CSEO-034)', () => {
     const money = section(render({ payers: { status: 'ok', read: READ } }, loaderData(companyProfile({ publicMoney: { ...PROFILE.publicMoney!, byFlowType: PROFILE.publicMoney!.byFlowType.filter((flow) => flow.flowType !== 'direct_acquisition'), byYear: PROFILE.publicMoney!.byYear.filter((row) => row.flowType !== 'direct_acquisition') } }))), 'Bani publici')
     expect(money).toContain('514.500 lei')
+    expect(money).not.toContain('în tranșe')
     expect(money).not.toMatch(/achiziți\p{L}* direct/iu)
   })
 
@@ -190,6 +191,8 @@ describe('renderCompanyMarkdown', () => {
     expect(negative).toMatch(/Plăți PNRR \(sume publicate de minister\), 2023–2024: 600 lei \(3 înregistrări de plată\)/u)
     expect(negative).toContain('O plată corectată poate apărea în mai multe înregistrări')
     expect(negative).toContain('Un an poate fi negativ')
+    // Said once, for past years too: no year here is the running one.
+    expect(negative.split('Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi.')).toHaveLength(2)
     expect(money(400)).not.toContain('Un an poate fi negativ')
   })
 
@@ -329,7 +332,7 @@ describe('the payers (markdown only, Q1)', () => {
  */
 describe('the total and the lists, each named for what it counts', () => {
   const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
-  const awards = { count: 28, withValue: 27, dataAsOf: '2026-12-23T12:21:17.023808Z', floor: '2018-01-01', recent: [] }
+  const awards = { count: 28, withValue: 27, awardsAsOf: '2026-11-28', floor: '2018-01-01', recent: [] }
   const read = (patch: object) => ({ payers: { status: 'ok', read: { ...READ, ...patch } as unknown as CompanyProcurementRead } }) as const
   const buyers = (extras: CompanyMarkdownExtras, data = loaderData()) => section(render(extras, data), 'Cine cumpără de la firmă (SEAP)')
   const noDirect = { status: 'ready', value: { ...direct, stats: { ...direct?.stats, count: 0, firstMonth: null, lastMonth: null }, topAuthorities: [], recent: [] } }
@@ -365,9 +368,14 @@ describe('the total and the lists, each named for what it counts', () => {
 
   it('counts the listed awards in the page’s own words, from the list’s first year, beside the total', () => {
     const said = buyers(read({ contracts: { status: 'ready', value: awards } }))
-    expect(awardsLede(awards)).toMatch(/^Din 2018, SEAP numește firma câștigătoare în 28 de contracte atribuite\. .*Date până la 23 .+ 2026\.$/u)
+    expect(awardsLede(awards)).toMatch(/^Din 2018, SEAP numește firma câștigătoare în 28 de contracte atribuite\. .*Date până la 28 nov\.? 2026\.$/iu)
     expect(said).toContain(`${awardsLede(awards)} Totalul de la „Bani publici” (7 contracte) e numărat separat și nu se adună cu lista.`)
-    expect(said).not.toContain('T12:21')
+  })
+
+  it('says no date when the awards’ own is not known, never the day the API last wrote', () => {
+    const undated = { ...awards, awardsAsOf: null }
+    expect(awardsLede(undated)).toBe('Din 2018, SEAP numește firma câștigătoare în 28 de contracte atribuite. Valoarea e publicată pentru 27 din 28 de contracte atribuite.')
+    expect(buyers(read({ contracts: { status: 'ready', value: undated } }))).not.toContain('Date până la')
   })
 
   it('has no list of direct purchases where the page has no tab for one', () => {

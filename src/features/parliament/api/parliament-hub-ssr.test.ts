@@ -13,8 +13,10 @@ const fetchers = vi.hoisted(() => ({
 
 const pointsApi = vi.hoisted(() => ({ fetchAgendaPoints: vi.fn() }))
 const billsApi = vi.hoisted(() => ({ fetchParliamentBillStatusCounts: vi.fn() }))
+const lawsApi = vi.hoisted(() => ({ fetchParliamentPromulgatedLaws: vi.fn() }))
 
 vi.mock('./parliament-api', () => fetchers)
+vi.mock('./parliament-promulgated-laws-api', () => lawsApi)
 vi.mock('./parliament-agenda-points-api', async () => ({
   ...(await vi.importActual<typeof import('./parliament-agenda-points-api')>('./parliament-agenda-points-api')),
   fetchAgendaPoints: pointsApi.fetchAgendaPoints,
@@ -27,6 +29,7 @@ vi.mock('./parliament-bills-list-api', async () => ({
 /** The figures' first day, as the route's loader hands it over. */
 const WINDOW_START = '2025-12-10'
 const COUNTS = { total: 1252, in_progress: 954, promulgated: 236, rejected: 40, withdrawn: 10, lapsed: 12, unknown: 0 }
+const LAWS = { laws: 237, withoutDate: 6 }
 const POINTS = { agendaKey: 'cdep:2026:1', itemCount: 12, points: [], debateCount: 8, urgentCount: 0, reservedCount: 0 }
 
 function answerAll() {
@@ -37,6 +40,7 @@ function answerAll() {
     Promise.resolve({ votes: [], chamber: search.chamber ?? 'all', from: search.from, pageSize: search.pageSize }),
   )
   billsApi.fetchParliamentBillStatusCounts.mockResolvedValue(COUNTS)
+  lawsApi.fetchParliamentPromulgatedLaws.mockResolvedValue(LAWS)
   pointsApi.fetchAgendaPoints.mockResolvedValue(POINTS)
   fetchers.fetchParliamentBills.mockResolvedValue({ bills: [] })
   fetchers.fetchParliamentVoteActivity.mockImplementation((year: number) => Promise.resolve({ year }))
@@ -45,7 +49,7 @@ function answerAll() {
 
 beforeEach(() => {
   vi.resetModules()
-  for (const fetcher of [...Object.values(fetchers), pointsApi.fetchAgendaPoints, billsApi.fetchParliamentBillStatusCounts]) fetcher.mockReset()
+  for (const fetcher of [...Object.values(fetchers), pointsApi.fetchAgendaPoints, billsApi.fetchParliamentBillStatusCounts, lawsApi.fetchParliamentPromulgatedLaws]) fetcher.mockReset()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -67,7 +71,7 @@ describe('seedParliamentHubForSsr', () => {
       client.getQueryData(queries.parliamentVotesQuery(queries.hubChamberVotesSearch('senat')).queryKey),
     ).toMatchObject({ votes: [], chamber: 'senat', pageSize: 4 })
     expect(client.getQueryData(queries.parliamentBillsQuery(queries.HUB_BILLS_SEARCH).queryKey)).toEqual({ bills: [] })
-    // Variant b (10 Dec 2026): the two figures of the loader's window, the votes band and the newest agenda's points.
+    // Variant b (10 Dec 2026): the figures of the loader's window, the votes band and the newest agenda's points.
     expect(client.getQueryData(queries.parliamentVotesQuery(queries.hubVotesCountSearch(WINDOW_START)).queryKey)).toEqual({
       votes: [],
       chamber: 'all',
@@ -76,6 +80,8 @@ describe('seedParliamentHubForSsr', () => {
     })
     expect(client.getQueryData(queries.hubBillStatusCountsQuery(WINDOW_START).queryKey)).toEqual(COUNTS)
     expect(billsApi.fetchParliamentBillStatusCounts).toHaveBeenCalledWith({ from: WINDOW_START })
+    expect(client.getQueryData(queries.hubPromulgatedLawsQuery(WINDOW_START).queryKey)).toEqual(LAWS)
+    expect(lawsApi.fetchParliamentPromulgatedLaws).toHaveBeenCalledWith({ from: '2025-12-10', to: '2026-12-10' })
     expect(client.getQueryData(queries.parliamentVotesQuery(queries.HUB_VOTES_BAND_SEARCH).queryKey)).toMatchObject({ pageSize: 8 })
     expect(client.getQueryData(queries.parliamentAgendaPointsQuery('cdep:2026:1').queryKey)).toEqual(POINTS)
     expect(pointsApi.fetchAgendaPoints).toHaveBeenCalledWith('cdep:2026:1')

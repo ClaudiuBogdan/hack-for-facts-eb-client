@@ -12,15 +12,14 @@ interface ShownRead {
 /**
  * How recent the page's period is: „Date actualizate până la 31 mai 2026" for
  * a period read through SEAP's cutoff (the last twelve months, the year in
- * progress; derived from the API, never written in the code), „An în curs:
- * date incomplete" for a year in progress no cutoff reaches; nothing for a
+ * progress; derived from the API, never written in the code), „An incomplet" for a year in progress no cutoff reaches; nothing for a
  * complete year, or before the period's read lands.
  */
 function freshText(read: ShownRead | null): string | null {
   if (!read) return null
   const { period } = read
   if (period.through) return t`Date actualizate până la ${dayText(lastDayOf(period.through))} ${period.through.slice(0, 4)}`
-  return period.year > read.latest ? t`An în curs: date incomplete` : null
+  return period.year > read.latest ? t`An incomplet` : null
 }
 
 /**

@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { cutoffMonth, homeYear, isUnpublishedProcedure, perResidents, procedureLabel, seriesSpan, tidyName, tidyTitle, truncatePartYear } from './home-model'
 
 describe('the year', () => {
-  it('describes the last complete calendar year', () => {
-    expect(homeYear(new Date('2026-09-27T10:00:00Z'))).toBe(2025)
+  it('describes the last year whole in SEAP’s data, whatever the calendar says: 2026 does not become whole on 1 January', () => {
+    vi.setSystemTime(new Date('2027-01-04T10:00:00Z'))
+    expect(homeYear()).toBe(2025)
+    vi.useRealTimers()
   })
 })
 
@@ -13,6 +15,24 @@ describe('cutoffMonth', () => {
   it('stops at the last month holding at least half a typical month of the year', () => {
     const points = months({ '2025-01': 100, '2025-02': 110, '2025-03': 90, '2026-01': 95, '2026-02': 60, '2026-03': 20, '2026-04': 5 })
     expect(cutoffMonth(points, 2025)).toBe('2026-02')
+  })
+
+  it('never stops at a month still running, however full it is: Romania’s month, not the server’s', () => {
+    const points = months({ '2025-11': 100, '2025-12': 100, '2026-10': 90, '2026-11': 80, '2026-12': 95 })
+    expect(cutoffMonth(points, 2025, new Date('2026-12-27T10:00:00Z'))).toBe('2026-11')
+    expect(cutoffMonth(points, 2025, new Date('2026-12-31T21:59:00Z'))).toBe('2026-11')
+    // Midnight in Bucharest: a month is over.
+    expect(cutoffMonth(points, 2025, new Date('2026-11-30T21:59:00Z'))).toBe('2026-10')
+    expect(cutoffMonth(points, 2025, new Date('2026-11-30T22:01:00Z'))).toBe('2026-11')
+  })
+
+  it('never stops at the December that would make an incomplete year whole: only `SEAP_WHOLE_YEAR` does', () => {
+    const points = months({ '2025-11': 100, '2025-12': 100, '2026-10': 90, '2026-11': 80, '2026-12': 95, '2027-01': 90 })
+    const january = new Date('2027-01-04T10:00:00Z')
+    expect(cutoffMonth(points, 2025, january)).toBe('2026-11')
+    // The whole year moved by hand: its December counts, as every finished month after it.
+    expect(cutoffMonth(points, 2026, january)).toBe('2026-12')
+    expect(cutoffMonth(points, 2026, new Date('2027-02-04T10:00:00Z'))).toBe('2027-01')
   })
 
   it('has no cutoff when the year has no records', () => {

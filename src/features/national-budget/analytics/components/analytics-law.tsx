@@ -4,16 +4,17 @@ import { useQueryClient, useSuspenseQueries } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { approvedTotalsOptions, useApprovedRecords, useApprovedTotals } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
+import { approvedTotalsOptions, useApprovedRecords, useApprovedTotals, usePrintedAnnex, usePrintedAuthorities, usePrintedFunds } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { activeEdges } from '@/features/national-budget/analytics/lib/analytics-classes'
-import { creditTypeOf } from '@/features/national-budget/analytics/lib/analytics-data'
+import { creditTypeOf, visibleEditionIds } from '@/features/national-budget/analytics/lib/analytics-data'
 import { billionsText, moneyText } from '@/features/national-budget/analytics/lib/analytics-format'
 import type { AdvancedState } from '@/features/national-budget/analytics/lib/analytics-state'
 import { FUND_OF, LAW_FUNDS, SPENDING_CODE_OF, SPENDING_TOTAL_OF, SYNTHESIS_OF, TITLE_GROUPS, approvedStatusText, changeText, chapterLabel, fundLabel, lawText, sentenceCase, titleLabel } from '@/features/national-budget/analytics/lib/analytics-view'
 import { exactText, plotOf, thousandToLei } from '@/features/national-budget/analytics/lib/exact'
 import { focusQuestion } from '@/features/national-budget/analytics/lib/focus-question'
 import { cn } from '@/lib/utils'
-import type { BudgetApprovedCodes, BudgetApprovedEdition, BudgetApprovedRecord, BudgetApprovedTotalCell, BudgetNationalCatalog } from '@/schemas/national-budget-api'
+import { blank, chapterLevel, economicCode, titleLevel } from '../lib/law-rows'
+import type { BudgetApprovedEdition, BudgetApprovedRecord, BudgetApprovedTotalCell, BudgetNationalCatalog } from '@/schemas/national-budget-api'
 import { STICKY_HEAD, STICKY_HEAD_WIDE, ChangeCell, DocumentLink, EvidenceIcon, EvidenceList, ShareCell, Unavailable } from './analytics-parts'
 
 /**
@@ -31,12 +32,6 @@ function slotYears(edition: BudgetApprovedEdition): readonly number[] {
   return [...new Set(edition.slots.map((slot) => slot.measureYear))].sort((a, b) => a - b)
 }
 
-const blank = (value: string | null | undefined) => !value || value.trim() === ''
-const economicCode = (codes: BudgetApprovedCodes) => (codes.grupa ?? '').trim() || (codes.titlu ?? '').trim()
-/** A chapter's own total row: every code below the chapter blank. */
-const chapterLevel = (codes: BudgetApprovedCodes) => blank(codes.subcapitol) && blank(codes.paragraf) && economicCode(codes) === '' && blank(codes.articol) && blank(codes.alineat)
-/** A title (or a group of titles) under a chapter: no article. */
-const titleLevel = (codes: BudgetApprovedCodes) => blank(codes.subcapitol) && blank(codes.paragraf) && economicCode(codes) !== '' && blank(codes.articol) && blank(codes.alineat)
 /** The spending totals' own codes (5000 „total general", 5001 the state budget, 5005 „cheltuieli total"): never ranked as a chapter. */
 const totalCode = (capitol: string) => /^500\d$/u.test(capitol)
 
@@ -174,10 +169,18 @@ export function FundsAnswer({ state, edition }: { readonly state: AdvancedState;
 
 export function EditionsAnswer({ state, catalog, lawYear, onChange }: { readonly state: AdvancedState; readonly catalog: BudgetNationalCatalog; readonly lawYear: number; readonly onChange: Change }) {
   const total = state.linie === 'venituri' ? 'REVENUE_TOTAL' : SPENDING_TOTAL_OF[state.fond]
-  const cells = useApprovedTotals({ totals: [total], funds: [FUND_OF[state.fond]], creditTypes: [creditTypeOf(state)] })
   const editions = [...catalog.approved.editions].sort((a, b) => a.budgetYear - b.budgetYear)
+  // The totals input accepts up to 20 explicit editions. Longer catalogs
+  // are read together and narrowed by exact edition before building columns.
+  const ids = new Set(editions.map((edition) => edition.id))
+  const cells = useApprovedTotals({
+    totals: [total],
+    funds: [FUND_OF[state.fond]],
+    creditTypes: [creditTypeOf(state)],
+    editionIds: visibleEditionIds(editions),
+  }).filter((cell) => ids.has(cell.edition.id))
   const years = [...new Set(cells.map((cell) => cell.measureYear))].sort((a, b) => a - b)
-  const at = (editionYear: number, year: number) => cells.find((cell) => cell.edition.budgetYear === editionYear && cell.measureYear === year)
+  const at = (id: string | undefined, year: number) => cells.find((cell) => cell.edition.id === id && cell.measureYear === year)
   if (cells.length === 0) return <Unavailable>{t`Nicio lege nu tipărește acest total.`}</Unavailable>
   return (
     <div>
@@ -202,8 +205,8 @@ export function EditionsAnswer({ state, catalog, lawYear, onChange }: { readonly
                   </button>
                 </TableCell>
                 {years.map((year) => {
-                  const cell = at(edition.budgetYear, year)
-                  const earlier = at(edition.budgetYear - 1, year)
+                  const cell = at(edition.id, year)
+                  const earlier = at(editions.find(item => item.budgetYear === edition.budgetYear - 1)?.id, year)
                   const moved = changeText(cell?.value ?? null, earlier?.value ?? null)
                   return (
                     <TableCell
@@ -240,9 +243,9 @@ export function EditionsAnswer({ state, catalog, lawYear, onChange }: { readonly
       <p className="mt-2 max-w-[72ch] text-xs text-muted-foreground">
         {t`${fundLabel(state.fond)}, ${state.linie === 'venituri' ? t`venituri` : t`cheltuieli`}. Îngroșat: ce a aprobat fiecare lege pentru anul ei; la dreapta, estimările ei pentru anii următori. O coloană arată cum s-a schimbat planul pentru acel an, de la o lege la alta. Legile inițiale, fără rectificări.`}
         {editions
-          .filter((edition) => cells.some((cell) => cell.edition.budgetYear === edition.budgetYear) && !cells.some((cell) => cell.edition.budgetYear === edition.budgetYear && cell.value !== null))
+          .filter((edition) => cells.some((cell) => cell.edition.id === edition.id) && !cells.some((cell) => cell.edition.id === edition.id && cell.value !== null))
           .map((edition) => {
-            const status = cells.find((cell) => cell.edition.budgetYear === edition.budgetYear)!.status
+            const status = cells.find((cell) => cell.edition.id === edition.id)!.status
             return ` ${t`${lawText(edition.budgetYear)}: ${approvedStatusText(status)}.`}`
           })
           .join('')}
@@ -300,7 +303,7 @@ function LawLinesTable({
             <TableHead className="text-right">
               <YearHead year={approvedYear} approved={approvedYear} />
             </TableHead>
-            <TableHead className="hidden w-32 text-right sm:table-cell">{t`Cota`}</TableHead>
+            {total && <TableHead className="hidden w-32 text-right sm:table-cell">{t`Cota`}</TableHead>}
             {ahead.map((year, index) => (
               <TableHead key={year} className={cn('text-right', index === 0 ? 'hidden md:table-cell' : 'hidden lg:table-cell')}>
                 <YearHead year={year} approved={approvedYear} />
@@ -315,7 +318,7 @@ function LawLinesTable({
             return (
               <TableRow key={line.key} className={cn('group', line.opens && 'cursor-pointer', line.group && 'hover:bg-transparent')} onClick={line.opens && onOpen ? () => onOpen(line) : undefined}>
                 <TableCell className="text-right font-mono text-xs tabular-nums text-muted-foreground">{ranked && !line.group ? rank : ''}</TableCell>
-                <TableCell className={cn('max-w-[11rem] sm:max-w-md', line.group && 'pt-4 text-xs font-medium uppercase tracking-wide text-muted-foreground')}>
+                <TableCell className={cn('w-full max-w-0', line.group && 'pt-4 text-xs font-medium uppercase tracking-wide text-muted-foreground')}>
                   <span className="flex items-center gap-1">
                     {line.opens && onOpen ? (
                       <button
@@ -324,13 +327,13 @@ function LawLinesTable({
                           event.stopPropagation()
                           onOpen(line)
                         }}
-                        className="truncate text-left hover:underline"
+                        className="min-w-0 whitespace-normal text-left [overflow-wrap:anywhere] hover:underline"
                         title={line.label}
                       >
                         {line.label}
                       </button>
                     ) : (
-                      <span className="truncate" title={line.label}>
+                      <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]" title={line.label}>
                         {line.label}
                       </span>
                     )}
@@ -344,9 +347,11 @@ function LawLinesTable({
                 >
                   {now.exact ? moneyText(now.exact) : '—'}
                 </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  {line.group ? null : <ShareCell part={valueFor(line.record, approvedYear).exact} whole={valueFor(total, approvedYear).exact} widest={widest} />}
-                </TableCell>
+                {total && (
+                  <TableCell className="hidden sm:table-cell">
+                    {line.group ? null : <ShareCell part={now.exact} whole={totalExact} widest={widest} />}
+                  </TableCell>
+                )}
                 {ahead.map((year, index) => {
                   const value = valueFor(line.record, year)
                   return (
@@ -366,7 +371,7 @@ function LawLinesTable({
             <TableRow className="text-muted-foreground hover:bg-transparent">
               <TableCell />
               <TableCell>{t`Total`}</TableCell>
-              <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{totalExact ? moneyText(totalExact) : '—'}</TableCell>
+              <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums text-foreground" title={totalExact ? `${exactText(totalExact, 0)} lei` : undefined}>{totalExact ? moneyText(totalExact) : '—'}</TableCell>
               <TableCell className="hidden sm:table-cell" />
               {ahead.map((year, index) => {
                 const value = valueFor(total, year)
@@ -397,7 +402,10 @@ function titleLines(records: readonly BudgetApprovedRecord[], year: number): rea
   }
   for (const record of records) {
     const code = economicCode(record.codes)
-    const line = { key: `${record.codes.capitol}-${code}`, label: titleLabel(code, record.contextLabel), record }
+    const label = record.creditType === null && code === '58'
+      ? t`Proiecte cu fonduri externe nerambursabile 2014–2020`
+      : titleLabel(code, record.contextLabel ?? record.label)
+    const line = { key: `${record.codes.capitol}-${code}`, label, record }
     if (TITLE_GROUPS.has(code)) {
       flush()
       out.push({ ...line, group: true })
@@ -407,20 +415,85 @@ function titleLines(records: readonly BudgetApprovedRecord[], year: number): rea
   return out
 }
 
+function PrintedBreakdown({ edition, state, parent, years }: {
+  readonly edition: BudgetApprovedEdition
+  readonly state: AdvancedState
+  readonly parent: BudgetApprovedRecord
+  readonly years: readonly number[]
+}) {
+  const code = parent.codes.capitol
+  const { rows } = useApprovedRecords({
+    editionId: edition.id, form: SYNTHESIS_OF[state.fond], rowRoles: ['DESCRIPTOR'], capitols: [code],
+  })
+  const titles = rows.filter((row) => row.creditType === null && row.document.sha256 === parent.document.sha256 &&
+    row.codes.capitol === code && titleLevel(row.codes))
+  if (!titles.length) return <Unavailable>{t`Nu avem detalii pentru acest capitol.`}</Unavailable>
+  return (
+    <LawLinesTable
+      lines={titleLines(titles, edition.budgetYear)}
+      total={parent}
+      years={years}
+      approvedYear={edition.budgetYear}
+      head={state.rand ? chapterLabel(code, parent.label) : t`Titlul de cheltuieli`}
+      ranked={false}
+      note={t`Cota fiecărui titlu se raportează la totalul din tabel. Fiecare grupă include titlurile de sub ea.`}
+    />
+  )
+}
+
+export function PrintedChapters({ state, edition, onChange }: { readonly state: AdvancedState; readonly edition: BudgetApprovedEdition; readonly onChange: Change }) {
+  const annex = usePrintedAnnex(edition, state.fond)
+  if (!annex) return <Unavailable>{t`Nu am putut verifica sumele din această anexă.`}</Unavailable>
+  const { chapters, total, years, grants } = annex
+  const year = edition.budgetYear
+  const parent = state.rand ? chapters.find((row) => row.codes.capitol === state.rand) : state.clasificare === 'titluri' ? total : null
+  const extra = valueFor(grants, year).exact
+  const lines = chapters.map((record) => ({ key: record.codes.capitol, label: chapterLabel(record.codes.capitol, record.label), record, opens: true }))
+  return (
+    <div className="space-y-3">
+      <div className="max-w-[72ch] text-sm">
+        <h3 className="font-semibold">{t`Sumele din anexa la legea pe ${year}`}</h3>
+        <p className="mt-1 text-muted-foreground">{t`Anexa nu separă creditele bugetare de cele de angajament. Sumele pentru anii următori sunt estimările de atunci.`}</p>
+      </div>
+      {state.rand && !parent ? (
+        <Unavailable>{t`Capitolul ales nu apare în acest buget.`}</Unavailable>
+      ) : parent ? (
+        <PrintedBreakdown edition={edition} state={state} parent={parent} years={years} />
+      ) : (
+        <LawLinesTable
+          lines={lines.sort(byApproved(year))}
+          total={total}
+          years={years}
+          approvedYear={year}
+          head={t`Capitolul (domeniul)`}
+          onOpen={(line) => onChange({ rand: line.key })}
+          note={
+            <>
+              <span className="group inline-flex items-center gap-1">{total.annex} · {chapterCode(total.codes.capitol)} <EvidenceIcon label={t`Total`}>{() => <RecordEvidence record={total} year={year} />}</EvidenceIcon></span>
+              {grants && extra !== null && (
+                <p className="group mt-1">{t`Fondurile externe nerambursabile de ${exactText(extra, 0)} lei apar separat în anexă și nu intră în totalul din tabel.`} <EvidenceIcon label={chapterCode(grants.codes.capitol)}>{() => <RecordEvidence record={grants} year={year} />}</EvidenceIcon></p>
+              )}
+            </>
+          }
+        />
+      )}
+    </div>
+  )
+}
+
 export function ChaptersAnswer({ state, edition, onChange }: { readonly state: AdvancedState; readonly edition: BudgetApprovedEdition; readonly onChange: Change }) {
   const spending = state.linie === 'cheltuieli'
   // One chapter (a chapter opened, or the total's own titles) is read alone: a page, not the law's ~500 rows in five.
   const only = spending ? (state.rand ?? (state.clasificare === 'titluri' ? SPENDING_CODE_OF[state.fond] : null)) : null
-  const { rows, truncated } = useApprovedRecords({
+  const { rows } = useApprovedRecords({
     editionId: edition.id,
     form: SYNTHESIS_OF[state.fond],
     rowRoles: [spending ? 'CREDIT' : 'DESCRIPTOR'],
     ...(spending ? { creditTypes: [creditTypeOf(state)] } : {}),
     ...(only ? { capitols: [only] } : {}),
-  })
+  }, spending && !only ? 'chapters' : 'all')
   const years = slotYears(edition)
   const year = edition.budgetYear
-  const cut = truncated ? <span className="block text-amber-700 dark:text-amber-400">{t`Lista e tăiată la 4.000 de rânduri.`}</span> : null
   if (!spending) {
     const total = rows.find((record) => record.codes.capitol === '0001' && blank(record.codes.paragraf))
     const deficit = rows.find((record) => record.codes.capitol === '9901' && blank(record.codes.subcapitol))
@@ -443,7 +516,6 @@ export function ChaptersAnswer({ state, edition, onChange }: { readonly state: A
               ? t`Legea tipărește și rândul „Deficit" (9901): ${moneyText(deficitLei.exact)}, care închide veniturile la nivelul cheltuielilor; nu e un venit, deci nu e în listă. `
               : ''}
             {t`Rândurile cu „se scad" sunt sumele date bugetelor locale.`}
-            {cut}
           </>
         }
       />
@@ -486,7 +558,6 @@ export function ChaptersAnswer({ state, edition, onChange }: { readonly state: A
         note={
           <>
             {t`Clasificația economică: ce fel de cheltuieli (salarii, bunuri, transferuri, investiții), sub grupele lor. Cota, din total.`}
-            {cut}
           </>
         }
       />
@@ -508,7 +579,6 @@ export function ChaptersAnswer({ state, edition, onChange }: { readonly state: A
       note={
         <>
           {t`Clasificația funcțională: pentru ce (învățământ, sănătate, apărare). Capitolele acoperă totalul; un capitol se deschide pe titluri.`}
-          {cut}
         </>
       }
     />
@@ -516,6 +586,63 @@ export function ChaptersAnswer({ state, edition, onChange }: { readonly state: A
 }
 
 // ──────────────────────────────────────────────────────── authorities ──
+
+function PrintedNote() {
+  return <p className="mb-3 max-w-[72ch] text-sm text-muted-foreground">{t`Anexa nu separă creditele bugetare de cele de angajament. Sumele pentru anii următori sunt estimările de atunci.`}</p>
+}
+
+export function PrintedFunds({ state, edition }: { readonly state: AdvancedState; readonly edition: BudgetApprovedEdition }) {
+  const funds = usePrintedFunds(edition)
+  const revenue = state.linie === 'venituri'
+  const lines = funds.flatMap(({ fund, annex }) => {
+    const record = revenue ? annex?.revenue : annex?.total
+    return record ? [{ key: fund, label: fundLabel(fund), record }] : []
+  })
+  if (lines.length !== LAW_FUNDS.length) return <Unavailable>{t`Nu am putut verifica sumele din această anexă.`}</Unavailable>
+  const years = slotYears(edition).filter((y) => funds.every(({ annex }) => annex?.years.includes(y)))
+  return (
+    <>
+      {!revenue && <PrintedNote />}
+      <LawLinesTable
+        lines={lines}
+        total={undefined}
+        years={years}
+        approvedYear={edition.budgetYear}
+        head={revenue ? t`Venituri prevăzute` : t`Cheltuieli aprobate`}
+        ranked={false}
+        note={
+          <>
+            {t`Fiecare buget este prezentat separat. Dacă le-am aduna, am număra de două ori transferurile dintre ele.`}
+            {edition.budgetYear === 2017 && <p>{t`Fondurile externe nerambursabile din secțiunea 08 apar separat în anexe și nu intră în aceste sume.`}</p>}
+          </>
+        }
+      />
+    </>
+  )
+}
+
+export function PrintedAuthorities({ state, edition, onChange }: { readonly state: AdvancedState; readonly edition: BudgetApprovedEdition; readonly onChange: Change }) {
+  const annex = usePrintedAuthorities(edition)
+  if (!annex) return <Unavailable>{t`Nu am putut verifica sumele din această anexă.`}</Unavailable>
+  const year = edition.budgetYear
+  const lines = annex.authorities.map((record) => ({ key: record.authority.code, label: record.authority.name, record, opens: true })).sort(byApproved(year))
+  const selected = lines.find((line) => line.key === state.rand)
+  return (
+    <>
+      <PrintedNote />
+      {selected ? (
+        <AuthorityDetail state={state} edition={edition} code={selected.key} name={selected.label} onChange={onChange} original={{ record: selected.record, years: annex.years }} />
+      ) : state.rand ? (
+        <Unavailable><button type="button" className="underline" onClick={() => onChange({ rand: null })}>{t`Toți ordonatorii din ${lawText(year)}`}</button></Unavailable>
+      ) : (
+        <LawLinesTable lines={lines} total={annex.total} years={annex.years} approvedYear={year} head={t`Ordonatorul principal`}
+          onOpen={(line) => onChange({ rand: line.key })}
+          note={t`Lista include și alte instituții, pe lângă ministere. Cota arată cât reprezintă suma din anexa 3 în bugetul de stat. Codurile instituțiilor se pot schimba de la un an la altul.`}
+        />
+      )}
+    </>
+  )
+}
 
 export function AuthoritiesAnswer({
   state,
@@ -576,7 +703,7 @@ export function AuthoritiesAnswer({
       <Table containerClassName="overflow-visible">
         <TableHeader className={STICKY_HEAD}>
           <TableRow>
-            <TableHead className="w-8 text-right">#</TableHead>
+            <TableHead className="hidden w-8 text-right min-[375px]:table-cell">#</TableHead>
             <TableHead>
               <span className="sr-only">{t`Ordonatorul principal`}</span>
             </TableHead>
@@ -587,7 +714,7 @@ export function AuthoritiesAnswer({
             <TableHead className="hidden text-right md:table-cell">
               <YearHead year={year + 1} approved={year} />
             </TableHead>
-            <TableHead className="hidden whitespace-nowrap text-right lg:table-cell">{t`Estimare față de aprobat`}</TableHead>
+            <TableHead className="hidden w-36 whitespace-normal py-2 text-right lg:table-cell">{t`Estimare față de aprobat`}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -595,8 +722,8 @@ export function AuthoritiesAnswer({
             const name = row.cell.authority!.name
             return (
               <TableRow key={row.cell.authority!.code} className="group cursor-pointer" onClick={() => onChange({ rand: row.cell.authority!.code })}>
-                <TableCell className="text-right font-mono text-xs tabular-nums text-muted-foreground">{index + 1}</TableCell>
-                <TableCell className="max-w-[11rem] sm:max-w-md">
+                <TableCell className="hidden text-right font-mono text-xs tabular-nums text-muted-foreground min-[375px]:table-cell">{index + 1}</TableCell>
+                <TableCell className="w-full max-w-0">
                   <span className="flex items-center gap-1">
                     <button
                       type="button"
@@ -604,7 +731,7 @@ export function AuthoritiesAnswer({
                         event.stopPropagation()
                         onChange({ rand: row.cell.authority!.code })
                       }}
-                      className="truncate text-left hover:underline"
+                      className="min-w-0 whitespace-normal text-left [overflow-wrap:anywhere] hover:underline"
                       title={t`${name} · codul ${row.cell.authority!.code} din lege (nu e CUI)`}
                     >
                       {name}
@@ -640,21 +767,30 @@ function AuthorityDetail({
   edition,
   code,
   name,
+  original,
   onChange,
 }: {
   readonly state: AdvancedState
   readonly edition: BudgetApprovedEdition
   readonly code: string
+  readonly original?: { readonly record: BudgetApprovedRecord; readonly years: readonly number[] }
   readonly name: string
   readonly onChange: Change
 }) {
-  const { rows } = useApprovedRecords({ editionId: edition.id, form: 'STATE_BUDGET_AUTHORITY_DETAIL', authorityCode: code, rowRoles: ['CREDIT'], creditTypes: [creditTypeOf(state)] })
-  const years = slotYears(edition)
+  const { rows } = useApprovedRecords({ editionId: edition.id, form: 'STATE_BUDGET_AUTHORITY_DETAIL', authorityCode: code,
+    ...(original ? { rowRoles: ['DESCRIPTOR'] as const } : { rowRoles: ['CREDIT'] as const, creditTypes: [creditTypeOf(state)] }),
+  }, 'authority')
+  const years = original?.years ?? slotYears(edition)
   const year = edition.budgetYear
   const total = rows.find((record) => record.codes.capitol === '5001' && chapterLevel(record.codes))
+  if (original && (!total || total.recordIndex !== original.record.recordIndex || total.document.sha256 !== original.record.document.sha256 ||
+    rows.some((row) => row.authority.code !== code || row.creditType !== null || row.rowRole !== 'DESCRIPTOR') ||
+    years.some((y) => valueFor(total, y).exact !== valueFor(original.record, y).exact))) {
+    return <Unavailable>{t`Nu am putut verifica sumele din această anexă.`}</Unavailable>
+  }
   const chapters = rows
-    .filter((record) => chapterLevel(record.codes) && !totalCode(record.codes.capitol) && !record.codes.capitol.endsWith('00'))
-    .map((record) => ({ key: record.codes.capitol, label: chapterLabel(record.codes.capitol, record.contextLabel), record }))
+    .filter((record) => chapterLevel(record.codes) && (original ? /^(?:5[1-9]|[6-8]\d)01$/u.test(record.codes.capitol) : !totalCode(record.codes.capitol) && !record.codes.capitol.endsWith('00')))
+    .map((record) => ({ key: record.codes.capitol, label: chapterLabel(record.codes.capitol, record.contextLabel ?? record.label), record }))
     .sort(byApproved(year))
   const titles = titleLines(
     rows.filter((record) => record.codes.capitol === '5001' && titleLevel(record.codes)),

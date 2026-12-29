@@ -8,7 +8,7 @@
  */
 
 import { test, expect } from '../utils/ssr-api/test'
-import { waitForPageReady } from '../utils/test-helpers'
+import { waitForHydration } from '../utils/test-helpers'
 import type { Page } from '@playwright/test'
 
 const ROUTE = '/national-budget'
@@ -53,7 +53,7 @@ async function pickYear(page: Page, year: string) {
 test.describe('National budget — the server render', () => {
   test('the bare page draws its head, its figures and every section, in a reader’s order', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await expect(page).toHaveTitle(/^Bugetul național/u)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Bugetul țării')
@@ -66,13 +66,13 @@ test.describe('National budget — the server render', () => {
       await expect(page.locator(`section#${id} h2`).first()).toBeVisible()
     }
     // The way into the analysis page, from the head and from the page's end.
-    await expect(page.getByRole('link', { name: 'Analize avansate' })).toHaveAttribute('href', '/national-budget/analytics')
+    await expect(page.getByRole('link', { name: 'Analize avansate' })).toHaveAttribute('href', `/national-budget/analytics?perioada=${(await yearButton(page).innerText()).trim()}`)
     await expect(page.locator('section#departe a[href^="/national-budget/analytics"]')).toHaveCount(6)
   })
 
   test('the state budget names its institutions, each opening its page; the data note names its last month', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await expect(page.locator('section#stat a[href^="/entities/"]').first()).toBeVisible()
     // The lists open on request, from one button for both.
@@ -85,7 +85,7 @@ test.describe('National budget — the server render', () => {
 
   test('the budgets section switches between its squares and the flow of money', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     const section = page.locator('section#bugete')
     await expect(section.getByRole('img').first()).toBeVisible()
@@ -95,7 +95,7 @@ test.describe('National budget — the server render', () => {
 
   test('the receipt names the PNRR’s grants and loans apart', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     const receipt = page.locator('section#bon')
     await expect(receipt.getByText('Proiecte PNRR – granturi', { exact: true }).first()).toBeVisible({ timeout: 30000 })
@@ -104,7 +104,7 @@ test.describe('National budget — the server render', () => {
 
   test('the deficit chart counts cash, draws no EU threshold, and says how it counts from the keyboard', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     const section = page.locator('section#imprumut')
     await expect(section.getByText('Deficit bugetar (cash), an de an')).toBeVisible({ timeout: 30000 })
@@ -127,7 +127,7 @@ test.describe('National budget — the server render', () => {
 
   test('the year is the page’s: chosen in the head, it is written in the address', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     // The bare page shows the default year, which stays out of the address.
     expect(params(page).an).toBeUndefined()
@@ -144,18 +144,18 @@ test.describe('National budget — the server render', () => {
 
   test('a year in the address is read as asked; one it cannot read opens the default', async ({ page }) => {
     await page.goto(`${ROUTE}?an=2019`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
     await expect(yearButton(page)).toHaveAttribute('aria-label', 'Anul: 2019')
     await expect(page.getByRole('heading', { name: 'Bilanțul, 2019' })).toBeVisible({ timeout: 30000 })
 
     await page.goto(`${ROUTE}?an=ieri`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Bugetul țării')
   })
 
   test('a year before the sources says so in its sections, and the rest of the page stands', async ({ page }) => {
     await page.goto(`${ROUTE}?an=2012`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     await expect(page.locator('section#stat')).toContainText('2016')
     await expect(page.locator('section#bugete')).toContainText('2019')
@@ -175,7 +175,7 @@ test.describe('National budget — the server render', () => {
       }).observe(document, { childList: true, subtree: true, characterData: true })
     })
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
     await expect(page.locator('#stat-title')).toBeVisible()
     expect(
       await page.evaluate(() => {
@@ -194,7 +194,7 @@ test.describe('National budget — on a phone', () => {
 
   test('how the deficit is counted opens with a tap, inside the screen', async ({ page }) => {
     await page.goto(ROUTE)
-    await waitForPageReady(page)
+    await waitForHydration(page)
 
     const method = page.locator('section#imprumut').getByRole('button', { name: 'Cum am calculat' })
     await method.scrollIntoViewIfNeeded()
@@ -226,7 +226,34 @@ test.describe('National budget — the ways in', () => {
 
   test('the analysis page leads back here', async ({ page }) => {
     await page.goto(`${ROUTE}/analytics`)
-    await waitForPageReady(page)
+    await waitForHydration(page)
     await expect(page.getByRole('link', { name: 'Bugetul național' }).first()).toHaveAttribute('href', ROUTE)
   })
+})
+
+test('the chosen year survives the trip to advanced analysis and back', async ({ page }) => {
+  await page.goto(ROUTE + '?an=2019')
+  await waitForHydration(page)
+  const advanced = page.getByRole('link', { name: 'Analize avansate', exact: true })
+  await expect(advanced).toHaveAttribute('href', '/national-budget/analytics?perioada=2019')
+  await advanced.click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('2019')
+  const home = page.getByRole('link', { name: 'Bugetul național', exact: true }).first()
+  await expect(home).toHaveAttribute('href', ROUTE + '?an=2019')
+  await home.click()
+  await expect(page.getByRole('heading', { name: 'Bilanțul, 2019' })).toBeVisible()
+})
+
+test('named bulletin lines carry their measure and year into the existing history view', async ({ page }) => {
+  await page.goto(ROUTE + '?an=2019')
+  await waitForHydration(page)
+  const links = page.locator('#bani li a[href*="/national-budget/analytics"]')
+  await expect(links.first()).toBeVisible()
+  expect(await links.count()).toBeGreaterThan(5)
+  for (const href of await links.evaluateAll((nodes) => nodes.map((node) => (node as HTMLAnchorElement).href))) {
+    const search = new URL(href).searchParams
+    expect(search.get('perioada')).toBe('2019')
+    expect(search.get('dupa')).toBe('timp')
+    expect(search.get('rand')).toMatch(/^(expenditure|revenue)\./u)
+  }
 })

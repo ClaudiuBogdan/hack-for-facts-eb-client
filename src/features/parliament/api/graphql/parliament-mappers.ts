@@ -32,9 +32,11 @@ import {
   type BillCurrentLocation,
   type BillType,
   type MemberVoteChoice,
+  type MemberWrittenQuestion,
   type ParliamentAiBillMetadata,
   type ParliamentAiControlItemMetadata,
   type ParliamentBillDetail,
+  type ParliamentBillLawMilestone,
   type ParliamentBillInitiatorClassification,
   type ParliamentBillProcedure,
   type ParliamentBillRelatedVote,
@@ -73,6 +75,7 @@ import {
   fromGraphqlVoteChamber,
   type GraphqlChamber,
 } from "./parliament-translate";
+import { currentBillText } from "../../lib/bill-current-text";
 import { resolveGroupColor } from "../../lib/group-colors";
 import { foldSlug, foldText } from "../../lib/text-fold";
 import type {
@@ -894,11 +897,12 @@ function classifyBillTypeFromText(
  * by generalising from a handful of rows ordered by key instead of classifying
  * the whole population. The counts above are the whole population.
  *
- * Bills with no server classification (22,706) keep the text rule unchanged.
+ * Bills with no server classification (22,706) keep the text rule, except where
+ * the page itself lists members as initiators: those are never the Government's
+ * (PARL-EBJ4; the Chamber prints "Proiect de Lege" on members' bills too).
  */
-function classifyBillType(
-  raw: Pick<RawParliamentBillSummary, "billType" | "title" | "initiatorType">,
-): BillType {
+function classifyBillType(raw: BillSummarySource): BillType {
+  if (raw.initiators?.length) return "parlamentar";
   const fromText = classifyBillTypeFromText(raw.billType, raw.title);
   // Only reachable now for a title that LEADS with the ordinance form, i.e. one
   // bill in the live corpus. "More specific and true" beats "less specific and
@@ -991,8 +995,11 @@ function billYear(raw: RawParliamentBillSummary): number {
   return raw.plxYear ?? raw.senateYear ?? new Date().getFullYear();
 }
 
+/** A bill's summary fields; a bill read on its own page also brings its listed initiators. */
+type BillSummarySource = RawParliamentBillSummary & Partial<Pick<RawParliamentBillDetail, "initiators">>;
+
 export function mapBillSummary(
-  raw: RawParliamentBillSummary,
+  raw: BillSummarySource,
   events?: readonly RawParliamentBillEvent[],
 ): ParliamentBillSummary {
   const originatingChamber = deriveOriginatingChamber(raw);
@@ -1234,6 +1241,35 @@ function primeRelatedVoteSummary(v: {
   return summary;
 }
 
+/** The bases that say the steps were read and hold no day of promulgation. Any other value explains nothing. */
+const NO_PROMULGATION_DAY: ReadonlySet<string> = new Set(["undated_decree", "no_decree"]);
+
+/**
+ * What a law's page says of its promulgation: the day, that the Chamber's steps hold none, or nothing.
+ *
+ * A day counts only in the law's own year or in the December before it (laws 1 to 9 of 1998 were signed in December
+ * 1997): the source prints a few in a wrong year (Law 6/2016), and then the page says nothing at all. The missing day
+ * is said only of a bill that has steps from the Chamber.
+ *
+ * This line stands only on the law's listed record: the two chambers print different days for 3% of the laws, and a law
+ * has one day. The steps keep each chamber's own day, with its source.
+ */
+function promulgationOf(
+  raw: Pick<RawParliamentBillDetail, "billKey" | "canonicalBillKey" | "dossierBillKeys" | "finalLawYear" | "promulgatedAt" | "promulgatedAtBasis">,
+): Pick<ParliamentBillLawMilestone, "promulgatedAt" | "promulgatedAtSource" | "promulgationDayMissing"> {
+  const { promulgatedAt: day, finalLawYear: year } = raw;
+  if (raw.canonicalBillKey && raw.canonicalBillKey !== raw.billKey) return {};
+  if (day) {
+    if (year == null || !(day.startsWith(`${year}-`) || day.startsWith(`${year - 1}-12-`))) return {};
+    // The record whose step gave the day: this one, or the other chamber's.
+    const twin = raw.dossierBillKeys?.find((key) => key !== raw.billKey);
+    const source = { decree_event: raw.billKey, twin_decree_event: twin }[raw.promulgatedAtBasis ?? ""];
+    return { promulgatedAt: day, ...(source ? { promulgatedAtSource: source.startsWith("senat:") ? "senat" : "camera" } : {}) };
+  }
+  const hasChamberSteps = (raw.dossierBillKeys ?? [raw.billKey]).some((key) => !key.startsWith("senat:"));
+  return hasChamberSteps && NO_PROMULGATION_DAY.has(raw.promulgatedAtBasis ?? "") ? { promulgationDayMissing: true } : {};
+}
+
 /**
  * Map a full bill detail. Real `documents`, `relatedVotes`, `initiators`, and
  * `summary` (from the final-law act link) come from GraphQL; the chronological
@@ -1247,7 +1283,6 @@ export function mapBillDetail(
   const dossierBillIds = raw.dossierBillKeys ?? [raw.billKey];
   const timeline = buildBillTimeline(raw.events, dossierBillIds, raw.billKey);
 
-  const initiator = raw.initiators[0];
   // A parliamentary bill whose initiators we could not RESOLVE to member rows is
   // still a parliamentary bill. It used to fall through to the `guvern` arm and
   // print "Guvernul României" — naming the wrong initiator on 1,244 live bills
@@ -1257,12 +1292,10 @@ export function mapBillDetail(
     summary.billType === "parlamentar"
       ? {
           type: "parlamentar" as const,
-          ...(initiator
-            ? {
-                memberId: initiator.mandateKey,
-                memberName: initiator.fullName ?? undefined,
-              }
-            : {}),
+          memberCount: raw.initiators.length,
+          members: raw.initiators
+            .slice(0, 3)
+            .flatMap(({ mandateKey, fullName }) => (fullName ? [{ memberId: mandateKey, memberName: fullName }] : [])),
         }
       : summary.billType === "cetateni"
         ? {
@@ -1286,6 +1319,7 @@ export function mapBillDetail(
         ...(lawLink?.legalAct?.title
           ? { actTitle: lawLink.legalAct.title }
           : {}),
+        ...promulgationOf(raw),
       }
     : undefined;
   const summaryText = lawMilestone
@@ -1297,6 +1331,14 @@ export function mapBillDetail(
     ? mapBillAiMetadata(raw.aiMetadata)
     : undefined;
 
+  const relatedVotes = mapBillRelatedVotes(raw);
+  const currentText = currentBillText({
+    events: raw.events,
+    isLaw: Boolean(raw.finalLawNumber),
+    carriedFinalVoteDays: relatedVotes.flatMap((vote) =>
+      vote.linkRole === "final_adoption" && vote.outcome === "adoptat" && vote.heldAt ? [vote.heldAt.slice(0, 10)] : [],
+    ),
+  });
   const governmentRegistration = buildGovernmentRegistration(raw);
   // Kept as OUR classification with the rule that produced it, separately from
   // `billType` — which the same value now drives, but which the page prints as
@@ -1349,9 +1391,10 @@ export function mapBillDetail(
             ]
           : [];
       }),
+    ...(absoluteUrl(currentText?.url) ? { currentText } : {}),
     timeline,
     ...(lawMilestone ? { lawMilestone } : {}),
-    relatedVotes: mapBillRelatedVotes(raw),
+    relatedVotes,
     // Server-merged twin-pair dossier keys (requested view first); falls back
     // to the single requested key on servers without the field yet.
     dossierBillIds,
@@ -1636,6 +1679,17 @@ function buildBillTimeline(
 
 // ── member profile (speeches / questions / initiatives → UI shape) ──────────
 
+/**
+ * That an answer is recorded, from the evidence of our reading. Without one nothing is said: most pages are read within
+ * days of the question, before an answer is due, and the API does not serve the day of the reading. Nor is anything
+ * said of a political declaration, which the Senate lists with the questions and which asks for no answer.
+ */
+function questionStatus(controlType: string | null | undefined, evidence: string | null | undefined): Pick<MemberWrittenQuestion, "status"> {
+  if (controlType === "political_declaration") return {};
+  if (evidence === "observed_response") return { status: "raspuns" };
+  return {};
+}
+
 export function mapMemberProfile(raw: {
   mandateKey: string;
   fullName: string | null;
@@ -1645,9 +1699,10 @@ export function mapMemberProfile(raw: {
     total: number;
     items: Array<{
       itemKey: string;
+      controlType?: string | null;
       title: string | null;
       itemDate: string | null;
-      responseStatus: string | null;
+      responseEvidenceState?: string | null;
       sourceUrl?: string | null;
       aiMetadata?: RawParliamentAiControlItemMetadata | null;
     }>;
@@ -1660,18 +1715,14 @@ export function mapMemberProfile(raw: {
   }>;
 }): ParliamentMemberProfile {
   // Control items (questions/interpellations) map to the "written questions"
-  // surface. `responseStatus` is the RAW source response string — non-null
-  // means a response is recorded; null only means none is RECORDED, which must
-  // not be shown as a verified "waiting" state. aiMetadata (when present)
-  // carries the AI summary shown in a collapsed <details> per item.
+  // surface. aiMetadata (when present) carries the AI summary shown in a
+  // collapsed <details> per item.
   const writtenQuestions = raw.controlItems.items.map((c) => ({
     questionId: c.itemKey,
     ...(c.itemDate ? { submittedAt: toIsoDate(c.itemDate, c.itemDate) } : {}),
     title: c.title ?? UNTITLED,
     ...(c.title == null ? { titleMissing: true } : {}),
-    status: c.responseStatus
-      ? ("raspuns" as const)
-      : ("fara_raspuns_inregistrat" as const),
+    ...questionStatus(c.controlType, c.responseEvidenceState),
     ...(httpUrl(c.sourceUrl) ? { sourceUrl: httpUrl(c.sourceUrl) } : {}),
     ...(c.aiMetadata
       ? { aiMetadata: mapControlItemAiMetadata(c.aiMetadata) }

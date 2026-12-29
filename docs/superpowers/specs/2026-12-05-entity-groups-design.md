@@ -70,6 +70,7 @@ in the data").
 5. Evolution chart and its table (`EntityFinancialTrends`, `EntityFinancialTrendsTable`), then the report-kind and
    per-inhabitant pills.
 6. Map: the entity page's map card and its map-kind pills, fitted to the members and with the group's outline.
+   It starts (borders, code, figures) 400px before it comes on screen, as on the entity page (owner, 26 December 2026).
 7. Breakdown: treemap and grouped lines (`BudgetTreemap`, `ChallengeEntityGroupedLineItems`).
 8. Evolution by category (`ChallengeEntityCategoryEvolution`, after it takes a list).
 

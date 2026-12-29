@@ -394,12 +394,13 @@ fewer than four figures over the width and leaves out an empty note.
    negative amount (a reversal) stays in the sums. The band keeps its title
    „Ce a primit de la stat" — a company receives contracts too — and „Cine
    plătește" names the buyers, who pay under them.
-8. **Only the calendar year in progress is a part-year.** The prototype took
+8. **Only a year SEAP does not hold whole is a part-year.** The prototype took
    the SEAP slice's `window.to` for where the source stops, but it is the month
    of the company's own newest record, so a company that last won a contract
-   in March 2019 read „2019 e un an incomplet". The model now marks the newest
-   money year only when it is the current calendar year, from the profile —
-   so it is in the server HTML — and the slice's months are worded as the
+   in March 2019 read „2019 e un an incomplet". The model marks the
+   money years after SEAP's last whole one (`SEAP_WHOLE_YEAR`, owner, 28
+   December 2026; the calendar year before), from the profile — so it is in
+   the server HTML — and the slice's months are worded as the
    company's records, never as SEAP's coverage.
 
 Follow-ups:
@@ -532,9 +533,10 @@ then three rounds on the same day. Where it stands:
 
 The head, polished after the NGO registry's the same day:
 
-- **The NGO head's chrome**: the way back and the data's date at the top
-  („Date actualizate pe 11 octombrie 2026", the release's publication; the
-  ONRC edition's date on hover), the quiet controls (text-sm, the filters'
+- **The NGO head's chrome**: the way back and each source's date at the top
+  („Statistici publicate pe 20 decembrie 2026 · Registru: 3 decembrie 2026 ·
+  Stare fiscală ANAF: citită 22 septembrie–30 octombrie 2026"; on a phone one
+  a line, under the way back), the quiet controls (text-sm, the filters'
   count in the accent's square, an „i" or an amber count for the notes), the
   blue crux on the head's bottom rule, the selection on the pinned bar's
   left with the modes at its right.

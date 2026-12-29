@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { t } from '@lingui/core/macro';
+import { defaultYearRange } from './chart-defaults';
 import {
   CommitmentsSeriesConfigurationSchema,
   SeriesConfigurationSchema,
@@ -1008,7 +1009,8 @@ export function createDefaultAdvancedMapAnalyticsSeries(
       type,
       label: 'GeoJSON dataset',
       datasetKey: defaultDatasetKey,
-      year: new Date().getFullYear(),
+      // The newest year with data: a new calendar year has no population until INS publishes it.
+      year: defaultYearRange.end,
     }) as GeoJsonDatasetSeriesConfiguration;
     return series;
   }

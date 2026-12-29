@@ -13,7 +13,7 @@ import { partialYears } from '../../lib/company-analytics-view'
  * `ChoiceSelect`s: the phone's own picker on a touch screen.
  */
 
-/** The fiscal years, newest first; a year still being filed says so. */
+/** The fiscal years, newest first; a year with fewer statements than the one before says so. */
 export function FiscalYearSelect({
   release,
   year,

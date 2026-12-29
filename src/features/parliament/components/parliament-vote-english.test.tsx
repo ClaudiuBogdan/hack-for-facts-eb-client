@@ -153,7 +153,7 @@ describe('the vote pages in English', () => {
     expect(screen.getByText(/^Positions without a recorded choice/u)).toHaveTextContent(
       'Positions without a recorded choice: 1 with conflicting records · 1 unclear. They count towards participation but are excluded from the “For” and “Against” bars.',
     )
-    expect(screen.getByText('For (7)')).toBeInTheDocument()
+    expect(await screen.findByText('For (7)')).toBeInTheDocument()
     expect(screen.getByText('Against (49)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Download the results' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Individual votes by group' })).toBeInTheDocument()

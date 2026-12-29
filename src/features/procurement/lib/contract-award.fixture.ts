@@ -57,7 +57,7 @@ export function rawAwards(overrides: { readonly rows?: readonly RawCaRow[]; read
 export function rawAward(overrides: { readonly record?: Partial<RawContractAward['record']>; readonly lots?: RawContractAward['lots']; readonly reanchored?: boolean } = {}): { readonly award: RawContractAward } {
   return {
     award: {
-      dataAsOf: '2026-11-25T01:00:00Z',
+      awardsAsOf: '2026-11-20',
       disclosureKey: '2026-11-25T01:00:00Z',
       reanchored: overrides.reanchored ?? false,
       record: {
@@ -75,6 +75,8 @@ export function rawAward(overrides: { readonly record?: Partial<RawContractAward
         noticeNo: 'CAN1123456',
         sourceUrl: 'https://www.e-licitatie.ro/pub/notices/contract-award-notices/view/100234',
         lotCount: 1,
+        offersReceived: 4,
+        offersReceivedNote: null,
         ...overrides.record,
       },
       lots: overrides.lots ?? [{ lotOrder: 1, lotNumber: '1', title: 'Lucrări de reabilitare', cpvCode: '45214200-2', estimatedValue: '1300000', currency: 'RON', isEuFunded: true, cancelledStatus: null }],
@@ -120,6 +122,7 @@ export function rawWinnerAwards(
   return {
     summary: {
       dataAsOf: '2026-11-25T01:00:00Z',
+      awardsAsOf: '2026-11-20',
       disclosureKey: '2026-11-25T01:00:00Z',
       window,
       winner: { order: null, displayKind: 'company', fiscalCode: WINNER_CODE, name: 'CONSTRUCT TEST SRL', disclosed: false },

@@ -24,6 +24,11 @@ export function periodBeforeText(period: ProfilePeriod): string {
   return period.kind === 'recent' ? t`cele 12 luni dinainte` : String(period.year - 1)
 }
 
+/** How the last month is chosen (`cutoffMonth`), said once on a page, in its notes. */
+export function cutoffRuleText(): string {
+  return t`Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări.`
+}
+
 /** A span of months: „iunie 2025 – mai 2026". */
 export function monthSpanText(from: string, through: string): string {
   return `${monthText(from)} – ${monthText(through)}`

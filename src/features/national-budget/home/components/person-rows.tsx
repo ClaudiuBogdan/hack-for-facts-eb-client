@@ -2,8 +2,10 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, ChartNoAxesCombined } from 'lucide-react'
 
+import { nextSearch, randOfItem } from '../../analytics/lib/analytics-state'
+import { siteKeys } from '../lib/home-data'
 import { plotOf } from '@/features/national-budget/analytics/lib/exact'
 import { cn } from '@/lib/utils'
 import { entityYearSearch } from '@/features/entities/lib/entity-year-link'
@@ -61,14 +63,18 @@ function Rows({ title, parts, previous, swatch }: { readonly title: string; read
       <h3 className="text-sm font-semibold">{title}</h3>
       <ul className="mt-2 divide-y border-y">
         {parts.map((part) => {
+          // Only a published MF item has an equivalent series. The remainder
+          // and the separate ANAF chapter/authority lists do not.
+          const population = part.key.startsWith('mfin.bgc.expenditure.') ? 'cheltuieli'
+            : part.key.startsWith('mfin.bgc.revenue.') ? 'venituri' : null
           const resident = residentText(part.resident ?? perResident(part.exact, view.year))
           const details = [part.change ? t`${part.change} față de ${previous}` : null, t`${resident} pe locuitor`, part.hint].filter(Boolean).join(' · ')
           return (
             <li key={part.key} className="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-2">
               {/* The figures share a right edge, whatever word follows them („lei", „de lei"). */}
               <span className="whitespace-nowrap text-base font-semibold tabular-nums">
-                <span className="inline-block w-6 text-right">{part.lei || '<1'}</span>{' '}
-                <span className="text-xs font-normal text-muted-foreground">{leiWord(part.lei || 1)}</span>
+                <span className="inline-block w-6 text-right">{part.lei || (plotOf(part.exact) === 0 ? 0 : '<1')}</span>{' '}
+                <span className="text-xs font-normal text-muted-foreground">{leiWord(part.lei || (plotOf(part.exact) === 0 ? 0 : 1))}</span>
               </span>
               <span className="flex min-w-0 items-baseline gap-2 text-sm">
                 {swatch ? <span className={cn('size-2.5 shrink-0 translate-y-px rounded-[2px]', part.fill.className)} style={part.fill.style} aria-hidden="true" /> : null}
@@ -76,12 +82,27 @@ function Rows({ title, parts, previous, swatch }: { readonly title: string; read
                   <Link to="/entities/$cui" params={{ cui: part.cui }} search={entityYearSearch(view.year) as never} className="transition-colors hover:text-primary sm:truncate">
                     {part.label}
                   </Link>
+                ) : population ? (
+                  <Link
+                    to="/national-budget/analytics"
+                    preload={false}
+                    data-no-warmup=""
+                    search={((old: Record<string, unknown>) => nextSearch(siteKeys(old), {
+                      tip: population, dupa: 'timp', rand: randOfItem(part.key),
+                      perioada: view.label, pas: view.partial ? 'luna' : 'an', cumulat: true,
+                    })) as never}
+                    className="inline-flex min-w-0 items-center gap-1.5 underline-offset-4 hover:text-primary hover:underline"
+                    title={t`În timp`}
+                  >
+                    <span className="min-w-0 sm:truncate">{part.label}</span>
+                    <ChartNoAxesCombined aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+                  </Link>
                 ) : (
                   <span className={cn('sm:truncate', part.strong && 'font-semibold')}>{part.label}</span>
                 )}
               </span>
               <span className="whitespace-nowrap text-right text-sm tabular-nums">{moneyText(part.exact)}</span>
-              <span className="col-span-2 col-start-2 truncate text-xs text-muted-foreground" title={details}>
+              <span className="col-span-2 col-start-2 text-pretty text-xs leading-relaxed text-muted-foreground md:truncate" title={details}>
                 {details}
               </span>
             </li>

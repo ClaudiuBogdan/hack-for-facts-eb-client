@@ -224,7 +224,7 @@ export function EvidenceIcon({ label, children }: { readonly label: string; read
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         onClick={(event) => event.stopPropagation()}
-        className="inline-flex size-7 shrink-0 items-center justify-center text-muted-foreground transition-[color,opacity] hover:text-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+        className="inline-flex size-7 shrink-0 items-center justify-center text-muted-foreground transition-[color,opacity] hover:text-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 sm:[@media(hover:hover)]:opacity-0 sm:group-hover:opacity-100"
         aria-label={t`De unde vine: ${label}`}
       >
         <FileSearch className="size-3.5" aria-hidden="true" />

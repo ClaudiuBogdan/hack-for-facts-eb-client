@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parliamentWindowStart } from './parliament-main-window'
+import { parliamentWindowEnd, parliamentWindowStart } from './parliament-main-window'
 
 describe('parliamentWindowStart', () => {
   it('is today in Bucharest minus twelve months, as a day', () => {
@@ -13,5 +13,9 @@ describe('parliamentWindowStart', () => {
 
   it('falls back to 28 February when the year before has no 29th', () => {
     expect(parliamentWindowStart(new Date('2028-02-29T10:00:00Z'))).toBe('2027-02-28')
+  })
+
+  it('ends on the day it was counted back from', () => {
+    expect(parliamentWindowEnd(parliamentWindowStart(new Date('2026-12-26T10:00:00Z')))).toBe('2026-12-26')
   })
 })

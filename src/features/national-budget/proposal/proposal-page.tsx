@@ -12,7 +12,7 @@ import { Sources } from './sources'
 import { route, lineLink } from './navigation'
 
 export function ProposalPage() {
-  const { linie } = route.useSearch()
+  const linie = route.useSearch({select: search => search.linie})
   const line = findLine(linie)
   const navigate = route.useNavigate()
   const start = useRef<HTMLElement>(null)

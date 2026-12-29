@@ -10,6 +10,7 @@ import {
 import {
   DEFAULT_PREFETCH_MARGIN,
   DEFAULT_RENDER_MARGIN,
+  MAP_START_MARGIN,
 } from './challenge-entity-deferred-section-gate'
 import type { MapEntitySelection } from '@/features/advanced-map-analytics/types/map-entity-selection'
 import type { EntityDetailsData, ExecutionLineItem } from '@/lib/api/entities'
@@ -57,6 +58,7 @@ const prefetchQueryMock = vi.fn()
 const deferredSectionInViewState = {
   prefetch: true,
   render: true,
+  map: true,
 }
 let mockGeoJsonData = {
   data: {
@@ -82,6 +84,8 @@ function buildHref(to: unknown, params?: Record<string, string>) {
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => settingsSearchMock(),
   useRouter: () => settingsRouterMock,
+  // The page's language, for the links that keep it (`useLinkLanguage`): Romanian.
+  useMatches: () => false,
   Link: ({ children, to, params, search, ...props }: any) => (
     <a
       href={buildHref(to, params)}
@@ -117,7 +121,9 @@ vi.mock('react-intersection-observer', () => ({
         ? deferredSectionInViewState.prefetch
         : rootMargin === DEFAULT_RENDER_MARGIN
           ? deferredSectionInViewState.render
-          : true,
+          : rootMargin === MAP_START_MARGIN
+            ? deferredSectionInViewState.map
+            : true,
   }),
 }))
 
@@ -819,6 +825,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     runtimeApiMode.value = 'legacy'
     deferredSectionInViewState.prefetch = true
     deferredSectionInViewState.render = true
+    deferredSectionInViewState.map = true
     ;({ ChallengeEntityAnalysisPage } = await import(
       './challenge-entity-analysis-page'
     ))
@@ -1543,6 +1550,40 @@ describe('ChallengeEntityAnalysisPage', () => {
         mapCenterOverride: [45.69134, 25.01306],
       })
     })
+  })
+
+  it('starts the map only near the screen, and opens it on the entity, never on the fallback centre', async () => {
+    deferredSectionInViewState.map = false
+    // As the query answers: not started is not loading either, then loading, then the borders.
+    let borders: unknown = null
+    useGeoJsonDataMock.mockImplementation((_type: string, options: { enabled: boolean }) => ({ data: borders ?? undefined, isLoading: options.enabled && borders === null, error: null }))
+    // A new element each time, as React skips the same one.
+    const page = () => <ChallengeEntityAnalysisPage entityCui="12345678" state={DEFAULT_PAGE_STATE} onStateChange={vi.fn()} />
+    const { rerender } = render(page())
+    const again = () => rerender(page())
+
+    // Its place, one clean sentence and its buttons are there; nothing is asked for.
+    expect(await screen.findByRole('button', { name: 'Arată opțiunile hărții' })).toBeInTheDocument()
+    expect(screen.getByText('Harta prezintă cheltuielile UAT din România pentru perioada 2025.')).toBeInTheDocument()
+    expect(useGeoJsonDataMock.mock.calls.every(([, options]) => options.enabled === false)).toBe(true)
+
+    deferredSectionInViewState.map = true
+    again()
+    expect(useGeoJsonDataMock).toHaveBeenLastCalledWith('UAT', { enabled: true })
+    expect(mapAnalyticsPublicPreviewCardMock).not.toHaveBeenCalled()
+
+    borders = { type: 'FeatureCollection', features: [] }
+    again()
+    await screen.findByTestId('public-map-preview')
+    expect(mapAnalyticsPublicPreviewCardMock.mock.calls[0]?.[0]).toMatchObject({ mapZoomOverride: 8.1, mapCenterOverride: [46.77, 23.59] })
+  })
+
+  it('draws no map far from the screen, even with its borders already here', async () => {
+    deferredSectionInViewState.map = false
+    renderAnalysisPage()
+
+    expect(await screen.findByRole('button', { name: 'Arată opțiunile hărții' })).toBeInTheDocument()
+    expect(mapAnalyticsPublicPreviewCardMock).not.toHaveBeenCalled()
   })
 
   it('updates the auto-seeded fallback viewport when switching preview maps', async () => {
@@ -2280,6 +2321,23 @@ describe('ChallengeEntityAnalysisPage', () => {
     view.rerender(<ChallengeEntityAnalysisPage {...props} entityCui="87654321" state={nextState} />)
     expect(screen.queryByTestId('financial-summary')).not.toBeInTheDocument()
     expect(screen.queryByTestId('analysis-header')).not.toBeInTheDocument()
+  })
+
+  it('says on a court’s page what its other fiscal code has, through a year change, and on no other page (ENT-Y1J0)', () => {
+    const props = { entityCui: entityDetails.cui, pageVariant: 'entities' as const, languageQuery: 'ro' as const, state: DEFAULT_PAGE_STATE, onStateChange: vi.fn() }
+    const settled = { isLoading: false, isFetching: false, isError: false, refetch: vi.fn() }
+    const court = { ...entityDetails, courtCostsCounterpart: { cui: '47373081', name: 'TRIBUNALUL CLUJ', holds: 'STAFF_COSTS' } }
+    useEntityDetailsMock.mockReturnValue({ ...settled, data: court })
+    const view = render(<ChallengeEntityAnalysisPage {...props} />)
+    expect(screen.getByTestId('court-codes-line')).toHaveTextContent('Le găsiți la Tribunalul Cluj, cod fiscal 47373081.')
+
+    useEntityDetailsMock.mockReturnValue({ ...settled, isFetching: true, isPlaceholderData: true, data: court })
+    view.rerender(<ChallengeEntityAnalysisPage {...props} state={{ ...DEFAULT_PAGE_STATE, selectedYear: 2024 }} />)
+    expect(screen.getByTestId('court-codes-line')).toBeVisible()
+
+    useEntityDetailsMock.mockReturnValue({ ...settled, data: { ...entityDetails, cui: '87654321' } })
+    view.rerender(<ChallengeEntityAnalysisPage {...props} entityCui="87654321" />)
+    expect(screen.queryByTestId('court-codes-line')).toBeNull()
   })
 
   it('keeps the head and the procurement view on screen while another year loads', () => {

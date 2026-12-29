@@ -8,6 +8,10 @@ import { clientSourceUrlSchema } from '@/lib/outside-source-url-schema'
  * its `dataAsOf`; every answer is no-store at the API, as winner codes and
  * names can be withdrawn without it moving.
  *
+ * `dataAsOf` moves with every write at the API: it only tells whether two
+ * answers are of one snapshot. The day the award data is from, the one date a
+ * reader is shown, is `awardsAsOf`.
+ *
  * `disclosureKey` is selected under its own name, never under `meta`: the
  * client's D6 key watch (`disclosure-key.ts`) follows the direct
  * acquisitions' publication, and a contract-award answer neither moves it nor
@@ -64,6 +68,7 @@ export const PROCUREMENT_WINNER_CONTRACT_AWARDS_QUERY = /* GraphQL */ `
   query ProcurementWinnerContractAwards($winnerFiscalCode: String!, $from: Date, $to: Date, $sort: ProcurementCaListSort, $page: Int, $pageSize: Int) {
     summary: procurementContractAwardWinnerSummary(winnerFiscalCode: $winnerFiscalCode, from: $from, to: $to) {
       dataAsOf
+      awardsAsOf
       disclosureKey
       window { ${WINDOW_FIELDS} }
       winner { ${WINNER_FIELDS} }
@@ -89,7 +94,7 @@ export const PROCUREMENT_WINNER_CONTRACT_AWARDS_QUERY = /* GraphQL */ `
 export const PROCUREMENT_CONTRACT_AWARD_QUERY = /* GraphQL */ `
   query ProcurementContractAward($recordId: ID!) {
     award: procurementContractAward(recordId: $recordId) {
-      dataAsOf
+      awardsAsOf
       disclosureKey
       reanchored
       record {
@@ -107,6 +112,8 @@ export const PROCUREMENT_CONTRACT_AWARD_QUERY = /* GraphQL */ `
         noticeNo
         sourceUrl
         lotCount
+        offersReceived
+        offersReceivedNote
       }
       lots { lotOrder lotNumber title cpvCode estimatedValue currency isEuFunded cancelledStatus }
       descriptions { lotOrder text }
@@ -201,13 +208,13 @@ const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
   })
 
 export const winnerContractAwardsResponseSchema = z.object({
-  summary: z.object({ ...countsSchema, winner: caWinnerSchema }),
+  summary: z.object({ ...countsSchema, awardsAsOf: z.string().nullish(), winner: caWinnerSchema }),
   records: pageSchema(caRowSchema.extend({ buyer: caBuyerSchema.nullable() })),
 })
 
 export const contractAwardResponseSchema = z.object({
   award: z.object({
-    dataAsOf: z.string(),
+    awardsAsOf: z.string().nullish(),
     disclosureKey: z.string(),
     reanchored: z.boolean(),
     record: caRowSchema.extend({
@@ -224,6 +231,10 @@ export const contractAwardResponseSchema = z.object({
       noticeNo: z.string().nullable(),
       sourceUrl: clientSourceUrlSchema,
       lotCount: z.number(),
+      /** Offers the portal reports for the whole contract; null: not known. */
+      offersReceived: z.number().nullable(),
+      /** `often_framework_number`: a call-off, where the portal often repeats the framework agreement's number. */
+      offersReceivedNote: z.string().nullable(),
     }),
     descriptions: z.array(z.object({ lotOrder: z.number().nullable(), text: z.string() })).optional(),
     lots: z.array(

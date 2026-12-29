@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useExecutionGrid } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { cellsOf, itemsOf, labelOf, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
-import { type AdvancedState, type BudgetKey, DEFAULTS, type Dupa, filterCount, itemOfRand, type Pas, randOfItem, TABS, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
+import { type AdvancedState, type BudgetKey, DEFAULTS, type Dupa, filterCount, usesPrintedAmounts, resetFilters, itemOfRand, type Pas, randOfItem, TABS, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
 import { BUDGET_COMPONENTS, LAW_FUNDS, QUESTIONS, SECTION_OF, chapterLabel, componentLabel, fundLabel, isExecution, lastCompleteYear, periodText, populationLabel, questionGroupLabel, reasonText, tabLabel, type ExecPeriod } from '@/features/national-budget/analytics/lib/analytics-view'
 import { SECTION_ROOT, treeLines } from '@/features/national-budget/analytics/lib/lines'
 import { lastWholeQuarter, yearOf } from '@/features/national-budget/analytics/lib/series'
@@ -670,22 +670,24 @@ export function FilterSheet({
                   </div>
                 </Row>
               ) : null}
-              <Row label={t`Creditele`}>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(['bugetare', 'angajament'] as const).map((credite) => (
-                    <button key={credite} type="button" aria-pressed={state.credite === credite} onClick={() => onChange({ credite })} className={cn(CELL, active(state.credite === credite))}>
-                      {credite === 'bugetare' ? t`Bugetare` : t`De angajament`}
-                    </button>
-                  ))}
-                </div>
-              </Row>
+              {!usesPrintedAmounts(state) && (
+                <Row label={t`Creditele`}>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(['bugetare', 'angajament'] as const).map((credite) => (
+                      <button key={credite} type="button" aria-pressed={state.credite === credite} onClick={() => onChange({ credite })} className={cn(CELL, active(state.credite === credite))}>
+                        {credite === 'bugetare' ? t`Bugetare` : t`De angajament`}
+                      </button>
+                    ))}
+                  </div>
+                </Row>
+              )}
             </Group>
           ) : null}
         </div>
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
           <button
             type="button"
-            onClick={() => onChange({ ...DEFAULTS, tip: state.tip, dupa: state.dupa })}
+            onClick={() => onChange(resetFilters(state))}
             disabled={filterCount(state) === 0}
             className={cn(TALL, 'border px-3 text-sm hover:bg-muted disabled:opacity-40')}
           >

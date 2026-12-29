@@ -69,12 +69,15 @@ describe('reading the GDP observations', () => {
     } as unknown as BudgetNationalCatalog
     const view = viewOfYear(catalog, 2026)
     const client = new QueryClient()
-    const shares = gdpSharesOptions(client, catalog, view).queryKey
+    const shares = gdpSharesOptions(client, catalog).queryKey
     const denominators = gdpDenominatorOptions(client, catalog, view).queryKey
     expect(shares).not.toEqual(denominators)
     expect(shares).toContain('e1')
     expect(denominators).toContain('e1')
-    expect(shares[3]).toEqual({ months: ['2026-08'], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] })
+    expect(shares[3].months).toHaveLength(21)
+    expect(shares[3].months[0]).toBe('2006-12')
+    expect(shares[3].months[20]).toBe('2026-08')
+    expect(shares[3]).toMatchObject({ components: ['general_consolidated_budget'], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] })
     expect(denominators[3]).toEqual({ months: ['2026-08'], inputs: ['BGC', 'SINTEZA'], measures: ['GDP_DENOMINATOR'], lineItems: ['pib'] })
   })
 })

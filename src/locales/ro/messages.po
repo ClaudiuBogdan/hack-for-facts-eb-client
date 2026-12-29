@@ -81,6 +81,20 @@ msgstr "Numărul achizițiilor din ianuarie–martie 2018 nu se compară cu alte
 msgid "Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2018."
 msgstr "Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2018."
 
+#: src/features/landing/components/search/search-parts.tsx:345
+msgid "Am căutat „{searched}”."
+msgstr "Am căutat „{searched}”."
+
+#: src/features/challenges/components/analysis/court-codes-line.tsx:21
+#: src/features/entities/agent/entity-markdown.ts:293
+msgid "Legea 304/2022"
+msgstr "Legea 304/2022"
+
+#: src/features/challenges/components/analysis/court-codes-line.tsx:32
+#: src/features/entities/agent/entity-markdown.ts:297
+msgid "Din 2023, cheltuielile de personal ale instanței și cele legate de ele sunt cuprinse în bugetul Înaltei Curți de Casație și Justiție ({law}, art. 142). Le găsiți la {other}."
+msgstr "Din 2023, cheltuielile de personal ale instanței și cele legate de ele sunt cuprinse în bugetul Înaltei Curți de Casație și Justiție ({law}, art. 142). Le găsiți la {other}."
+
 #: src/features/statistics/components/detail/detail-accordion.tsx:224
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (nicio observație pentru selecția curentă)"
@@ -436,6 +450,10 @@ msgstr "„Pentru” a însemnat aici pentru respingerea proiectului."
 msgid "„Proiecte de lege\" urmează legătura votului către un proiect. Celelalte categorii sunt deduse din titlul votului, care nu este standardizat. Numerele țin cont de celelalte filtre alese. Voturile noi ale Senatului ajung deocamdată neclasificate."
 msgstr "„Proiecte de lege\" urmează legătura votului către un proiect. Celelalte categorii sunt deduse din titlul votului, care nu este standardizat. Numerele țin cont de celelalte filtre alese. Voturile noi ale Senatului ajung deocamdată neclasificate."
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:87
+msgid "„Răspuns primit” apare la întrebările pentru care am găsit răspunsul în sursa parlamentară. Dacă lipsește, nu înseamnă că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
+msgstr "„Răspuns primit” apare la întrebările pentru care am găsit răspunsul în sursa parlamentară. Dacă lipsește, nu înseamnă că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
+
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:226
 msgid "„Reținut”: verificarea bilanțurilor ține valoarea deoparte ({why}), ca pe pagina firmei. Nu e un zero."
 msgstr "„Reținut”: verificarea bilanțurilor ține valoarea deoparte ({why}), ca pe pagina firmei. Nu e un zero."
@@ -644,6 +662,11 @@ msgstr "{0, plural, few {la # instanțe} other {la # de instanțe}}"
 msgid "{0, plural, one {, un indicator} few {, # indicatori} other {, # de indicatori}}"
 msgstr "{0, plural, one {, un indicator} few {, # indicatori} other {, # de indicatori}}"
 
+#. placeholder {0}: Number(last.statements)
+#: src/features/private-companies/lib/company-analytics-view.ts:237
+msgid "{0, plural, one {{count} situație financiară} few {{count} situații financiare} other {{count} de situații financiare}}"
+msgstr "{0, plural, one {{count} situație financiară} few {{count} situații financiare} other {{count} de situații financiare}}"
+
 #. placeholder {0}: Number(count)
 #: src/features/private-companies/lib/company-analytics-view.ts:47
 msgid "{0, plural, one {{text} firmă} few {{text} firme} other {{text} de firme}}"
@@ -780,7 +803,7 @@ msgid "{0, plural, one {# intervenție} few {# intervenții} other {# de interve
 msgstr "{0, plural, one {# intervenție} few {# intervenții} other {# de intervenții}}"
 
 #. placeholder {0}: notes.length
-#: src/features/legal/components/act-provenance-notes.tsx:210
+#: src/features/legal/components/act-provenance-notes.tsx:216
 msgid "{0, plural, one {# limită} few {# limite} other {# de limite}}"
 msgstr "{0, plural, one {# limită} few {# limite} other {# de limite}}"
 
@@ -2018,8 +2041,8 @@ msgstr "{0} e incomplet: din noiembrie 2026, instanțele trec pe rând la un por
 
 #. placeholder {0}: question.year
 #: src/features/private-companies/components/analytics/analytics-head.tsx:273
-msgid "{0} e incomplet: situațiile financiare încă se depun."
-msgstr "{0} e incomplet: situațiile financiare încă se depun."
+#~ msgid "{0} e incomplet: situațiile financiare încă se depun."
+#~ msgstr "{0} e incomplet: situațiile financiare încă se depun."
 
 #. placeholder {0}: question.year
 #. placeholder {1}: cutoffText(source)
@@ -4136,8 +4159,8 @@ msgstr ""
 #~ msgstr "{difference} față de România"
 
 #: src/features/procurement/components/supplier/supplier-bands.tsx:614
-msgid "{DIRECT_COMPARABLE_FROM} sau mai devreme"
-msgstr "{DIRECT_COMPARABLE_FROM} sau mai devreme"
+#~ msgid "{DIRECT_COMPARABLE_FROM} sau mai devreme"
+#~ msgstr "{DIRECT_COMPARABLE_FROM} sau mai devreme"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:421
 msgid "{documents} pe pagina din SEAP"
@@ -4434,6 +4457,10 @@ msgstr "{indicatorCount, plural, one {un indicator cu date} few {# indicatori cu
 #: src/features/legal/components/legislation-kpi-strip.tsx:58
 msgid "{inForceShare} din total"
 msgstr "{inForceShare} din total"
+
+#: src/features/parliament/components/bill-details-tab.tsx:328
+msgid "{initiatorCount, plural, one {# parlamentar} few {# parlamentari} other {# de parlamentari}}"
+msgstr "{initiatorCount, plural, one {# parlamentar} few {# parlamentari} other {# de parlamentari}}"
 
 #: src/features/ngos/hub/ngo-hub-parts.tsx:124
 msgid "{inLiquidation, plural, one {# organizație în lichidare, încă în registru.} few {# organizații în lichidare, încă în registru.} other {# de organizații în lichidare, încă în registru.}}"
@@ -4965,6 +4992,11 @@ msgstr "{name}, {form}."
 msgid "{name}, {when}"
 msgstr "{name}, {when}"
 
+#: src/features/challenges/components/analysis/court-codes-line.tsx:26
+#: src/features/entities/agent/entity-markdown.ts:294
+msgid "{name}, cod fiscal {code}"
+msgstr "{name}, cod fiscal {code}"
+
 #. placeholder {0}: lawText(year)
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:884
 msgid "{name}, din {0}"
@@ -5158,8 +5190,8 @@ msgid "{offers} până la termen."
 msgstr "{offers} până la termen."
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:272
-msgid "{openYear} e anul în curs: bara lui nu e un an întreg."
-msgstr "{openYear} e anul în curs: bara lui nu e un an întreg."
+#~ msgid "{openYear} e anul în curs: bara lui nu e un an întreg."
+#~ msgstr "{openYear} e anul în curs: bara lui nu e un an întreg."
 
 #: src/features/private-companies/components/analytics/analytics-choices.tsx:32
 msgid "{option} · parțial"
@@ -5172,6 +5204,10 @@ msgstr "{option} · parțial"
 #: src/features/legal/components/hub/legislation-hub.tsx:251
 msgid "{ordinances, plural, one {# ordonanță de urgență} few {# ordonanțe de urgență} other {# de ordonanțe de urgență}}"
 msgstr "{ordinances, plural, one {# ordonanță de urgență} few {# ordonanțe de urgență} other {# de ordonanțe de urgență}}"
+
+#: src/features/parliament/components/bill-details-tab.tsx:344
+msgid "{otherInitiators, plural, one {și încă unul} few {și încă #} other {și încă #}}"
+msgstr "{otherInitiators, plural, one {și încă unul} few {și încă #} other {și încă #}}"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:313
 msgid "{others, plural, one {# act.} few {# acte.} other {# de acte.}}"
@@ -5239,23 +5275,40 @@ msgstr "{partners, plural, one {încă o firmă} few {alte # firme} other {alte 
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:178
 #: src/features/procurement/components/supplier/supplier-clients.tsx:128
-msgid "{partYear}: an în curs"
-msgstr "{partYear}: an în curs"
+#~ msgid "{partYear}: an în curs"
+#~ msgstr "{partYear}: an în curs"
 
 #: src/features/procurement/components/profile/profile-time-charts.tsx:281
-msgid "{partYear}: an în curs, date incomplete"
-msgstr "{partYear}: an în curs, date incomplete"
+#~ msgid "{partYear}: an în curs, date incomplete"
+#~ msgstr "{partYear}: an în curs, date incomplete"
 
 #. placeholder {0}: monthText(through)
 #: src/features/procurement/components/buyer/buyer-bands.tsx:178
 #: src/features/procurement/components/profile/profile-time-charts.tsx:284
-msgid "{partYear}: an în curs, până în {0}"
-msgstr "{partYear}: an în curs, până în {0}"
+#~ msgid "{partYear}: an în curs, până în {0}"
+#~ msgstr "{partYear}: an în curs, până în {0}"
 
 #. placeholder {0}: monthText(through)
 #: src/features/procurement/components/profile/profile-time-charts.tsx:283
-msgid "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
-msgstr "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
+#~ msgid "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
+#~ msgstr "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:179
+#: src/features/procurement/components/profile/profile-time-charts.tsx:283
+#: src/features/procurement/components/supplier/supplier-clients.tsx:128
+msgid "{partYear}: an incomplet"
+msgstr "{partYear}: an incomplet"
+
+#. placeholder {0}: monthText(through)
+#: src/features/procurement/components/buyer/buyer-bands.tsx:179
+#: src/features/procurement/components/profile/profile-time-charts.tsx:286
+msgid "{partYear}: an incomplet, până în {0}"
+msgstr "{partYear}: an incomplet, până în {0}"
+
+#. placeholder {0}: monthText(through)
+#: src/features/procurement/components/profile/profile-time-charts.tsx:285
+msgid "{partYear}: an incomplet, până în {0}, calculat de Transparenta.eu din lunile publicate"
+msgstr "{partYear}: an incomplet, până în {0}, calculat de Transparenta.eu din lunile publicate"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:128
 msgid "{pauses, plural, one {o pauză} few {# pauze} other {# de pauze}}"
@@ -6176,6 +6229,10 @@ msgstr "{who} a primit cele mai multe voturi: {much}, cu {gap} peste {0}."
 msgid "{who} a primit cele mai multe voturi: {much}."
 msgstr "{who} a primit cele mai multe voturi: {much}."
 
+#: src/features/parliament/hooks/use-parliament-main-figures.tsx:100
+msgid "{withoutDate, plural, one {încă o lege nu are ziua promulgării} few {alte # legi nu au ziua promulgării} other {alte # de legi nu au ziua promulgării}}"
+msgstr "{withoutDate, plural, one {încă o lege nu are ziua promulgării} few {alte # legi nu au ziua promulgării} other {alte # de legi nu au ziua promulgării}}"
+
 #: src/features/landing/components/budget-map/map-legend.tsx:124
 #~ msgid "{withData} din {total} primării au date."
 #~ msgstr "{withData} din {total} primării au date."
@@ -6280,6 +6337,10 @@ msgstr "{year} e un an în curs (strat calculat pe {computed})."
 msgid "{year} nu este ajustat la inflație: indicele pentru {year} nu este publicat încă."
 msgstr "{year} nu este ajustat la inflație: indicele pentru {year} nu este publicat încă."
 
+#: src/features/private-companies/lib/company-analytics-view.ts:240
+msgid "{year} poate fi incomplet: avem {statements}, cu {fewer} mai puține decât pentru {yearBefore}."
+msgstr "{year} poate fi incomplet: avem {statements}, cu {fewer} mai puține decât pentru {yearBefore}."
+
 #: src/features/procurement/lib/supplier-text.ts:361
 msgid "{year} sau mai devreme"
 msgstr "{year} sau mai devreme"
@@ -6361,8 +6422,16 @@ msgid "{zeros} with the value 0"
 msgstr "{zeros} cu valoarea 0"
 
 #: src/features/procurement/components/home/home-charts.tsx:405
-msgid "* an în curs, doar lunile complete"
-msgstr "* an în curs, doar lunile complete"
+#~ msgid "* an în curs, doar lunile complete"
+#~ msgstr "* an în curs, doar lunile complete"
+
+#: src/features/procurement/components/home/home-charts.tsx:405
+#~ msgid "* an în curs, doar lunile cu destule date"
+#~ msgstr "* an în curs, doar lunile cu destule date"
+
+#: src/features/procurement/components/home/home-charts.tsx:405
+msgid "* an incomplet, doar lunile cu destule date"
+msgstr "* an incomplet, doar lunile cu destule date"
 
 #: src/features/statistics/components/detail/detail-observations-table.tsx:315
 msgid "* Teritoriul rândurilor marcate este interpretat din coordonatele INS, nu o unitate administrativă exactă."
@@ -7354,15 +7423,15 @@ msgstr "abrogare parțială"
 msgid "abrogare totală"
 msgstr "abrogare totală"
 
-#: src/features/legal/components/act-provenance-notes.tsx:91
+#: src/features/legal/components/act-provenance-notes.tsx:97
 msgid "Abrogarea este citită direct în {repealingLaw}, {clause}, nu dedusă din legăturile dintre acte."
 msgstr "Abrogarea este citită direct în {repealingLaw}, {clause}, nu dedusă din legăturile dintre acte."
 
-#: src/features/legal/components/act-provenance-notes.tsx:96
+#: src/features/legal/components/act-provenance-notes.tsx:102
 msgid "Abrogarea este citită direct în textul care o dispune, nu dedusă din legăturile dintre acte."
 msgstr "Abrogarea este citită direct în textul care o dispune, nu dedusă din legăturile dintre acte."
 
-#: src/features/legal/components/act-provenance-notes.tsx:115
+#: src/features/legal/components/act-provenance-notes.tsx:121
 msgid "Abrogarea este preluată din mențiunea Portalului Legislativ pentru acest act, nu citită în textul care o dispune."
 msgstr "Abrogarea este preluată din mențiunea Portalului Legislativ pentru acest act, nu citită în textul care o dispune."
 
@@ -7435,7 +7504,7 @@ msgstr "Abțineri"
 #: src/features/elections/results/components/result-frame.tsx:22
 #: src/features/entities/seo/entity-share-seo.ts:291
 #: src/features/legal/components/hub/legislation-hub.tsx:114
-#: src/features/legal/seo/legal-act-seo.ts:263
+#: src/features/legal/seo/legal-act-seo.ts:267
 #: src/features/national-budget/home/components/person-head.tsx:138
 #: src/features/parliament/components/parliament-way-back-line.tsx:47
 #: src/features/parliament/seo/parliament-head.ts:221
@@ -7529,10 +7598,11 @@ msgstr "Această măsură este disponibilă numai pe județe."
 #~ msgid "Această pagină nu există pentru filtrele alese."
 #~ msgstr "Această pagină nu există pentru filtrele alese."
 
-#: src/features/legal/components/act-provenance-notes.tsx:75
+#: src/features/legal/components/act-provenance-notes.tsx:76
 msgid "Această pagină rulează pe date demonstrative: două acte reale, copiate din producție la 1 august 2026. Cifrele și statutul erau corecte atunci, nu neapărat astăzi."
 msgstr "Această pagină rulează pe date demonstrative: două acte reale, copiate din producție la 1 august 2026. Cifrele și statutul erau corecte atunci, nu neapărat astăzi."
 
+#: src/components/errors/late-part.tsx:10
 #: src/features/legal/components/hub/legislation-hub-parts.tsx:48
 msgid "Această parte nu s-a încărcat."
 msgstr "Această parte nu s-a încărcat."
@@ -7952,8 +8022,13 @@ msgstr "Achizițiile directe ale organizației în SEAP, {span}."
 
 #. placeholder {0}: monthText(month)
 #: src/features/procurement/components/home/home-context-bands.tsx:236
-msgid "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună completă din SEAP, fără TVA."
-msgstr "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună completă din SEAP, fără TVA."
+#~ msgid "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună completă din SEAP, fără TVA."
+#~ msgstr "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună completă din SEAP, fără TVA."
+
+#. placeholder {0}: monthText(month)
+#: src/features/procurement/components/home/home-context-bands.tsx:236
+msgid "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună cu destule date în SEAP, fără TVA."
+msgstr "Achizițiile directe cu cea mai mare valoare finalizate în {0}, cea mai nouă lună cu destule date în SEAP, fără TVA."
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:470
 msgid "Achizițiile directe cu cea mai mare valoare, fără TVA; furnizorul apare așa cum îl publică sursa. Cele mai mari contracte sunt mai sus, în lista contractelor, ordonată după valoare."
@@ -8041,8 +8116,16 @@ msgid "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
 msgstr "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
 
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:216
-msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
-msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+
+#: src/features/procurement/components/entity/entity-procurement-cards.tsx:218
+#~ msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+
+#: src/features/procurement/components/entity/entity-procurement-cards.tsx:218
+msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/procurement/lib/analytics-text.ts:161
 #: src/features/procurement/lib/buyer-text.ts:107
@@ -8361,7 +8444,7 @@ msgstr "Acte după anul actului"
 #~ msgid "Acte găsite"
 #~ msgstr "Acte găsite"
 
-#: src/features/legal/components/legislation-act-finder.tsx:912
+#: src/features/legal/components/legislation-act-finder.tsx:913
 msgid "Acte identificate"
 msgstr "Acte identificate"
 
@@ -9815,6 +9898,11 @@ msgstr "aici e activitatea principală presupusă"
 msgid "aici e activitatea selectată"
 msgstr "aici e activitatea selectată"
 
+#: src/features/challenges/components/analysis/court-codes-line.tsx:36
+#: src/features/entities/agent/entity-markdown.ts:298
+msgid "Aici sunt, din 2023, cheltuielile de personal ale instanței și cele legate de ele, cuprinse în bugetul Înaltei Curți de Casație și Justiție. Celelalte cheltuieli și achizițiile sunt la {other}."
+msgstr "Aici sunt, din 2023, cheltuielile de personal ale instanței și cele legate de ele, cuprinse în bugetul Înaltei Curți de Casație și Justiție. Celelalte cheltuieli și achizițiile sunt la {other}."
+
 #: src/features/procurement/lib/direct-purchase-text.ts:353
 msgid "aici, {above} peste mediană"
 msgstr "aici, {above} peste mediană"
@@ -11012,14 +11100,13 @@ msgid "An de sfârșit"
 msgstr "An de sfârșit"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:367
-#: src/features/procurement/components/profile/profile-years-chart.tsx:145
 msgid "an în curs"
 msgstr "an în curs"
 
 #. placeholder {0}: monthText(cutoff.direct)
 #: src/features/procurement/components/profile/profile-years-chart.tsx:145
-msgid "an în curs, până în {0}"
-msgstr "an în curs, până în {0}"
+#~ msgid "an în curs, până în {0}"
+#~ msgstr "an în curs, până în {0}"
 
 #. placeholder {0}: monthText(lastMonth, 'long')
 #. placeholder {1}: monthText(archiveMonth, 'long')
@@ -11028,16 +11115,27 @@ msgstr "an în curs, până în {0}"
 #~ msgstr "an în curs, până în {0} (arhiva ÎCCJ: {1})"
 
 #: src/features/procurement/components/profile/profile-top-row.tsx:23
-msgid "An în curs: date incomplete"
-msgstr "An în curs: date incomplete"
+#~ msgid "An în curs: date incomplete"
+#~ msgstr "An în curs: date incomplete"
 
 #: src/features/justice/components/analysis/analysis-view.tsx:27
 #: src/features/justice/components/analysis/analysis-years.tsx:64
 #: src/features/justice/components/court/justice-court-page.tsx:215
 #: src/features/justice/components/justice-years-chart.tsx:48
 #: src/features/justice/components/justice-years-chart.tsx:73
+#: src/features/private-companies/components/profile/company-money-band.tsx:270
+#: src/features/procurement/components/profile/profile-years-chart.tsx:147
 msgid "an incomplet"
 msgstr "an incomplet"
+
+#: src/features/procurement/components/profile/profile-top-row.tsx:22
+msgid "An incomplet"
+msgstr "An incomplet"
+
+#. placeholder {0}: monthText(cutoff.direct)
+#: src/features/procurement/components/profile/profile-years-chart.tsx:147
+msgid "an incomplet, până în {0}"
+msgstr "an incomplet, până în {0}"
 
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:490
 msgid "an întreg"
@@ -11170,8 +11268,8 @@ msgid "ANAF, contribuabili inactivi"
 msgstr "ANAF, contribuabili inactivi"
 
 #: src/features/private-companies/components/analytics/analytics-head.tsx:131
-msgid "ANAF, ONRC"
-msgstr "ANAF, ONRC"
+#~ msgid "ANAF, ONRC"
+#~ msgstr "ANAF, ONRC"
 
 #. placeholder {0}: dateText(anaf.snapshotDate)
 #. placeholder {0}: dateText(selection.anafStatusDate)
@@ -11722,16 +11820,20 @@ msgid "Anul hotărârii"
 msgstr "Anul hotărârii"
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:261
-msgid "anul în curs"
-msgstr "anul în curs"
+#~ msgid "anul în curs"
+#~ msgstr "anul în curs"
 
 #: src/features/national-budget/home/components/person-head.tsx:201
 msgid "Anul în curs"
 msgstr "Anul în curs"
 
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:349
-msgid "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
-msgstr "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgid "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgstr "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:351
+#~ msgid "Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+#~ msgstr "Anul în curs merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/national-budget/home/components/home-now.tsx:64
 #~ msgid "Anul în curs, {year}, oricare ar fi anul ales mai sus."
@@ -11740,6 +11842,10 @@ msgstr "Anul în curs merge până la ultima lună completă din SEAP. Sumele su
 #: src/features/national-budget/home/components/person-year.tsx:230
 msgid "Anul în curs, lună de lună"
 msgstr "Anul în curs, lună de lună"
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:351
+msgid "Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+msgstr "Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
 #: src/features/parliament/components/stenograme-controls.tsx:167
 msgid "Anul intervențiilor"
@@ -16250,7 +16356,7 @@ msgstr ""
 #~ msgid "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 #~ msgstr "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 
-#: src/features/legal/components/legislation-act-finder.tsx:898
+#: src/features/legal/components/legislation-act-finder.tsx:899
 msgid "Caută pe Portalul Legislativ"
 msgstr "Caută pe Portalul Legislativ"
 
@@ -17038,7 +17144,7 @@ msgstr "Ce nu găsești încă"
 msgid "Ce nu spune cifra"
 msgstr ""
 
-#: src/features/legal/components/act-provenance-notes.tsx:208
+#: src/features/legal/components/act-provenance-notes.tsx:214
 msgid "Ce nu vă putem spune despre acest act"
 msgstr "Ce nu vă putem spune despre acest act"
 
@@ -21584,8 +21690,13 @@ msgstr "Contractele atribuite"
 
 #. placeholder {0}: monthText(month)
 #: src/features/procurement/components/home/home-context-bands.tsx:231
-msgid "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
-msgstr "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
+#~ msgid "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
+#~ msgstr "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
+
+#. placeholder {0}: monthText(month)
+#: src/features/procurement/components/home/home-context-bands.tsx:231
+msgid "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună cu destule date în SEAP."
+msgstr "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună cu destule date în SEAP."
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:370
 #~ msgid "Contractele atribuite cu cea mai mare valoare, fiecare cu toate firmele câștigătoare."
@@ -21616,8 +21727,13 @@ msgstr "contractele atribuite firmei de instituție în perioadă, în analiză"
 
 #. placeholder {0}: monthText(month)
 #: src/features/procurement/components/home/home-context-bands.tsx:229
-msgid "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
-msgstr "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
+#~ msgid "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
+#~ msgstr "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
+
+#. placeholder {0}: monthText(month)
+#: src/features/procurement/components/home/home-context-bands.tsx:229
+msgid "Contractele atribuite în {0}, cea mai nouă lună cu destule date în SEAP, cele mai noi întâi."
+msgstr "Contractele atribuite în {0}, cea mai nouă lună cu destule date în SEAP, cele mai noi întâi."
 
 #. placeholder {0}: read.year
 #: src/features/procurement/components/home/home-context-bands.tsx:275
@@ -21776,8 +21892,18 @@ msgstr "Contractele subsecvente din anunț"
 
 #. placeholder {0}: view.awardsFloor.slice(0, 4)
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:457
-msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
-msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+#~ msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+#~ msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+
+#. placeholder {0}: view.awardsFloor.slice(0, 4)
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:459
+#~ msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+#~ msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+
+#. placeholder {0}: view.awardsFloor.slice(0, 4)
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:459
+msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
+msgstr "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
 
 #. placeholder {0}: periodText(profile.period)
 #: src/features/procurement/components/supplier/supplier-bands.tsx:213
@@ -23267,8 +23393,8 @@ msgid "Cum au evoluat "
 msgstr "Cum au evoluat "
 
 #: src/features/procurement/lib/analytics-questions.ts:99
-msgid "Cum au evoluat achizițiile directe din 2019?"
-msgstr "Cum au evoluat achizițiile directe din 2019?"
+#~ msgid "Cum au evoluat achizițiile directe din 2019?"
+#~ msgstr "Cum au evoluat achizițiile directe din 2019?"
 
 #: src/features/procurement/lib/analytics-questions.ts:101
 msgid "Cum au evoluat contractele, pe trimestre?"
@@ -23553,7 +23679,7 @@ msgid "Cunoaștem structura acestei matrice din catalogul INS, dar nu i-am înc�
 msgstr "Cunoaștem structura acestei matrice din catalogul INS, dar nu i-am încărcat încă datele. Poți cere prioritizarea ei."
 
 #. placeholder {0}: act.aliases.join(', ')
-#: src/features/legal/components/act-detail-header.tsx:247
+#: src/features/legal/components/act-detail-header.tsx:252
 msgid "cunoscut și ca {0}"
 msgstr "cunoscut și ca {0}"
 
@@ -24080,8 +24206,8 @@ msgid "Date actualizate până la {0} {1}"
 msgstr "Date actualizate până la {0} {1}"
 
 #: src/features/private-companies/components/analytics/analytics-head.tsx:129
-msgid "Date actualizate pe {published}"
-msgstr "Date actualizate pe {published}"
+#~ msgid "Date actualizate pe {published}"
+#~ msgstr "Date actualizate pe {published}"
 
 #: src/features/parliament/components/parliament-info-sheet.tsx:52
 msgid "Date agregate din {sourceList}. Verificați informațiile critice pe site-urile oficiale ale Camerei Deputaților și Senatului."
@@ -24509,6 +24635,14 @@ msgstr "Datele nu s-au putut actualiza. Se afișează ultimul răspuns primit."
 #: src/features/studies/components/study-figure.tsx:64
 msgid "Datele nu se pot descărca încă: verificăm condițiile de reutilizare ale surselor."
 msgstr "Datele nu se pot descărca încă: verificăm condițiile de reutilizare ale surselor."
+
+#: src/features/private-companies/components/profile/company-money-band.tsx:282
+msgid "Datele pentru {firstOpen} nu sunt încă întregi: bara lui nu e un an întreg."
+msgstr "Datele pentru {firstOpen} nu sunt încă întregi: bara lui nu e un an întreg."
+
+#: src/features/private-companies/components/profile/company-money-band.tsx:284
+msgid "Datele pentru {firstOpen} și {nextOpen} nu sunt încă întregi: barele lor nu sunt ani întregi."
+msgstr "Datele pentru {firstOpen} și {nextOpen} nu sunt încă întregi: barele lor nu sunt ani întregi."
 
 #: src/components/provenance/source-provenance.tsx:604
 #~ msgid "Datele pot fi depășite"
@@ -25873,7 +26007,7 @@ msgstr "Deschide {0}"
 msgid "Deschide achizițiile din județ"
 msgstr "Deschide achizițiile din județ"
 
-#: src/features/legal/components/legislation-act-finder.tsx:875
+#: src/features/legal/components/legislation-act-finder.tsx:876
 msgid "Deschide actul"
 msgstr "Deschide actul"
 
@@ -28506,8 +28640,8 @@ msgid "După domiciliu: cine pleacă fără să-și schimbe domiciliul rămâne 
 msgstr "După domiciliu: cine pleacă fără să-și schimbe domiciliul rămâne numărat."
 
 #: src/features/parliament/lib/bills-list-labels.ts:57
-msgid "după felul inițiativei publicat de Camera Deputaților: proiect de lege (Guvern) sau propunere legislativă (parlamentari)"
-msgstr "după felul inițiativei publicat de Camera Deputaților: proiect de lege (Guvern) sau propunere legislativă (parlamentari)"
+msgid "după felul inițiativei publicat de Camera Deputaților"
+msgstr "după felul inițiativei publicat de Camera Deputaților"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:169
 msgid "după firmele cu situații"
@@ -28562,6 +28696,10 @@ msgstr "După numărul de dosare cu data din {0}."
 #: src/features/private-companies/lib/company-analytics-text.ts:167
 msgid "după numărul de firme"
 msgstr "după numărul de firme"
+
+#: src/features/parliament/lib/bills-list-labels.ts:58
+msgid "după numărul de înregistrare la Guvern"
+msgstr "după numărul de înregistrare la Guvern"
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:588
 #~ msgid "După numărul mediu de salariați din bilanțurile pe {YEAR} și variația față de {previousYear}."
@@ -30450,7 +30588,7 @@ msgstr "Extracţia petrolului brut şi a gazelor naturale"
 msgid "Extraction confidence"
 msgstr "Nivel de încredere al extragerii"
 
-#: src/features/legal/components/act-provenance-notes.tsx:157
+#: src/features/legal/components/act-provenance-notes.tsx:163
 msgid "Extragerea acestui document a fost marcată ca suspectă, deci titlul, datele sau structura pot fi incomplete."
 msgstr "Extragerea acestui document a fost marcată ca suspectă, deci titlul, datele sau structura pot fi incomplete."
 
@@ -36328,8 +36466,8 @@ msgid "În curând"
 msgstr "În curând"
 
 #: src/features/procurement/components/profile/profile-year-select.tsx:108
-msgid "în curs"
-msgstr "în curs"
+#~ msgid "în curs"
+#~ msgstr "în curs"
 
 #: src/routes/justitie.cautare.tsx:63
 #~ msgid "În curs"
@@ -37122,6 +37260,7 @@ msgid "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 msgstr "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 
 #: src/components/entities/FloatingEntitySearch.tsx:138
+#: src/components/errors/late-part.tsx:12
 #: src/components/filters/filter-sheet/filter-sheet-parts.tsx:137
 #: src/components/maps/county/use-county-map-geometry.tsx:26
 #: src/features/budget-map/components/map-page-map.tsx:157
@@ -37360,6 +37499,7 @@ msgstr "Venituri vs. Cheltuieli"
 #~ msgstr "Venituri/Cheltuieli"
 
 #: src/features/elections/results/lib/race-words.ts:7
+#: src/features/procurement/components/profile/profile-year-select.tsx:108
 msgid "incomplet"
 msgstr "incomplet"
 
@@ -38853,7 +38993,7 @@ msgstr "Intră în totaluri."
 msgid "intră în vigoare la {0}"
 msgstr "intră în vigoare la {0}"
 
-#: src/features/legal/seo/legal-act-seo.ts:151
+#: src/features/legal/seo/legal-act-seo.ts:155
 msgid "Intrare în vigoare: {inForce}."
 msgstr "Intrare în vigoare: {inForce}."
 
@@ -40083,6 +40223,10 @@ msgstr "La Cameră, „Alte partide\" cuprinde mandatele minorităților națion
 msgid "La câte date a listat Portalul o versiune consolidată"
 msgstr "La câte date a listat Portalul o versiune consolidată"
 
+#: src/features/procurement/lib/contract-award-text.ts:56
+msgid "La contractele subsecvente, SEAP repetă adesea numărul de la acordul-cadru."
+msgstr "La contractele subsecvente, SEAP repetă adesea numărul de la acordul-cadru."
+
 #: src/features/justice/lib/analysis-text.ts:143
 msgid "la curțile de apel"
 msgstr "la curțile de apel"
@@ -40524,7 +40668,11 @@ msgstr "Legăturile documentelor legii sunt în așteptare; fiecare document are
 msgid "Legăturile nu sunt disponibile pentru acest act."
 msgstr "Legăturile nu sunt disponibile pentru acest act."
 
-#: src/features/legal/components/act-detail-header.tsx:257
+#: src/features/legal/components/act-detail-header.tsx:273
+msgid "Legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
+msgstr "Legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
+
+#: src/features/legal/components/act-detail-header.tsx:262
 msgid "Legăturile și rezumatul provin din corpusul anterior."
 msgstr "Legăturile și rezumatul provin din corpusul anterior."
 
@@ -40774,6 +40922,10 @@ msgstr "Legi noi și ordonanțe aprobate"
 msgid "Legi noi și OUG aprobate"
 msgstr "Legi noi și OUG aprobate"
 
+#: src/features/parliament/hooks/use-parliament-main-figures.tsx:97
+msgid "Legi promulgate în ultimele 12 luni"
+msgstr "Legi promulgate în ultimele 12 luni"
+
 #: src/features/legal/lib/analytics-labels.ts:130
 msgid "legi și ordonanțe"
 msgstr "legi și ordonanțe"
@@ -40872,7 +41024,7 @@ msgstr "Legislația<0/>României"
 #: src/features/legal/components/hub/legislation-hub-head.tsx:41
 #: src/features/legal/components/hub/legislation-hub.tsx:118
 #: src/features/legal/components/legislation-shell.tsx:83
-#: src/features/legal/seo/legal-act-seo.ts:264
+#: src/features/legal/seo/legal-act-seo.ts:268
 msgid "Legislație"
 msgstr "Legislație"
 
@@ -40936,8 +41088,12 @@ msgid "Lei / locuitor"
 msgstr "Lei / locuitor"
 
 #: src/features/procurement/lib/analytics-questions.ts:99
-msgid "Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial."
-msgstr "Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial."
+#~ msgid "Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial."
+#~ msgstr "Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial."
+
+#: src/features/procurement/lib/analytics-questions.ts:99
+msgid "Lei ai fiecărui an, neajustați cu inflația; ultimul an poate fi incomplet."
+msgstr "Lei ai fiecărui an, neajustați cu inflația; ultimul an poate fi incomplet."
 
 #: src/features/procurement/components/home/home-context-bands.tsx:123
 #: src/features/procurement/lib/analytics-text.ts:387
@@ -41098,7 +41254,7 @@ msgstr ""
 msgid "Limite UAT: ANCPI, prin"
 msgstr "Limite UAT: ANCPI, prin"
 
-#: src/features/legal/components/act-provenance-notes.tsx:217
+#: src/features/legal/components/act-provenance-notes.tsx:223
 msgid "Limitele acestor date, spuse pe față."
 msgstr "Limitele acestor date, spuse pe față."
 
@@ -41161,7 +41317,7 @@ msgstr "Linia politică în {year} (rezultat derivat din voturi)"
 msgid "Linie"
 msgstr "Linie"
 
-#: src/features/legal/components/act-provenance-notes.tsx:174
+#: src/features/legal/components/act-provenance-notes.tsx:180
 msgid "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din Portalul Legislativ."
 msgstr "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din Portalul Legislativ."
 
@@ -42841,7 +42997,7 @@ msgstr "Mai multe acte"
 msgid "Mai multe acte poartă acest număr: emitentul le deosebește."
 msgstr "Mai multe acte poartă acest număr: emitentul le deosebește."
 
-#: src/features/legal/components/legislation-act-finder.tsx:910
+#: src/features/legal/components/legislation-act-finder.tsx:911
 msgid "Mai multe acte poartă acest nume: alege actul"
 msgstr "Mai multe acte poartă acest nume: alege actul"
 
@@ -44280,6 +44436,10 @@ msgstr "Ministerul Muncii"
 msgid "Ministerul Muncii și Protecției Sociale"
 msgstr "Ministerul Muncii și Protecției Sociale"
 
+#: src/features/private-companies/lib/company-profile-text.ts:489
+msgid "Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi."
+msgstr "Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi."
+
 #: src/features/legal/lib/legal-vocabulary.ts:247
 #: src/features/national-budget/home/lib/home-format.ts:122
 msgid "Ministerul Sănătății"
@@ -44541,7 +44701,7 @@ msgstr "Modificările"
 #~ msgid "Modificările citite din titluri, pe actele pe care le schimbă."
 #~ msgstr "Modificările citite din titluri, pe actele pe care le schimbă."
 
-#: src/features/legal/components/act-detail-header.tsx:171
+#: src/features/legal/components/act-detail-header.tsx:176
 msgid "Modificările și unele abrogări publicate după {changesLimit} pot lipsi de pe această pagină."
 msgstr "Modificările și unele abrogări publicate după {changesLimit} pot lipsi de pe această pagină."
 
@@ -45136,6 +45296,14 @@ msgstr "Navighează la vizualizarea hartă"
 #: src/components/ui/shortcuts.tsx:19
 msgid "Navigation"
 msgstr "Navigare"
+
+#: src/features/procurement/lib/profile-period-text.ts:29
+msgid "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări."
+msgstr "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări."
+
+#: src/features/procurement/lib/profile-period-text.ts:29
+#~ msgid "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări."
+#~ msgstr "Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Se mai pot adăuga înregistrări."
 
 #: src/features/procurement/lib/direct-purchase-text.ts:229
 msgid "Neacceptată la timp"
@@ -47742,7 +47910,7 @@ msgstr "Nu afișăm o formă consolidată fără mențiunea Portalului Legislati
 msgid "Nu am eliminat suprapunerile: ambele sunt înregistrări oficiale."
 msgstr "Nu am eliminat suprapunerile: ambele sunt înregistrări oficiale."
 
-#: src/features/legal/components/legislation-act-finder.tsx:890
+#: src/features/legal/components/legislation-act-finder.tsx:891
 msgid "Nu am găsit „{q}\" în datele noastre"
 msgstr "Nu am găsit „{q}\" în datele noastre"
 
@@ -47833,6 +48001,10 @@ msgstr ""
 #: src/features/legal/components/legislation-act-finder.tsx:481
 #~ msgid "Nu am găsit niciun act pentru „{q}” — dar asta nu înseamnă că prevederea nu există în legislație."
 #~ msgstr "Nu am găsit niciun act pentru „{q}” — dar asta nu înseamnă că prevederea nu există în legislație."
+
+#: src/features/landing/components/search/search-parts.tsx:345
+msgid "Nu am găsit nimic pentru „{typed}”. Am căutat „{searched}”."
+msgstr "Nu am găsit nimic pentru „{typed}”. Am căutat „{searched}”."
 
 #: src/features/statistics/pages/statistics-dataset-detail-page.tsx:165
 #: src/routes/ins/seturi/$cod.lazy.tsx:60
@@ -48017,7 +48189,7 @@ msgstr "Nu am putut citi veniturile și cheltuielile grupului."
 msgid "Nu am putut citi voturile."
 msgstr "Nu am putut citi voturile."
 
-#: src/features/legal/components/act-provenance-notes.tsx:143
+#: src/features/legal/components/act-provenance-notes.tsx:149
 msgid "Nu am putut confirma în ce număr din Monitorul Oficial a apărut acest act."
 msgstr "Nu am putut confirma în ce număr din Monitorul Oficial a apărut acest act."
 
@@ -48334,7 +48506,7 @@ msgstr "Nu avem situații financiare disponibile pentru acest ONG. Lipsa lor nu 
 msgid "Nu avem un link public functional pentru aceasta resursa; lacuna este pastrata ca dovada, nu completata cu zero."
 msgstr "Nu avem un link public funcțional pentru această resursă; lacuna este păstrată ca dovadă, nu completată cu zero."
 
-#: src/features/legal/components/act-provenance-notes.tsx:193
+#: src/features/legal/components/act-provenance-notes.tsx:199
 msgid "Nu avem un rezumat generat pentru acest act — stratul explicativ lipsește; textul și fișa rămân complete."
 msgstr "Nu avem un rezumat generat pentru acest act — stratul explicativ lipsește; textul și fișa rămân complete."
 
@@ -48998,7 +49170,7 @@ msgstr "Numărul de ședințe pentru această comisie nu este încă disponibil.
 msgid "Numărul de voturi pe grup poate diferi de totalul votului atunci când unii membri nu au participat sau nu au votat în mod explicit."
 msgstr "Numărul de voturi pe grup poate diferi de totalul votului atunci când unii membri nu au participat sau nu au votat în mod explicit."
 
-#: src/features/legal/components/act-provenance-notes.tsx:139
+#: src/features/legal/components/act-provenance-notes.tsx:145
 msgid "Numărul din Monitorul Oficial de mai sus este cel indicat de Portalul Legislativ; arhiva noastră nu îl confirmă."
 msgstr "Numărul din Monitorul Oficial de mai sus este cel indicat de Portalul Legislativ; arhiva noastră nu îl confirmă."
 
@@ -49580,6 +49752,10 @@ msgstr "O ședință comună păstrată de ambele camere apare o singură dată;
 msgid "o singură observație"
 msgstr "o singură observație"
 
+#: src/features/procurement/lib/contract-award-text.ts:57
+msgid "O singură ofertă nu arată de ce nu au fost mai multe."
+msgstr "O singură ofertă nu arată de ce nu au fost mai multe."
+
 #: src/features/ngos/hub/ngo-hub-page.tsx:426
 #: src/features/ngos/hub/ngo-hub-page.tsx:429
 msgid "o situație"
@@ -49806,6 +49982,7 @@ msgstr "Oferta raportată în SEAP"
 msgid "Oferta, fără TVA"
 msgstr "Oferta, fără TVA"
 
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:210
 #: src/features/procurement/components/contract/contract-block.tsx:174
 #: src/features/procurement/components/procedure/procedure-block.tsx:126
 #: src/features/procurement/components/procedure/procedure-block.tsx:136
@@ -51076,7 +51253,7 @@ msgstr "Pagina localității"
 msgid "Pagină negăsită"
 msgstr "Pagină negăsită"
 
-#: src/features/legal/components/act-provenance-notes.tsx:101
+#: src/features/legal/components/act-provenance-notes.tsx:107
 msgid "Pagina nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 msgstr "Pagina nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 
@@ -55881,6 +56058,18 @@ msgstr "Promulgat"
 msgid "Promulgată ca lege"
 msgstr "Promulgată ca lege"
 
+#: src/features/parliament/components/bill-detail-hero.tsx:72
+msgid "Promulgată la {promulgatedDay}"
+msgstr "Promulgată la {promulgatedDay}"
+
+#: src/features/parliament/components/bill-detail-hero.tsx:73
+msgid "Promulgată la {promulgatedDay}, potrivit Camerei Deputaților"
+msgstr "Promulgată la {promulgatedDay}, potrivit Camerei Deputaților"
+
+#: src/features/parliament/components/bill-detail-hero.tsx:75
+msgid "Promulgată la {promulgatedDay}, potrivit Senatului"
+msgstr "Promulgată la {promulgatedDay}, potrivit Senatului"
+
 #: src/routes/justitie.dosare.$caseId.tsx:245
 #~ msgid "Pronunțare"
 #~ msgstr ""
@@ -56142,11 +56331,11 @@ msgstr "Publicat în"
 #~ msgid "Publicat în Monitorul Oficial {moCitation}"
 #~ msgstr "Publicat în Monitorul Oficial {moCitation}"
 
-#: src/features/legal/seo/legal-act-seo.ts:153
+#: src/features/legal/seo/legal-act-seo.ts:157
 msgid "Publicat în Monitorul Oficial nr. {issueNumber} din {issueDay}."
 msgstr "Publicat în Monitorul Oficial nr. {issueNumber} din {issueDay}."
 
-#: src/features/legal/seo/legal-act-seo.ts:153
+#: src/features/legal/seo/legal-act-seo.ts:157
 msgid "Publicat în Monitorul Oficial nr. {issueNumber}."
 msgstr "Publicat în Monitorul Oficial nr. {issueNumber}."
 
@@ -57369,6 +57558,10 @@ msgstr "Registru indisponibil"
 #~ msgid "Registru MJ dupa nume"
 #~ msgstr ""
 
+#: src/features/private-companies/components/analytics/analytics-head.tsx:137
+msgid "Registru: {registry}"
+msgstr "Registru: {registry}"
+
 #: src/features/ngos/registry/components/registry-filters.tsx:361
 #: src/features/ngos/registry/components/registry-head.tsx:292
 msgid "Registrul"
@@ -57562,8 +57755,8 @@ msgid "registrul ONRC, ediția {0}"
 msgstr "registrul ONRC, ediția {0}"
 
 #: src/features/private-companies/components/analytics/analytics-head.tsx:128
-msgid "Registrul ONRC: ediția din {registry}"
-msgstr "Registrul ONRC: ediția din {registry}"
+#~ msgid "Registrul ONRC: ediția din {registry}"
+#~ msgstr "Registrul ONRC: ediția din {registry}"
 
 #: src/features/private-companies/components/profile/company-profile-states.tsx:194
 msgid "Registrul s-a schimbat"
@@ -58156,6 +58349,10 @@ msgstr "respinge"
 msgid "respinge o ordonanță"
 msgstr "respinge o ordonanță"
 
+#: src/features/legal/components/act-provenance-notes.tsx:92
+msgid "Respingerea este citită direct în {rejectingLaw}, nu dedusă din legăturile dintre acte."
+msgstr "Respingerea este citită direct în {rejectingLaw}, nu dedusă din legăturile dintre acte."
+
 #: src/features/parliament/lib/bill-labels.ts:85
 msgid "Respingerea nu a trecut"
 msgstr "Respingerea nu a trecut"
@@ -58171,6 +58368,10 @@ msgstr "Respingerea nu a trecut"
 #: src/features/parliament/lib/bills-list-labels.ts:31
 msgid "Respins"
 msgstr "Respins"
+
+#: src/features/legal/components/act-repeal-line.tsx:53
+msgid "Respinsă prin <0>{name}</0>."
+msgstr "Respinsă prin <0>{name}</0>."
 
 #: src/features/parliament/lib/bills-list-labels.ts:13
 msgid "Respinse"
@@ -59710,11 +59911,6 @@ msgstr "Scurtături"
 msgid "Scurtături tastatură"
 msgstr "Scurtături tastatură"
 
-#: src/features/landing/components/search/landing-search.tsx:206
-#: src/features/landing/components/search/search-parts.tsx:375
-msgid "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
-msgstr "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
-
 #: src/lib/ins/ins-metric-registry.ts:111
 msgid "SDG 2020"
 msgstr "SDG 2020"
@@ -59799,7 +59995,7 @@ msgstr "se aplică doar esențialele"
 msgid "Se așteaptă traducerea"
 msgstr "Se așteaptă traducerea"
 
-#: src/features/legal/components/legislation-act-finder.tsx:931
+#: src/features/legal/components/legislation-act-finder.tsx:932
 msgid "Se caută"
 msgstr "Se caută"
 
@@ -60309,8 +60505,12 @@ msgid "SEAP nu are încă înregistrări cu valoare pentru această lună."
 msgstr "SEAP nu are încă înregistrări cu valoare pentru această lună."
 
 #: src/features/procurement/components/home/home-context-bands.tsx:263
-msgid "SEAP nu are încă o lună completă pentru acestea."
-msgstr "SEAP nu are încă o lună completă pentru acestea."
+#~ msgid "SEAP nu are încă o lună completă pentru acestea."
+#~ msgstr "SEAP nu are încă o lună completă pentru acestea."
+
+#: src/features/procurement/components/home/home-context-bands.tsx:263
+msgid "SEAP nu are încă o lună cu destule date pentru acestea."
+msgstr "SEAP nu are încă o lună cu destule date pentru acestea."
 
 #: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:181
 msgid "SEAP nu are o achiziție directă cu identificatorul {id} în datele publicate."
@@ -63301,6 +63501,10 @@ msgstr "Stare comună ONRC"
 #~ msgid "Stare fiscală"
 #~ msgstr "Stare fiscală"
 
+#: src/features/private-companies/components/analytics/analytics-head.tsx:137
+msgid "Stare fiscală ANAF: citită {fiscal}"
+msgstr "Stare fiscală ANAF: citită {fiscal}"
+
 #: src/features/private-companies/components/profile/company-registry-band.tsx:102
 msgid "Stare în registru"
 msgstr "Stare în registru"
@@ -63354,13 +63558,17 @@ msgstr "Stare sistem"
 msgid "stare:"
 msgstr "stare:"
 
-#: src/features/legal/seo/legal-act-seo.ts:150
+#: src/features/legal/seo/legal-act-seo.ts:154
 msgid "Stare: {statusWord} (schimbările de după {changesLimit} pot lipsi)."
 msgstr "Stare: {statusWord} (schimbările de după {changesLimit} pot lipsi)."
 
-#: src/features/legal/seo/legal-act-seo.ts:149
+#: src/features/legal/seo/legal-act-seo.ts:153
 msgid "Stare: {statusWord}."
 msgstr "Stare: {statusWord}."
+
+#: src/features/legal/seo/legal-act-seo.ts:151
+msgid "Stare: respinsă prin {rejectedBy}."
+msgstr "Stare: respinsă prin {rejectedBy}."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:398
 msgid "starea"
@@ -63431,11 +63639,11 @@ msgstr "Starea întreprinderilor, după fiecare sursă"
 msgid "Starea ta"
 msgstr "Starea ta"
 
-#: src/features/legal/components/act-detail-header.tsx:263
+#: src/features/legal/components/act-detail-header.tsx:268
 msgid "Starea, legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
 msgstr "Starea, legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
 
-#: src/features/legal/components/act-detail-header.tsx:259
+#: src/features/legal/components/act-detail-header.tsx:264
 msgid "Starea, legăturile și rezumatul provin din corpusul anterior."
 msgstr "Starea, legăturile și rezumatul provin din corpusul anterior."
 
@@ -63602,6 +63810,10 @@ msgstr "Statistici de utilizare"
 msgid "Statistici INS"
 msgstr "Statistici INS"
 
+#: src/features/private-companies/components/analytics/analytics-head.tsx:137
+msgid "Statistici publicate pe {published}"
+msgstr "Statistici publicate pe {published}"
+
 #: src/components/sidebar/nav-main.tsx:86
 #: src/features/landing/lib/landing-groups.ts:155
 msgid "Statistici și instrumente"
@@ -63675,8 +63887,8 @@ msgid "Status: {text}"
 msgstr "Stare: {text}"
 
 #: src/features/parliament/components/member-intrebari-tab.tsx:87
-msgid "Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
-msgstr "Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
+#~ msgid "Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
+#~ msgstr "Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil."
 
 #: src/features/legal/components/legislation-acts-directory.tsx:282
 #~ msgid "Statut"
@@ -63686,11 +63898,11 @@ msgstr "Statusul indică dacă un răspuns oficial este înregistrat în sursa p
 #~ msgid "Statut, date cheie și dovada publicării în Monitorul Oficial."
 #~ msgstr "Statut, date cheie și dovada publicării în Monitorul Oficial."
 
-#: src/features/legal/components/act-provenance-notes.tsx:107
+#: src/features/legal/components/act-provenance-notes.tsx:113
 msgid "Statutul afișat este citit în textele actelor care privesc acest act, nu dedus din legăturile dintre acte. Poate lipsi totuși o abrogare pe care nu o cunoaștem. Statutul nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 msgstr "Statutul afișat este citit în textele actelor care privesc acest act, nu dedus din legăturile dintre acte. Poate lipsi totuși o abrogare pe care nu o cunoaștem. Statutul nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 
-#: src/features/legal/components/act-provenance-notes.tsx:120
+#: src/features/legal/components/act-provenance-notes.tsx:126
 msgid "Statutul afișat este dedus din legăturile dintre acte și din mențiunile Portalului Legislativ: „În vigoare” înseamnă doar că nu cunoaștem o abrogare, nu că am verificat acest lucru. Statutul nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 msgstr "Statutul afișat este dedus din legăturile dintre acte și din mențiunile Portalului Legislativ: „În vigoare” înseamnă doar că nu cunoaștem o abrogare, nu că am verificat acest lucru. Statutul nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
 
@@ -64744,8 +64956,13 @@ msgstr "Sursa: SEAP"
 
 #. placeholder {0}: monthText(profile.cutoff.direct)
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:84
-msgid "Sursa: SEAP și e-licitatie. Ultima lună completă: {0}."
-msgstr "Sursa: SEAP și e-licitatie. Ultima lună completă: {0}."
+#~ msgid "Sursa: SEAP și e-licitatie. Ultima lună completă: {0}."
+#~ msgstr "Sursa: SEAP și e-licitatie. Ultima lună completă: {0}."
+
+#. placeholder {0}: monthText(profile.cutoff.direct)
+#: src/features/procurement/components/entity/entity-procurement-cards.tsx:85
+msgid "Sursa: SEAP și e-licitatie. Ultima lună cu destule date: {0}."
+msgstr "Sursa: SEAP și e-licitatie. Ultima lună cu destule date: {0}."
 
 #: src/features/procurement/components/supplier/supplier-bands.tsx:650
 msgid "Sursa: SEAP și e-licitatie.ro; registrul firmelor (ONRC, ANAF). Achizițiile directe sunt fără TVA și se compară între ani din {DIRECT_COMPARABLE_FROM}; valorile contractelor sunt atribuite, nu plăți."
@@ -68889,8 +69106,16 @@ msgid "Un an"
 msgstr "Un an"
 
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:462
-msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
-msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+#~ msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+#~ msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
+
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:464
+#~ msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+#~ msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul în curs merge până la ultima lună cu destule date în SEAP."
+
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:464
+msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
+msgstr "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
 
 #: src/features/private-companies/lib/company-profile-text.ts:494
 msgid "Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori."
@@ -69427,6 +69652,10 @@ msgstr "Unele rezultate nu s-au încărcat."
 #: src/components/charts/components/ChartDataError.tsx:247
 msgid "Unele serii nu au date în toți anii graficului."
 msgstr "Unele serii nu au date în toți anii graficului."
+
+#: src/components/charts/components/ChartDataError.tsx:254
+msgid "Unele serii nu au nicio sumă pentru filtrele alese."
+msgstr "Unele serii nu au nicio sumă pentru filtrele alese."
 
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:106
 msgid "Unele valori din adresă nu au putut fi citite"
@@ -71263,6 +71492,12 @@ msgstr "Verifică din nou listele ANAF"
 #~ msgid "Verifică filtrele sau încearcă din nou mai târziu."
 #~ msgstr ""
 
+
+
+#: src/features/landing/components/search/landing-search.tsx:207
+#: src/features/landing/components/search/search-parts.tsx:384
+msgid "Verifică ghilimelele și cratimele din căutare."
+msgstr "Verifică ghilimelele și cratimele din căutare."
 #: src/routes/justitie.dosare.$caseId.tsx:64
 #~ msgid "Verifică identificatorul dosarului sau pornește din căutarea de cauze."
 #~ msgstr ""
@@ -71283,11 +71518,11 @@ msgstr "Verifică linkul sau caută intervenția în lista de stenograme."
 msgid "Verifică numărul și anul actului, de exemplu „Legea 98/2016\"."
 msgstr "Verifică numărul și anul actului, de exemplu „Legea 98/2016\"."
 
-#: src/features/legal/components/legislation-act-finder.tsx:895
+#: src/features/legal/components/legislation-act-finder.tsx:896
 msgid "Verifică numărul și anul. Dacă sunt corecte, actul poate exista, dar lipsește de aici."
 msgstr "Verifică numărul și anul. Dacă sunt corecte, actul poate exista, dar lipsește de aici."
 
-#: src/features/legal/components/legislation-act-finder.tsx:894
+#: src/features/legal/components/legislation-act-finder.tsx:895
 msgid "Verifică numărul și anul. Dacă sunt corecte, actul poate exista, dar lipsește de aici. Mai jos sunt acte găsite după cuvinte."
 msgstr "Verifică numărul și anul. Dacă sunt corecte, actul poate exista, dar lipsește de aici. Mai jos sunt acte găsite după cuvinte."
 
@@ -73030,6 +73265,10 @@ msgstr "Ziua de vot"
 msgid "Ziua de vot nu are scrutine în date."
 msgstr "Ziua de vot nu are scrutine în date."
 
+#: src/features/parliament/components/bill-detail-hero.tsx:74
+msgid "Ziua promulgării nu apare în etapele pe care le avem de la Camera Deputaților."
+msgstr "Ziua promulgării nu apare în etapele pe care le avem de la Camera Deputaților."
+
 #: src/features/parliament/components/bills-stages-controls.tsx:250
 msgid "Ziua ultimei etape publicate pentru fiecare proiect."
 msgstr "Ziua ultimei etape publicate pentru fiecare proiect."
@@ -73075,3 +73314,99 @@ msgstr "Σ POP201D / Σ POP108D × 1.000"
 #: src/features/statistics/lib/territory-derived.ts:134
 msgid "Σ POP206D / Σ POP108D × 1.000"
 msgstr "Σ POP206D / Σ POP108D × 1.000"
+
+#: src/features/national-budget/home/components/person-head.tsx:54
+msgid "Anul anterior disponibil"
+msgstr "Anul anterior disponibil"
+
+#: src/features/national-budget/home/components/person-head.tsx:58
+msgid "Anul următor disponibil"
+msgstr "Anul următor disponibil"
+
+#. placeholder {0}: shortcut.text
+#: src/features/national-budget/home/components/person-head.tsx:65
+msgid "Execuție · {0}"
+msgstr "Execuție · {0}"
+
+#. placeholder {0}: view.text
+#: src/features/national-budget/home/components/national-budget-home-page.tsx:51
+msgid "Nu avem execuția pentru {asked}. Afișăm {0}."
+msgstr "Nu avem execuția pentru {asked}. Afișăm {0}."
+
+#: src/features/national-budget/home/components/person-head.tsx:82
+msgid "Toate bugetele publice, fără transferurile dintre ele."
+msgstr "Toate bugetele publice, fără transferurile dintre ele."
+
+#. placeholder {0}: shortcut.year
+#: src/features/national-budget/home/components/person-head.tsx:65
+msgid "Ultimul an complet · {0}"
+msgstr "Ultimul an complet · {0}"
+
+#: src/features/national-budget/analytics/components/analytics-execution.tsx:128
+msgid "Valoare în fișier, înainte de conversie"
+msgstr "Valoare în fișier, înainte de conversie"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:383
+msgid "Accidente de muncă și boli profesionale"
+msgstr "Accidente de muncă și boli profesionale"
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:451
+msgid "Anexa nu separă creditele bugetare de cele de angajament. Sumele pentru anii următori sunt estimările de atunci."
+msgstr "Anexa nu separă creditele bugetare de cele de angajament. Sumele pentru anii următori sunt estimările de atunci."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:454
+msgid "Capitolul ales nu apare în acest buget."
+msgstr "Capitolul ales nu apare în acest buget."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:434
+msgid "Cota fiecărui titlu se raportează la totalul din tabel. Fiecare grupă include titlurile de sub ea."
+msgstr "Cota fiecărui titlu se raportează la totalul din tabel. Fiecare grupă include titlurile de sub ea."
+
+#: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:834
+msgid "Excedent prevăzut"
+msgstr "Excedent prevăzut"
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:377
+msgid "Fondul de garantare pentru plata creanțelor salariale"
+msgstr "Fondul de garantare pentru plata creanțelor salariale"
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:469
+msgid "Fondurile externe nerambursabile de {0} lei apar separat în anexă și nu intră în totalul din tabel."
+msgstr "Fondurile externe nerambursabile de {0} lei apar separat în anexă și nu intră în totalul din tabel."
+
+#: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:1107
+msgid "Graficul compară doar anii în care legea precizează tipul creditelor. Sumele din 2016 și 2017 apar separat, în tabele."
+msgstr "Graficul compară doar anii în care legea precizează tipul creditelor. Sumele din 2016 și 2017 apar separat, în tabele."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:441
+#: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:836
+msgid "Nu am putut verifica sumele din această anexă."
+msgstr "Nu am putut verifica sumele din această anexă."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:428
+msgid "Nu avem detalii pentru acest capitol."
+msgstr "Nu avem detalii pentru acest capitol."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:453
+msgid "Sumele din anexa la legea pe {year}"
+msgstr "Sumele din anexa la legea pe {year}"
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:404
+msgid "Proiecte cu fonduri externe nerambursabile 2014–2020"
+msgstr "Proiecte cu fonduri externe nerambursabile 2014–2020"
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:615
+msgid "Fiecare buget este prezentat separat. Dacă le-am aduna, am număra de două ori transferurile dintre ele."
+msgstr "Fiecare buget este prezentat separat. Dacă le-am aduna, am număra de două ori transferurile dintre ele."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:616
+msgid "Fondurile externe nerambursabile din secțiunea 08 apar separat în anexe și nu intră în aceste sume."
+msgstr "Fondurile externe nerambursabile din secțiunea 08 apar separat în anexe și nu intră în aceste sume."
+
+#: src/features/national-budget/analytics/components/analytics-law.tsx:640
+msgid "Lista include și alte instituții, pe lângă ministere. Cota arată cât reprezintă suma din anexa 3 în bugetul de stat. Codurile instituțiilor se pot schimba de la un an la altul."
+msgstr "Lista include și alte instituții, pe lângă ministere. Cota arată cât reprezintă suma din anexa 3 în bugetul de stat. Codurile instituțiilor se pot schimba de la un an la altul."
+
+#: src/features/national-budget/analytics/lib/analytics-view.ts:472
+msgid "Cât primește fiecare ordonator principal în legea pe {year}?"
+msgstr "Cât primește fiecare ordonator principal în legea pe {year}?"

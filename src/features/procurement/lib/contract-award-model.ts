@@ -302,6 +302,8 @@ export interface CaWinnerRow extends CaRecordRow {
 
 /** A winner code's contract awards in a window: the winner as its records show it, its counts and one page. */
 export interface WinnerContractAwards extends Omit<BuyerContractAwards, 'rows'> {
+  /** The day the award data is from (`YYYY-MM-DD`), or null when the API does not say it. */
+  readonly awardsAsOf: string | null
   readonly winner: CaWinner
   readonly window: { readonly from: string; readonly to: string | null }
   readonly rows: readonly CaWinnerRow[]
@@ -310,6 +312,7 @@ export interface WinnerContractAwards extends Omit<BuyerContractAwards, 'rows'> 
 export function mapWinnerContractAwards(raw: RawWinnerContractAwards): WinnerContractAwards {
   return {
     ...mapCaPair(raw),
+    awardsAsOf: raw.summary.awardsAsOf ?? null,
     winner: winnerOf(raw.summary.winner),
     window: { from: raw.summary.window.from, to: raw.summary.window.to },
     rows: raw.records.items.map((item) => ({ ...rowOf(item), buyer: item.buyer ? caBuyerShown(item.buyer) : null })),
@@ -330,7 +333,8 @@ export interface CaLot {
 }
 
 export interface ContractAward extends CaRecordRow {
-  readonly dataAsOf: string
+  /** The day the award data is from (`YYYY-MM-DD`), or null when the API does not say it. */
+  readonly awardsAsOf: string | null
   /** The names view was not readable for the read: no winner carries a code or a name. */
   readonly winnersUnnamed: boolean
   /** `excluded` | `included` | `unknown`. */
@@ -345,6 +349,10 @@ export interface ContractAward extends CaRecordRow {
   readonly noticeNo: string | null
   readonly sourceUrl: string | null
   readonly lotCount: number
+  /** Offers received for the whole contract, as the portal reports them; null: not known, and nothing is said. */
+  readonly offersReceived: number | null
+  /** A call-off, where the portal often repeats the framework agreement's number. */
+  readonly offersOftenFrameworks: boolean
   readonly lots: readonly CaLot[]
   readonly description?: string | null
 }
@@ -366,7 +374,7 @@ export function mapContractAward(raw: RawContractAward): ContractAward {
   const descriptions = new Map(raw.descriptions?.map(({ lotOrder, text }) => [lotOrder, clean(text)]))
   return {
     ...rowOf(record),
-    dataAsOf: raw.dataAsOf,
+    awardsAsOf: raw.awardsAsOf ?? null,
     winnersUnnamed: raw.disclosureKey === CA_NAMES_UNAVAILABLE,
     vatBasis: record.vatBasis,
     fxSource: record.fxSource,
@@ -378,6 +386,8 @@ export function mapContractAward(raw: RawContractAward): ContractAward {
     noticeNo: clean(record.noticeNo),
     sourceUrl: portalUrl(record.sourceUrl),
     lotCount: record.lotCount,
+    offersReceived: record.offersReceived,
+    offersOftenFrameworks: record.offersReceivedNote === 'often_framework_number',
     description: descriptions.get(null) ?? null,
     lots: raw.lots.map((lot) => ({
       order: lot.lotOrder,

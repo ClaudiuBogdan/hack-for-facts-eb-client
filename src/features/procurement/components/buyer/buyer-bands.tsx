@@ -15,7 +15,7 @@ import { contractsCount, countText, directPurchasesCount, moneyText, monthText, 
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
 import { OldPortalNote } from '../profile/old-portal-note'
 import { periodYear } from '../../lib/profile-period'
-import { periodText } from '../../lib/profile-period-text'
+import { cutoffRuleText, periodText } from '../../lib/profile-period-text'
 import { exactPrefixOf } from '../../lib/supplier-links'
 import { daSuppliersUnavailableText } from '../../lib/withheld-party'
 import { RecordRows } from '../home/home-rows'
@@ -176,7 +176,7 @@ export function WhoBand({ profile }: { readonly profile: BuyerProfile }) {
               <CountByYear
                 points={firms}
                 partYear={partYear}
-                partLabel={partYear === null ? '' : through ? t`${partYear}: an în curs, până în ${monthText(through)}` : t`${partYear}: an în curs`}
+                partLabel={partYear === null ? '' : through ? t`${partYear}: an incomplet, până în ${monthText(through)}` : t`${partYear}: an incomplet`}
                 picked={periodYear(profile.period)}
                 caption={<Trans>Furnizori de la care a cumpărat direct, pe an</Trans>}
                 label={t`Furnizori pe an, achiziții directe`}
@@ -533,7 +533,11 @@ export function AboutBand({ profile }: { readonly profile: BuyerProfile }) {
         <Trans>
           Sursa: SEAP și e-licitatie.ro. Achizițiile directe sunt fără TVA și se compară între ani din {DIRECT_COMPARABLE_FROM}; valorile contractelor sunt atribuite, nu plăți.
         </Trans>{' '}
-        {cutoff ? <Trans>Datele merg până în {monthText(cutoff)}.</Trans> : null}
+        {cutoff ? (
+          <>
+            <Trans>Datele merg până în {monthText(cutoff)}.</Trans> {cutoffRuleText()}
+          </>
+        ) : null}
         {rate !== null ? (
           <>
             {' '}

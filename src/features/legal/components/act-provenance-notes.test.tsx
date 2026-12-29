@@ -39,6 +39,12 @@ describe('where the status shown comes from', () => {
     )
   })
 
+  it('is the rejection read in the law that rejected the ordinance', () => {
+    expect(sourceNote({ status: 'iesit-din-vigoare', statusEvidence: evidence('reviewed_text'), rejectedBy: { actId: '144315', name: 'Legea nr. 117/2001' } })).toBe(
+      'Respingerea este citită direct în Legea nr. 117/2001, nu dedusă din legăturile dintre acte.',
+    )
+  })
+
   it('is the Portal’s own mark for a repealed act whose repeal no text states', () => {
     expect(sourceNote({ status: 'abrogat' })).toBe('Abrogarea este preluată din mențiunea Portalului Legislativ pentru acest act, nu citită în textul care o dispune.')
   })

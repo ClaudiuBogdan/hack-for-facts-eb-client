@@ -6,7 +6,7 @@ import { Landmark, Layers3, Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { allLines, pairs } from './api/proposal'
-import { matches, label } from './names'
+import { rankedMatches, label } from './names'
 import { lineLink, PATH, useBase, baseParam } from './navigation'
 import { amount, reference } from './numbers'
 import { Delta } from './shared'
@@ -19,7 +19,7 @@ export function BudgetSearch() {
   const [chosen, setChosen] = useState(0)
   const base = useBase()
   const results = query.trim()
-    ? allLines.filter((line) => matches(line, query))
+    ? rankedMatches(allLines, query)
     : allLines.filter((line) => ['d65', 'i25', 'd60', 'i18', 'd66', 'i26'].includes(line.id))
   const items = results.slice(0, 10)
   const active = items[chosen]

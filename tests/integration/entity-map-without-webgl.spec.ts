@@ -7,7 +7,8 @@ import { test, expect } from '../utils/ssr-api/test'
 import { mockMapReads } from '../utils/map-mocks'
 import { waitForHydration } from '../utils/test-helpers'
 
-test.use({ launchOptions: { args: ['--disable-3d-apis'] } })
+// A laptop's window: the map's section is well below the first screen.
+test.use({ viewport: { width: 1280, height: 860 }, launchOptions: { args: ['--disable-3d-apis'] } })
 
 test('draws the map on a canvas, with the details of a place, and the next page opens', async ({ page, mockApi }) => {
   test.skip(mockApi.mode === 'live', 'The figures come from recorded answers.')
@@ -25,8 +26,18 @@ test('draws the map on a canvas, with the details of a place, and the next page 
   await mockApi.mockGraphQL('GetExecutionLineItemsAnalytics', recorded('execution-analytics-fn51'))
   await mockApi.mockGraphQL('MapPopulation', recorded('map-population-uat-2025'))
 
+  const borders: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/geojson/')) borders.push(request.url())
+  })
   await page.goto('/entities/4305857?year=2025')
   await waitForHydration(page)
+  // The map starts when the reader comes near it: its place is there, below the first screen, and nothing is asked for.
+  const place = page.locator('#challenge-entity-map-preview-switcher')
+  await expect(place).toBeVisible({ timeout: 20000 })
+  await page.waitForLoadState('networkidle')
+  expect(borders).toEqual([])
+  await place.scrollIntoViewIfNeeded()
   const map = page.getByTestId('leaflet-map')
   await expect(map).toBeVisible({ timeout: 20000 })
   await map.scrollIntoViewIfNeeded()

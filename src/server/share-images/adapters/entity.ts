@@ -379,7 +379,7 @@ export function entityShareModel({ entity, context, chapters, months = [], compl
   const words = periodWords(label, locale)
   const per = text.per[unit]
   // A year with no price index yet has nominal figures: never stamped as adjusted (as the page does).
-  const adjusted = context.inflationAdjusted && spent !== null && String(entity.notInflationAdjustedYear) !== label
+  const adjusted = context.inflationAdjusted && spent !== null && String(entity.notInflationAdjustedYear) !== label.slice(0, 4)
   const notes = [part === 'whole' ? undefined : text.part[part], adjusted && entity.cpiBaseYear ? text.prices(entity.cpiBaseYear) : undefined].filter((note) => note !== undefined)
   const reported = months.filter(({ reportType, mainCreditorCui }) => reportType === entity.default_report_type && (!context.mainCreditorCui || mainCreditorCui === context.mainCreditorCui)).map(({ month }) => month)
   const open = (period: string) => openMonths({ period, reported, now, latestCompleteYear: entity.latestCompleteYear })
@@ -392,7 +392,7 @@ export function entityShareModel({ entity, context, chapters, months = [], compl
   const agrees = spent !== null && spent > 0 && (!nominal || Math.abs(sum / spent - 1) < 0.01)
   const amounts = new Map((entity.expenseTrend?.data ?? []).map(({ x, y }) => [x, y]))
   // The card's own period must be the figure above it: a year without a price index stands in nominal lei, the years before it in real ones.
-  const comparable = String(entity.notInflationAdjustedYear) !== label && (amounts.get(label) ?? null) === spent
+  const comparable = String(entity.notInflationAdjustedYear) !== label.slice(0, 4) && (amounts.get(label) ?? null) === spent
   /** The label of a period that is not over, in full; null for any other. */
   const unfinished = (period: string) => {
     const months = open(period)
@@ -447,7 +447,7 @@ export async function loadEntityCard({ params, locale, signal }: { params: Entit
       return answer
     },
   })
-  if (!entity) return null
+  if (!entity || (context.reportType !== undefined && entity.default_report_type !== context.reportType)) return null
   // Without the base year nobody knows which years have real prices: a year past it came back empty, and is not without data.
   if (context.inflationAdjusted && entity.expenseTrend && !entity.cpiBaseYear) throw new Error('The price index could not be read')
   const { label, spent, last } = shownPeriod(entity, context)

@@ -32,8 +32,6 @@ export type Cell = {
   readonly value: number | null
   readonly exact: string | null
   readonly reason: string | null
-  readonly start: string
-  readonly end: string
 }
 
 /** A series' periods by label, through the chart contract: a value only where the period vouches for it. */
@@ -43,7 +41,7 @@ export function cellsOf(result: BudgetNationalSeries | undefined): ReadonlyMap<s
   return new Map(
     result.periods.map((period) => {
       const exact = series.pointDetails[period.date]?.exact ?? null
-      return [period.date, { value: plotOf(exact), exact, reason: period.reason, start: period.periodStart, end: period.periodEnd }] as const
+      return [period.date, { value: plotOf(exact), exact, reason: period.reason }] as const
     }),
   )
 }

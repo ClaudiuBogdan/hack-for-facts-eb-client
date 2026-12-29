@@ -372,8 +372,20 @@ export function lawChapters(): readonly { readonly code: string; readonly label:
   ]
 }
 
+// These chapters belong to insurance funds. The contents search above opens only the state budget.
+const INSURANCE_CHAPTERS: Readonly<Record<string, () => string>> = {
+  '6404': () => t`Fondul de garantare pentru plata creanțelor salariale`,
+  '6504': CHAPTERS['6501']!,
+  '6605': CHAPTERS['6601']!,
+  '6803': CHAPTERS['6801']!,
+  '6804': CHAPTERS['6801']!,
+  '6805': CHAPTERS['6801']!,
+  '6903': () => t`Accidente de muncă și boli profesionale`,
+  '8004': CHAPTERS['8001']!,
+}
+
 export function chapterLabel(code: string, printed: string | null): string {
-  return CHAPTERS[code]?.() ?? REVENUE_CHAPTERS[code]?.() ?? sentenceCase(printed ?? code)
+  return CHAPTERS[code]?.() ?? INSURANCE_CHAPTERS[code]?.() ?? REVENUE_CHAPTERS[code]?.() ?? sentenceCase(printed ?? code)
 }
 
 export function titleLabel(code: string, printed: string | null): string {
@@ -457,6 +469,7 @@ export function headlineParts({
     return [{ text: t`Ce aprobă legea bugetului pe ${year}?` }]
   }
   if (authorityName) return [{ text: t`Pe ce cheltuie ` }, row(authorityName), { text: t` în legea pe ${year}?` }]
+  if (year === 2016 || year === 2017) return [{ text: t`Cât primește fiecare ordonator principal în legea pe ${year}?` }]
   return [{ text: t`Cât primește fiecare minister în legea pe ${year}?` }]
 }
 

@@ -508,7 +508,7 @@ scrapper's `docs/procurement/PROCUREMENT_TYPES_AND_VALUES_EXPLAINED.md`,
 | Buyer county | `buyerCounty` ÷ INS POP105A (1 Jan 2025) | registered office: central institutions sit in București | yes, as a rate per resident, with the method beside the map |
 | Supplier rankings | `supplier` | consortium money belongs to no firm | direct by value; contracts by count, said |
 | Concentration / HHI, same-day splitting, amendment inflation, single-bid | — | gated, stale or not served | **not on the page** |
-| Freshness | monthly `recordCount` | derived: the last month holding ≥ half a typical month | "date până în …" (contracts ≈ May 2026, direct ≈ May 2026 on this build); months after it are drawn as incomplete, never as a collapse |
+| Freshness | monthly `recordCount` | derived: the last finished month holding ≥ half a typical month (§15) | "date până în …" (contracts ≈ May 2026, direct ≈ May 2026 on this build); months after it are drawn as incomplete, never as a collapse |
 
 ### 12.2 The variants
 
@@ -1068,7 +1068,7 @@ for the company profile.
 - The year in progress is read through SEAP's cutoff — the earlier of the two
   populations' — and compared with nothing: its last months may still be
   filling, so a change would partly measure the feed. The head says the date
-  („Date actualizate până la 31 mai 2026"), or „An în curs: date incomplete"
+  („Date actualizate până la 31 mai 2026"), or „An incomplet"
   when no cutoff reaches the year; every label keeps the plain year. A
   client's link opens the institution's page on the same year; explorer
   links for the year in progress carry its months (`dateFrom`/`dateTo`),
@@ -1131,7 +1131,7 @@ SEAP has complete, the owner's call: the newest data, and a whole year's
 worth of months. The period list at the right end of the head's top row
 („Perioada") offers „Ultimele 12 luni" first, with its months and figures
 („iunie 2025 – mai 2026 · 28,5 mil. lei · 6 contracte"), then the years —
-2026 kept, marked „în curs" — down to 2019. No `year` in the URL is the
+2026 kept, marked „incomplet" — down to 2019. No `year` in the URL is the
 last twelve months; a year picked is written.
 
 **Why it beats the year in progress as the default.** Twelve months end at
@@ -1177,10 +1177,28 @@ profile, and once they land (the cutoff reads again) the profile is read
 again. The newest-year default of the morning (a loader that first resolved
 which year to open) is gone: the choice is known from the URL alone.
 
-**One caveat, kept off the page.** The cutoff takes a month once it holds
-half a typical month's records, so the window's last month may still be
-filling: the change against the twelve months before can read a few points
-low — never a year's worth, as comparing a year in progress would.
+**How the last month is chosen, said on the page** (owner, 27 December 2026;
+until then kept off it). The cutoff takes the last month that is over, by
+Romania's date, and holds at least half a typical month's records. A month
+still running never counts, however full: SEAP's purchases arrive daily, and on
+27 December the analysis compared December's days so far with a whole
+December. Nor does the December that would make an incomplete year whole
+(owner, 28 December 2026): on 1 January it is over and holds most of its
+records, and the analysis would compare 2026 with 2025 while its last days are
+missing. It counts once `SEAP_WHOLE_YEAR` moves. A finished month may still gain records, so the change against the
+twelve months before can read a few points low — never a year's worth, as
+comparing a year in progress would. Each page's notes say the rule once
+(`cutoffRuleText`): the front door's months, both profile pages, the entity's
+procurement view, the analytics' „Cum am calculat" and the enterprise page. The
+month is „ultima lună cu destule date", never „completă". The API's sitemap
+counts through the same month (server `page-cutoff.ts`): a change to the rule is
+a change to both.
+
+**Which year is whole** is said by the data, not by the calendar:
+`SEAP_WHOLE_YEAR` moves by hand, once purchases and awards both reach that
+year's December. Until then the year is „an incomplet" on every page, also after
+it has ended (`docs/issues/PROC-009`), and the company pages' chart of public
+money marks it with the same constant.
 
 Reviewed by Opus 5.5 (xhigh). Its findings, fixed: records beside a
 fallen-back profile, a fallback that went unmarked (and so cached), the floor

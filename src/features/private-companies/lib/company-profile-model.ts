@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
-import { holdsOldPortal } from '@/features/procurement/lib/direct-years'
+import { holdsOldPortal, SEAP_WHOLE_YEAR } from '@/features/procurement/lib/direct-years'
 import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
 import type {
   PrivateCompanyActivitySelection,
@@ -364,12 +364,12 @@ export interface CompanyProfileModel {
     readonly firstYear: number | null
     readonly lastYear: number | null
     /**
-     * The newest year of money when it is the calendar year in progress: its
-     * bar is part of a year and must not read as a fall. Only the calendar can
-     * say so — the month of a company's newest record is when it last won
-     * something, not where the source stops.
+     * The years of money after SEAP's last whole one (`SEAP_WHOLE_YEAR`): their
+     * bars are part of a year and must not read as a fall. Never told from the
+     * company's newest record — its month is when it last won something, not
+     * where the source stops.
      */
-    readonly openYear: number | null
+    readonly openYears: readonly number[]
     /** The first year and the last day direct purchases are counted for, and whether any is shown; null when unstated. */
     readonly directPurchases: { readonly fromYear: number; readonly through: string; readonly shown: boolean } | null
     /** Its number of direct purchases counts some of 2018, with or without an amount (`holdsOldPortal`). */
@@ -592,7 +592,7 @@ function valued({ flowType, totalRon, count, knownCount }: PrivateCompanyPublicM
  * with no year kept apart from the dated ones, and PNRR commitments —
  * obligations, not payments — outside every total.
  */
-function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneyStatus, currentYear: number): CompanyProfileModel['money'] {
+function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneyStatus): CompanyProfileModel['money'] {
   const flows: MoneyFlowSummary[] = (money?.byFlowType ?? [])
     .map((row) => ({ flowType: row.flowType, total: valued(row), count: row.count, receipt: isReceiptFlow(row.flowType) }))
     .sort((a, b) => Number(b.receipt) - Number(a.receipt) || Number(a.total === null) - Number(b.total === null) || (b.total ?? 0) - (a.total ?? 0))
@@ -656,7 +656,7 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
     undated,
     firstYear,
     lastYear,
-    openYear: lastYear === currentYear ? lastYear : null,
+    openYears: byYear.map((year) => year.year).filter((year) => year > SEAP_WHOLE_YEAR),
     directPurchases: money?.directPurchases
       ? { fromYear: Number(money.directPurchases.from.slice(0, 4)), through: money.directPurchases.through, shown: money.directPurchases.shown }
       : null,
@@ -746,7 +746,7 @@ export function buildCompanyProfileModel(
     // A profile read without its money and no money given: unknown, said so — never "none".
     money = profile.publicMoneyUnread ? { status: 'failed' } : { status: 'ready', data: profile.publicMoney },
   }: {
-    /** Today, for the calendar year in progress. */
+    /** Today, for how old the newest statement is. */
     readonly now?: Date
     /**
      * The public money, when it is read apart from the profile (the company page's read, which leaves it out of the
@@ -842,6 +842,6 @@ export function buildCompanyProfileModel(
       otherBasisYears: years.filter((year) => year.qualification.assessment === 'assessed' && !onBasis(year)).map((year) => year.fiscalYear),
       statements: years.map((year) => statementValuesOf(year, onBasis(year))).reverse(),
     },
-    money: moneyOf(money.status === 'ready' ? money.data : null, money.status, now.getFullYear()),
+    money: moneyOf(money.status === 'ready' ? money.data : null, money.status),
   }
 }

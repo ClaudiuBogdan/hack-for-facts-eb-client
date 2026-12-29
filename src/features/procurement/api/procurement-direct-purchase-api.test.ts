@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { daDetail, daRecord, directPurchase } from '../lib/direct-purchase.fixture'
 import { homeYear } from '../lib/home-model'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
@@ -19,7 +19,9 @@ const { fetchDirectPurchase, fetchDirectPurchaseContext } = await import('./proc
  */
 
 type Handler = (variables: Record<string, unknown>) => unknown
+/** Autumn of the year in progress: it has finished months behind it, whatever day the suite runs. */
 const LATEST = homeYear()
+const TODAY = new Date(`${LATEST + 1}-09-27T10:00:00Z`)
 
 /** The raw record as the API answers it (the mapper's input, before the source URL is rewritten). */
 function rawRecord(fields: Record<string, unknown> = {}) {
@@ -49,7 +51,12 @@ const NAMES_ANSWER = {
 }
 
 beforeEach(() => {
+  vi.setSystemTime(TODAY)
   graphqlQuery.mockReset()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('the purchase', () => {

@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
-import type { LegalActRepeal, LegalActStatus } from '@/schemas/legal'
+import type { LegalActRejectedBy, LegalActRepeal, LegalActStatus } from '@/schemas/legal'
 import { repealSaid } from '../lib/act-repeal'
 import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { formatLegalDate } from '../lib/legal-format'
@@ -41,6 +41,22 @@ export function ActRepealLine({ repeal, status, className, linkClassName = ACT_L
           Se abrogă din {from}, prin <Link {...link}>{name}</Link>.
         </Trans>
       )}
+    </p>
+  )
+}
+
+/** That Parliament rejected the ordinance, and by which law (owner, 20 November 2026): the words of a repeal never. */
+export function ActRejectedLine({ law, className, linkClassName = ACT_LINK }: { readonly law: LegalActRejectedBy } & Pick<Props, 'className' | 'linkClassName'>) {
+  const { actId, name } = law
+  return (
+    <p className={className}>
+      <Trans>
+        Respinsă prin{' '}
+        <Link to="/legislation/acts/$actId" params={{ actId }} className={cn(linkClassName, 'whitespace-nowrap')}>
+          {name}
+        </Link>
+        .
+      </Trans>
     </p>
   )
 }

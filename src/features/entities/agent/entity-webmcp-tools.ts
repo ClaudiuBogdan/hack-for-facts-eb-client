@@ -244,6 +244,8 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
         const result = await context.searchEntities({ q: query, limit: limit ?? 5 }, signal)
         return {
           query: result.query,
+          // The text as typed found nothing (or is over ten words): these words were searched.
+          ...(result.searchedFor ? { searchedFor: result.searchedFor } : {}),
           // The server's reduced outage path: an empty list then means "could not look", not "no matches".
           degraded: result.degraded,
           results: result.hits

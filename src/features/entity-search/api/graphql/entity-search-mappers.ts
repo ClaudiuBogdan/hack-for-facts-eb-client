@@ -101,6 +101,7 @@ export function mapSearchResult(
 ): EntitySearchResult {
   return {
     query: result.query,
+    searchedFor: result.searchedFor ?? null,
     engine: result.engine,
     degraded: result.degraded,
     estimatedTotalHits: result.estimatedTotalHits,

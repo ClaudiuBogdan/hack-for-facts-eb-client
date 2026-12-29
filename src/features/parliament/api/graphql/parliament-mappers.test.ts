@@ -16,7 +16,7 @@ import {
   mapVoteDetail,
   mapVoteListItem,
 } from "./parliament-mappers";
-import { PARLIAMENT_BILL_QUERY, PARLIAMENT_VOTE_QUERY, PARLIAMENT_VOTES_QUERY } from "./parliament-queries";
+import { PARLIAMENT_BILL_QUERY, PARLIAMENT_MEMBER_PROFILE_QUERY, PARLIAMENT_VOTE_QUERY, PARLIAMENT_VOTES_QUERY } from "./parliament-queries";
 import type {
   RawParliamentBillDetail,
   RawParliamentBillSummary,
@@ -332,6 +332,66 @@ describe("mapVoteListItem", () => {
   });
 });
 
+describe("a law's day of promulgation", () => {
+  it("is said only on the law's listed record: the two chambers print different days for some laws", () => {
+    const page = (canonicalBillKey: string | null, day: string | null) =>
+      mapBillDetail({ ...goldenBill, canonicalBillKey, promulgatedAt: day, promulgatedAtBasis: day ? "decree_event" : "undated_decree" }).lawMilestone;
+    for (const listed of [goldenBill.billKey, null]) {
+      expect(page(listed, "2023-12-20")).toMatchObject({ promulgatedAt: "2023-12-20" });
+      expect(page(listed, null)).toMatchObject({ promulgationDayMissing: true });
+    }
+    for (const day of ["2023-12-20", null]) {
+      const secondRecord = page("the-listed-record", day);
+      expect(secondRecord).toMatchObject({ lawNumber: goldenBill.finalLawNumber });
+      expect(secondRecord).not.toHaveProperty("promulgatedAt");
+      expect(secondRecord).not.toHaveProperty("promulgationDayMissing");
+    }
+  });
+
+  const law = (promulgatedAt: string | null, promulgatedAtBasis: string | null) => mapBillDetail({ ...goldenBill, promulgatedAt, promulgatedAtBasis }).lawMilestone;
+
+  it("is the day of the decree, whichever chamber's steps gave it", () => {
+    for (const basis of ["decree_event", "twin_decree_event"]) {
+      expect(law("2023-12-20", basis)).toMatchObject({ promulgatedAt: "2023-12-20" });
+      expect(law("2023-12-20", basis)).not.toHaveProperty("promulgationDayMissing");
+    }
+  });
+
+  it("names the chamber whose steps gave the day, where the API says so", () => {
+    const source = (billKey: string, promulgatedAtBasis: string) =>
+      mapBillDetail({ ...goldenBill, billKey, dossierBillKeys: ["12760", "senat:379-2012"], canonicalBillKey: null, promulgatedAt: "2023-12-20", promulgatedAtBasis }).lawMilestone?.promulgatedAtSource;
+    expect(source("12760", "decree_event")).toBe("camera");
+    expect(source("12760", "twin_decree_event")).toBe("senat");
+    expect(source("senat:379-2012", "decree_event")).toBe("senat");
+    expect(source("senat:379-2012", "twin_decree_event")).toBe("camera");
+    expect(source("12760", "a_later_value")).toBeUndefined();
+  });
+
+  it("counts in the law's own year or in the December before it, and otherwise nothing is said", () => {
+    const signed = (finalLawYear: number, promulgatedAt: string) => mapBillDetail({ ...goldenBill, finalLawYear, promulgatedAt, promulgatedAtBasis: "decree_event" }).lawMilestone;
+    expect(signed(2016, "2016-01-15")).toMatchObject({ promulgatedAt: "2016-01-15" });
+    expect(signed(1998, "1997-12-31")).toMatchObject({ promulgatedAt: "1997-12-31" });
+    // Law 6/2016 and Law 210/2019 as served on 26 December 2026.
+    for (const [year, day] of [[2016, "2015-01-15"], [2019, "2018-11-08"], [1996, "1997-01-10"]] as const) {
+      expect(signed(year, day)).not.toHaveProperty("promulgatedAt");
+      expect(signed(year, day)).not.toHaveProperty("promulgationDayMissing");
+    }
+  });
+
+  it("is said to be missing only where the API says the steps hold none", () => {
+    for (const basis of ["undated_decree", "no_decree"]) expect(law(null, basis)).toMatchObject({ promulgationDayMissing: true });
+    for (const basis of [null, "a_later_value"]) expect(law(null, basis)).not.toHaveProperty("promulgationDayMissing");
+    expect(mapBillDetail(goldenBill).lawMilestone).not.toHaveProperty("promulgatedAt");
+  });
+
+  it("is not said to be missing from the Chamber's steps when only the Senate has the bill", () => {
+    const undated = (billKey: string, dossierBillKeys: string[]) =>
+      mapBillDetail({ ...goldenBill, billKey, dossierBillKeys, promulgatedAt: null, promulgatedAtBasis: "no_decree" }).lawMilestone;
+    expect(undated("senat:639-2026", ["senat:639-2026"])).not.toHaveProperty("promulgationDayMissing");
+    expect(undated("senat:379-2014", ["senat:379-2014", "14119"])).toMatchObject({ promulgationDayMissing: true });
+  });
+});
+
 // ── golden bill: 12760 → Legea 423/2023 → vote cdep:29892 ──────────────────
 
 const goldenBill: RawParliamentBillDetail = {
@@ -601,6 +661,37 @@ describe("mapBillDetail (golden anchor)", () => {
     ]);
   });
 
+  it("takes the bill's current text from the dated steps, not from the end of the documents list", () => {
+    const step = { ...goldenBill.events[0]!, sourceBillKey: "7733" };
+    const adopted = {
+      ...step,
+      position: 2,
+      eventDate: "2007-03-20",
+      stepKind: "adopted",
+      docs: [{ href: "https://www.senat.ro/legis/PDF/2006/06L998FS.PDF?nocache=true", kind: "pdf", text: "forma adoptată de Senat" }],
+    };
+    // As the API joins a bill of both chambers: the list ends with the Senate's page of opinions, under the bill's title.
+    const documents = [
+      { sourceBillKey: "7733", url: "https://www.cdep.ro/comisii/juridica/doc/2007/rp234.doc", label: "Raport comisie", kind: "doc", position: 12 },
+      { sourceBillKey: "senat:998-2006", url: "https://www.senat.ro/LegiProiectAdmin.aspx?Cod=11741", label: "Propunere legislativă X", kind: "senate_opinions", position: 2 },
+    ];
+    const bill = { ...goldenBill, finalLawNumber: null, finalLawYear: null, documents };
+
+    expect(mapBillDetail({ ...bill, events: [step, adopted] }).currentText).toEqual({
+      url: "https://www.senat.ro/legis/PDF/2006/06L998FS.PDF?nocache=true",
+      label: "Forma adoptată de Senat",
+    });
+    expect(mapBillDetail({ ...bill, events: [step] })).not.toHaveProperty("currentText");
+    // `goldenBill` has a carried vote of 4 May 2022: linked as the final one, it may have adopted a newer text.
+    const finalVote = [{ voteKey: "cdep:29892", role: "final_adoption", resolutionStatus: "linked" }];
+    expect(mapBillDetail({ ...bill, events: [step, adopted], voteLinks: finalVote })).not.toHaveProperty("currentText");
+    // The steps of that very day say it was rejected: the text stands.
+    const rejected = { ...step, position: 3, eventDate: "2022-05-04", stepKind: "rejected" };
+    expect(mapBillDetail({ ...bill, events: [step, adopted, rejected], voteLinks: finalVote }).currentText?.label).toBe("Forma adoptată de Senat");
+    const broken = { ...adopted, docs: [{ href: "https://", kind: "pdf", text: "forma adoptată de Senat" }] };
+    expect(mapBillDetail({ ...bill, events: [step, broken] })).not.toHaveProperty("currentText");
+  });
+
   it("uses the server statusText for the stage label + classifies billType (Gap 2)", () => {
     const detail = mapBillDetail(goldenBill);
     expect(detail.currentStageLabel).toBe("Lege 423/2023 29.12.2023");
@@ -732,7 +823,7 @@ describe("mapMemberProfile", () => {
             itemKey: "c1",
             title: "Q",
             itemDate: "2026-04-22",
-            responseStatus: "answered",
+            responseEvidenceState: "observed_response",
             sourceUrl: "https://www.cdep.ro/interpelari/2026/c1",
           },
         ],
@@ -787,7 +878,7 @@ describe("mapMemberProfile", () => {
             itemKey: "c1",
             title: "Întrebare fără dată",
             itemDate: null,
-            responseStatus: null,
+            responseEvidenceState: "no_response_observed",
           },
         ],
       },
@@ -805,6 +896,53 @@ describe("mapMemberProfile", () => {
     expect(profile.interestDeclarations[0]?.registeredAt).toBeUndefined();
   });
 
+  it.each([
+    ["observed_response", "raspuns"],
+    ["no_response_observed", undefined],
+    ["parse_incomplete", undefined],
+    ["not_extracted", undefined],
+    ["a_state_added_later", undefined],
+    [null, undefined],
+    [undefined, undefined],
+  ])("labels a question whose answer evidence is %s as %s", (responseEvidenceState, status) => {
+    const profile = mapMemberProfile({
+      mandateKey: "2:2024:1",
+      fullName: null,
+      constituencyName: null,
+      legislature: "2024",
+      controlItems: { total: 1, items: [{ itemKey: "c1", title: "Q", itemDate: null, responseEvidenceState }] },
+      declarations: [],
+    });
+    expect(profile.writtenQuestions).toHaveLength(1);
+    expect(profile.writtenQuestions[0]?.status).toBe(status);
+  });
+
+  it.each([
+    ["question", "no_response_observed"],
+    ["interpellation", "no_response_observed"],
+    ["interpellation_pm", "no_response_observed"],
+    ["political_declaration", "no_response_observed"],
+    // The Senate lists declarations with the questions; none asks for an answer.
+    ["political_declaration", "observed_response"],
+  ])("says nothing of a %s with %s", (controlType, responseEvidenceState) => {
+    const profile = mapMemberProfile({
+      mandateKey: "1:2024:1",
+      fullName: null,
+      constituencyName: null,
+      legislature: "2024",
+      controlItems: { total: 1, items: [{ itemKey: "c1", controlType, title: "Q", itemDate: null, responseEvidenceState }] },
+      declarations: [],
+    });
+    expect(profile.writtenQuestions).toHaveLength(1);
+    expect(profile.writtenQuestions[0]?.status).toBeUndefined();
+  });
+
+  it("asks for the recorded answer, never for the way the question was put", () => {
+    // `responseStatus` holds the source's „Mod adresare” („în scris”): it says nothing about an answer.
+    expect(PARLIAMENT_MEMBER_PROFILE_QUERY).toContain("responseEvidenceState");
+    expect(PARLIAMENT_MEMBER_PROFILE_QUERY).not.toContain("responseStatus");
+  });
+
   it("maps control-item aiMetadata onto the written question (C1)", () => {
     const profile = mapMemberProfile({
       mandateKey: "1:2024:1",
@@ -818,7 +956,7 @@ describe("mapMemberProfile", () => {
             itemKey: "c1",
             title: "Q",
             itemDate: "2026-04-22",
-            responseStatus: null,
+            responseEvidenceState: "no_response_observed",
             aiMetadata: {
               summary: "Rezumat AI.",
               policyDomains: ["Sănătate"],

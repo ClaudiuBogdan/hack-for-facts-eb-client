@@ -59,7 +59,7 @@ const CLUJ: EntitySearchHit = {
 }
 
 const response = (hits: readonly EntitySearchHit[]): EntitySearchResult => ({
-  query: 'q', engine: 'meili', degraded: false, estimatedTotalHits: hits.length, facets: [], hits,
+  query: 'q', searchedFor: null, engine: 'meili', degraded: false, estimatedTotalHits: hits.length, facets: [], hits,
   generation: { generationId: 'entities_build_1759593600000_k3x9q2', registryScopeKey: 'onrc:published:41:3:7' },
   companyScope: 'onrc:published:41:3:7',
   companyContribution: 'CURRENT',

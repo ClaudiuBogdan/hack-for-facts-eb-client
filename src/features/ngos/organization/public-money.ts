@@ -72,9 +72,8 @@ export type PublicMoneyBlock = 'pnrr' | 'supplier' | 'buyer'
 export interface SupplierContracts {
   /** Every contract-award record SEAP lists with the NGO as a winner, framework agreements included: the API's one total. */
   readonly records: number
-  /** The first day the API serves contract awards from; the records run to `dataAsOf`. */
+  /** The first day the API serves contract awards from. */
   readonly floor: string
-  readonly dataAsOf: string
 }
 
 /**
@@ -92,7 +91,7 @@ export function supplierFacts(read: CompanyProcurementRead): {
   const awards = read.contracts.status === 'ready' ? read.contracts.value : null
   const contracts: SupplierContracts | null =
     awards && awards.count > 0
-      ? { records: awards.count, floor: awards.floor, dataAsOf: awards.dataAsOf }
+      ? { records: awards.count, floor: awards.floor }
       : null
   const failed = directPart.status === 'failed' || read.contracts.status === 'failed'
   return { direct, contracts, failed }
