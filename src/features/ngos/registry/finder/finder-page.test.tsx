@@ -181,6 +181,21 @@ describe('the finder’s page', () => {
     expect(api.fetchFinderPage).toHaveBeenCalledTimes(3)
   })
 
+  it.each([
+    ['from the first page when the registry changed meanwhile, since its place in the list is gone', 'INVALID_INPUT', null],
+    ['from where it stopped after any other failure', 'INTERNAL', 'c1'],
+  ])('reads on %s', async (_case, code, after) => {
+    const rows = Array.from({ length: 100 }, (_, index) => finderRow({ id: `g${index}` }))
+    const first = finderPage(rows, { totalCount: 200, pageInfo: { hasNextPage: true, endCursor: 'c1' } })
+    api.fetchFinderPage
+      .mockResolvedValueOnce(first)
+      .mockRejectedValueOnce(new GraphQLRequestError('Restart pagination.', { graphQLErrors: [{ message: 'Restart pagination.', extensions: { code } }] }))
+      .mockResolvedValue(first)
+    show({ page: 5 })
+    fireEvent.click(await screen.findByRole('button', { name: 'Încearcă din nou' }))
+    await waitFor(() => expect(api.fetchFinderPage.mock.calls[2]?.[1].after).toBe(after))
+  })
+
   it('has no tabs and no figures where the API gives no counts', async () => {
     api.fetchFinderPage.mockResolvedValue(finderPage([finderRow()], { counts: null }))
     show()

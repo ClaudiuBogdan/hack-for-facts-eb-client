@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { keepPreviousData, useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import type { NgoRegistrySummary } from '@/features/ngos/hub/registry-summary-types'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
+import { isGraphQLInvalidInput } from '@/lib/graphql/graphql-client'
 import { PAGE_SIZE, READ_CAP_PAGES, TABLE_PAGE } from '../model'
 import { fetchFinderPage, isFinderRefusal, type FinderPage, type FinderRow, type FinderSelection } from './finder-api'
 import { finderFilterOf, finderKey, type FinderQuery } from './finder-search'
@@ -70,6 +71,7 @@ export function useFinderRead(query: FinderQuery, counties: NgoRegistrySummary['
     reading: short && !isError,
     failed: isError,
     refused: isError && isFinderRefusal(result.error),
-    retry: () => void (pages.length === 0 ? result.refetch() : fetchNextPage()),
+    // A cursor the API refuses is of an older registry export, and stays refused: the list is read from its start.
+    retry: () => void (pages.length === 0 || isGraphQLInvalidInput(result.error) ? result.refetch() : fetchNextPage()),
   }
 }
