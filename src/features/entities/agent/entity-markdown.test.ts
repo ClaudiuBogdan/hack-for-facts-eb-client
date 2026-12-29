@@ -47,10 +47,10 @@ const DETAILS = {
   balanceTrend: series([['2024', -5], ['2025', 10], ['2026', 10]]),
 }
 
-function render(overrides: { snapshot?: Partial<EntitySeoSnapshot>; details?: unknown; locale?: 'ro' | 'en'; status?: string; canonical?: string } = {}) {
+function render(overrides: { snapshot?: Partial<EntitySeoSnapshot>; details?: unknown; locale?: 'ro' | 'en'; status?: string; canonical?: string; reportType?: string } = {}) {
   const loaderData: EntityMarkdownLoaderData = {
     entityPageBootstrap: {
-      executionContext: { effectiveReportType: 'PRINCIPAL_AGGREGATED' },
+      executionContext: { effectiveReportType: (overrides.reportType ?? 'PRINCIPAL_AGGREGATED') as 'PRINCIPAL_AGGREGATED' },
       exactQueryInputs: { entityDetails: {} as never },
       loaderPayload: { entitySeoSnapshot: { ...SNAPSHOT, ...overrides.snapshot } },
     },
@@ -158,6 +158,14 @@ describe('renderEntityMarkdown', () => {
 
     expect(markdown).toContain('agregate la nivel de ordonator principal de credite')
     expect(markdown).toContain('[Populația, INS](https://transparenta.eu/ins/seturi/POP107D)')
+  })
+
+  it('names the secondary creditor in the explainer, also when only its own report is asked', () => {
+    // As the loader hands them over: the shown report is the default one, and another report of the institution's own stands beside it.
+    const secondary = (reportType: string, own?: string) => render({ reportType, snapshot: { defaultReportType: reportType, ownReportType: own }, details: { ...DETAILS, is_uat: false } })
+    expect(secondary('SECONDARY_AGGREGATED')).toContain('agregate la nivel de ordonator secundar de credite')
+    expect(secondary('DETAILED', 'SECONDARY_AGGREGATED')).toContain('Instituțiile finanțate prin ea nu sunt incluse.')
+    expect(secondary('PRINCIPAL_AGGREGATED', 'SECONDARY_AGGREGATED')).toContain('agregate la nivel de ordonator principal de credite')
   })
 
   it('says of a court with two fiscal codes what the other one has, linked (ENT-Y1J0)', () => {

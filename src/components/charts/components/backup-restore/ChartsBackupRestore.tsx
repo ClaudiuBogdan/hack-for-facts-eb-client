@@ -17,6 +17,7 @@ import { chartsStore, type ConflictStrategy } from "@/components/charts/local-st
 import { useClipboard } from "@/lib/hooks/useClipboard";
 import { Analytics } from "@/lib/analytics";
 import { Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 
 type ChartsBackupRestoreProps = {
   readonly onAfterImport?: () => void;
@@ -56,14 +57,14 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success("Backup exported");
+      toast.success(t`Backup saved`);
       Analytics.capture(Analytics.EVENTS.ChartsBackupExported, {
         charts_count: backup.charts.length,
         categories_count: backup.categories.length,
       });
     } catch (err) {
       console.error(err);
-      toast.error("Failed to export backup");
+      toast.error(t`Could not save the backup`);
     }
   }, []);
 
@@ -79,7 +80,7 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
       const json = JSON.parse(text);
       const preview = await chartsStore.previewImport(json);
       if (!preview.ok) {
-        toast.error("Invalid backup file");
+        toast.error(t`This file is not a backup`);
         return;
       }
       setImportBackupRaw(preview.backup);
@@ -91,7 +92,8 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
         const result = await chartsStore.importBackup(preview.backup, 'skip');
         if (result.ok) {
           onAfterImport?.();
-          toast.success(`Imported ${result.result.added} charts`);
+          const { added } = result.result;
+          toast.success(t`Charts added: ${added}`);
           Analytics.capture(Analytics.EVENTS.ChartsBackupImported, {
             added: result.result.added,
             replaced: result.result.replaced,
@@ -99,12 +101,12 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
             skipped: result.result.skipped,
           });
         } else {
-          toast.error("Failed to import backup");
+          toast.error(t`The import failed`);
         }
       }
     } catch (err) {
       console.error(err);
-      toast.error("Failed to read backup file");
+      toast.error(t`Could not read the file`);
     } finally {
       event.target.value = '';
     }
@@ -117,12 +119,12 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
       onAfterImport?.();
       const { added, replaced, duplicated, skipped } = result.result;
       const parts = [
-        added ? `${added} added` : null,
-        replaced ? `${replaced} replaced` : null,
-        duplicated ? `${duplicated} duplicated` : null,
-        skipped ? `${skipped} skipped` : null,
+        added ? t`added ${added}` : null,
+        replaced ? t`replaced ${replaced}` : null,
+        duplicated ? t`duplicated ${duplicated}` : null,
+        skipped ? t`skipped ${skipped}` : null,
       ].filter(Boolean);
-      toast.success(`Import complete${parts.length ? `: ${parts.join(', ')}` : ''}`);
+      toast.success(parts.length ? `${t`Import finished`}: ${parts.join(', ')}` : t`Import finished`);
       Analytics.capture(Analytics.EVENTS.ChartsBackupImported, {
         added,
         replaced,
@@ -130,7 +132,7 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
         skipped,
       });
     } else {
-      toast.error("Failed to import backup");
+      toast.error(t`The import failed`);
     }
     setIsImportDialogOpen(false);
     setImportPreview(null);
@@ -159,7 +161,7 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
         try {
           await importPasted(json);
         } catch {
-          toast.error("Failed to import backup from clipboard");
+          toast.error(t`The import failed`);
         }
       })();
     }
@@ -179,8 +181,12 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
     const result = await chartsStore.importBackup(preview.backup, 'skip');
     if (!result.ok) throw new Error(result.error);
     onAfterImport?.();
-    toast.success(`Imported ${result.result.added} charts from clipboard`);
+    const { added } = result.result;
+    toast.success(t`Charts added: ${added}`);
   }
+
+  const newCount = importPreview?.unique ?? 0;
+  const conflictCount = importPreview?.conflicts.length ?? 0;
 
   return (
     <>
@@ -209,16 +215,16 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
       <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Resolve import conflicts</DialogTitle>
+            <DialogTitle><Trans>Charts that already exist</Trans></DialogTitle>
             <DialogDescription>
-              We found existing charts with the same IDs. Choose how to handle them.
+              <Trans>Some charts in the backup are already here. Choose what to do with them.</Trans>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             {importPreview ? (
               <div className="space-y-2">
                 <div className="text-sm text-muted-foreground">
-                  {importPreview.unique} new charts, {importPreview.conflicts.length} conflicts.
+                  <Trans>New charts: {newCount}. Already here: {conflictCount}.</Trans>
                 </div>
                 {importPreview.conflicts.length > 0 ? (
                   <div className="max-h-48 overflow-y-auto rounded border">
@@ -226,16 +232,16 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
                       <thead>
                         <tr className="bg-muted/40">
                           <th className="text-left px-2 py-1">ID</th>
-                          <th className="text-left px-2 py-1">Current</th>
-                          <th className="text-left px-2 py-1">Imported</th>
+                          <th className="text-left px-2 py-1"><Trans>Here</Trans></th>
+                          <th className="text-left px-2 py-1"><Trans>In the backup</Trans></th>
                         </tr>
                       </thead>
                       <tbody>
                         {importPreview.conflicts.map((c) => (
                           <tr key={c.id} className="border-t">
                             <td className="px-2 py-1 font-mono text-xs text-muted-foreground">{c.id}</td>
-                            <td className="px-2 py-1">{c.currentTitle || '(untitled)'}</td>
-                            <td className="px-2 py-1">{c.importedTitle || '(untitled)'}</td>
+                            <td className="px-2 py-1">{c.currentTitle || t`(untitled)`}</td>
+                            <td className="px-2 py-1">{c.importedTitle || t`(untitled)`}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -246,26 +252,26 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
             ) : null}
 
             <div className="space-y-2">
-              <Label>Conflict strategy</Label>
+              <Label><Trans>What to do with them</Trans></Label>
               <RadioGroup value={conflictStrategy} onValueChange={(v) => setConflictStrategy(v as ConflictStrategy)}>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="skip" id="strategy-skip" />
-                  <Label htmlFor="strategy-skip">Skip duplicates (add only new charts)</Label>
+                  <Label htmlFor="strategy-skip"><Trans>Skip them: add only the new charts</Trans></Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="replace" id="strategy-replace" />
-                  <Label htmlFor="strategy-replace">Replace existing charts</Label>
+                  <Label htmlFor="strategy-replace"><Trans>Replace the ones here</Trans></Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="keep-both" id="strategy-keep-both" />
-                  <Label htmlFor="strategy-keep-both">Keep both (duplicate imported as new)</Label>
+                  <Label htmlFor="strategy-keep-both"><Trans>Keep both</Trans></Label>
                 </div>
               </RadioGroup>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setIsImportDialogOpen(false)}>Cancel</Button>
-            <Button onClick={() => applyImportWithStrategy(conflictStrategy)}>Import</Button>
+            <Button variant="secondary" onClick={() => setIsImportDialogOpen(false)}><Trans>Cancel</Trans></Button>
+            <Button onClick={() => applyImportWithStrategy(conflictStrategy)}><Trans>Import</Trans></Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

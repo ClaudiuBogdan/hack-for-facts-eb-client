@@ -641,6 +641,11 @@ msgstr "(TED {tedNo}, opens in a new tab)"
 msgid "(ultimele 200 de observații)"
 msgstr "(last 200 observations)"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:243
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:244
+msgid "(untitled)"
+msgstr "(untitled)"
+
 #: src/features/statistics/lib/territory-derived.ts:150
 msgid "(Σ POP307A − Σ POP308A) / Σ POP108D × 1.000"
 msgstr "(Σ POP307A − Σ POP308A) / Σ POP108D × 1,000"
@@ -7177,6 +7182,10 @@ msgstr "It won contracts from institutions in {0}; the most came from {1}."
 msgid "A câștigat contracte de la instituții din {0}."
 msgstr "It won contracts from institutions in {0}."
 
+#: src/components/charts/local-store/charts-store.ts:187
+msgid "A category with this name already exists"
+msgstr "A category with this name already exists"
+
 #: src/features/procurement/lib/caveat-text.ts:190
 msgid "A ceiling is the maximum a framework agreement commits, counted once per framework — an upper bound on what may be spent, not money spent. Frameworks with inconsistent values are left out entirely, and ceiling totals are not sliced by buyer, supplier or area."
 msgstr "A ceiling is the maximum a framework agreement commits, counted once per framework — an upper bound on what may be spent, not money spent. Frameworks with inconsistent values are left out entirely, and ceiling totals are not sliced by buyer, supplier or area."
@@ -9555,6 +9564,10 @@ msgstr "Add UATs to this group"
 msgid "Add Value Filter Rule"
 msgstr "Add Value Filter Rule"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:122
+msgid "added {added}"
+msgstr "added {added}"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:315
 #~ msgid "Add view"
 #~ msgstr "Add view"
@@ -9566,6 +9579,15 @@ msgstr "Added {addedMemberCount} UATs to group."
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1542
 msgid "Added 1 UAT to group."
 msgstr "Added 1 UAT to group."
+
+#: src/routes/charts/index.lazy.tsx:46
+msgid "Added to favorites"
+msgstr "Added to favorites"
+
+#: src/components/charts/components/chart-config/SeriesToolbar.tsx:27
+#: src/components/charts/hooks/useCopyPaste.ts:86
+msgid "Added to the chart: {names}"
+msgstr "Added to the chart: {names}"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4604
 msgid "Adding UATs"
@@ -11722,6 +11744,10 @@ msgstr "Annotation {0}"
 msgid "Annotation Configuration"
 msgstr "Annotation Configuration"
 
+#: src/components/charts/hooks/useCopyPasteAnnotations.ts:24
+msgid "Annotation copied"
+msgstr "Annotation copied"
+
 #: src/components/charts/components/views/AnnotationConfigView.tsx:53
 msgid "Annotation not found"
 msgstr "Annotation not found"
@@ -11731,6 +11757,10 @@ msgstr "Annotation not found"
 #: src/components/charts/redesign/annotation-section.tsx:24
 msgid "Annotations"
 msgstr "Annotations"
+
+#: src/components/charts/hooks/useCopyPasteAnnotations.ts:51
+msgid "Annotations added to the chart: {count}"
+msgstr "Annotations added to the chart: {count}"
 
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:166
 msgid "Announcement"
@@ -13675,6 +13705,10 @@ msgstr "Backup before config export"
 msgid "Backup before config import"
 msgstr "Backup before config import"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:60
+msgid "Backup saved"
+msgstr "Backup saved"
+
 #: src/components/entities/entity-financial-trends-plot.tsx:358
 msgid "Balance"
 msgstr "Balance"
@@ -14686,6 +14720,7 @@ msgstr "Bulk Edit Data"
 
 #: src/components/charts/redesign/chart-toolbar.tsx:121
 #: src/components/charts/redesign/chart-toolbar.tsx:141
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:59
 msgid "Bulk edit filters"
 msgstr "Bulk edit filters"
 
@@ -15254,6 +15289,10 @@ msgstr "Can’t save: {values}."
 #: src/routes/$lang/learning/index.lazy.tsx:337
 #: src/routes/alerts/$alertId/index.lazy.tsx:324
 #: src/routes/unsubscribe.$token.tsx:112
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:273
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:143
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:168
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:222
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -16094,6 +16133,14 @@ msgstr "Categories, largest first"
 msgid "Categoriile, domeniile și cuvintele-cheie sunt atribuite automat de un model pe baza textului actului — nu sunt o clasificare legală."
 msgstr "Categories, domains and keywords are assigned automatically by a model from the text of the act — they are not a legal classification."
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:49
+msgid "Category created"
+msgstr "Category created"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:96
+msgid "Category deleted"
+msgstr "Category deleted"
+
 #: src/features/procurement/components/procurement-rankings-view.tsx:271
 #: src/features/ngos/registry/registry-page.tsx:246
 #~ msgid "Category"
@@ -16107,6 +16154,10 @@ msgstr "Categories, domains and keywords are assigned automatically by a model f
 #: src/components/charts/components/chart-categories/ChartCategories.tsx:162
 msgid "Category name"
 msgstr "Category name"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:78
+msgid "Category renamed"
+msgstr "Category renamed"
 
 #: src/features/studies/components/study-article-page.tsx:27
 msgid "Câteva date interesante"
@@ -18286,6 +18337,10 @@ msgstr "Challenge Question"
 msgid "Challenges"
 msgstr "Challenges"
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:155
+msgid "Change the category's name. Find it in the search with #name."
+msgstr "Change the category's name. Find it in the search with #name."
+
 #. placeholder {0}: trajectory.fromYear
 #. placeholder {1}: trajectory.toYear
 #: src/features/private-companies/components/sections/private-company-trajectory.tsx:57
@@ -18326,6 +18381,10 @@ msgstr "Chart Config"
 msgid "Chart Configuration"
 msgstr "Chart Configuration"
 
+#: src/components/charts/hooks/useCopyPaste.ts:22
+msgid "Chart copied"
+msgstr "Chart copied"
+
 #: src/components/charts/components/ChartDataError.tsx:239
 msgid "Chart Data Error"
 msgstr "Chart Data Error"
@@ -18337,6 +18396,15 @@ msgstr "Chart Data Error"
 #: src/components/charts/components/ChartDataError.tsx:239
 msgid "Chart Data Warning"
 msgstr "Chart Data Warning"
+
+#: src/components/charts/hooks/useChartStore.ts:95
+#: src/routes/charts/index.lazy.tsx:29
+msgid "Chart deleted"
+msgstr "Chart deleted"
+
+#: src/components/charts/hooks/useChartStore.ts:102
+msgid "Chart duplicated"
+msgstr "Chart duplicated"
 
 #: src/components/charts/components/chart-config/ChartInfoCard.tsx:28
 msgid "Chart Information"
@@ -18361,6 +18429,15 @@ msgstr "Chart Type"
 #: src/routes/charts/$chartId/route.tsx:90
 msgid "Charts"
 msgstr "Charts"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:96
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:185
+msgid "Charts added: {added}"
+msgstr "Charts added: {added}"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:218
+msgid "Charts that already exist"
+msgstr "Charts that already exist"
 
 #: src/features/challenges/components/player/challenge-step-player.utils.ts:241
 msgid "Check"
@@ -21007,6 +21084,10 @@ msgstr "Configure the map name and review its status."
 msgid "Confirm"
 msgstr "Confirm"
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:219
+msgid "Confirm delete"
+msgstr "Confirm delete"
+
 #: src/routes/cookies.lazy.tsx:255
 #~ msgid "Confirm choices"
 #~ msgstr "Confirm choices"
@@ -22392,6 +22473,10 @@ msgstr "Copii sub 15 ani"
 msgid "Copy"
 msgstr "Copy"
 
+#: src/components/charts/components/chart-config/SeriesToolbar.tsx:29
+msgid "Copy a series first."
+msgstr "Copy a series first."
+
 #: src/components/charts/components/chart-annotations/AnnotationItemMenu.tsx:51
 #: src/components/charts/redesign/annotation-section.tsx:89
 msgid "Copy Annotation"
@@ -22469,6 +22554,11 @@ msgstr "Copy the public link"
 #: src/features/advanced-map-datasets/components/series-bar.tsx:239
 msgid "Copy the rows shown ({shown})"
 msgstr "Copy the rows shown ({shown})"
+
+#: src/components/charts/hooks/useCopyPaste.ts:61
+#: src/components/charts/hooks/useCopyPasteAnnotations.ts:26
+msgid "Copying failed"
+msgstr "Copying failed"
 
 #: src/features/statistics/pages/statistics-dataset-detail-page.tsx:198
 msgid "Corectează selecția sau șterge filtrul invalid. Nu am folosit date implicite în locul lui."
@@ -22668,6 +22758,14 @@ msgstr "Could Not Load UATs"
 #: src/components/charts/components/series-config/ins-dimension-values-list.tsx:52
 msgid "Could not load units"
 msgstr "Could not load units"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:109
+msgid "Could not read the file"
+msgstr "Could not read the file"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:67
+msgid "Could not save the backup"
+msgstr "Could not save the backup"
 
 #: src/hooks/useSendBugReport.ts:29
 #: src/hooks/useSendBugReport.ts:32
@@ -22872,6 +22970,10 @@ msgstr "Receivables"
 #: src/features/private-companies/lib/company-analytics-text.ts:49
 msgid "Creanțele"
 msgstr "Receivables"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:145
+msgid "Create"
+msgstr "Create"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:488
 msgid "Create a group workspace before configuring a grouped series."
@@ -25923,6 +26025,7 @@ msgstr "The thumb up counts the “for” votes, the thumb down the “against�
 #: src/features/notifications/components/alerts/AlertCard.tsx:128
 #: src/features/notifications/components/NotificationCard.tsx:132
 #: src/routes/alerts/$alertId/index.lazy.tsx:330
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:215
 msgid "Delete"
 msgstr "Delete"
 
@@ -29017,6 +29120,10 @@ msgstr "Duplicate series"
 msgid "Duplicate Series"
 msgstr "Duplicate Series"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:124
+msgid "duplicated {duplicated}"
+msgstr "duplicated {duplicated}"
+
 #: src/features/procurement/components/contract/contract-block.tsx:181
 #: src/features/procurement/components/procedure/procedure-block.tsx:228
 msgid "Durata"
@@ -29818,6 +29925,11 @@ msgstr "Electricity, heating and gas"
 msgid "Energie, gaze și combustibili"
 msgstr "Energy, gas and fuel"
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:40
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:71
+msgid "Enter a category name"
+msgstr "Enter a category name"
+
 #: src/components/theme/language-toggle.tsx:52
 #~ msgid "English"
 #~ msgstr "English"
@@ -29996,6 +30108,10 @@ msgstr "Error: Series not found"
 #: src/components/charts/components/ChartDataError.tsx:319
 msgid "Errors"
 msgstr "Errors"
+
+#: src/components/charts/components/ChartDataError.tsx:266
+msgid "Errors: {errorCount}"
+msgstr "Errors: {errorCount}"
 
 #: src/features/privacy/lib/consent-categories.ts:28
 msgid "Esențiale"
@@ -32818,6 +32934,10 @@ msgstr "Filters marked as exclude will remove data matching these criteria from 
 msgid "Filters out missing or non-numeric points before chart mapping."
 msgstr "Filters out missing or non-numeric points before chart mapping."
 
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:49
+msgid "Filters updated"
+msgstr "Filters updated"
+
 #: src/features/procurement/components/procurement-hub-filter-sheet.tsx:745
 #~ msgid "Filters, {activeCount} active"
 #~ msgstr "Filters, {activeCount} active"
@@ -33203,6 +33323,10 @@ msgstr "Finance"
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:103
 msgid "Finanțele"
 msgstr "Finances"
+
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:60
+msgid "Find a filter value and replace it in all series."
+msgstr "Find a filter value and replace it in all series."
 
 #: src/features/ngos/registry/registry-page.tsx:201
 #~ msgid "Find current records with this registry number"
@@ -35076,6 +35200,10 @@ msgstr "Group {0}"
 msgid "Group / UAT"
 msgstr "Group / UAT"
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:130
+msgid "Group charts in a category. Find it in the search with #name."
+msgstr "Group charts in a category. Find it in the search with #name."
+
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2332
 msgid "Group deleted"
 msgstr "Group deleted"
@@ -35459,6 +35587,10 @@ msgstr "Hemicycle: {label}, {litCount} highlighted by the list filter."
 #: src/features/parliament/components/parliament-members-list-seats.tsx:153
 msgid "Hemiciclul: {label}."
 msgstr "Hemicycle: {label}."
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:235
+msgid "Here"
+msgstr "Here"
 
 #: src/features/learning/components/interactive/BudgetFootprintRevealer.tsx:344
 msgid "Hidden infrastructure you used"
@@ -36023,12 +36155,18 @@ msgstr "Divided by all inhabitants, not only those connected: it mixes network c
 
 #: src/features/advanced-map-datasets/components/series-bar.tsx:132
 #: src/features/advanced-map-datasets/components/series-import-dialog.tsx:197
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:274
 msgid "Import"
 msgstr "Import"
 
 #: src/features/advanced-map-analytics/components/map-editor-bar.tsx:213
 msgid "Import a configuration"
 msgstr "Import a configuration"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:127
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:127
+msgid "Import finished"
+msgstr "Import finished"
 
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:790
 #~ msgid "Import applied"
@@ -37091,6 +37229,10 @@ msgstr "On the left, where the money comes from; on the right, the budgets, in t
 #: src/features/ngos/organization/components/purpose-section.tsx:66
 msgid "În textul din registru, semnul <0>{token}</0> ține locul unuia sau mai multor cuvinte, ascunse ca date personale. Semnul nu spune ce a înlocuit: uneori e un cuvânt obișnuit. Textul ascuns nu se poate citi pe platformă."
 msgstr "In the registry's text, the mark <0>{token}</0> stands for one or more words hidden as personal data. The mark does not say what it replaced: sometimes it is an ordinary word. The hidden text cannot be read on the platform."
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:236
+msgid "In the backup"
+msgstr "In the backup"
 
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:296
 msgid "In the group “{title}”"
@@ -39770,6 +39912,10 @@ msgstr "Is undefined"
 msgid "Issued at"
 msgstr "Issued at"
 
+#: src/components/charts/components/ChartDataError.tsx:275
+msgid "Issues: {total}"
+msgstr "Issues: {total}"
+
 #: src/features/procurement/components/contract/contract-block.tsx:381
 msgid "Istoria contractului"
 msgstr "The contract's history"
@@ -40348,6 +40494,10 @@ msgstr "k, from 1 to 6"
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:450
 msgid "Keep <0>{0}</0> in CC so we can track the request"
 msgstr "Keep <0>{0}</0> in CC so we can track the request"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:267
+msgid "Keep both"
+msgstr "Keep both"
 
 #: src/features/advanced-map-datasets/components/series-history-dialog.tsx:86
 msgid "Keep the current version"
@@ -46037,6 +46187,20 @@ msgstr "Not yet verified by the platform, nationally: {0}."
 msgid "New"
 msgstr "New"
 
+#: src/components/charts/hooks/useChartStore.ts:136
+msgid "New annotation {number}"
+msgstr "New annotation {number}"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:119
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:120
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:128
+msgid "New category"
+msgstr "New category"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:227
+msgid "New charts: {newCount}. Already here: {conflictCount}."
+msgstr "New charts: {newCount}. Already here: {conflictCount}."
+
 #: src/features/agent/components/agent-page.tsx:134
 msgid "New conversation"
 msgstr "New conversation"
@@ -46075,6 +46239,10 @@ msgstr "New Reality"
 #: src/features/advanced-map-datasets/components/series-page.tsx:263
 msgid "New series"
 msgstr "New series"
+
+#: src/components/charts/hooks/useChartStore.ts:113
+msgid "New series {number}"
+msgstr "New series {number}"
 
 #: src/components/charts/components/chart-config/FilterBulkEdit.tsx:109
 msgid "New value"
@@ -50359,6 +50527,10 @@ msgstr "Observations (optional)"
 msgid "Observatorul MDLPA"
 msgstr "MDLPA Observatory"
 
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:117
+msgid "Occurrences: {replacementCount}"
+msgstr "Occurrences: {replacementCount}"
+
 #: src/features/national-budget/home/lib/home-format.ts:210
 msgid "oct."
 msgstr "Oct"
@@ -52351,6 +52523,10 @@ msgstr "Paste failed"
 #: src/features/advanced-map-analytics/group-workspace-import.ts:441
 msgid "Paste or upload a CSV file first."
 msgstr "Paste or upload a CSV file first."
+
+#: src/components/charts/components/chart-config/SeriesToolbar.tsx:29
+msgid "Pasting failed"
+msgstr "Pasting failed"
 
 #: src/features/campaigns/buget/admin/components/CampaignAdminBulkReviewDialog.tsx:226
 #~ msgid "Paste spreadsheet rows here…"
@@ -58497,6 +58673,10 @@ msgstr "Remove from group"
 msgid "Remove option"
 msgstr "Remove option"
 
+#: src/routes/charts/index.lazy.tsx:46
+msgid "Removed from favorites"
+msgstr "Removed from favorites"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:389
 #~ msgid "Remove this view?"
 #~ msgstr "Remove this view?"
@@ -58516,8 +58696,13 @@ msgstr "Removed UAT from group."
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5006
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5307
 #: src/features/maps-hub/components/map-row.tsx:93
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:211
 msgid "Rename"
 msgstr "Rename"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:153
+msgid "Rename category"
+msgstr "Rename category"
 
 #: src/features/maps-hub/components/map-rename-dialog.tsx:40
 msgid "Rename the map"
@@ -58606,6 +58791,14 @@ msgstr "The county and national references did not load this time; the locality'
 msgid "Replace"
 msgstr "Replace"
 
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:134
+msgid "Replace “{fromValue}” with “{toValue}” in the filter {fieldName}? Occurrences: {replacementCount}"
+msgstr "Replace “{fromValue}” with “{toValue}” in the filter {fieldName}? Occurrences: {replacementCount}"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:263
+msgid "Replace the ones here"
+msgstr "Replace the ones here"
+
 #: src/features/advanced-map-datasets/components/series-import-dialog.tsx:180
 msgid "Replace the values you already have for the same UATs"
 msgstr "Replace the values you already have for the same UATs"
@@ -58613,6 +58806,14 @@ msgstr "Replace the values you already have for the same UATs"
 #: src/components/charts/components/chart-config/FilterBulkEdit.tsx:95
 msgid "Replace value"
 msgstr "Replace value"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:123
+msgid "replaced {replaced}"
+msgstr "replaced {replaced}"
+
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:49
+msgid "Replacements: {replacementCount}"
+msgstr "Replacements: {replacementCount}"
 
 #: src/components/commitments/IntervalTable.tsx:187
 msgid "Report"
@@ -59962,6 +60163,7 @@ msgstr "Or go straight to"
 #: src/features/advanced-map-analytics/components/map-editor-bar.tsx:133
 #: src/features/advanced-map-datasets/components/series-bar.tsx:146
 #: src/routes/alerts/$alertId/index.lazy.tsx:279
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:170
 msgid "Save"
 msgstr "Save"
 
@@ -62240,6 +62442,10 @@ msgstr "Series"
 msgid "Series Color"
 msgstr "Series Color"
 
+#: src/components/charts/hooks/useCopyPaste.ts:57
+msgid "Series copied"
+msgstr "Series copied"
+
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1641
 msgid "Series copied to clipboard"
 msgstr "Series copied to clipboard"
@@ -63415,9 +63621,17 @@ msgstr "The {year} statements, by revenue, in lei"
 msgid "Skip"
 msgstr "Skip"
 
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:259
+msgid "Skip them: add only the new charts"
+msgstr "Skip them: add only the new charts"
+
 #: src/features/learning/components/interactive/GuidedPlatformTour.tsx:344
 msgid "Skip tour"
 msgstr "Skip tour"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:125
+msgid "skipped {skipped}"
+msgstr "skipped {skipped}"
 
 #. placeholder {0}: clusterId || rowNumber
 #: src/features/advanced-map-analytics/group-workspace-import.ts:394
@@ -63590,6 +63804,10 @@ msgstr "Some budgets aren't on the map because they belong to a larger territory
 #: src/features/map-viewer/model/map-viewer-warnings.ts:13
 msgid "Some budgets couldn't be matched to a place on the map."
 msgstr "Some budgets couldn't be matched to a place on the map."
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:220
+msgid "Some charts in the backup are already here. Choose what to do with them."
+msgstr "Some charts in the backup are already here. Choose what to do with them."
 
 #: src/components/charts/components/ChartDataError.tsx:248
 msgid "Some data issues were automatically resolved"
@@ -66409,6 +66627,10 @@ msgstr "The budget line, category, or allocation you are contesting…"
 msgid "The calculation depends on INS or company data with missing coverage or an undefined result. Inspect its source series."
 msgstr "The calculation depends on INS or company data with missing coverage or an undefined result. Inspect its source series."
 
+#: src/components/charts/components/series-config/CalculationConfig.tsx:37
+msgid "The calculation would depend on itself."
+msgstr "The calculation would depend on itself."
+
 #: src/features/challenges/components/hub/QuickResourcesPreview.tsx:40
 msgid "The campaign request period has ended."
 msgstr "The campaign request period has ended."
@@ -66597,6 +66819,12 @@ msgstr "the group could not be calculated"
 #: src/features/map-analysis/components/distribution-section.tsx:233
 msgid "The histogram's ranges"
 msgstr "The histogram's ranges"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:104
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:135
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:164
+msgid "The import failed"
+msgstr "The import failed"
 
 #: src/components/charts/hooks/useChartData.ts:839
 msgid "The INS aggregate cannot be represented as a finite value."
@@ -67173,6 +67401,10 @@ msgstr "This dataset was not found. Choose another dataset below."
 #: src/features/statistics/components/entity/native-entity-ins-view.tsx:271
 msgid "This entity has no canonical geographic area linked to INS."
 msgstr "This entity has no canonical geographic area linked to INS."
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:83
+msgid "This file is not a backup"
+msgstr "This file is not a backup"
 
 #: src/lib/map-series/value-filters.ts:767
 msgid "This filter's operator is not supported."
@@ -73175,6 +73407,10 @@ msgstr "Warnings about the data"
 msgid "Warnings detected"
 msgstr "Warnings detected"
 
+#: src/components/charts/components/ChartDataError.tsx:271
+msgid "Warnings: {warningCount}"
+msgstr "Warnings: {warningCount}"
+
 #: src/components/entities/views/ins-stats-view.derived.ts:342
 msgid "Water"
 msgstr "Water"
@@ -73393,6 +73629,10 @@ msgstr "What the page shows"
 #: src/features/learning/components/interactive/VATReformCard.tsx:33
 msgid "What this means"
 msgstr "What this means"
+
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:255
+msgid "What to do with them"
+msgstr "What to do with them"
 
 #: src/features/procurement/lib/value-basis-meta.ts:36
 #~ msgid "What was budgeted — the estimated value published before award; strongest on procedures."
@@ -73621,6 +73861,10 @@ msgstr "You asked the platform to send the public debate request on your behalf.
 #: src/features/challenges/components/player/challenge-step-player.utils.ts:448
 msgid "You can continue, but this step will not be marked complete yet."
 msgstr "You can continue, but this step will not be marked complete yet."
+
+#: src/components/charts/hooks/useCopyPaste.ts:58
+msgid "You can paste it into another chart."
+msgstr "You can paste it into another chart."
 
 #: src/components/filters/economic-classification-filter/EconomicClassificationList.tsx:70
 msgid "You can search by: name (ex: Agriculture) • code (ex: 43.00, 43.00.10) • explicit prefix: ec:43.00"

@@ -26,7 +26,7 @@ function ChartsListPage() {
     try {
       await chartsStore.deleteChart(chartId);
       setCharts((previousCharts) => previousCharts.filter((chart) => chart.id !== chartId));
-      toast.success("Chart deleted");
+      toast.success(t`Chart deleted`);
     } catch {
       toast.error(t`Failed to delete the chart. Please try again.`);
     }
@@ -43,7 +43,7 @@ function ChartsListPage() {
   const handleToggleFavorite = useCallback((chartId: string) => {
     const wasFavorite = charts.find((chart) => chart.id === chartId)?.favorite ?? false;
     setCharts((previousCharts) => previousCharts.map((chart) => (chart.id === chartId ? { ...chart, favorite: !wasFavorite } : chart)));
-    toast.success(wasFavorite ? "Removed from Favorites" : "Added to Favorites");
+    toast.success(wasFavorite ? t`Removed from favorites` : t`Added to favorites`);
     writeInBackground(chartsStore.toggleChartFavorite(chartId));
   }, [charts, setCharts, writeInBackground]);
 

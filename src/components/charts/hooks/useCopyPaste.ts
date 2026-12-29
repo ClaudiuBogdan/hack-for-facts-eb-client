@@ -1,5 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
+import { t } from "@lingui/core/macro";
+import { getAdvancedMapDatasetCopyTitle } from "@/features/maps-hub/utils/copy-title";
 import { CopiedSeriesSchema, Series } from "@/schemas/charts";
 import { useChartStore } from "./useChartStore";
 import { getAllDependencies } from "@/lib/chart-calculation-utils";
@@ -17,9 +19,7 @@ export function useCopyPasteChart(dataMap?: DataSeriesMap) {
             },
         };
         await navigator.clipboard.writeText(JSON.stringify(clipboardData));
-        toast.success("Chart Copied", {
-            description: "The chart data has been copied to the clipboard.",
-        });
+        toast.success(t`Chart copied`);
 
     }, [chart, dataMap]);
 
@@ -30,7 +30,7 @@ export function useCopyPasteChart(dataMap?: DataSeriesMap) {
         const duplicatedSeries = {
             ...seriesToDuplicate,
             id: crypto.randomUUID(),
-            label: `${seriesToDuplicate.label} (copy)`,
+            label: getAdvancedMapDatasetCopyTitle(seriesToDuplicate.label),
         };
 
         const seriesIndex = chart.series.findIndex(s => s.id === seriesId);
@@ -43,10 +43,9 @@ export function useCopyPasteChart(dataMap?: DataSeriesMap) {
         const seriesToCopy = chart.series.find(s => s.id === seriesId);
         if (!seriesToCopy) return;
 
-        let newSeries: Series[] = [seriesToCopy as Series];
-
-        const dependencies = getAllDependencies(seriesToCopy, chart);
-        newSeries = [...newSeries, ...dependencies];
+        // A series that is no calculation comes back as its own dependency.
+        const dependencies = getAllDependencies(seriesToCopy, chart).filter(s => s.id !== seriesToCopy.id);
+        const newSeries: Series[] = [seriesToCopy, ...dependencies];
 
         const clipboardData = {
             type: 'chart-series-copy',
@@ -55,13 +54,11 @@ export function useCopyPasteChart(dataMap?: DataSeriesMap) {
 
         try {
             await navigator.clipboard.writeText(JSON.stringify(clipboardData));
-            toast.success("Series Copied", {
-                description: `The series "${seriesToCopy.label}" has been copied to the clipboard. You can paste it into another chart.`,
+            toast.success(t`Series copied`, {
+                description: t`You can paste it into another chart.`,
             });
         } catch {
-            toast.error("Copy Failed", {
-                description: "Could not copy the series to the clipboard.",
-            });
+            toast.error(t`Copying failed`);
         }
     }, [chart]);
 
@@ -85,9 +82,8 @@ export function useCopyPasteChart(dataMap?: DataSeriesMap) {
                     );
                     setSeries(series);
 
-                    toast.success("Series Pasted", {
-                        description: `The copied series ${newSeriesData.map(s => s.label).join(', ')} has been added to the chart.`,
-                    });
+                    const names = newSeriesData.map(s => s.label).join(', ');
+                    toast.success(t`Added to the chart: ${names}`);
                 }
             } catch {
                 // Ignore paste events that are not valid JSON or do not match our schema

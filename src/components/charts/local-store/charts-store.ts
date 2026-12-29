@@ -1,4 +1,5 @@
 import type { Chart } from '@/schemas/charts'
+import { t } from '@lingui/core/macro'
 import { Analytics } from '@/lib/analytics'
 import { createLogger } from '@/lib/logger'
 import type { ChartsDatabase } from './charts-db'
@@ -183,7 +184,7 @@ export const chartsStore: ChartsStore = {
     return changing((db) =>
       db.transaction('rw', db.categories, async () => {
         const existing = parseChartCategories(await db.categories.toArray())
-        if (existing.some((category) => category.name.toLowerCase() === trimmed.toLowerCase())) throw new CategoryNameError('A category with this name already exists')
+        if (existing.some((category) => category.name.toLowerCase() === trimmed.toLowerCase())) throw new CategoryNameError(t`A category with this name already exists`)
         const now = new Date().toISOString()
         const category: ChartCategory = { id: crypto.randomUUID(), name: trimmed, createdAt: now, updatedAt: now }
         await db.categories.add(category)

@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { CopiedAnnotationsSchema, TAnnotation } from '@/schemas/charts';
 import { useChartStore } from './useChartStore';
 import { toast } from 'sonner';
+import { t } from '@lingui/core/macro';
 
 /**
  * Clipboard utilities for annotations: copy one annotation and paste annotations into the current chart.
@@ -20,11 +21,9 @@ export function useCopyPasteAnnotations() {
 
     try {
       await navigator.clipboard.writeText(JSON.stringify(clipboardData));
-      toast.success('Annotation Copied', {
-        description: `Annotation "${annotation.title || 'Untitled'}" copied. Paste into another chart or the same chart.`,
-      });
+      toast.success(t`Annotation copied`);
     } catch {
-      toast.error('Copy Failed', { description: 'Could not copy the annotation to the clipboard.' });
+      toast.error(t`Copying failed`);
     }
   }, [chart.annotations]);
 
@@ -48,9 +47,8 @@ export function useCopyPasteAnnotations() {
 
         const next = [...chart.annotations, ...remapped];
         setAnnotations(next);
-        toast.success('Annotation Pasted', {
-          description: `${remapped.length} annotation${remapped.length > 1 ? 's' : ''} added to the chart`,
-        });
+        const count = remapped.length;
+        toast.success(t`Annotations added to the chart: ${count}`);
       } catch {
         // ignore non-JSON clipboard
       }

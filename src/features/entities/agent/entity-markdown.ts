@@ -307,7 +307,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
         reportType,
         // No blanket adjustment claim when the year's figures are nominal (the lines above say which are real).
         inflationAdjusted: inflationAdjusted && notAdjustedYear === null,
-        copyVariant: details?.is_uat ? 'city-hall' : 'entity',
+        copyVariant: (reportType === 'DETAILED' ? snapshot.ownReportType : reportType) === 'SECONDARY_AGGREGATED' ? 'secondary-creditor' : details?.is_uat ? 'city-hall' : 'entity',
       }),
       '',
     )
