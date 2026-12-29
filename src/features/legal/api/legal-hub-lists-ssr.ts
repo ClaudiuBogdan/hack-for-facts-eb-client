@@ -18,8 +18,9 @@ import { fetchHubCodesFormDates, fetchHubCodesTexts } from './legal-hub-codes-ap
  *
  * Each list is kept in the server process (`createKeptSideRead`): an older one is served while the next is read behind
  * it, for as long as the limits below say, so that no reader waits for a list another reader has seen. It carries the
- * time it was read, and the browser reads an old one again. A list the server does not have is the browser's, as every
- * list was before.
+ * time it was read, and the browser reads an old one again. Where nothing is kept (the first render after a start, or
+ * after hours without a reader) the render waits for the lists up to `FIRST_WAIT_MS`: without them its HTML has no link
+ * to an act. A list the server does not have by then is the browser's, as every list was before.
  */
 
 /** One of the page's reads, filled. */
@@ -27,9 +28,15 @@ export type HubListSeed = { readonly queryKey: readonly unknown[]; readonly data
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
+/**
+ * Measured, re-validate: on 29 December 2026 all the lists were here after 689 to 820 ms (five times with nothing kept,
+ * the development API), and once, just after that API had been away, after 1.9 s. The same render waits up to 5 s for
+ * the page's figures.
+ */
+const FIRST_WAIT_MS = 2_500
 /** Read again after the time the band takes an answer for fresh; served no longer than `maxAgeMs`. */
-const CODES_KEPT = { keepMs: 10 * MINUTE, maxAgeMs: 24 * HOUR }
-const CHANGES_KEPT = { keepMs: 5 * MINUTE, maxAgeMs: 6 * HOUR }
+const CODES_KEPT = { keepMs: 10 * MINUTE, maxAgeMs: 24 * HOUR, waitMs: FIRST_WAIT_MS }
+const CHANGES_KEPT = { keepMs: 5 * MINUTE, maxAgeMs: 6 * HOUR, waitMs: FIRST_WAIT_MS }
 
 const CODE_ACTS = HUB_CODES.map((code) => code.actId)
 
@@ -37,7 +44,7 @@ type CodesRead = {
   readonly readAt: number
   readonly texts: ReadonlyMap<string, ServedText | null>
   readonly forms: readonly HubCodeForm[]
-  /** Null when only this read failed: the rows and their links do not wait on it. */
+  /** Null when only this read failed: the rows and their links stand without it. */
   readonly dates: ReadonlyMap<string, string | null> | null
 }
 
@@ -59,7 +66,7 @@ type ChangesRead = {
   readonly today: string
   /** Null when an act the rows name is not in search. */
   readonly page: LegalChangesPage | null
-  /** Null when the API gives none; `undefined` when this read failed: the rows do not wait on it. */
+  /** Null when the API gives none; `undefined` when this read failed: the rows stand without it. */
   readonly count: number | null | undefined
 }
 
