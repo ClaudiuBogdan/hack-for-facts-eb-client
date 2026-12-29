@@ -1,5 +1,7 @@
+import { t } from '@lingui/core/macro'
 import { buildCompanyProfileModel, type CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
+import { isPersonCode } from './buyer-links'
 import type { CategoryFigure } from './home-categories'
 import { DIRECT_COMPARABLE_FROM, type YearPoint } from './home-model'
 import type { CountyFigureRow, PartyYears } from './profile-model'
@@ -214,6 +216,11 @@ export function clientName(profile: Pick<SupplierProfile, 'names'>, cui: string)
   return profile.names.get(cui) ?? cui
 }
 
+/** The same as a list or a figure prints it: a person who buys is not named, nor is the code printed. */
+export function clientLabel(profile: Pick<SupplierProfile, 'names'>, cui: string): string {
+  return isPersonCode(cui) ? t`Cumpărător nepublicat` : clientName(profile, cui)
+}
+
 /** Any record in any year counted, or in the period shown (which may lie outside the years counted). */
 export function hasAnyRecord(profile: Pick<SupplierView, 'directYears' | 'contractYears'> & { readonly direct?: { readonly count: number | null }; readonly contracts?: { readonly count: number } }): boolean {
   if ((profile.direct?.count ?? 0) > 0 || (profile.contracts?.count ?? 0) > 0) return true
@@ -235,7 +242,7 @@ export function contractHistoryFrom(profile: Pick<SupplierView, 'contractYearsCo
 
 export function isEmptyYear(profile: SupplierView): boolean {
   // Contracts not read (yet, or at all) are not none, nor is a period partly before the floor: the year is not called empty.
-  return (profile.direct.count ?? 0) === 0 && profile.contracts.count === 0 && !profile.contractsUnavailable && !profile.awards?.clipped
+  return profile.direct.count === 0 && profile.contracts.count === 0 && !profile.contractsUnavailable && !profile.awards?.clipped
 }
 
 /** The contract clients to show, by number of awards read: authorities only (a person buyer has no page). */

@@ -22,7 +22,7 @@ import { clientName, contractClients, contractHistoryWhole, hasAnyRecord, isEmpt
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { cn } from '@/lib/utils'
-import type { ProcurementSupplierGrain } from '@/schemas/procurement-supplier'
+import type { SupplierGrain } from './supplier-award-list'
 import { FirmBand, HowBand, LargestBand, PartnersBand, WhatBand, WhereBand } from './supplier-profile.bands'
 import { ClientsBand, type ClientsLayout } from './supplier-profile.clients'
 import { useSupplierTimeline } from './supplier-profile.data'
@@ -64,14 +64,14 @@ const TEST_FIRMS: readonly TestFirm[] = [
 ]
 
 const CUI = /^\d{1,12}$/
-const GRAINS: readonly ProcurementSupplierGrain[] = ['directe', 'contracte']
+const GRAINS: readonly SupplierGrain[] = ['directe', 'contracte']
 
 interface ProtoState {
   readonly cui: string
   readonly choice: PeriodChoice
   readonly sales: SalesView
-  readonly ce: ProcurementSupplierGrain | undefined
-  readonly mari: ProcurementSupplierGrain | undefined
+  readonly ce: SupplierGrain | undefined
+  readonly mari: SupplierGrain | undefined
   readonly patch: (next: Readonly<Record<string, string | number | undefined>>) => void
 }
 
@@ -299,8 +299,8 @@ function Body({
   const hasDirect = (view.direct.count ?? 0) > 0
   const facts = withheld ? [] : supplierFacts(view)
   // Each band's default follows the period: a choice equal to it stays out of the address, and a period with one population ignores it.
-  const whatDefault: ProcurementSupplierGrain = hasDirect ? 'directe' : 'contracte'
-  const largestDefault: ProcurementSupplierGrain = view.contracts.count > 0 || !hasDirect ? 'contracte' : 'directe'
+  const whatDefault: SupplierGrain = hasDirect ? 'directe' : 'contracte'
+  const largestDefault: SupplierGrain = view.contracts.count > 0 || !hasDirect ? 'contracte' : 'directe'
   const both = hasDirect && view.contracts.count > 0
   const firmLabel = view.company ? t`Firma` : t`Despre date`
   const chartInHead = design.head === 'grafic'

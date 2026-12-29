@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { countYearsOf } from '../../lib/profile-model'
-import { CountByYear, MonthsGrid, YearsChart, type YearColumn, type YearsChartText } from './profile-time-charts'
+import { MonthsGrid, YearsChart, type YearColumn, type YearsChartText } from './profile-time-charts'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: unknown }) => (
@@ -134,18 +133,5 @@ describe('MonthsGrid', () => {
     expect(cells.filter((cell) => cell.tabIndex === 0).map((cell) => cell.getAttribute('aria-label'))).toEqual(['martie 2019: 100 lei'])
     expect(within(grid).getByRole('button', { name: 'decembrie 2020: date incomplete' })).toBeInTheDocument()
     expect(within(grid).getAllByRole('link').map((link) => link.getAttribute('data-search'))).toEqual(['{"perioada":2020}', '{"perioada":2019}'])
-  })
-})
-
-describe('CountByYear', () => {
-  it('names each year’s count, the year in progress in its own words', () => {
-    wrap(<CountByYear points={countYearsOf([{ year: 2019, count: 5 }, { year: 2021, count: 7 }], 2022)} partYear={2022} partLabel="2022: an incomplet" picked={2021} caption="Firme pe an" label="Firme pe an" countOf={(count) => `${count} firme`} />)
-    // A year between two the series names had none, and is drawn as none.
-    expect(screen.getAllByRole('button').map((bar) => bar.getAttribute('aria-label'))).toEqual(['2019: 5 firme', '2020: 0 firme', '2021: 7 firme', '2022: 0 firme'])
-    expect(screen.getAllByText('2022: an incomplet').length).toBeGreaterThan(0)
-  })
-
-  it('draws nothing for no answer', () => {
-    expect(countYearsOf(null, 2026)).toEqual([])
   })
 })

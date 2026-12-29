@@ -2,7 +2,19 @@ import { i18n } from '@lingui/core'
 import { describe, expect, it, vi } from 'vitest'
 import type { SupplierAwardsState, SupplierProfile } from './supplier-model'
 import type { ContractPicture } from './supplier-awards-model'
-import { clientsLede, contractsStateText, firstSaleText, headFacts, headLead, headSentence, noRowsText, partnersLede, steadyLede, whereLede } from './supplier-text'
+import {
+  clientsLede,
+  contractsStateText,
+  firstSaleText,
+  headFacts,
+  headLead,
+  headSentence,
+  noRowsText,
+  partnersLede,
+  steadyLede,
+  uncountedYearsText,
+  whereLede,
+} from './supplier-text'
 import { consortiumContracts, supplierAwards, supplierContracts, supplierProfile, supplierViewOf } from './supplier.fixture'
 import { recentPeriod, yearPeriod } from './profile-period.fixture'
 
@@ -268,5 +280,19 @@ describe('firstSaleText', () => {
     expect(firstSaleText(2021, covered)).toBe('2021')
     expect(firstSaleText(2019, new Set([2021, 2022]))).toBe('2019 sau mai devreme')
     expect(firstSaleText(2018, covered)).toBe('2018 sau mai devreme')
+  })
+})
+
+describe('the years without a count of contracts', () => {
+  const said = (floor: string | null, counted: readonly number[]) => uncountedYearsText({ awardsFloor: floor, contractYearsCovered: new Set(counted) }, [2018, 2019, 2020, 2021])
+
+  it('says a published year the page did not count as not counted here, never as not published', () => {
+    expect(said('2018-01-01', [2020, 2021])).toBe('contracte nenumărate aici')
+    expect(said(null, [2021])).toBe('contracte nenumărate aici')
+  })
+
+  it('says not published only before the first day published, and both where both are', () => {
+    expect(said('2020-01-01', [2020, 2021])).toBe('contracte nepublicate')
+    expect(said('2020-01-01', [2021])).toBe('contracte nepublicate sau nenumărate aici')
   })
 })

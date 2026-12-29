@@ -8,11 +8,6 @@ import { z } from 'zod'
  * page already passes.
  */
 
-/** Which population a band of the supplier's page counts. */
-export const PROCUREMENT_BUYER_GRAINS = ['directe', 'contracte'] as const
-
-export type ProcurementBuyerGrain = (typeof PROCUREMENT_BUYER_GRAINS)[number]
-
 /** A profile page's contracts, by notice: newest first by default, or largest first. */
 export const PROCUREMENT_PROFILE_AWARD_ORDERS = ['noi', 'valoare'] as const
 

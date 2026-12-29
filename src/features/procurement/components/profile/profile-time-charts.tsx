@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { cn } from '@/lib/utils'
@@ -27,8 +26,6 @@ import { useGridStops } from './use-grid-stops'
  *   open, not drawn as a collapse.
  * - `SeasonChart`: the typical year, each month's share of a year's money,
  *   averaged over the complete years.
- * - `CountByYear`: a distinct count per year (institutions, firms), one bar a
- *   year with its figure above it.
  *
  * Each carries its figures as a table or a list for assistive technology.
  */
@@ -537,91 +534,6 @@ export function SeasonChart({ season, caption, note }: { readonly season: Season
         ))}
       </div>
       <p className={cn('mt-2', QUIET_NOTE_CLASS)}>{note(span)}</p>
-    </figure>
-  )
-}
-
-// ──────────────────────────────────────────────────── a count by year ──
-
-/**
- * A distinct count per year — the institutions that bought from a firm, the firms an institution bought from — one bar
- * a year, its figure above it; the year in progress dashed. Every bar says its year and count in a tooltip and as its name.
- */
-export function CountByYear({
-  points,
-  partYear,
-  partLabel,
-  picked,
-  caption,
-  label,
-  countOf,
-}: {
-  readonly points: readonly { readonly year: number; readonly count: number }[]
-  readonly partYear: number | null
-  /** What the incomplete year is said as: „2026: an incomplet". */
-  readonly partLabel: string
-  readonly picked: number | null
-  readonly caption: ReactNode
-  /** The list's name for assistive technology. */
-  readonly label: string
-  /** A count in words: „12 instituții". */
-  readonly countOf: (count: number) => string
-}) {
-  const max = Math.max(1, ...points.map((point) => point.count))
-  return (
-    <figure>
-      <figcaption className={CAPTION_CLASS}>{caption}</figcaption>
-      <ol className="mt-3 flex h-40 items-end border-b" aria-label={label}>
-        {points.map((point) => {
-          const part = point.year === partYear
-          return (
-            <li key={point.year} className="h-full min-w-0 flex-1">
-              <MarkTip tip={<TipLines value={countOf(point.count)} label={part ? partLabel : String(point.year)} />}>
-                {/* The whole column is the target, its figure and the gap beside the bar included. */}
-                <button type="button" aria-label={`${point.year}: ${countOf(point.count)}`} className="group flex h-full w-full flex-col items-center justify-end px-[3px] outline-none">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'mb-1 text-[0.6875rem] leading-none tabular-nums group-hover:font-semibold group-hover:text-foreground',
-                      point.year === picked ? 'font-semibold text-foreground' : 'text-muted-foreground',
-                    )}
-                  >
-                    {countText(point.count)}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'block w-full rounded-t-sm transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring motion-reduce:transition-none',
-                      point.count === 0
-                        ? ''
-                        : part
-                          ? 'border border-b-0 border-dashed border-primary bg-primary/15 group-hover:bg-primary/30 group-data-[state$=open]:bg-primary/30'
-                          : point.year === picked
-                            ? 'bg-primary'
-                            : 'bg-primary/45 group-hover:bg-primary/70 group-data-[state$=open]:bg-primary/70',
-                    )}
-                    style={{ height: `${point.count > 0 ? Math.max((point.count / max) * 78, 1.5) : 0}%` }}
-                  />
-                </button>
-              </MarkTip>
-            </li>
-          )
-        })}
-      </ol>
-      <div className="mt-1.5 flex text-[0.6875rem] tabular-nums text-muted-foreground" aria-hidden="true">
-        {points.map((point) => (
-          <span key={point.year} className={cn('min-w-0 flex-1 text-center', point.year === picked && 'font-semibold text-foreground')}>
-            ’{String(point.year).slice(2)}
-            {point.year === partYear ? <span className="ml-px inline-block size-1 rounded-full bg-current align-middle opacity-70" /> : null}
-          </span>
-        ))}
-      </div>
-      {partYear !== null && points.some((point) => point.year === partYear) ? (
-        <p className={cn('mt-2 inline-flex items-center gap-1.5', QUIET_NOTE_CLASS)}>
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/70" />
-          {partLabel}
-        </p>
-      ) : null}
     </figure>
   )
 }

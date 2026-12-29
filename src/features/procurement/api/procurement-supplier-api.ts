@@ -23,6 +23,7 @@ import { SUPPLIER_DAYS_PER_REQUEST, SUPPLIER_NAMES_QUERY, supplierDirectNameSche
 import { CUTOFF_UNREAD, readCutoffOutcome, readProcurementCutoff, untilAborted } from './procurement-cutoff'
 import { PARTY_YEARS_DEADLINE_MS, partyYearFields, partyYearsOf } from './procurement-party-years'
 import { partyOf } from './procurement-home-api'
+import { isPersonCode } from '../lib/buyer-links'
 import { buyerName } from '../lib/buyer-model'
 import { levelCpvLeaves, readerCategories, type CpvBucket } from '../lib/home-categories'
 import { DIRECT_COMPARABLE_FROM, homeYear, truncatePartYear, type RecentRecord, type YearPoint } from '../lib/home-model'
@@ -118,6 +119,9 @@ function analysis(operationName: string, fields: readonly BuyerField[], signal?:
   const variables: Record<string, unknown> = Object.fromEntries(fields.map((field) => [field.alias, field.scope]))
   return graphqlQuery<Raw>(procurementBuyerQuery(operationName, fields, false), variables, { operationName, signal })
 }
+
+/** The buyers' codes a lookup may send: never a person's. */
+const institutionCodes = (codes: readonly string[]): readonly string[] => codes.filter((code) => !isPersonCode(code))
 
 // ─────────────────────────────────────────────────────── the fields ──
 // Grouped by what each answer starts: the year's clients (the weights, the
@@ -403,18 +407,18 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
     .catch(() => null)
 
   const weightsRead = keysRead.then(async (keys) => {
-    const clients = ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.slice(0, WEIGHED_CLIENTS).map((row) => row.cui)
+    const clients = institutionCodes(ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.map((row) => row.cui)).slice(0, WEIGHED_CLIENTS)
     const rankSuppliers = (await daSupplierReads()).figures
     const raw = clients.length > 0 ? await sideRead((limit) => analysis('ProcurementSupplierWeights', weightFields(period, clients, rankSuppliers), limit), signal) : {}
     return { clients, raw: raw ?? null }
   })
-  const spanClients = figuresRead.then((figuresRaw) => topBuckets(buyerBreakdownSchema.parse(figuresRaw.spanClients)).map((bucket) => bucket.key))
+  const spanClients = figuresRead.then((figuresRaw) => institutionCodes(topBuckets(buyerBreakdownSchema.parse(figuresRaw.spanClients)).map((bucket) => bucket.key)))
   const spanRead = spanClients.then(async (clients) => {
     const raw = clients.length > 0 ? await sideRead((limit) => analysis('ProcurementSupplierSpanYears', spanFields(cui, latest, clients), limit), signal) : {}
     return { clients, raw: raw ?? null }
   })
   // Clients that could not be read fail the profile; the firm's own label is still asked for.
-  const listedRead = keysRead.then((keys) => ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.map((row) => row.cui))
+  const listedRead = keysRead.then((keys) => institutionCodes(ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.map((row) => row.cui)))
   const namesRead = Promise.all([listedRead.catch(() => []), spanClients.catch(() => [])]).then(async ([listed, span]) => {
     // D6: the publication the institutions' codes were read under; the release names fallback sends them, so it goes under it.
     const seenWithKeys = newestKey()
