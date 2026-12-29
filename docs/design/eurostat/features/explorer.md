@@ -95,3 +95,14 @@
 **Saved examples** · [Spain’s balance in 2025](http://127.0.0.1:4617/development/eurostat/explorer?view=map&indicator=B9&peer=ES&year=2025) was −2.4% of GDP, in the band above −3.4% through −2.4% inclusive. [Malta’s education spending in 2024](http://127.0.0.1:4617/development/eurostat/explorer?view=map&indicator=GF09&peer=MT&year=2024) was 4.7%, in the band from 4.7% inclusive up to 5% exclusive. [Poland’s debt in 2023](http://127.0.0.1:4617/development/eurostat/explorer?view=map&indicator=GD&peer=PL&year=2023) was 49.5%, in the band from 49.5% inclusive up to 68.8% exclusive.
 
 **Visual review** · Checked the same examples in light and dark Chromium. Tile values, flags and selection marks fit at 320–390 px and around the type-size changes at map widths of 320 and 576 px. The review included Greece’s 209.4% debt, provisional Dutch spending and Luxembourg’s provisional PPS index.
+
+## Historical comparisons · 30 December 2026
+
+**Decision** · The closest and farthest years describe the absolute gaps between published observations in years with both values. Keep those observations visible. The gaps alone do not establish convergence or divergence under a single definition. Show caveats for the selected pair, using the current response for the main summary and the saved response for previews.
+
+**Examples from the saved data**
+
+- [Unemployment in Denmark](http://127.0.0.1:4617/development/eurostat/explorer?indicator=UNE&peer=DK) has breaks in 2016, 2017 and 2023. Across the 11 paired observations, the largest gap is in 2015 and the smallest in 2019. Looking only at 2023–25 would give different years. The chart and miniature lines already stop before a break.
+- [Poverty or social exclusion in France](http://127.0.0.1:4617/development/eurostat/explorer?indicator=AROPE&peer=FR) has breaks in 2020 and 2022. The farthest and closest years lie on different sides of both breaks.
+- [Unemployment in Spain](http://127.0.0.1:4617/development/eurostat/explorer?indicator=UNE&peer=ES) is marked `d` for 2021–25. Eurostat labels this a differing definition. That flag alone does not date a break in the series.
+- [Revenue in Denmark](http://127.0.0.1:4617/development/eurostat/explorer?indicator=TR&peer=DK&year=2024) lacks 2024 and 2025, leaving nine shared years through 2023. The [balance against Poland](http://127.0.0.1:4617/development/eurostat/explorer?indicator=B9&peer=PL) has all eleven years without a break or differing definition.

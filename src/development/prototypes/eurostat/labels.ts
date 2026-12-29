@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { EU, type MetricId } from '@/features/eurostat/model'
+import type { FlaggedYears } from './chart/math'
 
 export type Metric = {
   readonly id: MetricId
@@ -148,6 +149,18 @@ export function countryName(geo: string): string {
     SK: t`Slovacia`,
   }
   return names[geo] ?? geo
+}
+
+/** „Belgia (2017)", „Spania (2021–2025)": three or more consecutive years are printed as a span. */
+export function flaggedYearsText(flagged: readonly FlaggedYears[]): string {
+  return flagged
+    .map(({ geo, years }) => {
+      const first = years[0]
+      const last = years[years.length - 1]
+      const span = years.length > 2 && last - first === years.length - 1
+      return `${countryName(geo)} (${span ? `${first}–${last}` : years.join(', ')})`
+    })
+    .join(' · ')
 }
 
 const NUMBER = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 2 })

@@ -3,7 +3,7 @@ import type { MetricId } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
 import { HOME } from '../chart/math'
 import { previewOf } from '../chart/preview'
-import { countryName, flagLabel, formatValue, metricGroups, type Metric } from '../labels'
+import { countryName, flagLabel, flaggedYearsText, formatValue, metricGroups, type Metric } from '../labels'
 import { Sparkline } from '../chart/sparkline'
 import { Whole } from './whole'
 
@@ -54,7 +54,9 @@ type IndicatorProps = {
 function Indicator({ metric, peer, active, onSelect }: IndicatorProps) {
   const preview = previewOf(metric.id, peer)
   if (!preview) return null
-  const { year } = preview
+  const { year, caveats } = preview
+  const breaks = flaggedYearsText(caveats.breaks)
+  const definitions = flaggedYearsText(caveats.definitions)
   const value = (geo: string) => {
     const point = geo === HOME ? preview.home : preview.peer
     return (
@@ -96,6 +98,16 @@ function Indicator({ metric, peer, active, onSelect }: IndicatorProps) {
         <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
           <Whole>{metric.unit}</Whole>, {year}
         </span>
+        {breaks ? (
+          <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
+            <Trans>Ruptură de serie · {breaks}</Trans>
+          </span>
+        ) : null}
+        {definitions ? (
+          <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
+            <Trans>Definiție diferită · {definitions}</Trans>
+          </span>
+        ) : null}
       </span>
       <Sparkline preview={preview} className="h-8 w-20" />
     </button>

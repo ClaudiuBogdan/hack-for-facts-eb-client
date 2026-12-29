@@ -6,7 +6,7 @@ import {
   type MetricId,
   type Observation,
 } from '@/features/eurostat/model'
-import { HOME, segmentsOf } from './math'
+import { HOME, caveatsOf, segmentsOf, type Caveats } from './math'
 import { savedSeries } from '../data'
 
 /** The box the lines are drawn in; the sparkline stretches it to its own size. */
@@ -20,6 +20,8 @@ export interface Preview {
   readonly peer: Observation
   /** The day the saved copy was taken. */
   readonly retrieved: string
+  /** For the saved series and this preview's own peer. */
+  readonly caveats: Caveats
   /** SVG paths, one for each unbroken run of years. */
   readonly homeLines: readonly string[]
   readonly peerLines: readonly string[]
@@ -68,6 +70,7 @@ function buildPreview(id: MetricId, peer: string): Preview | null {
     home,
     peer: getPoint(series, peer, year),
     retrieved: series.retrieved,
+    caveats: caveatsOf(series, peer),
     homeLines: lines(homePoints),
     peerLines: lines(peerPoints),
     marker: spot === null ? null : `M${spot}L${spot}`,

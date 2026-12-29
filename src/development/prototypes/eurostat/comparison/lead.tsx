@@ -13,8 +13,16 @@ import {
   type Series,
 } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
-import { HOME, differenceOf, rankingOf } from '../chart/math'
-import { countryName, flagLabel, formatValue, metricGroups, metricList, type Metric } from '../labels'
+import { HOME, caveatsOf, differenceOf, rankingOf } from '../chart/math'
+import {
+  countryName,
+  flagLabel,
+  flaggedYearsText,
+  formatValue,
+  metricGroups,
+  metricList,
+  type Metric,
+} from '../labels'
 import { gapText } from './scale'
 import { Whole } from './whole'
 
@@ -358,7 +366,8 @@ export function Answer({ series, peer, year, metric, settled, onYear }: AnswerPr
 
 /** The years when Romania was farthest from the peer and closest to it. Each opens its year. */
 export function Extremes({ series, peer, metric, onYear }: Omit<AnswerProps, 'year' | 'settled'>) {
-  const gaps = getYears(series).flatMap((year) => {
+  const periods = getYears(series)
+  const gaps = periods.flatMap((year) => {
     const difference = differenceOf(series, peer, year)
     return difference === null ? [] : [{ year, difference, size: Math.abs(difference) }]
   })
@@ -370,6 +379,20 @@ export function Extremes({ series, peer, metric, onYear }: Omit<AnswerProps, 'ye
   if (gaps.length < 3 || !closest || !farthest || closest.size === farthest.size) return null
   const tied = [closest, farthest].some(({ size }) => gaps.filter((gap) => gap.size === size).length > 1)
   const peerName = countryName(peer)
+  const firstYear = gaps[0].year
+  const lastYear = gaps[gaps.length - 1].year
+  // Include missing pairs at either end of the source period as well as internal gaps.
+  const sparse =
+    gaps.length < periods[periods.length - 1] - periods[0] + 1
+      ? plural(gaps.length, {
+          one: '# an cu ambele valori',
+          few: '# ani cu ambele valori',
+          other: '# de ani cu ambele valori',
+        })
+      : null
+  const caveats = caveatsOf(series, peer)
+  const breaks = flaggedYearsText(caveats.breaks)
+  const definitions = flaggedYearsText(caveats.definitions)
 
   return (
     <section aria-labelledby="eurostat-extremes">
@@ -378,6 +401,27 @@ export function Extremes({ series, peer, metric, onYear }: Omit<AnswerProps, 'ye
           Distanța față de <Whole>{peerName}</Whole>
         </Trans>
       </h2>
+      <div className="mt-0.5 space-y-1 text-pretty text-xs tabular-nums text-muted-foreground">
+        <p>
+          {firstYear}–{lastYear}
+          {sparse ? ` · ${sparse}` : null}
+        </p>
+        {breaks ? (
+          <p>
+            <Trans>
+              Eurostat semnalează rupturi de serie pentru {breaks}. Diferențele de dinainte și de după nu sunt
+              direct comparabile.
+            </Trans>
+          </p>
+        ) : null}
+        {definitions ? (
+          <p>
+            <Trans>
+              Eurostat indică o definiție diferită pentru {definitions}. Aceasta poate influența comparația.
+            </Trans>
+          </p>
+        ) : null}
+      </div>
       <ul className="mt-1">
         {[
           { id: 'farthest', label: t`Cel mai departe`, year: farthest.year },

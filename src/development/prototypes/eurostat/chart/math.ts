@@ -3,6 +3,7 @@ import {
   EU,
   MEMBERS,
   getPoint,
+  getYears,
   type MetricId,
   type Observation,
   type Series,
@@ -39,6 +40,37 @@ export function differenceOf(series: Series, peer: string, year: number): number
   const home = getPoint(series, HOME, year).value
   const other = getPoint(series, peer, year).value
   return home === null || other === null ? null : Number((home - other).toFixed(6))
+}
+
+/** The years in which one country's values carry a flag. */
+export type FlaggedYears = { readonly geo: string; readonly years: readonly number[] }
+
+export type Caveats = {
+  /** Breaks that separate two paired years: one in the first paired year has nothing before it to compare with. */
+  readonly breaks: readonly FlaggedYears[]
+  /** Values with a different definition. This says nothing about a change in time, so it is not a break. */
+  readonly definitions: readonly FlaggedYears[]
+}
+
+/** What limits a comparison over the years in which Romania and the peer both have a value. */
+export function caveatsOf(series: Series, peer: string): Caveats {
+  const periods = getYears(series)
+  const paired = periods.filter((year) => differenceOf(series, peer, year) !== null)
+  if (paired.length === 0) return { breaks: [], definitions: [] }
+  const first = paired[0]
+  const last = paired[paired.length - 1]
+  const flagged = (matches: (point: Observation) => boolean) =>
+    [HOME, peer].flatMap((geo): FlaggedYears[] => {
+      const years = periods.filter((year) => {
+        const point = getPoint(series, geo, year)
+        return point.value !== null && year >= first && year <= last && matches(point)
+      })
+      return years.length > 0 ? [{ geo, years }] : []
+    })
+  return {
+    breaks: flagged((point) => isBreak(point) && point.year > first),
+    definitions: flagged((point) => point.flag.includes('d') && paired.includes(point.year)),
+  }
 }
 
 const NUMBER = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 2 })
