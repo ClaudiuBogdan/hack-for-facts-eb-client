@@ -445,6 +445,10 @@ msgstr "„Necalculat\": lipsesc voturi sau lista completă a concurenților, or
 msgid "„Necunoscut\" înseamnă că ANAF nu are o observație: nu e citit ca „nu\"."
 msgstr "„Necunoscut\" înseamnă că ANAF nu are o observație: nu e citit ca „nu\"."
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:79
+msgid "„Nu avem” la situații financiare nu înseamnă că organizația nu le-a depus."
+msgstr "„Nu avem” la situații financiare nu înseamnă că organizația nu le-a depus."
+
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:563
 msgid "„onrc:rev2:6201\" sau „anaf:6201\""
 msgstr "„onrc:rev2:6201\" sau „anaf:6201\""
@@ -23322,6 +23326,10 @@ msgstr "Cu linie întreruptă: {provisionalList}, la prima publicare, fără dep
 msgid "cu normă întreagă, în decembrie"
 msgstr "cu normă întreagă, în decembrie"
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:84
+msgid "Cu note despre surse la începutul fișierului"
+msgstr "Cu note despre surse la începutul fișierului"
+
 #: src/features/private-companies/lib/company-analytics-sentence.ts:148
 msgid "cu număr negativ de salariați"
 msgstr "cu număr negativ de salariați"
@@ -26276,6 +26284,7 @@ msgstr "Indicatorii derivați necesită observații anuale pentru aceeași perio
 msgid "Des comparate"
 msgstr "Des comparate"
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:93
 #: src/features/parliament/components/bill-documents-tab.tsx:67
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:299
 msgid "Descarcă"
@@ -50102,6 +50111,10 @@ msgstr "O căutare arată cel mult 200 de intervenții. Alege un an, o cameră s
 msgid "O căutare după nume sau după număr e numărată din propriile rânduri, citite până la {cap}; peste acest prag spunem doar că sunt mai multe."
 msgstr "O căutare după nume sau după număr e numărată din propriile rânduri, citite până la {cap}; peste acest prag spunem doar că sunt mai multe."
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:78
+msgid "O celulă goală înseamnă că nu știm valoarea, nu că e zero."
+msgstr "O celulă goală înseamnă că nu știm valoarea, nu că e zero."
+
 #. placeholder {0}: judgmentsCount(later)
 #: src/features/justice/lib/echr-text.ts:91
 msgid "O cerere e numărată o dată, în anul primei ei hotărâri de aici. Hotărârile ulterioare, în cauze deja judecate ({0}), sunt numărate ca hotărâri, nu și cererile lor, și nu intră în timpul de la cerere la hotărâre."
@@ -72315,6 +72328,10 @@ msgstr "Veniturile și cheltuielile publice pe sectoare bugetare, după clasific
 #: src/features/ngos/registry/finder/finder-page.tsx:89
 msgid "Veniturile sunt cele din situațiile financiare depuse, în lei, neajustate cu inflația. Le avem doar pentru organizațiile de care am legat un CIF."
 msgstr "Veniturile sunt cele din situațiile financiare depuse, în lei, neajustate cu inflația. Le avem doar pentru organizațiile de care am legat un CIF."
+
+#: src/features/ngos/registry/finder/components/finder-export.tsx:80
+msgid "Veniturile sunt din cele mai noi trei situații financiare pe care le avem pentru fiecare organizație, cu anul lângă sumă. Pot fi mai vechi decât anii din tabel."
+msgstr "Veniturile sunt din cele mai noi trei situații financiare pe care le avem pentru fiecare organizație, cu anul lângă sumă. Pot fi mai vechi decât anii din tabel."
 
 #: src/features/ngos/registry/finder/finder-words.ts:58
 msgid "Veniturile sunt necompletate, neevaluate sau de verificat."
