@@ -1,50 +1,162 @@
 import { useEffect, useRef } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { ArrowRight, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { formatNumber } from '@/lib/utils'
-import type { MetricId } from '@/features/eurostat/model'
-import type { Metric } from '../labels'
+import { EU, type MetricId } from '@/features/eurostat/model'
+import { cn, formatNumber } from '@/lib/utils'
+import { HOME } from '../chart/math'
+import { countryName, flagLabel, formatDay, formatValue, metricGroups, type Metric } from '../labels'
 import { dataBrowserUrl, hasRomania, hasUnion, type Product } from './catalog-data'
+import { previewOf } from '../chart/preview'
+import { Sparkline } from '../chart/sparkline'
 
-const ROW_FOCUS =
-  'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+/** The scroll margin keeps a row reached with the arrows clear of the heading that sticks above it. */
+const ROW =
+  'w-full scroll-mt-16 rounded-md px-2 text-left hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+const STICKY_HEADING = 'sticky top-0 z-10 bg-background px-4 py-2.5 sm:px-6'
+/** Shared by the heading and the rows, so each value stands under its country. */
+const METRIC_COLUMNS = 'sm:grid-cols-[minmax(0,1fr)_7rem_4.75rem_4.75rem]'
 
 export function MetricResults({
   metrics,
+  current,
   onSelect,
 }: {
   readonly metrics: readonly Metric[]
+  /** The indicator open behind the dialog. */
+  readonly current?: MetricId
   readonly onSelect: (id: MetricId) => void
 }) {
+  const shown = new Set(metrics.map(({ id }) => id))
+  const groups = metricGroups()
+    .map((group) => ({ ...group, metrics: group.metrics.filter(({ id }) => shown.has(id)) }))
+    .filter((group) => group.metrics.length > 0)
+  const retrieved = metrics.map(({ id }) => previewOf(id)?.retrieved).find(Boolean)
+  const savedOn = retrieved ? formatDay(retrieved) : ''
+
   return (
-    <section aria-labelledby="eurostat-metrics-heading">
-      <h3 id="eurostat-metrics-heading" className="px-4 pb-1 text-sm font-semibold sm:px-6">
-        <Trans>Indicatori cu grafic</Trans>
-      </h3>
-      <ul className="grid px-2 sm:grid-cols-2 sm:px-4">
-        {metrics.map((metric) => (
-          <li key={metric.id}>
-            <button
-              type="button"
-              data-result=""
-              onClick={() => onSelect(metric.id)}
-              className={`group flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left hover:bg-muted ${ROW_FOCUS}`}
-            >
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{metric.title}</span>
-                <span className="block text-xs text-muted-foreground">{metric.unit}</span>
-              </span>
-              <ArrowRight
-                className="size-4 shrink-0 text-muted-foreground group-hover:text-primary"
-                aria-hidden="true"
-              />
-            </button>
-          </li>
+    <section aria-labelledby="eurostat-metrics-heading" aria-describedby="eurostat-metrics-basis">
+      <div
+        className={cn(
+          STICKY_HEADING,
+          'flex flex-wrap items-center gap-x-3 gap-y-0.5 sm:grid sm:gap-x-4',
+          METRIC_COLUMNS
+        )}
+      >
+        <h3 id="eurostat-metrics-heading" className="flex-1 text-sm font-semibold sm:col-span-2">
+          <Trans>Indicatori cu grafic</Trans>
+        </h3>
+        <LineKey geo={HOME} />
+        <LineKey geo={EU} />
+        {/* The screen behind can show another year or country: these values do not follow it. */}
+        <p id="eurostat-metrics-basis" className="basis-full text-xs text-muted-foreground sm:col-span-full">
+          <Trans>Ultimul an comun cu UE-27, din datele salvate</Trans>
+        </p>
+      </div>
+
+      <div className="space-y-2 px-2 sm:px-4">
+        {groups.map((group) => (
+          <div key={group.label}>
+            {groups.length > 1 ? (
+              <h4 className="mx-2 border-t border-border pb-1 pt-2 text-xs text-muted-foreground">
+                {group.label}
+              </h4>
+            ) : null}
+            <ul>
+              {group.metrics.map((metric) => (
+                <li key={metric.id}>
+                  <MetricRow metric={metric} isCurrent={metric.id === current} onSelect={onSelect} />
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ul>
+      </div>
+
+      {savedOn ? (
+        <p className="px-4 pt-2 text-xs text-muted-foreground sm:px-6">
+          <Trans>Valori din copia salvată la {savedOn}. Fiecare grafic are propria scară.</Trans>
+        </p>
+      ) : null}
     </section>
+  )
+}
+
+/** Names the column of values and the line drawn in the same colour. */
+function LineKey({ geo }: { readonly geo: string }) {
+  const own = geo === HOME
+  return (
+    <span
+      className={cn(
+        'flex items-center gap-1.5 whitespace-nowrap text-xs sm:justify-self-end',
+        own ? 'font-medium text-primary' : 'text-muted-foreground'
+      )}
+    >
+      <span
+        className={cn('w-3 rounded-full', own ? 'h-0.5 bg-primary' : 'h-px bg-chart-2')}
+        aria-hidden="true"
+      />
+      {countryName(geo)}
+    </span>
+  )
+}
+
+function MetricRow({
+  metric,
+  isCurrent,
+  onSelect,
+}: {
+  readonly metric: Metric
+  readonly isCurrent: boolean
+  readonly onSelect: (id: MetricId) => void
+}) {
+  const preview = previewOf(metric.id)
+  const flag = preview && preview.home.value !== null ? preview.home.flag : ''
+  return (
+    <button
+      type="button"
+      data-result=""
+      aria-current={isCurrent ? 'true' : undefined}
+      onClick={() => onSelect(metric.id)}
+      className={cn(
+        ROW,
+        // On a phone the last column holds „UE-27 81,5%" on one line.
+        'group relative grid min-h-14 cursor-pointer grid-cols-[minmax(0,1fr)_3rem_5.75rem] items-center gap-x-3 py-2 sm:min-h-10 sm:gap-x-4 sm:py-1',
+        METRIC_COLUMNS,
+        isCurrent &&
+          'before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
+      )}
+    >
+      <span className="min-w-0 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2.5">
+        <span className="block text-sm font-medium leading-snug group-hover:text-primary">
+          {metric.title}
+        </span>
+        <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+          <span>{metric.unit}</span>
+          {preview ? <span className="tabular-nums">{preview.year}</span> : null}
+          {flag ? <span>{flagLabel(flag)}</span> : null}
+          {isCurrent ? (
+            <span className="text-primary">
+              <Trans>Afișat acum</Trans>
+            </span>
+          ) : null}
+        </span>
+      </span>
+
+      {preview ? <Sparkline preview={preview} className="h-7 w-full" /> : <span aria-hidden="true" />}
+
+      <span className="text-right tabular-nums sm:contents">
+        <span className="block text-sm font-semibold sm:text-right">
+          <span className="sr-only">{countryName(HOME)}: </span>
+          {formatValue(preview?.home.value ?? null, metric.id)}
+        </span>
+        <span className="block whitespace-nowrap text-xs text-muted-foreground sm:text-right sm:text-sm">
+          <span className="sm:sr-only">{countryName(EU)} </span>
+          {formatValue(preview?.peer.value ?? null, metric.id)}
+        </span>
+      </span>
+    </button>
   )
 }
 
@@ -57,27 +169,35 @@ function coverageLabel(product: Product): string {
 
 function DatasetRow({ product }: { readonly product: Product }) {
   return (
-    <li className="border-b border-border last:border-b-0">
+    <li className="border-t border-border first:border-t-0">
       <a
         href={dataBrowserUrl(product.code)}
         target="_blank"
         rel="noopener noreferrer"
         data-result=""
-        className={`group flex items-start justify-between gap-3 rounded-md px-2 py-3 hover:bg-muted ${ROW_FOCUS}`}
+        className={cn(
+          ROW,
+          'group grid grid-cols-[minmax(0,1fr)_1rem] gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_9rem_8rem_1rem]'
+        )}
       >
-        <span className="min-w-0 space-y-1">
-          <span lang="en" className="block text-sm font-medium wrap-break-word">
+        <span className="min-w-0 space-y-0.5">
+          <span
+            lang="en"
+            className="block text-sm font-medium leading-snug wrap-break-word group-hover:text-primary"
+          >
             {product.title}
           </span>
-          <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-            <span className="font-mono break-all">{product.code}</span>
-            {product.period ? <span className="tabular-nums">{product.period}</span> : null}
-            <span>{coverageLabel(product)}</span>
+          <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
             <span lang="en">{product.topic}</span>
+            <span>{coverageLabel(product)}</span>
           </span>
         </span>
+        <span className="flex flex-wrap gap-x-3 text-xs leading-5 text-muted-foreground max-sm:order-last max-sm:col-span-full sm:contents">
+          <span className="font-mono break-all">{product.code}</span>
+          <span className="tabular-nums sm:text-right">{product.period}</span>
+        </span>
         <ExternalLink
-          className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-primary"
+          className="mt-0.5 size-4 text-muted-foreground group-hover:text-primary"
           aria-hidden="true"
         />
         <span className="sr-only">
@@ -116,7 +236,7 @@ export function DatasetResults({
 
   return (
     <section aria-labelledby="eurostat-datasets-heading">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 sm:px-6">
+      <div className={cn(STICKY_HEADING, 'flex items-baseline justify-between gap-x-4')}>
         <h3 id="eurostat-datasets-heading" className="text-sm font-semibold">
           <Trans>Seturi de date Eurostat</Trans>
         </h3>
@@ -126,10 +246,13 @@ export function DatasetResults({
           </Trans>
         </p>
       </div>
-      <p className="px-4 text-xs text-muted-foreground sm:px-6">
-        <Trans>Titluri în engleză. Se deschid în Eurostat Data Browser.</Trans>
+      <p className="px-4 pb-2 text-xs text-muted-foreground sm:px-6">
+        <Trans>Titluri în engleză. Se deschid în Eurostat Data Browser.</Trans>{' '}
+        <Trans>
+          Catalog din 29 decembrie 2026. Filtrele verifică doar codurile geografice. Unele valori pot lipsi.
+        </Trans>
       </p>
-      <ul ref={listRef} className="mt-1 px-2 sm:px-4">
+      <ul ref={listRef} className="px-2 sm:px-4">
         {products.slice(0, limit).map((product) => (
           <DatasetRow key={product.code} product={product} />
         ))}

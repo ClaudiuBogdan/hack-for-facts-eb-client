@@ -2,10 +2,17 @@ import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent } from 
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { Check, Search, X } from 'lucide-react'
+import { Check, Delete, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ChoiceSelect } from '@/components/ui/choice-select'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toggle } from '@/components/ui/toggle'
@@ -51,9 +58,12 @@ const starterQueries = (): readonly string[] => [
 export function Catalog({
   open,
   onOpenChange,
+  current,
   onSelect,
 }: {
   readonly open: boolean
+  /** The indicator open behind the dialog, marked in the list. */
+  readonly current?: MetricId
   readonly onOpenChange: (open: boolean) => void
   readonly onSelect: (id: MetricId) => void
 }) {
@@ -63,15 +73,24 @@ export function Catalog({
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:h-[min(44rem,calc(100dvh-4rem))] sm:max-w-3xl sm:border">
+      <DialogContent
+        hideCloseButton
+        className="flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[min(52rem,calc(100vw-2rem))] sm:border"
+      >
         {/* Mounted with the dialog, so each opening starts from a clean search. */}
-        <CatalogSearch onSelect={select} />
+        <CatalogSearch current={current} onSelect={select} />
       </DialogContent>
     </Dialog>
   )
 }
 
-function CatalogSearch({ onSelect }: { readonly onSelect: (id: MetricId) => void }) {
+function CatalogSearch({
+  current,
+  onSelect,
+}: {
+  readonly current?: MetricId
+  readonly onSelect: (id: MetricId) => void
+}) {
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<CatalogFilters>(NO_FILTERS)
   const [limit, setLimit] = useState(FIRST_ROWS)
@@ -154,26 +173,23 @@ function CatalogSearch({ onSelect }: { readonly onSelect: (id: MetricId) => void
 
   const metricCount = formatNumber(metrics.length)
   const datasetCount = formatNumber(datasets.length)
-  const catalogSize = formatNumber(products.length)
   const isEmpty = catalog.isSuccess && isBrowsing && metrics.length === 0 && datasets.length === 0
 
   return (
     <div ref={rootRef} onKeyDown={handleKeyDown} className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-3 border-b border-border p-4 sm:px-6 sm:pt-5">
-        <DialogHeader className="text-left">
-          <DialogTitle>
-            <Trans>Caută în datele Eurostat</Trans>
-          </DialogTitle>
-          <DialogDescription>
-            <Trans>Caută în română, în engleză sau după codul setului.</Trans>
-          </DialogDescription>
-        </DialogHeader>
+      {/* The search field is the visible heading of the dialog. */}
+      <DialogHeader className="sr-only">
+        <DialogTitle>
+          <Trans>Caută în datele Eurostat</Trans>
+        </DialogTitle>
+        <DialogDescription>
+          <Trans>Caută în română, în engleză sau după codul setului.</Trans>
+        </DialogDescription>
+      </DialogHeader>
 
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
+      <div className="shrink-0 border-b border-border">
+        <div className="flex h-14 items-center border-b-2 border-border pl-4 pr-1.5 has-[input:focus-visible]:border-primary sm:pl-6 sm:pr-3.5">
+          <Search className="size-5 shrink-0 text-primary" aria-hidden="true" />
           <Input
             ref={inputRef}
             type="text"
@@ -185,24 +201,38 @@ function CatalogSearch({ onSelect }: { readonly onSelect: (id: MetricId) => void
             value={query}
             onChange={(event) => changeQuery(event.target.value)}
             aria-label={t`Caută indicatori și seturi de date`}
-            placeholder={t`ex. șomaj, datorie, une_rt_a`}
-            className="h-11 pl-9 pr-11"
+            placeholder={t`Caută un indicator sau cod`}
+            className="h-full min-w-0 flex-1 text-ellipsis rounded-none border-0 bg-transparent pl-2.5 pr-0 text-base sm:px-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 md:text-base dark:bg-transparent"
           />
           {query ? (
             <Button
               type="button"
               variant="ghost"
-              size="icon"
               onClick={() => searchFor('')}
               aria-label={t`Șterge căutarea`}
-              className="absolute right-0 top-0 size-11"
+              className="h-11 shrink-0 px-3 font-normal text-muted-foreground max-sm:w-11 max-sm:px-0 md:h-9"
+            >
+              {/* The word would take a third of the field on a phone; a second X would read as close. */}
+              <Delete className="sm:hidden" aria-hidden="true" />
+              <span className="max-sm:hidden">
+                <Trans>Șterge</Trans>
+              </span>
+            </Button>
+          ) : null}
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t`Închide`}
+              className="size-11 shrink-0 md:size-9"
             >
               <X aria-hidden="true" />
             </Button>
-          ) : null}
+          </DialogClose>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 sm:px-6">
           <ChoiceSelect
             label={t`Tema`}
             value={filters.theme || ALL_THEMES}
@@ -218,7 +248,7 @@ function CatalogSearch({ onSelect }: { readonly onSelect: (id: MetricId) => void
                 ],
               },
             ]}
-            triggerClassName="h-11 w-full gap-2 sm:w-72 md:h-9"
+            triggerClassName="h-11 w-auto min-w-28 flex-1 gap-2 sm:w-72 sm:flex-none md:h-9"
           />
           <CoverageToggle
             label={t`România`}
@@ -238,11 +268,6 @@ function CatalogSearch({ onSelect }: { readonly onSelect: (id: MetricId) => void
             </Button>
           ) : null}
         </div>
-        <p className="text-xs text-muted-foreground">
-          <Trans>
-            Catalog din 29 decembrie 2026. Filtrele verifică doar codurile geografice. Unele valori pot lipsi.
-          </Trans>
-        </p>
       </div>
 
       <p role="status" className="sr-only">
@@ -253,13 +278,22 @@ function CatalogSearch({ onSelect }: { readonly onSelect: (id: MetricId) => void
             : ''}
       </p>
 
-      <div ref={scrollRef} className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain py-4">
-        {metrics.length > 0 ? <MetricResults metrics={metrics} onSelect={onSelect} /> : null}
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
+        {!isBrowsing && !catalog.isError ? (
+          <Starters size={catalog.isSuccess ? formatNumber(products.length) : null} onPick={searchFor} />
+        ) : null}
 
-        {catalog.isPending ? <LoadingRows /> : null}
+        {metrics.length > 0 ? (
+          <MetricResults metrics={metrics} current={current} onSelect={onSelect} />
+        ) : null}
+
+        {catalog.isPending && isBrowsing ? <LoadingRows /> : null}
 
         {catalog.isError ? (
-          <div role="alert" className="space-y-3 px-4 sm:px-6">
+          <div role="alert" className="space-y-3 px-4 pt-4 sm:px-6">
             <p className="text-sm">
               <Trans>
                 Catalogul Eurostat nu s-a încărcat. Indicatorii cu grafic pot fi căutați în continuare.
@@ -277,32 +311,6 @@ function CatalogSearch({ onSelect }: { readonly onSelect: (id: MetricId) => void
           </div>
         ) : null}
 
-        {catalog.isSuccess && !isBrowsing ? (
-          <section className="space-y-3 px-4 sm:px-6">
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold">
-                <Trans>Alte date Eurostat</Trans>
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                <Trans>Catalogul are {catalogSize} seturi. Caută un subiect sau alege o temă.</Trans>
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {starterQueries().map((starter) => (
-                <Button
-                  key={starter}
-                  type="button"
-                  variant="outline"
-                  className="h-11 px-3 md:h-8"
-                  onClick={() => searchFor(starter)}
-                >
-                  {starter}
-                </Button>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
         {datasets.length > 0 ? (
           <DatasetResults
             products={datasets}
@@ -312,8 +320,8 @@ function CatalogSearch({ onSelect }: { readonly onSelect: (id: MetricId) => void
         ) : null}
 
         {isEmpty ? (
-          <div className="space-y-3 px-4 sm:px-6">
-            <p className="text-sm font-medium">
+          <div className="space-y-1 px-4 pt-6 sm:px-6">
+            <p className="text-sm font-semibold">
               <Trans>Niciun rezultat</Trans>
             </p>
             <p className="text-sm text-muted-foreground">
@@ -327,6 +335,43 @@ function CatalogSearch({ onSelect }: { readonly onSelect: (id: MetricId) => void
         ) : null}
       </div>
     </div>
+  )
+}
+
+/** Ways into the full catalogue, before anything is typed. One line that scrolls sideways on a phone. */
+function Starters({
+  size,
+  onPick,
+}: {
+  /** The number of datasets, printed; null while the catalogue loads. */
+  readonly size: string | null
+  readonly onPick: (query: string) => void
+}) {
+  return (
+    <section
+      aria-labelledby="eurostat-starters-heading"
+      className="mb-0 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-b border-border py-3 sm:flex sm:px-6 sm:py-2.5"
+    >
+      <h3 id="eurostat-starters-heading" className="shrink-0 text-xs text-muted-foreground max-sm:pl-4">
+        <Trans>Caută un subiect</Trans>
+      </h3>
+      <div className="flex gap-2 overflow-x-auto p-0.5 [scrollbar-width:none] max-sm:order-last max-sm:col-span-full max-sm:px-4 sm:min-w-0 sm:flex-1">
+        {starterQueries().map((starter) => (
+          <Button
+            key={starter}
+            type="button"
+            variant="outline"
+            className="h-11 shrink-0 px-3 font-normal shadow-none md:h-8"
+            onClick={() => onPick(starter)}
+          >
+            {starter}
+          </Button>
+        ))}
+      </div>
+      <p className="shrink-0 text-xs tabular-nums text-muted-foreground max-sm:pr-4">
+        {size === null ? <Trans>Se încarcă catalogul</Trans> : <Trans>Seturi în catalog: {size}</Trans>}
+      </p>
+    </section>
   )
 }
 
@@ -357,8 +402,8 @@ function CoverageToggle({
 
 function LoadingRows() {
   return (
-    <div className="space-y-4 px-4 sm:px-6" aria-hidden="true">
-      {[0, 1, 2].map((row) => (
+    <div className="space-y-5 px-4 pt-4 sm:px-6" aria-hidden="true">
+      {[0, 1, 2, 3].map((row) => (
         <div key={row} className="space-y-2">
           <Skeleton className="h-4 w-3/4" />
           <Skeleton className="h-3 w-1/2" />

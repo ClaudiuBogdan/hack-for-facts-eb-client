@@ -12,7 +12,13 @@ import {
 import { fetchSeries, savedSeries } from './data'
 import { metricList } from './labels'
 
-type Choice = { readonly indicator?: MetricId; readonly peer?: string; readonly year?: number }
+export type View = 'chart' | 'map'
+type Choice = {
+  readonly indicator?: MetricId
+  readonly peer?: string
+  readonly year?: number
+  readonly view?: 'map'
+}
 
 const route = getRouteApi('/development/$')
 
@@ -29,7 +35,7 @@ function countChanges(before: Series, after: Series): number {
 }
 
 /**
- * The address holds the choice (`indicator`, `peer`, `year`) and is never written on load: an absent or unusable value
+ * The address holds the choice (`indicator`, `peer`, `year`, `view`) and is never written on load: an absent or unusable value
  * reads as the default. A year is in the address only when the reader chose it, and then it stays through a change of
  * peer or indicator, even where a value is missing.
  *
@@ -40,6 +46,7 @@ export function useExplorer() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
 
+  const view: View = search.view === 'map' ? 'map' : 'chart'
   const metrics = metricList()
   const metric = metrics.find(({ id }) => id === search.indicator) ?? metrics[0]
   const peer = MEMBERS.find((geo) => geo === search.peer && geo !== 'RO') ?? EU
@@ -67,6 +74,7 @@ export function useExplorer() {
 
   return {
     metric,
+    view,
     series,
     peer,
     year,
@@ -78,6 +86,7 @@ export function useExplorer() {
       if (indicator !== metric.id) go({ indicator }, false)
     },
     setPeer: (next: string) => go({ peer: next }, true),
+    setView: (next: View) => go({ view: next === 'map' ? 'map' : undefined }, false),
     setYear: (next: number) => go({ year: next }, true),
     live: {
       shown: live.data !== undefined,

@@ -51,18 +51,16 @@ export function signedNumber(value: number): string {
   return `${value > 0 ? '+' : '−'}${text}`
 }
 
-export const differenceUnit = (id: MetricId) =>
-  id === 'PPS' ? t`puncte de indice PPS` : t`puncte procentuale`
 export const differenceUnitShort = (id: MetricId) => (id === 'PPS' ? t`puncte PPS` : t`pp`)
 
-export type RankRow = {
+type RankRow = {
   readonly geo: string
   readonly point: Observation
   readonly rank: number
   readonly tied: boolean
 }
 
-export type Ranking = {
+type Ranking = {
   readonly ranked: readonly RankRow[]
   /** The members with no value in the year: they have no rank. */
   readonly missing: readonly Pick<RankRow, 'geo' | 'point'>[]

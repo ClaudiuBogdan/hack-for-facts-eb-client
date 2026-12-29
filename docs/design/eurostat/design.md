@@ -12,7 +12,7 @@ Use the normal client development environment or start a local preview with the 
 VITE_APP_NAME=Transparenta.eu VITE_APP_VERSION=eurostat-local VITE_APP_ENVIRONMENT=development VITE_API_URL=http://127.0.0.1:39769 yarn dev --host 127.0.0.1 --port 4617 --strictPort
 ```
 
-Open [the explorer](http://127.0.0.1:4617/development/eurostat/explorer). The page is local to Vite development. It uses Romanian Lingui source strings under the gallery’s extraction exception. A promoted page will need the client’s ordinary bilingual catalogs.
+Open [the chart](http://127.0.0.1:4617/development/eurostat/explorer) or [the map](http://127.0.0.1:4617/development/eurostat/explorer?view=map). Press `/` to find an indicator or dataset. The page is local to Vite development. It uses Romanian Lingui source strings under the gallery’s extraction exception. A promoted page will need the client’s ordinary bilingual catalogs.
 
 ## Design choices
 

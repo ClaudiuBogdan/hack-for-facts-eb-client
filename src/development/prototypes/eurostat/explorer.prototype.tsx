@@ -1,5 +1,5 @@
 import type { PrototypeDefinition } from '@/development/harness/entry'
-import { ExplorerPage } from './explorer.page'
+import { ExplorerPage } from './comparison/page'
 
 /** România beside the EU or one member state, one Eurostat indicator at a time: `&indicator=GD&peer=PL&year=2023`. */
 export const prototype = {
@@ -10,7 +10,7 @@ export const prototype = {
     explore: {
       title: 'Explorare',
       component: ExplorerPage,
-      note: 'One indicator, Romania and a peer over the years, every member state in the chosen year.',
+      note: 'Evoluție, clasament și hartă pentru același indicator.',
     },
   },
 } satisfies PrototypeDefinition

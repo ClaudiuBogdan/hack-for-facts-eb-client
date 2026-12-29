@@ -10,7 +10,7 @@
 
 ## Selection and discovery
 
-**Decision** · The shareable fields are `indicator`, `peer` and `year`. For example, [education spending versus Poland in 2024](http://127.0.0.1:4617/development/eurostat/explorer?indicator=GF09&peer=PL&year=2024) selects a COFOG function. The search dialog, hover state and an optional live response are private to the tab. A new tab opens with the saved sample.
+**Decision** · The shareable fields are `indicator`, `peer`, `year` and `view`. Use `view=map` for the country tiles or omit it for the chart. For example, [education spending versus Poland in 2024](http://127.0.0.1:4617/development/eurostat/explorer?indicator=GF09&peer=PL&year=2024) selects a COFOG function. The search dialog, hover state and an optional live response are private to the tab. A new tab opens with the saved sample.
 
 **Decision** · Start with an immediately legible chart, then offer the complete index on demand. Searching for “șomaj” should lead to the unemployment comparison. A product without a reviewed comparison opens its official table. The original standalone experiment included a raw dimension-code form. Keep that in the experiment until dimensions have readable labels and the app can distinguish valid joint selections from individual codes.
 
@@ -44,10 +44,29 @@
 
 **Scope** · This is a local design prototype with real data. There is no production integration, live SLA, complete translation, scheduled sync or guarantee of availability across the full catalogue. Follow [Eurostat’s reuse guidance](https://ec.europa.eu/eurostat/help/copyright-notice) on attribution, translations and modified figures before publishing.
 
-## Iteration record · 29 December 2026
+## First prototype · 29 December 2026
 
 **Decision** · Keep the single [explorer](http://127.0.0.1:4617/development/eurostat/explorer?v=explore) in the client shell. The opening version put a full 27-row list before the mobile source actions. The compact version shows the leaders, Romania and nearby ranks, the peer and the last member, with a way to expand the list. Fixed numeric columns keep zero aligned even with negative values and flags.
 
 **Decision** · Keep an explicitly selected year through peer and indicator changes. [2025 social protection](http://127.0.0.1:4617/development/eurostat/explorer?indicator=GF10&peer=NL&year=2025) has a single reporting member. Suppress ranks when fewer than two members report and offer a move to the latest year where both countries have values. Never fill gaps silently.
 
 **Fact** · Directly fetching the Vite asset URL for the local JSON index returned an HTML 404. Loading the index as a lazy raw module restored all 7,752 products and kept them out of the initial chart. The reviewed indicators remain available when loading the full index fails.
+
+## Visual review · 29 December 2026
+
+**Fact** · The first client prototype repeated the selected year across three figures, then separated the two series from a long country list. Romania’s position could fall below the fold. The owner asked for a substantial design improvement. These are prototype choices, with no production approval.
+
+**Two approaches reviewed**
+
+- **Country tiles** gave every member the same space and brought Romania into the first screen. A tile’s fill is hard to read when one scale spans several years and extreme outliers. Early fills also ran through the labels.
+- **The connected chart and ranking** put the comparison, its history and the current position together. A line leads from each country’s value to the corresponding name, keeping dense labels apart. The first rendering put too many competing lines on a phone.
+
+**Discovery** · The catalogue now previews real values, dates and small charts alongside each indicator. Each row compares Romania with the published EU aggregate in the most recent shared year from the saved copy, even if the current page shows another peer or a live update. The units and scales can differ between rows. Search for a code to get the corresponding indicators and the source’s own Data Browser link.
+
+**Decision** · Combine the chart and tile map in one explorer. Keep the chart as the default. On desktop the two strong lines and their shaded difference stand out against the other members. Narrow screens start with just the selected pair. Give every label a reserved margin. The filled dot identifies Romania. Selecting a country or changing the year updates the same comparison on both views.
+
+**Decision** · The [map](http://127.0.0.1:4617/development/eurostat/explorer?view=map) gives small and large members equal space. Its layout approximates geography. Compare values using the printed numbers and color key. Calculate breaks from fifths of reported member values across the years in the current response, excluding the EU aggregate. For a signed balance, shade deficits by magnitude and separate nonnegative values. Each revision can change the thresholds. Outlined blanks indicate missing observations.
+
+**Walkthrough** · At 390 px, choosing Poland and 2024 for education showed 4% versus 5.6% of GDP and a tied rank of 24 out of 27. The map kept the selection. Moving forward to 2025 showed two missing values. The common-year action returned to 2024 with Poland still selected. A separate narrow review exposed a clipped Netherlands selector. At 320 px the chart and map switch now gets a separate row.
+
+**Review scope** · Visual inspection in Chromium, including light and dark themes, and the client type and lint checks. No unit or end-to-end suites. The layout review used local captures with external requests blocked. Recheck direct access and the translation catalogs before any public release.
