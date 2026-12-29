@@ -1009,10 +1009,11 @@ export function ChallengeEntityAnalysisPage({
       ),
     [entityCui, entityRelationshipsQuery.data?.parents],
   )
-  const shouldUseEntityDefaultReportType =
-    !isIndependentNativeView && pageVariant === 'entities' &&
+  const isReportTypeOpen =
+    pageVariant === 'entities' &&
     !hasExplicitReportType &&
     stateReportType === 'PRINCIPAL_AGGREGATED'
+  const shouldUseEntityDefaultReportType = !isIndependentNativeView && isReportTypeOpen
   const shouldInferMainCreditorFromParent =
     !isIndependentNativeView && pageVariant !== 'entities' && !shouldUseEntityDefaultReportType
   const inferredMainCreditorCui =
@@ -1238,11 +1239,19 @@ export function ChallengeEntityAnalysisPage({
   const queriedEntityDefaultReportType = toChallengeEntityReportType(
     entityDetailsQuery.data?.default_report_type,
   )
+  // The report the institution itself makes, whichever one is shown: from the view's own read, else from the route's
+  // (which names it apart only when it showed another one).
+  const institutionReportType = toChallengeEntityReportType(
+    entityDetailsQuery.data?.entity_report_type ??
+    ((ssrLoaderPayload?.entitySeoSnapshot?.ownReportType ?? ssrLoaderPayload?.entitySeoSnapshot?.defaultReportType) as GqlReportType | null | undefined),
+  )
   const isSecondaryCreditorEntity =
     entityDetailsQuery.data?.entity_type === 'secondary_creditor' ||
-    ssrLoaderPayload?.entitySeoSnapshot?.entityType === 'secondary_creditor'
-  const selectedReportType =
-    isIndependentNativeView ? stateReportType : shouldForceDetailedForParentMainCreditorSection
+    ssrLoaderPayload?.entitySeoSnapshot?.entityType === 'secondary_creditor' ||
+    institutionReportType === 'SECONDARY_AGGREGATED'
+  const selectedReportType = isIndependentNativeView
+    ? (isReportTypeOpen ? institutionReportType : undefined) ?? stateReportType
+    : shouldForceDetailedForParentMainCreditorSection
       ? 'DETAILED'
       : shouldUseEntityDefaultReportType
         ? (
