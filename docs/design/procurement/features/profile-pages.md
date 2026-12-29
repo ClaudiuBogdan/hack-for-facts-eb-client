@@ -2,12 +2,28 @@
 
 `/procurement/institutions/$cui` and `/procurement/suppliers/$cui`. Prototypes:
 `/development/procurement/institution-page` and `/development/procurement/supplier-page`
-(`?v=scurt`, `&c=<key>`), on real institutions and firms read live from the API. Code:
+(`?v=scurt`, `&c=<key>`), on real institutions and firms read live from the API; their code:
 `src/development/prototypes/procurement/profile/` and `shared/`.
 
-Status: **both chosen by the owner, 29 December 2026.** To be built on the real pages.
+Status: **both chosen by the owner, 29 December 2026.** The institution's page is built; the
+supplier's is next.
 
-## What the pages lack today
+## The pages' code (`src/features/procurement/`)
+
+| Part | Where |
+| --- | --- |
+| The institution's page, its own bands | `components/buyer/procurement-buyer-page.tsx`, `buyer-bands.tsx` |
+| What both pages draw: categories, contracts, largest purchases, how to read | `components/profile/profile-bands.tsx`, `contracts-band.tsx` |
+| Awards by notice | `components/profile/award-groups.tsx`, rules in `lib/notice-groups.ts` |
+| A period's contracts as points and as a ranking | `components/awards/` |
+| A category cut into its first parties; a one-line ranking; the terms | `components/profile/category-parties.tsx`, `compact-rank.tsx`, `glossary.tsx` |
+| Reads, in the browser only | `api/procurement-profile-awards-api.ts`, `api/procurement-category-parties-api.ts`, `hooks/use-profile-reads.ts` |
+
+The address keeps the year, the months view (`timp`) and the contracts' order (`ordine=valoare`);
+the choices the page no longer has (`ce`, `mari`, `pagina`, the oldest first) are dropped from an
+old link. The profile no longer reads the contracts' categories, which no band shows.
+
+## What the pages lacked
 
 - **They are long.** One large hospital's page is 9,427 px on a desktop and 14,885 px on a phone.
 - **They repeat.** One notice gives a contract to each of eight firms, and the list says the

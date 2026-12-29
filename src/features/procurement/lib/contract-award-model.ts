@@ -232,7 +232,7 @@ const amountOf = (text: string | null): number | null => {
 
 const winnerOf = (winner: RawCaWinner): CaWinner => ({ order: winner.order, shown: caWinnerShown(winner), disclosed: winner.disclosed })
 
-function rowOf(raw: RawCaRow): CaRecordRow {
+export function caRowOf(raw: RawCaRow): CaRecordRow {
   return {
     recordId: raw.recordId,
     contractKind: raw.contractKind,
@@ -283,7 +283,7 @@ function mapCaPair(raw: RawCaPair): BuyerContractAwards {
     valuedCount: summary.valuedCount,
     identityReviewCount: summary.identityReviewCount,
     undatedCount: summary.undatedCount,
-    rows: records.items.map(rowOf),
+    rows: records.items.map(caRowOf),
     page: records.page,
     pageSize: records.pageSize,
     total: records.total,
@@ -316,7 +316,7 @@ export function mapWinnerContractAwards(raw: RawWinnerContractAwards): WinnerCon
     awardsAsOf: raw.summary.awardsAsOf ?? null,
     winner: winnerOf(raw.summary.winner),
     window: { from: raw.summary.window.from, to: raw.summary.window.to },
-    rows: raw.records.items.map((item) => ({ ...rowOf(item), buyer: item.buyer ? caBuyerShown(item.buyer) : null })),
+    rows: raw.records.items.map((item) => ({ ...caRowOf(item), buyer: item.buyer ? caBuyerShown(item.buyer) : null })),
   }
 }
 
@@ -378,7 +378,7 @@ export function mapContractAward(raw: RawContractAward, cpvNames: ReadonlyMap<st
   const cpvNameOf = (code: string | null) => cpvNames.get(cpvKey(code) ?? '') ?? null
   const descriptions = new Map(raw.descriptions?.map(({ lotOrder, text }) => [lotOrder, clean(text)]))
   return {
-    ...rowOf(record),
+    ...caRowOf(record),
     cpvName: cpvNameOf(record.cpvCode),
     awardsAsOf: raw.awardsAsOf ?? null,
     winnersUnnamed: raw.disclosureKey === CA_NAMES_UNAVAILABLE,

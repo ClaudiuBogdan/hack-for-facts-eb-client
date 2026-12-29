@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { SHOW_MORE_CLASS } from '../home/home-chrome'
 import { moneyText } from '../../lib/home-format'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { markTitle, placedMarks, shortRanking, type AwardMark, type PlacedMark } from '../../lib/award-marks'
 
@@ -48,6 +49,7 @@ export function MarkList({
 }
 
 function MarkRow({ mark, place, current }: { readonly mark: PlacedMark['mark']; readonly place: number; readonly current: boolean }) {
+  const language = useLinkLanguage()
   const grid = 'grid grid-cols-[1.75rem_minmax(0,1fr)_auto] gap-x-2 py-2.5'
   const body = (
     <>
@@ -68,7 +70,7 @@ function MarkRow({ mark, place, current }: { readonly mark: PlacedMark['mark']; 
       {body}
     </div>
   ) : (
-    <Link to="/procurement/contract-awards/$id" params={{ id: mark.id }} className={cn(grid, 'transition-colors hover:bg-muted/60')}>
+    <Link to="/procurement/contract-awards/$id" params={{ id: mark.id }} search={language} className={cn(grid, 'transition-colors hover:bg-muted/60')}>
       {body}
     </Link>
   )

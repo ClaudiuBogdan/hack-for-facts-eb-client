@@ -28,6 +28,7 @@ import {
   WINNERS_NAMED,
 } from '../../lib/contract-award-context'
 import { categoryPlaceText, lotsCount, offersCount, onlyContractText, pairText, partText, placeText, singleOfferText, yearSpan } from '../../lib/contract-award-context-text'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { CpvLabel } from '../cpv-label'
 import { MarkList } from '../awards/mark-list'
@@ -70,6 +71,7 @@ export function OffersCompared({ award, read }: { readonly award: ContractAward;
 
 /** Every winner, when the head names only the first ones. */
 export function WinnersFact({ award }: { readonly award: ContractAward }) {
+  const language = useLinkLanguage()
   const year = awardYearOf(award)
   if (award.winners.length <= WINNERS_NAMED) return null
   return (
@@ -77,7 +79,7 @@ export function WinnersFact({ award }: { readonly award: ContractAward }) {
       <ul className="mt-1 space-y-1">
         {award.winners.map((winner, index) => (
           <li key={`${winner.order ?? 'x'}-${index}`}>
-            <CaPartyName shown={readerShown(winner.shown)} role="winner" disclosed={winner.disclosed} {...(year === null ? {} : { year })} />
+            <CaPartyName shown={readerShown(winner.shown)} role="winner" disclosed={winner.disclosed} {...(year === null ? {} : { year })} language={language} />
           </li>
         ))}
       </ul>
@@ -215,6 +217,7 @@ export function InstitutionYearView({ award, around }: { readonly award: Contrac
 // ─────────────────────────────────────────────────────────────── between them ──
 
 export function BetweenThem({ award, read }: { readonly award: ContractAward; readonly read: AwardContext['pairs'] }) {
+  const language = useLinkLanguage()
   const winners = readableWinners(award)
   if (read.isError) return <HubLoadError onRetry={() => void read.refetch()} />
   if (!read.data) return <HubPending rows={4} />
@@ -235,7 +238,7 @@ export function BetweenThem({ award, read }: { readonly award: ContractAward; re
             return (
               <div key={code} className="min-w-0">
                 <p className="text-base">
-                  <CaPartyName shown={readerShown(winner.shown)} role="winner" disclosed={winner.disclosed} {...(year === null ? {} : { year })} />
+                  <CaPartyName shown={readerShown(winner.shown)} role="winner" disclosed={winner.disclosed} {...(year === null ? {} : { year })} language={language} />
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{sentence}</p>
                 {pair.direct > 0 ? <OldPortalNote from={String(DIRECT_COMPARABLE_FROM)} to={String(pair.years[pair.years.length - 1]!.year)} className="mt-1" /> : null}

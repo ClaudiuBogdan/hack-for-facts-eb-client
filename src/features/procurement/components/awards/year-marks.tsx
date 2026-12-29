@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { TipLines } from '../profile/mark-tip'
 import { fullDayText } from '../../lib/contract-award-text'
 import { moneyFigure, moneyText, shortMonthText } from '../../lib/home-format'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { drawableMarks, markTitle, placeInSpan, powersOf, spanMonths, type AwardMark, type DrawnMark } from '../../lib/award-marks'
 
@@ -68,6 +69,7 @@ export function YearMarks({
 
 /** One mark. Not `MarkTip`: that holds a tap for the tooltip, and a mark's click has to follow its link. */
 function Mark({ mark, isThis, left, top }: { readonly mark: DrawnMark; readonly isThis: boolean; readonly left: number; readonly top: number }) {
+  const language = useLinkLanguage()
   const place = { left: `${left}%`, top: `${top}%` }
   const className = 'group absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center'
   const dot = <span className={cn('block rounded-full transition-colors', isThis ? 'size-4 bg-primary ring-4 ring-primary/20' : 'size-2.5 bg-primary/40 group-hover:bg-primary')} />
@@ -80,7 +82,7 @@ function Mark({ mark, isThis, left, top }: { readonly mark: DrawnMark; readonly 
               {dot}
             </span>
           ) : (
-            <Link to="/procurement/contract-awards/$id" params={{ id: mark.id }} tabIndex={-1} className={className} style={place}>
+            <Link to="/procurement/contract-awards/$id" params={{ id: mark.id }} search={language} tabIndex={-1} className={className} style={place}>
               {dot}
             </Link>
           )}

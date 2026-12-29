@@ -96,9 +96,6 @@ export function buyerProfile(overrides: Partial<BuyerProfile> = {}): BuyerProfil
         { cui: 'withheld', count: 1, value: 3_000_000, share: 0.083, displayKind: 'withheld', displayName: null },
       ],
     },
-    categories: {
-      contract: [figure('constructii', 9_610_000, 2, 0.64)],
-    },
     supplierCounties: [
       { code: 'IF', count: 97, value: 18_500_000, share: 0.51 },
       { code: 'B', count: 137, value: 12_380_000, share: 0.34 },

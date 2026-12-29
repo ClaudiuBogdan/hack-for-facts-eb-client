@@ -22,7 +22,7 @@ import { SEAP_WHOLE_YEAR } from '../../lib/direct-years'
 import { categoryOfCode } from '../../lib/home-categories'
 import { countText, dayText } from '../../lib/home-format'
 import { buildContractAwardWinnerDocumentTitle } from '../../lib/procurement-page-titles'
-import { PageRefused, Pager } from '../buyer/buyer-awards-band'
+import { PageRefused, Pager } from './award-list'
 import { CaPartyName } from './contract-award-party'
 
 /**

@@ -16,7 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     params,
-    search: _search,
+    search,
     ...props
   }: {
     readonly children: ReactNode
@@ -27,7 +27,7 @@ vi.mock('@tanstack/react-router', () => ({
     let href = to
     for (const [key, value] of Object.entries(params ?? {})) href = href.replace(`$${key}`, value)
     return (
-      <a href={href} {...props}>
+      <a href={href} data-search={JSON.stringify(search ?? {})} {...props}>
         {children}
       </a>
     )
@@ -272,6 +272,16 @@ describe('ProcurementContractAwardPage', () => {
     expect(await screen.findByText('Al doilea ca valoare din 2 contracte atribuite de instituție în 2024.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Pod peste râu/u })).toHaveAttribute('href', '/procurement/contract-awards/e_licitatie:ca:1:1')
     expect(document.querySelector('[aria-current="page"]')?.textContent).toContain('acest contract')
+  })
+
+  it('keeps an English reader in English on the way to another contract, the institution and the firm', async () => {
+    language.locale = 'en'
+    around.year.mockResolvedValue(YEAR)
+    render(page({ id: RECORD_ID, read: found() }))
+    expect(await screen.findByRole('link', { name: /Pod peste râu/u })).toHaveAttribute('data-search', '{"lang":"en"}')
+    for (const link of screen.getAllByRole('link', { name: 'Construct Test SRL' })) expect(link).toHaveAttribute('data-search', '{"year":2024,"lang":"en"}')
+    for (const link of screen.getAllByRole('link', { name: 'Orașul Otopeni' })) expect(link).toHaveAttribute('data-search', '{"year":2024,"lang":"en"}')
+    language.locale = 'ro'
   })
 
   it('leaves the year’s band out when the analysis gives no answer, and says a failed read in its place', async () => {

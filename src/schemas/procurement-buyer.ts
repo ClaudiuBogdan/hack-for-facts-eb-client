@@ -2,22 +2,23 @@ import { z } from 'zod'
 
 /**
  * A buyer page's URL state (`/procurement/institutions/$cui`): the year it
- * describes and the two band choices, so a page as shown is shareable.
+ * describes and its bands' choices, so a page as shown is shareable.
  * Defaults stay out of the URL; a value the page cannot use is dropped on its
  * own rather than failing the route. `year` keeps the name every link to the
  * page already passes.
  */
 
-/**
- * Which population „Ce cumpără" counts. Its default follows the buyer's
- * period — direct purchases unless there were none — so the page keeps a
- * choice only when it differs from that default.
- */
+/** Which population a band of the supplier's page counts. */
 export const PROCUREMENT_BUYER_GRAINS = ['directe', 'contracte'] as const
 
 export type ProcurementBuyerGrain = (typeof PROCUREMENT_BUYER_GRAINS)[number]
 
-/** The contract awards' order (PROC-KB0Z step 1): newest first by default, oldest first, largest first. */
+/** A profile page's contracts, by notice: newest first by default, or largest first. */
+export const PROCUREMENT_PROFILE_AWARD_ORDERS = ['noi', 'valoare'] as const
+
+export type ProcurementProfileAwardOrder = (typeof PROCUREMENT_PROFILE_AWARD_ORDERS)[number]
+
+/** A list of contract awards with pages (a winner's list): newest first by default, oldest first, largest first. */
 export const PROCUREMENT_BUYER_AWARD_ORDERS = ['noi', 'vechi', 'valoare'] as const
 
 export type ProcurementBuyerAwardOrder = (typeof PROCUREMENT_BUYER_AWARD_ORDERS)[number]
@@ -34,37 +35,34 @@ export interface ProcurementBuyerSearch {
   readonly year?: number
   /** „Achizițiile, an de an": by month; the years are the default. */
   readonly timp?: ProcurementBuyerTimeView
-  /** „Ce cumpără". */
-  readonly ce?: ProcurementBuyerGrain
-  /** „Contractele atribuite": their order, and the page shown. */
-  readonly ordine?: ProcurementBuyerAwardOrder
-  readonly pagina?: number
-  /** An old link's „Cele mai mari" choice: that band lists direct purchases only now, so the key is always dropped. */
+  /** „Contractele": their order. */
+  readonly ordine?: ProcurementProfileAwardOrder
+  /** Old links' choices the page no longer has: always dropped. */
   readonly mari?: undefined
+  readonly ce?: undefined
+  readonly pagina?: undefined
 }
 
 const schema = z.object({
   year: z.coerce.number().int().min(2000).max(2100).optional().catch(undefined),
   timp: z.enum(PROCUREMENT_BUYER_TIME_VIEWS).optional().catch(undefined),
-  ce: z.enum(PROCUREMENT_BUYER_GRAINS).optional().catch(undefined),
-  ordine: z.enum(PROCUREMENT_BUYER_AWARD_ORDERS).optional().catch(undefined),
-  pagina: z.coerce.number().int().min(1).max(PROCUREMENT_BUYER_AWARD_MAX_PAGE).optional().catch(undefined),
+  ordine: z.enum(PROCUREMENT_PROFILE_AWARD_ORDERS).optional().catch(undefined),
 })
 
 /**
  * Every key is returned, a dropped one as undefined: the router merges this
  * result over the search it was given, so a key left out would keep the
- * unusable value (`?pagina=501`, which the API refuses).
+ * unusable value.
  */
 export function parseProcurementBuyerSearch(raw: Record<string, unknown>): ProcurementBuyerSearch {
   const parsed = schema.parse(raw)
   return {
     year: parsed.year,
     timp: parsed.timp && parsed.timp !== 'ani' ? parsed.timp : undefined,
-    ce: parsed.ce,
-    // The defaults stay out of the URL: newest first, the first page.
+    // The default stays out of the URL: newest first.
     ordine: parsed.ordine && parsed.ordine !== 'noi' ? parsed.ordine : undefined,
-    pagina: parsed.pagina !== undefined && parsed.pagina > 1 ? parsed.pagina : undefined,
     mari: undefined,
+    ce: undefined,
+    pagina: undefined,
   }
 }

@@ -12,6 +12,7 @@ import { awardYearOf, buyerCodeOf, isFrameworkKind, splitTitle, WINNERS_NAMED } 
 import { kindMeaning, titleOfAward } from '../../lib/contract-award-context-text'
 import { caAmountText, caKindText, fullDayText } from '../../lib/contract-award-text'
 import { moneyText } from '../../lib/home-format'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 
 /** The head: where the reader is, what the contract is for, and one sentence with who, to whom, how much and when. */
@@ -27,12 +28,13 @@ const sizeOf = (title: string) =>
 
 /** „Achiziții publice / Municipiul Sibiu / Contract": each level a page; on a phone only the step back. */
 function Trail({ award }: { readonly award: ContractAward }) {
+  const language = useLinkLanguage()
   const cui = buyerCodeOf(award)
   const year = awardYearOf(award)
   const institution = award.buyer ? caPartyLabel(readerShown(award.buyer), 'buyer') : null
   return (
     <nav aria-label={t`Ești aici`} className="flex min-w-0 items-center text-sm text-muted-foreground">
-      <Link to="/procurement" className={cn('-my-3 inline-flex shrink-0 items-center gap-1.5 py-3 hover:text-foreground', cui && 'max-sm:hidden')}>
+      <Link to="/procurement" search={language} className={cn('-my-3 inline-flex shrink-0 items-center gap-1.5 py-3 hover:text-foreground', cui && 'max-sm:hidden')}>
         <Trans>Achiziții publice</Trans>
       </Link>
       {cui && institution ? (
@@ -43,7 +45,7 @@ function Trail({ award }: { readonly award: ContractAward }) {
           <Link
             to="/procurement/institutions/$cui"
             params={{ cui }}
-            search={year === null ? {} : { year }}
+            search={{ ...(year === null ? {} : { year }), ...language }}
             className="-my-3 inline-flex min-w-0 items-center gap-1.5 py-3 hover:text-foreground"
           >
             <ArrowLeft className="size-3.5 shrink-0 sm:hidden" aria-hidden="true" />
@@ -61,6 +63,7 @@ function Trail({ award }: { readonly award: ContractAward }) {
 
 /** A foreign firm said as such in a sentence („MAKYOL (firmă din Turcia)"); anyone else as the page says them. */
 function WinnerName({ winner, year }: { readonly winner: ContractAward['winners'][number]; readonly year: number | null }) {
+  const language = useLinkLanguage()
   const shown = winner.shown
   if (shown.kind === 'foreign' && shown.name) {
     const country = shown.country ? countryName(shown.country) : null
@@ -70,7 +73,7 @@ function WinnerName({ winner, year }: { readonly winner: ContractAward['winners'
       </>
     )
   }
-  return <CaPartyName shown={readerShown(shown)} role="winner" disclosed={winner.disclosed} {...(year === null ? {} : { year })} />
+  return <CaPartyName shown={readerShown(shown)} role="winner" disclosed={winner.disclosed} {...(year === null ? {} : { year })} language={language} />
 }
 
 /** „A", „A și B", „A, B și încă 2 firme": the winners named, each as the API allows. */
@@ -93,8 +96,13 @@ function Winners({ award }: { readonly award: ContractAward }) {
 
 /** One sentence: who, to whom, for how much, when. An amount SEAP does not publish is said after it, never inside it. */
 function Sentence({ award }: { readonly award: ContractAward }) {
+  const language = useLinkLanguage()
   const year = awardYearOf(award)
-  const buyer = award.buyer ? <CaPartyName shown={readerShown(award.buyer)} role="buyer" {...(year === null ? {} : { year })} /> : <Trans>O instituție necunoscută</Trans>
+  const buyer = award.buyer ? (
+    <CaPartyName shown={readerShown(award.buyer)} role="buyer" {...(year === null ? {} : { year })} language={language} />
+  ) : (
+    <Trans>O instituție necunoscută</Trans>
+  )
   const winners = award.winners.length === 0 ? <Trans>un câștigător nepublicat</Trans> : <Winners award={award} />
   const day = award.awardDay ? fullDayText(award.awardDay) : null
   const priced = award.amountLei !== null || award.nativeAmount !== null
