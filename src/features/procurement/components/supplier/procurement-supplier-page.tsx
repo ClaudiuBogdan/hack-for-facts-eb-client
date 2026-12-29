@@ -457,11 +457,11 @@ function SupplierBody({
                   <p>
                     {view.awardsFloor ? (
                       <Trans>
-                        Contractele sunt publicate din {view.awardsFloor.slice(0, 4)}; un an fără ele e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date
-                        în SEAP.
+                        Contractele sunt publicate din {view.awardsFloor.slice(0, 4)}, iar pagina le numără pe cele din anii cei mai noi: un an fără număr e necunoscut, nu gol. Anul
+                        incomplet merge până la ultima lună cu destule date în SEAP.
                       </Trans>
                     ) : (
-                      <Trans>Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP.</Trans>
+                      <Trans>Un an fără numărul contractelor e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP.</Trans>
                     )}
                   </p>
                 </>

@@ -21851,13 +21851,21 @@ msgstr "Large contracts"
 msgid "contracte necitite"
 msgstr "contracts not read"
 
-#: src/features/procurement/components/supplier/supplier-sales.tsx:112
+#: src/features/procurement/lib/supplier-text.ts:66
+msgid "contracte nenumărate aici"
+msgstr "contracts not counted here"
+
+#: src/features/procurement/lib/supplier-text.ts:66
 msgid "contracte nepublicate"
 msgstr "contracts not published"
 
 #: src/features/procurement/components/supplier/supplier-sales.tsx:111
-msgid "contracte nepublicate pentru acest an"
-msgstr "contracts not published for this year"
+#~ msgid "contracte nepublicate pentru acest an"
+#~ msgstr "contracts not published for this year"
+
+#: src/features/procurement/lib/supplier-text.ts:65
+msgid "contracte nepublicate sau nenumărate aici"
+msgstr "contracts not published or not counted here"
 
 #: src/features/procurement/lib/caveat-text.ts:349
 msgid "contracte și contracte subsecvente"
@@ -22123,6 +22131,11 @@ msgstr "Call-off contracts in the notice"
 #~ msgstr "Subsequent contracts also count as awards."
 
 #. placeholder {0}: view.awardsFloor.slice(0, 4)
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:459
+msgid "Contractele sunt publicate din {0}, iar pagina le numără pe cele din anii cei mai noi: un an fără număr e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
+msgstr "Contracts are published from {0}, and the page counts those of the newest years: a year without a number is unknown, not empty. The incomplete year runs to the last month with enough data in SEAP."
+
+#. placeholder {0}: view.awardsFloor.slice(0, 4)
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:457
 #~ msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP."
 #~ msgstr "Contracts are published from {0}; a year without them is unknown, not empty. The year in progress runs through SEAP's last complete month."
@@ -22134,8 +22147,8 @@ msgstr "Call-off contracts in the notice"
 
 #. placeholder {0}: view.awardsFloor.slice(0, 4)
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:459
-msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
-msgstr "Contracts are published from {0}; a year without them is unknown, not empty. The incomplete year runs through the last month with enough data in SEAP."
+#~ msgid "Contractele sunt publicate din {0}; un an fără ele e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
+#~ msgstr "Contracts are published from {0}; a year without them is unknown, not empty. The incomplete year runs through the last month with enough data in SEAP."
 
 #. placeholder {0}: periodText(profile.period)
 #: src/features/procurement/components/supplier/supplier-bands.tsx:213
@@ -69917,8 +69930,12 @@ msgstr "One year"
 #~ msgstr "A year whose contracts are not published is unknown, not empty. The year in progress runs through the last month with enough data in SEAP."
 
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:464
-msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
-msgstr "A year whose contracts are not published is unknown, not empty. The incomplete year runs through the last month with enough data in SEAP."
+#~ msgid "Un an ale cărui contracte nu sunt publicate e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
+#~ msgstr "A year whose contracts are not published is unknown, not empty. The incomplete year runs through the last month with enough data in SEAP."
+
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:464
+msgid "Un an fără numărul contractelor e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP."
+msgstr "A year without the number of contracts is unknown, not empty. The incomplete year runs to the last month with enough data in SEAP."
 
 #: src/features/private-companies/lib/company-profile-text.ts:494
 msgid "Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori."

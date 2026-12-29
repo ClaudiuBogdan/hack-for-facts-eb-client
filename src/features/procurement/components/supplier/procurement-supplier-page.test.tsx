@@ -388,6 +388,16 @@ describe('ProcurementSupplierPage', () => {
     expect(band.textContent).toContain('Drumuri')
   })
 
+  it('never says no sale since 2018 while a year of its contracts is not counted', async () => {
+    const base = supplierProfile()
+    const profile = supplierProfile({ period: yearPeriod(2019), direct: { ...base.direct, count: 0, valued: 0, value: null, clients: 0 }, directYears: [], directMonths: [], directClients: { rankedBy: 'value', rows: [] }, clientYears: [] })
+    // Its one contract is of 2019, a year the chart does not count.
+    awards.read.mockResolvedValue({ kind: 'found', awards: supplierAwards(supplierContracts({ count: 1 }), { years: [{ year: 2025, value: null, count: 0 }] }) })
+    render(page({ year: 2019 }, { choice: 2019, profile, direct: [] }))
+    await vi.waitFor(() => expect(document.getElementById('vanzari')!.textContent).toContain('Nicio achiziție directă din 2018 încoace.'))
+    expect(document.getElementById('vanzari')!.textContent).not.toContain('Nicio vânzare către stat')
+  })
+
   it('says how recent the year in progress is, and compares it with nothing', () => {
     const html = renderToStaticMarkup(page({ year: 2026 }, { choice: 2026, profile: supplierProfile({ period: yearPeriod(2026, '2026-05'), directPrev: null, directYears: [...supplierProfile().directYears, { year: 2026, value: 1_000_000, count: 3 }] }) }))
     expect(html).toContain('Date actualizate până la 31 mai 2026')

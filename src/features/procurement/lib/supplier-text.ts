@@ -53,6 +53,20 @@ export function contractsStateText(profile: Pick<SupplierView, 'awardsState' | '
 
 
 /**
+ * Why the chart's years without an award count have none, once the awards are read: not published (before the first day
+ * the API publishes), or published and not counted by this page, which asks the newest years only. Never the first of a
+ * year that is the second.
+ */
+export function uncountedYearsText(profile: Pick<SupplierView, 'awardsFloor' | 'contractYearsCovered'>, years: readonly number[]): string {
+  const floor = Number(profile.awardsFloor?.slice(0, 4) ?? 0)
+  const without = years.filter((year) => !profile.contractYearsCovered.has(year))
+  const unpublished = without.some((year) => year < floor)
+  const uncounted = without.some((year) => year >= floor)
+  if (unpublished && uncounted) return t`contracte nepublicate sau nenumărate aici`
+  return unpublished ? t`contracte nepublicate` : t`contracte nenumărate aici`
+}
+
+/**
  * A period the awards' floor cuts: the awards count only from the floor, and nothing before it is published. Null when the
  * period is whole. Said wherever the page would otherwise say „none" or „only" of the contract awards.
  */
