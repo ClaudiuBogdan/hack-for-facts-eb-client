@@ -3,7 +3,7 @@ import { fmt } from './analytics-format'
 
 const { page } = vi.hoisted(() => ({ page: { locale: 'ro' } }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => page.locale }))
-import { BAND_FIRST_YEAR, actsAfter, actsBefore, actsCount, bandWindow, fullestYear, periodPresets, periodText, yearBars, yearInProgress } from './analytics-years-band'
+import { BAND_FIRST_YEAR, actsAfter, actsBefore, actsCount, bandWindow, fullestYear, incompleteYear, periodPresets, periodText, yearBars } from './analytics-years-band'
 
 // the forms each language chooses from: the test's `plural` records them
 const { forms } = vi.hoisted(() => ({ forms: [] as object[] }))
@@ -76,13 +76,16 @@ describe('actsCount', () => {
   })
 })
 
-describe('yearInProgress', () => {
-  it('keeps the layer\'s last year in progress until the layer is built on or after 1 January of the next', () => {
-    expect(yearInProgress(2026, '2026-11-24T22:38:54Z')).toBe(true)
-    // a layer built on the morning of 31 December misses the rest of that day
-    expect(yearInProgress(2026, '2026-12-31T07:00:00Z')).toBe(true)
-    expect(yearInProgress(2026, '2027-01-01T00:00:00Z')).toBe(false)
-    expect(yearInProgress(2026, '2027-01-02T09:00:00Z')).toBe(false)
+describe('incompleteYear', () => {
+  it('is the year of the corpus the layer was computed on, until a corpus of the next year', () => {
+    expect(incompleteYear(2026, '2026-11-21T17:19:17Z')).toBe(2026)
+    // a corpus of the morning of 31 December misses the rest of that day
+    expect(incompleteYear(2026, '2026-12-31T07:00:00Z')).toBe(2026)
+    expect(incompleteYear(2026, '2027-01-02T09:00:00Z')).toBeNull()
+    expect(incompleteYear(2027, '2027-01-12T09:00:00Z')).toBe(2027)
+    // an act dated past the corpus does not make its year the incomplete one
+    expect(incompleteYear(2031, '2026-11-21T17:19:17Z')).toBe(2026)
+    expect(incompleteYear(null, '2026-11-21T17:19:17Z')).toBeNull()
   })
 })
 

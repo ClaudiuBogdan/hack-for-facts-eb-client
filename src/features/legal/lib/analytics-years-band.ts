@@ -28,12 +28,13 @@ export function actsCount(n: number): string {
 }
 
 /**
- * The layer's last year is in progress unless the layer was built on or after 1 January of the next year: a layer
- * built on the morning of 31 December misses the rest of that day. A comparison of the build stamp's own date text,
- * never a date in the reader's zone, so the server and the browser agree.
+ * The year of the corpus the layer was computed on, when the layer counts acts of that year: its later acts are not in
+ * the figures, also once the calendar has ended it. By the corpus's day (`releaseBuiltAt`), never by the day the layer
+ * was computed (it can be computed again on the same texts) nor by a clock, so the server and the browser agree.
  */
-export function yearInProgress(lastYear: number, builtAt: string): boolean {
-  return builtAt.slice(0, 10) < `${String(lastYear + 1)}-01-01`
+export function incompleteYear(lastYear: number | null, releaseBuiltAt: string): number | null {
+  const year = Number(releaseBuiltAt.slice(0, 4))
+  return lastYear !== null && year <= lastYear ? year : null
 }
 
 /** One bar a calendar year from `from` to `to`, a year the layer left out as zero. */
