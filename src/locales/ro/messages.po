@@ -66936,7 +66936,10 @@ msgid "The map colours the series in a gradient from yellow to red."
 msgstr "Harta colorează seria într-un gradient de la galben la roșu."
 
 #: src/features/map-viewer/page/map-viewer-public-page.tsx:150
-#: src/features/map-viewer/page/map-viewer-public-page.tsx:368
+msgid "The map could not be loaded."
+msgstr "Harta nu a putut fi încărcată."
+
+#: src/features/map-viewer/page/map-viewer-public-page.tsx:366
 msgid "The map could not be loaded. Try again later."
 msgstr "Harta nu a putut fi încărcată. Încearcă din nou mai târziu."
 

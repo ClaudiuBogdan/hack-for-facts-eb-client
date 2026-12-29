@@ -66940,7 +66940,10 @@ msgid "The map colours the series in a gradient from yellow to red."
 msgstr "The map colours the series in a gradient from yellow to red."
 
 #: src/features/map-viewer/page/map-viewer-public-page.tsx:150
-#: src/features/map-viewer/page/map-viewer-public-page.tsx:368
+msgid "The map could not be loaded."
+msgstr "The map could not be loaded."
+
+#: src/features/map-viewer/page/map-viewer-public-page.tsx:366
 msgid "The map could not be loaded. Try again later."
 msgstr "The map could not be loaded. Try again later."
 

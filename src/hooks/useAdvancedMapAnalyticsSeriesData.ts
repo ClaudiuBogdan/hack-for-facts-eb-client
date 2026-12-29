@@ -20,6 +20,7 @@ import { projectGroupedValuesToSiruta } from '@/lib/map-series/grouping';
 import { GroupedSeriesDataResponseSchema } from '@/lib/map-series/interfaces';
 import type {
   FinancialMapGroupValue,
+  GroupedSeriesDataRequest,
   GroupedSeriesDataResponse,
   MapSeriesDomainCache,
   MapSeriesVectorCache,
@@ -30,6 +31,9 @@ import { useOptionalUser } from '@/lib/auth';
 import { useMapPopulationSeries } from './useMapPopulationSeries';
 
 const isBrowser = typeof window !== 'undefined';
+
+/** How long a public map's reader waits for its figures before the page says they could not be loaded (each of two tries). */
+const PUBLIC_FIGURES_LIMIT_MS = 30_000;
 
 interface UseAdvancedMapAnalyticsSeriesDataParams {
   publicViewer?: boolean;
@@ -145,9 +149,10 @@ export function useAdvancedMapAnalyticsSeriesData(
     groupWorkspaces: params.groupWorkspaces,
     activeGroupWorkspaceId: params.activeGroupWorkspaceId,
   });
+  const readsLive = compatibleBundle === undefined && isBrowser && (params.enabled ?? true);
   const groupedDataQuery = useQuery<GroupedSeriesDataResponse, Error>({
     ...seriesDataQueryOptions,
-    enabled: compatibleBundle === undefined && isBrowser && (params.enabled ?? true),
+    enabled: readsLive,
     // While only the group set changes, the previous values stay on screen; group values that no longer match a
     // request are dropped below.
     placeholderData: (previousData, previousQuery) =>
@@ -345,7 +350,8 @@ export function useAdvancedMapAnalyticsSeriesData(
     activeCanonicalValues: resolvedActiveSeriesId
       ? calculated.valuesBySeriesId.get(resolvedActiveSeriesId)
       : undefined,
-    isLoading: population.isLoading || (compatibleBundle === undefined && groupedDataQuery.isLoading),
+    // Pending, not only fetching: a read paused offline has no values yet either, which is not „no data".
+    isLoading: population.isLoading || (readsLive && groupedDataQuery.isPending),
     isFetching: population.isFetching || (compatibleBundle === undefined && groupedDataQuery.isFetching),
     error: population.error ?? (compatibleBundle === undefined ? groupedDataQuery.error ?? null : null),
   };
@@ -400,17 +406,20 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
       }
 
       const series = normalizedRemoteBaseSeries.map((entry) => serializeRemoteFetchSeriesForRequest(entry)) as typeof normalizedRemoteBaseSeries;
+      // One limit for a try, its second request (without the groups) included.
+      const limit = params.publicViewer ? { signal: AbortSignal.timeout(PUBLIC_FIGURES_LIMIT_MS) } : undefined;
+      const read = (request: GroupedSeriesDataRequest) => (limit ? fetchGroupedSeriesData(request, limit) : fetchGroupedSeriesData(request));
       if (groups.length === 0) {
-        return fetchGroupedSeriesData({ granularity, series });
+        return read({ granularity, series });
       }
       try {
-        return await fetchGroupedSeriesData({ granularity, groups, series });
+        return await read({ granularity, groups, series });
       } catch (error) {
         if (!isRejectedGroupRequest(error)) {
           throw error;
         }
         // One stale or oversized group must not blank the whole map: read it without groups, their values missing.
-        const response = await fetchGroupedSeriesData({ granularity, series });
+        const response = await read({ granularity, series });
         return {
           ...response,
           groupValues: groups.map((group): FinancialMapGroupValue => ({

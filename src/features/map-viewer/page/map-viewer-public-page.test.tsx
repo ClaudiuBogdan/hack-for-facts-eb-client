@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect, useState } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { decodePublicMapPayload } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api'
 import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport'
@@ -227,6 +227,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   vi.restoreAllMocks()
 })
 
@@ -749,9 +750,46 @@ describe('MapViewerPublicPage', () => {
     expect(onAvailable).toHaveBeenCalled()
   })
 
+  it('shows its frame while the map is read, never an untitled map', async () => {
+    let answer: (read: unknown) => void = () => {}
+    fetchPayload.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    document.title = 'Transparenta.eu'
+    renderPage({ seeded: false })
+    expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(document.title).toBe('Transparenta.eu')
+    await act(async () => answer(publicRead.data))
+    expect(await screen.findByRole('heading', { level: 1, name: TITLE })).toBeInTheDocument()
+  })
+
+  it('opens a map that came without its figures on its title, and reads them itself, once', async () => {
+    const { groupedSeriesData: figures, ...read } = publicRead.data
+    let answer: (figures: unknown) => void = () => {}
+    fetchGrouped.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    renderPage({ read, search: { view: 'table' } })
+    expect(screen.getByRole('heading', { level: 1, name: TITLE })).toBeInTheDocument()
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(0)
+    await act(async () => answer(figures))
+    await waitFor(() => expect(document.querySelectorAll('tbody tr').length).toBeGreaterThan(0))
+    // With a time limit: a visitor is told in the end, never left waiting.
+    expect(fetchGrouped).toHaveBeenCalledExactlyOnceWith(expect.anything(), { signal: expect.any(AbortSignal) })
+  })
+
+  it('keeps waiting while the browser is offline, and never calls figures it has not read „no data"', async () => {
+    onlineManager.setOnline(false)
+    const { groupedSeriesData: _figures, ...read } = publicRead.data
+    renderPage({ read, search: { view: 'table' } })
+    expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument()
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(0)
+    await act(async () => onlineManager.setOnline(true))
+    await waitFor(() => expect(document.querySelectorAll('tbody tr').length).toBeGreaterThan(0))
+  })
+
   it.each([
+    ['map', true],
     ['table', true],
     ['analysis', true],
+    ['map', false],
     ['table', false],
     ['analysis', false],
   ] as const)('on a failed values request, the %s view shows the failure with a retry (wide: %s), never an endless skeleton (Astra 10)', async (view, isWide) => {
@@ -767,7 +805,7 @@ describe('MapViewerPublicPage', () => {
     if (view === 'analysis') expect(failure).toHaveClass('md:max-w-5xl')
     else expect(failure).not.toHaveClass('md:max-w-5xl')
     expect(screen.queryByRole('status', { name: 'Loading…' })).not.toBeInTheDocument()
-    // One alert on the page: the title card's is for the map view.
+    // One alert on the page, in the view's own room at every width.
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     fetchGrouped.mockResolvedValue(publicRead.data.groupedSeriesData)
     const calls = fetchGrouped.mock.calls.length
@@ -794,6 +832,8 @@ describe('MapViewerPublicPage: one values request per visit (lead decision 8)', 
     })
     renderPage({ read })
     await waitFor(() => expect(fetchGrouped).toHaveBeenCalledTimes(2))
+    // One time limit for the try, not a new one for its second request.
+    expect(fetchGrouped.mock.calls[1]![1].signal).toBe(fetchGrouped.mock.calls[0]![1].signal)
     const views = () => screen.getAllByLabelText('View')[0]!
     for (const name of ['Table', 'Analysis', 'Map', 'Table']) {
       fireEvent.click(within(views()).getByRole('radio', { name }))

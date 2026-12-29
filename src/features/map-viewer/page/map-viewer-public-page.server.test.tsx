@@ -83,6 +83,15 @@ describe('MapViewerPublicPage on the server (spec §12)', () => {
     expect(html).toContain('Source: ')
   })
 
+  it.each(['map', 'table', 'analysis'])('renders the title and no figures for a map that came without them (%s view)', async (view) => {
+    const { groupedSeriesData: _figures, ...read } = publicRead.data
+    const html = await streamedHtml({ read, search: { view } })
+    expect(html).toContain('TEST public map viewer 2026-12-06')
+    expect(html).toContain('Loading')
+    expect(html).not.toContain('<tbody><tr')
+    expect(html).not.toContain('role="alert"')
+  })
+
   it('renders the zoom buttons in place over the map, inert until the map attaches itself', async () => {
     const html = await serverHtml({ read: recordedRead(), search: {} })
     const group = /<div data-map-zoom=""[^>]*>(.*?)<\/div><\/div>/.exec(html)?.[1] ?? ''
