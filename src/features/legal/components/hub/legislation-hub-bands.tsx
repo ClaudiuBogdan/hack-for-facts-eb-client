@@ -12,6 +12,7 @@ import { fmt, pctOf } from '../../lib/analytics-format'
 import { groupLabel, labelOf } from '../../lib/analytics-labels'
 import { readingSentence } from '../../lib/analytics-notes-text'
 import { labelOfKey } from '../../lib/analytics-view'
+import { incompleteYear } from '../../lib/analytics-years-band'
 import { bucharestToday } from '../../lib/legal-coverage'
 import { hubChangesCountKey, hubChangesKey } from '../../lib/legal-hub-lists'
 import { formatLegalDate } from '../../lib/legal-format'
@@ -328,14 +329,13 @@ export function IssuersBand() {
 /**
  * Acts per year, stacked by Felul group, from `YEARS_FROM` on, a column a year across the band (the API leaves
  * out a year without acts; the chart draws it empty). The acts before the first column and the acts without a
- * year are counted under it, in the open. The year the corpus was built in is drawn hollow: it is not over.
+ * year are counted under it, in the open. The year of the corpus is drawn hollow: it is incomplete.
  */
 export function YearsBand() {
   const series = useLegalAnalytics('series', { lens: 'felul' })
   const s = series.data?.data
   const chart = s ? yearsChart(s) : null
-  const builtYear = series.data ? Number(series.data.layer.releaseBuiltAt.slice(0, 4)) : null
-  const lastYear = chart?.years[chart.years.length - 1]?.year ?? null
+  const incomplete = series.data ? incompleteYear(chart?.years[chart.years.length - 1]?.year ?? null, series.data.layer.releaseBuiltAt) : null
   return (
     <Band
       id="ani"
@@ -364,7 +364,7 @@ export function YearsBand() {
             lastIsRest
             plain
             caption={t`Acte pe an, din ${YEARS_FROM}`}
-            pendingFrom={builtYear !== null && lastYear !== null && builtYear <= lastYear ? { year: builtYear, label: t`an în curs` } : undefined}
+            pendingFrom={incomplete !== null ? { year: incomplete, label: t`an incomplet` } : undefined}
             footnote={
               <>
                 {/* The API picks the leading classes of each layer: the rest is named by what it is, not listed. */}
