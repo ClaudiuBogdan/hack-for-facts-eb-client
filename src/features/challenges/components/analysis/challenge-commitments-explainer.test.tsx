@@ -7,6 +7,7 @@ describe('ChallengeCommitmentsExplainer', () => {
     render(
       <ChallengeCommitmentsExplainer
         locale="ro"
+        subject="city-hall"
         reportType="PRINCIPAL_AGGREGATED"
         inflationAdjusted={false}
         isPerCapita={false}
@@ -25,6 +26,7 @@ describe('ChallengeCommitmentsExplainer', () => {
     render(
       <ChallengeCommitmentsExplainer
         locale="ro"
+        subject="city-hall"
         reportType="DETAILED"
         inflationAdjusted={false}
         isPerCapita={false}
@@ -40,6 +42,7 @@ describe('ChallengeCommitmentsExplainer', () => {
     render(
       <ChallengeCommitmentsExplainer
         locale="en"
+        subject="city-hall"
         reportType="PRINCIPAL_AGGREGATED"
         inflationAdjusted={false}
         isPerCapita={false}
@@ -54,10 +57,27 @@ describe('ChallengeCommitmentsExplainer', () => {
     ).toBeInTheDocument()
   })
 
+  it.each([
+    ['ro', 'PRINCIPAL_AGGREGATED', /Totalurile includ atât angajamentele raportate direct de entitate, cât și instituțiile finanțate/],
+    ['ro', 'DETAILED', /raportate direct de această entitate\./],
+    ['en', 'PRINCIPAL_AGGREGATED', /both the commitments reported directly by the entity and the institutions financed/],
+    ['en', 'DETAILED', /reported directly by this entity\./],
+  ] as const)('calls only a city hall a city hall (%s, %s)', (locale, reportType, words) => {
+    const page = (subject: 'city-hall' | 'entity') => (
+      <ChallengeCommitmentsExplainer locale={locale} subject={subject} reportType={reportType} inflationAdjusted={false} isPerCapita={false} />
+    )
+    const { container, rerender } = render(page('entity'))
+    expect(container).toHaveTextContent(words)
+    expect(container).not.toHaveTextContent(/primări|city hall/)
+    rerender(page('city-hall'))
+    expect(container).toHaveTextContent(/primări|city hall/)
+  })
+
   it('appends the per-capita suffix', () => {
     render(
       <ChallengeCommitmentsExplainer
         locale="ro"
+        subject="city-hall"
         reportType="PRINCIPAL_AGGREGATED"
         inflationAdjusted={false}
         isPerCapita
@@ -73,6 +93,7 @@ describe('ChallengeCommitmentsExplainer', () => {
     render(
       <ChallengeCommitmentsExplainer
         locale="ro"
+        subject="city-hall"
         reportType="PRINCIPAL_AGGREGATED"
         inflationAdjusted
         isPerCapita={false}
@@ -88,6 +109,7 @@ describe('ChallengeCommitmentsExplainer', () => {
     render(
       <ChallengeCommitmentsExplainer
         locale="ro"
+        subject="city-hall"
         reportType="PRINCIPAL_AGGREGATED"
         inflationAdjusted
         isPerCapita
@@ -103,6 +125,7 @@ describe('ChallengeCommitmentsExplainer', () => {
     render(
       <ChallengeCommitmentsExplainer
         locale="ro"
+        subject="city-hall"
         reportType="PRINCIPAL_AGGREGATED"
         inflationAdjusted={false}
         isPerCapita={false}

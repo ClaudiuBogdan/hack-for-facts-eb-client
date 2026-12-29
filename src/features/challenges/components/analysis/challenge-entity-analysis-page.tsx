@@ -2483,6 +2483,7 @@ export function ChallengeEntityAnalysisPage({
                 <ChallengeCommitmentsExplainer
                   periodMovements={isRedesignOnlyApi && reportPeriod.type !== "YEAR"}
                   locale={locale}
+                  subject={isUatEntity ? 'city-hall' : 'entity'}
                   reportType={selectedReportType}
                   inflationAdjusted={appliedInflationAdjusted}
                   isPerCapita={normalizationMode === 'per_capita'}
