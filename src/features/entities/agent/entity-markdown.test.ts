@@ -47,10 +47,10 @@ const DETAILS = {
   balanceTrend: series([['2024', -5], ['2025', 10], ['2026', 10]]),
 }
 
-function render(overrides: { snapshot?: Partial<EntitySeoSnapshot>; details?: unknown; locale?: 'ro' | 'en'; status?: string; canonical?: string } = {}) {
+function render(overrides: { snapshot?: Partial<EntitySeoSnapshot>; details?: unknown; locale?: 'ro' | 'en'; status?: string; canonical?: string; reportType?: string; search?: string } = {}) {
   const loaderData: EntityMarkdownLoaderData = {
     entityPageBootstrap: {
-      executionContext: { effectiveReportType: 'PRINCIPAL_AGGREGATED' },
+      executionContext: { effectiveReportType: (overrides.reportType ?? 'PRINCIPAL_AGGREGATED') as 'PRINCIPAL_AGGREGATED' },
       exactQueryInputs: { entityDetails: {} as never },
       loaderPayload: { entitySeoSnapshot: { ...SNAPSHOT, ...overrides.snapshot } },
     },
@@ -62,12 +62,32 @@ function render(overrides: { snapshot?: Partial<EntitySeoSnapshot>; details?: un
     head: { title: 'Municipiul Bucuresti — Buget 2025 — Transparenta.eu', description: 'Descriere.', canonical: overrides.canonical ?? 'https://transparenta.eu/entities/4267117' },
     locale: overrides.locale ?? 'ro',
     siteUrl: 'https://transparenta.eu',
-    search: '',
+    search: overrides.search ?? '',
     now: NOW,
   })
 }
 
 describe('renderEntityMarkdown', () => {
+  it('keeps the view in its links to another year and to the other language: city hall alone never turns into the larger total', () => {
+    const linksOf = (markdown: string) => [...markdown.matchAll(/\[(\d{4}|English|Română)\]\(([^)]+)\)/gu)].map(([, label, url]) => [label, url])
+    const own = linksOf(render({ reportType: 'DETAILED', search: '?year=2024&report_type=DETAILED&currency=EUR' }))
+    expect(own).toContainEqual(['English', 'https://transparenta.eu/entities/4267117?year=2024&report_type=DETAILED&currency=EUR&lang=en'])
+    const years = own.filter(([label]) => /^\d/u.test(label!))
+    expect(years.length).toBeGreaterThan(1)
+    for (const [year, url] of years) expect(url).toBe(`https://transparenta.eu/entities/4267117.md?year=${year}&report_type=DETAILED&currency=EUR`)
+    const english = linksOf(render({ locale: 'en', reportType: 'DETAILED', search: '?report_type=DETAILED&lang=en' }))
+    expect(english).toContainEqual(['Română', 'https://transparenta.eu/entities/4267117?report_type=DETAILED'])
+    for (const [year, url] of english.filter(([label]) => /^\d/u.test(label!))) expect(url).toBe(`https://transparenta.eu/entities/4267117.md?report_type=DETAILED&lang=en&year=${year}`)
+    // A creditor as the site's own addresses write it, in quotation marks: its value stays.
+    const creditor = linksOf(render({ reportType: 'DETAILED', search: '?year=2024&report_type=DETAILED&main_creditor_cui=%224267117%22' })).filter(([label]) => /^\d/u.test(label!))
+    expect(creditor.length).toBeGreaterThan(1)
+    for (const [, url] of creditor) expect(new URL(url!).searchParams.get('main_creditor_cui')).toBe('"4267117"')
+    // English stays English where the query was withheld.
+    for (const [year, url] of linksOf(render({ locale: 'en' })).filter(([label]) => /^\d/u.test(label!))) expect(url).toBe(`https://transparenta.eu/entities/4267117.md?lang=en&year=${year}`)
+    // Without a view the addresses stay as short as they were.
+    expect(linksOf(render())).toContainEqual(['English', 'https://transparenta.eu/entities/4267117?lang=en'])
+  })
+
   it('opens with front matter from the head, then the heading the page shows', () => {
     const markdown = render()
 

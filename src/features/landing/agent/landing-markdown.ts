@@ -55,6 +55,7 @@ function pageUrl(siteUrl: string, path: string, locale: SeoLocale, search: Recor
 }
 
 function factUrl(siteUrl: string, link: NationalFactLink, locale: SeoLocale): string {
+  if ('release' in link) return link.release
   return 'dataset' in link ? pageUrl(siteUrl, `/ins/seturi/${encodeURIComponent(link.dataset)}`, locale) : pageUrl(siteUrl, '/national-budget/analytics', locale, link.budget)
 }
 
