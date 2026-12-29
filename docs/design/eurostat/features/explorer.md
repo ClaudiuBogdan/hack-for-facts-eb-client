@@ -76,3 +76,14 @@
 **Review scope** · Visual inspection in Chromium, including light and dark themes, and the client type and lint checks. No unit or end-to-end suites. The layout review used local captures with external requests blocked. Recheck direct access and the translation catalogs before any public release.
 
 **Refresh walkthrough** · In an isolated 390 px preview, a simulated response changed one value and its provisional flag. A subsequent simulated 503 preserved both, along with the version and count of one changed observation. The downloaded CSV contained 308 rows marked `live`. Reopening the URL restored the saved value, flag and 308-row `saved` export. The exercise used no upstream requests and changed no fixtures.
+
+## Reading ranks and differences · 30 December 2026
+
+**Decision** · Rank countries by the published number, highest first. A rank describes the value, without judging performance. For a budget balance, a larger deficit means a lower signed value. Count only member states with observations, exclude the EU aggregate and give equal values the same rank.
+
+**Examples from the saved data**
+
+- [Unemployment in 2025](http://127.0.0.1:4617/development/eurostat/explorer?indicator=UNE&year=2025) was 6.1% of the labour force in Romania and Italy. Eleven members had higher rates, so both ranked 12th. The first position was the highest unemployment rate. Romania was farthest from the EU rate in 2017, 2.2 percentage points below it. The closest year was 2025, 0.1 points above it.
+- [Revenue in 2025](http://127.0.0.1:4617/development/eurostat/explorer?indicator=TR&year=2025) was 35.6% of GDP in Romania. It ranked 24th among 26 reporting members. Denmark lacked a value.
+- [Romania and Poland](http://127.0.0.1:4617/development/eurostat/explorer?indicator=B9&peer=PL&year=2025) switched order during the period. Romania’s balance was 2.1 percentage points above Poland’s in 2015. The greatest absolute distance was 5.5 points below Poland in 2021. The closest was 0.1 points below in 2016.
+- [Romania and Hungary](http://127.0.0.1:4617/development/eurostat/explorer?indicator=B9&peer=HU&year=2017) both had a balance of −2.5% of GDP in 2017, a gap of zero. Equal extreme distances open the latest matching year.
