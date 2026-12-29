@@ -99,6 +99,14 @@ describe('contract-award route', () => {
     const shown = route.head({ params: { id: RECORD_ID }, loaderData: found(), match: { context } })
     expect(shown.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
     expect(shown.meta[0]?.title).toContain('Reabilitare școala gimnazială nr. 2 — ORAȘUL OTOPENI')
+    // One buyer can award two contracts of one title: the award's day tells their pages apart.
+    const titleOn = (awardDay: string | null) => {
+      const read = found()
+      return route.head({ params: { id: RECORD_ID }, loaderData: { ...read, read: { ...read.read, award: { ...read.read.award, awardDay } } }, match: { context } }).meta[0]?.title
+    }
+    expect(titleOn('2019-05-24')).toMatch(/ — 24 mai 2019 — /u)
+    expect(titleOn('2021-05-10')).toMatch(/ — 10 mai 2021 — /u)
+    for (const unreadable of [null, '', '2025-13-01', '2025-02-29', 'necunoscută']) expect(titleOn(unreadable)).toBe('Reabilitare școala gimnazială nr. 2 — ORAȘUL OTOPENI — Achiziții publice — Transparenta.eu')
     const outside = route.head({ params: { id: RECORD_ID }, loaderData: { id: RECORD_ID, read: { kind: 'outside' } }, match: { context } })
     expect(outside.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
   })

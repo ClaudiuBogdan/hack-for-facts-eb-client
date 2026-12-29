@@ -41,8 +41,9 @@ describe('the root route when it fails itself (ERR-002)', () => {
 
     expect(error).toEqual(new Error('the preference read failed'))
     expect(html).toMatch(/^<html lang="[a-z]{2}" class="light"><head>/u)
-    // The root's own head. Its stylesheet's address is the build's (`index.css?url` is empty here): see ERR-002's doc.
-    expect(html).toMatch(/<head>.*<title>Transparenta\.eu<\/title>.*<meta name="description" content="Explore Romania[^"]*"\/>.*<\/head>/su)
+    // The root's own head, in Romanian: there is no language to read. Its stylesheet's address is the build's
+    // (`index.css?url` is empty here): see ERR-002's doc.
+    expect(html).toMatch(/<head>.*<title>Transparenta\.eu<\/title>.*<meta name="description" content="Explorează datele[^"]*"\/>.*<\/head>/su)
     expect(html).toMatch(/<body>.*role="alert".*Pagina s-a rupt.*<\/body><\/html>$/su)
     expect(html).not.toContain('<main>page</main>')
   })

@@ -53,7 +53,7 @@ export function ProcurementContractAwardPage({ id, initialData }: { readonly id:
   const read = query.isError ? undefined : query.data
   const { i18n } = useLingui()
   const award = read?.kind === 'found' ? read.award : null
-  useClientDocumentTitle(buildContractAwardDocumentTitle(i18n, { title: award?.title ?? null, authorityName: authorityNameOf(award) }))
+  useClientDocumentTitle(buildContractAwardDocumentTitle(i18n, { title: award?.title ?? null, authorityName: authorityNameOf(award), awardDay: award?.awardDay ?? null }))
   useWarmRouteCode('/procurement/institutions/$cui')
   useCurrentId(id, read)
   const off = query.error instanceof CaRecordsOffError || (own?.off === true && query.isPending)
