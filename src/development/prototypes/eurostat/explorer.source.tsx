@@ -59,15 +59,19 @@ function downloadCsv(filename: string, content: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 5000)
 }
 
-function refreshMessage({ shown, pending, error, changes }: Explorer['live']): string {
+/** A retry changes the request status independently of the visible data version. */
+function refreshMessage({ pending, error }: Explorer['live']): string {
   if (pending) return t`Se cer datele de la Eurostat…`
   if (error !== undefined) return t`${error} Datele afișate au rămas neschimbate.`
-  if (!shown) return ''
-  if (changes === 0) return t`Date preluate direct din Eurostat. Nicio diferență față de copia salvată.`
+  return ''
+}
+
+function changesText(changes: number): string {
+  if (changes === 0) return t`Nicio diferență față de copia salvată.`
   return plural(changes, {
-    one: 'Date preluate direct din Eurostat. # valoare sau marcaj diferă față de copia salvată.',
-    few: 'Date preluate direct din Eurostat. # valori sau marcaje diferă față de copia salvată.',
-    other: 'Date preluate direct din Eurostat. # de valori sau marcaje diferă față de copia salvată.',
+    one: '# observație diferă față de copia salvată.',
+    few: '# observații diferă față de copia salvată.',
+    other: '# de observații diferă față de copia salvată.',
   })
 }
 
@@ -77,6 +81,7 @@ const LINK =
 export function SourceActions({ metric, series, live }: Pick<Explorer, 'metric' | 'series' | 'live'>) {
   const refreshButton = useRef<HTMLButtonElement>(null)
   const updated = formatDay(series.updated)
+  const retrieved = formatDay(series.retrieved)
   const message = refreshMessage(live)
 
   return (
@@ -108,48 +113,62 @@ export function SourceActions({ metric, series, live }: Pick<Explorer, 'metric' 
           </p>
         </div>
 
-        <div className="grid shrink-0 gap-2 sm:flex">
-          <Button
-            ref={refreshButton}
-            variant="outline"
-            className="h-11 sm:h-9"
-            // Not `disabled`: that would drop the keyboard focus from the button while it works.
-            aria-disabled={live.pending}
-            onClick={() => {
-              if (!live.pending) live.refresh()
-            }}
-          >
-            <RefreshCw className={cn('size-4', live.pending && 'motion-safe:animate-spin')} aria-hidden />
-            <Trans>Actualizează din Eurostat</Trans>
-          </Button>
-          <Button
-            variant="outline"
-            className="h-11 sm:h-9"
-            onClick={() => downloadCsv(`eurostat-${metric.id}.csv`, seriesCsv(series, metric, live.shown))}
-          >
-            <Download className="size-4" aria-hidden />
-            <Trans>Descarcă CSV</Trans>
-          </Button>
+        <div className="lg:w-[26rem] lg:shrink-0">
+          <div className="grid gap-2 sm:flex">
+            <Button
+              ref={refreshButton}
+              variant="outline"
+              className="h-11 sm:h-9"
+              // Not `disabled`: that would drop the keyboard focus from the button while it works.
+              aria-disabled={live.pending}
+              onClick={() => {
+                if (!live.pending) live.refresh()
+              }}
+            >
+              <RefreshCw className={cn('size-4', live.pending && 'motion-safe:animate-spin')} aria-hidden />
+              <Trans>Actualizează din Eurostat</Trans>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-11 sm:h-9"
+              onClick={() => downloadCsv(`eurostat-${metric.id}.csv`, seriesCsv(series, metric, live.shown))}
+            >
+              <Download className="size-4" aria-hidden />
+              <Trans>Descarcă CSV</Trans>
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            <Trans>
+              CSV-ul include versiunea afișată pentru toate statele și agregatul UE-27, pe toți anii
+              disponibili.
+            </Trans>
+          </p>
+          <div role="status" className="mt-2 space-y-1 text-sm">
+            <p>
+              {live.shown ? (
+                <>
+                  <Trans>Vezi datele preluate din Eurostat la {retrieved}.</Trans> {changesText(live.changes)}
+                </>
+              ) : (
+                <Trans>Vezi copia salvată la {retrieved}.</Trans>
+              )}
+            </p>
+            {message ? <p>{message}</p> : null}
+          </div>
+          {live.shown && !live.pending ? (
+            <Button
+              variant="link"
+              className="h-11 px-0 sm:h-9"
+              onClick={() => {
+                live.restore()
+                // This button leaves with the live data; the focus goes to the one that brings it back.
+                refreshButton.current?.focus({ preventScroll: true })
+              }}
+            >
+              <Trans>Revino la copia salvată</Trans>
+            </Button>
+          ) : null}
         </div>
-      </div>
-
-      <div className={cn('flex flex-wrap items-center gap-x-3', message && 'mt-3')}>
-        <p role="status" className="text-sm">
-          {message}
-        </p>
-        {live.shown && !live.pending ? (
-          <Button
-            variant="link"
-            className="h-11 px-0 sm:h-9"
-            onClick={() => {
-              live.restore()
-              // This button leaves with the live data; the focus goes to the one that brings it back.
-              refreshButton.current?.focus({ preventScroll: true })
-            }}
-          >
-            <Trans>Revino la copia salvată</Trans>
-          </Button>
-        ) : null}
       </div>
     </section>
   )

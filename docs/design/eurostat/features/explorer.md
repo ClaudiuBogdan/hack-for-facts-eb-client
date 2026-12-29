@@ -16,6 +16,10 @@
 
 **Decision** · The page renders from the sample on the server. An explicit refresh makes one credential-free direct request, with no referrer. While it runs, leave the prior figures visible. Only adopt a valid response for the selected indicator. Include the dataset identifier, retrieval date, source update and status flags in the CSV. Preserve every member and the published aggregate.
 
+### What a shared link preserves
+
+**Decision** · The link carries the selection. A fresh page opens the saved sample. If the link omits the year, the latest common year can differ between the sample and the refreshed version. To share the exact figures after refreshing, send the CSV. It covers the displayed indicator for all available countries and years, with the version in the `copy` column. A failed retry leaves the previous successful version available for export. The change count is per country and year, so a change to both a value and its flag counts once.
+
 ## Data contract
 
 **Fact** · The [sample files](../../../../src/development/prototypes/eurostat/fixtures/) are Eurostat Statistics responses retrieved on 29 December 2026. Each requests annual data from 2015 for the 27 member states and `EU27_2020`. The latter is Eurostat's aggregate. Every dataset retains its own update date and flags.
@@ -70,3 +74,5 @@
 **Walkthrough** · At 390 px, choosing Poland and 2024 for education showed 4% versus 5.6% of GDP and a tied rank of 24 out of 27. The map kept the selection. Moving forward to 2025 showed two missing values. The common-year action returned to 2024 with Poland still selected. A separate narrow review exposed a clipped Netherlands selector. At 320 px the chart and map switch now gets a separate row.
 
 **Review scope** · Visual inspection in Chromium, including light and dark themes, and the client type and lint checks. No unit or end-to-end suites. The layout review used local captures with external requests blocked. Recheck direct access and the translation catalogs before any public release.
+
+**Refresh walkthrough** · In an isolated 390 px preview, a simulated response changed one value and its provisional flag. A subsequent simulated 503 preserved both, along with the version and count of one changed observation. The downloaded CSV contained 308 rows marked `live`. Reopening the URL restored the saved value, flag and 308-row `saved` export. The exercise used no upstream requests and changed no fixtures.

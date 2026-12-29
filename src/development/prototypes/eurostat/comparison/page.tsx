@@ -76,6 +76,11 @@ export function ExplorerPage() {
         <div className="mt-3 grid gap-x-8 gap-y-2 @5xl/comparison:mt-5 @5xl/comparison:grid-cols-[16rem_minmax(0,1fr)] @5xl/comparison:grid-rows-[auto_1fr] @5xl/comparison:gap-y-8">
           <div className="min-w-0 @5xl/comparison:pt-1.5">
             <Answer {...shared} year={shown} settled={hover === null} onYear={setYear} />
+            {live.shown ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                <Trans>Linkul deschide copia salvată. Trimite CSV-ul pentru valorile afișate acum.</Trans>
+              </p>
+            ) : null}
           </div>
 
           <div className="min-w-0 @5xl/comparison:col-start-2 @5xl/comparison:row-span-2 @5xl/comparison:row-start-1">
