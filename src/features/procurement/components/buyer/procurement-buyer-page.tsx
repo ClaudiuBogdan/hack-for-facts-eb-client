@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -31,6 +31,7 @@ import { HomeBand } from '../home/home-chrome'
 import { HomeSectionNav } from '../home/home-section-nav'
 import { ProfileFallbackNotice } from '../profile/profile-fallback-notice'
 import { moneyFact } from '../profile/profile-facts'
+import { toBand } from '../profile/to-band'
 import { TimeToggle } from '../profile/profile-time-charts'
 import { AnalyticsLink } from '../supplier/supplier-parts'
 import { OldPortalNote } from '../profile/old-portal-note'
@@ -82,11 +83,6 @@ function institutionFacts(profile: BuyerProfile): HubFact[] {
   const { identity, period } = profile
   const cui = identity.cui
   const year = periodText(period)
-  const toBand = (id: string) => (label: ReactNode, className: string) => (
-    <a href={`#${id}`} className={className}>
-      {label}
-    </a>
-  )
   const facts: HubFact[] = []
   if (profile.direct.value !== null && (profile.direct.count ?? 0) > 0) {
     // No change for the first year nor for the year in progress (its last months may still be filling).

@@ -2,17 +2,32 @@
 
 `/procurement/contract-awards/$id`. Prototype: `/development/procurement/contract-award`
 (`?v=azi|fisa|benzi`, `&c=<key>`), on real contracts read live from the API.
-Code: `src/development/prototypes/procurement/contract-award/`, with the parts it shares with
-the other procurement prototypes in `shared/`.
+The prototype's code: `src/development/prototypes/procurement/contract-award/`.
 
-Status: **`benzi` chosen by the owner, 29 December 2026.** To be built on the real page.
+Status: **`benzi` chosen by the owner and built, 29 December 2026**, without the two parts the
+API does not serve yet (see „What the API should add").
 
-## What the page lacks today
+## The page's code (`src/features/procurement/`)
 
-It is a list of facts and the notice's text. It does not say how the firm was
-chosen, whether the contract is large or small for its institution, what else the
+| Part | Where |
+| --- | --- |
+| The page: its states, which bands it has, the figures | `components/contract-award/procurement-contract-award-page.tsx` |
+| Head, bands, drawings, small parts | `components/contract-award/award-{head,bands,charts,parts}.tsx` |
+| A year's contracts as points, and as a ranking (for the other pages too) | `components/awards/`, rules in `lib/award-marks.ts` |
+| Rules: what may be read, ranked, compared, said | `lib/contract-award-context.ts` |
+| Sentences | `lib/contract-award-context-text.ts` |
+| Reads around the award: the year, the category, the pair | `api/procurement-award-context-api.ts`, `hooks/use-award-context.ts` |
+
+The award is read by the server and the browser, as before; what stands around it, by the
+browser alone, each part on its own. A band with nothing to show is neither on the page nor in
+its menu; a failed read says so in its band and the award stands.
+
+## What the page lacked
+
+It was a list of facts and the notice's text. It did not say how the firm was
+chosen, whether the contract was large or small for its institution, what else the
 two did together, or which records of the same notice belong with it. A long title
-takes six lines and the notice's legal text fills most of the page.
+took six lines and the notice's legal text filled most of the page.
 
 ## What the page has to answer
 
@@ -45,14 +60,16 @@ takes six lines and the notice's legal text fills most of the page.
   computed from it.
 - **VAT.** SEAP does not say it for awards. An estimate stands beside the value as a
   figure of its own; no percentage is computed between them.
-- **Under review, or with no amount in lei.** Such an award is shown and never ranked, and
-  its amount is in no sum.
+- **Under review, or with no amount in lei.** Such an award is shown and never ranked or
+  drawn, and its amount is in no sum.
+- **In the country.** The award is compared with every contract of its kind of purchase,
+  orders included, or with the framework agreements when it is one.
 
 ## The variants
 
 | Key | Shape | For it | Against it |
 | --- | --- | --- | --- |
-| `azi` | Today's page | | See above |
+| `azi` | The page of before | | See above |
 | `fisa` | One sheet: the value, one grid of facts, what was bought; the context in a tinted band | The direct purchase page's shape; about a tenth shorter | No way to jump to a part |
 | `benzi` | A pinned bar, four figures that lead to their band, one band per question | The institution's and the firm's pages have this shape; easiest to move in | Longer |
 
@@ -75,7 +92,7 @@ five lines; the drawings below.
 
 ## What the API should add
 
-The prototype works around the first two; the page must not.
+The prototype works around the first two; the page does not, and leaves them out.
 
 1. The records of one notice, with a total. The prototype reads the institution's records
    of the same category and keeps the ones whose id names the notice, so it misses lots

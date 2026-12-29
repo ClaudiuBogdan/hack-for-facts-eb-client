@@ -9,7 +9,7 @@ where to read about one page today. A page that gets a new design gets its own f
 | Front door | `/procurement` | `design.md` §12; shorter version, chosen, not built yet: [`features/home-page.md`](features/home-page.md) |
 | Institution | `/procurement/institutions/$cui` | `design.md` §13, §15; new shape, chosen, not built yet: [`features/profile-pages.md`](features/profile-pages.md) |
 | Supplier | `/procurement/suppliers/$cui` | `design.md` §14, §15; new shape, chosen, not built yet: [`features/profile-pages.md`](features/profile-pages.md) |
-| Awarded contract | `/procurement/contract-awards/$id` | new shape, chosen, not built yet: [`features/contract-award-page.md`](features/contract-award-page.md) |
+| Awarded contract | `/procurement/contract-awards/$id` | new shape, built: [`features/contract-award-page.md`](features/contract-award-page.md) |
 | Direct purchase | `/procurement/direct-acquisitions/$id` | `design.md` §16, §24, §26 |
 | Analysis | `/procurement/analytics` | `design.md` §18 to §21, §25 |
 | Procedure, older contract page | `/procurement/procedures/$id`, `/procurement/contracts/$id` | `design.md` §17, §22; the API does not serve their data now |

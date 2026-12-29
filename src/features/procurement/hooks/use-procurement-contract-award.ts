@@ -32,7 +32,7 @@ export { procurementContractAwardKeys }
  * The switch off is the API's current state: asking again changes nothing. A snapshot mismatch or a republish has been
  * read twice already by the adapter: the read fails, and the reader's retry asks again.
  */
-const retry = (failureCount: number, error: unknown) =>
+export const retryContractAwards = (failureCount: number, error: unknown) =>
   !(error instanceof CaRecordsOffError || error instanceof CaTotalsOffError || error instanceof CaSnapshotMismatchError || error instanceof CaReadSpentError || isRepublished(error)) &&
   shouldRetryQuery(failureCount, error)
 
@@ -40,7 +40,7 @@ export function contractAwardQueryOptions(id: string, initialData?: ContractAwar
   return queryOptions({
     queryKey: procurementContractAwardKeys.award(id),
     queryFn: ({ signal }) => fetchContractAward(id, signal),
-    retry,
+    retry: retryContractAwards,
     ...DA_QUERY_CACHE,
     ...(initialData ? { initialData } : {}),
   })
@@ -63,7 +63,7 @@ export function useBuyerContractAwards(request: BuyerContractAwardsRequest | nul
   return useQuery({
     queryKey: request ? procurementContractAwardKeys.buyer(request.cui, request.from, request.to, request.sort, request.page) : [...procurementContractAwardKeys.all, 'buyer', 'none'],
     queryFn: ({ signal }) => fetchBuyerContractAwards(request!, signal),
-    retry,
+    retry: retryContractAwards,
     ...DA_QUERY_CACHE,
     // A later page is a signed-in reader's (owner, 1 December 2026): dropped when the reader changes; still a D6 read.
     ...(request !== null && request.page > 1 ? { meta: { ...DA_QUERY_CACHE.meta, ...AUTH_SCOPED_META } } : {}),
@@ -80,7 +80,7 @@ export function useBuyerContractAwardTotals(request: BuyerContractAwardTotalsReq
   return useQuery({
     queryKey: request ? procurementContractAwardKeys.buyerTotals(request.cui, request.from, request.to) : [...procurementContractAwardKeys.all, 'buyer-totals', 'none'],
     queryFn: ({ signal }) => fetchBuyerContractAwardTotals(request!, signal),
-    retry,
+    retry: retryContractAwards,
     ...DA_QUERY_CACHE,
     enabled: request !== null,
   })
@@ -95,7 +95,7 @@ export function useWinnerContractAwards(request: WinnerContractAwardsRequest) {
   return useQuery({
     queryKey: procurementContractAwardKeys.winner(request.code, request.year, request.sort, request.page),
     queryFn: ({ signal }) => fetchWinnerContractAwards(request, signal),
-    retry,
+    retry: retryContractAwards,
     ...DA_QUERY_CACHE,
     // A later page is a signed-in reader's (owner, 1 December 2026): dropped when the reader changes; still a D6 read.
     ...(request.page > 1 ? { meta: { ...DA_QUERY_CACHE.meta, ...AUTH_SCOPED_META } } : {}),
