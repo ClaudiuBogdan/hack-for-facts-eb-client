@@ -210,8 +210,12 @@ export interface CaRecordRow {
   readonly contractKind: string | null
   /** `framework_ceiling`: the most the framework may spend, not an award. */
   readonly ceiling: boolean
-  /** Under identity review: shown, in no total. */
+  /** Being checked, the contract's identity or its amount: shown, in no total. */
   readonly underReview: boolean
+  /** The amount is what is being checked, not the contract. */
+  readonly amountReview: boolean
+  /** In the totals: a record under review and one without a published amount are not. */
+  readonly counted: boolean
   readonly amountLei: number | null
   readonly nativeAmount: number | null
   readonly currency: string | null
@@ -236,7 +240,9 @@ function rowOf(raw: RawCaRow): CaRecordRow {
     recordId: raw.recordId,
     contractKind: raw.contractKind,
     ceiling: raw.valueKind === 'framework_ceiling',
-    underReview: raw.status !== 'awarded' || !raw.additive,
+    underReview: raw.status !== 'awarded',
+    amountReview: raw.status === 'amount_review',
+    counted: raw.status === 'awarded' && raw.additive,
     amountLei: amountOf(raw.amountLei),
     nativeAmount: amountOf(raw.nativeAmount),
     currency: clean(raw.currency),
@@ -404,11 +410,19 @@ export function mapContractAward(raw: RawContractAward): ContractAward {
   }
 }
 
+/** Why the amount is being checked, as the API flags it, and what the page does with it meanwhile. */
+function amountReviewNote(flags: ReadonlySet<string>): string {
+  if (flags.has('amount_against_estimate')) return t`Suma e în verificare: nu se potrivește cu estimarea din același anunț. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri.`
+  if (flags.has('repeated_ceiling')) return t`Suma e în verificare: același plafon pare adunat o dată pentru fiecare lot. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri.`
+  return t`Suma e în verificare. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri.`
+}
+
 /** What a record's flags and status mean for a reader; a flag the page has no words for says nothing. */
-export function caRecordNotes(record: Pick<CaRecordRow, 'flags' | 'underReview' | 'currency' | 'winnerCount'>): readonly string[] {
+export function caRecordNotes(record: Pick<CaRecordRow, 'flags' | 'underReview' | 'amountReview' | 'currency' | 'winnerCount'>): readonly string[] {
   const notes: string[] = []
-  if (record.underReview) notes.push(t`Identitatea contractului e în verificare: valoarea lui nu intră în niciun total.`)
   const flags = new Set(record.flags)
+  if (record.amountReview) notes.push(amountReviewNote(flags))
+  else if (record.underReview) notes.push(t`Identitatea contractului e în verificare: valoarea lui nu intră în niciun total.`)
   if (flags.has('joint_win') || record.winnerCount > 1) notes.push(t`Câștigat de o asociere: valoarea e a întregului contract; SEAP nu publică partea fiecărei firme.`)
   if (flags.has('foreign_equivalent') && record.currency) {
     const currency = record.currency

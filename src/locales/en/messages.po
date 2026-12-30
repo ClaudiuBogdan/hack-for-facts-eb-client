@@ -64422,6 +64422,18 @@ msgstr "the sum of the {all}, as MIPE reports them"
 msgid "Suma celor două solduri"
 msgstr "Suma celor două solduri"
 
+#: src/features/procurement/lib/contract-award-model.ts:416
+msgid "Suma e în verificare: același plafon pare adunat o dată pentru fiecare lot. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri."
+msgstr "The amount is being checked: the same ceiling seems to have been added once for each lot. We show it as it appears in SEAP, but we do not add it to totals."
+
+#: src/features/procurement/lib/contract-award-model.ts:415
+msgid "Suma e în verificare: nu se potrivește cu estimarea din același anunț. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri."
+msgstr "The amount is being checked: it does not match the estimate in the same notice. We show it as it appears in SEAP, but we do not add it to totals."
+
+#: src/features/procurement/lib/contract-award-model.ts:417
+msgid "Suma e în verificare. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri."
+msgstr "The amount is being checked. We show it as it appears in SEAP, but we do not add it to totals."
+
 #: src/features/procurement/lib/caveat-text.ts:268
 msgid "Suma nerepartizată este numărată în regiunea membrului care reprezintă asocierea."
 msgstr "Suma nerepartizată este numărată în regiunea membrului care reprezintă asocierea."
