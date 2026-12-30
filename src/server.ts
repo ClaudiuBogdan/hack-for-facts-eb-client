@@ -21,13 +21,16 @@ import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, htmlVariesOnAcce
 import { env, getRuntimeConfigBootstrapScript } from '@/config/env'
 import { createStudyReader } from '@/server/study-pages'
 import { finalizePublicHtml, getPublicHtmlCacheMode } from '@/server/public-html-cache'
+import { refuseRequest } from '@/server/request-method'
 import { readMarkdownRequest, routeAgentRequest, stripMarkdownSuffix } from '@/server/agent/representation'
 
 installRequestScopedI18n()
 installServerCatalogs()
 
 /**
- * The default TanStack Start server entry, plus five things:
+ * The default TanStack Start server entry, plus six things:
+ * - a method the address does not take is answered here
+ *   (`src/server/request-method.ts`), before any route runs;
  * - each request gets its own Lingui state (`lib/i18n-request-scope.ts`), so
  *   concurrent renders keep their own language and catalogs;
  * - a status a loader set with `setResponseStatus` reaches the HTML response.
@@ -104,6 +107,9 @@ const fetch: RequestHandler<Register> = async (
   ...args: Parameters<typeof startFetch>
 ) => {
   const [request, ...rest] = args
+  const refused = refuseRequest(request)
+  if (refused) return refused
+
   const url = new URL(request.url)
   // Use the incoming query before the router normalizes repeated parameters and encoding.
   if (url.pathname === '/ong' && (request.method === 'GET' || request.method === 'HEAD')) {

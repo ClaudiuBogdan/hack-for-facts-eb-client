@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
 import { useBuyerContractAwards } from '../../hooks/use-procurement-contract-award'
@@ -18,7 +19,7 @@ import { periodLinkSearch, periodYear } from '../../lib/profile-period'
 import { cutoffRuleText, periodBeforeText, periodLongText, periodText } from '../../lib/profile-period-text'
 import { comparableYears } from '../../lib/supplier-links'
 import { daSuppliersUnavailableText } from '../../lib/withheld-party'
-import { AwardRow } from '../buyer/buyer-awards-band'
+import { AwardRow } from '../contract-award/award-list'
 import { SupplierRankRows } from '../buyer/buyer-rows'
 import { institutionColumnsOf } from '../../lib/buyer-years'
 import { OldPortalNote } from '../profile/old-portal-note'
@@ -310,14 +311,9 @@ export function WhoCard({ profile }: { readonly profile: BuyerProfile }) {
       }
       foot={
         <>
-          <Door profile={profile} hash="de-la-cine">
-            {direct && awards ? (
-              <Trans>Toți furnizorii și câștigătorii contractelor</Trans>
-            ) : direct ? (
-              <Trans>Toți furnizorii, an de an</Trans>
-            ) : (
-              <Trans>Toți câștigătorii contractelor</Trans>
-            )}
+          {/* The page's „De la cine" lists the direct purchases' firms; the contracts' winners stand with the contracts. */}
+          <Door profile={profile} hash={direct ? 'de-la-cine' : 'contracte'}>
+            {direct ? <Trans>Toți furnizorii, an de an</Trans> : <Trans>Toți câștigătorii contractelor</Trans>}
           </Door>
           <AnalyticsLink
             search={institutionLinkOf(cui, { tip: direct ? 'directe' : 'contracte', period: profile.period, dupa: 'firma' })}
@@ -417,14 +413,17 @@ const DOOR_ITEM_CLASS = 'flex min-h-11 items-center justify-between gap-3 border
 
 /** What the summary leaves out, each as a door: the institution page's other sections, then the analysis on the institution. */
 export function DoorsCard({ profile }: { readonly profile: BuyerProfile }) {
+  const language = useLinkLanguage()
   const cui = profile.identity.cui
   const lastYear = profile.partYear ?? profile.latest
   const hasDirect = profile.directYears.some((point) => (point.count ?? 0) > 0)
   const hasAwards = profile.awardYears.some((point) => (point.count ?? 0) > 0)
   const empty = isEmptyYear(profile)
+  // The page's bands of direct purchases, there only for a period that has some.
+  const directBands = profile.directPublished && (profile.direct.count ?? 0) > 0
   const here = (hash: string, label: ReactNode) => (
     <li>
-      <Link to="/procurement/institutions/$cui" params={{ cui }} search={periodLinkSearch(profile.period)} hash={hash} data-door={hash} className={DOOR_ITEM_CLASS}>
+      <Link to="/procurement/institutions/$cui" params={{ cui }} search={{ ...periodLinkSearch(profile.period), ...language }} hash={hash} data-door={hash} className={DOOR_ITEM_CLASS}>
         {label}
         <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Link>
@@ -447,9 +446,9 @@ export function DoorsCard({ profile }: { readonly profile: BuyerProfile }) {
             <Trans>Pe pagina de achiziții</Trans>
           </span>
           <ul className="mt-1">
-            {empty ? null : here('cum', <Trans>Cum cumpără: direct sau prin proceduri</Trans>)}
-            {empty ? null : here('ce', <Trans>Ce cumpără, pe categorii</Trans>)}
-            {!empty && profile.directPublished && (profile.direct.count ?? 0) > 0 ? here('cele-mai-mari', <Trans>Cele mai mari achiziții directe</Trans>) : null}
+            {directBands ? here('ce', <Trans>Ce cumpără, pe categorii</Trans>) : null}
+            {empty ? null : here('contracte', <Trans>Contractele, pe anunțuri</Trans>)}
+            {directBands ? here('cele-mai-mari', <Trans>Cele mai mari achiziții directe</Trans>) : null}
             {here('despre', <Trans>Instituția și sursa datelor</Trans>)}
           </ul>
         </div>

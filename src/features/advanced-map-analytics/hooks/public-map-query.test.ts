@@ -53,7 +53,7 @@ it('asks the network again when a response could not be decoded', async () => {
   const queryClient = client();
   fetchPayload.mockResolvedValueOnce({ title: 'bad' }).mockResolvedValueOnce({ title: 'good' });
   decode.mockImplementationOnce(() => {
-    throw new Error('grouped-series data missing');
+    throw new Error('not a map');
   });
 
   startPublicMapRead(queryClient, 'm3');
@@ -116,7 +116,7 @@ it('aborts and forgets a read nobody takes, so an abandoned hover holds no conne
   fetchPayload.mockImplementation(() => new Promise(() => {}));
 
   startPublicMapRead(queryClient, 'm8');
-  const signal = fetchPayload.mock.calls[0]![1] as AbortSignal;
+  const signal = (fetchPayload.mock.calls[0]![1] as { signal: AbortSignal }).signal;
   expect(signal.aborted).toBe(false);
   vi.advanceTimersByTime(15_001);
 
@@ -149,7 +149,7 @@ it('aborts a read a newer one replaces', () => {
   fetchPayload.mockImplementation(() => new Promise(() => {}));
 
   startPublicMapRead(queryClient, 'm11');
-  const first = fetchPayload.mock.calls[0]![1] as AbortSignal;
+  const first = (fetchPayload.mock.calls[0]![1] as { signal: AbortSignal }).signal;
   dropPublicMapReads(['m11']);
   expect(first.aborted).toBe(true);
 });
@@ -160,11 +160,37 @@ it('aborts an expired read when a newer one for the same map replaces it, and ha
   fetchPayload.mockImplementation(() => new Promise(() => {}));
 
   startPublicMapRead(queryClient, 'm12');
-  const first = fetchPayload.mock.calls[0]![1] as AbortSignal;
+  const first = (fetchPayload.mock.calls[0]![1] as { signal: AbortSignal }).signal;
   vi.setSystemTime(Date.now() + 15_001);
   startPublicMapRead(queryClient, 'm12');
 
   expect(first.aborted).toBe(true);
   expect(fetchPayload).toHaveBeenCalledTimes(2);
   expect(takePublicMapRead('m12')).toBeDefined();
+});
+
+it('does not wait for slow figures on the first read, from the route, the page or the server alike', async () => {
+  const queryClient = client();
+  fetchPayload.mockResolvedValue({ title: 'one' });
+
+  startPublicMapRead(queryClient, 'm6');
+  await queryClient.fetchQuery(advancedMapAnalyticsPublicMapQueryOptions('m7'));
+
+  expect(fetchPayload).toHaveBeenCalledWith('m6', { signal: expect.any(AbortSignal), figuresWaitMs: 1500 });
+  expect(fetchPayload).toHaveBeenCalledWith('m7', { signal: undefined, figuresWaitMs: 1500 });
+});
+
+it('reads a map the page already has again whole, so it never loses the figures it shows', async () => {
+  const queryClient = client();
+  fetchPayload.mockResolvedValue({ title: 'one' });
+  await queryClient.fetchQuery(advancedMapAnalyticsPublicMapQueryOptions('m8'));
+  fetchPayload.mockClear();
+
+  await queryClient.fetchQuery({ ...advancedMapAnalyticsPublicMapQueryOptions('m8'), staleTime: 0 });
+  await queryClient.invalidateQueries({ queryKey: ['advanced-map-analytics', 'public', 'm8'], refetchType: 'none' });
+  startPublicMapRead(queryClient, 'm8');
+
+  expect(fetchPayload.mock.calls.map(([, options]) => options.figuresWaitMs)).toEqual([undefined, undefined]);
+  // The first answer may come without its figures, a later one never.
+  expect(decode.mock.calls.map(([, options]) => options)).toEqual([{ whole: false }, { whole: true }]);
 });

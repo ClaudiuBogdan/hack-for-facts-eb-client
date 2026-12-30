@@ -93,6 +93,10 @@ const GUIDE = read('public/api-guide.md')
 const SKILLS = JSON.parse(read('public/.well-known/agent-skills/index.json')).skills as readonly { readonly url: string; readonly digest: string }[]
 
 describe('the agent skills index', () => {
+  it('names both addresses an institution’s Markdown can give, in the guide and in the skill', () => {
+    for (const file of ['public/api-guide.md', 'public/.well-known/agent-skills/compare-municipal-spending/SKILL.md']) expect(read(file), file).toMatch(/`url`[^\n]*`evolution_url`/u)
+  })
+
   it('lists every skill file with the digest of its bytes: an installer refuses any other', () => {
     expect(SKILLS.map(({ url }) => url).sort()).toEqual(globSync('.well-known/agent-skills/*/SKILL.md', { cwd: PUBLIC }).map((file) => `/${file}`).sort())
     for (const { url, digest } of SKILLS) {
@@ -308,6 +312,15 @@ describe('api-guide.md', () => {
     // The parts that answers left out, in one place, as a list to write from.
     const whole = section.split('\n').find((line) => line.startsWith('- A whole answer about direct purchases gives'))
     for (const part of ['number of records', 'refused', 'amount', 'period', 'VAT', 'where the pages show them', 'left out', 'how many of the listed records you read', 'filters', 'payment']) expect(whole).toContain(part)
+    // A question can hold a false premise, and a group count can come without saying which records it covers (reader trial, 29 December 2026).
+    // Two premises, each corrected on its own: a page can define a number of firms and still show no payment.
+    expect(section).toMatch(/correct in the first sentence each of these that applies\. It speaks of money paid and the page shows no payment: say so, and name the amount, if one is shown, as the page does \(a counted, reported or awarded value, or a ceiling\)\. .+ It speaks of a number of firms and the page shows only the number under “Firme”: say that this is a number of supplier groups\. A number of firms that the page defines as such stands\./u)
+    expect(section).not.toContain('shows neither')
+    // Reader trial, 30 December 2026: across two earlier versions, 10 of 16 first sentences left the payment unchallenged, versus 0 of 8 with these words.
+    expect(section).toContain('“The page does not show how much was paid” is not enough: it leaves the payment standing. Say “no payment is shown”.')
+    expect(suppliers).toMatch(/when the answer does not say which and it matters, tell the reader that this is not known/u)
+    expect(suppliers).toMatch(/Whether the number of records behind the amount is given is a separate matter/u)
+    expect(suppliers).toMatch(/number of known firms with its own definition/u)
     // Not every list holds one; and only a counted value is known to be in lei without VAT (direct-purchase-value-text.ts).
     expect(whole).toContain('may be among them, unless a value range applies')
     // Contract awards hold the orders under framework agreements too; whether VAT is in an award is said only by some of their pages (contract-award-text.ts).
@@ -329,8 +342,26 @@ describe('api-guide.md', () => {
     expect(GUIDE).toMatch(/`\/ins\/teritorii\/\{siruta\}`[^\n]*\]\(https:\/\/transparenta\.eu\/ins\/teritorii\/54975\)/u)
   })
 
+  it('has a reader settle place and measure before an INS figure, and says what a dataset or an answer may lack', () => {
+    expect(GUIDE).toMatch(/Settle three things first: the place \(the country, a county or a locality; a county and its municipality can share a name\), the year and, for population, residents or people by domicile/u)
+    expect(GUIDE).toMatch(/Some datasets are listed without figures/u)
+    expect(GUIDE).toMatch(/`source_updated` where the answer has it/u)
+  })
+
   it('asks for an address with its place and years for every INS figure, the national one too', () => {
     expect(GUIDE).toMatch(/For each figure cite the `url`[^\n]*for Romania too, as in `teritoriu=cod%3ARO&din=2025&pana=2025`/u)
+  })
+
+  it('says how to find an act without a browser: the finder lists nothing there (reader trial, 29 December 2026)', () => {
+    const line = GUIDE.split('\n').find((text) => text.includes('Without a browser'))
+    expect(line).toContain('Without a browser the finder lists nothing.')
+    expect(line).toContain('{"query":"{ legalSearch(q: \\"Legea 47/1992\\", limit: 5) { acts { act { actId displayCitation issuerSlug status } } caveats } }"}')
+    // Several issuers can have an act of one number and year.
+    expect(line).toMatch(/`search_legal_acts`[^\n]*Take the act whose citation and issuer are the ones asked for[^\n]*`\/legislation\/acts\/\{actId\}`/u)
+    // "Legea 999/2019" brings HG 999/2019 first, with a caveat that the citation was not found (dev, 29 December 2026).
+    expect(line).toMatch(/When the caveats say that the citation was not found, the acts listed only match its text: say that the search did not find the act by that citation, which does not prove that it does not exist\./u)
+    // The query is one the server's schema answers: the finder's own.
+    expect(read('src/features/legal/api/legal-search-api.live.ts')).toMatch(/legalSearch\(q: \$q[^)]*limit: \$limit\) \{\s*acts \{[^}]*act \{\s*actId\s*displayCitation/u)
   })
 
   it('keeps the exceptions that the pages know: a repealed act found by its citation, an edition with no count, a series shorter than its dataset', () => {

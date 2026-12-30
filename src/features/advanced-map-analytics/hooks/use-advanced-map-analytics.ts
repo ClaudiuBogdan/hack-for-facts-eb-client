@@ -1,7 +1,6 @@
 import { useOptionalUser } from '@/lib/auth';
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { dropPublicMapReads, keepPublicMapGone, PUBLIC_MAP_STALE_MS, publicMapQueryKey, takePublicMapRead } from './public-map-read';
-import { fetchPublicMapPayload } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport';
+import { dropPublicMapReads, hasPublicMap, keepPublicMapGone, PUBLIC_MAP_STALE_MS, publicMapQueryKey, readPublicMapForPage, takePublicMapRead } from './public-map-read';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 import {
   createAdvancedMapAnalyticsMap,
@@ -10,7 +9,6 @@ import {
   getAdvancedMapAnalyticsMap,
   getAdvancedMapAnalyticsSnapshot,
   decodePublicMapPayload,
-  getPublicAdvancedMapAnalyticsMap,
   listAdvancedMapAnalyticsMaps,
   listAdvancedMapAnalyticsSnapshots,
   updateAdvancedMapAnalyticsMap,
@@ -168,12 +166,12 @@ export function advancedMapAnalyticsPublicMapQueryOptions(publicId: string) {
     // an analysis reads no county shapes.
     queryFn: async ({ client, queryKey }) => {
       try {
-        // The server reads and decodes in one go; its render is hydrated as is.
-        if (import.meta.env.SSR) return await getPublicAdvancedMapAnalyticsMap(publicId);
         // In the browser the route started this read at the click: the first
         // fetch takes it, so a visit makes one request; a retry or a refetch
-        // asks the network again, as any query does.
-        return decodePublicMapPayload(await (takePublicMapRead(publicId) ?? fetchPublicMapPayload(publicId)));
+        // asks the network again, as any query does. The server starts none:
+        // it reads here, and its render is hydrated as is.
+        const payload = await (takePublicMapRead(publicId) ?? readPublicMapForPage(client, publicId));
+        return decodePublicMapPayload(payload, { whole: hasPublicMap(client, publicId) });
       } catch (error) {
         // A map the API said is gone stays gone until a read succeeds: a later
         // failure of another kind does not bring back the copy the cache holds.

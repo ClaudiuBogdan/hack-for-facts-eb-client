@@ -9,16 +9,12 @@ import type {
 import type { SupportedLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { cohesionBand, cohesionRank } from '../lib/group-roster'
 import { withParliamentSiteKeys } from '../lib/parliament-list-address'
 import { memberChoiceLabel } from '../lib/vote-position-labels'
 import {
   GROUP_BALLOT_COLORS,
   GROUP_BALLOT_LABELS,
-  groupBadgeClassName,
   groupCardClassName,
-  groupCohesionBandLabel,
-  groupCohesionBandToneClassName,
   groupEyebrowClassName,
   groupMutedTextClassName,
 } from '../lib/group-theme'
@@ -35,11 +31,6 @@ function formatDay(iso: string, locale: SupportedLocale): string {
     year: 'numeric',
     timeZone: 'UTC',
   })
-}
-
-/** „locul 2 din 7 grupuri din cameră". */
-function rankText(place: number, groups: number): string {
-  return t`locul ${place} din ${groups} grupuri din cameră`
 }
 
 type Segment = {
@@ -107,7 +98,11 @@ type Props = {
 }
 
 /**
- * "Cum a votat grupul" — the group's ballot split and how united it was.
+ * "Cum a votat grupul" — the group's ballot split.
+ *
+ * `cohesionIndex` is not shown: it adds up the ballots of the whole window, so
+ * it cannot say whether the group voted together. It waits for a score taken
+ * vote by vote (PDL-017).
  *
  * Every number here is bounded by a WINDOW, and the window is printed in the
  * panel: `parliamentVoteCohesion` refuses spans wider than 500 votes, so this
@@ -160,13 +155,7 @@ export function ParliamentGroupCohesionPanel({
   }
 
   const parts = segments(row)
-  const band =
-    row.cohesionIndex === undefined
-      ? undefined
-      : cohesionBand(row.cohesionIndex)
-  const rank = rows?.length ? cohesionRank(row, rows) : undefined
   const total = row.voteCount
-  const rankLine = rank ? rankText(rank.rank, rank.total) : undefined
 
   return (
     <div className={cn(groupCardClassName, 'p-5 sm:p-6')}>
@@ -242,34 +231,6 @@ export function ParliamentGroupCohesionPanel({
           {t`Sursa nu raportează repartiția voturilor pentru acest grup în perioada de mai sus.`}
         </p>
       )}
-
-      {band && row.cohesionIndex !== undefined ? (
-        <div className="mt-6 border-t border-parliament-border pt-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              className={cn(
-                groupBadgeClassName,
-                'border-2',
-                groupCohesionBandToneClassName[band],
-              )}
-            >
-              {i18n._(groupCohesionBandLabel[band])}
-            </span>
-            <span className="text-lg font-bold tabular-nums">
-              {row.cohesionIndex.toLocaleString(tag, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </span>
-            {rankLine ? (
-              <span className={groupMutedTextClassName}>{rankLine}</span>
-            ) : null}
-          </div>
-          <p className={cn(groupMutedTextClassName, 'mt-2')}>
-            {t`Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă.`}
-          </p>
-        </div>
-      ) : null}
     </div>
   )
 }

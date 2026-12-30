@@ -61,13 +61,12 @@ import { isPersonCode } from '../lib/buyer-links'
 /**
  * One buyer's page, read as:
  *
- * 1. The profile, three requests side by side (the API resolves one
+ * 1. The profile, two requests side by side (the API resolves one
  *    request's fields one after another): the keys (the year's suppliers,
  *    the top sellers since 2018, the buyer's county on its records), the
  *    figures (the year's populations and the year before, the years since
- *    2019, the months, supplier counties, procedures), and the contract
- *    awards' CPV levels for the reader's categories — and beside them the budget platform's
- *    identity record, which fails soft (`partial`), and SEAP's cutoff, the
+ *    2019, the months, supplier counties, procedures) — and beside them the
+ *    framework agreements, the budget platform's identity record, which fails soft (`partial`), and SEAP's cutoff, the
  *    shared read (`procurement-cutoff.ts`). The year in progress waits for
  *    the cutoff, which bounds its reads (through its month, compared with
  *    nothing); a complete year starts at once.
@@ -95,7 +94,12 @@ const AWARDS = { grain: 'contract', recordKind: 'contract_award' } as const
 
 /** The budget platform's `CUI` scalar takes at most ten digits; a longer identifier has no entity record to read. */
 const ENTITY_CUI = /^\d{1,10}$/
-/** The CPV levels read flat for the reader's categories, coarsest first: each alias ends with its level. */
+/**
+ * The CPV levels read for the reader's categories, coarsest first: each alias ends with its level. One flat read per
+ * level, not the front door's drilled tree: fewer reads, finer everywhere. Each level keeps what the next does not hold
+ * (`levelCpvLeaves`), so a large buyer's codes past the API's hundred stay with their parent code: a little precision
+ * lost, no money.
+ */
 const CPV_LEVELS = [
   ['Divisions', 'cpvDivision'],
   ['Groups', 'cpvGroup'],
@@ -258,18 +262,7 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
         ]
       : []),
   ]
-  // The direct purchases' levels are a request of their own (`buyerDirectCategoryFields`): the profile does not wait for them.
-  fields.push(...cpvLevelFields('awards', inPeriod, AWARDS))
   return fields.map((field) => ({ ...field, group: groupOf(field.alias) }))
-}
-
-/**
- * One flat read per CPV level, not the front door's drilled tree: fewer reads, finer everywhere. Each level
- * keeps what the next does not hold (`levelCpvLeaves`), so a large buyer's codes past the API's hundred stay with their parent
- * code: a little precision lost, no money.
- */
-function cpvLevelFields(grain: 'direct' | 'awards', inPeriod: Readonly<Record<string, unknown>>, base: Readonly<Record<string, unknown>>): BuyerField[] {
-  return CPV_LEVELS.map(([level, dimension]) => ({ alias: `${grain}${level}`, kind: 'breakdown', scope: { ...inPeriod, ...base }, args: `dimension: ${dimension}, topN: 100, rankBy: value` }))
 }
 
 /** The verdicts that answer: `degraded` answers with a gap the API discloses; `abstained`, or none, does not. */
@@ -282,7 +275,8 @@ function scopeOf(period: ProfilePeriod): PeriodScope {
 
 /** The direct purchases' CPV levels for a profile's own period: the band never shows another period's categories. */
 export function buyerDirectCategoryFields(cui: string, period: ProfilePeriod): BuyerField[] {
-  return cpvLevelFields('direct', { authorityCui: cui, ...scopeOf(period) }, DIRECT).map((field) => ({ ...field, withVerdict: true }))
+  const scope = { authorityCui: cui, ...scopeOf(period), ...DIRECT }
+  return CPV_LEVELS.map(([level, dimension]) => ({ alias: `direct${level}`, kind: 'breakdown', scope, args: `dimension: ${dimension}, topN: 100, rankBy: value`, withVerdict: true }))
 }
 
 /** Whether every level answered: a level missing, abstained (the API's gate shut, its buckets empty) or with no verdict is no answer, never „none". */
@@ -293,10 +287,10 @@ function answeredEveryLevel(raw: RawBuyerProfile, fields: readonly BuyerField[])
   })
 }
 
-/** A grain's CPV levels, read flat, as the reader's categories; a level not read is no bucket. */
-function categoriesOf(raw: RawBuyerProfile, grain: 'direct' | 'awards'): readonly CategoryFigure[] {
+/** The direct purchases' CPV levels, read flat, as the reader's categories; a level not read is no bucket. */
+function categoriesOf(raw: RawBuyerProfile): readonly CategoryFigure[] {
   const breakdown = (alias: string) => (raw[alias] === undefined ? [] : buyerBreakdownSchema.parse(raw[alias]))
-  const { leaves, unknown } = levelCpvLeaves(CPV_LEVELS.map(([level]) => cpvBuckets(breakdown(`${grain}${level}`))))
+  const { leaves, unknown } = levelCpvLeaves(CPV_LEVELS.map(([level]) => cpvBuckets(breakdown(`direct${level}`))))
   return readerCategories(leaves, unknown)
 }
 
@@ -313,7 +307,6 @@ const FRAMEWORKS_ALIAS = 'frameworks'
 function groupOf(alias: string): BuyerFieldGroup {
   if (KEY_ALIASES.has(alias)) return 'keys'
   if (alias === FRAMEWORKS_ALIAS) return 'frameworks'
-  if (CPV_LEVELS.some(([level]) => alias.endsWith(level))) return 'categories'
   return 'figures'
 }
 
@@ -339,7 +332,7 @@ async function readSeapName(cui: string, signal: AbortSignal | undefined): Promi
   }
 }
 
-/** The profile's three requests, merged and mapped with SEAP's cutoff; names, the matrix and the county share are the follow-up's; the direct purchases' categories are their own read. */
+/** The profile's requests, merged and mapped with SEAP's cutoff; names, the matrix and the county share are the follow-up's; the direct purchases' categories are their own read. */
 export function mapBuyerProfile(
   raw: RawBuyerProfile,
   cui: string,
@@ -431,7 +424,6 @@ export function mapBuyerProfile(
     // No 13-digit code among them: a person's code has no years read, no name kept and no link (root's condition).
     daNames: new Map(topBuckets(breakdown('spanSuppliers')).flatMap((bucket) => (isShownDaSupplierBucket(bucket) && !isPersonCode(bucket.key) ? [[bucket.key, daSupplierBucketName(bucket)] as const] : []))),
     daLinked: new Set(topBuckets(breakdown('spanSuppliers')).flatMap((bucket) => (isLinkedDaSupplierBucket(bucket) && !isPersonCode(bucket.key) ? [bucket.key] : []))),
-    categories: { contract: categoriesOf(raw, 'awards') },
     supplierCounties: counties,
     supplierPlaces: raw.directCounties !== undefined,
     supplierCountiesRankedBy: supplierPlaces[0]?.rankedBy === 'count' ? 'count' : 'value',
@@ -505,7 +497,6 @@ export function buyerFirmYearFields(cui: string, latest: number, partThrough: st
 const PROFILE_REQUESTS: readonly { readonly group: BuyerFieldGroup; readonly operationName: string }[] = [
   { group: 'keys', operationName: 'ProcurementBuyerKeys' },
   { group: 'figures', operationName: 'ProcurementBuyerFigures' },
-  { group: 'categories', operationName: 'ProcurementBuyerCategories' },
 ]
 
 /** The API's refusal of a framework read while its build reports no framework roles (legacy procurement off): this code, on the field, naming the role. */
@@ -569,15 +560,14 @@ async function readBuyerIdentity(cui: string, year: number, signal?: AbortSignal
 }
 
 /**
- * The buyer's page for a period. The profile is three requests side by side —
+ * The buyer's page for a period. The profile is two requests side by side —
  * the API resolves one request's fields one after another — and the
- * follow-up starts as soon as the keys land, beside the figures and the CPV
- * tree. A follow-up that fails twice leaves the page `partial` (CUIs, no
+ * follow-up starts as soon as the keys land, beside the figures. A follow-up that fails twice leaves the page `partial` (CUIs, no
  * matrix, no county share) rather than failing it, as does a cutoff that
  * cannot be read; a reader who left fails it.
  *
  * `onNaming` is handed the buyer's name as it is read, apart from the
- * profile: a server render whose keys, figures, categories or frameworks
+ * profile: a server render whose keys, figures or frameworks
  * failed can still say whose page it is.
  */
 export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, signal?: AbortSignal, onNaming?: (name: Promise<string | null>) => void): Promise<BuyerProfile> {
@@ -598,11 +588,11 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   const fellBack = choice === RECENT && period.kind !== 'recent'
   const reads = await daSupplierReads()
   const fields = buyerProfileFields(cui, period, latest, reads)
-  const [keysRead, figuresRead, categoriesRead] = PROFILE_REQUESTS.map(({ group, operationName }) => {
+  const [keysRead, figuresRead] = PROFILE_REQUESTS.map(({ group, operationName }) => {
     const own = fields.filter((field) => field.group === group)
     const variables: Record<string, unknown> = Object.fromEntries(own.map((field) => [field.alias, field.scope]))
     return graphqlQuery<RawBuyerProfile>(procurementBuyerQuery(operationName, own, false), variables, { operationName, signal })
-  }) as [Promise<RawBuyerProfile>, Promise<RawBuyerProfile>, Promise<RawBuyerProfile>]
+  }) as [Promise<RawBuyerProfile>, Promise<RawBuyerProfile>]
   const frameworksRead = readFrameworks(fields, signal)
   // The firms per year: a supplier figure (not read while the API refuses them), in a request of its own under its own
   // short deadline. It never rejects, so it can neither fail the profile nor hold it, and it never marks it partial.
@@ -662,11 +652,10 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   )
   seapRead.catch(() => undefined)
 
-  const [keysRaw, figuresRaw, frameworksRaw, categoriesRaw, identity, extras, cutoff, firmsRaw, seap] = await Promise.all([
+  const [keysRaw, figuresRaw, frameworksRaw, identity, extras, cutoff, firmsRaw, seap] = await Promise.all([
     keysRead,
     figuresRead,
     frameworksRead,
-    categoriesRead,
     identityRead,
     extrasRead,
     cutoffRead,
@@ -674,7 +663,7 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
     seapRead,
   ])
   const firmsByYear = partyYearsOf(firmsRaw, FIRM_YEARS_ALIAS)
-  const mapped = mapBuyerProfile({ ...keysRaw, ...figuresRaw, ...frameworksRaw, ...categoriesRaw, ...identity.raw }, cui, period, latest, cutoff.cutoff, profileFirstYear(cutoff.contractFloor))
+  const mapped = mapBuyerProfile({ ...keysRaw, ...figuresRaw, ...frameworksRaw, ...identity.raw }, cui, period, latest, cutoff.cutoff, profileFirstYear(cutoff.contractFloor))
   // The contract counts unread — the framework read refused, or the contract analysis abstaining (legacy procurement off at the
   // API): the page says them unavailable, and the profile is served once and read again, never kept that way.
   const contractsUnread = frameworksRaw[FRAMEWORKS_ALIAS] === undefined || mapped.awards.count === null
@@ -733,5 +722,5 @@ export async function fetchProcurementBuyerDirectCategories(cui: string, period:
   const operationName = 'ProcurementBuyerDirectCategories'
   const raw = await graphqlQuery<RawBuyerProfile>(procurementBuyerQuery(operationName, fields, false), variables, { operationName, signal })
   if (!answeredEveryLevel(raw, fields)) throw new Error('The direct purchases by category were not answered')
-  return categoriesOf(raw, 'direct')
+  return categoriesOf(raw)
 }

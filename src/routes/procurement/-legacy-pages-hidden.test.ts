@@ -22,7 +22,6 @@ vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: () => 'descriere' }) }
 const { LEGACY_RECORD_PAGES_HIDDEN } = await import('@/features/procurement/lib/legacy-pages')
 const contracts = (await import('./contracts/$id')).Route as unknown as HiddenRoute
 const procedures = (await import('./procedures/$id')).Route as unknown as HiddenRoute
-const { recordDetailLink } = await import('@/features/procurement/lib/record-accessors')
 const { mapSearchResult } = await import('@/features/entity-search/api/graphql/entity-search-mappers')
 
 interface HiddenRoute {
@@ -70,14 +69,6 @@ describe('the contract and procedure pages, hidden (PROC-001)', () => {
     ['procedure', () => procedures],
   ] as const)('a %s page’s 404 names no record and claims no canonical address', (_kind, route) => {
     expect(route().head({ params: { id: '1234' }, match: { context: { locale: 'ro', queryClient } } })).toEqual({})
-  })
-
-  it('links no record card to a procedure, a contract or a contract’s modification; a direct purchase keeps its page', () => {
-    const base = { id: '7', title: null, authority: null, supplier: null } as const
-    expect(recordDetailLink({ ...base, grain: 'procedure' } as never)).toBeNull()
-    expect(recordDetailLink({ ...base, grain: 'contract' } as never)).toBeNull()
-    expect(recordDetailLink({ ...base, grain: 'modification', contractId: '9' } as never)).toBeNull()
-    expect(recordDetailLink({ ...base, grain: 'direct_acquisition' } as never)).toEqual({ to: '/procurement/direct-acquisitions/$id', params: { id: '7' } })
   })
 
   it('leaves contracts and procedures out of search: their hits and their kind’s facet', () => {

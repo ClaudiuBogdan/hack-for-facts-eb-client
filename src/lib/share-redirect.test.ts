@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildShareRedirectHref, navigateShareRedirect, type ShareRouter } from './share-redirect';
+import { shareFallback, buildShareRedirectHref, navigateShareRedirect, type ShareRouter } from './share-redirect';
 
 describe('share redirect helper', () => {
   const parseLocationMock = vi.fn();
@@ -132,5 +132,30 @@ describe('share redirect helper', () => {
     expect(navigateMock).toHaveBeenCalledTimes(1);
     expect(replaceLocationMock).toHaveBeenCalledWith('http://localhost/charts/demo?view=overview');
     expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('shareFallback', () => {
+  const site = 'https://example.test';
+
+  it('keeps the path, encoded filters and fragment without relying on the router', () => {
+    const href = '/privacy?lang=en&value=%26%2B#here';
+    expect(shareFallback(site + href, site)).toEqual({ href, chart: false });
+    expect(shareFallback(href, site)).toEqual({ href, chart: false });
+  });
+
+  it('keeps the original chart token and identifies the need for JavaScript', () => {
+    const href = '/charts/demo?z=v1.abc&view=overview';
+    expect(shareFallback(href, site)).toEqual({ href, chart: true });
+  });
+
+  it.each(['', 'https://elsewhere.invalid/a', '//elsewhere.invalid/a', 'https://example.test//other/a', 'http://example.test/a', 'https://example.test:444/a', 'https://user@example.test/a', 'mailto:test@example.test', 'http://[::1'])(
+    'does not make a fallback link for %s',
+    (input) => expect(shareFallback(input, site)).toBeNull(),
+  );
+
+  it('requires a valid site origin', () => {
+    expect(shareFallback('/privacy', undefined)).toBeNull();
+    expect(shareFallback('/privacy', 'missing')).toBeNull();
   });
 });

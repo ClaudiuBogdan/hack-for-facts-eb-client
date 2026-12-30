@@ -20,11 +20,12 @@ import {
   createAdvancedMapAnalyticsSnapshot,
   deleteAdvancedMapAnalyticsMap,
   getAdvancedMapAnalyticsMap,
-  getPublicAdvancedMapAnalyticsMap,
+  decodePublicMapPayload,
   listAdvancedMapAnalyticsSnapshots,
   listAdvancedMapAnalyticsMaps,
   updateAdvancedMapAnalyticsMap,
 } from './advanced-map-analytics-api';
+import { fetchPublicMapPayload } from './advanced-map-analytics-transport';
 
 function createMockMapDetail(config = AdvancedMapAnalyticsUrlStateSchema.parse({})) {
   return {
@@ -446,7 +447,7 @@ describe('advanced-map-analytics api client', () => {
       ),
     } satisfies Partial<Response>);
 
-    const result = await getPublicAdvancedMapAnalyticsMap('map_public');
+    const result = decodePublicMapPayload(await fetchPublicMapPayload('map_public'));
 
     expect(result.lastSnapshot.snapshotId).toBe('snap_public');
     expect(result.lastSnapshot.config.mapName).toBe('Public map');
@@ -504,7 +505,7 @@ describe('advanced-map-analytics api client', () => {
     );
   });
 
-  it('throws when public map detail response misses grouped-series bundled data', async () => {
+  it('takes a public map without its figures, for a reader who set how long to wait for them', async () => {
     const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Public map' });
 
     fetchMock.mockResolvedValue({
@@ -532,9 +533,18 @@ describe('advanced-map-analytics api client', () => {
       ),
     } satisfies Partial<Response>);
 
-    await expect(getPublicAdvancedMapAnalyticsMap('map_public')).rejects.toThrow(
-      'Public map detail response missing grouped-series bundled data.'
-    );
+    const map = decodePublicMapPayload(await fetchPublicMapPayload('map_public', { figuresWaitMs: 1500 }));
+
+    expect(map.title).toBe('Public map');
+    expect(map.groupedSeriesData).toBeUndefined();
+    expect(String(fetchMock.mock.lastCall?.[0])).toMatch(/\/public\/map_public\?figuresWaitMs=1500$/u);
+    // A reader who needs the whole map is told that its figures are missing.
+    const payload = await fetchPublicMapPayload('map_public');
+    expect(() => decodePublicMapPayload(payload, { whole: true })).toThrow('Public map response without its figures.');
+  });
+
+  it.each([{}, { publicId: 'map_public' }, { publicId: 'map_public', snapshot: {} }, { publicId: 'map_public', snapshot: [] }, { publicId: 'map_public', snapshot: { state: [] } }, { publicId: ' ', snapshot: { state: {} } }, { publicId: 123, snapshot: { state: {} } }, null])('refuses an answer without a map, never an empty untitled one: %j', (payload) => {
+    expect(() => decodePublicMapPayload(payload)).toThrow('Public map response without a map.');
   });
 
   it('returns a helpful message when public endpoint is called with an internal map id', async () => {
@@ -546,7 +556,7 @@ describe('advanced-map-analytics api client', () => {
     } satisfies Partial<Response>);
 
     await expect(
-      getPublicAdvancedMapAnalyticsMap('ama_96e8120e16724b90b25d42302c2c9603')
+      fetchPublicMapPayload('ama_96e8120e16724b90b25d42302c2c9603')
     ).rejects.toThrow(
       'Public map not found. The provided ID looks like an internal map ID (ama_...). Use the map public ID from a published map URL.'
     );

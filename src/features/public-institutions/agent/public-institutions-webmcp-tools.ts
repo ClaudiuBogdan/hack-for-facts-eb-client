@@ -1,14 +1,19 @@
 import { z } from 'zod'
 import { isAuthRequired } from '@/lib/api/auth-required'
+import { entityRankingFilter } from '@/lib/api/entity-analytics'
+import { entityCiteUrl, type EntityFigureSettings } from '@/features/entities/lib/entity-cite-url'
+import { ensureReportPeriod } from '@/lib/filterUtils'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
+import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
-import { DEFAULT_SELECTED_YEAR, defaultYearRange } from '@/schemas/chart-defaults'
+import { defaultYearRange } from '@/schemas/chart-defaults'
 import type { AnalyticsFilterType } from '@/schemas/charts'
 import type { EntityAnalyticsConnection } from '@/schemas/entity-analytics'
 import type { Coverage } from '../hooks/use-public-institutions-page'
-import { entityLinkSearch, entityLinkUrl } from '../lib/public-institutions-entity-link'
+import { entityCitationSettings } from '../lib/public-institutions-entity-link'
 import { placeName } from '../lib/public-institutions-format'
-import { DETAILED_REPORT, PRINCIPAL_REPORT, yearPeriod, type Selection } from '../lib/public-institutions-selection'
+import { holdsTypedText, isPeriod, isRankingColumn } from '../lib/public-institutions-typed-text'
+import { DETAILED_REPORT, PRINCIPAL_REPORT, rankingRead, yearPeriod, type Selection } from '../lib/public-institutions-selection'
 
 /**
  * `/public-institutions`' WebMCP tools: the ranking the page shows, and the
@@ -21,6 +26,13 @@ import { DETAILED_REPORT, PRINCIPAL_REPORT, yearPeriod, type Selection } from '.
  * - `set_institutions_view`: expenses or income, the year, total or per
  *   inhabitant, principal or detailed reports, the order — the head's own
  *   controls, through the same address keys, back to the first page.
+ *
+ * The addresses the ranking is answered with are for citing: each names every
+ * setting that decided what it shows (`rankingCitationUrl` here,
+ * `entityCiteUrl` for a row's institution), so it opens the same
+ * figures for another reader, whose own currency and prices would otherwise
+ * fill in, and after a default has moved. What an address cannot carry is in
+ * words beside it (`urlCannotCarry`, `coverage`, `readAt`).
  *
  * Bounds, the tool's own (the address's `pageSize` is any number the route
  * parses): at most `ROW_LIMIT` rows, marked `truncated` when the page shows
@@ -52,7 +64,8 @@ export type PublicInstitutionsToolsPage = {
   readonly topic: { readonly text: string } | null
   readonly chips: readonly { readonly text: string }[]
   readonly coverage: Coverage | null
-  readonly ranking: { readonly data: EntityAnalyticsConnection | undefined; readonly error: unknown; readonly isError: boolean }
+  /** `dataUpdatedAt`: when the rows were read (the query's own time), in milliseconds. */
+  readonly ranking: { readonly data: EntityAnalyticsConnection | undefined; readonly error: unknown; readonly isError: boolean; readonly dataUpdatedAt?: number }
   /** The API's refusal of the later page asked: the page shows the first one in its place. */
   readonly rankingRefusal: unknown
 }
@@ -62,8 +75,6 @@ export type PublicInstitutionsWebMcpContext = {
   readonly siteUrl: string
   /** The page's state when a tool runs. */
   readonly readPage: () => PublicInstitutionsToolsPage
-  /** The page's address now (path and query, as the router holds it). */
-  readonly readHref: () => string
   /** Changes the page's address as its own controls do; resolves to the address the router committed. */
   readonly navigate: (update: (previous: Readonly<Record<string, unknown>>) => Record<string, unknown>) => Promise<string>
 }
@@ -118,18 +129,68 @@ function coverageOf(coverage: Coverage | null) {
   return { year: coverage.year, status: coverage.status }
 }
 
+/** The filter's keys that a row's link names too. Any other chooses institutions, or a part of their budget. */
+const CARRIED_BY_LINK: ReadonlySet<string> = new Set(['report_period', 'account_category', 'report_type', 'main_creditor_cui', 'normalization', 'currency', 'inflation_adjusted', 'show_period_growth'])
+
 /**
- * Why an institution's own page need not show a row's amount. Always: that page reads its own reports (its
- * default report type) and the whole budget. Named when the selection says so: a category or other filter, a
- * reporting basis other than the principal officers', a period that is not one year, % of GDP.
+ * Why an institution's own page need not show a row's amount, as the row's link opens it. Always: that page reads
+ * the institution's own reports (the kind the ranking read) and its whole budget. Named when the selection says
+ * so: a category or other filter, a period that is not one year the page reads, % of GDP.
  */
-function entityPageDifferences(page: PublicInstitutionsToolsPage): string[] {
+function entityPageDifferences(page: PublicInstitutionsToolsPage, link: EntityFigureSettings): string[] {
   const { selection } = page
+  const filtered = Object.entries(selection.filter).some(([key, value]) => !CARRIED_BY_LINK.has(key) && value !== undefined && !(Array.isArray(value) && value.length === 0))
+  const prices = link.inflationAdjusted ? ' (in nominal amounts, and marked so there, if that year has no price index yet)' : ''
   return [
-    ...(page.topic || page.chips.length > 0 ? ['filtered-selection: the ranking counts only the chosen category, place or other filter; the page shows the whole budget'] : []),
-    ...(page.reports !== 'principal' ? [`reporting-basis: the ranking reads ${page.reports} reports; the page reads its own default`] : []),
-    ...(selection.year == null ? ['period: the ranking is not one year; the page opens on its default year'] : []),
-    ...(selection.measure === 'other' ? ['unit: the ranking is % of GDP; the page opens in its default unit'] : []),
+    ...(page.topic || page.chips.length > 0 || filtered ? ['filtered-selection: the ranking counts only the chosen category, place or other filter; the page shows the whole budget'] : []),
+    ...(link.year !== selection.year ? [`period: the ranking is not one year the page reads; the link opens on the year ${link.year}, which may still be running${prices}`] : []),
+    ...(selection.measure === 'other' ? ['unit: the ranking is % of GDP; the link opens in total amounts, in the currency and prices `opensWith` names'] : []),
+  ]
+}
+
+/**
+ * The ranking's own address for citing: what `/public-institutions` reads (`filter`, `sortBy`, `sortOrder`,
+ * `page`, `pageSize`), with every value the rows were read with written out, whatever the page's address names.
+ * The filter is the one the ranking's request sends (`rankingRead`, `entityRankingFilter`), after the reader's
+ * currency and prices, the euro aliases, the default kind of reports and the period the read falls back to; its settings come first, then
+ * the filters that chose the rows, by name, so the order of the keys in the page's address changes nothing.
+ * Nothing else is taken from the page's address. Written with the router's own writer, which is how the nested
+ * `filter` is read back.
+ */
+function rankingCitationUrl({ siteUrl, selection, locale }: { readonly siteUrl: string; readonly selection: Selection; readonly locale: Locale }): string {
+  const asked = entityRankingFilter(rankingRead(selection).filter)
+  const { report_period: _period, account_category, report_type, normalization, currency, inflation_adjusted, ...chosen } = asked
+  const filter = {
+    report_period: ensureReportPeriod(asked),
+    account_category,
+    report_type,
+    normalization: normalization ?? 'total',
+    currency,
+    inflation_adjusted: inflation_adjusted === true,
+    ...Object.fromEntries(Object.entries(chosen).sort(([a], [b]) => (a < b ? -1 : 1))),
+  }
+  const search = {
+    filter,
+    sortBy: selection.sortBy,
+    sortOrder: selection.sortOrder,
+    page: selection.page,
+    pageSize: selection.pageSize,
+    ...(locale === 'en' ? { lang: 'en' } : {}),
+  }
+  return `${siteUrl}/public-institutions${stringifyAppSearch(search)}`
+}
+
+/**
+ * What the cited address cannot carry, in words: the data's own date (a period still being reported gains months;
+ * a span of years or months is never read for how far it reaches), and who may open a page past the first.
+ */
+function addressLimits(page: PublicInstitutionsToolsPage, typed: boolean): string[] {
+  return [
+    ...(typed ? ['typed-text: the page’s address holds a text someone typed (a search, or a value where a code or a column belongs), which no answer repeats, so there is no address to cite for this list; without that text the page can list other rows'] : []),
+    ...(page.coverage?.status !== 'complete'
+      ? ['data-date: this period’s reports are not known to be whole; the address shows what has arrived by the day it is opened, the amounts here are as read at `readAt`']
+      : []),
+    ...(page.selection.page > 1 ? ['later-page: a page past the first opens for signed-in visitors; other visitors are shown the first page'] : []),
   ]
 }
 
@@ -142,21 +203,23 @@ export function buildPublicInstitutionsWebMcpTools(context: PublicInstitutionsWe
     const page = context.readPage()
     const { selection } = page
     const status = statusOf(page.ranking)
+    const typed = holdsTypedText(selection)
+    const namesPeriod = isPeriod(selection.filter.report_period)
     const nodes = status === 'ready' ? (page.ranking.data?.nodes ?? []) : []
     // A page past the first is a signed-in visitor's: never answered with its rows, whoever is looking at it.
     const gated = selection.page > 1
     const shown = gated ? [] : nodes.slice(0, ROW_LIMIT)
     const perCapita = selection.measure === 'per_capita'
     const money = selection.measure !== 'other'
-    // The link the row's name is on: the institution's page, keeping the language, the year and per inhabitant where that page has them.
-    const link = entityLinkSearch(selection, page.filter)
+    // Each row's institution page, with every setting named (the link a person clicks on the page stays as it is).
+    const link = entityCitationSettings(selection)
     const first = (selection.page - 1) * selection.pageSize + 1
     return {
       status,
-      headline: page.sentence,
+      headline: typed ? null : page.sentence,
       selection: {
         side: page.income ? 'income' : 'expenses',
-        period: { label: page.periodLabel || null, year: selection.year },
+        period: namesPeriod ? { label: page.periodLabel || null, year: selection.year } : { label: null, year: null },
         measure: selection.measure,
         unit: page.unit,
         currency: money ? page.currency : null,
@@ -164,15 +227,15 @@ export function buildPublicInstitutionsWebMcpTools(context: PublicInstitutionsWe
         reports: page.reports,
         // Per inhabitant the API ranks the territorial executives only, whatever the address says.
         scope: perCapita ? 'localities and counties (territorial executives) only' : 'every institution the reports name',
-        otherFilters: page.chips.map((chip) => chip.text),
-        sortBy: selection.sortBy,
+        otherFilters: typed ? [] : page.chips.map((chip) => chip.text),
+        sortBy: isRankingColumn(selection.sortBy) ? selection.sortBy : null,
         sortOrder: selection.sortOrder,
-        page: selection.page,
-        pageSize: selection.pageSize,
+        page: typed ? null : selection.page,
+        pageSize: typed ? null : selection.pageSize,
       },
       // A later page the API refused: the page, and these rows, are the first page.
       laterPageRefused: page.rankingRefusal != null,
-      coverage: coverageOf(page.coverage),
+      coverage: namesPeriod ? coverageOf(page.coverage) : null,
       totalCount: status === 'ready' ? (page.ranking.data?.pageInfo.totalCount ?? null) : null,
       rowsOnScreen: nodes.length,
       truncated: !gated && nodes.length > ROW_LIMIT,
@@ -185,21 +248,27 @@ export function buildPublicInstitutionsWebMcpTools(context: PublicInstitutionsWe
         // The ranking's amounts; a figure the API has none for is null, never zero.
         ...(perCapita ? { population: row.population ?? null, perCapitaAmount: row.per_capita_amount } : {}),
         totalAmount: row.total_amount,
-        entityPageUrl: entityLinkUrl({ siteUrl, cui: row.entity_cui, search: link, locale }),
+        entityPageUrl: entityCiteUrl({ siteUrl, cui: row.entity_cui, settings: link, locale }),
       })),
       // What `entityPageUrl` opens with, and why its figures need not equal the ranking's amounts.
       entityPages: {
         opensWith: {
-          year: link.year ?? (selection.year === DEFAULT_SELECTED_YEAR ? selection.year : null),
+          year: link.year,
+          period: link.period,
+          reportType: link.reportType,
           perInhabitant: link.normalization === 'per_capita',
-          currency: link.currency ?? null,
+          currency: link.currency,
+          inflationAdjusted: link.inflationAdjusted,
           language: locale,
         },
-        amountsMayDiffer: entityPageDifferences(page),
+        amountsMayDiffer: entityPageDifferences(page, link),
         note: 'The institution page shows its own budget execution from its own reports; it is not this ranking’s amount.',
       },
       sources: perCapita ? [...SOURCES] : [SOURCES[0]],
-      url: `${siteUrl}${context.readHref()}`,
+      // The address to cite, never the page's own: that one leaves settings to the reader and to defaults.
+      url: typed ? null : rankingCitationUrl({ siteUrl, selection, locale }),
+      urlCannotCarry: addressLimits(page, typed),
+      readAt: status === 'ready' && page.ranking.dataUpdatedAt ? new Date(page.ranking.dataUpdatedAt).toISOString() : null,
     }
   }
 
@@ -208,7 +277,7 @@ export function buildPublicInstitutionsWebMcpTools(context: PublicInstitutionsWe
       name: 'get_institutions_ranking',
       title: 'Public institutions ranking',
       description:
-        'The public-institutions ranking on this page: the selection (expenses or income, period, unit, reports, order), how far the year’s reports reach (a partial year covers the months reported), and up to 25 rows of the first page, with each institution’s page. A later page is for signed-in visitors: its rows are not returned. An institution’s page need not show the ranking’s amount.',
+        'The public-institutions ranking on this page: the selection (expenses or income, period, unit, reports, order), how far the year’s reports reach (a partial year covers the months reported), and up to 25 rows of the first page, with each institution’s page. A later page is for signed-in visitors: its rows are not returned. An institution’s page need not show the ranking’s amount. Cite `url`: it names every setting the rows were read with, or is null (`urlCannotCarry` says why).',
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {
@@ -220,7 +289,7 @@ export function buildPublicInstitutionsWebMcpTools(context: PublicInstitutionsWe
       name: 'set_institutions_view',
       title: 'Change the ranking',
       description:
-        'Rank public institutions by expenses or income, for another year, in total or per inhabitant, by principal or detailed reports, or in another order, as the page’s own controls do. Changes only the page’s address and goes back to its first page; returns the new address.',
+        'Rank public institutions by expenses or income, for another year, in total or per inhabitant, by principal or detailed reports, or in another order, as the page’s own controls do. Changes only the page’s address and goes back to its first page; returns the new address, or null when it holds typed text.',
       inputSchema: SCHEMAS.setView,
       execute: async (input) => {
         const { side, year, measure, reports, sortBy, sortOrder } = parse(SetViewInput, input)
@@ -242,7 +311,10 @@ export function buildPublicInstitutionsWebMcpTools(context: PublicInstitutionsWe
           // A new question starts on the first page, as a new filter does on the page.
           page: 1,
         }))
-        return { url: `${siteUrl}${href}` }
+        // The ranking's own keys alone: the page's address can hold more than the ranking reads.
+        const { filter, sortBy: by, sortOrder: order, page: shown, pageSize } = parseAppSearch(new URL(href, siteUrl).search)
+        const url = `${siteUrl}/public-institutions${stringifyAppSearch({ filter, sortBy: by, sortOrder: order, page: shown, pageSize, lang: locale === 'en' ? 'en' : undefined })}`
+        return { url: holdsTypedText(page.selection) ? null : url }
       },
     },
   ]

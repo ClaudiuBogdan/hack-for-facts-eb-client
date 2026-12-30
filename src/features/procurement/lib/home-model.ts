@@ -86,8 +86,6 @@ export interface NationalRead {
   /** Direct-acquisition sellers by value (contract money of a firm leaves out its consortia). */
   /** Null while D6 is enforced and the release is off: the API refuses direct purchases' supplier rankings (said, never blank). */
   readonly directSellers: Ranking | null
-  /** The served share of the contract awards' buyers past the ranking (the API's `other` bucket); null when it served none. */
-  readonly contractBuyersRest: number | null
   readonly counties: Readonly<Record<HomeGrain, readonly CountyFigure[]>>
   /** Direct acquisitions per year, from the first comparable year. */
   readonly directYears: readonly YearPoint[]

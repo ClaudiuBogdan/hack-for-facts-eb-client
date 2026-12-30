@@ -1108,7 +1108,7 @@ here.
 | Legal               | `/legislation`         | `docs/design/legal/`                   | Monitorul Oficial evidence; citation resolution honesty |
 | Elections           | `/alegeri`             | `docs/design/elections/`               | Results ≠ roll-call votes; candidate names as source only |
 | Justice             | `/justice`             | `docs/design/justice/`                 | Structural privacy: no party named, persons counted; case pages unindexed |
-| Procurement         | `/achizitii`           | `docs/design/procurement/`             | Grain selector; honest money; neutral review signals|
+| Procurement         | `/procurement`         | `docs/design/procurement/` (its `README.md` first) | Two populations, never added; a ceiling is no purchase; unknown is not zero |
 | Public investments  | `/investitii-publice`  | `docs/design/public-investments/`      | SIRUTA spine; `AmountWithEvidence`; map+list         |
 | Statistics (INS)    | `/ins`          | `docs/design/statistics/`              | 27-vs-1,898 dataset gap; coverage-gated map levels   |
 
@@ -1121,6 +1121,16 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-29 — The awarded contract, the institution, the supplier and the front door
+  of procurement take their shorter shapes.** The contract's page stands on bands with a
+  menu: how it was won, and where it is among its institution's contracts, in its category
+  and between the two parties. The institution's and the supplier's pages have the same
+  six bands, the roles swapped, with contracts gathered by notice. The front door sets who
+  buys beside who sells, under one choice of money, and lists the largest contracts once.
+  These last three explain their terms once, at the page's end. *Why:* the pages were long,
+  said the same thing in several places, and did not say how a firm was chosen nor whether
+  a contract is large for its institution. Details, in `docs/design/procurement/features/`:
+  `contract-award-page.md`, `profile-pages.md`, `home-page.md`.
 - **2026-12-24 — A final vote's page says which chamber adopted the bill, and on whose
   word.** In the line under the counts: „Adoptat de Senat, potrivit fișei proiectului pe
   senat.ro", by the rule of the share card (`features/parliament/lib/final-vote-record.ts`).

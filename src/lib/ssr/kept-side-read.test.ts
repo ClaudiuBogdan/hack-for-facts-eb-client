@@ -43,6 +43,34 @@ describe('a side read kept in the server process', () => {
     expect(read).toHaveBeenCalledTimes(1)
   })
 
+  it('waits for as long as its page says, where the page sets a wait of its own, and no longer', async () => {
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, maxAgeMs: 60 * MINUTE, waitMs: 2_500 })
+    const slow = vi.fn()
+    void keep('slow', () => new Promise((resolve) => setTimeout(() => resolve('late'), 2_000))).then(slow)
+    const stuck = vi.fn()
+    void keep('stuck', () => new Promise(() => undefined)).then(stuck)
+    await vi.advanceTimersByTimeAsync(1_999)
+    expect(slow).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(slow).toHaveBeenCalledExactlyOnceWith('late')
+    await vi.advanceTimersByTimeAsync(499)
+    expect(stuck).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(stuck).toHaveBeenCalledExactlyOnceWith(undefined)
+  })
+
+  it('with a wait of its own too, no render waits beside an older answer, nor for the try after a failed one', async () => {
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, maxAgeMs: 60 * MINUTE, waitMs: 2_500 })
+    const never = () => new Promise<string>(() => undefined)
+    await keep('older', async () => 'older')
+    await keep('down', () => Promise.reject(new Error('down')))
+    await vi.advanceTimersByTimeAsync(11 * MINUTE)
+    const settled = vi.fn()
+    void Promise.all([keep('older', never), keep('down', never)]).then(settled)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(settled).toHaveBeenCalledExactlyOnceWith(['older', undefined])
+  })
+
   it('no render waits while an older answer is there, however slow the next read', async () => {
     const read = vi.fn<() => Promise<string>>().mockResolvedValueOnce('older').mockReturnValue(new Promise(() => undefined))
     const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, maxAgeMs: 60 * MINUTE })
