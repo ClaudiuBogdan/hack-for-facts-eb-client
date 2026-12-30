@@ -134,28 +134,50 @@ describe('the lists of the legislation hub, read on the server', () => {
     expect(seedOf(seeds, hubCodesHeldKey)?.data).toEqual([])
   })
 
-  it('holds a render 300 ms at most, however slow the API, and the next one finds the answers', async () => {
+  /** Every answer of the API takes this long. */
+  async function slowApi(ms: number, run: () => Promise<void>) {
     vi.useFakeTimers()
     const { graphqlQuery } = await import('@/lib/graphql/graphql-client')
     const quick = vi.mocked(graphqlQuery).getMockImplementation()
     vi.mocked(graphqlQuery).mockImplementation(async (...args) => {
-      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      await new Promise((resolve) => setTimeout(resolve, ms))
       return quick?.(...args)
     })
     try {
-      const { readHubListsForSsr } = await freshServer()
-      const settled = vi.fn()
-      void readHubListsForSsr(TODAY).then(settled)
-      await vi.advanceTimersByTimeAsync(299)
-      expect(settled).not.toHaveBeenCalled()
-      await vi.advanceTimersByTimeAsync(1)
-      expect(settled).toHaveBeenCalledExactlyOnceWith([])
-      await vi.advanceTimersByTimeAsync(3_000)
-      expect(seedOf(await readHubListsForSsr(TODAY), hubChangesKey(TODAY))).toBeDefined()
+      await run()
     } finally {
       if (quick) vi.mocked(graphqlQuery).mockImplementation(quick)
     }
+  }
+
+  it('the first render after a start waits for the lists, so that its page has their links too', async () => {
+    await slowApi(600, async () => {
+      const { readHubListsForSsr } = await freshServer()
+      const settled = vi.fn()
+      void readHubListsForSsr(TODAY).then(settled)
+      await vi.advanceTimersByTimeAsync(1_200)
+      expect(settled).toHaveBeenCalledTimes(1)
+      const seeds = settled.mock.calls[0]?.[0] as Awaited<ReturnType<typeof readHubListsForSsr>>
+      expect(seedOf(seeds, hubCodesKey)).toBeDefined()
+      expect(seedOf(seeds, hubCodesHeldKey)?.data).toEqual([])
+      expect(seedOf(seeds, hubChangesKey(TODAY))).toBeDefined()
+    })
   })
+
+  it('holds a render 2.5 s at most, however slow the API, and the next one finds the answers', async () => {
+    await slowApi(3_000, async () => {
+      const { readHubListsForSsr } = await freshServer()
+      const settled = vi.fn()
+      void readHubListsForSsr(TODAY).then(settled)
+      await vi.advanceTimersByTimeAsync(2_499)
+      expect(settled).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(settled).toHaveBeenCalledExactlyOnceWith([])
+      await vi.advanceTimersByTimeAsync(4_000)
+      expect(seedOf(await readHubListsForSsr(TODAY), hubChangesKey(TODAY))).toBeDefined()
+    })
+  })
+
   it('says when each list was read, so that the browser reads an old one again', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T08:00:00Z') })
     const { readHubListsForSsr } = await freshServer()
