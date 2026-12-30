@@ -2,6 +2,7 @@ import { FOREXEBUG_REPORTS_URL } from '../lib/execution-source'
 import { msg } from '@lingui/core/macro'
 import type { QueryClient } from '@tanstack/react-query'
 import { COURT_COSTS_LAW_ACT, resolveEntityExplainerParagraph } from '@/features/challenges/components/analysis/challenge-entity-analysis-explainer-copy'
+import { entityCiteUrl } from '@/features/entities/lib/entity-cite-url'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import { isPartialYear as isPartialYearOf } from '@/components/entities/partial-year'
@@ -202,11 +203,11 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     else query.set(key, value)
     return query.size > 0 ? `?${query.toString()}` : ''
   }
-  const frontMatter = (extra: readonly string[] = []) => [
+  const frontMatter = (url: string, extra: readonly string[] = []) => [
     '---',
     `title: ${JSON.stringify(head.title ?? `CUI ${snapshot.cui}`)}`,
     `description: ${JSON.stringify(head.description ?? '')}`,
-    `url: ${JSON.stringify(htmlUrl)}`,
+    `url: ${JSON.stringify(url)}`,
     ...(head.canonical ? [`canonical: ${JSON.stringify(head.canonical)}`] : []),
     `language: ${locale}`,
     `cui: ${JSON.stringify(snapshot.cui)}`,
@@ -218,7 +219,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
 
   // Past the SSR deadline the loader has no entity: say so, never a nameless page.
   if (!snapshot.name || loaderData.ssrBootstrapStatus === 'timed-out') {
-    return [...frontMatter(), `# CUI ${mdText(snapshot.cui)}`, '', t._(msg`Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde.`), ''].join('\n')
+    return [...frontMatter(htmlUrl), `# CUI ${mdText(snapshot.cui)}`, '', t._(msg`Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde.`), ''].join('\n')
   }
 
   const name = mdText(formatEntityDisplayName(snapshot.name, locale))
@@ -282,8 +283,21 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const execution = loaderData.entityPageBootstrap.executionContext
   const requestedType = execution.effectiveReportType ?? execution.reportType
   const reportType = requestedType === 'DETAILED' || requestedType === 'SECONDARY_AGGREGATED' ? requestedType : 'PRINCIPAL_AGGREGATED'
+  // What this answer's figures were read with. Its `url` names all of it, also what the address asked for left open.
+  const read = { ...snapshot.filterContext, reportType, inflationAdjusted: inflationAdjusted && notAdjustedYear === null }
+  const citeUrl = (settings: typeof read) => entityCiteUrl({ siteUrl, cui: snapshot.cui, settings, locale })
+  // The totals are at current prices and the evolution at constant ones: one address cannot open both.
+  const evolutionApart = notAdjustedYear !== null && income.size + expenses.size > 0
   const lines = [
-    ...frontMatter([`period: ${JSON.stringify(periodLabel)}`, `currency: ${currency}`, `normalization: ${normalization}`, `report_type: ${reportType}`]),
+    ...frontMatter(citeUrl(read), [
+      `period: ${JSON.stringify(periodLabel)}`,
+      `currency: ${currency}`,
+      `normalization: ${normalization}`,
+      `report_type: ${reportType}`,
+      ...(evolutionApart ? [`evolution_url: ${JSON.stringify(citeUrl({ ...read, inflationAdjusted: true }))}`] : []),
+      // The year whose prices constant-price amounts are in: it moves with the index, and no address keeps it.
+      ...((read.inflationAdjusted || evolutionApart) && details?.cpiBaseYear ? [`price_base_year: ${details.cpiBaseYear}`] : []),
+    ]),
     `# ${name}`,
     '',
     header.join(' · '),
@@ -396,6 +410,15 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     } else {
       const shown = extras.subordinates.items.length
       const total = extras.subordinates.total
+      // As each amount was read: the institution's own report under this one. Without an amount per inhabitant, its total (the page does the same).
+      const subordinateUrl = (item: (typeof extras.subordinates.items)[number]) =>
+        entityCiteUrl({
+          siteUrl,
+          cui: item.cui,
+          settings: { ...read, reportType: 'DETAILED', mainCreditorCui: snapshot.cui, normalization: item.amount === null ? 'total' : normalization, showPeriodGrowth: false },
+          locale,
+          markdown: true,
+        })
       lines.push(
         // The ranking serves its first few institutions and no total: always said to be the top of the list.
         total > shown ? t._(msg`Primele ${shown} din ${total} instituții, după cheltuielile raportate.`) : t._(msg`Primele ${shown} instituții, după cheltuielile raportate; pagina are lista completă.`),
@@ -403,7 +426,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
         `| ${t._(msg`Instituție`)} | CUI | ${labels.expenses} |`,
         '|---|---|---:|',
         ...extras.subordinates.items.map(
-          (item) => `| [${mdText(formatEntityDisplayName(item.name, locale))}](${siteUrl}/entities/${encodeURIComponent(item.cui)}.md${locale === 'en' ? '?lang=en' : ''}) | ${mdText(item.cui)} | ${cell(money(item.amount))} |`,
+          (item) => `| [${mdText(formatEntityDisplayName(item.name, locale))}](${subordinateUrl(item)}) | ${mdText(item.cui)} | ${cell(money(item.amount))} |`,
         ),
         '',
       )
