@@ -59,9 +59,9 @@ const { useLegislationFreshness } = await import('../../hooks/use-legislation')
 const { LegalAnalyticsError } = await import('../../api/legal-analytics-api')
 const { legislationAnalyticsFixture } = await import('../../mocks/fixtures/legislation-analytics')
 
-/** The fixture's layer: built on 24 November 2026, the last year it serves is 2026. */
+/** The fixture's layer: built on 24 November 2026 on the corpus of 21 November, the last year it serves is 2026. */
 const LAYER_DATE = 'Strat calculat pe November 24, 2026'
-const IN_PROGRESS = '2026: an în curs (strat calculat pe November 24, 2026)'
+const INCOMPLETE = '2026: an incomplet (strat calculat pe November 24, 2026)'
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const { LegislationAnalyticsPage } = await import('../legislation-analytics-page')
 const { PhraseBeforeHead } = await import('./analysis-head')
@@ -162,14 +162,14 @@ describe('the analysis page', () => {
       expect(useLegislationFreshness).not.toHaveBeenCalled()
     })
 
-    it('marks the layer\'s last year as in progress in the band\'s note, its bar and the readout', async () => {
+    it('marks the year of the layer\'s corpus as incomplete in the band\'s note, its bar and the readout', async () => {
       renderPage()
       const band = await yearsBand()
-      expect(within(band).getByText(new RegExp(`^${literal(IN_PROGRESS)}\\.`, 'u'))).toBeInTheDocument()
-      const last = within(band).getByRole('button', { name: new RegExp(`· ${literal(IN_PROGRESS)}$`, 'u') })
+      expect(within(band).getByText(new RegExp(`^${literal(INCOMPLETE)}\\.`, 'u'))).toBeInTheDocument()
+      const last = within(band).getByRole('button', { name: new RegExp(`· ${literal(INCOMPLETE)}$`, 'u') })
       expect(last.querySelector('[aria-hidden="true"]')).toHaveClass('outline-dashed')
       fireEvent.mouseEnter(last)
-      expect(within(band).getByText(new RegExp(`· ${literal(IN_PROGRESS)}$`, 'u'), { selector: 'p' })).toBeInTheDocument()
+      expect(within(band).getByText(new RegExp(`· ${literal(INCOMPLETE)}$`, 'u'), { selector: 'p' })).toBeInTheDocument()
     })
 
     it('names the layer\'s own build date, never the corpus release\'s, in the head, the band and the source', async () => {
@@ -183,36 +183,38 @@ describe('the analysis page', () => {
       renderPage()
       const date = await screen.findByText('Strat calculat pe December 3, 2026')
       expect(date.parentElement).toHaveTextContent('Strat calculat pe December 3, 2026 · Portal Legislativ')
-      expect(await screen.findByText(/^2026: an în curs \(strat calculat pe December 3, 2026\)\./u)).toBeInTheDocument()
+      expect(await screen.findByText(/^2026: an incomplet \(strat calculat pe December 3, 2026\)\./u)).toBeInTheDocument()
       expect(screen.getByText(/stratul de analiză \S+, calculat pe December 3, 2026/u)).toBeInTheDocument()
       expect(screen.queryByText(/November 1, 2026/u)).not.toBeInTheDocument()
     })
 
-    it('keeps the year in progress for a layer built on 31 December, and complete for one built on 2 January after', async () => {
-      const builtOn = (builtAt: string) => (view: LegalAnalyticsView, args: LegalAnalyticsArgs) =>
-        view === 'head' ? fetchLegalAnalyticsMock('head', args).then((answer) => ({ ...answer, data: { ...answer.data, layer: { ...answer.data.layer, builtAt } } })) : undefined
-      intercept = builtOn('2026-12-31T07:00:00Z')
+    it('keeps the year incomplete for a layer computed in January on the same corpus, and whole on a corpus of January', async () => {
+      const computedInJanuary = (releaseBuiltAt: string) => (view: LegalAnalyticsView, args: LegalAnalyticsArgs) =>
+        view === 'head'
+          ? fetchLegalAnalyticsMock('head', args).then((answer) => ({ ...answer, data: { ...answer.data, layer: { ...answer.data.layer, builtAt: '2027-01-09T09:00:00Z', releaseBuiltAt } } }))
+          : undefined
+      intercept = computedInJanuary('2026-11-21T17:19:17Z')
       const page = renderPage()
-      expect(await screen.findByText(/^2026: an în curs \(strat calculat pe December 31, 2026\)\./u)).toBeInTheDocument()
+      expect(await screen.findByText(/^2026: an incomplet \(strat calculat pe January 9, 2027\)\./u)).toBeInTheDocument()
       page.unmount()
-      intercept = builtOn('2027-01-02T09:00:00Z')
+      intercept = computedInJanuary('2027-01-08T09:00:00Z')
       renderPage()
-      await screen.findByText('Strat calculat pe January 2, 2027')
+      await screen.findByText('Strat calculat pe January 9, 2027')
       await yearsBand()
-      expect(screen.queryByText(/an în curs/u)).not.toBeInTheDocument()
+      expect(screen.queryByText(/an incomplet/u)).not.toBeInTheDocument()
     })
 
-    it('names the year in progress in the in-time chart\'s legend', async () => {
+    it('names the incomplete year in the in-time chart\'s legend', async () => {
       search = { forma: 'timp' }
       renderPage()
-      expect(await screen.findByText(IN_PROGRESS)).toBeInTheDocument()
+      expect(await screen.findByText(INCOMPLETE)).toBeInTheDocument()
     })
 
-    it('warns of the year in progress only for a period that includes it', async () => {
+    it('warns of the incomplete year only for a period that includes it', async () => {
       search = { an: '2024-2026' }
       renderPage()
       fireEvent.click(await screen.findByRole('button', { name: 'Atenționări: 2' }))
-      expect(await screen.findByText('2026 e un an în curs (strat calculat pe November 24, 2026).')).toBeInTheDocument()
+      expect(await screen.findByText('2026 e un an incomplet (strat calculat pe November 24, 2026).')).toBeInTheDocument()
     })
   })
 

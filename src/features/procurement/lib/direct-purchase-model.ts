@@ -233,7 +233,7 @@ export interface DpContext {
   readonly through: string | null
   /** The pair's years, 2019 to `last`; null when not read. */
   readonly years: readonly DpYear[] | null
-  /** The last year the pair's years run to — the year in progress when its months are read, else the last complete one — and, in progress, its last month read. */
+  /** The last year the pair's years run to — the year in progress when its months are read (the purchase's own year, if later), else the last complete one — and, in progress, its last month read. */
   readonly last: { readonly year: number; readonly through: string | null }
   /** The purchases between them in the explorer's list from 2018 (which leaves out the cancelled); `estimated` when the API only estimates the count. */
   readonly records: { readonly count: number; readonly estimated: boolean } | null

@@ -52,8 +52,8 @@ export function buildAuthorityPortfolioHead(seo: AuthorityPortfolioSeo, locale: 
     listed > 0
       ? translator._(msg`Întreprinderile publice pe care lista ANAF le pune sub ${name} (${listed}), cu starea fiecăreia după fiecare sursă și cifrele din ${year}.`)
       : translator._(msg`Întreprinderile publice pentru care anunțurile de selecție AMEPIP numesc autoritatea ${name} (${announcedOnly}), cu starea fiecăreia după fiecare sursă și cifrele din ${year}.`)
-  // A tax id is a fact; a name no source gave is not: the CUI is never put forward as one.
-  const organization = { '@context': 'https://schema.org', '@type': 'Organization', ...(seo.name ? { name: seo.name } : {}), taxID: seo.cui, url: canonical }
+  // A tax id is a fact; a name no source gave is not: the CUI is never put forward as one. No `url`: it would name this page as the organization's own website.
+  const organization = { '@context': 'https://schema.org', '@type': 'Organization', '@id': `${romanianUrl}#organization`, ...(seo.name ? { name: seo.name } : {}), taxID: seo.cui }
   const trail = breadcrumbList([
     { name: translator._(msg`Întreprinderi publice`), url: localizedPageUrl({ siteUrl, path: '/public-enterprises', locale: english ? 'en' : 'ro' }) },
     { name, url: canonical },

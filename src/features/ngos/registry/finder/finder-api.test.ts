@@ -57,13 +57,19 @@ describe('the finder’s list', () => {
 describe('the finder’s file', () => {
   it('is asked for with the list’s own selection, signed in, and keeps the API’s name', async () => {
     fetchApi.mockResolvedValue(new Response('a;b', { headers: { 'Content-Disposition': 'attachment; filename="ong-registru-2026-09-20.csv"' } }))
-    const file = await fetchFinderCsv(SELECTION)
+    const file = await fetchFinderCsv(SELECTION, { includeNotes: false })
     expect(file.filename).toBe('ong-registru-2026-09-20.csv')
     const [url, init, authenticate] = fetchApi.mock.lastCall!
     expect(url).toMatch(/\/api\/v1\/ngos\/finder\/export$/u)
     expect(init.method).toBe('POST')
     expect(JSON.parse(init.body)).toEqual(SELECTION)
     expect(authenticate).toEqual({ required: true })
+  })
+
+  it('asks for the notes in the file only when they are wanted', async () => {
+    fetchApi.mockResolvedValue(new Response('a;b'))
+    await fetchFinderCsv(SELECTION, { includeNotes: true })
+    expect(JSON.parse(fetchApi.mock.lastCall![1].body)).toEqual({ ...SELECTION, includeNotes: true })
   })
 
   it.each([
@@ -74,6 +80,6 @@ describe('the finder’s file', () => {
     [503, { error: 'SERVICE_UNAVAILABLE' }, { kind: 'failed' }],
   ])('says why there is none on a %s', async (status, body, problem) => {
     fetchApi.mockResolvedValue(new Response(JSON.stringify(body), { status }))
-    await expect(fetchFinderCsv(SELECTION)).rejects.toMatchObject({ problem })
+    await expect(fetchFinderCsv(SELECTION, { includeNotes: false })).rejects.toMatchObject({ problem })
   })
 })

@@ -80,8 +80,12 @@ export function isMasked(text: string): boolean {
   return purposeSegments(text).some((segment) => 'mask' in segment)
 }
 
+/** The name as the register publishes it, or null: a name of white space is none. */
+export const publishedNameOf = (organization: Pick<NgoOrganization, 'name' | 'registryRecords'>): string | null =>
+  organization.name?.trim() || organization.registryRecords.find((record) => !record.nameWithheld && record.name?.trim())?.name?.trim() || null
+
 export function organizationName(organization: Pick<NgoOrganization, 'name' | 'registryRecords'>, translate: Translate = active): string {
-  const name = organization.name ?? organization.registryRecords.find((record) => !record.nameWithheld)?.name ?? null
+  const name = publishedNameOf(organization)
   return name ? displayNgoName(name) : translate(msg`Nume nepublicat`)
 }
 

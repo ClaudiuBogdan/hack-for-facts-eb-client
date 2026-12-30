@@ -17,6 +17,7 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Analytics } from '@/lib/analytics'
+import { keepLanguage } from '@/lib/keep-language'
 import { cn } from '@/lib/utils'
 import { DeleteMenuItem, RowMenu } from '../row-parts'
 import { chartTypeLabel, relativeTime, seriesCountLabel } from './list-format'
@@ -52,7 +53,7 @@ export default function ChartItems({ charts, ...rest }: ChartItemsProps) {
   )
 }
 
-const openSearch = (chart: StoredChart, view: 'overview' | 'config') => ({ view, chart })
+const openSearch = (chart: StoredChart, view: 'overview' | 'config') => (previous: Readonly<Record<string, unknown>>) => ({ view, chart, ...keepLanguage(previous) })
 
 /**
  * The chart's lines, bars or shapes, without title, axes, legend or any text: the row beside it names the chart.
@@ -103,7 +104,7 @@ function OpenLink({
     <Link
       to="/charts/$chartId"
       params={{ chartId: chart.id }}
-      search={openSearch(chart, 'overview')}
+      search={openSearch(chart, 'overview') as never}
       className={className}
       aria-label={label}
       onClick={() => Analytics.capture(Analytics.EVENTS.ChartOpened, { chart_id: chart.id, source })}
@@ -177,7 +178,7 @@ function ItemMenu({
         <Link
           to="/charts/$chartId"
           params={{ chartId: chart.id }}
-          search={openSearch(chart, 'overview')}
+          search={openSearch(chart, 'overview') as never}
           onClick={() => Analytics.capture(Analytics.EVENTS.ChartOpened, { chart_id: chart.id, source: 'card_button' })}
         >
           <ExternalLink className="mr-2 size-4" aria-hidden="true" />
@@ -188,7 +189,7 @@ function ItemMenu({
         <Link
           to="/charts/$chartId"
           params={{ chartId: chart.id }}
-          search={openSearch(chart, 'config')}
+          search={openSearch(chart, 'config') as never}
           onClick={() => Analytics.capture(Analytics.EVENTS.ChartViewChanged, { chart_id: chart.id, view: 'config', source: 'card_footer' })}
         >
           <Pencil className="mr-2 size-4" aria-hidden="true" />

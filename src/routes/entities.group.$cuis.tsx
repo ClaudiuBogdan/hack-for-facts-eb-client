@@ -30,24 +30,31 @@ function underDeadline<C extends { readonly signal: AbortSignal }, T>(queryFn: (
 }
 
 /**
- * The identity, then the key figures of the confirmed members (every money read is theirs, never the address's list),
- * imported on demand: this file is in every page's start-up code (docs/route-contracts.md).
+ * The identity, then the key figures of the confirmed members (every money read is theirs, never the address's list)
+ * beside the newest whole year, which decides whether the page's year is partial. Imported on demand: this file is in every page's start-up code (docs/route-contracts.md).
  */
 async function prefetchGroupReads(queryClient: QueryClient, cuis: readonly string[], rawSearch: unknown): Promise<PrefetchOutcome> {
-  const [{ groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions }, { buildChallengeEntityAnalysisTrendPeriod }, { createEntityPageSsrDeadline, remainingDeadlineMs, settleWithinDeadline }] =
-    await Promise.all([
-      import('@/features/entity-groups/api/group-queries'),
-      import('@/features/challenges/components/analysis/challenge-entity-analysis-queries'),
-      import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
-    ])
+  const [
+    { groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions },
+    { latestCompleteYearQueryOptions },
+    { buildChallengeEntityAnalysisTrendPeriod },
+    { createEntityPageSsrDeadline, remainingDeadlineMs, settleWithinDeadline },
+  ] = await Promise.all([
+    import('@/features/entity-groups/api/group-queries'),
+    import('@/lib/api/budget-as-of'),
+    import('@/features/challenges/components/analysis/challenge-entity-analysis-queries'),
+    import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
+  ])
   const view = readGroupView(groupSearchSchema.parse(rawSearch))
   const identity = groupIdentityQueryOptions(cuis)
+  const wholeYear = latestCompleteYearQueryOptions()
   const trendPeriod = buildChallengeEntityAnalysisTrendPeriod({ periodType: view.periodType, selectedYear: view.year })
   // The key the page builds from the same members: the server's answer is the browser's.
   const seriesFor = (members: readonly string[]) => groupSeriesQueryOptions({ cuis: members, reportType: view.reportType, measure: view.measure }, trendPeriod)
 
   // A client navigation never waits (src/lib/ssr/loader-blocking.ts): the page reads the same options itself.
   if (!shouldBlockLoaderForSsr()) {
+    void queryClient.prefetchQuery(wholeYear)
     const known = queryClient.getQueryData(identity.queryKey)
     if (known !== undefined) {
       const members = groupMemberCuis(known, cuis)
@@ -75,7 +82,12 @@ async function prefetchGroupReads(queryClient: QueryClient, cuis: readonly strin
     // Fewer than two members is a message page: no key figures to read. Past the deadline, the browser reads them.
     if (members.length < 2 || settled) return
     series = seriesFor(members)
-    await queryClient.fetchQuery({ ...series, queryFn: underDeadline(series.queryFn, remainingMs) })
+    // Each keeps its answer when the other fails.
+    const answers = await Promise.allSettled([
+      queryClient.fetchQuery({ ...series, queryFn: underDeadline(series.queryFn, remainingMs) }),
+      queryClient.fetchQuery({ ...wholeYear, queryFn: underDeadline(wholeYear.queryFn, remainingMs) }),
+    ])
+    for (const answer of answers) if (answer.status === 'rejected') throw answer.reason
   })()
   const outcome = await settleWithinDeadline(reads, deadline).catch(() => ({ status: 'failed' }) as const)
   settled = true
@@ -84,7 +96,7 @@ async function prefetchGroupReads(queryClient: QueryClient, cuis: readonly strin
   if (outcome.status === 'resolved') return { serverRead: 'complete', memberCount }
 
   // What did not arrive leaves the server's cache: the response carries nothing half-read, and the browser reads it.
-  for (const { queryKey } of series === undefined ? [identity] : [identity, series]) {
+  for (const { queryKey } of series === undefined ? [identity] : [identity, series, wholeYear]) {
     if (queryClient.getQueryState(queryKey)?.status === 'success') continue
     await queryClient.cancelQueries({ queryKey, exact: true })
     queryClient.removeQueries({ queryKey, exact: true })

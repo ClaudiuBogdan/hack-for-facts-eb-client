@@ -187,6 +187,8 @@ buildRouteHead({
 
 - **`public/llms.txt`** follows the llmstxt.org shape: H1, summary blockquote, notes, then an H2
   per domain with `[name](url): notes`. A domain adds its line when it gains markdown or a parameters file.
+  It opens with three tasks (compare municipal spending, trace a purchase, check an INS statistic), each with its
+  guide and the look-alike to avoid, and stays under 6,000 characters: details go in `public/api-guide.md`.
   Its readers fetch addresses, so an entry says what the server's answer holds and what only a browser
   loads; browser tools get one sentence there and the last section of `public/api-guide.md`.
 - **`src/server/agent/discovery-files.test.ts`** checks what can go stale: every address the files name is
@@ -197,11 +199,11 @@ buildRouteHead({
   deliberate. Chronos dev still answers disallow-all through the crawl guard.
 - **`/ai/<page>-parameters.json`** is a server route generated from the route's zod schema.
 - **The landing's markdown:** `/index.md`, or `/` asked with `Accept: text/markdown` (owner, 2 Dec 2026, by the question tool: "Landing .md + llms.txt").
-  - It is written by `src/features/landing/agent/landing-markdown.ts` from the modules the page renders, so the two cannot drift: the head's title and description, the hero line (`landing-copy.ts`), the national figures (`national-facts.ts`), the start-here institutions (`start-here-institutions.ts`), and every offered section (`landing-groups.ts`, gates applied).
+  - It is written by `src/features/landing/agent/landing-markdown.ts` from the modules the page renders, so the two cannot drift: the head's title and description, the hero line (`landing-copy.ts`), the national figures (`national-facts.ts`: each links to a page that shows the same figure; the budget links carry the year in the address), the start-here institutions (`start-here-institutions.ts`), and every offered section (`landing-groups.ts`, gates applied).
   - It leaves out the team band and the browser-only budget map.
   - The landing has no loader, so its registry entry is `static`. The HTML names its twin (`<link rel="alternate" type="text/markdown" href="/index.md">` and the `Link` header). Headers are the page's: `private, no-store`.
 - **`/sitemap.xml`** is a sitemap index, served by a server route (`src/routes/sitemap[.]xml.ts`). It lists `/sitemap-sections.xml` and, on production only, the generated child sitemaps (below). Every sitemap file sits at the root: a sitemap covers only addresses under its own folder.
-- **`public/sitemap-sections.xml`** lists 36 public section pages, including the static MCP connection guide added on 22 December. It contains no query parameters or record identifiers.
+- **`public/sitemap-sections.xml`** lists 38 public section pages, including the static MCP connection guide added on 22 December and the two lists of budget codes added on 29 December. It contains no query parameters or record identifiers.
   - **Decision:** owner, 1 Dec 2026, "32 now, design all types". personal-data's review the same day gave GO for exactly these 32, provided the digit and query bans below stay.
   - **Added 10 Dec 2026:** `/parlament/voturi`, `/parlament/proiecte` and `/parlament/grupuri`, the Parliament lists that moved from `/parlament?tab=…` to their own addresses (owner, by the question tool: "Yes, add the three"). personal-data cleared exactly these three on 9 Dec. Filtered and later pages stay `noindex`, and a record- or member-level address needs a new review.
   - **Inclusion rule:** a page goes in when it is a section's front door or a distinct sub-page and its bare address:
@@ -221,7 +223,7 @@ buildRouteHead({
     - the reader's own screens: `/charts` (saved charts), `/cookies` (settings);
     - canonical elsewhere: `/entity-analytics`;
     - empty `ssr: false` shells: the `/pnrr/*` sub-pages (which also redirect in the browser), `/agent`;
-    - `/classifications/*`: an empty shell then. Since 24 Dec 2026 the server's HTML holds the page (GSC-001 T3); whether it joins the list is open.
+    - `/classifications/*`: an empty shell then. The server's HTML holds the page since 24 Dec 2026 (GSC-001 T3); its two lists joined on 29 Dec.
     - redirects and 404s.
 - **The child sitemaps** (`/sitemap-<type>-<part>.xml`, `src/server/sitemap/child-sitemaps.ts`) list detail pages.
   - **Decision:** the owner approved the design on 1 Dec 2026 ("Approve as reviewed"), with personal-data's conditions G1–G6. Step 1 (public bodies, with the server-built snapshot) is approved too: the owner, "Ok, go ahead".

@@ -6,7 +6,7 @@ import type { ResolvedDatasetSeries } from '@/features/statistics/lib/detail-ser
 import { datasetDisplayName } from '@/features/statistics/lib/dataset-names'
 import { insPageMeta } from '@/features/statistics/lib/ins-head'
 import { insDatasetShareImageUrl, insSourceUpdate } from '@/features/statistics/lib/ins-share-address'
-import { publishedTextExcerpt } from '@/features/statistics/lib/published-text'
+import { publishedTextExcerpt, publishedTextPlain } from '@/features/statistics/lib/published-text'
 import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { createLogger } from '@/lib/logger'
@@ -239,7 +239,8 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
               '@type': 'Dataset',
               identifier: code,
               name,
-              description,
+              // Whole, up to what Google reads: the end can say what the count leaves out.
+              description: (definition ? publishedTextPlain(definition).slice(0, 5000) : '') || description,
               url: localizedPageUrl({ siteUrl, path, locale }),
               inLanguage: locale,
               creator: { '@type': 'Organization', name: 'Institutul Național de Statistică', url: 'https://insse.ro/' },

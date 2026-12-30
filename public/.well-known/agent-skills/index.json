@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Compare the reported spending of Romanian municipalities and cite the source and reporting period.",
       "url": "/.well-known/agent-skills/compare-municipal-spending/SKILL.md",
-      "digest": "sha256:96b6d7a7e7e9691725489d5837a601a654bc3a376354409bba9c69302952f8e0"
+      "digest": "sha256:5244ef91741f420a192d3483b8e18dbdad0c80b6306bbfa4f3c1fd9833ec9d52"
     }
   ]
 }

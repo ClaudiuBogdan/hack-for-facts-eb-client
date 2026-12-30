@@ -271,6 +271,12 @@ describe('LegislationPage, the legislation hub', () => {
     expect(sources).not.toHaveTextContent(/generat pe (November 24|24 noiembrie)/)
   })
 
+  it('says in the years chart\'s legend that the year of the layer\'s corpus is incomplete', async () => {
+    renderPage()
+    const years = await screen.findByTestId('legal-hub-years')
+    expect(within(years).getByText('an incomplet')).toBeInTheDocument()
+  })
+
   it('has no Monitorul Oficial section and no way to the retired pages, and its Acte shortcut opens the search for the acts in force (owner, 27 November 2026)', async () => {
     renderPage()
     await screen.findByRole('heading', { level: 2, name: 'Legături între acte' })

@@ -445,6 +445,10 @@ msgstr "„Necalculat\": lipsesc voturi sau lista completă a concurenților, or
 msgid "„Necunoscut\" înseamnă că ANAF nu are o observație: nu e citit ca „nu\"."
 msgstr "„Necunoscut\" înseamnă că ANAF nu are o observație: nu e citit ca „nu\"."
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:79
+msgid "„Nu avem” la situații financiare nu înseamnă că organizația nu le-a depus."
+msgstr "„Nu avem” la situații financiare nu înseamnă că organizația nu le-a depus."
+
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:563
 msgid "„onrc:rev2:6201\" sau „anaf:6201\""
 msgstr "„onrc:rev2:6201\" sau „anaf:6201\""
@@ -1133,6 +1137,11 @@ msgstr "{0, plural, one {O firmă fără o localitate comună nu apare pe hartă
 msgid "{0, plural, one {O firmă fără un județ comun nu apare pe hartă.} few {# firme fără un județ comun nu apar pe hartă.} other {# de firme fără un județ comun nu apar pe hartă.}}"
 msgstr "{0, plural, one {O firmă fără un județ comun nu apare pe hartă.} few {# firme fără un județ comun nu apar pe hartă.} other {# de firme fără un județ comun nu apar pe hartă.}}"
 
+#. placeholder {0}: figures.activeFirms
+#: src/features/private-companies/seo/private-company-hub-seo.ts:35
+msgid "{0, plural, one {O firmă în funcțiune în {month}, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} few {# firme în funcțiune în {month}, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} other {# de firme în funcțiune în {month}, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.}}"
+msgstr "{0, plural, one {O firmă în funcțiune în {month}, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} few {# firme în funcțiune în {month}, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} other {# de firme în funcțiune în {month}, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.}}"
+
 #. placeholder {0}: places.unplaced
 #: src/features/private-companies/components/analytics/analytics-maps.tsx:71
 #~ msgid "{0, plural, one {O firmă fără un singur județ în registru nu apare pe hartă.} few {# firme fără un singur județ în registru nu apar pe hartă.} other {# de firme fără un singur județ în registru nu apar pe hartă.}}"
@@ -1142,11 +1151,6 @@ msgstr "{0, plural, one {O firmă fără un județ comun nu apare pe hartă.} fe
 #: src/features/private-companies/seo/private-company-hub-seo.ts:32
 #~ msgid "{0, plural, one {O firmă în funcțiune, {founded} înființate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} few {# firme în funcțiune, {founded} înființate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} other {# de firme în funcțiune, {founded} înființate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.}}"
 #~ msgstr "{0, plural, one {O firmă în funcțiune, {founded} înființate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} few {# firme în funcțiune, {founded} înființate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} other {# de firme în funcțiune, {founded} înființate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.}}"
-
-#. placeholder {0}: figures.activeFirms
-#: src/features/private-companies/seo/private-company-hub-seo.ts:31
-msgid "{0, plural, one {O firmă în funcțiune, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} few {# firme în funcțiune, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} other {# de firme în funcțiune, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.}}"
-msgstr "{0, plural, one {O firmă în funcțiune, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} few {# firme în funcțiune, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.} other {# de firme în funcțiune, {founded} înregistrate în {year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.}}"
 
 #. placeholder {0}: places.folded
 #: src/features/private-companies/components/analytics/analytics-maps.tsx:84
@@ -2394,11 +2398,6 @@ msgstr "{0} mandate"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5041
 msgid "{0} matching group items"
 msgstr "{0} elemente de grup potrivite"
-
-#. placeholder {0}: formatCount(facts.members, locale)
-#: src/features/parliament/seo/parliament-head.ts:188
-msgid "{0} membri"
-msgstr "{0} membri"
 
 #. placeholder {0}: workspace.groups.length
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4582
@@ -5420,9 +5419,9 @@ msgstr "{records, plural, one {o înregistrare fără valoare publicată} few {#
 msgid "{registered, plural, one {Un ONG înregistrat în țară, dintre care {noCounty} fără județ în registru.} few {# ONG-uri înregistrate în țară, dintre care {noCounty} fără județ în registru.} other {# de ONG-uri înregistrate în țară, dintre care {noCounty} fără județ în registru.}}"
 msgstr "{registered, plural, one {Un ONG înregistrat în țară, dintre care {noCounty} fără județ în registru.} few {# ONG-uri înregistrate în țară, dintre care {noCounty} fără județ în registru.} other {# de ONG-uri înregistrate în țară, dintre care {noCounty} fără județ în registru.}}"
 
-#: src/features/ngos/hub/ngo-hub-head.ts:67
-msgid "{registered, plural, one {Un ONG înregistrat și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.} few {# ONG-uri înregistrate și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.} other {# de ONG-uri înregistrate și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.}}"
-msgstr "{registered, plural, one {Un ONG înregistrat și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.} few {# ONG-uri înregistrate și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.} other {# de ONG-uri înregistrate și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.}}"
+#: src/features/ngos/hub/ngo-hub-head.ts:69
+msgid "{registered, plural, one {Un ONG înregistrat la {day} și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.} few {# ONG-uri înregistrate la {day} și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.} other {# de ONG-uri înregistrate la {day} și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.}}"
+msgstr "{registered, plural, one {Un ONG înregistrat la {day} și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.} few {# ONG-uri înregistrate la {day} și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.} other {# de ONG-uri înregistrate la {day} și {added} noi în {year}; {revenue} mld. lei venituri ale sectorului non-profit în {financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.}}"
 
 #: src/features/ngos/hub/ngo-hub-head.ts:23
 #~ msgid "{registered} de ONG-uri înregistrate în Registrul național, {added} noi în {year} și {density} la 10.000 de locuitori: asociațiile, fundațiile și federațiile din fiecare județ."
@@ -6364,9 +6363,9 @@ msgstr "{year} {publisher}: bilanțul pe {year}"
 msgid "{year} {publisher}: bilanțul pe {year}, de verificat"
 msgstr "{year} {publisher}: bilanțul pe {year}, de verificat"
 
-#: src/features/legal/components/analytics/legislation-analysis.tsx:104
-msgid "{year} e un an în curs (strat calculat pe {computed})."
-msgstr "{year} e un an în curs (strat calculat pe {computed})."
+#: src/features/legal/components/analytics/legislation-analysis.tsx:103
+msgid "{year} e un an incomplet (strat calculat pe {computed})."
+msgstr "{year} e un an incomplet (strat calculat pe {computed})."
 
 #. placeholder {0}: dayText(snapshot.newest)
 #: src/features/justice/lib/echr-text.ts:97
@@ -6407,9 +6406,9 @@ msgstr "{year}: {0} milioane de lei"
 msgid "{year}: {acts}"
 msgstr "{year}: {acts}"
 
-#: src/features/legal/components/analytics/legislation-analysis.tsx:99
-msgid "{year}: an în curs (strat calculat pe {computed})"
-msgstr "{year}: an în curs (strat calculat pe {computed})"
+#: src/features/legal/components/analytics/legislation-analysis.tsx:98
+msgid "{year}: an incomplet (strat calculat pe {computed})"
+msgstr "{year}: an incomplet (strat calculat pe {computed})"
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:317
 msgid "{year}: buletinul e un PDF; unele rânduri nu au serie, iar pe bugete nu sunt coloane în date."
@@ -11214,10 +11213,6 @@ msgstr "An de început"
 msgid "An de sfârșit"
 msgstr "An de sfârșit"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:367
-msgid "an în curs"
-msgstr "an în curs"
-
 #. placeholder {0}: monthText(cutoff.direct)
 #: src/features/procurement/components/profile/profile-years-chart.tsx:147
 #~ msgid "an în curs, până în {0}"
@@ -11238,6 +11233,7 @@ msgstr "an în curs"
 #: src/features/justice/components/court/justice-court-page.tsx:215
 #: src/features/justice/components/justice-years-chart.tsx:48
 #: src/features/justice/components/justice-years-chart.tsx:73
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:367
 #: src/features/private-companies/components/profile/company-money-band.tsx:270
 #: src/features/procurement/components/profile/profile-years-chart.tsx:147
 msgid "an incomplet"
@@ -11529,6 +11525,10 @@ msgstr "Analize ale dosarelor"
 #: src/features/national-budget/home/components/person-head.tsx:161
 msgid "Analize avansate"
 msgstr "Analize avansate"
+
+#: src/features/landing/lib/landing-groups.ts:179
+msgid "Analize pe date publice verificate, cu sursa și metoda fiecărei cifre."
+msgstr "Analize pe date publice verificate, cu sursa și metoda fiecărei cifre."
 
 #: src/features/studies/components/study-catalogue-page.tsx:27
 msgid "Analize pe date publice verificate. Fiecare cifră are sursa, perioada și definiția ei, ca să poată fi verificată."
@@ -22364,7 +22364,7 @@ msgstr "Copiat"
 
 #: src/components/ui/copy-button.tsx:21
 msgid "Copiază"
-msgstr ""
+msgstr "Copiază"
 
 #: src/features/legal/components/analytics/legislation-analysis.tsx:133
 #: src/features/legal/components/analytics/legislation-analysis.tsx:134
@@ -23321,6 +23321,10 @@ msgstr "Cu linie întreruptă: {provisionalList}, la prima publicare, fără dep
 #: src/features/campaigns/mos-craciun/lib/santa-data.ts:22
 msgid "cu normă întreagă, în decembrie"
 msgstr "cu normă întreagă, în decembrie"
+
+#: src/features/ngos/registry/finder/components/finder-export.tsx:84
+msgid "Cu note despre surse la începutul fișierului"
+msgstr "Cu note despre surse la începutul fișierului"
 
 #: src/features/private-companies/lib/company-analytics-sentence.ts:148
 msgid "cu număr negativ de salariați"
@@ -26276,6 +26280,7 @@ msgstr "Indicatorii derivați necesită observații anuale pentru aceeași perio
 msgid "Des comparate"
 msgstr "Des comparate"
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:93
 #: src/features/parliament/components/bill-documents-tab.tsx:67
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:299
 msgid "Descarcă"
@@ -30389,6 +30394,10 @@ msgstr "Europarlamentare și consilii locale"
 msgid "Eurostat"
 msgstr ""
 
+#: src/features/landing/lib/national-facts.ts:81
+msgid "Eurostat · România, GDP mp, 2025 · prețuri curente, provizoriu"
+msgstr "Eurostat · România, GDP mp, 2025 · prețuri curente, provizoriu"
+
 #: src/features/national-budget/home/components/person-debt.tsx:63
 msgid "Eurostat: deficitul pe 2025, a doua notificare (21 octombrie 2026)"
 msgstr "Eurostat: deficitul pe 2025, a doua notificare (21 octombrie 2026)"
@@ -33827,11 +33836,6 @@ msgstr "Firmele din București, unde e și instituția, însumează {0} din valo
 #: src/features/private-companies/seo/private-company-hub-seo.ts:59
 msgid "Firmele din România"
 msgstr "Firmele din România"
-
-#. placeholder {0}: figures.fiscalYear
-#: src/features/private-companies/seo/private-company-hub-seo.ts:59
-msgid "Firmele din România, {0}"
-msgstr "Firmele din România, {0}"
 
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:100
 msgid "Firmele din<0/>România"
@@ -37490,7 +37494,7 @@ msgstr "Înalta Curte, completul pentru recurs în interesul legii"
 #: src/features/procurement/components/buyer/buyer-awards-band.tsx:258
 #: src/features/public-investments/pages/PublicInvestmentsSearchPage.tsx:260
 msgid "Înapoi"
-msgstr ""
+msgstr "Înapoi"
 
 #: src/routes/justitie.dosare.$caseId.tsx:166
 #~ msgid "Înapoi la căutare"
@@ -38597,10 +38601,6 @@ msgstr "înregistrate; populația INS, 1 ianuarie {year}"
 #: src/features/landing/lib/national-facts.ts:138
 msgid "INS · 1 ian. 2026 · provizoriu"
 msgstr "INS · 1 ian. 2026 · provizoriu"
-
-#: src/features/landing/lib/national-facts.ts:67
-msgid "INS · 2025 · provizoriu"
-msgstr "INS · 2025 · provizoriu"
 
 #: src/components/entities/entity-population-badge.tsx:36
 msgid "INS · sum of local populations"
@@ -50102,6 +50102,10 @@ msgstr "O căutare arată cel mult 200 de intervenții. Alege un an, o cameră s
 msgid "O căutare după nume sau după număr e numărată din propriile rânduri, citite până la {cap}; peste acest prag spunem doar că sunt mai multe."
 msgstr "O căutare după nume sau după număr e numărată din propriile rânduri, citite până la {cap}; peste acest prag spunem doar că sunt mai multe."
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:78
+msgid "O celulă goală înseamnă că nu știm valoarea, nu că e zero."
+msgstr "O celulă goală înseamnă că nu știm valoarea, nu că e zero."
+
 #. placeholder {0}: judgmentsCount(later)
 #: src/features/justice/lib/echr-text.ts:91
 msgid "O cerere e numărată o dată, în anul primei ei hotărâri de aici. Hotărârile ulterioare, în cauze deja judecate ({0}), sunt numărate ca hotărâri, nu și cererile lor, și nu intră în timpul de la cerere la hotărâre."
@@ -54475,6 +54479,10 @@ msgstr ""
 msgid "Populația, INS"
 msgstr "Populația, INS"
 
+#: src/features/statistics/pages/statistics-hub-page.tsx:443
+msgid "Populația, munca și accesul la servicii, cu sursele și metodele fiecărei cifre."
+msgstr "Populația, munca și accesul la servicii, cu sursele și metodele fiecărei cifre."
+
 #. placeholder {0}: countyPopulationNote()
 #: src/features/procurement/components/analytics/analytics-answer.tsx:309
 msgid "Populația: {0}"
@@ -56613,6 +56621,14 @@ msgstr "Proiectele și propunerile legislative din Parlament, cu etapa la care a
 msgid "Proiecția canonică a stenogramelor nu răspunde pe acest mediu. Este o problemă de la noi, nu o lipsă în datele Parlamentului — reîncercați în câteva momente."
 msgstr "Proiecția canonică a stenogramelor nu răspunde pe acest mediu. Este o problemă de la noi, nu o lipsă în datele Parlamentului — reîncercați în câteva momente."
 
+#: src/features/parliament/seo/parliament-head.ts:141
+msgid "Proiectul {number}, înregistrat la Camera Deputaților: etapele, documentele și voturile."
+msgstr "Proiectul {number}, înregistrat la Camera Deputaților: etapele, documentele și voturile."
+
+#: src/features/parliament/seo/parliament-head.ts:140
+msgid "Proiectul {number}, înregistrat la Senat: etapele, documentele și voturile."
+msgstr "Proiectul {number}, înregistrat la Senat: etapele, documentele și voturile."
+
 #: src/components/provenance/source-provenance.tsx:439
 #~ msgid "Proiecție fonduri"
 #~ msgstr ""
@@ -57326,9 +57342,9 @@ msgstr "Rândul, în mld. lei"
 #~ msgid "Randuri incarcate"
 #~ msgstr ""
 
-#: src/components/ui/pagination.tsx:85
+#: src/components/ui/pagination.tsx:91
 msgid "Rânduri pe pagină"
-msgstr ""
+msgstr "Rânduri pe pagină"
 
 #: src/features/ngos/components/ngo-snapshot-page.tsx:117
 #~ msgid "Randuri sursa"
@@ -57338,9 +57354,9 @@ msgstr ""
 msgid "Rânduri, nu contracte; o firmă cu două CUI-uri apare de două ori."
 msgstr "Rânduri, nu contracte; o firmă cu două CUI-uri apare de două ori."
 
-#: src/components/ui/pagination.tsx:82
+#: src/components/ui/pagination.tsx:88
 msgid "Rânduri:"
-msgstr ""
+msgstr "Rânduri:"
 
 #: src/features/procurement/lib/direct-purchase-text.ts:330
 msgid "Rândurile adună {lines}, iar achiziția are {value}: diferența e exact rândul {name}, tăiat mai sus, probabil scos din comandă după ofertă. SEAP publică ambele cifre; pagina numără valoarea achiziției."
@@ -60576,9 +60592,13 @@ msgstr "Scrutinul care l-a înlocuit"
 msgid "Scrutinul nu a fost găsit"
 msgstr "Scrutinul nu a fost găsit"
 
-#: src/routes/alegeri/contest/$contestKey.tsx:84
-msgid "Scrutinul pentru funcția {office} în {place}: voturile la nivel de partid și prezența la vot."
-msgstr "Scrutinul pentru funcția {office} în {place}: voturile la nivel de partid și prezența la vot."
+#: src/routes/alegeri/contest/$contestKey.tsx:86
+msgid "Scrutinul pentru funcția {office} în {place}: voturile candidaților și prezența la vot, unde sunt publicate."
+msgstr "Scrutinul pentru funcția {office} în {place}: voturile candidaților și prezența la vot, unde sunt publicate."
+
+#: src/routes/alegeri/contest/$contestKey.tsx:87
+msgid "Scrutinul pentru funcția {office} în {place}: voturile partidelor și prezența la vot, unde sunt publicate."
+msgstr "Scrutinul pentru funcția {office} în {place}: voturile partidelor și prezența la vot, unde sunt publicate."
 
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:190
 #: src/features/justice/components/hub/justice-hub-hero.tsx:51
@@ -64959,11 +64979,16 @@ msgstr "Structura nu a putut fi citită."
 msgid "studenți"
 msgstr "studenți"
 
+#: src/features/landing/lib/landing-groups.ts:178
 #: src/features/studies/components/study-catalogue-page.tsx:24
 #: src/features/studies/lib/study-route-head.ts:39
 #: src/routes/studii/index.tsx:36
 msgid "Studii"
 msgstr "Studii"
+
+#: src/features/statistics/pages/statistics-hub-page.tsx:440
+msgid "Studiu: unde trăiesc, muncesc și se deplasează românii"
+msgstr "Studiu: unde trăiesc, muncesc și se deplasează românii"
 
 #. placeholder {0}: format(to!)
 #. placeholder {0}: format(to)
@@ -70098,9 +70123,9 @@ msgstr "Un rând este o organizație. Dacă are mai multe intrări în registru 
 msgid "Un rând fără valoare în această perioadă („—\", motivul la indicator) rămâne în arbore; grupa lui nu mai e suma rândurilor arătate."
 msgstr "Un rând fără valoare în această perioadă („—\", motivul la indicator) rămâne în arbore; grupa lui nu mai e suma rândurilor arătate."
 
-#: src/routes/alegeri/contest/$contestKey.tsx:85
-msgid "Un scrutin dintr-o alegere: voturile la nivel de partid și prezența la vot."
-msgstr "Un scrutin dintr-o alegere: voturile la nivel de partid și prezența la vot."
+#: src/routes/alegeri/contest/$contestKey.tsx:88
+msgid "Un scrutin dintr-o alegere: voturile și prezența la vot, unde sunt publicate."
+msgstr "Un scrutin dintr-o alegere: voturile și prezența la vot, unde sunt publicate."
 
 #: src/routes/alegeri/contest/$contestKey.tsx:53
 #~ msgid "Un scrutin dintr-o ediție de date electorale: funcția, aria și turul raportate de sursă. Rezultatele nu sunt încă disponibile."
@@ -72318,6 +72343,10 @@ msgstr "Veniturile și cheltuielile publice pe sectoare bugetare, după clasific
 #: src/features/ngos/registry/finder/finder-page.tsx:89
 msgid "Veniturile sunt cele din situațiile financiare depuse, în lei, neajustate cu inflația. Le avem doar pentru organizațiile de care am legat un CIF."
 msgstr "Veniturile sunt cele din situațiile financiare depuse, în lei, neajustate cu inflația. Le avem doar pentru organizațiile de care am legat un CIF."
+
+#: src/features/ngos/registry/finder/components/finder-export.tsx:80
+msgid "Veniturile sunt din cele mai noi trei situații financiare pe care le avem pentru fiecare organizație, cu anul lângă sumă. Pot fi mai vechi decât anii din tabel."
+msgstr "Veniturile sunt din cele mai noi trei situații financiare pe care le avem pentru fiecare organizație, cu anul lângă sumă. Pot fi mai vechi decât anii din tabel."
 
 #: src/features/ngos/registry/finder/finder-words.ts:58
 msgid "Veniturile sunt necompletate, neevaluate sau de verificat."

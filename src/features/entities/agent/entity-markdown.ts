@@ -15,7 +15,7 @@ import { populationSourceLink } from '@/lib/population-methodology'
 import { functionalChapterOf } from '@/lib/functional-chapter'
 import { challengeEntitySubordinateRankingQueryOptions } from '@/features/challenges/components/analysis/challenge-entity-analysis-queries'
 import { translatorFor } from '@/lib/i18n'
-import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
+import type { SeoLocale } from '@/lib/page-head'
 import { cell, mdText, mdUrl } from '@/lib/markdown-text'
 
 /**
@@ -194,6 +194,14 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const path = `/entities/${encodeURIComponent(snapshot.cui)}`
   const t = translatorFor(locale, path)
   const htmlUrl = `${siteUrl}${path}${search}`
+  /** This view's own query with one setting changed, or taken out: a link that drops the report type opens another total. */
+  const queryWith = (key: string, value: string | null) => {
+    const query = new URLSearchParams(search)
+    if (locale === 'en') query.set('lang', 'en')
+    if (value === null) query.delete(key)
+    else query.set(key, value)
+    return query.size > 0 ? `?${query.toString()}` : ''
+  }
   const frontMatter = (extra: readonly string[] = []) => [
     '---',
     `title: ${JSON.stringify(head.title ?? `CUI ${snapshot.cui}`)}`,
@@ -417,9 +425,9 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     `## ${t._(msg`Alte forme ale paginii`)}`,
     '',
     `- [${t._(msg`Pagina (HTML)`)}](${htmlUrl})`,
-    `- [${locale === 'en' ? 'Română' : 'English'}](${localizedPageUrl({ siteUrl, path, locale: locale === 'en' ? 'ro' : 'en' })})`,
+    `- [${locale === 'en' ? 'Română' : 'English'}](${siteUrl}${path}${queryWith('lang', locale === 'en' ? null : 'en')})`,
     ...(period === 'YEAR' && periods.length > 1
-      ? [`- ${t._(msg`Alți ani`)}: ${periods.slice(-5).map((label) => `[${label}](${siteUrl}${path}.md?year=${encodeURIComponent(label)}${locale === 'en' ? '&lang=en' : ''})`).join(', ')}`]
+      ? [`- ${t._(msg`Alți ani`)}: ${periods.slice(-5).map((label) => `[${label}](${siteUrl}${path}.md${queryWith('year', label)})`).join(', ')}`]
       : []),
     `- [${t._(msg`Parametrii adresei`)}](${siteUrl}/ai/entities-parameters.json)`,
     `- [${t._(msg`Ghidul site-ului pentru agenți`)}](${siteUrl}/llms.txt)`,

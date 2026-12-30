@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro'
 import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
 import type { ElectionContest, ElectionContestsSearch, ElectionEvent, ElectionOccurrence, ElectionPlace, ElectionResult, ElectionTally } from '@/schemas/elections-catalog'
 import type { ElectionResultTarget } from '../../api/elections-catalog-api'
-import type { Line } from '../../analytics/lib/lines'
+import { lineLabel, type Line } from '../../analytics/lib/lines'
 import { ballotOccurrence, ballotOffice, type MapBallot } from '../../analytics/lib/map-ballots'
 import { MAYORALTY_YEARS, type MayoraltyEdition, type MayoraltyYear } from '../../analytics/lib/mayoralties'
 import { mayoraltyCounts } from '../../analytics/lib/mayoralty-ranking'
@@ -233,7 +233,8 @@ function mostMayoralties(rows: readonly Contender[]): First | null {
 
 /** The mayoralties by list, as plain data: the server counts them and sends these few lines, never the locality tables. */
 export interface MayorCounts {
-  readonly lines: readonly { readonly key: string; readonly line: Line; readonly name: string; readonly value: number }[]
+  /** A list by its name; the independents have none, for the counts serve pages in both languages. */
+  readonly lines: readonly { readonly key: string; readonly line: Line; readonly name?: string; readonly value: number }[]
   /** Everyone past the lines named, together. */
   readonly rest: number
   readonly counted: number
@@ -250,13 +251,13 @@ export function mayorCountsOf(edition: MayoraltyEdition): MayorCounts {
     .filter((row) => row.line !== 'other')
     .sort((a, b) => b.value - a.value)
     .slice(0, NAMED_LISTS)
-    .map(({ key, line, label, value }) => ({ key, line, name: label, value }))
+    .map(({ key, line, label, value }) => ({ key, line, ...(line === 'ind' ? {} : { name: label }), value }))
   return { lines, rest: resolved - lines.reduce((sum, row) => sum + row.value, 0), counted: resolved, missing }
 }
 
 export function mayorRowsOf({ lines, rest }: MayorCounts): readonly Contender[] {
   const row = (key: string, line: Line, name: string, seats: number, bucket: boolean): Contender => ({ key, name, line, paint: paintOf(line), votes: null, share: null, seats, awarded: false, suspect: false, bucket, minority: false })
-  const named = lines.map(({ key, line, name, value }) => row(key, line, name, value, line === 'ind'))
+  const named = lines.map(({ key, line, name, value }) => row(key, line, name ?? lineLabel(line), value, line === 'ind'))
   return rest > 0 ? [...named, row(REST_KEY, 'other', t`Alte liste`, rest, true)] : named
 }
 

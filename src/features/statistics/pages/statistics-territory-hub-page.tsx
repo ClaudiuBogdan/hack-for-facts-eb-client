@@ -13,7 +13,7 @@ import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { cn } from '@/lib/utils'
 import type { StatisticsTerritoryHubResult, StatisticsTerritoryHubSearch } from '@/schemas/statistics'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
-import { comparisonPlaceName } from '../lib/comparison-format'
+import { placeNameInTitle } from '../lib/comparison-format'
 import { statisticsTheme } from '../lib/statistics-theme'
 import { BUCHAREST_MUNICIPALITY_SIRUTA } from '../lib/territory'
 import { groupTerritoryTiles } from '../lib/territory-groups'
@@ -85,8 +85,8 @@ export function StatisticsTerritoryHubPage({ siruta, search, initialHub }: Stati
   const indicatorCount =
     unfilteredHub?.tiles.filter((tile) => tile.tileState === 'available' && tile.value !== null).length ?? 0
 
-  const placeName = hub?.identity.name ? comparisonPlaceName(hub.identity.name).name : null
-  useClientDocumentTitle(placeName ? `${placeName} · ${t`Statistici INS`} — Transparenta.eu` : null)
+  const titleName = hub?.identity.name ? placeNameInTitle(hub.identity.name, hub.identity.countyName) : null
+  useClientDocumentTitle(titleName ? `${titleName} · ${t`Statistici INS`} — Transparenta.eu` : null)
 
   // Merge, never replace: a future search key must survive a period change.
   const handlePeriodChange = (value: string | null) => {

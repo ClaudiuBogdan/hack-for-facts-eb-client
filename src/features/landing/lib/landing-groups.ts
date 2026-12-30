@@ -1,6 +1,7 @@
 import {
   Activity,
   BarChart2,
+  BookOpen,
   Boxes,
   Briefcase,
   Building2,
@@ -19,6 +20,7 @@ import type { LinkProps } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { isFeatureEnabled } from '@/config/feature-flags'
+import { STUDY_INDEX } from '@/features/studies/registry/study-index'
 
 /**
  * The surfaces the landing page can offer, and the gates that decide whether it
@@ -32,7 +34,7 @@ import { isFeatureEnabled } from '@/config/feature-flags'
  * `to` is typed against the generated route tree — a path that stops existing
  * fails `yarn run check` rather than 404-ing in someone's browser.
  *
- * A gate is the area's feature flag (`src/config/feature-flags.ts`).
+ * A gate is the area's feature flag (`src/config/feature-flags.ts`); the studies' is a published study in their registry.
  * Parliament had one on mock mode, carried over from the prototype; its pages
  * have read the live API since August, so it was taken off (owner, 23 November).
  * Hiding, not badging: the sidebar's precedent, and a homepage that advertises
@@ -171,6 +173,13 @@ const SECTIONS = [
         blurb: msg`Salarii, prețuri, șomaj și populație, pentru țară, județe și localități.`,
         to: '/ins',
         icon: Activity,
+      },
+      {
+        title: msg`Studii`,
+        blurb: msg`Analize pe date publice verificate, cu sursa și metoda fiecărei cifre.`,
+        to: '/studii',
+        icon: BookOpen,
+        gate: () => STUDY_INDEX.some(({ status }) => status === 'published'),
       },
     ],
   },

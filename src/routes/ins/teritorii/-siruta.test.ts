@@ -135,6 +135,14 @@ describe('/ins/teritorii/$siruta loader', () => {
     // The card a shared link unfurls into names the place too, not the site.
     expect(meta).toContainEqual({ property: 'og:title', content: 'Cluj-Napoca · Statistici INS — Transparenta.eu' })
     expect(String(meta.find((tag) => tag.property === 'og:description')?.content)).toContain('Cluj-Napoca')
+    // 641 of the 3,181 localities share a name with another: the county tells them apart, where the name does not say it.
+    const titleIn = (name: string, countyName: string) => route.head({ loaderData: { ...loaderData, hub: { ...loaderData.hub!, identity: { ...loaderData.hub!.identity, name, countyName } } }, match: ROMANIAN }).meta[0]
+    expect(titleIn('FÂNTÂNELE', 'Iași')).toEqual({ title: 'Fântânele (Iași) · Statistici INS — Transparenta.eu' })
+    expect(titleIn('Fântânele (Iași)', 'Iași')).toEqual({ title: 'Fântânele (Iași) · Statistici INS — Transparenta.eu' })
+    // A county's name inside another word does not name the county.
+    expect(titleIn('ALBAC', 'Alba')).toEqual({ title: 'Albac (Alba) · Statistici INS — Transparenta.eu' })
+    expect(titleIn('SATU MARE', 'Satu Mare')).toEqual({ title: 'Satu Mare · Statistici INS — Transparenta.eu' })
+    expect(titleIn('FÂNTÂNELE', 'Suceava')).toEqual({ title: 'Fântânele (Suceava) · Statistici INS — Transparenta.eu' })
     expect(route.head({ loaderData: { failed: false }, match: ROMANIAN }).meta).toEqual([
       { title: 'Statistici teritoriu — Transparenta.eu' },
       { property: 'og:title', content: 'Statistici teritoriu — Transparenta.eu' },
