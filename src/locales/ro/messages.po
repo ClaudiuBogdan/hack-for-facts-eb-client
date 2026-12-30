@@ -34470,7 +34470,7 @@ msgstr ""
 msgid "Go back"
 msgstr "Mergi înapoi"
 
-#: src/routes/share.$code.tsx:88
+#: src/routes/share.$code.tsx:114
 msgid "Go back home"
 msgstr "Înapoi la pagina principală"
 
@@ -35014,7 +35014,7 @@ msgstr "Guvernul și ministerele, contribuția României la bugetul UE, cofinan�
 msgid "Hands-On Activity"
 msgstr "Activitate practică"
 
-#: src/routes/share.$code.tsx:65
+#: src/routes/share.$code.tsx:89
 msgid "Hang tight while we resolve and redirect you to the destination."
 msgstr "Te rugăm să aștepți cât timp te redirecționăm către destinație."
 
@@ -39342,7 +39342,7 @@ msgstr "Configurație de hartă invalidă"
 #~ msgid "Invalid map link"
 #~ msgstr "Link hartă invalid"
 
-#: src/routes/share.$code.tsx:81
+#: src/routes/share.$code.tsx:106
 msgid "Invalid or expired link"
 msgstr "Link invalid sau expirat"
 
@@ -50478,6 +50478,10 @@ msgstr "Deschide pagina publică"
 msgid "Open the series"
 msgstr "Deschide seria"
 
+#: src/routes/share.$code.tsx:63
+msgid "Open the shared page"
+msgstr "Deschide pagina partajată"
+
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:266
 msgid "Open the UAT page"
 msgstr "Deschide pagina UAT-ului"
@@ -54484,7 +54488,7 @@ msgstr "Se pregătește crearea hărții..."
 msgid "Preparing new alert…"
 msgstr "Se pregătește o nouă alertă..."
 
-#: src/routes/share.$code.tsx:60
+#: src/routes/share.$code.tsx:84
 msgid "Preparing your share link..."
 msgstr "Se pregătește linkul de partajare..."
 
@@ -62206,6 +62210,10 @@ msgstr "Set de date partajabil"
 msgid "Shared datasets will appear here when they are published or unlisted for reuse."
 msgstr "Seturile de date partajate vor apărea aici atunci când sunt publicate sau nelistate pentru reutilizare."
 
+#: src/routes/share.$code.tsx:56
+msgid "Shared page"
+msgstr "Pagină partajată"
+
 #: src/components/charts/components/series-config/SeriesItemMenu.tsx:43
 msgid "Show"
 msgstr "Afișează"
@@ -66425,7 +66433,7 @@ msgstr "Valorile peste zero ale seriei sunt foarte diferite ca mărime, așa că
 msgid "The series' values differ in size by many times over, all above zero, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much."
 msgstr "Seria are valori foarte diferite ca mărime, toate peste zero, așa că distanțele se măsoară pe scara logaritmică: contează de câte ori e mai mare o valoare, nu cu cât."
 
-#: src/routes/share.$code.tsx:85
+#: src/routes/share.$code.tsx:110
 msgid "The share link you are trying to access is invalid or no longer available."
 msgstr "Linkul de partajare pe care încerci să-l accesezi este invalid sau nu mai este disponibil."
 
@@ -66695,6 +66703,10 @@ msgstr "Acesta nu este o rată a ocupării pe grupe de vârstă; este un indicat
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:937
 msgid "This is the person who signs the request on behalf of the association."
 msgstr "Aceasta este persoana care semnează cererea în numele asociației."
+
+#: src/routes/share.$code.tsx:67
+msgid "This link cannot be opened here without JavaScript."
+msgstr "Acest link nu poate fi deschis aici fără JavaScript."
 
 #: src/features/map-viewer/page/map-viewer-public-page.tsx:368
 msgid "This map does not exist or is no longer public."
@@ -68693,6 +68705,10 @@ msgstr "Turism"
 #: src/features/national-budget/home/lib/home-format.ts:80
 msgid "Turism și alte acțiuni economice"
 msgstr "Turism și alte acțiuni economice"
+
+#: src/routes/share.$code.tsx:61
+msgid "Turn on JavaScript to see the chart."
+msgstr "Activează JavaScript pentru a vedea graficul."
 
 #: src/features/statistics/pages/statistics-hub-page.tsx:417
 msgid "Turismul înainte și după pandemie"

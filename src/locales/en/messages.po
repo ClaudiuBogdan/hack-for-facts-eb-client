@@ -34470,7 +34470,7 @@ msgstr "Glosar și note de onestitate a datelor."
 msgid "Go back"
 msgstr "Go back"
 
-#: src/routes/share.$code.tsx:88
+#: src/routes/share.$code.tsx:114
 msgid "Go back home"
 msgstr "Go back home"
 
@@ -35014,7 +35014,7 @@ msgstr "the Government and ministries, Romania's contribution to the EU budget, 
 msgid "Hands-On Activity"
 msgstr "Hands-On Activity"
 
-#: src/routes/share.$code.tsx:65
+#: src/routes/share.$code.tsx:89
 msgid "Hang tight while we resolve and redirect you to the destination."
 msgstr "Hang tight while we resolve and redirect you to the destination."
 
@@ -39346,7 +39346,7 @@ msgstr "Invalid map configuration"
 #~ msgid "Invalid map link"
 #~ msgstr "Invalid map link"
 
-#: src/routes/share.$code.tsx:81
+#: src/routes/share.$code.tsx:106
 msgid "Invalid or expired link"
 msgstr "Invalid or expired link"
 
@@ -50482,6 +50482,10 @@ msgstr "Open the public page"
 msgid "Open the series"
 msgstr "Open the series"
 
+#: src/routes/share.$code.tsx:63
+msgid "Open the shared page"
+msgstr "Open the shared page"
+
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:266
 msgid "Open the UAT page"
 msgstr "Open the UAT page"
@@ -54488,7 +54492,7 @@ msgstr "Preparing map creation..."
 msgid "Preparing new alert…"
 msgstr "Preparing new alert…"
 
-#: src/routes/share.$code.tsx:60
+#: src/routes/share.$code.tsx:84
 msgid "Preparing your share link..."
 msgstr "Preparing your share link..."
 
@@ -62210,6 +62214,10 @@ msgstr "Shareable dataset"
 msgid "Shared datasets will appear here when they are published or unlisted for reuse."
 msgstr "Shared datasets will appear here when they are published or unlisted for reuse."
 
+#: src/routes/share.$code.tsx:56
+msgid "Shared page"
+msgstr "Shared page"
+
 #: src/components/charts/components/series-config/SeriesItemMenu.tsx:43
 msgid "Show"
 msgstr "Show"
@@ -66429,7 +66437,7 @@ msgstr "The series' values above zero differ in size by many times over, so the 
 msgid "The series' values differ in size by many times over, all above zero, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much."
 msgstr "The series' values differ in size by many times over, all above zero, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much."
 
-#: src/routes/share.$code.tsx:85
+#: src/routes/share.$code.tsx:110
 msgid "The share link you are trying to access is invalid or no longer available."
 msgstr "The share link you are trying to access is invalid or no longer available."
 
@@ -66699,6 +66707,10 @@ msgstr "This is not an employment rate by age group; it is a general intensity i
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:937
 msgid "This is the person who signs the request on behalf of the association."
 msgstr "This is the person who signs the request on behalf of the association."
+
+#: src/routes/share.$code.tsx:67
+msgid "This link cannot be opened here without JavaScript."
+msgstr "This link cannot be opened here without JavaScript."
 
 #: src/features/map-viewer/page/map-viewer-public-page.tsx:368
 msgid "This map does not exist or is no longer public."
@@ -68697,6 +68709,10 @@ msgstr "Tourism"
 #: src/features/national-budget/home/lib/home-format.ts:80
 msgid "Turism și alte acțiuni economice"
 msgstr "Tourism and other economic affairs"
+
+#: src/routes/share.$code.tsx:61
+msgid "Turn on JavaScript to see the chart."
+msgstr "Turn on JavaScript to see the chart."
 
 #: src/features/statistics/pages/statistics-hub-page.tsx:417
 msgid "Turismul înainte și după pandemie"
