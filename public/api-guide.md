@@ -2,7 +2,7 @@
 
 Base URL: https://transparenta.eu
 
-The addresses of the main pages, their parameters and what the figures mean. Parameters are optional unless stated. The [parameter index](https://transparenta.eu/ai/index.json) lists the JSON files with the accepted names and values. "Read in the browser" marks data that the server's answer does not hold.
+The addresses of the main pages, their parameters and what the figures mean. Parameters are optional unless stated. The [parameter index](https://transparenta.eu/ai/index.json) lists the JSON files with the accepted names and values. "Read in the browser" marks data that the server's answer does not hold. A page's own Content-Signal and robots rule come before the general terms in [llms.txt](https://transparenta.eu/llms.txt).
 
 ## MCP and API discovery
 
@@ -26,7 +26,7 @@ For [municipal comparisons](https://transparenta.eu/.well-known/agent-skills/com
 
 ## Public institutions
 
-`/public-institutions` ranks institutions by expenses or income, each linked to its budget page. That page shows the institution's budget on its own reporting basis. The address can give a reporting period, a measure, filters, and the sort order. [Parameter schema](https://transparenta.eu/ai/entities-analytics-parameters.json)
+`/public-institutions` ranks institutions by expenses or income, each linked to its budget page. That page shows the institution's budget on its own reporting basis. The [map](https://transparenta.eu/map) shows local budgets and is drawn only in a browser. The ranking's address can give a reporting period, a measure, filters, and the sort order. [Parameter schema](https://transparenta.eu/ai/entities-analytics-parameters.json)
 
 ## Budget Explorer
 
@@ -45,39 +45,58 @@ For [municipal comparisons](https://transparenta.eu/.well-known/agent-skills/com
 
 ## Procurement
 
-Open `/procurement/analytics` with `dupa=inregistrari` for the records list. The server's answer holds the first 25 records. An award or a direct purchase links to its own page.
+Open `/procurement/analytics` with `dupa=inregistrari` for the records list. The server's answer holds the first 25 records at most. Later pages need sign-in, so say when you read only the first. If it lists none, open the page in a browser before saying that there are none. A direct purchase links to its own page, and so does an award once its details are available. If the list gives a record no link, say so and cite the filtered list.
 
-- `tip`: `directe` for direct purchases, `contracte` for standalone awards, `acorduri` for framework agreements
+- `tip`: `directe` for direct purchases, `contracte` for contract awards, which may include orders under framework agreements, `acorduri` for framework agreements
 - `cumparator`: the buyer's fiscal code; `furnizor`: the supplier's
-- `perioada`: a year or a range such as `2024-01..2024-06`. Without it the list covers the last 12 months with data.
+- `perioada`: a year or a range such as `2024-01..2024-06`. Without it the list covers the 12 months up to the last one with enough data. So does a period that lies wholly after that month.
 - `ordine`: `data` for newest first, `valoare` for largest first where amounts are listed
 - Example: the [largest direct purchases of one institution in 2025](https://transparenta.eu/procurement/analytics?dupa=inregistrari&tip=directe&cumparator=4305857&perioada=2025&ordine=valoare)
 
-A single record is `/procurement/contract-awards/{recordId}` or `/procurement/direct-acquisitions/{id}`, with its dates, parties, amounts and SEAP source when available.
+A single record is `/procurement/direct-acquisitions/{id}` or `/procurement/contract-awards/{recordId}`, also for a framework agreement, which the list does not link. It opens with its dates, parties, amounts and SEAP source when available. Cite that page for one record, and the filtered list for a total.
 
-What the amounts mean:
+What the counts and amounts mean:
 
-- An awarded value, a framework ceiling and a direct purchase value are different things. A ceiling is the most that may be spent.
+- Say from your first sentence what is counted: “90 records of direct purchases”, “80 purchases with a counted value”, “40 supplier groups”. The pages' labels are shorter (“Achiziții”, “Direct purchases”, “Firme”, “Companies”): do not repeat them as the meaning of the number.
+- The number of records is what the list holds for the filters. Some direct purchases in it can be refused, expired, unconfirmed or removed from SEAP (a value range, `valoare`, leaves these out), so it is not a number of purchases made, delivered or paid.
+- An amount needs its period, or the date of its record, and what it is: counted, only reported, awarded or a ceiling. A total of direct purchases belongs to the records that carry a counted value. Give their number only when the same answer gives it for those filters. Otherwise say that it is not available: a page of 25 records or a positive price does not show it.
+- The number of suppliers beside direct purchases is a number of groups: each disclosed fiscal code once, all undisclosed suppliers together as one, records without a supplier left out. It is not a number of firms. It covers either all listed records or only those with a counted value: say which only when the answer does. Do not add the numbers of different periods. A list grouped by supplier is another measure.
+- A whole answer about direct purchases gives, in its text and where the pages show them: the number of records, and that refused or unconfirmed ones may be among them, unless a value range applies; the counted amount with its period, without VAT; the number of supplier groups, with undisclosed suppliers as one and records without a supplier left out; how many of the listed records you read; the address with its filters; and that none of this proves a payment.
+- A missing count is unavailable, not zero. An empty list for a supplier's code does not prove that it sold nothing: an undisclosed supplier matches no code.
+- An awarded value, a framework ceiling and a direct purchase value are different things. A ceiling is the most that may be spent. SEAP often does not say whether an awarded value or a ceiling includes VAT: report what the record's page says.
 - None of them proves a payment. Payment requires separate evidence.
 - The award of a consortium covers the whole contract, not one member's part.
-- Direct purchase values are in lei, excluding VAT.
+- The counted value of direct purchases is in lei, excluding VAT. A reported value that is not counted may have a currency or VAT that is not confirmed: say so, and write no “lei” beside it.
 - Report a supplier whose name is withheld as withheld.
+
+## INS statistics
+
+Open `/ins/seturi/{cod}` with an INS Tempo code from the [list of datasets](https://transparenta.eu/ins/seturi), or `/ins/seturi/{cod}.md` for Markdown.
+
+- Read the selection table before the figure. Without parameters a dataset opens on one territory, Romania where the dataset has a national figure, and on one category of each dimension, which may not be the total: `CON111B` opens on output, not on GDP.
+- `teritoriu`: `cod:RO` for the country, `cod:CJ` for a county or `siruta:54975` for a locality, where the dataset covers it. A place chosen in `clasificari` goes before it.
+- `clasificari` and `unitate` hold the categories and the unit chosen on the page. Copy them from its address.
+- `frecventa` (`ANNUAL` | `QUARTERLY` | `MONTHLY`), `din` and `pana` (first and last year) set the period. A window outside the years of the chosen series opens the whole series, and one partly outside is cut to them: check the territory and the periods in the answer.
+- Examples: [population by domicile in Cluj-Napoca on 1 January 2026](https://transparenta.eu/ins/seturi/POP107D.md?teritoriu=siruta%3A54975&din=2026&pana=2026) and [the registered unemployment rate in Cluj county, month by month](https://transparenta.eu/ins/seturi/SOM103B.md?teritoriu=cod%3ACJ&frecventa=MONTHLY).
+- For each figure cite the `url` of the answer that shows it, with its place and years, for Romania too, as in `teritoriu=cod%3ARO&din=2025&pana=2025`. Its `canonical` is the dataset without your selection and can open another figure.
+- Name INS as the publisher, with the unit, the period and `source_updated`. INS revises its figures, so a later release can differ.
+- [Resident population](https://transparenta.eu/ins/seturi/POP105A.md) counts the people who usually live in Romania. [Population by domicile](https://transparenta.eu/ins/seturi/POP107D.md) counts Romanian citizens with a registered address there, including many who live abroad.
 
 ## Legislation
 
-- Pages: the hub `/legislation` (the main codes first), the finder `/legislation/search`, the changes `/legislation/changes` (what changed in which act, by which act, and when it applies) and the counts `/legislation/analytics`. The rows of the finder and of the changes are read in the browser.
+- Pages: the hub `/legislation` (the main codes first), the finder `/legislation/search`, the changes `/legislation/changes` (what changed in which act, by which act and from when, where known) and the counts `/legislation/analytics`. The rows of the finder and of the changes are read in the browser.
 - Finder: `/legislation/search`
   - `q`: a citation (`Legea 98/2016`), a name (`Codul civil`) or words from the text
-  - `stare` (one status: `in-vigoare` | `modificat` | `abrogat-partial` | `abrogat` | `suspendat` | `iesit-din-vigoare` | `necunoscut`) or `historical=true` (every status); with neither, repealed and out-of-force acts are left out
+  - `stare` (one status: `in-vigoare` | `modificat` | `abrogat-partial` | `abrogat` | `suspendat` | `iesit-din-vigoare` | `necunoscut`) or `historical=true` (every status); with neither, repealed and out-of-force acts are left out, unless `q` is exactly one citation with no other filter
   - `tip` (act types, comma-joined), `an` (`2015`, `2015-2020`, `2015-`, `-2010`), `domeniu`, `categorie`, `sanctiuni=true` (the last three from automated summaries)
   - With filters and no `q` the page lists the acts, most cited first; pages after the first are for signed-in visitors.
   - [Parameter schema](https://transparenta.eu/ai/legislation-search-parameters.json), with every filter's values
 - Act: `/legislation/acts/{actId}`, for example `/legislation/acts/72159` (Legea nr. 98/2016)
   - The server's answer holds, where known, the act's type, issuer, status, entry into force, Monitorul Oficial issue, the dates of its text versions, the number of links to other acts, and an AI summary. The articles are read in the browser. Without one, follow the page's link to the act at the Portal Legislativ (legislatie.just.ro).
-  - `doc`: one edition of this act (an id that is not this act's is refused, and the default edition is shown); `nod`: a provision path in that edition. A page with `doc` or `nod` is a view of the act and is not indexed; the bare address is.
+  - `doc`: one edition of this act (an id that is not this act's is refused, and the default edition is shown); `nod`: a provision path in that edition. A page with `doc` or `nod` is a view of the act and is not indexed. The bare address may be: its own robots rule decides.
 - What the facts mean:
-  - The act's status is derived from the links between acts and the Portal's own marks (none when unknown): "in force" means no repeal is known, not that this was checked. When the act page gives a date after which repeals and amendments may be missing, that limit applies to the status, the text and the links: quote it with them. Entry into force, the Monitorul Oficial publication and the edition's date are separate facts.
-  - A Portal Legislativ consolidation is unofficial and informative. An edition is dated by its text („Text din …"), never called current: the Portal can list newer consolidations that the site does not hold, and the act page counts them.
+  - The act's status comes from legal texts, the Portal's own marks or the links between acts, and can be unknown or missing: "in force" means no repeal is known, not that this was checked. When the act page gives a date after which repeals and amendments may be missing, that limit applies to the status, the text and the links: quote it with them. Entry into force, the Monitorul Oficial publication and the edition's date are separate facts.
+  - A Portal Legislativ consolidation is unofficial and informative. An edition is dated by its text („Text din …"), never called current: the Portal can list newer consolidations that the site does not hold. The act page can say so, with their number.
   - The summaries („Pe scurt") are generated by AI from the act's text: an explanatory layer, not the law and not legal advice.
   - Acts are public, and an act or its AI summary can name people as the source does. The site serves no personal numeric code (CNP). Legislation is not a way to look people up.
 
@@ -90,7 +109,7 @@ Follow a [bill](https://transparenta.eu/parlament/proiecte/21971) to its [votes]
 ## Elections
 
 - A place is `/alegeri/loc/{siruta}`, by its SIRUTA code, for example [Cluj-Napoca](https://transparenta.eu/alegeri/loc/54975). The server's answer gives each ballot's link and, where this is known, who received the most votes in that place, with the day and, for a president, the round. The first of a first round is not yet elected, and the first list of a council need not have a majority.
-- A contest is `/alegeri/contest/{contestKey}`, with the votes of everyone who stood, for example [mayor of Cluj-Napoca, 9 June 2024](https://transparenta.eu/alegeri/contest/ro%3Alocal%3A2024%3A2024-06-09%3Amayor%3Auat%3A54975).
+- A contest is `/alegeri/contest/{contestKey}`, with the votes reported for it, where available, for example [mayor of Cluj-Napoca, 9 June 2024](https://transparenta.eu/alegeri/contest/ro%3Alocal%3A2024%3A2024-06-09%3Amayor%3Auat%3A54975).
 
 ## Browser tools
 
