@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { translatorFor } from '@/lib/i18n'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
@@ -190,6 +192,24 @@ describe('parliament list heads: page one of each list is indexed, filters and l
     }
   })
 
+})
+
+describe('the groups’ descriptions (owner, 30 Dec 2026)', () => {
+  it('promise members and activity, not a figure for unity that the page does not show', async () => {
+    const { buildParliamentListHead } = await import('./parliament-head')
+    const group = buildParliamentRecordHead({ facts: { kind: 'group', path: '/parlament/grupuri/pnl-senat', name: 'PNL', chamber: 'senat' }, siteUrl: SITE, locale: 'ro' })
+    expect(descriptionOf(group)).toBe('PNL, Senatul. Membri și activitate.')
+    const groups = buildParliamentListHead({ page: 'grupuri', siteUrl: SITE, locale: 'ro', search: {} })
+    expect(descriptionOf(groups)).toBe('Grupurile parlamentare din Camera Deputaților și Senat și membrii lor.')
+  })
+
+  it('have the same promise in the English catalogue: the test build translates nothing', () => {
+    const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8')
+    for (const [source, english] of [
+      ['Membri și activitate.', 'Members and activity.'],
+      ['Grupurile parlamentare din Camera Deputaților și Senat și membrii lor.', 'The parliamentary groups of the Chamber of Deputies and the Senate and their members.'],
+    ]) expect(catalog).toContain(`msgid "${source}"\nmsgstr "${english}"\n`)
+  })
 })
 
 describe('a group’s roster view (Codex review)', () => {

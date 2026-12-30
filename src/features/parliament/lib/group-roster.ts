@@ -199,27 +199,3 @@ export function matchCohesionRow(
   const target = foldText(groupName)
   return rows.find((row) => foldText(row.groupName) === target)
 }
-
-/** Rank within the chamber, 1 = most cohesive. Ties share the better rank. */
-export function cohesionRank(
-  row: ParliamentGroupCohesion,
-  rows: readonly ParliamentGroupCohesion[],
-): { rank: number; total: number } {
-  const scored = rows.filter((candidate) => candidate.cohesionIndex !== undefined)
-  const ahead = scored.filter(
-    (candidate) => (candidate.cohesionIndex ?? 0) > (row.cohesionIndex ?? 0),
-  ).length
-  return { rank: ahead + 1, total: scored.length }
-}
-
-export type CohesionBand = 'high' | 'medium' | 'low'
-
-/**
- * Turn the index into words. A bare "0.871" tells a citizen nothing; the band
- * is what carries the meaning, and the number stays alongside it.
- */
-export function cohesionBand(index: number): CohesionBand {
-  if (index >= 0.85) return 'high'
-  if (index >= 0.7) return 'medium'
-  return 'low'
-}

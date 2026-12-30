@@ -6,8 +6,6 @@ import {
 } from '../api/graphql/parliament-translate'
 import {
   buildCountyFacets,
-  cohesionBand,
-  cohesionRank,
   cohesionWindow,
   isCurrentLegislature,
   matchCohesionRow,
@@ -196,33 +194,6 @@ describe('matchCohesionRow', () => {
   it('returns undefined when there are no rows at all', () => {
     expect(matchCohesionRow('PSD', undefined)).toBeUndefined()
     expect(matchCohesionRow('PSD', [])).toBeUndefined()
-  })
-})
-
-describe('cohesionRank', () => {
-  const rows: ParliamentGroupCohesion[] = [
-    { groupName: 'PNL', cohesionIndex: 0.887 },
-    { groupName: 'PSD', cohesionIndex: 0.871 },
-    { groupName: 'USR', cohesionIndex: 0.741 },
-  ]
-
-  it('ranks by cohesion index, best first', () => {
-    expect(cohesionRank(rows[1]!, rows)).toEqual({ rank: 2, total: 3 })
-  })
-
-  it('excludes rows with no index from the denominator', () => {
-    const withGap = [...rows, { groupName: 'PACE' } as ParliamentGroupCohesion]
-    expect(cohesionRank(rows[0]!, withGap)).toEqual({ rank: 1, total: 3 })
-  })
-})
-
-describe('cohesionBand', () => {
-  it('bands the index into words', () => {
-    expect(cohesionBand(0.91)).toBe('high')
-    expect(cohesionBand(0.85)).toBe('high')
-    expect(cohesionBand(0.74)).toBe('medium')
-    expect(cohesionBand(0.7)).toBe('medium')
-    expect(cohesionBand(0.46)).toBe('low')
   })
 })
 

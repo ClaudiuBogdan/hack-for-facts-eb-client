@@ -205,7 +205,7 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
       const chamber = facts.chamber ? translator._(CHAMBER[facts.chamber]) : null
       return {
         title: join([clampTitle(facts.name), chamber], ' — '),
-        description: `${join([facts.name, chamber])}. ${translator._(msg`Membri, coeziunea la vot și activitate.`)}`,
+        description: `${join([facts.name, chamber])}. ${translator._(msg`Membri și activitate.`)}`,
       }
     }
     case 'agenda': {
@@ -362,7 +362,7 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
   grupuri: {
     path: '/parlament/grupuri',
     title: msg`Grupuri parlamentare și parlamentari`,
-    description: msg`Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot.`,
+    description: msg`Grupurile parlamentare din Camera Deputaților și Senat și membrii lor.`,
   },
   comisii: {
     path: '/parlament/comisii',
