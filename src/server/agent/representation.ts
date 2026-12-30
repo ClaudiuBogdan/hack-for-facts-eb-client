@@ -74,15 +74,15 @@ export function stripMarkdownSuffix(pathname: string): string | null {
 }
 
 /**
- * Whether the router may render this path: not an API or a server function
- * (those keep the `Accept` their client sent, untouched). Image and JSON server
- * routes (`share-image.png`, `portfolio.json`) ignore `Accept`, so the lowest-
- * weight `text/html` added below changes nothing for them, while any path the
- * router does render (a page, or the 404 for `/national-budget.md`) is served
+ * Whether the router may render this path: everything but the backend proxy,
+ * which passes its client's `Accept` on. The other server routes (`/api/`, a
+ * share picture, `portfolio.json`) ignore `Accept`, so the lowest-weight
+ * `text/html` added below changes nothing for them, while any path the router
+ * does render (a page, or the 404 of an address that does not exist) is served
  * instead of TanStack's 500.
  */
 function looksLikePage(pathname: string): boolean {
-  return !/^\/(api|backend|_serverFn|_build|assets)(\/|$)/u.test(pathname)
+  return !/^\/backend(\/|$)/u.test(pathname)
 }
 
 /** What the runtime hangs on its request besides the Fetch API's own fields (Nitro/srvx: the client IP, the runtime). */
@@ -100,7 +100,7 @@ function withHeaders(request: Request, url: string, headers: Headers): Request {
   return rebuilt
 }
 
-/** The request the router should see. Leaves every non-GET/HEAD request (server functions, GraphQL POSTs) alone. */
+/** The request the router should see. Leaves every non-GET/HEAD request (GraphQL POSTs, the backend proxy) alone. */
 export function routeAgentRequest(request: Request): Request {
   if (request.method !== 'GET' && request.method !== 'HEAD') return request
   const accept = request.headers.get('accept')
