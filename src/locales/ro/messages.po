@@ -28025,9 +28025,9 @@ msgstr "Divizările parlamentare legate de acest proiect."
 #~ msgstr ""
 
 #: src/features/parliament/lib/group-theme.ts:111
-msgctxt "cohesion band"
-msgid "Divizat frecvent"
-msgstr "Divizat frecvent"
+#~ msgctxt "cohesion band"
+#~ msgid "Divizat frecvent"
+#~ msgstr "Divizat frecvent"
 
 #: src/features/procurement/components/cpv-label.tsx:41
 #~ msgid "diviziune"
@@ -38165,9 +38165,13 @@ msgstr "Indicatorul nu are valori raportate pentru teritoriile și dimensiunile 
 msgid "indicatorul nu e admis pentru acest an"
 msgstr "indicatorul nu e admis pentru acest an"
 
+#: src/features/parliament/components/parliament-group-cohesion-panel.tsx:271
+msgid "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel."
+msgstr "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel."
+
 #: src/features/parliament/components/parliament-group-cohesion-panel.tsx:269
-msgid "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
-msgstr "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
+#~ msgid "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
+#~ msgstr "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
 
 #: src/components/footer/system-status-link.tsx:21
 #: src/components/shared/procurement-data/freshness-badge.tsx:50

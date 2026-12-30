@@ -100,6 +100,22 @@ describe('ParliamentGroupCohesionPanel — the reported figures', () => {
     expect(screen.getByText(/locul 2 din 2/)).toBeInTheDocument()
   })
 
+  it('puts no word on a low index: the figure and its place stay', () => {
+    const usr: ParliamentGroupCohesion = { groupName: 'USR', cohesionIndex: 0.46, voteCount: 296 }
+    renderPanel({ row: usr, rows: [PSD, usr] })
+    expect(screen.getByText('0,46')).toBeInTheDocument()
+    expect(screen.getByText(/locul 2 din 2/)).toBeInTheDocument()
+    expect(screen.queryByText(/divizat|unit$/i)).not.toBeInTheDocument()
+  })
+
+  it('does not say that 1,00 means one voice at every vote', () => {
+    const one: ParliamentGroupCohesion = { groupName: 'PSD', cohesionIndex: 1, voteCount: 296 }
+    renderPanel({ row: one, rows: [one] })
+    expect(screen.getByText('1,00')).toBeInTheDocument()
+    expect(screen.getByText('Indicele de coeziune măsoară cât de des au votat membrii grupului la fel.')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/înseamnă|la fiecare vot/)
+  })
+
   it('formats numbers and dates in the page’s language', () => {
     language.value = 'en'
     renderPanel({ row: PSD, rows: [PSD] })

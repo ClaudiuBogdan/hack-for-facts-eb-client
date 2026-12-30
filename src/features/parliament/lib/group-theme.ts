@@ -93,22 +93,27 @@ export const GROUP_BALLOT_LABELS = {
 } as const
 
 /**
- * Cohesion bands. Colour is never the only signal — every band ships a word
- * next to it, and the raw index stays on screen.
+ * The bands that carry a word. A low index has none: it adds up the ballots of
+ * the whole window, so a group that votes together, sometimes for and sometimes
+ * against, can score low too (PDL-017).
+ */
+type LabelledCohesionBand = Exclude<CohesionBand, 'low'>
+
+/**
+ * Cohesion bands. Colour is never the only signal — every labelled band ships a
+ * word next to it, and the raw index stays on screen.
  */
 export const groupCohesionBandToneClassName: Readonly<
-  Record<CohesionBand, string>
+  Record<LabelledCohesionBand, string>
 > = {
   high: 'border-parliament-success text-parliament-success',
   medium: 'border-parliament-link text-parliament-link',
-  low: 'border-parliament-error text-parliament-error',
 }
 
-export const groupCohesionBandLabel: Readonly<Record<CohesionBand, MessageDescriptor>> = {
+export const groupCohesionBandLabel: Readonly<Record<LabelledCohesionBand, MessageDescriptor>> = {
   // A context: „Unit" alone is the English source word of another message.
   high: msg({ message: 'Foarte unit', context: 'cohesion band' }),
   medium: msg({ message: 'Unit', context: 'cohesion band' }),
-  low: msg({ message: 'Divizat frecvent', context: 'cohesion band' }),
 }
 
 export const groupBadgeClassName =

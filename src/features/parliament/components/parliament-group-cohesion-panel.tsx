@@ -246,15 +246,17 @@ export function ParliamentGroupCohesionPanel({
       {band && row.cohesionIndex !== undefined ? (
         <div className="mt-6 border-t border-parliament-border pt-4">
           <div className="flex flex-wrap items-center gap-3">
-            <span
-              className={cn(
-                groupBadgeClassName,
-                'border-2',
-                groupCohesionBandToneClassName[band],
-              )}
-            >
-              {i18n._(groupCohesionBandLabel[band])}
-            </span>
+            {band === 'low' ? null : (
+              <span
+                className={cn(
+                  groupBadgeClassName,
+                  'border-2',
+                  groupCohesionBandToneClassName[band],
+                )}
+              >
+                {i18n._(groupCohesionBandLabel[band])}
+              </span>
+            )}
             <span className="text-lg font-bold tabular-nums">
               {row.cohesionIndex.toLocaleString(tag, {
                 minimumFractionDigits: 2,
@@ -266,7 +268,7 @@ export function ParliamentGroupCohesionPanel({
             ) : null}
           </div>
           <p className={cn(groupMutedTextClassName, 'mt-2')}>
-            {t`Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă.`}
+            {t`Indicele de coeziune măsoară cât de des au votat membrii grupului la fel.`}
           </p>
         </div>
       ) : null}

@@ -28025,9 +28025,9 @@ msgstr "The votes in Parliament linked to this bill."
 #~ msgstr "Divizat frecvent"
 
 #: src/features/parliament/lib/group-theme.ts:111
-msgctxt "cohesion band"
-msgid "Divizat frecvent"
-msgstr "Often divided"
+#~ msgctxt "cohesion band"
+#~ msgid "Divizat frecvent"
+#~ msgstr "Often divided"
 
 #: src/features/procurement/components/cpv-label.tsx:41
 #~ msgid "diviziune"
@@ -38169,9 +38169,13 @@ msgstr "This indicator has no reported values for the selected territories and d
 msgid "indicatorul nu e admis pentru acest an"
 msgstr "the figure is not admitted for this year"
 
+#: src/features/parliament/components/parliament-group-cohesion-panel.tsx:271
+msgid "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel."
+msgstr "The cohesion index measures how often the group’s members voted the same way."
+
 #: src/features/parliament/components/parliament-group-cohesion-panel.tsx:269
-msgid "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
-msgstr "The cohesion index measures how often the group’s members voted the same way. 1.00 means the group voted as one on every vote in the period."
+#~ msgid "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
+#~ msgstr "The cohesion index measures how often the group’s members voted the same way. 1.00 means the group voted as one on every vote in the period."
 
 #: src/components/footer/system-status-link.tsx:21
 #: src/components/shared/procurement-data/freshness-badge.tsx:50
