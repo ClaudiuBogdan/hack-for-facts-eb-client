@@ -110,6 +110,7 @@ describe('the group dossier in English', () => {
     expect(screen.getByText('Groups').tagName).toBe('A')
     expect(screen.getByText('Senate · 2024 legislature')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'How the group voted' })).toBeInTheDocument()
+    expect(screen.getByText("How the group's members split their votes, over a limited span of votes.")).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Membership' })).toBeInTheDocument()
     expect(screen.getByText('The seats this group holds now, in the 2024 parliamentary term.')).toBeInTheDocument()
     expect(screen.getByLabelText('Legislature')).toBeInTheDocument()

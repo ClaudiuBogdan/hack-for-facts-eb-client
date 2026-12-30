@@ -27684,9 +27684,9 @@ msgstr "Divizările parlamentare legate de acest proiect."
 #~ msgstr ""
 
 #: src/features/parliament/lib/group-theme.ts:111
-msgctxt "cohesion band"
-msgid "Divizat frecvent"
-msgstr "Divizat frecvent"
+#~ msgctxt "cohesion band"
+#~ msgid "Divizat frecvent"
+#~ msgstr "Divizat frecvent"
 
 #: src/features/procurement/components/cpv-label.tsx:41
 msgid "diviziune"
@@ -33732,9 +33732,9 @@ msgstr "Fn"
 #~ msgstr ""
 
 #: src/features/parliament/lib/group-theme.ts:109
-msgctxt "cohesion band"
-msgid "Foarte unit"
-msgstr "Foarte unit"
+#~ msgctxt "cohesion band"
+#~ msgid "Foarte unit"
+#~ msgstr "Foarte unit"
 
 #: src/components/ui/shortcuts.tsx:34
 msgid "Focus Expense Search"
@@ -34967,8 +34967,12 @@ msgid "Grupurile nu au putut fi încărcate."
 msgstr "Grupurile nu au putut fi încărcate."
 
 #: src/features/parliament/seo/parliament-head.ts:348
-msgid "Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot."
-msgstr "Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot."
+#~ msgid "Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot."
+#~ msgstr "Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot."
+
+#: src/features/parliament/seo/parliament-head.ts:365
+msgid "Grupurile parlamentare din Camera Deputaților și Senat și membrii lor."
+msgstr "Grupurile parlamentare din Camera Deputaților și Senat și membrii lor."
 
 #: src/features/campaigns/buget/components/resources/buget-resources-page.tsx:70
 #: src/features/challenges/components/hub/QuickResourcesPreview.tsx:179
@@ -37719,8 +37723,8 @@ msgid "indicatorul nu e admis pentru acest an"
 msgstr "indicatorul nu e admis pentru acest an"
 
 #: src/features/parliament/components/parliament-group-cohesion-panel.tsx:269
-msgid "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
-msgstr "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
+#~ msgid "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
+#~ msgstr "Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă."
 
 #: src/components/footer/system-status-link.tsx:21
 #: src/components/shared/procurement-data/freshness-badge.tsx:50
@@ -42601,8 +42605,8 @@ msgid "Locul {national} în țară"
 msgstr "Locul {national} în țară"
 
 #: src/features/parliament/components/parliament-group-cohesion-panel.tsx:42
-msgid "locul {place} din {groups} grupuri din cameră"
-msgstr "locul {place} din {groups} grupuri din cameră"
+#~ msgid "locul {place} din {groups} grupuri din cameră"
+#~ msgstr "locul {place} din {groups} grupuri din cameră"
 
 #. placeholder {0}: ranks.size
 #: src/features/elections/analytics/components/harta-county-map.tsx:65
@@ -43977,8 +43981,12 @@ msgid "Members, per UAT"
 msgstr "Membrii, pe UAT"
 
 #: src/features/parliament/seo/parliament-head.ts:191
-msgid "Membri, coeziunea la vot și activitate."
-msgstr "Membri, coeziunea la vot și activitate."
+#~ msgid "Membri, coeziunea la vot și activitate."
+#~ msgstr "Membri, coeziunea la vot și activitate."
+
+#: src/features/parliament/seo/parliament-head.ts:208
+msgid "Membri și activitate."
+msgstr "Membri și activitate."
 
 #: src/features/parliament/seo/parliament-head.ts:183
 msgid "Membri, documente și proiecte în lucru."
@@ -58088,8 +58096,12 @@ msgid "Reparații și întreținere"
 msgstr "Reparații și întreținere"
 
 #: src/features/parliament/components/parliament-group-detail-page.tsx:348
-msgid "Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi."
-msgstr "Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi."
+#~ msgid "Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi."
+#~ msgstr "Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi."
+
+#: src/features/parliament/components/parliament-group-detail-page.tsx:348
+msgid "Repartiția voturilor exprimate de membrii grupului, pe un interval mărginit de voturi."
+msgstr "Repartiția voturilor exprimate de membrii grupului, pe un interval mărginit de voturi."
 
 #: src/features/elections/catalog/elections-catalog-text.ts:170
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:251
@@ -69712,9 +69724,9 @@ msgid "Unit"
 msgstr "Unitate"
 
 #: src/features/parliament/lib/group-theme.ts:110
-msgctxt "cohesion band"
-msgid "Unit"
-msgstr "Unit"
+#~ msgctxt "cohesion band"
+#~ msgid "Unit"
+#~ msgstr "Unit"
 
 #: src/components/charts/components/series-config/ins-dimension-values-list.tsx:59
 msgid "Unit options"
