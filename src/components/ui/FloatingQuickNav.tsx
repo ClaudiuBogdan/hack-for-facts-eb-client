@@ -12,6 +12,7 @@ import { LabelStore } from '@/hooks/filters/interfaces';
 import { t } from '@lingui/core/macro';
 import { toast } from 'sonner';
 import { ensureShortRedirectUrl } from '@/lib/api/shortLinks';
+import { keepLanguage } from '@/lib/keep-language';
 import { shareableUrl } from '@/lib/shareable-url';
 import { getSiteUrl } from '@/config/env';
 import { useAuth } from '@/lib/auth';
@@ -40,6 +41,9 @@ interface FloatingQuickNavProps {
     filterInput: AnalyticsFilterType;
 }
 
+/** The next page's own keys, with the language of the address the reader is on. */
+const inThisLanguage = <T extends object>(next: T) => (previous: Readonly<Record<string, unknown>>): T => ({ ...next, ...keepLanguage(previous) })
+
 export function FloatingQuickNav({ className, mapViewType, mapActive, tableActive, chartActive, filterInput }: FloatingQuickNavProps) {
 
     const uatLabelMap = useUatLabel((filterInput.uat_ids ?? []).map(String));
@@ -52,17 +56,17 @@ export function FloatingQuickNav({ className, mapViewType, mapActive, tableActiv
 
     const handleMapNavigate = () => {
         const next = convertFilterInputToMapState(filterInput, mapViewType)
-        navigate({ to: '/map', search: next });
+        navigate({ to: '/map', search: inThisLanguage(next) });
     }
 
     const handleTableNavigate = () => {
         const next = convertFilterInputToEntityTableState(filterInput)
-        navigate({ to: '/public-institutions', search: next });
+        navigate({ to: '/public-institutions', search: inThisLanguage(next) });
     }
 
     const handleChartNavigate = () => {
         const next = convertFilterInputToChartState(filterInput, { uatLabelMap, entityLabelMap })
-        navigate({ to: '/charts/$chartId', params: { chartId: next.chart.id }, search: next });
+        navigate({ to: '/charts/$chartId', params: { chartId: next.chart.id }, search: inThisLanguage(next) });
     }
 
     const handleShare = async () => {

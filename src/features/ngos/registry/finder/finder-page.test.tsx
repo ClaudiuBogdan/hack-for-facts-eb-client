@@ -31,6 +31,13 @@ const show = (search: Record<string, unknown> = {}) => render(<NgoFinderPage sea
 /** The address the last change asks for, from the one given. */
 const addressAfter = (previous: Record<string, unknown>) => navigate.mock.lastCall![0].search(previous)
 
+/** Opens the file's panel, once there is a list to put in it. */
+async function openExport(): Promise<HTMLElement> {
+  await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
+  fireEvent.click(screen.getByRole('button', { name: 'Exportă CSV' }))
+  return screen.findByRole('dialog')
+}
+
 beforeEach(() => {
   navigate.mockReset()
   api.fetchFinderPage.mockReset()
@@ -126,6 +133,20 @@ describe('the finder’s page', () => {
     expect(within(screen.getByRole('navigation', { name: 'Starea în registru' })).getByText('ONG-urile din județul Cluj și din județele vecine, active sau neclare')).toBeInTheDocument()
   })
 
+  it('says what puts an organisation on the one level asked for, under the count', async () => {
+    show({ county: 'CLUJ', activity: 'unclear' })
+    await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
+    // One level alone has no row of figures: the count is its figure.
+    expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Răspunsul' })).getByText('Neclare: de obicei fiindcă nu am legat încă un CIF')).toBeInTheDocument()
+  })
+
+  it('says it also when the one level has no organisation here', async () => {
+    api.fetchFinderPage.mockResolvedValue(finderPage([], { totalCount: 0 }))
+    show({ county: 'CLUJ', activity: 'inactive' })
+    expect(await screen.findByText('Inactive: dizolvate, în lichidare sau radiate')).toBeInTheDocument()
+  })
+
   it('says a missing link only where the question can find organisations without a CIF', async () => {
     show({ income: 'zero' })
     await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
@@ -202,10 +223,44 @@ describe('the finder’s page', () => {
   it('fetches the file for the same selection, and says why there is none', async () => {
     api.fetchFinderCsv.mockRejectedValue(new FinderExportError({ kind: 'too-many', rowCount: 61_000, limit: 50_000 }))
     show({ county: 'CLUJ' })
-    await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
-    fireEvent.click(screen.getByRole('button', { name: 'Exportă CSV' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Selecția are 61.000 de rânduri, iar un fișier poate avea cel mult 50.000.')
-    expect(api.fetchFinderCsv).toHaveBeenCalledWith({ filter: { countyCode: { eq: 'CJ' } }, includeNeighbours: false })
+    fireEvent.click(within(await openExport()).getByRole('button', { name: 'Descarcă' }))
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Selecția are 61.000 de rânduri, iar un fișier poate avea cel mult 50.000.')
+    expect(api.fetchFinderCsv).toHaveBeenCalledWith({ filter: { countyCode: { eq: 'CJ' } }, includeNeighbours: false }, { includeNotes: false })
+  })
+
+  it('says that no file came also after the question has changed, and not again once the panel is opened anew', async () => {
+    let fail: (error: Error) => void = () => {}
+    api.fetchFinderCsv.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)))
+    const queryClient = createTestQueryClient()
+    const view = render(<NgoFinderPage search={{}} />, { queryClient })
+    fireEvent.click(within(await openExport()).getByRole('button', { name: 'Descarcă' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    view.rerender(<NgoFinderPage search={{ activity: 'active' }} />)
+    await waitFor(() => expect(api.fetchFinderPage.mock.lastCall?.[0].filter).toEqual({ activity: { in: ['active'] } }))
+    fail(new FinderExportError({ kind: 'busy' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ai cerut mai multe fișiere')
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await openExport()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says how to read the file before it is fetched, puts the notes in only on request, and closes with the file', async () => {
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    Object.assign(URL, { createObjectURL: () => 'blob:file', revokeObjectURL: () => {} })
+    api.fetchFinderCsv.mockResolvedValue({ blob: new Blob(['a']), filename: 'ong.csv' })
+    show()
+    const panel = await openExport()
+    expect(panel).toHaveAccessibleName('Exportă CSV')
+    expect(panel).toHaveAccessibleDescription(/^O celulă goală înseamnă că nu știm valoarea, nu că e zero\./u)
+    expect(api.fetchFinderCsv).not.toHaveBeenCalled()
+    const notes = within(panel).getByRole('checkbox', { name: 'Cu note despre surse la începutul fișierului' })
+    expect(notes).not.toBeChecked()
+    fireEvent.click(notes)
+    fireEvent.click(within(panel).getByRole('button', { name: 'Descarcă' }))
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+    expect(api.fetchFinderCsv).toHaveBeenCalledWith({ filter: {}, includeNeighbours: false }, { includeNotes: true })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    saved.mockRestore()
   })
 
   it('shows nothing of the question before while a new one is read', async () => {
@@ -248,7 +303,7 @@ describe('the finder’s page', () => {
     await waitFor(() => expect(api.fetchFinderPage).toHaveBeenCalled())
     if (api.fetchFinderCsv.getMockImplementation()) {
       await waitFor(() => expect(file).toBeEnabled())
-      fireEvent.click(file)
+      fireEvent.click(within(await openExport()).getByRole('button', { name: 'Descarcă' }))
     }
     await waitFor(() => expect(queryClient.getQueryData(['ngo-finder-access', 'u1'])).toBe(false))
   })

@@ -1,9 +1,7 @@
 import { queryOptions, skipToken } from '@tanstack/react-query'
-import { z } from 'zod'
 import { getChartAnalytics } from '@/lib/api/charts'
 import { entityRankingFilter, fetchEntityAnalytics } from '@/lib/api/entity-analytics'
 import { entityAnalyticsQueryOptions } from '@/lib/entity-analytics-query'
-import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { generateHash } from '@/lib/utils'
 import type { AnalyticsFilterType, AnalyticsInput } from '@/schemas/charts'
 import { coverageRead, figuresRead, largestRead, previousYearRead, rankingRead, type Selection } from '../lib/public-institutions-selection'
@@ -53,22 +51,6 @@ export function largestQueryOptions(selection: Selection) {
 /** The page's rows a year earlier, once the year is known to be whole. */
 export function previousYearQueryOptions(selection: Selection, cuis: readonly string[], wholeYear: boolean) {
   return rowsOptions('previous-year', wholeYear ? previousYearRead(selection, cuis) : null)
-}
-
-const BUDGET_AS_OF_QUERY = /* GraphQL */ `
-  query BudgetAsOf {
-    budgetAsOf { latestCompleteYear }
-  }
-`
-const BudgetAsOfSchema = z.object({ budgetAsOf: z.object({ latestCompleteYear: z.number().int().nullish() }).nullish() })
-
-/** The newest year whose twelve months are loaded and checked, the same for every selection; null when the API does not say. */
-export function latestCompleteYearQueryOptions() {
-  return queryOptions({
-    queryKey: ['public-institutions', 'latest-complete-year'],
-    queryFn: async ({ signal }) => BudgetAsOfSchema.parse(await graphqlQuery<unknown>(BUDGET_AS_OF_QUERY, {}, { signal, auth: 'none' })).budgetAsOf?.latestCompleteYear ?? null,
-    staleTime: 30 * MINUTE,
-  })
 }
 
 /** The year's months of the whole budget: how far the reports reach. Skipped when `year` is null. */

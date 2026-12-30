@@ -138,11 +138,11 @@ async function problemOf(response: Response): Promise<ExportProblem> {
   return { kind: 'too-many', rowCount: body.data?.rowCount ?? null, limit: body.data?.limit ?? null }
 }
 
-/** The selection as a CSV: the list's own rows, never a shortened file. */
-export async function fetchFinderCsv(selection: FinderSelection): Promise<{ readonly blob: Blob; readonly filename: string }> {
+/** The selection as a CSV: the list's own rows, never a shortened file. Its first line names the columns, or the notes stand above it. */
+export async function fetchFinderCsv(selection: FinderSelection, { includeNotes }: { readonly includeNotes: boolean }): Promise<{ readonly blob: Blob; readonly filename: string }> {
   const response = await fetchApi(
     `${getApiBaseUrl()}${FINDER_EXPORT_PATH}`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/csv, application/json' }, body: JSON.stringify(selection) },
+    { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/csv, application/json' }, body: JSON.stringify(includeNotes ? { ...selection, includeNotes } : selection) },
     { required: true },
   )
   if (!response.ok) throw new FinderExportError(await problemOf(response))
