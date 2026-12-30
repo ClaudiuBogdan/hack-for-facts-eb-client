@@ -92,19 +92,20 @@ describe('ParliamentGroupCohesionPanel — the reported figures', () => {
     expect(screen.getByText('86,2%')).toBeInTheDocument()
   })
 
-  it('bands the index into words and ranks it in the chamber', () => {
-    const pnl: ParliamentGroupCohesion = { groupName: 'PNL', cohesionIndex: 0.887 }
-    renderPanel({ row: PSD, rows: [pnl, PSD] })
-    expect(screen.getByText('Foarte unit')).toBeInTheDocument()
-    expect(screen.getByText('0,87')).toBeInTheDocument()
-    expect(screen.getByText(/locul 2 din 2/)).toBeInTheDocument()
+  it('shows no unity figure, word or place for any group, high or low', () => {
+    for (const cohesionIndex of [0, 0.46, 0.74, 0.871, 1]) {
+      const row: ParliamentGroupCohesion = { ...PSD, cohesionIndex }
+      const { container, unmount } = renderPanel({ row, rows: [{ groupName: 'PNL', cohesionIndex: 0.5 }, row] })
+      expect(screen.getByText('86,2%')).toBeInTheDocument()
+      expect(container).not.toHaveTextContent(/coeziun|unit|divizat|locul \d|\d,\d\d(?!\d)/i)
+      unmount()
+    }
   })
 
   it('formats numbers and dates in the page’s language', () => {
     language.value = 'en'
     renderPanel({ row: PSD, rows: [PSD] })
     expect(screen.getByText('86.2%')).toBeInTheDocument()
-    expect(screen.getByText('0.87')).toBeInTheDocument()
     expect(screen.getByText(/28 Jan 2026/)).toBeInTheDocument()
   })
 
