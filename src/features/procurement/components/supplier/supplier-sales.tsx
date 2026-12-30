@@ -2,11 +2,11 @@ import { t } from '@lingui/core/macro'
 import { institutionsCount } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
 import { periodYear, type PeriodChoice } from '../../lib/profile-period'
-import { contractHistoryWhole, seasonalityOf, type SupplierView } from '../../lib/supplier-model'
+import { contractHistoryWhole, countedYearsOf, seasonalityOf, type SupplierView } from '../../lib/supplier-model'
 import type { ProcurementSupplierSalesView } from '@/schemas/procurement-supplier'
 import { MonthsGrid, SeasonChart, TimeToggle, YearsChart, type YearColumn, type YearsChartText } from '../profile/profile-time-charts'
 import { linkCodeOf, analyticsLinkOf, yearThrough } from '../../lib/supplier-links'
-import { uncountedYearsText } from '../../lib/supplier-text'
+import { awardsCount, uncountedYearsText } from '../../lib/supplier-text'
 import { EMPTY_CLASS } from './supplier-parts'
 
 /**
@@ -33,7 +33,7 @@ export type SalesView = ProcurementSupplierSalesView
 function columnsOf(view: SupplierView): readonly YearColumn[] {
   const last = Math.max(view.partYear ?? view.latest, periodYear(view.period) ?? 0)
   const direct = new Map(view.directYears.map((point) => [point.year, point]))
-  const contracts = new Map(view.contractYears.map((point) => [point.year, point]))
+  const contracts = new Map(countedYearsOf(view).map((point) => [point.year, point.count]))
   const buyers = new Map((view.buyersByYear ?? []).map((point) => [point.year, point.count]))
   return Array.from({ length: Math.max(0, last - DIRECT_COMPARABLE_FROM + 1) }, (_, index) => {
     const year = DIRECT_COMPARABLE_FROM + index
@@ -41,7 +41,7 @@ function columnsOf(view: SupplierView): readonly YearColumn[] {
       year,
       value: direct.get(year)?.value ?? null,
       count: direct.get(year)?.count ?? null,
-      contracts: view.contractYearsCovered.has(year) ? (contracts.get(year)?.count ?? 0) : null,
+      contracts: contracts.get(year) ?? null,
       parties: buyers.get(year) ?? null,
       part: year > view.latest,
       published: true,
@@ -109,11 +109,12 @@ function yearsText(view: SupplierView, columns: readonly YearColumn[]): YearsCha
   const awardsRead = view.awardsState === 'ready' || view.awardsState === 'before-floor'
   const uncounted = uncountedYearsText(
     view,
-    columns.map((column) => column.year),
+    columns.filter((column) => column.contracts === null).map((column) => column.year),
   )
   return {
-    contractsLegend: t`Contracte câștigate, număr`,
-    contractsHead: t`Contracte câștigate`,
+    contractsLegend: t`Contracte și acorduri-cadru câștigate, număr`,
+    contractsText: awardsCount,
+    contractsHead: t`Contracte și acorduri-cadru`,
     unknownText: awardsRead ? uncounted : view.awardsState === 'pending' ? t`contractele se încarcă` : t`contractele nu pot fi citite acum`,
     unknownShort: awardsRead ? uncounted : t`contracte necitite`,
     partiesHead: t`Instituții cliente`,

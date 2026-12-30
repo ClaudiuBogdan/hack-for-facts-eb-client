@@ -1,20 +1,17 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
-import { Trans, useLingui } from '@lingui/react/macro'
+import { Trans } from '@lingui/react/macro'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
-import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { useCategoryParties } from '../../hooks/use-profile-reads'
-import { categoryOfCode } from '../../lib/home-categories'
 import { monthText } from '../../lib/home-format'
 import type { RecentRecord } from '../../lib/home-model'
-import { tidyPurchaseTitle, type ProfileSide } from '../../lib/notice-groups'
-import { periodYear, type ProfilePeriod } from '../../lib/profile-period'
+import type { ProfileSide } from '../../lib/notice-groups'
+import { periodYear, spansTwoYears, type ProfilePeriod } from '../../lib/profile-period'
 import { cutoffRuleText, periodText } from '../../lib/profile-period-text'
-import { RecordRows } from '../home/home-rows'
 import { Band, EMPTY_CLASS, QUIET_NOTE_CLASS, type BandAnalysis } from '../supplier/supplier-parts'
-import { RecordList } from '../supplier/supplier-rows'
 import { CategoryPartiesRows } from './category-parties'
 import { Glossary } from './glossary'
+import { LargestPurchases } from './largest-purchases'
 
 /** The bands an institution's page and a firm's page draw alike, with the roles swapped. */
 
@@ -51,11 +48,11 @@ export function CategoryBand({
         <HubLoadError onRetry={() => void read.refetch()} />
       ) : read.data === undefined ? (
         <HubPending rows={8} />
-      ) : read.data === null || read.data.length === 0 ? (
+      ) : read.data === null || read.data.rows.length === 0 ? (
         // The period has purchases (the profile counts them): no category is one not read, never „none".
         <p className={EMPTY_CLASS}>{t`Categoriile achizițiilor nu s-au putut citi acum.`}</p>
       ) : (
-        <CategoryPartiesRows rows={read.data} year={periodYear(period)} />
+        <CategoryPartiesRows {...read.data} year={periodYear(period)} />
       )}
     </Band>
   )
@@ -64,27 +61,21 @@ export function CategoryBand({
 /** Two columns of rows on a wide screen, the rows kept whole. */
 const COLUMNS = 'lg:columns-2 lg:gap-12 [&>li]:break-inside-avoid'
 
-/** The period's largest direct purchases, each by its category's words without the code. */
+/** The period's largest direct purchases. */
 export function LargestDirectBand({
-  firmCui,
+  side,
   period,
   idPrefix,
   read,
   analysis,
-  language,
 }: {
-  /** The firm whose page it is: its rows say the institution and never the firm. None on an institution's page. */
-  readonly firmCui?: string
+  readonly side: ProfileSide
   readonly period: ProfilePeriod
   readonly idPrefix: string
   readonly read: { readonly data: readonly RecentRecord[] | undefined; readonly isError: boolean; readonly retry: () => void }
   readonly analysis: BandAnalysis
-  readonly language?: LinkLanguage
 }) {
-  const { i18n } = useLingui()
-  const records = read.data?.map((record) => ({ ...record, title: record.title ? tidyPurchaseTitle(record.title) : null }))
-  const fallbackTitle = (record: { readonly cpvCode: string | null }) => (record.cpvCode ? i18n._(categoryOfCode(record.cpvCode).label) : null)
-  const list = { records: records ?? [], fallbackTitle, language, className: COLUMNS }
+  const records = read.data
   return (
     <Band id="cele-mai-mari" idPrefix={idPrefix} title={<Trans>Cele mai mari achiziții directe</Trans>} analysis={records && records.length > 0 ? analysis : undefined}>
       {records ? (
@@ -92,10 +83,8 @@ export function LargestDirectBand({
           <p className={EMPTY_CLASS}>
             <Trans>Nicio achiziție directă în {periodText(period)} cu valoare publicată.</Trans>
           </p>
-        ) : firmCui ? (
-          <RecordList {...list} cui={firmCui} />
         ) : (
-          <RecordRows {...list} lead="title" showBuyer={false} plain />
+          <LargestPurchases side={side} records={records} withYear={spansTwoYears(period)} className={COLUMNS} />
         )
       ) : read.isError ? (
         <HubLoadError onRetry={read.retry} />

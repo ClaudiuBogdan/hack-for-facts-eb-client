@@ -5,18 +5,18 @@
 (`?v=scurt`, `&c=<key>`), on real institutions and firms read live from the API; their code:
 `src/development/prototypes/procurement/profile/` and `shared/`.
 
-Status: **both chosen by the owner, 29 December 2026.** The institution's page is built; the
-supplier's is next.
+Status: **both chosen by the owner and built, 29 December 2026.**
 
 ## The pages' code (`src/features/procurement/`)
 
 | Part | Where |
 | --- | --- |
 | The institution's page, its own bands | `components/buyer/procurement-buyer-page.tsx`, `buyer-bands.tsx` |
-| What both pages draw: categories, contracts, largest purchases, how to read | `components/profile/profile-bands.tsx`, `contracts-band.tsx` |
+| The supplier's page, its own bands | `components/supplier/procurement-supplier-page.tsx`, `supplier-bands.tsx`, `supplier-sales.tsx` |
+| What both pages draw: categories, contracts, largest purchases, how to read | `components/profile/profile-bands.tsx`, `contracts-band.tsx`, `largest-purchases.tsx` |
 | Awards by notice | `components/profile/award-groups.tsx`, rules in `lib/notice-groups.ts` |
 | A period's contracts as points and as a ranking | `components/awards/` |
-| A category cut into its first parties; a one-line ranking; the terms | `components/profile/category-parties.tsx`, `compact-rank.tsx`, `glossary.tsx` |
+| A category cut into its first parties; a one-line ranking; the terms | `components/profile/category-parties.tsx`, `compact-rank.tsx` with `rank-lines.ts`, `glossary.tsx` |
 | Reads, in the browser only | `api/procurement-profile-awards-api.ts`, `api/procurement-category-parties-api.ts`, `hooks/use-profile-reads.ts` |
 
 The address keeps the year, the months view (`timp`) and the contracts' order (`ordine=valoare`);
@@ -54,10 +54,10 @@ The same six bands on both pages, the roles swapped:
 - **One contracts band.** The money awarded, and the framework agreements apart: one with its
   ceiling, several by their number; the procedures as one strip; the contracts as points by
   date and value, with the same contracts as a list.
-- **Counted purchases.** The head, the figures and the categories say the purchases whose lei
-  they show (`countedDirect`). The years' and months' tooltips and the numbers of firms still
-  hold every record: DA-010 corrects them at the read, and `countedDirect` then goes. The
-  other records are one sentence at the page's end.
+- **Counted purchases.** The categories count the purchases whose lei they show. The head, the
+  figures, the years and the numbers of firms still count every record:
+  [`DA-010`](../issues/DA-010-purchase-count-holds-refused-offers.md) corrects them together.
+  The prototype shows how (`countedDirect`).
 - **No text the API composed for itself.** The two figures say what they are.
 
 Removed: the count of suppliers or clients by year; the two rankings side by side with their

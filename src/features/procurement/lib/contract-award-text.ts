@@ -28,12 +28,13 @@ export function caAmountLabel(record: Pick<CaRecordRow, 'ceiling'>): string {
  * published currency's own amount beside a foreign one; no amount said as
  * such, never as zero.
  */
-export function caAmountText(record: Pick<CaRecordRow, 'amountLei' | 'nativeAmount' | 'currency'>, exact: boolean): string {
+export function caAmountText(record: Pick<CaRecordRow, 'amountLei' | 'nativeAmount' | 'currency' | 'otherCurrency'>, exact: boolean): string {
   const currency = record.currency?.toUpperCase()
   if (record.amountLei === null) {
     // An amount in its own currency with no lei beside it is said as served, never as no value.
     if (record.nativeAmount === null) return t`fără valoare publicată`
     const native = `${formatHubNumber(record.nativeAmount, { digits: 2 })}${NBSP}${currency ?? ''}`.trim()
+    if (record.otherCurrency) return t`${native}, în altă monedă`
     return currency ? t`${native}, fără echivalent în lei` : t`${native}, monedă nepublicată`
   }
   const lei = exact ? leiExact(record.amountLei) : moneyText(record.amountLei)
@@ -50,12 +51,15 @@ export function caVatText(vatBasis: string): string {
 
 /**
  * What the number of offers does not say (owner, 24 December 2026): on a call-off, that it is often the framework
- * agreement's; on any other contract with one offer, that it gives no reason. Never both.
+ * agreement's; on any other contract, that it is one number for all its lots, and that one offer gives no reason.
  */
-export function offersHintText(award: Pick<ContractAward, 'offersReceived' | 'offersOftenFrameworks'>): string | null {
+export function offersHintText(award: Pick<ContractAward, 'offersReceived' | 'offersOftenFrameworks' | 'lots'>): string | null {
   if (award.offersOftenFrameworks) return t`La contractele subsecvente, SEAP repetă adesea numărul de la acordul-cadru.`
-  if (award.offersReceived === 1) return t`O singură ofertă nu arată de ce nu au fost mai multe.`
-  return null
+  const hints = [
+    award.offersReceived !== null && award.lots.length > 1 ? t`Numărul e pentru toate loturile împreună.` : null,
+    award.offersReceived === 1 ? t`O singură ofertă nu arată de ce nu au fost mai multe.` : null,
+  ].filter((hint) => hint !== null)
+  return hints.length > 0 ? hints.join(' ') : null
 }
 
 /** A change in lei with its sign: „+12.000 lei", „−3.500 lei". */
@@ -86,13 +90,13 @@ export function beforeFloorText(floor: string): string {
 }
 
 /** A lot's estimate as published, in its own currency: never an award, never summed. */
-export function lotEstimateText(lot: Pick<CaLot, 'estimatedValue' | 'currency'>): string | null {
+export function lotEstimateText(lot: Pick<CaLot, 'estimatedValue' | 'currency' | 'otherCurrency'>): string | null {
   if (lot.estimatedValue === null) return null
   const currency = lot.currency?.toUpperCase()
   if (!currency) {
-    // No currency published: the figure alone, said as such, never assumed lei.
+    // No currency to name: the figure alone, said as such, never assumed lei.
     const figure = formatHubNumber(lot.estimatedValue, { digits: 2 })
-    return t`estimat ${figure}, monedă nepublicată`
+    return lot.otherCurrency ? t`estimat ${figure}, în altă monedă` : t`estimat ${figure}, monedă nepublicată`
   }
   const amount = currency === 'RON' ? leiExact(lot.estimatedValue) : `${formatHubNumber(lot.estimatedValue, { digits: 2 })}${NBSP}${currency}`
   return t`estimat ${amount}`

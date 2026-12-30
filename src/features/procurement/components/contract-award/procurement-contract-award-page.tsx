@@ -140,12 +140,13 @@ function useCurrentId(id: string, read: ContractAwardRead | undefined) {
 
 /** The page's frame while there is no award to show. */
 function AwardFrame({ children }: { readonly children: ReactNode }) {
+  const language = useLinkLanguage()
   return (
     <div className="bg-background">
       <section className="relative border-b">
         <TwoLayerLattice idPrefix="contract-award" />
         <RuledFrame className="relative py-10 sm:py-14">
-          <Link to="/procurement" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0">
+          <Link to="/procurement" search={language} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0">
             <ArrowLeft className="size-4" aria-hidden="true" />
             <Trans>Achiziții publice</Trans>
           </Link>
@@ -208,11 +209,12 @@ function figuresOf(award: ContractAward, around: AwardContext, shown: Shown): re
       value: award.offersReceived,
       digits: 0,
       label: t`Oferte primite`,
-      note: award.offersOftenFrameworks ? t`adesea numărul acordului-cadru` : null,
+      note: award.offersOftenFrameworks ? t`adesea numărul acordului-cadru` : award.lots.length > 1 ? t`pentru toate loturile` : null,
       link: toBand('alegerea'),
     })
   const year = around.year.data?.year
-  if (year?.rank)
+  // The only contract of a year has no place among others.
+  if (year?.rank && year.total > 1)
     facts.push({
       key: 'rank',
       value: year.rank,
@@ -249,8 +251,10 @@ function figuresOf(award: ContractAward, around: AwardContext, shown: Shown): re
 function AwardSheet({ award }: { readonly award: ContractAward }) {
   const { i18n } = useLingui()
   const around = useAwardContext(award)
+  // The first band says how the firm was chosen; with no winners left to list it holds the offers alone.
+  const listsWinners = award.winners.length > WINNERS_NAMED
   const shown: Shown = {
-    chosen: award.offersReceived !== null || award.winners.length > WINNERS_NAMED,
+    chosen: award.offersReceived !== null || listsWinners,
     bought: hasBoughtText(award) || award.cpvCode !== null,
     // Readable, and once read, with something to draw: a failed read says so in the band.
     year: canReadYear(award) && (around.year.data === undefined || drawableMarks(around.year.data.year?.marks ?? []).length > 0),
@@ -258,7 +262,7 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
     pairs: canReadPairs(award) && around.pairs.data?.length !== 0,
   }
   const sections: HomeSection[] = [
-    ...(shown.chosen ? [{ id: 'alegerea', label: t`Cum s-a ales`, icon: Gavel }] : []),
+    ...(shown.chosen ? [{ id: 'alegerea', label: listsWinners ? t`Cum s-a ales` : t`Oferte`, icon: Gavel }] : []),
     ...(shown.bought ? [{ id: 'cumparat', label: t`Ce s-a cumpărat`, icon: ShoppingBasket }] : []),
     ...(shown.year ? [{ id: 'locul', label: t`La instituție`, icon: Landmark }] : []),
     ...(shown.pairs ? [{ id: 'intre-ei', label: t`Instituția și firma`, icon: Handshake }] : []),
@@ -273,7 +277,8 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
     </dl>
   )
   return (
-    <div className="bg-background">
+    // The pinned bar covers the top of the screen: a control reached backwards stops below it.
+    <div className="bg-background [&_:is(a,button)]:scroll-mt-16">
       <AwardHead award={award}>
         <Notes award={award} />
       </AwardHead>
@@ -286,7 +291,7 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
         </section>
       ) : null}
       {shown.chosen ? (
-        <SplitBand id="alegerea" title={<Trans>Cum s-a ales firma</Trans>}>
+        <SplitBand id="alegerea" title={listsWinners ? <Trans>Cum s-a ales firma</Trans> : <Trans>Câte oferte au fost</Trans>}>
           <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
             <OffersFact award={award} />
             <WinnersFact award={award} />

@@ -139,7 +139,7 @@ test.describe('Procurement analytics — addresses and controls', () => {
     await expect(page.locator('#in-timp').getByRole('button', { name: /^decembrie 2025: /u })).toBeVisible()
     // The newest complete month's, read in the browser once the reader asks for them.
     await largest.getByRole('radio', { name: /^octombrie 2026$/u }).click()
-    await expect(largest.getByText(/^Cel mai mare din octombrie 2026: /u)).toBeVisible()
+    await expect(largest.getByText(/^Cel mai mare publicat până acum din octombrie 2026: /u)).toBeVisible()
     await expect(largest.getByRole('img')).toHaveCount(0)
     await expect(page.locator('#despre').getByText('Acord-cadru', { exact: true })).toBeVisible()
     await expect(page.getByText(/vine în curând/u)).toHaveCount(0)

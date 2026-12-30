@@ -2,6 +2,7 @@ import { daSupplierBucketName, isLinkedSupplierBucket, isNaturalPersonKey, isSho
 import { withoutLeadingZeros } from '../../lib/fiscal-code'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
+import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { holdsOldPortal } from '../../lib/direct-years'
 import { monthText } from '../../lib/home-format'
 import { clippedBucket, comparableFromOf, cpvLevelOf, cpvPrefix, filterParams, POPULATIONS, recordsViewSearch, REFUSED_FILTERS, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
@@ -105,7 +106,7 @@ export const PROCEDURES = [
  * link a journalist cites must not move with the next month. On the records,
  * the list's order and page go with it.
  */
-export function shareUrl(query: Query, answer: Answer, view: RecordsView | null = null, isNamedDaSupplier: (cui: string) => boolean = () => false): string {
+export function shareUrl(query: Query, answer: Answer, view: RecordsView | null = null, isNamedDaSupplier: (cui: string) => boolean = () => false, language?: LinkLanguage): string {
   // The last twelve months and a year in progress move with the next month; the link carries the months they are today.
   const moving = query.period.kind === 'recent' || (query.period.kind === 'year' && answer.period !== null && !answer.period.to.endsWith('-12'))
   const period = answer.period && moving ? { kind: 'months' as const, from: answer.period.from, to: answer.period.to } : query.period
@@ -115,7 +116,7 @@ export function shareUrl(query: Query, answer: Answer, view: RecordsView | null 
   // A buyer given the same code is the supplier's code too: it goes with it.
   const withoutSupplier = unnamed ? withoutFilter(query, 'furnizor') : query
   const shared = unnamed && withoutSupplier.filters.cumparator?.values.some((cui) => dropped.has(withoutLeadingZeros(cui))) ? withoutFilter(withoutSupplier, 'cumparator') : withoutSupplier
-  const search = { ...searchOf({ ...shared, period }), ...(view && shared.dupa.axis === 'inregistrari' ? recordsViewSearch(view, shared) : {}) }
+  const search = { ...searchOf({ ...shared, period }), ...(view && shared.dupa.axis === 'inregistrari' ? recordsViewSearch(view, shared) : {}), ...language }
   const params = new URLSearchParams(Object.entries(search).flatMap(([key, value]): [string, string][] => (value === undefined ? [] : [[key, String(value)]])))
   return `${window.location.origin}${window.location.pathname}${params.size > 0 ? `?${params.toString()}` : ''}`
 }

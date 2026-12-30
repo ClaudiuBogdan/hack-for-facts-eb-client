@@ -7,11 +7,12 @@ import { useLinkLanguage, type LinkLanguage } from '@/lib/hooks/use-link-languag
 import type { ProcurementHomeMoney } from '@/schemas/procurement-home'
 import { isPersonCode, linkedSupplierCode, supplierRowName } from '../../lib/buyer-links'
 import { buyersSearch, sellersSearch } from '../../lib/home-chart-links'
-import { countText, moneyText, percentText } from '../../lib/home-format'
+import { rankShareText, unitCount } from '../../lib/home-format'
 import type { HomeGrain, NationalRead, RankedRow, Ranking } from '../../lib/home-model'
 import type { SellersRead } from '../../lib/home-trends'
 import { daSuppliersUnavailableText } from '../../lib/withheld-party'
-import { CompactRank, type RankLine } from '../profile/compact-rank'
+import { CompactRank } from '../profile/compact-rank'
+import { rankLines } from '../profile/rank-lines'
 import { EMPTY_CLASS } from '../supplier/supplier-parts'
 import { HomeBand, ProvisionalMark } from './home-chrome'
 import { AnalyticsLink, MoneyToggle, Slot, type ReadState } from './home-parts'
@@ -26,21 +27,9 @@ import { AnalyticsLink, MoneyToggle, Slot, type ReadState } from './home-parts'
 const SHOWN = 10
 const LINK_CLASS = 'underline-offset-4 hover:underline'
 
-/** The figure is what the API ranked by: lei, or a number where it withholds the lei. */
-function linesOf({ rows, rankedBy }: Pick<Ranking, 'rows' | 'rankedBy'>, nameOf: (row: RankedRow) => ReactNode): readonly RankLine[] {
-  const shown = rows.slice(0, SHOWN)
-  const measure = (row: RankedRow) => (rankedBy === 'value' ? row.value : row.count)
-  const top = Math.max(1, ...shown.map((row) => measure(row) ?? 0))
-  return shown.map((row) => {
-    const measured = measure(row)
-    return {
-      key: row.key,
-      name: nameOf(row),
-      note: row.share !== null ? percentText(row.share) : null,
-      figure: measured === null ? '—' : rankedBy === 'value' ? moneyText(measured) : countText(measured),
-      fraction: measured === null ? null : measured / top,
-    }
-  })
+/** The year's first ten, a line each. */
+function linesOf({ rows, rankedBy }: Pick<Ranking, 'rows' | 'rankedBy'>, grain: HomeGrain, nameOf: (row: RankedRow) => ReactNode) {
+  return rankLines({ rows: rows.slice(0, SHOWN), rankedBy, keyOf: (row) => row.key, nameOf, countOf: (count) => unitCount(grain, count) })
 }
 
 /** An institution by its name, a link to its page; one the API gives no name by its code, unlinked; a person's code never printed. */
@@ -86,12 +75,12 @@ function UnrankedValue({ sellers }: { readonly sellers: SellersRead }) {
     <div className="mt-3 space-y-1 text-sm leading-relaxed text-muted-foreground">
       {joint ? (
         <p>
-          <Trans>Alte {percentText(joint)} din valoare au fost câștigate de firme în asociere: SEAP nu publică partea fiecăreia, așa că nu intră în clasament.</Trans>
+          <Trans>Alte {rankShareText(joint)} din valoare au fost câștigate de firme în asociere: SEAP nu publică partea fiecăreia, așa că nu intră în clasament.</Trans>
         </p>
       ) : null}
       {withheld ? (
         <p>
-          <Trans>Furnizori nenumiți: {percentText(withheld)} din valoare.</Trans>
+          <Trans>Furnizori nenumiți: {rankShareText(withheld)} din valoare.</Trans>
         </p>
       ) : null}
     </div>
@@ -120,7 +109,7 @@ export function HomePartiesBand({
   const rankedBy = [buyers.data?.rankedBy, contracts ? sellers.data?.ranking.rankedBy : national.data?.directSellers?.rankedBy]
   const pending = <HubPending rows={SHOWN} />
   const firms = (ranking: Pick<Ranking, 'rows' | 'rankedBy'>) => (
-    <CompactRank label={t`Firmele, de la cea mai mare`} lines={linesOf(ranking, (row) => <SellerName row={row} grain={grain} year={year} language={language} />)} />
+    <CompactRank label={t`Firmele, de la cea mai mare`} lines={linesOf(ranking, grain, (row) => <SellerName row={row} grain={grain} year={year} language={language} />)} />
   )
   return (
     <HomeBand id="cine" labelledBy="procurement-home-parties-title">
@@ -154,7 +143,7 @@ export function HomePartiesBand({
           }
         >
           <Slot state={buyers} pending={pending}>
-            {(ranking) => <CompactRank label={t`Instituțiile, de la cea mai mare`} lines={linesOf(ranking, (row) => <BuyerName row={row} year={year} language={language} />)} />}
+            {(ranking) => <CompactRank label={t`Instituțiile, de la cea mai mare`} lines={linesOf(ranking, grain, (row) => <BuyerName row={row} year={year} language={language} />)} />}
           </Slot>
         </Side>
         <Side

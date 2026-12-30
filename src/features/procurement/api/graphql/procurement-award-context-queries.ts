@@ -39,6 +39,7 @@ export const PROCUREMENT_AWARD_CATEGORY_QUERY = /* GraphQL */ `
       total
       items {
         id
+        valueRon
       }
       meta {
         disclosureKey
@@ -87,7 +88,7 @@ export const awardYearResponseSchema = z.object({
 })
 
 export const awardCategoryResponseSchema = z.object({
-  records: z.object({ total: z.string().nullable(), items: z.array(z.object({ id: z.string() })) }),
+  records: z.object({ total: z.string().nullable(), items: z.array(z.object({ id: z.string(), valueRon: z.string().nullable() })) }),
   names: z.array(z.object({ cpvCode: z.string(), labelRo: z.string().nullable(), labelEn: z.string().nullable() })),
 })
 

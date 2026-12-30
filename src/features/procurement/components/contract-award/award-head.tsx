@@ -107,14 +107,15 @@ function Sentence({ award }: { readonly award: ContractAward }) {
   const day = award.awardDay ? fullDayText(award.awardDay) : null
   const priced = award.amountLei !== null || award.nativeAmount !== null
   const money = <strong className="font-semibold text-foreground">{award.amountLei !== null ? moneyText(award.amountLei) : caAmountText(award, false)}</strong>
+  const when = day ? <Trans>, pe {day}</Trans> : null
   if (isFrameworkKind(award.contractKind)) {
-    const most = priced ? <Trans> cel mult {money},</Trans> : null
-    const from = day ? <Trans> din {day}</Trans> : null
+    const most = priced ? <Trans>, pentru cel mult {money}</Trans> : null
     return (
       <>
         <Trans>
-          {buyer} poate cumpăra de la {winners}
-          {most} printr-un acord-cadru{from}.
+          {buyer} a atribuit un acord-cadru către {winners}
+          {most}
+          {when}.
         </Trans>
         {priced ? null : ` ${t`Valoarea maximă nu e publicată.`}`}
       </>
@@ -122,7 +123,6 @@ function Sentence({ award }: { readonly award: ContractAward }) {
   }
   const together = award.winners.length > 1 ? <Trans>, în asociere</Trans> : null
   const price = priced ? <Trans>, pentru {money}</Trans> : null
-  const when = day ? <Trans>, pe {day}</Trans> : null
   return (
     <>
       <Trans>

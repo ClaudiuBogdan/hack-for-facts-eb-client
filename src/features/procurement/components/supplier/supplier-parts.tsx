@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { HubInfoNote } from '@/features/statistics/components/hub/hub-info-note'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { MarkTip, TipLines } from '../profile/mark-tip'
 
@@ -37,7 +37,7 @@ export const QUIET_LINK_CLASS =
 /**
  * A link into the analytics page on one question (`lib/supplier-links.ts`). `hint` says where it leads, on a
  * pointer and to assistive technology after the link's own words, as the company profile's facts do. A question the
- * analytics page cannot answer exactly has no address: the words then stand unlinked.
+ * analytics page cannot answer exactly has no address: the words then stand unlinked. It keeps the reader's language.
  */
 export function AnalyticsLink({
   search,
@@ -53,9 +53,10 @@ export function AnalyticsLink({
   readonly className?: string
   readonly children: ReactNode
 }) {
+  const language = useLinkLanguage()
   if (!search) return <>{children}</>
   return (
-    <Link to="/procurement/analytics" search={search} title={hint} data-analytics-link={kind} className={className}>
+    <Link to="/procurement/analytics" search={{ ...search, ...language }} title={hint} data-analytics-link={kind} className={className}>
       {children}
       <span className="sr-only"> ({hint})</span>
     </Link>
@@ -75,7 +76,6 @@ export function Band({
   title,
   lede,
   note,
-  noteLabel,
   aside,
   analysis,
   last = false,
@@ -88,7 +88,6 @@ export function Band({
   readonly lede?: ReactNode
   /** The band's caveats, behind its marker. */
   readonly note?: ReactNode
-  readonly noteLabel?: string
   readonly aside?: ReactNode
   /** The band's question in the analysis: „Vezi în analiză", at the band's foot. */
   readonly analysis?: BandAnalysis
@@ -101,17 +100,7 @@ export function Band({
   return (
     <section id={id} className={cn('scroll-mt-14', !last && 'border-b')} aria-labelledby={titleId}>
       <RuledFrame className="py-12 sm:py-16">
-        <HubSectionHead
-          titleId={titleId}
-          title={
-            <span className="inline-flex items-center gap-2">
-              {title}
-              {note ? <HubInfoNote label={noteLabel ?? t`Despre aceste cifre`}>{note}</HubInfoNote> : null}
-            </span>
-          }
-          lede={lede}
-          aside={aside}
-        />
+        <HubSectionHead titleId={titleId} title={title} marker={note ? <HubInfoNote>{note}</HubInfoNote> : null} lede={lede} aside={aside} />
         <div className="mt-8">{children}</div>
         {analysis?.search ? (
           <div className="mt-6 flex justify-end">
@@ -134,6 +123,8 @@ export interface StripSegment {
   /** What the legend prints after the label. */
   readonly figure: string
   readonly rest?: boolean
+  /** A part drawn in one tone on every page; without it, the tone goes by the part's place. */
+  readonly tone?: string
 }
 
 const STRIP_TONES = ['bg-primary', 'bg-primary/75', 'bg-primary/55', 'bg-primary/40', 'bg-primary/25'] as const
@@ -143,26 +134,15 @@ const REST_TONE = 'bg-muted-foreground/25'
  * Parts of a whole as one strip, largest first, the rest grey; under it the
  * same parts as a legend.
  */
-export function ShareStrip({
-  segments,
-  label,
-  className,
-  track = false,
-}: {
-  readonly segments: readonly StripSegment[]
-  readonly label: string
-  readonly className?: string
-  /** Leave the parts not drawn as an unlabelled track (no figure the API does not serve), instead of a „rest" segment. */
-  readonly track?: boolean
-}) {
+export function ShareStrip({ segments, label, className }: { readonly segments: readonly StripSegment[]; readonly label: string; readonly className?: string }) {
   const shown = segments.filter((segment) => segment.fraction > 0)
   if (shown.length === 0) return null
   let tone = 0
-  const toned = shown.map((segment) => ({ segment, tone: segment.rest ? REST_TONE : (STRIP_TONES[Math.min(tone++, STRIP_TONES.length - 1)] ?? REST_TONE) }))
+  const toned = shown.map((segment) => ({ segment, tone: segment.tone ?? (segment.rest ? REST_TONE : (STRIP_TONES[Math.min(tone++, STRIP_TONES.length - 1)] ?? REST_TONE)) }))
   return (
     <div className={className}>
       {/* Each part says its name and figure in a tooltip and as its name; its target is taller than the strip, so a thin strip is not a thin target. */}
-      <div className={cn('flex w-full', track && 'rounded-[2px] bg-muted')} role="group" aria-label={label}>
+      <div className="flex w-full" role="group" aria-label={label}>
         {toned.map(({ segment, tone: fill }) => (
           <MarkTip key={segment.key} tip={<TipLines value={segment.figure} label={segment.label} />}>
             <button

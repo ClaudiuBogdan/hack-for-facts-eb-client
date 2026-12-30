@@ -31,7 +31,7 @@ import { HomeBand } from '../home/home-chrome'
 import { HomeSectionNav } from '../home/home-section-nav'
 import { OldPortalNote } from '../profile/old-portal-note'
 import { CategoryBand, LargestDirectBand } from '../profile/profile-bands'
-import { moneyFact } from '../profile/profile-facts'
+import { moneyFact, shareFact } from '../profile/profile-facts'
 import { ProfileFallbackNotice } from '../profile/profile-fallback-notice'
 import { TimeToggle } from '../profile/profile-time-charts'
 import { toBand } from '../profile/to-band'
@@ -117,10 +117,8 @@ function institutionFacts(profile: BuyerProfile): HubFact[] {
   } else if (first !== null && top) {
     facts.push({
       key: 'top',
-      value: Math.round(first * 100),
-      digits: 0,
-      unit: '%',
-      label: t`La primul furnizor`,
+      ...shareFact(first),
+      label: t`Achiziții directe de la primul furnizor`,
       note: supplierRowName('direct', { key: top.cui, displayKind: top.displayKind ?? null, displayName: top.displayName ?? null }),
       link: toBand('de-la-cine'),
     })
@@ -166,7 +164,8 @@ export function ProcurementBuyerPage({ cui, search, initial }: { readonly cui: s
   const onChoice = (next: PeriodChoice) => choose({ year: next === RECENT ? undefined : next })
 
   return (
-    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
+    // The pinned section bar covers no link or button that focus moves back to.
+    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [&_:is(a,button)]:scroll-mt-16">
       <RevealStyles />
       <SmearFilters />
       {profile ? (
@@ -227,7 +226,6 @@ function BuyerBody({
   readonly fellBack: boolean
 }) {
   const { i18n } = useLingui()
-  const language = useLinkLanguage()
   const cui = profile.identity.cui
   const facts = institutionFacts(profile)
   const empty = isEmptyYear(profile)
@@ -327,6 +325,7 @@ function BuyerBody({
               <InstitutionContracts profile={profile} order={search.ordine ?? 'noi'} onOrder={(order) => choose({ ordine: order === 'noi' ? undefined : order })} />
               {hasDirect ? (
                 <LargestDirectBand
+                  side="institution"
                   period={profile.period}
                   idPrefix={INSTITUTION_IDS}
                   read={{ data: records.data?.direct, isError: records.isError, retry: records.retry }}
@@ -335,7 +334,6 @@ function BuyerBody({
                     hint: t`toate achizițiile directe ale instituției din perioadă, în analiză`,
                     kind: 'largest-direct-all',
                   }}
-                  language={language}
                 />
               ) : null}
             </>

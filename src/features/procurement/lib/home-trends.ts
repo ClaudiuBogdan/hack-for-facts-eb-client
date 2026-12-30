@@ -93,9 +93,9 @@ export interface MonthGridYear {
   readonly year: number
   /** Twelve places; null where the source has no month. */
   readonly cells: readonly (MonthCell | null)[]
-  /** The year's value as the page's year series holds it; null when it has none. */
+  /** The year's value as the page's year series holds it; null when it has none, and for the year in progress. */
   readonly total: number | null
-  /** The year in progress: its total covers only the complete months. */
+  /** The year in progress: it is given no total. */
   readonly part: boolean
 }
 

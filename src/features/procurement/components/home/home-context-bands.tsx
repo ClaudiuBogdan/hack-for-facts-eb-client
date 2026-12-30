@@ -9,6 +9,7 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { COMPANY_HUB_SNAPSHOT } from '@/features/private-companies/lib/hub-snapshot'
 import { HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import type { ProcurementHomeMap } from '@/schemas/procurement-home'
 import type { StatisticsHubCountyLayer } from '@/schemas/statistics'
@@ -72,6 +73,7 @@ export function HomeCountiesBand({
 }) {
   const layer = useMemo(() => (read ? countyLayer(read, indicator) : null), [read, indicator])
   const { i18n } = useLingui()
+  const language = useLinkLanguage()
   // Resolved here, through `i18n`, so a locale switch re-renders the band.
   const definition = useMemo<HubCountyBandDefinition>(
     () =>
@@ -79,6 +81,8 @@ export function HomeCountiesBand({
         ? {
             legend: i18n._(msg`Achiziții directe pe locuitor, ${year}, după județul instituției`),
             unit: i18n._(msg`lei`),
+            // A county's card is read, and photographed, without the legend: it says the whole unit.
+            countUnit: () => i18n._(msg`lei pe locuitor`),
             digits: 0,
             caveat: i18n._(
               msg`Calculat de Transparenta.eu: valoarea achizițiilor directe ale instituțiilor din județ, fără TVA, împărțită la populația INS din 1 ianuarie ${POPULATION_YEAR}; media țării, pe aceeași bază. Instituțiile centrale au sediul în București.`,
@@ -99,7 +103,7 @@ export function HomeCountiesBand({
   // A county opens exactly the population it counts: its direct purchases, or its contract awards (frameworks apart) — none
   // while the contract tabs cannot take a county (PROC-003): a link without it would answer a wider question.
   const countyLink =
-    indicator === 'contracte' && !takesFilter('contracte', 'loc') ? null : (code: string): LinkOptions => ({ to: '/procurement/analytics', search: countyRecordsSearch(indicator, code, year) })
+    indicator === 'contracte' && !takesFilter('contracte', 'loc') ? null : (code: string): LinkOptions => ({ to: '/procurement/analytics', search: { ...countyRecordsSearch(indicator, code, year), ...language } })
   // A rate needs its denominator from the same year (DESIGN.md log, 2026-09-25): until the population read catches up, no map.
   const sameYear = POPULATION_YEAR === year
   return (
@@ -197,6 +201,7 @@ function CountyBandPending({ caveat, source }: { readonly caveat: ReactNode; rea
 
 /** The page's end: its words, each said once, and the three ways into the analysis; each opens exactly the answer it names. */
 export function HomeReadingBand({ read, year }: { readonly read: NationalRead | undefined; readonly year: number }) {
+  const language = useLinkLanguage()
   const searches = startSearches(year)
   const ways: readonly { readonly key: string; readonly search: AnalyticsUrlSearch; readonly label: ReactNode }[] = [
     { key: 'awards', search: searches.awards, label: read?.contract.count != null ? t`${contractsCount(read.contract.count)} din ${year}` : t`Contractele din ${year}` },
@@ -213,7 +218,7 @@ export function HomeReadingBand({ read, year }: { readonly read: NationalRead | 
           </div>
           <nav aria-label={t`Mai departe`} className="mt-10 flex flex-wrap gap-x-8 gap-y-1 border-t pt-4">
             {ways.map((way) => (
-              <Link key={way.key} to="/procurement/analytics" search={way.search} className={OUT_LINK_CLASS}>
+              <Link key={way.key} to="/procurement/analytics" search={{ ...way.search, ...language }} className={OUT_LINK_CLASS}>
                 {way.label}
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>

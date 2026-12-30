@@ -38,11 +38,21 @@ describe('the sentences around a contract award', () => {
   })
 
   it('compares with the country only past a handful, and explains only the kinds that need it', () => {
-    const place = { name: { ro: 'Servere', en: 'Servers' }, total: 35, rank: 3 }
+    const place = { name: { ro: 'Servere', en: 'Servers' }, total: 35, rank: 3, wider: false }
     expect(categoryPlaceText(place, 'call_off', '2025')).toBe('În toată țara: al treilea ca valoare din 35 de contracte pentru „servere” în 2025.')
     expect(categoryPlaceText({ ...place, total: 4 }, 'ordinary', '2025')).toBeNull()
     expect(kindMeaning('ordinary')).toBeNull()
     expect(kindMeaning('framework_agreement')).toContain('cel mult până la valoarea maximă a acordului')
+  })
+
+  it('says that the category compared is a wider one than the contract’s own, only when it is', () => {
+    const place = { name: { ro: 'Lucrări de construcții de drumuri', en: null }, total: 2840, rank: 1, wider: true }
+    expect(categoryPlaceText(place, 'ordinary', '2025')).toBe(
+      'În toată țara: primul ca valoare din 2.840 de contracte din categoria mai largă „lucrări de construcții de drumuri”, în 2025.',
+    )
+    expect(categoryPlaceText({ ...place, rank: null }, 'ordinary', '2025')).toBe(
+      'În toată țara: 2.840 de contracte din categoria mai largă „lucrări de construcții de drumuri”, în 2025. Acesta nu e între primele 50 ca valoare.',
+    )
   })
 
   it('says a change of zero as no change', () => {

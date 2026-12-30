@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
+import { ArrowUpRight } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { ProcurementHomeMoney } from '@/schemas/procurement-home'
 import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
@@ -27,10 +29,13 @@ export function ChartPending({ className }: { readonly className?: string }) {
   return <div className={cn('animate-pulse bg-muted', className)} aria-hidden="true" />
 }
 
+/** A band's way into the analysis: its arrow tells it from the control that opens more rows in place. */
 export function AnalyticsLink({ search, children }: { readonly search: AnalyticsUrlSearch; readonly children: ReactNode }) {
+  const language = useLinkLanguage()
   return (
-    <Link to="/procurement/analytics" search={search} className={cn(SHOW_MORE_CLASS, 'mt-2')}>
+    <Link to="/procurement/analytics" search={{ ...search, ...language }} className={cn(SHOW_MORE_CLASS, 'mt-2 gap-1')}>
       {children}
+      <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
     </Link>
   )
 }

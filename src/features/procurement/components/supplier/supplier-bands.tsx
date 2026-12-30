@@ -4,25 +4,26 @@ import { Trans } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
-import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import type { ProcurementProfileAwardOrder } from '@/schemas/procurement-buyer'
 import { useProcurementSupplierAwardTotals } from '../../hooks/use-procurement-supplier'
 import { isPersonCode } from '../../lib/buyer-links'
 import { countyName } from '../../lib/buyer-text'
-import { contractsCount, countText, moneyText, percentText } from '../../lib/home-format'
+import { countText, directPurchasesCount, moneyText, percentText } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
 import { periodLinkSearch, periodYear } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
 import type { AwardPartner } from '../../lib/supplier-awards-model'
 import { analyticsLinkOf, linkCodeOf } from '../../lib/supplier-links'
-import { clientLabel, contractClients, type ProcedureMix, type SupplierView } from '../../lib/supplier-model'
-import { clientsLede, contractsClippedText, contractsStateText, firstSaleText, noRowsText, partnersLede, steadyLede } from '../../lib/supplier-text'
-import { CompactRank } from '../profile/compact-rank'
+import { clientLabel, contractClients, type ClientRanking, type ProcedureMix, type SupplierView } from '../../lib/supplier-model'
+import { awardsCount, clientsLede, contractsClippedText, contractsStateText, firstSaleText, noRowsText, partnersLede, steadyLede, timesCount } from '../../lib/supplier-text'
+import { CompactRank, PairPurchasesLink } from '../profile/compact-rank'
 import { PeriodContracts, type MoneyState } from '../profile/contracts-band'
 import { PartyYearsMatrix } from '../profile/party-years-matrix'
 import { ReadingBand } from '../profile/profile-bands'
+import { rankLines } from '../profile/rank-lines'
 import { AnalyticsLink, Band, CAPTION_CLASS, EMPTY_CLASS, OUT_LINK_CLASS, QUIET_NOTE_CLASS, ShareStrip } from './supplier-parts'
 
 /**
@@ -41,10 +42,13 @@ const PARTNERS_SHOWN = 6
 
 const NAME_LINK = 'underline-offset-4 hover:underline'
 
+/** Whether an institution's code may travel in an address: one the site has a name for, never a person's. */
+const isLinkedClient = (view: SupplierView, cui: string) => !isPersonCode(cui) && view.names.has(cui)
+
 /** An institution by its name, a link to its page; one the site has no name for by its code, unlinked; a person's code never printed. */
 function ClientName({ view, cui }: { readonly view: SupplierView; readonly cui: string }) {
   const language = useLinkLanguage()
-  if (isPersonCode(cui) || !view.names.has(cui)) return clientLabel(view, cui)
+  if (!isLinkedClient(view, cui)) return clientLabel(view, cui)
   return (
     <Link to="/procurement/institutions/$cui" params={{ cui }} search={{ ...periodLinkSearch(view.period), ...language }} preload={false} className={NAME_LINK}>
       {clientLabel(view, cui)}
@@ -64,7 +68,6 @@ export function ClientsBand({ view }: { readonly view: SupplierView }) {
   // By its contracts only where the period has no direct purchase: a direct ranking not given is said as that.
   const byDirect = (view.direct.count ?? 0) > 0 || view.directClients.rows.length > 0 || contractClients(view).rows.length === 0
   const ranking = byDirect ? view.directClients : contractClients(view)
-  const rows = ranking.rows.slice(0, CLIENTS_SHOWN)
   const matrix = view.clientYears.filter((row) => row.total > 0)
   const steady = steadyLede(view, matrix)
   const tip = byDirect ? 'directe' : 'contracte'
@@ -75,7 +78,7 @@ export function ClientsBand({ view }: { readonly view: SupplierView }) {
       title={byDirect ? <Trans>Cine cumpără direct de la firmă</Trans> : <Trans>Cine cumpără de la firmă</Trans>}
       lede={clientsLede(view)}
       analysis={
-        rows.length > 0
+        ranking.rows.length > 0
           ? {
               search: analyticsLinkOf({ tip, furnizor: linkCodeOf(view), period: view.period, dupa: 'institutie' }),
               hint: byDirect
@@ -102,12 +105,12 @@ export function ClientsBand({ view }: { readonly view: SupplierView }) {
             {byDirect ? (
               <Trans>Primii clienți, {periodText(view.period)}</Trans>
             ) : view.contracts.complete ? (
-              <Trans>Contracte câștigate, după număr</Trans>
+              <Trans>Contracte și acorduri-cadru câștigate, după număr</Trans>
             ) : (
-              <Trans>Cele mai mari {view.contracts.scanned} contracte, după număr</Trans>
+              <Trans>Cele mai mari {awardsCount(view.contracts.scanned)}, după număr</Trans>
             )}
           </h3>
-          {rows.length === 0 ? <p className={`mt-3 ${EMPTY_CLASS}`}>{noRowsText(view, 'clients')}</p> : <Clients view={view} rows={rows} rankedBy={ranking.rankedBy} />}
+          {ranking.rows.length === 0 ? <p className={`mt-3 ${EMPTY_CLASS}`}>{noRowsText(view, 'clients')}</p> : <Clients view={view} ranking={ranking} byDirect={byDirect} />}
         </div>
         {matrix.length > 1 ? (
           <div className="min-w-0 lg:col-span-7">
@@ -121,7 +124,7 @@ export function ClientsBand({ view }: { readonly view: SupplierView }) {
               year={periodYear(view.period)}
               kind="authority"
               nameOf={(cui) => clientLabel(view, cui)}
-              linked={(cui) => !isPersonCode(cui) && view.names.has(cui)}
+              linked={(cui) => isLinkedClient(view, cui)}
               language={language}
               caption={t`Achiziții directe de la firmă, lei fără TVA`}
               tips
@@ -134,23 +137,29 @@ export function ClientsBand({ view }: { readonly view: SupplierView }) {
   )
 }
 
-function Clients({ view, rows, rankedBy }: { readonly view: SupplierView; readonly rows: ReturnType<typeof contractClients>['rows']; readonly rankedBy: 'value' | 'count' }) {
-  const measure = (row: (typeof rows)[number]) => (rankedBy === 'value' ? row.value : row.count)
-  const top = Math.max(1, ...rows.map((row) => measure(row) ?? 0))
+function Clients({ view, ranking, byDirect }: { readonly view: SupplierView; readonly ranking: ClientRanking; readonly byDirect: boolean }) {
   return (
     <CompactRank
       className="mt-3"
       label={t`Instituțiile care au cumpărat de la firmă, de la cea mai mare`}
-      lines={rows.map((row) => {
-        const measured = measure(row)
-        return {
-          key: row.cui,
-          name: <ClientName view={view} cui={row.cui} />,
-          note: row.share !== null ? percentText(row.share, row.share < 0.1 ? 1 : 0) : null,
-          // No published money is unknown, never 0 lei.
-          figure: rankedBy === 'value' ? (row.value === null ? '—' : moneyText(row.value)) : countText(row.count),
-          fraction: measured === null ? null : measured / top,
-        }
+      lines={rankLines({
+        rows: ranking.rows.slice(0, CLIENTS_SHOWN),
+        rankedBy: ranking.rankedBy,
+        keyOf: (row) => row.cui,
+        nameOf: (row) => <ClientName view={view} cui={row.cui} />,
+        // The number of the firm's awards holds framework agreements too: the caption over the list names it.
+        countOf: byDirect ? directPurchasesCount : countText,
+        // Direct purchases only: the contracts' institutions are ranked by number (`contractClients`).
+        moneyOf: (row, money) => (
+          <PairPurchasesLink
+            search={
+              isLinkedClient(view, row.cui) ? analyticsLinkOf({ tip: 'directe', cumparator: row.cui, furnizor: linkCodeOf(view), period: view.period, dupa: 'inregistrari' }) : null
+            }
+            buyer={clientLabel(view, row.cui)}
+            firm={view.name}
+            money={money}
+          />
+        ),
       })}
     />
   )
@@ -194,15 +203,18 @@ const PAGE_REFUSED = new ApiAuthRequiredError()
 /**
  * The firm's contracts. A code whose awards are being read, are not listed or
  * cannot be read gets the awards' state in the page's one sentence for it, and
- * nothing more is asked about it.
+ * nothing more is asked about it; a read that failed is offered again.
  */
 export function FirmContracts({
   view,
+  retry,
   procedures,
   order,
   onOrder,
 }: {
   readonly view: SupplierView
+  /** Reads the awards again; null unless their own read failed. */
+  readonly retry: (() => void) | null
   readonly procedures: ProceduresRead
   readonly order: ProcurementProfileAwardOrder
   readonly onOrder: (order: ProcurementProfileAwardOrder) => void
@@ -214,6 +226,8 @@ export function FirmContracts({
         <ReadContracts view={view} window={view.awards.window} procedures={procedures} order={order} onOrder={onOrder} />
       ) : view.awardsState === 'pending' ? (
         <HubPending rows={6} />
+      ) : retry ? (
+        <HubLoadError onRetry={retry} />
       ) : (
         <p className={EMPTY_CLASS}>{state}</p>
       )}
@@ -236,10 +250,6 @@ function ReadContracts({
 }) {
   const totals = useProcurementSupplierAwardTotals(window.to !== null ? { cui: view.cui, from: window.from, to: window.to } : null)
   const money: MoneyState = window.to === null || totals.isError ? 'none' : !totals.data ? 'pending' : totals.data.kind === 'withheld' ? 'withheld' : totals.data.figures
-  // The awards past the first page are a signed-in reader's (owner, 1 December 2026): held back or refused, the partners
-  // and the counts are of the largest read, and the way to sign in follows the list.
-  const held = view.awards?.pastFirstPage
-  const gate = usePagingGate({ hasMore: held !== undefined, error: held === 'refused' ? PAGE_REFUSED : undefined })
   const undated = view.contracts.undated
   return (
     <PeriodContracts
@@ -252,12 +262,9 @@ function ReadContracts({
       onOrder={onOrder}
       all={analyticsLinkOf({ tip: 'contracte', furnizor: linkCodeOf(view), period: view.period, dupa: 'inregistrari' })}
       footer={
-        <>
-          {gate === 'sign-in' || gate === 'renew' ? <SignInToSeeMore state={gate} className="mt-3" /> : null}
-          {undated > 0 ? (
-            <p className={`mt-3 ${QUIET_NOTE_CLASS}`}>{t`${countText(undated)} dintre contractele firmei nu au dată de atribuire și nu apar în nicio perioadă.`}</p>
-          ) : null}
-        </>
+        undated > 0 ? (
+          <p className={`mt-3 ${QUIET_NOTE_CLASS}`}>{t`${countText(undated)} dintre contractele firmei nu au dată de atribuire și nu apar în nicio perioadă.`}</p>
+        ) : null
       }
     >
       <Partners view={view} />
@@ -265,8 +272,12 @@ function ReadContracts({
   )
 }
 
-/** With whom it wins, in one line: the partners' names with how many contracts they share. */
+/** With whom it wins, in one line: the partners' names with how often they won together. */
 function Partners({ view }: { readonly view: SupplierView }) {
+  // The awards past the first page are a signed-in reader's (owner, 1 December 2026): held back or refused, the partners
+  // are those of the largest awards, and signing in reads the rest. The list below has one page for everyone.
+  const held = view.awards?.pastFirstPage
+  const gate = usePagingGate({ hasMore: held !== undefined, error: held === 'refused' ? PAGE_REFUSED : undefined })
   if (view.contracts.together === 0) return null
   return (
     <div>
@@ -282,10 +293,11 @@ function Partners({ view }: { readonly view: SupplierView }) {
             <span className="font-medium">
               <PartnerName view={view} partner={partner} />
             </span>{' '}
-            <span className="text-xs text-muted-foreground">{contractsCount(partner.contracts)}</span>
+            <span className="text-xs text-muted-foreground">{timesCount(partner.contracts)}</span>
           </li>
         ))}
       </ul>
+      {gate === 'sign-in' || gate === 'renew' ? <SignInToSeeMore state={gate} className="mt-3" /> : null}
     </div>
   )
 }

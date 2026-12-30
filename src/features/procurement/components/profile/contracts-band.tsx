@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
@@ -6,16 +6,17 @@ import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import type { ProcurementProfileAwardOrder } from '@/schemas/procurement-buyer'
 import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
-import { useProfileAwards } from '../../hooks/use-profile-reads'
+import { useProfileAwards, useProfileMarks } from '../../hooks/use-profile-reads'
 import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
-import { drawableMarks, type AwardMarks } from '../../lib/award-marks'
-import { marksCaption } from '../../lib/award-marks-text'
+import { drawableMarks } from '../../lib/award-marks'
+import { profileMarksCaption } from '../../lib/award-marks-text'
 import { frameworksCount } from '../../lib/buyer-text'
 import { caWindowOf, floorCut, type CaTotalFigure } from '../../lib/contract-award-model'
 import { beforeFloorText, winnersUnnamedText } from '../../lib/contract-award-text'
 import { contractsCount, countText, moneyText } from '../../lib/home-format'
 import { procedureLabel } from '../../lib/home-model'
 import { groupByNotice, type ProfileSide } from '../../lib/notice-groups'
+import { procedureTones } from '../../lib/procedure-tones'
 import { periodYear, type ProfilePeriod } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
 import { MarkList } from '../awards/mark-list'
@@ -90,6 +91,7 @@ function ProcedureStrip({ procedures }: { readonly procedures: Procedures }) {
   const { i18n } = useLingui()
   const total = procedures.rows.reduce((sum, row) => sum + row.count, 0) + procedures.unlisted
   if (total === 0) return null
+  const tones = procedureTones(procedures.rows.map((row) => row.key))
   return (
     <div>
       <h3 className={CAPTION_CLASS}>
@@ -99,9 +101,9 @@ function ProcedureStrip({ procedures }: { readonly procedures: Procedures }) {
         className="mt-3"
         label={t`Contractele, după procedură`}
         segments={[
-          ...procedures.rows.map((row) => {
+          ...procedures.rows.map((row, index) => {
             const label = procedureLabel(row.key)
-            return { key: row.key, label: label ? i18n._(label) : row.key, fraction: row.count / total, figure: countText(row.count) }
+            return { key: row.key, label: label ? i18n._(label) : row.key, fraction: row.count / total, figure: countText(row.count), tone: tones[index] }
           }),
           ...(procedures.unlisted > 0
             ? [{ key: 'rest', label: t`Alte proceduri sau necunoscută`, fraction: procedures.unlisted / total, figure: countText(procedures.unlisted), rest: true }]
@@ -155,9 +157,17 @@ export function PeriodContracts({
   readonly footer?: ReactNode
 }) {
   const window = caWindowOf(period)
-  const read = useProfileAwards({ side, cui, period, window, sort: SORT_OF[order] })
-  // A failed read shows nothing of an earlier answer: no rows, no drawing.
+  const read = useProfileAwards({ side, cui, window, sort: SORT_OF[order] })
+  const marks = useProfileMarks({ side, cui, period })
+  // A failed read shows no rows of an earlier answer.
   const data = read.isError ? undefined : read.data
+  const off = read.error instanceof CaRecordsOffError
+  // The list says whether the period's contracts have pages: none before the first published day, nor while the API serves
+  // none. Their drawing waits for the period's first list, then stands while another order is read.
+  const asked = `${side} ${cui} ${window.from} ${window.to}`
+  const [drawable, setDrawable] = useState<string | null>(null)
+  const said = off ? null : asked
+  if (!read.isPending && drawable !== said) setDrawable(said)
   const words = periodText(period)
   const cut = data ? floorCut(window, data.floor) : null
   if (data && cut === 'before') return <p className={EMPTY_CLASS}>{beforeFloorText(data.floor)}</p>
@@ -165,7 +175,7 @@ export function PeriodContracts({
     <div className="space-y-12">
       <ContractsMoney money={money} />
       {procedures ? 'retry' in procedures ? <HubLoadError onRetry={procedures.retry} /> : <ProcedureStrip procedures={procedures} /> : null}
-      {data?.marks ? <PeriodMarks marks={data.marks} side={side} period={period} /> : null}
+      {drawable === asked ? <PeriodMarks read={marks} side={side} period={period} /> : null}
       {children}
       <div>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -183,7 +193,7 @@ export function PeriodContracts({
           />
         </div>
         <div className="mt-4">
-          {read.error instanceof CaRecordsOffError ? (
+          {off ? (
             <p className={EMPTY_CLASS}>
               <Trans>Contractele atribuite nu sunt disponibile acum.</Trans>
             </p>
@@ -215,10 +225,13 @@ export function PeriodContracts({
 }
 
 /** The period's contracts by date and value, with the same ones as a list; nothing for a handful, which the list below says better. */
-function PeriodMarks({ marks, side, period }: { readonly marks: AwardMarks; readonly side: ProfileSide; readonly period: ProfilePeriod }) {
+function PeriodMarks({ read, side, period }: { readonly read: ReturnType<typeof useProfileMarks>; readonly side: ProfileSide; readonly period: ProfilePeriod }) {
+  if (read.isError) return <HubLoadError onRetry={() => void read.refetch()} />
+  const marks = read.data
+  if (!marks) return null
   const drawn = drawableMarks(marks.rows).length
   if (drawn < DRAWN_FROM) return null
-  const caption = marksCaption(marks, drawn, side, periodText(period))
+  const caption = profileMarksCaption(marks, drawn, side, periodText(period))
   return (
     <div>
       <MarksHeading caption={caption} />

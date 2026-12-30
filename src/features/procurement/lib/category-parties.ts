@@ -18,3 +18,10 @@ export interface CategoryParties {
   /** The first parties by value; what is left of `value` is everyone else's. Null when they are not known: the category is then drawn whole. */
   readonly parties: readonly CategoryParty[] | null
 }
+
+export interface ProfileCategories {
+  /** The largest, by value. */
+  readonly rows: readonly CategoryParties[]
+  /** What the categories past them hold together; null when they hold no money. */
+  readonly other: Pick<CategoryParties, 'value' | 'count'> | null
+}

@@ -188,10 +188,23 @@ describe('contract-award records', () => {
   })
 
   it('says an amount with no lei as served, and a lot with no currency as such, never as lei or as no value', () => {
-    expect(caAmountText({ amountLei: null, nativeAmount: 100, currency: 'EUR' }, true)).toBe('100,00\u00a0EUR, fără echivalent în lei')
-    expect(caAmountText({ amountLei: null, nativeAmount: null, currency: null }, true)).toBe('fără valoare publicată')
-    expect(lotEstimateText({ estimatedValue: 1500, currency: null })).toBe('estimat 1.500,00, monedă nepublicată')
-    expect(lotEstimateText({ estimatedValue: 1500, currency: 'RON' })).toBe('estimat 1.500\u00a0lei')
+    expect(caAmountText({ amountLei: null, nativeAmount: 100, currency: 'EUR', otherCurrency: false }, true)).toBe('100,00\u00a0EUR, fără echivalent în lei')
+    expect(caAmountText({ amountLei: null, nativeAmount: null, currency: null, otherCurrency: false }, true)).toBe('fără valoare publicată')
+    expect(lotEstimateText({ estimatedValue: 1500, currency: null, otherCurrency: false })).toBe('estimat 1.500,00, monedă nepublicată')
+    expect(lotEstimateText({ estimatedValue: 1500, currency: 'RON', otherCurrency: false })).toBe('estimat 1.500\u00a0lei')
+  })
+
+  it('keeps the portal’s own code of a currency off the page: the lei alone, and what is known of the estimate', () => {
+    const lot = { ...rawAward().award.lots[0]!, estimatedValue: '20386676.80', currency: 'portal:2' }
+    const award = mapContractAward(rawAward({ record: { nativeAmount: '3438414.76', currency: 'portal:2', flags: ['foreign_equivalent'] }, lots: [lot] }).award)
+    expect(award.currency).toBeNull()
+    expect(caAmountText(award, true)).toBe('1.250.000,50\u00a0lei')
+    expect(caRecordNotes(award)).toEqual(['Valoarea în lei e echivalată din altă monedă.'])
+    expect(lotEstimateText(award.lots[0]!)).toBe('estimat 20.386.676,80, în altă monedă')
+    const noLei = (currency: string | null) => caAmountText(mapContractAward(rawAward({ record: { amountLei: null, nativeAmount: '1000', currency } }).award), true)
+    expect([noLei('portal:2'), noLei('portal:0'), noLei(null)]).toEqual(['1.000,00, în altă monedă', '1.000,00, monedă nepublicată', '1.000,00, monedă nepublicată'])
+    expect(mapContractAward(rawAward({ lots: [{ ...lot, currency: 'EUR' }] }).award).lots[0]).toMatchObject({ currency: 'EUR', otherCurrency: false })
+    expect(mapContractAward(rawAward({ lots: [{ ...lot, currency: null }] }).award).lots[0]).toMatchObject({ currency: null, otherCurrency: false })
   })
 
   it('says a joint win, a converted currency and a zero value, and nothing for a provenance flag', () => {

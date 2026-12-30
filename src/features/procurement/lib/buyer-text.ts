@@ -6,7 +6,7 @@ import { formatHubNumber } from '@/features/private-companies/lib/hub-format'
 import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
 import { daSupplierName, hasAnyRecord, steadySellers, type BuyerIdentity, type BuyerProfile, type SupplierYears } from './buyer-model'
 import { OTHER_CATEGORY, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
-import { contractsCount, directPurchasesCount, lowerFirst, suppliersCount, moneyText, percentText } from './home-format'
+import { contractsCount, directPurchasesCount, lowerFirst, suppliersCount, moneyText, percentText, rankShareText } from './home-format'
 import { DIRECT_COMPARABLE_FROM, isUnpublishedProcedure, seriesSpan, type HomeGrain } from './home-model'
 import { periodLongText, periodText } from './profile-period-text'
 
@@ -251,12 +251,11 @@ export function concentrationOf(profile: BuyerProfile): Concentration | null {
   if (!ranking || ranking.rankedBy !== 'value') return null
   const rows = ranking.rows.filter((row) => row.share !== null && row.share > 0)
   if (rows.length < 2) return null
-  const figure = (share: number) => percentText(share, share < 0.1 ? 1 : 0)
   const bucketOf = (row: (typeof rows)[number]) => ({ key: row.cui, displayKind: row.displayKind ?? null, displayName: row.displayName ?? null })
   const single = (count: number) => rows.length >= count && rows.slice(0, count).every((row) => isShownSupplierBucket('direct', bucketOf(row)))
   const shares = profile.directShares
   return {
-    segments: rows.slice(0, STRIP_SUPPLIERS).map((row) => ({ key: row.cui, label: supplierRowName('direct', bucketOf(row)), fraction: row.share ?? 0, figure: figure(row.share ?? 0) })),
+    segments: rows.slice(0, STRIP_SUPPLIERS).map((row) => ({ key: row.cui, label: supplierRowName('direct', bucketOf(row)), fraction: row.share ?? 0, figure: rankShareText(row.share ?? 0) })),
     first: single(1) ? (shares?.top1 ?? null) : null,
     leading: single(5) ? (shares?.top5 ?? null) : null,
   }
@@ -274,7 +273,7 @@ export function concentrationLede(profile: BuyerProfile, concentration: Concentr
   if (!concentration) return null
   if (concentration.first === null) return bought
   // As the strip writes the same share: a tenth of a percent below 10%.
-  const first = percentText(concentration.first, concentration.first < 0.1 ? 1 : 0)
+  const first = rankShareText(concentration.first)
   const share = concentration.leading !== null ? percentText(concentration.leading, 0) : ''
   // The server's own base (`procurementConcentration`): the money of the purchases with a known supplier, not all of it as
   // the strip's (`shareOfScope`); said so, so the two never read as one share.

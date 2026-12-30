@@ -10,20 +10,33 @@ const AWARDS_OF = {
   firm: { field: 'procurementContractAwardsByWinner', argument: 'winnerFiscalCode', buyer: ' buyer { fiscalCode displayKind name nameSource }' },
 } as const
 
-/**
- * A page of the period's awards with the notice of each, and the period's
- * largest contracts and orders, which the analysis lists apart from the
- * framework agreements.
- */
+/** A page of the period's awards with the notice of each. */
 export function procurementProfileAwardsQuery(side: keyof typeof AWARDS_OF): string {
   const { field, argument, buyer } = AWARDS_OF[side]
   return /* GraphQL */ `
-  query ProcurementProfileAwards($cui: String!, $from: Date, $to: Date, $sort: ProcurementCaListSort, $size: Int, $scope: ProcurementAnalysisScopeInput!) {
+  query ProcurementProfileAwards($cui: String!, $from: Date, $to: Date, $sort: ProcurementCaListSort, $size: Int) {
     list: ${field}(${argument}: $cui, from: $from, to: $to, sort: $sort, pageSize: $size) { disclosureKey window { ${CA_WINDOW_FIELDS} } total items { ${CA_ROW_FIELDS} noticeNo${buyer} } }
-    marks: procurementRecords(scope: $scope, sort: value_desc, pageSize: $size) { total items { id date title valueRon } meta { disclosureKey } }
   }
 `
 }
+
+/** The period's largest contracts and orders, which the analysis lists apart from the framework agreements. No party is asked for. */
+export const PROCUREMENT_PROFILE_MARKS_QUERY = /* GraphQL */ `
+  query ProcurementProfileMarks($scope: ProcurementAnalysisScopeInput!, $size: Int) {
+    marks: procurementRecords(scope: $scope, sort: value_desc, pageSize: $size) {
+      total
+      items {
+        id
+        date
+        title
+        valueRon
+      }
+      meta {
+        disclosureKey
+      }
+    }
+  }
+`
 
 export const profileAwardsResponseSchema = z.object({
   list: z.object({
@@ -32,6 +45,9 @@ export const profileAwardsResponseSchema = z.object({
     total: z.number(),
     items: z.array(caRowSchema.extend({ noticeNo: z.string().nullable(), buyer: caBuyerSchema.nullish() })),
   }),
+})
+
+export const profileMarksResponseSchema = z.object({
   marks: z.object({
     /** Null when the analysis abstains: the records are then unknown, not none. */
     total: z.string().nullable(),

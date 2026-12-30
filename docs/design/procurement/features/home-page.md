@@ -27,7 +27,7 @@ Status: **built, 29 December 2026**, in the shape the owner chose that day.
 | `cum`, `in-timp` | how it is bought, and when | trends, in the browser |
 | `despre` | the page's words, each once, and the ways into the analysis | none |
 
-Measured: 7,235 px on a desktop and 10,971 px on a phone.
+Measured: 7,248 px on a desktop and 11,306 px on a phone (30 December 2026).
 
 ## Rules of its own
 
@@ -48,4 +48,4 @@ Measured: 7,235 px on a desktop and 10,971 px on a phone.
 
 `components/home/`: `procurement-home-page`, `home-parties-band`, `home-largest-band`,
 `home-chart-bands`, `home-context-bands`, `home-parts`. Shared with the institution's and the
-supplier's page: `components/profile/{compact-rank,glossary}`, `components/awards/`.
+supplier's page: `components/profile/{compact-rank,rank-lines,glossary}`, `components/awards/`.

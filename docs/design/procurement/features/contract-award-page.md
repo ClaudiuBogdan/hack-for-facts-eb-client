@@ -73,22 +73,25 @@ took six lines and the notice's legal text filled most of the page.
 | `fisa` | One sheet: the value, one grid of facts, what was bought; the context in a tinted band | The direct purchase page's shape; about a tenth shorter | No way to jump to a part |
 | `benzi` | A pinned bar, four figures that lead to their band, one band per question | The institution's and the firm's pages have this shape; easiest to move in | Longer |
 
-Shared by both: the way back through the institution; the title cut at its first pause,
-the rest quieter; one sentence with the parties linked; the notice's text folded after
-five lines; the drawings below.
+Shared by both: the way back through the institution; the title cut at its first comma or
+semicolon, never at a dash or a colon, the rest quieter; one sentence with the parties
+linked; the notice's text folded after five lines; the drawings below.
 
 **The drawings.**
 
 - *Offers:* one mark per offer, the chosen one solid.
 - *Offers of the year:* the institution's ordinary contracts by the number of offers they
-  drew, this contract's column solid.
+  drew, this contract's column solid, each column a button that says its figures.
 - *The institution's year:* each contract a point, by its day and its value, on a scale
-  where each step is ten times the one below; a point opens its contract, and the list
-  beside it holds the same contracts for a keyboard.
+  where each step is ten times the one below, never lower than 100 lei (a smaller contract
+  stands on that line, labelled „sub 100”); a click on a point opens its contract, a tap
+  says which one it is, and the list beside it opens the same contracts, equal amounts with
+  the same place.
 - *A framework and its orders:* the ceiling as an outline, the orders inside it in the
   order they came. Drawn only when the notice holds one framework and nothing but orders
   that fit under it: any other mix does not say which record came under which.
-- *The pair:* contracts and framework agreements by number, direct purchases by lei.
+- *The pair:* contracts and framework agreements by number, direct purchases by lei, in the
+  site's colours for the two, one button a year; the unfinished year dashed.
 
 ## What the API should add
 

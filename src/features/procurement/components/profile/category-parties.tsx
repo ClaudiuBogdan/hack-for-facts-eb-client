@@ -6,18 +6,20 @@ import { MarkTip, TipLines } from './mark-tip'
 import { directPurchasesCount, moneyText, percentText } from '../../lib/home-format'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
-import type { CategoryParties } from '../../lib/category-parties'
+import type { ProfileCategories } from '../../lib/category-parties'
 
 /**
  * What was bought, and from whom where it is known, in one drawing: a bar per
  * category, as long as its money, cut into its three largest suppliers and
  * everyone else, who are named under it with their part. A category whose
- * suppliers are not known stands whole, and nothing is said of them.
+ * suppliers are not known stands whole, and nothing is said of them. What the
+ * categories past the listed ones hold closes the list, with no bar: it is no
+ * category.
  */
 
 const TONES = ['bg-primary', 'bg-primary/70', 'bg-primary/45'] as const
 
-export function CategoryPartiesRows({ rows, year, className }: { readonly rows: readonly CategoryParties[]; readonly year: number | null; readonly className?: string }) {
+export function CategoryPartiesRows({ rows, other, year, className }: ProfileCategories & { readonly year: number | null; readonly className?: string }) {
   const language = useLinkLanguage()
   const max = Math.max(1, ...rows.map((row) => row.value))
   const english = hubNumberLocale().startsWith('en')
@@ -49,7 +51,8 @@ export function CategoryPartiesRows({ rows, year, className }: { readonly rows: 
               ) : null}
             </div>
             {known ? (
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              // On a phone each name is a line of 24 px, a finger's target.
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground max-sm:gap-y-0 max-sm:leading-6">
                 {parties.map((party, index) => (
                   <span key={party.key} className="inline-flex min-w-0 items-center gap-1.5">
                     <span className={cn('size-2 shrink-0 rounded-[1px]', TONES[index])} aria-hidden="true" />
@@ -79,6 +82,14 @@ export function CategoryPartiesRows({ rows, year, className }: { readonly rows: 
           </li>
         )
       })}
+      {other ? (
+        <li className="flex items-baseline justify-between gap-4 py-4 text-sm text-muted-foreground">
+          <p className="min-w-0">
+            <Trans>Celelalte categorii</Trans> <span className="whitespace-nowrap text-xs tabular-nums">{directPurchasesCount(other.count)}</span>
+          </p>
+          <p className="whitespace-nowrap tabular-nums">{moneyText(other.value)}</p>
+        </li>
+      ) : null}
     </ol>
   )
 }

@@ -53,9 +53,15 @@ export function HomeLargestBand({
         lede={
           largest !== null && words !== null ? (
             <>
-              <Trans>
-                Cel mai mare din {words}: {moneyText(largest)}.
-              </Trans>{' '}
+              {ofYear ? (
+                <Trans>
+                  Cel mai mare din {words}: {moneyText(largest)}.
+                </Trans>
+              ) : (
+                <Trans>
+                  Cel mai mare publicat până acum din {words}: {moneyText(largest)}.
+                </Trans>
+              )}{' '}
               <ProvisionalMark plain />
             </>
           ) : drawing && marks.data ? (
@@ -101,7 +107,7 @@ export function HomeLargestBand({
 }
 
 function YearDrawing({ marks, year }: { readonly marks: AwardMarks; readonly year: number }) {
-  const caption = marksCaption(marks, drawableMarks(marks.rows).length, 'institution', String(year))
+  const caption = marksCaption(marks, drawableMarks(marks.rows).length, String(year))
   return (
     <>
       <MarksHeading caption={caption} />

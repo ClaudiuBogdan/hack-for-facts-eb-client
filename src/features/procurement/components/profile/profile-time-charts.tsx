@@ -67,8 +67,10 @@ export interface YearColumn {
 
 /** The page's own words for the chart. */
 export interface YearsChartText {
-  /** The contract panel's legend: „Contracte câștigate, număr". */
+  /** The contract panel's legend: „Contracte atribuite, număr". */
   readonly contractsLegend: string
+  /** A year's number of awards in the page's words; „3 contracte" when the page gives none. */
+  readonly contractsText?: (count: number) => string
   /** The table's column for the contract awards. */
   readonly contractsHead: string
   /** Why a year has no award count, in the tooltip. */
@@ -111,6 +113,7 @@ export function YearsChart({
   readonly allComputed?: boolean
   readonly onChoice: (year: number) => void
 }) {
+  const { contractsText = contractsCount } = text
   const max = Math.max(1, ...columns.map((column) => column.value ?? 0))
   // Under `sm` a column is narrower than its figure („875,9 mil."): the picked year's is printed, and the largest year's only
   // when it does not stand beside it, so two figures never run into each other. Every figure is in the column's tooltip.
@@ -160,7 +163,7 @@ export function YearsChart({
               String(column.year),
               !column.published ? directText : column.value !== null ? moneyText(column.value) : null,
               column.count ? directPurchasesCount(column.count) : null,
-              column.contracts !== null ? contractsCount(column.contracts) : text.unknownShort,
+              column.contracts !== null ? contractsText(column.contracts) : text.unknownShort,
             ]
               .filter(Boolean)
               .join(', ')
@@ -181,7 +184,7 @@ export function YearsChart({
                 {column.count ? <OldPortalNote from={String(column.year)} className="mt-0.5" /> : null}
                 <p className="mt-0.5 tabular-nums">
                   <span className={cn('mr-1.5 inline-block size-2 rounded-[1px] align-baseline', CONTRACT_FILL)} aria-hidden="true" />
-                  {column.contracts !== null ? <span className="font-semibold">{contractsCount(column.contracts)}</span> : text.unknownText}
+                  {column.contracts !== null ? <span className="font-semibold">{contractsText(column.contracts)}</span> : text.unknownText}
                 </p>
                 {column.parties !== null ? <p className="mt-0.5 tabular-nums text-muted-foreground">{text.partiesTip(column.parties)}</p> : null}
               </>
@@ -256,7 +259,13 @@ export function YearsChart({
                           {column.contracts > 0 ? countText(column.contracts) : ''}
                         </span>
                         <span
-                          className={cn('block w-1/2 rounded-t-sm', CONTRACT_FILL, !isPicked && picked !== null && 'opacity-45 group-hover:opacity-80')}
+                          className={cn(
+                            'block w-1/2 rounded-t-sm',
+                            // The year in progress is unfinished in both panels.
+                            column.part
+                              ? cn('border border-b-0 border-dashed border-chart-2', isPicked ? 'bg-chart-2/40' : 'bg-chart-2/20')
+                              : cn(CONTRACT_FILL, !isPicked && picked !== null && 'opacity-45 group-hover:opacity-80'),
+                          )}
                           style={{ height: `${contractHeight}%` }}
                         />
                       </>

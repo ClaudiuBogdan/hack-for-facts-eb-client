@@ -10,7 +10,7 @@ import { buyerProfile, buyerRecords } from '../../lib/buyer.fixture'
 import { ProcurementBuyerPage, type ProcurementBuyerInitialData } from './procurement-buyer-page'
 import { recentPeriod, yearPeriod } from '../../lib/profile-period.fixture'
 import { CaRecordsOffError, CaTotalsOffError } from '../../api/procurement-contract-award-api'
-import type { CategoryParties } from '../../lib/category-parties'
+import type { ProfileCategories } from '../../lib/category-parties'
 import { caRowOf, mapBuyerContractAwardTotals } from '../../lib/contract-award-model'
 import { rawRow, rawTotals } from '../../lib/contract-award.fixture'
 import type { ProfileAwards } from '../../api/procurement-profile-awards-api'
@@ -63,13 +63,17 @@ vi.mock('@tanstack/react-router', () => ({
 const profileRead = vi.hoisted(() => vi.fn())
 const categoriesRead = vi.hoisted(() => vi.fn())
 const awardsRead = vi.hoisted(() => vi.fn())
+const marksRead = vi.hoisted(() => vi.fn())
 const totalsRead = vi.hoisted(() => vi.fn())
 vi.mock('../../api/procurement-buyer-api', () => ({
   fetchProcurementBuyer: (...args: unknown[]) => profileRead(...args),
   fetchProcurementBuyerRecords: vi.fn(() => new Promise(() => undefined)),
 }))
 vi.mock('../../api/procurement-category-parties-api', () => ({ fetchCategoryParties: (...args: unknown[]) => categoriesRead(...args) }))
-vi.mock('../../api/procurement-profile-awards-api', () => ({ fetchProfileAwards: (...args: unknown[]) => awardsRead(...args) }))
+vi.mock('../../api/procurement-profile-awards-api', () => ({
+  fetchProfileAwards: (...args: unknown[]) => awardsRead(...args),
+  fetchProfileMarks: (...args: unknown[]) => marksRead(...args),
+}))
 vi.mock('../../api/procurement-contract-award-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/procurement-contract-award-api')>()),
   fetchBuyerContractAwardTotals: (...args: unknown[]) => totalsRead(...args),
@@ -77,22 +81,25 @@ vi.mock('../../api/procurement-contract-award-api', async (importOriginal) => ({
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 
 const party = (key: string, name: string, value: number, code: string | null = key) => ({ key, name, code, value })
-const CATEGORIES: readonly CategoryParties[] = [
-  {
-    division: '45',
-    name: { ro: 'Lucrări de construcții', en: 'Construction work' },
-    value: 1_000_000,
-    count: 12,
-    parties: [party('30153499', 'Upper Level SRL', 600_000), party('withheld', 'Furnizori nenumiți', 100_000, null)],
-  },
-  // Who sold is not known: the category stands whole.
-  { division: '33', name: { ro: 'Produse farmaceutice', en: 'Pharmaceutical products' }, value: 400_000, count: 3, parties: null },
-]
+const CATEGORIES: ProfileCategories = {
+  rows: [
+    {
+      division: '45',
+      name: { ro: 'Lucrări de construcții', en: 'Construction work' },
+      value: 1_000_000,
+      count: 12,
+      parties: [party('30153499', 'Upper Level SRL', 600_000), party('withheld', 'Furnizori nenumiți', 100_000, null)],
+    },
+    // Who sold is not known: the category stands whole.
+    { division: '33', name: { ro: 'Produse farmaceutice', en: 'Pharmaceutical products' }, value: 400_000, count: 3, parties: null },
+  ],
+  other: { value: 350_000, count: 21 },
+}
 /** One award of the list, as the API's row maps, with its notice. */
 function notice({ noticeNo = 'CAN1', ...raw }: Parameters<typeof rawRow>[0] & { readonly noticeNo?: string | null }): NoticeRow {
   return { ...caRowOf(rawRow(raw)), noticeNo, buyer: null }
 }
-const awards = (rows: readonly NoticeRow[]): ProfileAwards => ({ floor: '2018-01-01', winnersUnnamed: false, total: rows.length, rows, marks: { total: 0, rows: [] } })
+const awards = (rows: readonly NoticeRow[]): ProfileAwards => ({ floor: '2018-01-01', winnersUnnamed: false, total: rows.length, rows })
 
 const INITIAL: ProcurementBuyerInitialData = { choice: 2025, profile: buyerProfile(), records: buyerRecords() }
 
@@ -116,7 +123,7 @@ describe('ProcurementBuyerPage', () => {
   beforeEach(() => {
     address.locale = 'ro'
     navigate.mockReset()
-    for (const read of [profileRead, categoriesRead, awardsRead, totalsRead]) read.mockReset().mockImplementation(() => new Promise(() => undefined))
+    for (const read of [profileRead, categoriesRead, awardsRead, marksRead, totalsRead]) read.mockReset().mockImplementation(() => new Promise(() => undefined))
   })
 
   /** Every link into the analysis on the page, as the address it writes. */
@@ -212,11 +219,13 @@ describe('ProcurementBuyerPage', () => {
     expect(await within(what).findByText('Lucrări de construcții')).toBeInTheDocument()
     expect(categoriesRead).toHaveBeenCalledWith('institution', '4364446', INITIAL.profile!.period, expect.anything())
     expect(within(what).getByRole('link', { name: 'Upper Level SRL' })).toHaveAttribute('href', '/procurement/suppliers/30153499')
-    const [split, whole] = [...what.querySelectorAll('li')]
+    const [split, whole, rest] = [...what.querySelectorAll('li')]
     expect(split!.textContent).toContain('12 achiziții directe')
     expect(split!.textContent).toMatch(/Upper Level SRL60%.*Furnizori nenumiți10%.*ceilalți 30%/u)
     expect(within(split!).getAllByRole('link')).toHaveLength(1)
     expect(whole!.textContent).not.toContain('ceilalți')
+    // What the categories past the listed ones hold, so the list adds up.
+    expect(rest).toHaveTextContent(/^Celelalte categorii 21 de achiziții directe350\.000\slei$/u)
   })
 
   it('says the categories unavailable when their read fails, offers it again, and keeps the rest of the page', async () => {
@@ -233,7 +242,7 @@ describe('ProcurementBuyerPage', () => {
   })
 
   it('says the categories unread, never „none", when purchases are counted and none is given', async () => {
-    for (const nothing of [[], null]) {
+    for (const nothing of [{ rows: [], other: null }, null]) {
       categoriesRead.mockResolvedValue(nothing)
       const view = render(page())
       expect(await within(document.getElementById('ce')!).findByText('Categoriile achizițiilor nu s-au putut citi acum.')).toBeInTheDocument()
@@ -441,7 +450,7 @@ describe('ProcurementBuyerPage', () => {
     const grouped = document.getElementById('de-la-cine')!
     expect(grouped.textContent).not.toMatch(/Primul furnizor|primii/u)
     expect(grouped.textContent).toContain('A cumpărat direct de la 72 de furnizori.')
-    expect(screen.queryByText('La primul furnizor')).toBeNull()
+    expect(screen.queryByText('Achiziții directe de la primul furnizor')).toBeNull()
     const row = [...grouped.querySelectorAll('li')].find((item) => item.textContent?.startsWith('Persoane fizice'))!
     expect(row.querySelector('a')).toBeNull()
     expect(analyticsSearches().some((search) => String(search.furnizor ?? '').includes('natural'))).toBe(false)
@@ -451,11 +460,12 @@ describe('ProcurementBuyerPage', () => {
     render(page())
     const figure = () => screen.getByRole('region', { name: 'Cifre-cheie' })
     expect(figure()).toHaveTextContent('Achiziții directe pe locuitor')
-    expect(figure()).not.toHaveTextContent('La primul furnizor')
+    expect(figure()).not.toHaveTextContent('primul furnizor')
     cleanup()
     const base = buyerProfile()
     render(page({}, { choice: 2025, profile: buyerProfile({ identity: { ...base.identity, entityType: 'health', isTownHall: false, population: null } }) }))
-    expect(figure()).toHaveTextContent('La primul furnizorUpper Level SRL')
+    // Of the direct purchases, and it says so.
+    expect(figure()).toHaveTextContent('Achiziții directe de la primul furnizorUpper Level SRL')
     expect(figure()).not.toHaveTextContent('pe locuitor')
   })
 
@@ -478,10 +488,83 @@ describe('ProcurementBuyerPage', () => {
     expect(analyticsSearches(head)).toContainEqual({ tip: 'contracte', cumparator: 4364446, perioada: '2018-01..2026-12', dupa: 'inregistrari' })
   })
 
+  it('makes a supplier’s lei the way to the purchases behind them, only where its name is a link and the list is in lei', () => {
+    const base = buyerProfile()
+    const rows = [
+      ...base.directSuppliers!.rows.slice(0, 1),
+      { cui: '30111222', count: 3, value: 900_000, share: 0.05, displayKind: 'person_masked', displayName: 'Ion P*** PFA' },
+      { cui: 'natural_person', count: 50, value: 800_000, share: 0.04, displayKind: null, displayName: null },
+    ]
+    const list = () => within(document.getElementById('de-la-cine')!).getByRole('list', { name: /Primii furnizori/u })
+    const view = render(page({}, { choice: 2025, profile: buyerProfile({ directSuppliers: { rankedBy: 'value', rows } }) }))
+    const [named, masked, group] = [...list().querySelectorAll('li')]
+    // The name's page, then the amount's purchases: this institution, this firm, the page's period. Its name says both and how much.
+    expect(within(named!).getAllByRole('link')).toHaveLength(2)
+    const amount = within(named!).getByRole('link', { name: /^4,6\smil\.\slei\s*\(ce a cumpărat Orașul Otopeni direct de la Upper Level SRL în perioadă, în analiză\)$/u })
+    expect(analyticsSearches(named!)).toEqual([{ cumparator: 4364446, furnizor: 30153499, perioada: 2025, dupa: 'inregistrari' }])
+    expect(amount).toHaveAttribute('data-analytics-link', 'pair-direct')
+    for (const row of [masked, group]) {
+      expect(row!.querySelector('a')).toBeNull()
+      expect(row).toHaveTextContent(/00\.000\slei$/u)
+    }
+    view.unmount()
+    render(page({}, { choice: 2025, profile: buyerProfile({ directSuppliers: { rankedBy: 'count', rows } }) }))
+    expect(analyticsSearches(list())).toEqual([])
+  })
+
+  it('says the year of the largest purchases when the period spans two, and not within one', () => {
+    const largest = () => document.getElementById('cele-mai-mari')!
+    const view = render(page())
+    expect(visibleText(largest())).toMatch(/2 iun\.Vezi/u)
+    view.unmount()
+    render(page({}, { choice: 'recent', profile: buyerProfile({ period: recentPeriod('2026-05') }), records: buyerRecords() }))
+    expect(visibleText(largest())).toMatch(/2 iun\. 2025Vezi/u)
+  })
+
+  it('names each band by its title’s words alone, the marker’s button beside them', () => {
+    render(page())
+    for (const [id, name] of [
+      ['ani', 'Achizițiile, an de an'],
+      ['de-la-cine', 'De la cine cumpără direct'],
+    ] as const) {
+      const band = screen.getByRole('region', { name })
+      expect(band).toHaveAttribute('id', id)
+      expect(within(band).getByRole('heading', { level: 2, name }).querySelector('button')).toBeNull()
+      expect(within(band).getByRole('button', { name: 'Despre aceste cifre' })).toBeInTheDocument()
+    }
+  })
+
   describe('in the page’s language', () => {
+    it('leaves no way out of the English page that drops the language', async () => {
+      address.locale = 'en'
+      categoriesRead.mockResolvedValue(CATEGORIES)
+      render(page())
+      await within(document.getElementById('ce')!).findByRole('link', { name: 'Upper Level SRL' })
+      const internal = [...document.querySelectorAll('a[href^="/"]')]
+      expect(internal.length).toBeGreaterThan(20)
+      expect(internal.filter((link) => !link.getAttribute('data-search')?.includes('"lang":"en"')).map((link) => link.getAttribute('href'))).toEqual([])
+    })
+
     /** The searches written by the links to one kind of page, once each. */
     const searchesOf = (root: ParentNode, selector: string) => [...new Set([...root.querySelectorAll(selector)].map((link) => link.getAttribute('data-search')))]
     const none = { count: 0, valued: 0, value: null, suppliers: 0 }
+
+    /** The page's own links that lose the language; the ones into the analysis are all one part's (`AnalyticsLink`). */
+    const bare = () =>
+      [...document.querySelectorAll('a[href^="/"]:not([data-analytics-link])')]
+        .filter((link) => !link.getAttribute('data-search')?.includes('"lang":"en"'))
+        .map((link) => link.getAttribute('href'))
+
+    it('loses it on no way out of the English page, the way back included', async () => {
+      address.locale = 'en'
+      awardsRead.mockResolvedValue(awards([notice({ title: 'Servicii de deszăpezire' })]))
+      marksRead.mockResolvedValue({ total: 5, rows: Array.from({ length: 5 }, (_, index) => ({ id: `x:ca:9:${index}`, day: '2025-03-04', title: null, amount: 1000 })) })
+      render(page())
+      await screen.findByRole('link', { name: 'Servicii de deszăpezire' })
+      await waitFor(() => expect(document.querySelector('a[href="/procurement/contract-awards/x:ca:9:0"]')).not.toBeNull())
+      expect(document.querySelector('a[href="/procurement"]')).not.toBeNull()
+      expect(bare()).toEqual([])
+    })
 
     it('keeps an English reader in English on the suppliers and the budget, with the page’s year and nothing else', async () => {
       address.locale = 'en'
@@ -504,8 +587,7 @@ describe('ProcurementBuyerPage', () => {
       expect(searchesOf(who, 'table a[href^="/procurement/suppliers/"]')).toEqual(['{"lang":"en"}'])
       const awarded = document.getElementById('contracte')!
       await waitFor(() => expect(searchesOf(awarded, 'a[href="/procurement/suppliers/14837428"]')).toEqual(['{"year":2025,"lang":"en"}']))
-      // The winner's list is no confirmed translation: its link stays as it was.
-      expect(searchesOf(awarded, 'a[href="/procurement/contract-awards/winners/14837428"]')).toEqual(['{"year":2025}'])
+      expect(searchesOf(awarded, 'a[href="/procurement/contract-awards/winners/14837428"]')).toEqual(['{"year":2025,"lang":"en"}'])
     })
 
     it('keeps it on the ways out of a year, and of a code, with no purchase', () => {
@@ -868,12 +950,13 @@ describe('ProcurementBuyerPage', () => {
         total: count,
         rows: Array.from({ length: count }, (_, index) => ({ id: `x:ca:9:${index}`, day: '2025-03-04', title: `Contract ${index}`, amount: 1000 * (index + 1) })),
       })
-      awardsRead.mockResolvedValue({ ...awards([notice({})]), marks: marks(4) })
+      awardsRead.mockResolvedValue(awards([notice({})]))
+      marksRead.mockResolvedValue(marks(4))
       const few = render(page())
       await within(band()).findByText('Reabilitare școala gimnazială nr. 2')
       expect(band().querySelector('figure[role="img"]')).toBeNull()
       few.unmount()
-      awardsRead.mockResolvedValue({ ...awards([notice({})]), marks: marks(6) })
+      marksRead.mockResolvedValue(marks(6))
       render(page())
       expect(await within(band()).findByRole('img', { name: 'Contractele din 2025, după dată și valoare' })).toBeInTheDocument()
       expect(within(band()).getByRole('link', { name: /Contract 5/u })).toHaveAttribute('href', '/procurement/contract-awards/x:ca:9:5')

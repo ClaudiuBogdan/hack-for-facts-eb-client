@@ -569,6 +569,9 @@ the years. Band order now: 01 Ce se cumpără · 02 Cine vinde · 03 Pe județe 
 
 ### 12.4 Promoted (27 September 2026)
 
+*Superseded 29 December 2026 in the bands and the address: see
+[`features/home-page.md`](features/home-page.md).*
+
 **Where the code went**
 
 | Prototype | Promoted to |
@@ -814,6 +817,9 @@ The owner picked **`dosar`** ("I love it").
 
 ### 13.3 Promoted (27 September 2026)
 
+*Superseded 29 December 2026 in the bands and the address: see
+[`features/profile-pages.md`](features/profile-pages.md).*
+
 **Where the code went.** `api/procurement-buyer-api.ts` (the profile: three
 multi-root requests and the identity side by side, then names + each top
 supplier's years + the county's total; the records beside them), `api/graphql/procurement-buyer-queries.ts`,
@@ -1027,6 +1033,9 @@ complete year, with the data's date in the head — from the API, not written
 into the code.
 
 ### 14.3 Promoted (28 September 2026)
+
+*Superseded 29 December 2026 in the bands and the address: see
+[`features/profile-pages.md`](features/profile-pages.md).*
 
 **Where the code went.** `api/procurement-supplier-api.ts` (the profile),
 `api/graphql/procurement-supplier-queries.ts` (rows, partners, names),
@@ -2324,7 +2333,8 @@ stays as it was; three versions of it are added:
   table — records, lei, the average, the share with a bar — whose headers
   rank by their column (the server ranks: the top 25 by lei is not the top
   25 by count); in time, a row per period. On a phone the table keeps the
-  name and the column it ranks by.
+  name and the column it ranks by; since 30 December 2026 also the share, after the name,
+  with its bar under it.
 
 **The filter panel** (`analytics.filters.tsx`) holds the whole query:
 population; period (the last 12 months, a year, two months applied when the

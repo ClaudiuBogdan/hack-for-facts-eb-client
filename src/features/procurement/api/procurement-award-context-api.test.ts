@@ -40,16 +40,23 @@ describe('the reads around a contract award', () => {
 
   it('compares an award with every contract of its CPV class, or with the division where the code stops there', async () => {
     graphqlQuery.mockResolvedValue({
-      records: { total: '120', items: [{ id: 'a' }, { id: RECORD_ID }] },
+      records: { total: '120', items: [{ id: 'a', valueRon: '9999999999' }, { id: RECORD_ID, valueRon: '1' }] },
       names: [{ cpvCode: '45210000', labelRo: 'Lucrări de construcții de clădiri', labelEn: null }],
     })
-    await expect(fetchCategoryPlace(award())).resolves.toEqual({ name: { ro: 'Lucrări de construcții de clădiri', en: null }, total: 120, rank: 2 })
+    await expect(fetchCategoryPlace(award())).resolves.toEqual({ name: { ro: 'Lucrări de construcții de clădiri', en: null }, total: 120, rank: 2, wider: true })
     expect(variables()).toMatchObject({ scope: { cpvClass: '45210000', year: 2024 }, codes: ['45210000'] })
     // The same population as the institution's year: contracts and orders together, as the sentence says.
     expect(variables().scope).not.toHaveProperty('frameworkRole')
     graphqlQuery.mockClear()
     await fetchCategoryPlace(award({ cpvCode: '45000000-7' }))
     expect(variables()).toMatchObject({ scope: { cpvDivision: '45' }, codes: ['45000000'] })
+    // The code itself stops there: the category compared is the award's own, not a wider one.
+    await expect(fetchCategoryPlace(award({ cpvCode: '45000000-7' }))).resolves.toMatchObject({ wider: false })
+    // Equal amounts share a place, as in the institution's own list.
+    graphqlQuery.mockResolvedValue({ records: { total: '3', items: [{ id: 'a', valueRon: '900.00' }, { id: 'b', valueRon: '500.00' }, { id: RECORD_ID, valueRon: '500.00' }] }, names: [] })
+    await expect(fetchCategoryPlace(award())).resolves.toMatchObject({ rank: 2 })
+    graphqlQuery.mockResolvedValue({ records: { total: '80', items: [{ id: 'a', valueRon: '900.00' }] }, names: [] })
+    await expect(fetchCategoryPlace(award())).resolves.toMatchObject({ rank: null })
     graphqlQuery.mockClear()
     await expect(fetchCategoryPlace(award({ amountLei: null }))).resolves.toBeNull()
     expect(graphqlQuery).not.toHaveBeenCalled()

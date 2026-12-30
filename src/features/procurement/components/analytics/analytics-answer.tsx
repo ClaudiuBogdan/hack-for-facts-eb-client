@@ -9,6 +9,7 @@ import { isAuthRequired } from '@/lib/api/auth-required'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { dayText, monthText } from '@/features/procurement/lib/home-format'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { bucketStart, clippedBucket, drilled, drillTakes, POPULATIONS, recordsViewOf, type Query, type RecordsView } from '../../lib/analytics-model'
 import { RECORDS_PAGE, RECORDS_WINDOW, type Point, type Ranking, type RecordsSort } from '../../api/procurement-analytics-api'
@@ -32,13 +33,14 @@ const ICON = 'inline-flex size-9 shrink-0 items-center justify-center border tex
 // ─────────────────────────────────────────────────────────── controls ──
 
 export function ShareIcon({ query, answer, namer, className }: { readonly query: Query; readonly answer: Answer; readonly namer: Namer; readonly className?: string }) {
+  const language = useLinkLanguage()
   const [copied, setCopied] = useState(false)
   // The records list's order and page, from the address: the link keeps the reader's place.
   const view = recordsViewOf(useSearchStrings(), query)
   // D6: a direct-purchase supplier goes in the link only if this page's own names read names it as a company.
   const isNamedDaSupplier = (cui: string) => namer.names?.daSuppliers.has(cui) === true
   const copy = () =>
-    void navigator.clipboard?.writeText(shareUrl(query, answer, view, isNamedDaSupplier)).then(() => {
+    void navigator.clipboard?.writeText(shareUrl(query, answer, view, isNamedDaSupplier, language)).then(() => {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
     })
@@ -141,7 +143,7 @@ export function AnswerTime({ query, answer, onChange, className }: { readonly qu
               onFocus={() => setActive(point.bucket)}
               onClick={() => onChange(drilled(query, group, point.bucket))}
               className="flex h-full w-full flex-col justify-end"
-              aria-label={`${bucketLabel(point.bucket)}: ${byValue ? moneyText(point.money ?? 0) : countText(point.count ?? 0)}`}
+              aria-label={`${bucketLabel(point.bucket)}: ${!byValue ? countText(point.count ?? 0) : point.money === null && (point.count ?? 0) > 0 ? t`valoare nepublicată` : moneyText(point.money ?? 0)}`}
             >
               <span
                 className={cn('block w-full', active === point.bucket ? 'bg-primary' : 'bg-primary/70', dashed(point.bucket) && 'bg-primary/30 outline-dashed outline-1 -outline-offset-1 outline-primary/70')}
@@ -208,6 +210,7 @@ export function AnswerTable({
   readonly onExpand: (expanded: boolean) => void
   readonly className?: string
 }) {
+  const language = useLinkLanguage()
   const population = POPULATIONS[query.tip]
   const money = population.money !== 'none'
   const moneyLabel = population.money === 'provisional' ? t`Lei, provizoriu` : t`Lei`
@@ -255,6 +258,11 @@ export function AnswerTable({
             const count = bucket?.count ?? null
             const lei = row.kind === 'withheld' ? row.figure : (bucket?.money ?? null)
             const residents = perResident && row.key ? (COUNTY_POPULATION.get(row.key) ?? null) : null
+            const share = row.share === null ? null : percentText(row.share, row.share < 0.1 ? 1 : 0)
+            const bar =
+              row.share === null ? null : (
+                <span className={cn('block h-full', top ? 'bg-primary/75' : 'bg-muted-foreground/35')} style={{ width: `${Math.max(Math.min((row.share / widest) * 100, 100), 1).toFixed(1)}%` }} />
+              )
             return (
               <TableRow key={`${row.kind}-${row.key ?? index}`} className={cn(!top && 'text-muted-foreground', drillable && 'cursor-pointer')} onClick={drillable ? () => onChange(drilled(query, group, row.key!)) : undefined}>
                 <TableCell className="text-right font-mono text-xs tabular-nums text-muted-foreground">{top ? index + 1 : ''}</TableCell>
@@ -268,34 +276,39 @@ export function AnswerTable({
                           event.stopPropagation()
                           onChange(drilled(query, group, row.key!))
                         }}
-                        className="min-w-0 truncate text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="line-clamp-2 min-w-0 text-left hover:underline sm:block sm:truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         title={[row.label, row.sub].filter(Boolean).join(' · ')}
                       >
                         {row.label}
                       </button>
                     ) : (
-                      <span className="truncate" title={[row.label, row.sub].filter(Boolean).join(' · ')}>
+                      <span className="line-clamp-2 min-w-0 sm:block sm:truncate" title={[row.label, row.sub].filter(Boolean).join(' · ')}>
                         {row.label}
                       </span>
                     )}
+                    {/* A phone has no share column: the share stands after the name, its bar under it. */}
+                    {share !== null ? <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground sm:hidden">{share}</span> : null}
                     {link ? (
-                      <Link to={link.to} params={link.params} onClick={(event) => event.stopPropagation()} className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t`Pagina ${row.label}`}>
+                      <Link to={link.to} params={link.params} search={language} onClick={(event) => event.stopPropagation()} className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t`Pagina ${row.label}`}>
                         <ArrowUpRight className="size-3.5" aria-hidden="true" />
                       </Link>
                     ) : null}
                   </span>
+                  {bar ? (
+                    <span className="mt-1 block h-[3px] bg-muted/70 sm:hidden" aria-hidden="true">
+                      {bar}
+                    </span>
+                  ) : null}
                 </TableCell>
                 <TableCell className={cn('text-right tabular-nums', (byValue || perResident) && 'hidden sm:table-cell')}>{count !== null ? countText(count) : '—'}</TableCell>
                 {money ? <TableCell className={cn('text-right tabular-nums', (!byValue || perResident) && 'hidden sm:table-cell')}>{lei !== null ? moneyText(lei) : '—'}</TableCell> : null}
                 {perResident ? <TableCell className="text-right font-semibold tabular-nums" title={residents ? t`${countText(residents)} de locuitori` : undefined}>{row.figureText}</TableCell> : null}
                 {population.money === 'clean' && !perResident ? <TableCell className="hidden text-right tabular-nums md:table-cell">{bucket?.valued && lei !== null ? moneyText(lei / bucket.valued) : '—'}</TableCell> : null}
                 <TableCell className="hidden sm:table-cell">
-                  {row.share !== null ? (
+                  {share !== null ? (
                     <span className="flex items-center justify-end gap-2">
-                      <span className="block h-1.5 w-20 bg-muted/70">
-                        <span className={cn('block h-1.5', top ? 'bg-primary/75' : 'bg-muted-foreground/35')} style={{ width: `${Math.max(Math.min((row.share / widest) * 100, 100), 1).toFixed(1)}%` }} />
-                      </span>
-                      <span className="w-12 text-right text-xs tabular-nums">{percentText(row.share, row.share < 0.1 ? 1 : 0)}</span>
+                      <span className="block h-1.5 w-20 bg-muted/70">{bar}</span>
+                      <span className="w-12 text-right text-xs tabular-nums">{share}</span>
                     </span>
                   ) : null}
                 </TableCell>
@@ -339,6 +352,7 @@ export function AnswerRecords({
   readonly onView: (next: RecordsView) => void
   readonly className?: string
 }) {
+  const language = useLinkLanguage()
   // A framework has no value to order by (a ceiling at most): its records come newest first, with no choice.
   const valued = POPULATIONS[query.tip].money !== 'none'
   // A later page is a signed-in reader's (owner, 1 December 2026): until the browser knows one, the first page is read —
@@ -429,7 +443,7 @@ export function AnswerRecords({
                   // Neutral: the record may not be published yet, or no longer be in this release.
                   <span className="block italic text-muted-foreground">{t`Detaliile nu sunt disponibile acum`}</span>
                 ) : row.href ? (
-                  <a href={row.href} className="block truncate font-medium text-foreground hover:underline" title={row.title ?? undefined}>
+                  <a href={language ? `${row.href}?lang=${language.lang}` : row.href} className="block truncate font-medium text-foreground hover:underline" title={row.title ?? undefined}>
                     {row.title ?? t`Fără titlu în SEAP`}
                   </a>
                 ) : (

@@ -24,7 +24,7 @@ describe('/procurement', () => {
   it('sends an old explorer link to /procurement/analytics, its question in the page’s words, with what else it carried, less its own choices', async () => {
     let thrown: unknown
     try {
-      await route.beforeLoad({ abortController: new AbortController(), location: { search: { view: 'list', q: 'spital', lang: 'en', cine: 'directe' } } })
+      await route.beforeLoad({ abortController: new AbortController(), location: { search: { view: 'list', q: 'spital', lang: 'en', cine: 'directe', firme: 'directe', cumparatori: 'contracte', recente: 'directe' } } })
     } catch (error) {
       thrown = error
     }

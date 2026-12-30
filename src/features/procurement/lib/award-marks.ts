@@ -37,23 +37,29 @@ export interface PlacedMark {
   readonly gap: boolean
 }
 
-/** Largest first. */
+/** Largest first; equal amounts share a place, one more than the number of larger ones. */
 export const placedMarks = (marks: readonly AwardMark[]): readonly PlacedMark[] =>
-  [...drawableMarks(marks)].sort((a, b) => b.amount - a.amount).map((mark, index) => ({ place: index + 1, mark, gap: false }))
+  [...drawableMarks(marks)]
+    .sort((a, b) => b.amount - a.amount)
+    .map((mark, _, sorted) => ({ place: sorted.findIndex(({ amount }) => amount === mark.amount) + 1, mark, gap: false }))
 
 /** The first `size`, then the page's own record with its place when it is not one of them. */
 export function shortRanking(marks: readonly AwardMark[], currentId: string | null, size: number): readonly PlacedMark[] {
   const placed = placedMarks(marks)
-  const own = placed.find(({ mark }) => mark.id === currentId)
+  // By its row, not its place: equal amounts can share a place across the cut.
+  const row = placed.findIndex(({ mark }) => mark.id === currentId)
   const top = placed.slice(0, size)
-  return own && own.place > size ? [...top, { ...own, gap: own.place > size + 1 }] : top
+  return row >= size ? [...top, { ...placed[row]!, gap: row > size }] : top
 }
+
+/** The scale's lowest line, 100 lei: a smaller amount is drawn on it. */
+const LOWEST_POWER = 2
 
 /** The powers of ten a set of values spans, at least two steps of them. */
 export function powersOf(values: readonly number[]): { readonly from: number; readonly to: number } {
   const logs = values.filter((value) => value > 0).map(Math.log10)
   if (logs.length === 0) return { from: 3, to: 5 }
-  const from = Math.floor(Math.min(...logs))
+  const from = Math.max(LOWEST_POWER, Math.floor(Math.min(...logs)))
   return { from, to: Math.max(from + 2, Math.ceil(Math.max(...logs))) }
 }
 

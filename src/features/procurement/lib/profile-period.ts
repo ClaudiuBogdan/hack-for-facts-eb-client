@@ -190,6 +190,11 @@ export function periodYear(period: ProfilePeriod): number | null {
   return period.kind === 'year' ? period.year : null
 }
 
+/** Whether a period's months lie in two calendar years: a day of it is then said with its year. */
+export function spansTwoYears(period: ProfilePeriod): boolean {
+  return Number(period.from.slice(0, 4)) !== period.year
+}
+
 /** A link to another profile page on the same period: its year — or nothing, the last twelve months being the default. */
 export function periodLinkSearch(period: ProfilePeriod): { readonly year?: number } {
   return period.kind === 'year' ? { year: period.year } : {}

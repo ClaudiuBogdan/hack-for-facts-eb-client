@@ -1,5 +1,5 @@
 import { plural, t } from '@lingui/core/macro'
-import { formatHubMonth, formatHubNumber, formatHubValue, hubNumberLocale } from '@/features/private-companies/lib/hub-format'
+import { formatHubMonth, formatHubNumber, formatHubValue, hubNumberLocale, hubUnitWord } from '@/features/private-companies/lib/hub-format'
 import type { HomeGrain } from './home-model'
 
 /**
@@ -21,15 +21,14 @@ export function lowerFirst(text: string): string {
   return text.charAt(0).toLocaleLowerCase('ro-RO') + text.slice(1)
 }
 
-/** „18,0 mld. lei", „93,9 mil. lei", „8.948 lei". */
+/** „18,0 mld. lei", „93,9 mil. lei", „8.948 lei", „0,01 lei". */
 export function moneyText(value: number): string {
-  const formatted = formatHubValue(value, 'lei')
-  return `${formatted.value}${NBSP}${formatted.unit}`
+  return `${moneyFigure(value)}${NBSP}${hubUnitWord('lei')}`
 }
 
-/** The figure alone, for a label on a chart whose unit is said once: „18,0 mld.". */
+/** The figure alone, for a label on a chart whose unit is said once: „18,0 mld.". Under one leu the bani are the amount, never „0". */
 export function moneyFigure(value: number): string {
-  return formatHubValue(value, 'lei').value
+  return value > 0 && value < 1 ? formatHubNumber(value, { digits: 2 }) : formatHubValue(value, 'lei').value
 }
 
 export function countText(value: number): string {
@@ -39,6 +38,20 @@ export function countText(value: number): string {
 /** One decimal by default: „36,7%". */
 export function percentText(fraction: number, digits = 1): string {
   return `${formatHubNumber(fraction * 100, { digits })}%`
+}
+
+/**
+ * A share as a percentage that never rounds up to the whole: 99,6%, and 99,9% at most, for a part. „All" is never
+ * decided from a share (a floating-point 0,9999999995 is not all): the callers compare counts.
+ */
+export function shareText(share: number, digits = 0): string {
+  if (share >= 1 || share < 0.995) return percentText(Math.min(share, 1), digits)
+  return percentText(Math.min(Math.floor(share * 1000) / 1000, 0.999), 1)
+}
+
+/** A share in a ranking: a decimal under a tenth, none from there up: „8,1%", „12%". */
+export function rankShareText(fraction: number): string {
+  return shareText(fraction, fraction < 0.1 ? 1 : 0)
 }
 
 /** A count past a million as „2,01 mil.", the whole figure below it. */

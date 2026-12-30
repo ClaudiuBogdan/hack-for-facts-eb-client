@@ -20,11 +20,14 @@ import { isShared, type NoticeGroup, type NoticeRow, type ProfileSide } from '..
 
 const dayWithYear = (day: string) => `${dayText(day)} ${day.slice(0, 4)}`
 
-/** „23–30 dec. 2025", or the one day. */
+/** The notice's days fall in two years: each day then says its own. */
+const spansYears = (group: NoticeGroup) => group.firstDay?.slice(0, 4) !== group.lastDay?.slice(0, 4)
+
+/** „23 dec. – 30 dec. 2025", „31 dec. 2025 – 30 sept. 2026", or the one day. */
 function daysText(group: NoticeGroup): string | null {
   if (!group.firstDay || !group.lastDay) return null
   if (group.firstDay === group.lastDay) return dayWithYear(group.lastDay)
-  const from = dayText(group.firstDay)
+  const from = spansYears(group) ? dayWithYear(group.firstDay) : dayText(group.firstDay)
   const to = dayWithYear(group.lastDay)
   return t`${from} – ${to}`
 }
@@ -107,8 +110,19 @@ function groupMoney(group: NoticeGroup): string {
   return t`plafoane ${from} – ${to}`
 }
 
+/** The group's contracts and orders, its framework agreements apart. */
+const contractsOf = (group: NoticeGroup) => group.rows.length - group.frameworks
+
+/** How many of the group's contracts its sum holds, when not all: the others are under review, have no amount or, on a firm's page, were won jointly. */
+function partSummedText(group: NoticeGroup): string | null {
+  const { counted } = group
+  if (counted === 0 || counted === contractsOf(group)) return null
+  const all = contractsCount(contractsOf(group))
+  return counted === 1 ? t`valoarea unuia din ${all}` : t`suma a ${counted} din ${all}`
+}
+
 function groupCount(group: NoticeGroup): string {
-  const contracts = group.rows.length - group.frameworks
+  const contracts = contractsOf(group)
   return [contracts > 0 ? contractsCount(contracts) : null, group.frameworks > 0 ? frameworksCount(group.frameworks) : null].filter(Boolean).join(', ')
 }
 
@@ -119,7 +133,7 @@ function NoticeItem({ group, side, year }: { readonly group: NoticeGroup; readon
   const title = tidyTitle(group.title) ?? (group.cpvCode ? i18n._(categoryOfCode(group.cpvCode).label) : t`Contract atribuit`)
   const single = group.rows.length === 1 ? group.rows[0]! : null
   const parties = partiesText(group.rows, side)
-  const money = single ? rowMoney(single, side) : { text: groupMoney(group), note: null }
+  const money = single ? rowMoney(single, side) : { text: groupMoney(group), note: partSummedText(group) }
   const listId = `notice-${group.key}`
   return (
     <li className="py-4">
@@ -172,7 +186,9 @@ function NoticeItem({ group, side, year }: { readonly group: NoticeGroup; readon
                     <span className="whitespace-nowrap">{rowMoney(row, side).text}</span>
                     {/* What the amount is stands at every width; the day only where there is room for it. */}
                     <span className="ml-2 text-xs text-muted-foreground max-sm:ml-0 max-sm:block">{rowMoney(row, side).note}</span>
-                    <span className="ml-2 text-xs text-muted-foreground max-sm:hidden">{row.awardDay ? dayText(row.awardDay) : null}</span>
+                    <span className="ml-2 text-xs text-muted-foreground max-sm:hidden">
+                      {row.awardDay ? (spansYears(group) ? dayWithYear(row.awardDay) : dayText(row.awardDay)) : null}
+                    </span>
                   </span>
                 </Link>
               </li>

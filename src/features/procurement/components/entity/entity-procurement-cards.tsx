@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
 import { useBuyerContractAwards } from '../../hooks/use-procurement-contract-award'
@@ -412,6 +413,7 @@ const DOOR_ITEM_CLASS = 'flex min-h-11 items-center justify-between gap-3 border
 
 /** What the summary leaves out, each as a door: the institution page's other sections, then the analysis on the institution. */
 export function DoorsCard({ profile }: { readonly profile: BuyerProfile }) {
+  const language = useLinkLanguage()
   const cui = profile.identity.cui
   const lastYear = profile.partYear ?? profile.latest
   const hasDirect = profile.directYears.some((point) => (point.count ?? 0) > 0)
@@ -421,7 +423,7 @@ export function DoorsCard({ profile }: { readonly profile: BuyerProfile }) {
   const directBands = profile.directPublished && (profile.direct.count ?? 0) > 0
   const here = (hash: string, label: ReactNode) => (
     <li>
-      <Link to="/procurement/institutions/$cui" params={{ cui }} search={periodLinkSearch(profile.period)} hash={hash} data-door={hash} className={DOOR_ITEM_CLASS}>
+      <Link to="/procurement/institutions/$cui" params={{ cui }} search={{ ...periodLinkSearch(profile.period), ...language }} hash={hash} data-door={hash} className={DOOR_ITEM_CLASS}>
         {label}
         <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Link>

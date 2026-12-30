@@ -9,7 +9,7 @@ import type { BuyerContractAwards, CaRecordRow } from '../../lib/contract-award-
 import { caAmountText, caKindText } from '../../lib/contract-award-text'
 import { categoryOfCode } from '../../lib/home-categories'
 import { countText, dayText } from '../../lib/home-format'
-import type { LinkLanguage } from '@/lib/hooks/use-link-language'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { CaPartyName } from './contract-award-party'
 
 /** A list of contract awards, one a row, and its pages: the winner's list and the entity page's summary. */
@@ -30,15 +30,14 @@ const COMPACT_WINNERS_SHOWN = 2
 export function AwardRow({
   row,
   year,
-  language,
   compact = false,
 }: {
   readonly row: CaRecordRow
   readonly year: number | undefined
-  readonly language?: LinkLanguage
   readonly compact?: boolean
 }) {
   const { i18n } = useLingui()
+  const language = useLinkLanguage()
   const title = row.title ?? (row.cpvCode ? i18n._(categoryOfCode(row.cpvCode).label) : t`Contract atribuit`)
   const shown = compact ? COMPACT_WINNERS_SHOWN : WINNERS_SHOWN
   const more = row.winners.length - shown
@@ -49,6 +48,7 @@ export function AwardRow({
         <Link
           to="/procurement/contract-awards/$id"
           params={{ id: row.recordId }}
+          search={language}
           className={compact ? `line-clamp-2 text-sm ${link}` : link}
         >
           {title}

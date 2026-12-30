@@ -30,6 +30,27 @@ describe('award marks', () => {
     expect(shortRanking(marks, 'r2', 3)).toHaveLength(3)
   })
 
+  it('gives equal amounts one place, and keeps the page’s own contract listed when its place is above its row', () => {
+    const marks = [mark('a', 9), mark('b', 7), mark('c', 7), mark('d', 7), mark('e', 1)]
+    expect(placedMarks(marks).map(({ place, mark: { id } }) => [place, id])).toEqual([
+      [1, 'a'],
+      [2, 'b'],
+      [2, 'c'],
+      [2, 'd'],
+      [5, 'e'],
+    ])
+    expect(shortRanking(marks, 'd', 2).map(({ place, mark: { id }, gap }) => [place, id, gap])).toEqual([
+      [1, 'a', false],
+      [2, 'b', false],
+      [2, 'd', true],
+    ])
+  })
+
+  it('never starts the scale below 100 lei, whatever a contract of a few bani asks', () => {
+    expect(powersOf([0.01, 12_000, 6_600_000])).toEqual({ from: 2, to: 7 })
+    expect(powersOf([0.01])).toEqual({ from: 2, to: 4 })
+  })
+
   it('spans whole powers of ten, two steps at least', () => {
     expect(powersOf([12_000, 6_600_000_000])).toEqual({ from: 4, to: 10 })
     expect(powersOf([5_000])).toEqual({ from: 3, to: 5 })

@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
-import type { FocusEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
+import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
 import { countText, moneyFigure, moneyText, monthText, percentText } from '../../lib/home-format'
 import { shortMonthNames } from '../../lib/home-month-names'
 import { PROCEDURE_OPEN, PROCEDURE_SIMPLIFIED, PROCEDURE_UNPUBLISHED, procedureShare, squarify, type MonthGrid, type ProcedureYear, type ValueBand } from '../../lib/home-trends'
+import { PROCEDURE_TONES } from '../../lib/procedure-tones'
 
 /**
  * The front door's charts: HTML blocks sized in percent, no chart library, in
@@ -177,9 +178,24 @@ const INCOMPLETE_CELL = 'border border-dashed border-primary/50 bg-primary/5'
 export function MonthHeat({ grid, cutoff }: { readonly grid: MonthGrid; readonly cutoff: string | null }) {
   const { ref, tip, hide, bind } = useTip()
   const months = shortMonthNames()
-  const cells = grid.years.flatMap((row) => row.cells)
-  const current = cells.find((cell) => cell?.month === tip?.key) ?? null
+  const cells = grid.years.flatMap((row) => row.cells).filter((cell) => cell !== null)
+  const current = cells.find((cell) => cell.month === tip?.key) ?? null
   const active = current?.month ?? null
+  // One tab stop for the grid: the month last focused, at first the largest. The arrows go to the month before or after, and to
+  // the same month of the other year; the tooltip follows the focus.
+  const [focused, setFocused] = useState<string | null>(null)
+  const stop = (cells.find((cell) => cell.month === focused) ?? cells.find((cell) => cell.value === grid.max) ?? cells[0])?.month
+  const move = (event: KeyboardEvent<HTMLElement>, month: string) => {
+    // An arrow with one of these is the browser's: Alt and ← goes back.
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const place = cells.findIndex((cell) => cell.month === month)
+    const inYear = (years: number) => `${Number(month.slice(0, 4)) + years}${month.slice(4)}`
+    const beside: Readonly<Record<string, string | undefined>> = { ArrowLeft: cells[place - 1]?.month, ArrowRight: cells[place + 1]?.month, ArrowUp: inYear(-1), ArrowDown: inYear(1) }
+    const mark = ref.current?.querySelector<HTMLElement>(`[data-cell="${beside[event.key]}"]`)
+    if (!mark) return
+    event.preventDefault()
+    mark.focus()
+  }
   const step = (value: number) => HEAT[Math.min(Math.floor((value / grid.max) * HEAT.length), HEAT.length - 1)] ?? HEAT[0]
   return (
     <figure>
@@ -211,6 +227,13 @@ export function MonthHeat({ grid, cutoff }: { readonly grid: MonthGrid; readonly
                       active === cell.month && 'ring-2 ring-foreground',
                     )}
                     {...bind(cell.month)}
+                    data-cell={cell.month}
+                    tabIndex={cell.month === stop ? 0 : -1}
+                    onFocus={(event) => {
+                      setFocused(cell.month)
+                      bind(cell.month).onFocus(event)
+                    }}
+                    onKeyDown={(event) => move(event, cell.month)}
                     aria-label={`${monthText(cell.month)}: ${cell.value === null ? '—' : moneyText(cell.value)}${cell.incomplete ? `, ${t`lună încă incompletă`}` : ''}`}
                   />
                 ),
@@ -241,7 +264,7 @@ export function MonthHeat({ grid, cutoff }: { readonly grid: MonthGrid; readonly
           {t`mai mult, până la ${moneyText(grid.max)} pe lună`}
         </span>
         {cutoff && grid.years.some((row) => row.cells.some((cell) => cell?.incomplete)) ? <LegendMark className={INCOMPLETE_CELL}>{t`după ${monthText(cutoff)}: luni încă incomplete`}</LegendMark> : null}
-        {grid.years.some((row) => row.part) ? <span>{t`* an incomplet, doar lunile cu destule date`}</span> : null}
+        {grid.years.some((row) => row.part) ? <span>{t`* an incomplet, fără total`}</span> : null}
       </div>
     </figure>
   )
@@ -249,7 +272,12 @@ export function MonthHeat({ grid, cutoff }: { readonly grid: MonthGrid; readonly
 
 // ─────────────────────────────────────────────────── procedure mix by year ──
 
-const PROCEDURE_FILLS = { open: 'bg-choropleth-5', simplified: 'bg-choropleth-3', unpublished: 'bg-foreground/75', other: 'bg-muted-foreground/30' } as const
+const PROCEDURE_FILLS = {
+  open: PROCEDURE_TONES[PROCEDURE_OPEN],
+  simplified: PROCEDURE_TONES[PROCEDURE_SIMPLIFIED],
+  unpublished: PROCEDURE_TONES[PROCEDURE_UNPUBLISHED],
+  other: 'bg-muted-foreground/30',
+} as const
 
 /**
  * How each year's contract awards were made: a bar per year, three procedure

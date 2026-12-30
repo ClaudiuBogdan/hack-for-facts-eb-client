@@ -30,11 +30,11 @@ export function lotsCount(value: number): string {
   return plural(value, { one: '# lot', few: '# loturi', other: '# de loturi' })
 }
 
-/** What kind of contract this is, said once where the word first stands; an ordinary contract needs no gloss. */
+/** What kind of contract this is and what the word means, said once under the page's first sentence; an ordinary contract needs no gloss. */
 export function kindMeaning(kind: string | null): string | null {
   if (kind === 'framework_agreement')
     return t`Un acord-cadru fixează condițiile în care instituția poate cumpăra de la firmă. Cumpărăturile se fac apoi prin contracte subsecvente, cel mult până la valoarea maximă a acordului.`
-  if (kind === 'call_off') return t`Un contract subsecvent este o comandă făcută în baza unui acord-cadru semnat mai devreme.`
+  if (kind === 'call_off') return t`Este un contract subsecvent: o comandă făcută în baza unui acord-cadru semnat mai devreme.`
   return null
 }
 
@@ -77,6 +77,8 @@ export interface CategoryPlace {
   readonly total: number
   /** Among the 50 largest; null when it is not one of them. */
   readonly rank: number | null
+  /** The category compared holds the award's own and others beside it. */
+  readonly wider: boolean
 }
 
 /** Fewer contracts of a kind than this compare nothing. */
@@ -87,8 +89,12 @@ export function categoryPlaceText(place: CategoryPlace, kind: string | null, spa
   if (!named || place.total < CATEGORY_FROM) return null
   const name = lowerFirst(named)
   const count = isFrameworkKind(kind) ? frameworksCount(place.total) : contractsCount(place.total)
-  if (place.rank === null) return t`În toată țara: ${count} pentru „${name}” în ${span}. Acesta nu e între primele 50 ca valoare.`
+  if (place.rank === null)
+    return place.wider
+      ? t`În toată țara: ${count} din categoria mai largă „${name}”, în ${span}. Acesta nu e între primele 50 ca valoare.`
+      : t`În toată țara: ${count} pentru „${name}” în ${span}. Acesta nu e între primele 50 ca valoare.`
   const rank = ordinalText(place.rank)
+  if (place.wider) return t`În toată țara: ${rank} ca valoare din ${count} din categoria mai largă „${name}”, în ${span}.`
   return t`În toată țara: ${rank} ca valoare din ${count} pentru „${name}” în ${span}.`
 }
 

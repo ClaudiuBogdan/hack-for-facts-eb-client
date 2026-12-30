@@ -11,6 +11,7 @@ import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/comp
 import { HUB_SHORTCUT_LINK_CLASS, HubLoadError, HubWayHome } from '@/features/statistics/components/hub/hub-chrome'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import {
   PROCUREMENT_HOME_DEFAULTS,
@@ -83,6 +84,7 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
   // Most of this page's links open the explorer: have its code before the tap.
   useWarmRouteCode('/procurement/analytics')
   const { i18n } = useLingui()
+  const language = useLinkLanguage()
   const navigate = useNavigate({ from: '/procurement/' })
   const rootRef = useRef<HTMLDivElement>(null)
   const year = initial.year
@@ -141,8 +143,9 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
       : undefined
 
   return (
-    // `ss03` is Inter's round commas and quotes, as on the landing and the national budget page.
-    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
+    // `ss03` is Inter's round commas and quotes, as on the landing and the national budget page. The scroll margin keeps
+    // a control the keyboard goes back to out from under the pinned bar.
+    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03'] [&_:is(a,button)]:scroll-mt-16">
       <RevealStyles />
       <SmearFilters />
 
@@ -174,10 +177,10 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
                   <Trans>Sau mergi direct la</Trans>
                 </span>
                 <span className="flex flex-wrap gap-x-4 sm:ml-4 sm:inline-flex sm:gap-y-1.5 sm:align-middle">
-                  <Link to="/procurement/analytics" search={{ tip: 'contracte', dupa: 'inregistrari' }} className={HUB_SHORTCUT_LINK_CLASS}>
+                  <Link to="/procurement/analytics" search={{ tip: 'contracte', dupa: 'inregistrari', ...language }} className={HUB_SHORTCUT_LINK_CLASS}>
                     <Trans>Toate contractele</Trans>
                   </Link>
-                  <Link to="/procurement/analytics" className={HUB_SHORTCUT_LINK_CLASS}>
+                  <Link to="/procurement/analytics" search={language} className={HUB_SHORTCUT_LINK_CLASS}>
                     <Trans>Clasamente</Trans>
                   </Link>
                   <a href="#despre" className={HUB_SHORTCUT_LINK_CLASS}>

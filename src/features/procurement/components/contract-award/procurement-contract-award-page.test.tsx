@@ -68,9 +68,16 @@ const found = (raw = rawAward()) => ({ kind: 'found' as const, award: mapContrac
 /** What a reader reads: the markup's text alone, its spaces made one. */
 const textOf = (html: string) => (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').replace(/\s+/gu, ' ')
 
+const mark = (id: string, amount: number, title: string) => ({ id, day: '2024-03-08', amount, title })
+const YEAR = {
+  year: { year: 2024, total: 2, marks: [mark('e_licitatie:ca:1:1', 9_000_000, 'Pod peste râu'), mark(RECORD_ID, 1_250_000.5, 'Reabilitare')], rank: 2 },
+  offers: null,
+}
+
 /** One contract award from procurement v3 (PROC-KB0Z step 1), as the server renders it and the browser reads it. */
 describe('ProcurementContractAwardPage', () => {
   beforeEach(() => {
+    language.locale = 'ro'
     navigate.mockClear()
     for (const mock of [read, ...Object.values(around)]) mock.mockReset().mockImplementation(() => new Promise(() => undefined))
   })
@@ -117,6 +124,42 @@ describe('ProcurementContractAwardPage', () => {
     expect(offers(null)).toBeNull()
     // No number: no band about the choice, and no way to it in the menu.
     expect(renderToStaticMarkup(page({ id: RECORD_ID, read: found(rawAward({ record: { offersReceived: null } })) }))).not.toContain('#alegerea')
+  })
+
+  it('says that the number of offers is for all the lots when there are more, except where it is the framework’s', () => {
+    const lots = [1, 2].map((lotOrder) => ({ ...rawAward().award.lots[0]!, lotOrder }))
+    const said = (record: NonNullable<Parameters<typeof rawAward>[0]>['record']) => textOf(renderToStaticMarkup(page({ id: RECORD_ID, read: found(rawAward({ record, lots })) })))
+    expect(said({ offersReceived: 38 })).toContain('38 de oferteNumărul e pentru toate loturile împreună.')
+    expect(said({ offersReceived: 38 })).toContain('Oferte primitepentru toate loturile')
+    // What one offer does not say stays said.
+    expect(said({ offersReceived: 1 })).toContain('Numărul e pentru toate loturile împreună. O singură ofertă nu arată de ce nu au fost mai multe.')
+    expect(said({ offersReceived: 38, offersReceivedNote: 'often_framework_number' })).not.toContain('toate loturile')
+    expect(textOf(renderToStaticMarkup(page({ id: RECORD_ID, read: found() })))).not.toContain('toate loturile')
+  })
+
+  it('names the band by what it holds: the number of offers alone, or the firms chosen too', () => {
+    const only = renderToStaticMarkup(page({ id: RECORD_ID, read: found() }))
+    expect(only).toContain('Câte oferte au fost')
+    expect(only).not.toContain('Cum s-a ales')
+    const winners = ['ALFA', 'BETA', 'GAMA', 'DELTA'].map((name, index) => ({
+      order: index + 1,
+      displayKind: 'company',
+      fiscalCode: `1483742${index}`,
+      name: `${name} TEST SRL`,
+      disclosed: true,
+    }))
+    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: found(rawAward({ record: { winnerCount: 4, winners } })) }))).toContain('Cum s-a ales firma')
+  })
+
+  it('calls an order and a framework agreement by their own names, on every screen', async () => {
+    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: found(rawAward({ record: { contractKind: 'call_off' } })) }))).toContain(
+      'Este un contract subsecvent: o comandă făcută în baza unui acord-cadru semnat mai devreme.',
+    )
+    around.year.mockResolvedValue(YEAR)
+    render(page({ id: RECORD_ID, read: found(rawAward({ record: { valueKind: 'framework_ceiling', contractKind: 'framework_agreement' } })) }))
+    await waitFor(() => expect(document.querySelector('#locul [aria-current="page"]')?.textContent).toContain('acest acord-cadru'))
+    expect(document.body).not.toHaveTextContent('acest contract')
+    expect(document.querySelector('#anuntul')).toHaveTextContent('Valoarea e limita acordului-cadru, nu bani cheltuiți.')
   })
 
   it('says a category by its official name, and that there is none only when the API gave none (PROC-008)', () => {
@@ -204,7 +247,10 @@ describe('ProcurementContractAwardPage', () => {
     const none = (record: Parameters<typeof rawAward>[0] = {}) => textOf(renderToStaticMarkup(page({ id: RECORD_ID, read: found(rawAward(record)) })))
     expect(none({ record: { amountLei: null, nativeAmount: null } })).toContain('către Construct Test SRL, pe 8 martie 2024. Valoarea nu e publicată.')
     expect(none({ record: { amountLei: null, nativeAmount: null, valueKind: 'framework_ceiling', contractKind: 'framework_agreement' } })).toContain(
-      'poate cumpăra de la Construct Test SRL printr-un acord-cadru din 8 martie 2024. Valoarea maximă nu e publicată.',
+      'a atribuit un acord-cadru către Construct Test SRL, pe 8 martie 2024. Valoarea maximă nu e publicată.',
+    )
+    expect(none({ record: { amountLei: null, nativeAmount: null, awardDay: null, valueKind: 'framework_ceiling', contractKind: 'framework_agreement' } })).toContain(
+      'a atribuit un acord-cadru către Construct Test SRL. Valoarea maximă nu e publicată.',
     )
   })
 
@@ -220,7 +266,7 @@ describe('ProcurementContractAwardPage', () => {
     const html = renderToStaticMarkup(page({ id: RECORD_ID, read: found(raw) }))
     expect(html).toContain('Acord-cadru')
     expect(html).toContain('Valoarea maximă a acordului-cadru')
-    expect(textOf(html)).toContain('Orașul Otopeni poate cumpăra de la Construct Test SRL cel mult 1,3 mil. lei, printr-un acord-cadru din 8 martie 2024.')
+    expect(textOf(html)).toContain('Orașul Otopeni a atribuit un acord-cadru către Construct Test SRL, pentru cel mult 1,3 mil. lei, pe 8 martie 2024.')
     expect(html).toContain('−3.500')
     expect(html).toContain('Nu e adunată la valoarea de aici.')
   })
@@ -260,28 +306,58 @@ describe('ProcurementContractAwardPage', () => {
     expect(html).toContain('Câștigătorii nu pot fi numiți acum: apar fără nume și fără cod fiscal.')
   })
 
-  const mark = (id: string, amount: number, title: string) => ({ id, day: '2024-03-08', amount, title })
-  const YEAR = {
-    year: { year: 2024, total: 2, marks: [mark('e_licitatie:ca:1:1', 9_000_000, 'Pod peste râu'), mark(RECORD_ID, 1_250_000.5, 'Reabilitare')], rank: 2 },
-    offers: null,
-  }
-
   it('says the contract’s place in the institution’s year, and lists the year’s largest with this one marked', async () => {
     around.year.mockResolvedValue(YEAR)
     render(page({ id: RECORD_ID, read: found() }))
     expect(await screen.findByText('Al doilea ca valoare din 2 contracte atribuite de instituție în 2024.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Pod peste râu/u })).toHaveAttribute('href', '/procurement/contract-awards/e_licitatie:ca:1:1')
     expect(document.querySelector('[aria-current="page"]')?.textContent).toContain('acest contract')
+    // Contracts with the same words are told apart by their day.
+    expect(screen.getByRole('link', { name: /Pod peste râu/u })).toHaveTextContent('8 mar. 2024')
   })
 
-  it('keeps an English reader in English on the way to another contract, the institution and the firm', async () => {
+  it('gives no place to the only contract of a year', async () => {
+    around.year.mockResolvedValue({ year: { year: 2024, total: 1, marks: [mark(RECORD_ID, 1_250_000.5, 'Reabilitare')], rank: 1 }, offers: null })
+    render(page({ id: RECORD_ID, read: found() }))
+    expect(await screen.findByText('Singurul contract atribuit de instituție în 2024.')).toBeInTheDocument()
+    expect(screen.queryByText('Cel mai mare al instituției')).toBeNull()
+  })
+
+  it('lets a keyboard and a screen reader read how many contracts drew each number of offers', async () => {
+    const columns = Array.from({ length: 10 }, (_, index) => ({ offers: index + 1, contracts: index === 3 ? 5 : index === 9 ? 2 : 0 }))
+    around.year.mockResolvedValue({ ...YEAR, offers: { columns, known: 7, single: 0 } })
+    render(page({ id: RECORD_ID, read: found() }))
+    expect(await screen.findByRole('button', { name: 'cu 4 oferte: 5 contracte, acest contract' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'cu 10 oferte sau mai multe: 2 contracte' })).toBeInTheDocument()
+  })
+
+  it('keeps an English reader in English on every way out of the page', async () => {
     language.locale = 'en'
     around.year.mockResolvedValue(YEAR)
-    render(page({ id: RECORD_ID, read: found() }))
+    around.pairs.mockResolvedValue([{ code: '14837428', pair: PAIR }])
+    const winners = [
+      { order: 1, displayKind: 'company', fiscalCode: '14837428', name: 'CONSTRUCT TEST SRL', disclosed: true },
+      { order: 2, displayKind: 'company', fiscalCode: '14837429', name: 'ALT TEST SRL', disclosed: false },
+    ]
+    const inner = () => [...document.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')]
+    const { unmount } = render(page({ id: RECORD_ID, read: found(rawAward({ record: { winnerCount: 2, winners } })) }))
     expect(await screen.findByRole('link', { name: /Pod peste râu/u })).toHaveAttribute('data-search', '{"lang":"en"}')
-    for (const link of screen.getAllByRole('link', { name: 'Construct Test SRL' })) expect(link).toHaveAttribute('data-search', '{"year":2024,"lang":"en"}')
+    expect(inner().map((link) => link.getAttribute('href'))).toEqual(
+      expect.arrayContaining([
+        '/procurement',
+        '/procurement/analytics',
+        '/procurement/institutions/4364446',
+        '/procurement/suppliers/14837428',
+        '/procurement/contract-awards/winners/14837429',
+        '/procurement/contract-awards/e_licitatie:ca:1:1',
+      ]),
+    )
+    expect(inner().filter((link) => !link.dataset['search']?.includes('"lang":"en"'))).toEqual([])
     for (const link of screen.getAllByRole('link', { name: 'Orașul Otopeni' })) expect(link).toHaveAttribute('data-search', '{"year":2024,"lang":"en"}')
-    language.locale = 'ro'
+    unmount()
+    // The way back of a page with no award.
+    render(page({ id: RECORD_ID, read: { kind: 'missing' } }))
+    expect(inner().map((link) => link.dataset['search'])).toEqual(['{"lang":"en"}'])
   })
 
   it('leaves the year’s band out when the analysis gives no answer, and says a failed read in its place', async () => {
@@ -300,6 +376,58 @@ describe('ProcurementContractAwardPage', () => {
     await waitFor(() => expect(document.querySelector('#locul button')).not.toBeNull())
     // The award itself stands.
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Reabilitare școala gimnazială nr. 2')
+  })
+
+  const OLD_PORTAL = /portalul vechi SEAP/u
+  const JOINT = 'Un contract câștigat în asociere e numărat la fiecare firmă.'
+  const quiet = { contracts: 0, frameworks: 0, direct: 0, directLei: null }
+  const PAIR = {
+    years: [
+      { ...quiet, year: 2018 },
+      { year: 2025, contracts: 5, frameworks: 1, direct: 3, directLei: 10_926 },
+      { ...quiet, year: 2026, contracts: 1 },
+    ],
+    contracts: 6,
+    frameworks: 1,
+    direct: 3,
+    directLei: 10_926,
+  }
+
+  it('says each year between the two in one button, how much the tallest lei bar is, and the year not ended', async () => {
+    around.pairs.mockResolvedValue([{ code: '14837428', pair: PAIR }])
+    render(page({ id: RECORD_ID, read: found() }))
+    expect(await screen.findByRole('button', { name: /^2025: 5 contracte, 1 acord-cadru, achiziții directe: 10\.926\slei$/u })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '2018: niciun contract' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '2026: 1 contract, an incomplet' })).toBeInTheDocument()
+    expect(document.querySelector('#intre-ei')).toHaveTextContent('achiziții directe, lei (cel mult 10.926 lei într-un an)')
+    expect(screen.getByText('2026: an incomplet')).toBeInTheDocument()
+    // No purchase in 2018, and one winner: neither caveat has anything to be about.
+    expect(screen.queryByText(OLD_PORTAL)).toBeNull()
+    expect(screen.queryByText(JOINT)).toBeNull()
+  })
+
+  it('warns about early 2018 only when that year holds purchases, and that a joint win counts for each firm only on one', async () => {
+    around.pairs.mockResolvedValue([{ code: '14837428', pair: { ...PAIR, years: [{ ...quiet, year: 2018, direct: 4, directLei: 200 }, ...PAIR.years.slice(1)] } }])
+    const winners = [
+      { order: 1, displayKind: 'company', fiscalCode: '14837428', name: 'CONSTRUCT TEST SRL', disclosed: true },
+      { order: 2, displayKind: 'withheld', fiscalCode: null, name: null, disclosed: null },
+    ]
+    render(page({ id: RECORD_ID, read: found(rawAward({ record: { winnerCount: 2, winners } })) }))
+    expect(await screen.findByText(OLD_PORTAL)).toBeInTheDocument()
+    expect(screen.getByText(JOINT)).toBeInTheDocument()
+  })
+
+  it('draws every firm’s lei on the one scale whose largest amount the legend says', async () => {
+    const small = { ...PAIR, years: PAIR.years.map((year) => (year.directLei === null ? year : { ...year, directLei: 5_463 })), directLei: 5_463 }
+    around.pairs.mockResolvedValue([
+      { code: '14837428', pair: PAIR },
+      { code: '14837429', pair: small },
+    ])
+    const winners = ['14837428', '14837429'].map((fiscalCode, index) => ({ order: index + 1, displayKind: 'company', fiscalCode, name: `FIRMA ${index + 1} SRL`, disclosed: true }))
+    render(page({ id: RECORD_ID, read: found(rawAward({ record: { winnerCount: 2, winners } })) }))
+    const bars = (await screen.findAllByRole('button', { name: /^2025: .*achiziții directe/u })).map((year) => year.querySelector<HTMLElement>('.items-end > span')?.style.height)
+    expect(bars).toEqual(['100%', '50%'])
+    expect(document.querySelector('#intre-ei')).toHaveTextContent('(cel mult 10.926 lei într-un an)')
   })
 
   it('shows what the institution and the firm did together, and nothing at all when the API gives no figures', async () => {

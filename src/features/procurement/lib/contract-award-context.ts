@@ -187,18 +187,20 @@ export function onlyLot(award: Pick<ContractAward, 'lots'>): ContractAward['lots
   return lot && isImplicitLot(lot.title) && !lot.cancelled ? lot : null
 }
 
-/** Past this length a title takes half a screen; it is cut only at a pause between these two. */
+/** Past this length a title takes half a screen; it is cut only at a comma or a semicolon between these two. */
 const TITLE_LONG = 110
 const PAUSE_FROM = 40
 const PAUSE_TO = 160
 
 /**
- * A long title in two: what is bought, up to its first pause, and the rest,
- * said quieter. A short title, or one with no pause to cut at, stays whole.
+ * A long title in two: what is bought, up to its first comma or semicolon, and
+ * the rest, said quieter. A dash joins the ends of a road or a period, and a
+ * colon announces the object itself: neither is a place to cut. A short title,
+ * or one with no such pause, stays whole.
  */
 export function splitTitle(title: string): { readonly main: string; readonly rest: string | null } {
   if (title.length <= TITLE_LONG) return { main: title, rest: null }
-  for (const pause of title.matchAll(/[,;:]\s|\s[–-]\s/gu)) {
+  for (const pause of title.matchAll(/[,;]\s/gu)) {
     if (pause.index < PAUSE_FROM) continue
     if (pause.index > PAUSE_TO) break
     return { main: title.slice(0, pause.index), rest: title.slice(pause.index + pause[0].length).trim() }

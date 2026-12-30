@@ -9,15 +9,16 @@ import { institutionLinkOf, linkedSupplierCode, sellerName, supplierRowName } fr
 import { daSupplierName, perResident, type BuyerProfile } from '../../lib/buyer-model'
 import { buyerKind, concentrationLede, concentrationOf, countyName, directFromText, procedureLede, steadyLede } from '../../lib/buyer-text'
 import { caWindowOf } from '../../lib/contract-award-model'
-import { countText, directPurchasesCount, moneyText, percentText } from '../../lib/home-format'
+import { countText, directPurchasesCount } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
 import { periodYear } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
 import { daSuppliersUnavailableText } from '../../lib/withheld-party'
-import { CompactRank } from '../profile/compact-rank'
+import { CompactRank, PairPurchasesLink } from '../profile/compact-rank'
 import { PeriodContracts } from '../profile/contracts-band'
 import { PartyYearsMatrix } from '../profile/party-years-matrix'
 import { ReadingBand } from '../profile/profile-bands'
+import { rankLines } from '../profile/rank-lines'
 import { SuppliersNote } from '../profile/suppliers-note'
 import { Band, CAPTION_CLASS, EMPTY_CLASS, QUIET_NOTE_CLASS } from '../supplier/supplier-parts'
 
@@ -117,22 +118,21 @@ function FirstSuppliers({ profile }: { readonly profile: BuyerProfile }) {
       </p>
     )
   }
-  // The API ranks by number where no purchase carries a value: the figure, the bar and the share are then of the number.
-  const byValue = profile.directSuppliers?.rankedBy === 'value'
-  const measure = (row: (typeof rows)[number]) => (byValue ? row.value : row.count)
-  const top = Math.max(1, ...rows.map((row) => measure(row) ?? 0))
+  const { cui, name: buyer } = profile.identity
+  const bucketOf = (row: (typeof rows)[number]) => ({ key: row.cui, displayKind: row.displayKind ?? null, displayName: row.displayName ?? null })
   return (
     <CompactRank
       className="mt-3"
       label={t`Primii furnizori ai achizițiilor directe, de la cel mai mare`}
-      lines={rows.map((row) => {
-        const bucket = { key: row.cui, displayKind: row.displayKind ?? null, displayName: row.displayName ?? null }
-        const code = linkedSupplierCode('direct', bucket)
-        const name = supplierRowName('direct', bucket)
-        const measured = measure(row)
-        return {
-          key: row.cui,
-          name: code ? (
+      lines={rankLines({
+        rows,
+        rankedBy: profile.directSuppliers?.rankedBy ?? 'count',
+        keyOf: (row) => row.cui,
+        nameOf: (row) => {
+          const code = linkedSupplierCode('direct', bucketOf(row))
+          const name = supplierRowName('direct', bucketOf(row))
+          if (code === null) return name
+          return (
             <Link
               to="/procurement/suppliers/$cui"
               params={{ cui: code }}
@@ -142,14 +142,18 @@ function FirstSuppliers({ profile }: { readonly profile: BuyerProfile }) {
             >
               {name}
             </Link>
-          ) : (
-            name
-          ),
-          note: row.share !== null ? percentText(row.share, row.share < 0.1 ? 1 : 0) : null,
-          // No published money is unknown, never 0 lei.
-          figure: !byValue ? directPurchasesCount(row.count) : row.value === null ? '—' : moneyText(row.value),
-          fraction: measured === null ? null : measured / top,
-        }
+          )
+        },
+        countOf: directPurchasesCount,
+        // The same rule as the name's: a code that is not linked is written in no address.
+        moneyOf: (row, money) => (
+          <PairPurchasesLink
+            search={institutionLinkOf(cui, { tip: 'directe', furnizor: linkedSupplierCode('direct', bucketOf(row)), period: profile.period, dupa: 'inregistrari' })}
+            buyer={buyer}
+            firm={supplierRowName('direct', bucketOf(row))}
+            money={money}
+          />
+        ),
       })}
     />
   )

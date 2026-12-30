@@ -1,17 +1,14 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
-import { Trans, useLingui } from '@lingui/react/macro'
-import { RecordRows } from '@/features/procurement/components/home/home-rows'
+import { Trans } from '@lingui/react/macro'
+import { LargestPurchases } from '@/features/procurement/components/profile/largest-purchases'
 import { Band, QUIET_NOTE_CLASS, type BandAnalysis } from '@/features/procurement/components/supplier/supplier-parts'
-import { RecordList } from '@/features/procurement/components/supplier/supplier-rows'
-import { categoryOfCode } from '@/features/procurement/lib/home-categories'
 import { countText, monthText } from '@/features/procurement/lib/home-format'
 import type { RecentRecord } from '@/features/procurement/lib/home-model'
 import { periodYear, type ProfilePeriod } from '@/features/procurement/lib/profile-period'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { CategoryPartiesRows } from './category-parties'
 import { Glossary } from './glossary'
-import { tidyPurchaseTitle } from './notice-groups'
 import { useCategoryParties, type ProfileSide } from './reads'
 
 /** The bands an institution's page and a firm's page draw alike, with the roles swapped. */
@@ -45,20 +42,13 @@ export function LargestDirectBand({
   readonly read: { readonly data: readonly RecentRecord[] | undefined; readonly isError: boolean; readonly retry: () => void }
   readonly analysis: BandAnalysis
 }) {
-  const { i18n } = useLingui()
-  const list = read.data?.map((record) => ({ ...record, title: record.title ? tidyPurchaseTitle(record.title) : null }))
-  const fallbackTitle = (record: { readonly cpvCode: string | null }) => (record.cpvCode ? i18n._(categoryOfCode(record.cpvCode).label) : null)
-  if (list?.length === 0) return null
+  if (read.data?.length === 0) return null
   return (
     <Band id="cele-mai-mari" idPrefix="profile" title={<Trans>Cele mai mari achiziții directe</Trans>} analysis={analysis}>
       {read.isError ? (
         <HubLoadError onRetry={read.retry} />
-      ) : list ? (
-        firmCui ? (
-          <RecordList records={list} cui={firmCui} fallbackTitle={fallbackTitle} className={COLUMNS} />
-        ) : (
-          <RecordRows records={list} lead="title" fallbackTitle={fallbackTitle} showBuyer={false} plain className={COLUMNS} />
-        )
+      ) : read.data ? (
+        <LargestPurchases side={firmCui ? 'firm' : 'institution'} records={read.data} className={COLUMNS} />
       ) : (
         <HubPending rows={4} />
       )}

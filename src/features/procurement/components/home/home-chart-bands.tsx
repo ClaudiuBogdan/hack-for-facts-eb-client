@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ArrowDown } from 'lucide-react'
 import { HUB_CAPTION_CLASS, HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { HubInfoNote } from '@/features/statistics/components/hub/hub-info-note'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import type { ProcurementHomeMoney } from '@/schemas/procurement-home'
 import type { HomeCategoriesRead } from '../../api/procurement-home-api'
 import { categoriesSearch, directMonthsSearch, valueBandSearch } from '../../lib/home-chart-links'
@@ -14,7 +15,8 @@ import type { NationalRead } from '../../lib/home-model'
 import { PROCEDURE_OPEN, PROCEDURE_UNPUBLISHED, monthGrid, peakMonth, procedureShare, type SellersRead, type TrendsRead, type ValueBand } from '../../lib/home-trends'
 import { whatLede } from '../../lib/home-text'
 import { cutoffRuleText } from '../../lib/profile-period-text'
-import { Bone, HomeBand, ProvisionalMark } from './home-chrome'
+import { CompactRank } from '../profile/compact-rank'
+import { Bone, HomeBand, ProvisionalMark, SHOW_MORE_CLASS } from './home-chrome'
 import { BandBars, LegendMark, MonthHeat, ProcedureYears, Treemap } from './home-charts'
 import { AnalyticsLink, ChartPending, MoneyToggle, Slot, type ReadState } from './home-parts'
 
@@ -158,7 +160,8 @@ export function HomeWhatBand({
 }) {
   const { i18n } = useLingui()
   const grain = money === 'contracte' ? 'contract' : 'direct'
-  const rows = categories.data?.[grain] ?? []
+  const rows = (categories.data?.[grain] ?? []).flatMap(({ category, value, count, share }) => (value !== null && value > 0 ? [{ key: category.key, label: i18n._(category.label), value, count, share }] : []))
+  const title = money === 'contracte' ? t`Valoarea contractelor din ${year}, pe categorii` : t`Valoarea achizițiilor directe din ${year}, pe categorii`
   // The page's own sentence on the categories (served shares), with the contract money's mark.
   const sentence = categories.data ? whatLede(categories.data, year, i18n) : null
   const lede = sentence ? (
@@ -196,24 +199,21 @@ export function HomeWhatBand({
         <div className="mt-5">
           <Slot state={categories} pending={<ChartPending className="h-80" />}>
             {() => (
-              <Treemap
-                key={grain}
-                title={money === 'contracte' ? t`Valoarea contractelor din ${year}, pe categorii` : t`Valoarea achizițiilor directe din ${year}, pe categorii`}
-                items={rows.flatMap((row) =>
-                  row.value !== null && row.value > 0
-                    ? [
-                        {
-                          key: row.category.key,
-                          label: i18n._(row.category.label),
-                          value: row.value,
-                          figure: row.share !== null ? percentText(row.share) : moneyFigure(row.value),
-                          shortFigure: row.share !== null ? percentText(row.share, 0) : '',
-                          detail: `${moneyText(row.value)} · ${unitCount(grain, row.count)}`,
-                        },
-                      ]
-                    : [],
-                )}
-              />
+              <>
+                <Treemap
+                  key={grain}
+                  title={title}
+                  items={rows.map((row) => ({
+                    key: row.key,
+                    label: row.label,
+                    value: row.value,
+                    figure: row.share !== null ? percentText(row.share) : moneyFigure(row.value),
+                    shortFigure: row.share !== null ? percentText(row.share, 0) : '',
+                    detail: `${moneyText(row.value)} · ${unitCount(grain, row.count)}`,
+                  }))}
+                />
+                {rows.length > 0 ? <PhoneCategories key={`${grain}-list`} title={title} rows={rows} /> : null}
+              </>
             )}
           </Slot>
         </div>
@@ -222,6 +222,38 @@ export function HomeWhatBand({
         </AnalyticsLink>
       </BandColumns>
     </HomeBand>
+  )
+}
+
+/** The categories a phone's tiles have no room to name: the first of them as a list under the drawing, the rest on demand. */
+function PhoneCategories({
+  title,
+  rows,
+}: {
+  readonly title: string
+  readonly rows: readonly { readonly key: string; readonly label: string; readonly value: number; readonly share: number | null }[]
+}) {
+  const [all, setAll] = useState(false)
+  const count = rows.length
+  const max = Math.max(...rows.map((row) => row.value))
+  return (
+    <div className="mt-4 sm:hidden">
+      <CompactRank
+        label={title}
+        lines={(all ? rows : rows.slice(0, 5)).map((row) => ({
+          key: row.key,
+          name: row.label,
+          note: row.share !== null ? percentText(row.share) : null,
+          figure: moneyText(row.value),
+          fraction: row.value / max,
+        }))}
+      />
+      {count > 5 ? (
+        <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={SHOW_MORE_CLASS}>
+          {all ? <Trans>Arată mai puține</Trans> : plural(count, { few: 'Arată toate cele # categorii', other: 'Arată toate cele # de categorii' })}
+        </button>
+      ) : null}
+    </div>
   )
 }
 
@@ -234,6 +266,7 @@ function bandLabel(band: { readonly min: number; readonly max: number | null }):
 }
 
 export function HomeHowBand({ year, trends, bands }: { readonly year: number; readonly trends: ReadState<TrendsRead>; readonly bands: ReadState<readonly ValueBand[]> }) {
+  const language = useLinkLanguage()
   const years = trends.data?.procedures ?? []
   const last = years.find((row) => row.year === year)
   const open = last ? procedureShare(last, PROCEDURE_OPEN) : null
@@ -277,7 +310,8 @@ export function HomeHowBand({ year, trends, bands }: { readonly year: number; re
             <HubInfoNote>
               <p>
                 <Trans>
-                  Achizițiile directe sunt cumpărături sub pragurile legii, făcute fără licitație. Valori fără TVA; sunt numărate achizițiile care au o valoare publicată.
+                  Achizițiile directe sunt cumpărături făcute fără licitație, sub pragurile legii, care diferă după tip și an și sunt mai mari la lucrări. Valori fără TVA; sunt numărate
+                  achizițiile care au o valoare publicată.
                 </Trans>
               </p>
             </HubInfoNote>
@@ -304,7 +338,7 @@ export function HomeHowBand({ year, trends, bands }: { readonly year: number; re
                       return (
                         <li key={band.min}>
                           {search ? (
-                            <Link to="/procurement/analytics" search={search} className="group block px-1 py-2.5 transition-colors hover:bg-muted/40">
+                            <Link to="/procurement/analytics" search={{ ...search, ...language }} className="group block px-1 py-2.5 transition-colors hover:bg-muted/40">
                               {body}
                             </Link>
                           ) : (

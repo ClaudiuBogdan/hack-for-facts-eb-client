@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { MonthsGrid, YearsChart, type YearColumn, type YearsChartText } from './profile-time-charts'
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: () => false,
   Link: ({ children, to, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: unknown }) => (
     <a href={to} data-search={JSON.stringify(search ?? {})} {...props}>
       {children}
@@ -82,6 +83,23 @@ describe('YearsChart', () => {
     expect(within(row).getAllByText('nepublicate')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: /^2020,/u }))
     expect(onChoice).toHaveBeenCalledWith(2020)
+  })
+
+  it('draws the contracts of the year in progress unfinished too, as the purchases above them', () => {
+    wrap(<YearsChart columns={[column(2025), column(2026, { part: true })]} picked={2025} hasDirect partYear={2026} through="2026-05" text={TEXT} onChoice={vi.fn()} />)
+    const contracts = (year: number) => [...screen.getByRole('button', { name: new RegExp(`^${year},`, 'u') }).querySelectorAll('span.w-1\\/2')].map((bar) => bar.className).join()
+    expect(contracts(2026)).toContain('border-dashed')
+    expect(contracts(2026)).toContain('bg-chart-2/20')
+    expect(contracts(2025)).toContain('bg-chart-2')
+    expect(contracts(2025)).not.toContain('border-dashed')
+  })
+
+  it('counts the contracts in its page’s own words, in the column’s name and its tooltip', () => {
+    const text = { ...TEXT, contractsText: (count: number) => `${count} de amândouă felurile` }
+    wrap(<YearsChart columns={[column(2025)]} picked={null} hasDirect partYear={null} through={null} text={text} onChoice={vi.fn()} />)
+    const year = screen.getByRole('button', { name: /^2025, .+, 10 achiziții directe, 3 de amândouă felurile$/u })
+    fireEvent.focus(year)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('3 de amândouă felurile')
   })
 
   it('thins the year labels past ten columns on narrow screens, the picked year always named', () => {

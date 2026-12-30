@@ -1,15 +1,8 @@
-import type { ReactNode } from 'react'
+import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
-
-/** A ranking in one line a row: the name, a quiet count, the figure; the row's own fill says how it compares with the first. */
-export interface RankLine {
-  readonly key: string
-  readonly name: ReactNode
-  readonly note?: ReactNode
-  readonly figure: ReactNode
-  /** 0..1 of the first row; null draws no fill. */
-  readonly fraction: number | null
-}
+import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
+import { AnalyticsLink } from '../supplier/supplier-parts'
+import type { RankLine } from './rank-lines'
 
 export function CompactRank({ lines, label, className }: { readonly lines: readonly RankLine[]; readonly label: string; readonly className?: string }) {
   return (
@@ -27,5 +20,29 @@ export function CompactRank({ lines, label, className }: { readonly lines: reado
         </li>
       ))}
     </ol>
+  )
+}
+
+/** The lei between an institution and a firm, as the way to the purchases they are the sum of; as tall as its row. */
+export function PairPurchasesLink({
+  search,
+  buyer,
+  firm,
+  money,
+}: {
+  readonly search: AnalyticsUrlSearch | null
+  readonly buyer: string
+  readonly firm: string
+  readonly money: string
+}) {
+  return (
+    <AnalyticsLink
+      search={search}
+      hint={t`ce a cumpărat ${buyer} direct de la ${firm} în perioadă, în analiză`}
+      kind="pair-direct"
+      className="-my-2.5 inline-block rounded-[1px] py-2.5 underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {money}
+    </AnalyticsLink>
   )
 }

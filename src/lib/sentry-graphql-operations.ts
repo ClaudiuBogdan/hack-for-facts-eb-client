@@ -314,6 +314,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'ProcurementProcedures',
   'ProcurementProfileAwards',
   'ProcurementProfileCategories',
+  'ProcurementProfileMarks',
   'ProcurementSupplierAwardTotals',
   'ProcurementSupplierAwards',
   'ProcurementSupplierAwardsAny',

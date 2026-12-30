@@ -6,7 +6,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { useInView } from 'react-intersection-observer'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { CountyRows, ProcedureRows } from '@/features/procurement/components/profile/profile-rows'
-import { RecordList } from '@/features/procurement/components/supplier/supplier-rows'
+import { LargestPurchases } from '@/features/procurement/components/profile/largest-purchases'
 import { useProcurementSupplierAwardTotals } from '@/features/procurement/hooks/use-procurement-supplier'
 import { takesFilter } from '@/features/procurement/lib/analytics-model'
 import { allCategoriesText } from '@/features/procurement/lib/buyer-text'
@@ -586,7 +586,7 @@ export function LargestBand({
         <HubLoadError onRetry={direct.retry} />
       ) : direct.data ? (
         direct.data.length > 0 ? (
-          <RecordList records={direct.data} cui={view.cui} fallbackTitle={fallbackTitle} className={COLUMNS} />
+          <LargestPurchases side="firm" records={direct.data} className={COLUMNS} />
         ) : (
           <p className={EMPTY_CLASS}>
             <Trans>Nicio achiziție directă cu valoare publicată în {period}.</Trans>

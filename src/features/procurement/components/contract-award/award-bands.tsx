@@ -57,14 +57,12 @@ export function OffersCompared({ award, read }: { readonly award: ContractAward;
   const year = awardYearOf(award)
   if (!offers || year === null) return null
   const span = yearSpan(year, award.awardsAsOf)
-  const sentence = singleOfferText(offers)
+  const caption = t`Contractele instituției din ${span}, după numărul de oferte`
   return (
     <div>
-      <h3 className={HUB_CAPTION_CLASS}>
-        <Trans>Contractele instituției din {span}, după numărul de oferte</Trans>
-      </h3>
-      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{sentence}</p>
-      <OffersColumns offers={offers} current={award.offersReceived} label={sentence} className="mt-4 max-w-md" />
+      <h3 className={HUB_CAPTION_CLASS}>{caption}</h3>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{singleOfferText(offers)}</p>
+      <OffersColumns offers={offers} current={award.offersReceived} label={caption} className="mt-4 max-w-md" />
     </div>
   )
 }
@@ -163,6 +161,7 @@ export function Bought({ award }: { readonly award: ContractAward }) {
 
 /** The institution's year around the award: the marks, their ranking, and the award among its kind in the country. */
 export function InstitutionYearView({ award, around }: { readonly award: ContractAward; readonly around: AwardContext }) {
+  const language = useLinkLanguage()
   if (around.year.isError) return <HubLoadError onRetry={() => void around.year.refetch()} />
   if (!around.year.data) return <HubPending rows={7} />
   const year = around.year.data.year
@@ -173,6 +172,7 @@ export function InstitutionYearView({ award, around }: { readonly award: Contrac
   const national = around.category.data ? categoryPlaceText(around.category.data, award.contractKind, span) : null
   const part = partText(year, award.contractKind)
   const title = framework ? t`Acordurile-cadru ale instituției din ${span}` : t`Contractele instituției din ${span}`
+  const own = framework ? t`acest acord-cadru` : t`acest contract`
   return (
     <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
       <div className="min-w-0 lg:col-span-7">
@@ -188,6 +188,7 @@ export function InstitutionYearView({ award, around }: { readonly award: Contrac
           marks={year.marks}
           from={`${year.year}-01`}
           currentId={award.recordId}
+          currentLabel={own}
           label={placeText(year, { kind: award.contractKind, rankable: isRankable(award), span }) ?? title}
           className="mt-6"
         />
@@ -197,11 +198,11 @@ export function InstitutionYearView({ award, around }: { readonly award: Contrac
         <h3 className={HUB_CAPTION_CLASS}>
           <Trans>Cele mai mari</Trans>
         </h3>
-        <MarkList marks={year.marks} currentId={award.recordId} className="mt-3" />
+        <MarkList marks={year.marks} currentId={award.recordId} currentLabel={own} className="mt-3" />
         {cui ? (
           <Link
             to="/procurement/analytics"
-            search={analyticsSearch({ tip: framework ? 'acorduri' : 'contracte', cumparator: cui, perioada: year.year, dupa: 'inregistrari' })}
+            search={{ ...analyticsSearch({ tip: framework ? 'acorduri' : 'contracte', cumparator: cui, perioada: year.year, dupa: 'inregistrari' }), ...language }}
             className={cn(SHOW_MORE_CLASS, 'gap-1')}
           >
             {framework ? <Trans>Toate acordurile-cadru ale instituției din {year.year}</Trans> : <Trans>Toate contractele instituției din {year.year}</Trans>}
@@ -229,26 +230,37 @@ export function BetweenThem({ award, read }: { readonly award: ContractAward; re
   })
   const only = shown.filter(({ pair }) => isOnlyRecord(pair))
   const more = shown.filter(({ pair }) => !isOnlyRecord(pair))
+  // One scale for every firm's lei: the legend says its size once.
+  const leiMax = Math.max(0, ...more.flatMap(({ pair }) => pair.years.map((entry) => entry.directLei ?? 0)))
   return (
     <div className="space-y-6">
       {more.length > 0 ? (
         <div className={cn('grid gap-10', more.length > 1 && 'md:grid-cols-2 lg:gap-12')}>
           {more.map(({ code, pair, winner }) => {
-            const sentence = pairText(pair, DIRECT_COMPARABLE_FROM)
+            const first = pair.years.find((entry) => entry.year === DIRECT_COMPARABLE_FROM)
             return (
               <div key={code} className="min-w-0">
                 <p className="text-base">
                   <CaPartyName shown={readerShown(winner.shown)} role="winner" disclosed={winner.disclosed} {...(year === null ? {} : { year })} language={language} />
                 </p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{sentence}</p>
-                {pair.direct > 0 ? <OldPortalNote from={String(DIRECT_COMPARABLE_FROM)} to={String(pair.years[pair.years.length - 1]!.year)} className="mt-1" /> : null}
-                <PairYears pair={pair} current={year} label={sentence} className="mt-5 max-w-xl" />
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{pairText(pair, DIRECT_COMPARABLE_FROM)}</p>
+                {first?.direct ? <OldPortalNote from={String(first.year)} className="mt-1" /> : null}
+                <PairYears pair={pair} current={year} leiMax={leiMax} className="mt-5 max-w-xl" />
               </div>
             )
           })}
         </div>
       ) : null}
-      {more.length > 0 ? <PairLegend pairs={more.map((entry) => entry.pair)} /> : null}
+      {more.length > 0 ? (
+        <div className="space-y-2">
+          <PairLegend pairs={more.map((entry) => entry.pair)} leiMax={leiMax} />
+          {award.winners.length > 1 ? (
+            <p className="text-sm text-muted-foreground">
+              <Trans>Un contract câștigat în asociere e numărat la fiecare firmă.</Trans>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {only.length > 0 ? (
         <p className="max-w-[62ch] text-base leading-relaxed text-muted-foreground">
           {onlyContractText(
@@ -297,7 +309,19 @@ export function SourceLine({ award }: { readonly award: ContractAward }) {
   const day = award.awardsAsOf ? fullDayText(award.awardsAsOf) : null
   return (
     <p className="max-w-[80ch] text-sm leading-relaxed text-muted-foreground">
-      {day ? (
+      {award.amountLei === null && award.nativeAmount === null ? (
+        day ? (
+          <Trans>Sursa: SEAP, e-licitatie.ro, date din {day}.</Trans>
+        ) : (
+          <Trans>Sursa: SEAP, e-licitatie.ro.</Trans>
+        )
+      ) : isFrameworkKind(award.contractKind) ? (
+        day ? (
+          <Trans>Sursa: SEAP, e-licitatie.ro, date din {day}. Valoarea e limita acordului-cadru, nu bani cheltuiți.</Trans>
+        ) : (
+          <Trans>Sursa: SEAP, e-licitatie.ro. Valoarea e limita acordului-cadru, nu bani cheltuiți.</Trans>
+        )
+      ) : day ? (
         <Trans>Sursa: SEAP, e-licitatie.ro, date din {day}. Valorile sunt cele din contract, nu plăți.</Trans>
       ) : (
         <Trans>Sursa: SEAP, e-licitatie.ro. Valorile sunt cele din contract, nu plăți.</Trans>

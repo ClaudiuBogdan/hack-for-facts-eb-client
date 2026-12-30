@@ -10,8 +10,10 @@ where to read about one page today. A page that gets a new design gets its own f
 | Institution | `/procurement/institutions/$cui` | `design.md` §13, §15; new shape, built: [`features/profile-pages.md`](features/profile-pages.md) |
 | Supplier | `/procurement/suppliers/$cui` | `design.md` §14, §15; new shape, built: [`features/profile-pages.md`](features/profile-pages.md) |
 | Awarded contract | `/procurement/contract-awards/$id` | new shape, built: [`features/contract-award-page.md`](features/contract-award-page.md) |
+| A firm's awarded contracts, for firms whose code the API shows | `/procurement/contract-awards/winners/$cui` | no design file; the rule is at the top of `components/contract-award/procurement-contract-award-winner-page.tsx` |
 | Direct purchase | `/procurement/direct-acquisitions/$id` | `design.md` §16, §24, §26 |
 | Analysis | `/procurement/analytics` | `design.md` §18 to §21, §25 |
+| Procurement on an institution's own page | `/entities/$cui?view=contracts` | no design file; the rule is at the top of `components/entity/entity-procurement-view.tsx` |
 | Procedure, older contract page | `/procurement/procedures/$id`, `/procurement/contracts/$id` | `design.md` §17, §22; the API does not serve their data now |
 
 ## Rules

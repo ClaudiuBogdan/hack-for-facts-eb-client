@@ -48,7 +48,7 @@ import { HomeBand } from '../home/home-chrome'
 import { HomeSectionNav } from '../home/home-section-nav'
 import { OldPortalNote } from '../profile/old-portal-note'
 import { CategoryBand, LargestDirectBand } from '../profile/profile-bands'
-import { moneyFact } from '../profile/profile-facts'
+import { moneyFact, shareFact } from '../profile/profile-facts'
 import { ProfileFallbackNotice } from '../profile/profile-fallback-notice'
 import { toBand } from '../profile/to-band'
 import { ClientsBand, FirmBand, FirmContracts, SUPPLIER_IDS, type ProceduresRead } from './supplier-bands'
@@ -118,14 +118,14 @@ function supplierFacts(profile: SupplierView): HubFact[] {
     facts.push({ key: 'clients', value: profile.direct.clients, digits: 0, label: t`Instituții cliente`, note: t`achiziții directe, ${words}`, link: toBand('clienti') })
   } else if (!profile.direct.clients && profile.contracts.complete && profile.contracts.buyers > 0) {
     // Every award read: its buyers are the period's.
-    facts.push({ key: 'clients', value: profile.contracts.buyers, digits: 0, label: t`Instituții cliente`, note: t`contracte, ${words}`, link: toBand('clienti') })
+    facts.push({ key: 'clients', value: profile.contracts.buyers, digits: 0, label: t`Instituții cliente`, note: t`contracte și acorduri-cadru, ${words}`, link: toBand('clienti') })
   }
   const top = profile.directClients.rows[0]
   const topContract = contractRanking.rows[0]
   if (profile.directClients.rankedBy === 'value' && top?.share != null && profile.directClients.rows.length > 1) {
-    facts.push({ key: 'top', value: Math.round(top.share * 100), digits: 0, unit: '%', label: t`De la primul client`, note: clientLabel(profile, top.cui), link: toBand('clienti') })
+    facts.push({ key: 'top', ...shareFact(top.share), label: t`Vânzări directe la primul client`, note: clientLabel(profile, top.cui), link: toBand('clienti') })
   } else if (!profile.direct.clients && profile.contracts.complete && contractRanking.rows.length > 1 && topContract?.share != null) {
-    facts.push({ key: 'top', value: Math.round(topContract.share * 100), digits: 0, unit: '%', label: t`Contracte de la primul client`, note: clientLabel(profile, topContract.cui), link: toBand('clienti') })
+    facts.push({ key: 'top', ...shareFact(topContract.share), label: t`Contracte și acorduri-cadru de la primul client`, note: clientLabel(profile, topContract.cui), link: toBand('clienti') })
   }
   return facts
 }
@@ -241,7 +241,8 @@ function ProcurementSupplierPageBody({
   const onChoice = (next: PeriodChoice) => choose({ year: next === RECENT ? undefined : next })
 
   return (
-    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
+    // The pinned section bar covers no link or button that focus moves back to.
+    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [&_:is(a,button)]:scroll-mt-16">
       <RevealStyles />
       <SmearFilters />
       {profile ? (
@@ -249,6 +250,8 @@ function ProcurementSupplierPageBody({
           view={supplierView(profile, awardsState)}
           choice={choice}
           busy={profileQuery.isPlaceholderData}
+          // The API listing none now is its answer: only a read that failed can be read again.
+          awardsRetry={awardsQuery.isError && awardsState.status === 'failed' ? () => void awardsQuery.refetch() : null}
           direct={{ data: directShown, isError: directQuery.isError, retry: () => void directQuery.refetch() }}
           procedures={{ data: proceduresQuery.data, isError: proceduresQuery.isError, retry: () => void proceduresQuery.refetch() }}
           fellBack={fellBack}
@@ -282,6 +285,7 @@ function SupplierBody({
   view,
   choice,
   busy,
+  awardsRetry,
   direct,
   procedures,
   search,
@@ -295,6 +299,8 @@ function SupplierBody({
   readonly choice: PeriodChoice
   /** Another period is on its way; the one shown stays until it lands. */
   readonly busy: boolean
+  /** Reads the contract awards again; null unless their read failed. */
+  readonly awardsRetry: (() => void) | null
   readonly direct: { readonly data: readonly RecentRecord[] | undefined; readonly isError: boolean; readonly retry: () => void }
   readonly procedures: ProceduresRead
   readonly search: ProcurementSupplierSearch
@@ -306,7 +312,6 @@ function SupplierBody({
   readonly notice: ReactNode
 }) {
   const { i18n } = useLingui()
-  const language = useLinkLanguage()
   const facts = supplierFacts(view)
   const empty = isEmptyYear(view)
   const hasDirect = (view.direct.count ?? 0) > 0
@@ -413,10 +418,16 @@ function SupplierBody({
                   }}
                 />
               ) : null}
-              <FirmContracts view={view} procedures={procedures} order={search.ordine ?? 'noi'} onOrder={(order) => choose({ ordine: order === 'noi' ? undefined : order })} />
+              <FirmContracts
+                view={view}
+                retry={awardsRetry}
+                procedures={procedures}
+                order={search.ordine ?? 'noi'}
+                onOrder={(order) => choose({ ordine: order === 'noi' ? undefined : order })}
+              />
               {hasDirect ? (
                 <LargestDirectBand
-                  firmCui={view.cui}
+                  side="firm"
                   period={view.period}
                   idPrefix={SUPPLIER_IDS}
                   read={direct}
@@ -425,7 +436,6 @@ function SupplierBody({
                     hint: t`toate achizițiile directe de la firmă din perioadă, în analiză`,
                     kind: 'largest-direct',
                   }}
-                  language={language}
                 />
               ) : null}
             </>
