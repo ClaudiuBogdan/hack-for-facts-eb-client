@@ -2699,8 +2699,9 @@ it: „yes, delete".
     redirects read old links with.
   - The shared pieces the category page, the entity page's authority slice,
     the detail pages and the company profile still use.
-  - The record search (`useProcurementSearch`), the ranking cards and the
-    monthly chart.
+  - The record search (`useProcurementSearch`).
+  - The ranking cards, the monthly chart, the record card and what only they
+    used went on 30 December 2026: no page reached them any more.
 - **Found no longer anywhere.** The buyer map (the region, county and
   locality choropleth, with its territory drawer), the full-text search over
   every record field, and the status, value-quality, source and review-signal

@@ -2715,13 +2715,13 @@ msgstr "{0} rânduri cu atenționări"
 
 #. placeholder {0}: formatFlowCount(point.flowCount)
 #: src/features/procurement/components/procurement-monthly-chart.tsx:196
-msgid "{0} records"
-msgstr "{0} records"
+#~ msgid "{0} records"
+#~ msgstr "{0} records"
 
 #. placeholder {0}: formatFlowCount(missingTotal)
 #: src/features/procurement/components/procurement-monthly-chart.tsx:214
-msgid "{0} records in this window have no usable amount — counts stay authoritative, sums do not."
-msgstr "{0} records in this window have no usable amount — counts stay authoritative, sums do not."
+#~ msgid "{0} records in this window have no usable amount — counts stay authoritative, sums do not."
+#~ msgstr "{0} records in this window have no usable amount — counts stay authoritative, sums do not."
 
 #. placeholder {0}: data.rectificationCount
 #: src/features/learning/components/interactive/RectificationHistory.tsx:145
@@ -3229,8 +3229,8 @@ msgstr "{0}: {1} per resident"
 #. placeholder {0}: formatMonth(point.month)
 #. placeholder {1}: formatFlowCount(point.flowCount)
 #: src/features/procurement/components/procurement-monthly-chart.tsx:143
-msgid "{0}: {1} records"
-msgstr "{0}: {1} records"
+#~ msgid "{0}: {1} records"
+#~ msgstr "{0}: {1} records"
 
 #. placeholder {0}: year.fiscalYear
 #. placeholder {1}: countText(year.statements, locale)
@@ -3268,8 +3268,8 @@ msgstr "{0}: {1}."
 
 #. placeholder {0}: formatMonth(point.month)
 #: src/features/procurement/components/procurement-monthly-chart.tsx:142
-msgid "{0}: {amountLabel}"
-msgstr "{0}: {amountLabel}"
+#~ msgid "{0}: {amountLabel}"
+#~ msgstr "{0}: {amountLabel}"
 
 #. placeholder {0}: shape.name
 #: src/features/private-companies/components/hub/county-map.tsx:224
@@ -4171,8 +4171,8 @@ msgstr "{counted}, with {firms}."
 #: src/features/procurement/components/procurement-category-bars.tsx:188
 #: src/features/procurement/components/procurement-party-ranking.tsx:316
 #: src/features/procurement/components/procurement-party-ranking.tsx:319
-msgid "{countLabel} records"
-msgstr "{countLabel} records"
+#~ msgid "{countLabel} records"
+#~ msgstr "{countLabel} records"
 
 #: src/features/elections/analytics/components/curse-view.tsx:138
 msgid "{county}: nu e nicio cursă pentru primărie în date."
@@ -4646,8 +4646,8 @@ msgid "{kind}, cu {people} în județ."
 msgstr "{kind}, with {people} in the county."
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:323
-msgid "{label} — shared records by value"
-msgstr "{label} — shared records by value"
+#~ msgid "{label} — shared records by value"
+#~ msgstr "{label} — shared records by value"
 
 #: src/features/statistics/components/detail/freshness-badge.tsx:17
 #~ msgid "{label} · posibil neactualizat"
@@ -4685,44 +4685,44 @@ msgid "{label}, pe ani fiscali"
 msgstr "{label}, by fiscal year"
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:330
-msgid "{label}: {amount}, {countLabel} records"
-msgstr "{label}: {amount}, {countLabel} records"
+#~ msgid "{label}: {amount}, {countLabel} records"
+#~ msgstr "{label}: {amount}, {countLabel} records"
 
 #: src/features/public-enterprises/lib/enterprise-text.ts:260
 #~ msgid "{label}: {amount}."
 #~ msgstr "{label}: {amount}."
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:334
-msgid "{label}: {countLabel} records"
-msgstr "{label}: {countLabel} records"
+#~ msgid "{label}: {countLabel} records"
+#~ msgstr "{label}: {countLabel} records"
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:333
-msgid "{label}: {countLabel} records, {amount}"
-msgstr "{label}: {countLabel} records, {amount}"
+#~ msgid "{label}: {countLabel} records, {amount}"
+#~ msgstr "{label}: {countLabel} records, {amount}"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:199
-msgid "{label}: {primaryLabel}"
-msgstr "{label}: {primaryLabel}"
+#~ msgid "{label}: {primaryLabel}"
+#~ msgstr "{label}: {primaryLabel}"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:202
-msgid "{label}: {primaryLabel} ({shareLabel} of scope)"
-msgstr "{label}: {primaryLabel} ({shareLabel} of scope)"
+#~ msgid "{label}: {primaryLabel} ({shareLabel} of scope)"
+#~ msgstr "{label}: {primaryLabel} ({shareLabel} of scope)"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:198
-msgid "{label}: {primaryLabel}, {secondaryBase}"
-msgstr "{label}: {primaryLabel}, {secondaryBase}"
+#~ msgid "{label}: {primaryLabel}, {secondaryBase}"
+#~ msgstr "{label}: {primaryLabel}, {secondaryBase}"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:201
-msgid "{label}: {primaryLabel}, {secondaryBase} ({shareLabel} of scope)"
-msgstr "{label}: {primaryLabel}, {secondaryBase} ({shareLabel} of scope)"
+#~ msgid "{label}: {primaryLabel}, {secondaryBase} ({shareLabel} of scope)"
+#~ msgstr "{label}: {primaryLabel}, {secondaryBase} ({shareLabel} of scope)"
 
 #: src/features/procurement/components/analytics/analytics-month-field.tsx:65
 msgid "{label}: {shown}"
 msgstr "{label}: {shown}"
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:331
-msgid "{label}: awarded value unavailable, {countLabel} records"
-msgstr "{label}: awarded value unavailable, {countLabel} records"
+#~ msgid "{label}: awarded value unavailable, {countLabel} records"
+#~ msgstr "{label}: awarded value unavailable, {countLabel} records"
 
 #. placeholder {0}: boundText(range.max ?? '0', range, locale)
 #: src/features/private-companies/lib/company-analytics-scope-text.ts:59
@@ -4978,8 +4978,8 @@ msgstr "{missing} counties are not in the chosen referendum's data; they are das
 #~ msgstr "{moneyLabel} per month in RON. Tooltips and the table retain record counts for context."
 
 #: src/features/procurement/components/procurement-monthly-chart.tsx:113
-msgid "{moneyName} is unavailable for this scope. Select record count to view the monthly volume."
-msgstr "{moneyName} is unavailable for this scope. Select record count to view the monthly volume."
+#~ msgid "{moneyName} is unavailable for this scope. Select record count to view the monthly volume."
+#~ msgstr "{moneyName} is unavailable for this scope. Select record count to view the monthly volume."
 
 #: src/features/procurement/components/profile/profile-time-charts.tsx:517
 msgid "{month}: {share} din an"
@@ -7602,8 +7602,8 @@ msgid "A vândut direct instituțiilor din {0}."
 msgstr "It sold directly to institutions in {0}."
 
 #: src/features/procurement/lib/status-meta.ts:74
-msgid "A winner has been awarded."
-msgstr "A winner has been awarded."
+#~ msgid "A winner has been awarded."
+#~ msgstr "A winner has been awarded."
 
 #: src/features/procurement/components/procurement-info-sheet.tsx:87
 #: src/features/procurement/components/procurement-shell.tsx:78
@@ -7959,8 +7959,8 @@ msgstr "this one"
 #~ msgstr "Acesta este un rezultat de acoperire, nu o confirmare de inexistență."
 
 #: src/features/procurement/components/procurement-answerability-notice.tsx:56
-msgid "Aceste cifre sunt parțiale."
-msgstr "Aceste cifre sunt parțiale."
+#~ msgid "Aceste cifre sunt parțiale."
+#~ msgstr "Aceste cifre sunt parțiale."
 
 #: src/components/identity/identity-confidence-badge.tsx:161
 #~ msgid "Aceste înregistrări provin din registre publice (MJ, SGG) și nu au fost asociate unui CUI confirmat. Sunt afișate ca referințe, nu ca identitatea confirmată a organizației."
@@ -12580,8 +12580,8 @@ msgstr "click to add it"
 #~ msgstr "Apasă Command K ca să cauți"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:130
-msgid "Apasă o categorie pentru a filtra pagina."
-msgstr "Apasă o categorie pentru a filtra pagina."
+#~ msgid "Apasă o categorie pentru a filtra pagina."
+#~ msgstr "Apasă o categorie pentru a filtra pagina."
 
 #: src/features/entity-search/components/entity-search-header.tsx:55
 #~ msgid "Apasă slash ca să cauți"
@@ -12917,7 +12917,6 @@ msgstr "Show more localities"
 #: src/features/legal/components/act-plain-summary.tsx:137
 #: src/features/legal/components/reader/tldf-blocks.tsx:1045
 #: src/features/procurement/components/contract-award/award-parts.tsx:66
-#: src/features/procurement/components/procurement-answerability-notice.tsx:90
 #: src/features/statistics/components/detail/detail-definition.tsx:95
 #: src/features/statistics/components/detail/detail-observations-table.tsx:237
 msgid "Arată mai puțin"
@@ -13042,7 +13041,6 @@ msgid "Arată toate tipurile"
 msgstr "Show all types"
 
 #: src/features/legal/components/reader/legal-reader-toc.tsx:57
-#: src/features/procurement/components/procurement-answerability-notice.tsx:92
 msgid "Arată tot"
 msgstr "Show all"
 
@@ -13441,8 +13439,8 @@ msgid "Atinge iar: doar {0}"
 msgstr "Tap again: only {0}"
 
 #: src/features/procurement/components/value-with-currency.tsx:81
-msgid "atipică"
-msgstr "atipică"
+#~ msgid "atipică"
+#~ msgstr "atipică"
 
 #: src/features/public-enterprises/components/hub/hub-bands.tsx:357
 msgid "Atribuie contracte prin proceduri"
@@ -13596,8 +13594,8 @@ msgid "Autentifică-te pentru a vedea mai mult"
 msgstr "Sign in to see more"
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:433
-msgid "Authority"
-msgstr "Authority"
+#~ msgid "Authority"
+#~ msgstr "Authority"
 
 #: src/features/procurement/lib/export.ts:48
 #~ msgid "Authority CUI"
@@ -13817,12 +13815,12 @@ msgstr "Opinions and points of view (Senate)"
 #~ msgstr "award notices"
 
 #: src/features/procurement/lib/status-meta.ts:73
-msgid "Awarded"
-msgstr "Awarded"
+#~ msgid "Awarded"
+#~ msgstr "Awarded"
 
 #: src/features/procurement/components/procurement-monthly-chart.tsx:66
-msgid "Awarded value"
-msgstr "Awarded value"
+#~ msgid "Awarded value"
+#~ msgstr "Awarded value"
 
 #: src/features/procurement/components/procurement-value-basis-overview.tsx:247
 #~ msgid "Awarded value (comparison)"
@@ -14155,8 +14153,8 @@ msgid "Biblioteci, muzee și patrimoniu"
 msgstr "Libraries, museums and heritage"
 
 #: src/features/procurement/lib/status-meta.ts:68
-msgid "Bids are being evaluated."
-msgstr "Bids are being evaluated."
+#~ msgid "Bids are being evaluated."
+#~ msgstr "Bids are being evaluated."
 
 #: src/features/parliament/components/stenogram-sitting-speakers.tsx:81
 msgid "Bifează un nume ca să citești doar intervențiile lui."
@@ -15029,8 +15027,8 @@ msgstr "Goods and services"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:130
 #: src/features/procurement/components/procurement-category-bars.tsx:131
-msgid "By number of records."
-msgstr "By number of records."
+#~ msgid "By number of records."
+#~ msgstr "By number of records."
 
 #: src/features/procurement/components/procurement-value-basis-overview.tsx:148
 #~ msgid "By number of records. Amendment money is never ranked."
@@ -15057,8 +15055,8 @@ msgid "Cadențele estompate nu se pot desena ca serie."
 msgstr "Greyed-out cadences cannot be drawn as a series."
 
 #: src/features/procurement/components/value-with-currency.tsx:98
-msgid "cadru"
-msgstr "cadru"
+#~ msgid "cadru"
+#~ msgstr "cadru"
 
 #: src/features/parliament/components/bill-details-tab.tsx:154
 msgid "Cadru constituțional"
@@ -15549,12 +15547,12 @@ msgid "Cancel"
 msgstr "Cancel"
 
 #: src/features/procurement/lib/status-meta.ts:91
-msgid "Cancelled"
-msgstr "Cancelled"
+#~ msgid "Cancelled"
+#~ msgstr "Cancelled"
 
 #: src/features/procurement/lib/status-meta.ts:96
-msgid "Cancelled or refused — the purchase did not go ahead, so no spending is counted."
-msgstr "Cancelled or refused — the purchase did not go ahead, so no spending is counted."
+#~ msgid "Cancelled or refused — the purchase did not go ahead, so no spending is counted."
+#~ msgstr "Cancelled or refused — the purchase did not go ahead, so no spending is counted."
 
 #: src/features/legal/components/analytics/analysis-filter-sheet.tsx:72
 #: src/features/legal/components/legislation-search-filters.tsx:313
@@ -20236,8 +20234,8 @@ msgid "Close!"
 msgstr "Close!"
 
 #: src/features/procurement/lib/status-meta.ts:85
-msgid "Closed"
-msgstr "Closed"
+#~ msgid "Closed"
+#~ msgstr "Closed"
 
 #: src/features/procurement/lib/buyer-text.ts:67
 msgid "Club sportiv public"
@@ -21962,8 +21960,8 @@ msgid "Contract atribuit"
 msgstr "Contract award"
 
 #: src/features/procurement/lib/status-meta.ts:86
-msgid "Contract closed."
-msgstr "Contract closed."
+#~ msgid "Contract closed."
+#~ msgstr "Contract closed."
 
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:270
 msgid "Contract fără număr"
@@ -21974,8 +21972,8 @@ msgid "Contract fără titlu în SEAP"
 msgstr "Contract with no title in SEAP"
 
 #: src/features/procurement/lib/status-meta.ts:80
-msgid "Contract in progress."
-msgstr "Contract in progress."
+#~ msgid "Contract in progress."
+#~ msgstr "Contract in progress."
 
 #: src/features/procurement/lib/detail-config.ts:51
 #~ msgid "Contract kind"
@@ -22619,8 +22617,8 @@ msgid "contracts"
 msgstr "contracts"
 
 #: src/features/procurement/components/procurement-analysis-grain-toggle.tsx:31
-msgid "Contracts"
-msgstr "Contracts"
+#~ msgid "Contracts"
+#~ msgstr "Contracts"
 
 #: src/features/procurement/components/procurement-detail-sections.tsx:296
 #~ msgid "Contracts awarded under this procedure"
@@ -23396,8 +23394,8 @@ msgstr "CPV — Common Procurement Vocabulary. Code: {code}, division: {division
 #~ msgstr "CPV code or hierarchy level"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:421
-msgid "CPV division"
-msgstr "CPV division"
+#~ msgid "CPV division"
+#~ msgstr "CPV division"
 
 #. placeholder {0}: search.cpv_division
 #: src/features/procurement/lib/filter-meta.ts:62
@@ -28338,8 +28336,8 @@ msgstr "Among the first {0} projects read."
 #~ msgstr "Direct acquisition"
 
 #: src/features/procurement/lib/status-meta.ts:108
-msgid "Direct acquisition finalized."
-msgstr "Direct acquisition finalized."
+#~ msgid "Direct acquisition finalized."
+#~ msgstr "Direct acquisition finalized."
 
 #: src/features/procurement/lib/caveat-text.ts:21
 #: src/features/procurement/lib/caveat-text.ts:22
@@ -28347,7 +28345,6 @@ msgid "direct acquisitions"
 msgstr "direct acquisitions"
 
 #: src/features/private-companies/lib/public-money-display.ts:60
-#: src/features/procurement/components/procurement-analysis-grain-toggle.tsx:22
 msgid "Direct acquisitions"
 msgstr "Direct acquisitions"
 
@@ -28528,8 +28525,8 @@ msgstr "Distribution"
 #~ msgstr "Distribution series"
 
 #: src/features/procurement/components/value-with-currency.tsx:118
-msgid "divergent"
-msgstr "divergent"
+#~ msgid "divergent"
+#~ msgstr "divergent"
 
 #: src/features/national-budget/analytics/lib/analytics-view.ts:357
 msgctxt "national budget classification"
@@ -29718,20 +29715,20 @@ msgid "E o cale legală, în anumite cazuri (urgență, un singur furnizor posib
 msgstr "It is a legal route, in certain cases (urgency, only one possible supplier) — not a violation."
 
 #: src/features/procurement/lib/enum-labels.ts:44
-msgid "e-licitatie"
-msgstr "e-licitatie"
+#~ msgid "e-licitatie"
+#~ msgstr "e-licitatie"
 
 #: src/features/procurement/lib/enum-labels.ts:37
-msgid "e-licitatie awards"
-msgstr "e-licitatie awards"
+#~ msgid "e-licitatie awards"
+#~ msgstr "e-licitatie awards"
 
 #: src/features/procurement/lib/enum-labels.ts:35
-msgid "e-licitatie direct acquisitions"
-msgstr "e-licitatie direct acquisitions"
+#~ msgid "e-licitatie direct acquisitions"
+#~ msgstr "e-licitatie direct acquisitions"
 
 #: src/features/procurement/lib/enum-labels.ts:33
-msgid "e-licitatie procedures"
-msgstr "e-licitatie procedures"
+#~ msgid "e-licitatie procedures"
+#~ msgstr "e-licitatie procedures"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:392
 msgid "e.g. 0"
@@ -30277,7 +30274,6 @@ msgstr "Electronics and optics"
 #: src/features/landing/components/search/search-parts.tsx:260
 #: src/features/parliament/components/member-speeches-filter-sheet.tsx:281
 #: src/features/parliament/components/member-votes-filter-sheet.tsx:333
-#: src/features/procurement/components/procurement-category-bars.tsx:280
 #: src/features/statistics/components/explorer/statistics-active-filters.tsx:87
 msgid "Elimină filtrul {label}"
 msgstr "Remove the {label} filter"
@@ -33646,8 +33642,8 @@ msgid "Filtre, {on} active"
 msgstr "Filters, {on} active"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:281
-msgid "Filtrează după {label}"
-msgstr "Filtrează după {label}"
+#~ msgid "Filtrează după {label}"
+#~ msgstr "Filtrează după {label}"
 
 #: src/features/parliament/components/parliament-bills-filter-sheet.tsx:160
 #~ msgid "Filtrează după data ultimei etape publicate pentru fiecare proiect."
@@ -33851,8 +33847,8 @@ msgid "Finalizată"
 msgstr "Completed"
 
 #: src/features/procurement/lib/status-meta.ts:107
-msgid "Finalized"
-msgstr "Finalized"
+#~ msgid "Finalized"
+#~ msgstr "Finalized"
 
 #: src/lib/ins/ins-metric-registry.ts:107
 msgid "Finance"
@@ -37571,8 +37567,8 @@ msgid "în evaluare"
 msgstr "under evaluation"
 
 #: src/features/procurement/lib/status-meta.ts:67
-msgid "In evaluation"
-msgstr "In evaluation"
+#~ msgid "In evaluation"
+#~ msgstr "In evaluation"
 
 #: src/features/public-investments/lib/display.ts:35
 msgid "În execuție"
@@ -37790,8 +37786,8 @@ msgid "În procesul-verbal, totalul alegătorilor înscriși poate include liste
 msgstr "The registered voter total in the report may include supplementary lists, mobile ballot box lists and postal voting lists. We do not calculate turnout from this total."
 
 #: src/features/procurement/lib/status-meta.ts:79
-msgid "In progress"
-msgstr "In progress"
+#~ msgid "In progress"
+#~ msgstr "In progress"
 
 #: src/features/justice/lib/analysis-text.ts:127
 msgid "în recurs"
@@ -38815,11 +38811,9 @@ msgstr "The cohesion index measures how often the group’s members voted the sa
 #: src/components/shared/procurement-data/freshness-badge.tsx:54
 #: src/components/shared/procurement-data/source-provenance-drawer.tsx:95
 #: src/components/shared/procurement-data/source-provenance-drawer.tsx:146
-#: src/features/procurement/components/analytics/analytics-view.ts:73
 #: src/features/procurement/components/analytics/analytics-view.ts:74
-#: src/features/procurement/components/value-with-currency.tsx:55
-#: src/features/procurement/lib/formatting.ts:31
-#: src/features/procurement/lib/formatting.ts:100
+#: src/features/procurement/components/analytics/analytics-view.ts:75
+#: src/features/procurement/lib/formatting.ts:17
 msgid "indisponibil"
 msgstr "unavailable"
 
@@ -46013,7 +46007,6 @@ msgstr "Monitorul Oficial {moCitation}"
 #: src/components/commitments/commitments-trends.tsx:205
 #: src/components/entities/entity-financial-trends-plot.tsx:157
 #: src/components/entities/views/ins-stats-view.filters.ts:20
-#: src/features/procurement/components/procurement-monthly-chart.tsx:229
 msgid "Month"
 msgstr "Month"
 
@@ -46030,8 +46023,8 @@ msgstr "Monthly"
 
 #. placeholder {0}: moneyName.toLocaleLowerCase()
 #: src/features/procurement/components/procurement-monthly-chart.tsx:125
-msgid "Monthly {0} in RON"
-msgstr "Monthly {0} in RON"
+#~ msgid "Monthly {0} in RON"
+#~ msgstr "Monthly {0} in RON"
 
 #: src/features/procurement/components/procurement-overview-page.tsx:285
 #~ msgid "Monthly awarded value"
@@ -46046,16 +46039,16 @@ msgid "Monthly monitoring"
 msgstr "Monthly monitoring"
 
 #: src/features/procurement/components/procurement-monthly-chart.tsx:126
-msgid "Monthly record counts"
-msgstr "Monthly record counts"
+#~ msgid "Monthly record counts"
+#~ msgstr "Monthly record counts"
 
 #: src/features/notifications/types.ts:58
 msgid "Monthly Report"
 msgstr "Monthly Report"
 
 #: src/features/procurement/components/procurement-monthly-chart.tsx:95
-msgid "Monthly volume"
-msgstr "Monthly volume"
+#~ msgid "Monthly volume"
+#~ msgstr "Monthly volume"
 
 #: src/features/procurement/components/cpv-category-page.tsx:137
 #~ msgid "Monthly volume in this category"
@@ -47478,8 +47471,8 @@ msgid "nicio valoare în ediție"
 msgstr "no value in the edition"
 
 #: src/features/procurement/components/procurement-answerability-notice.tsx:60
-msgid "Nicio valoare nu a fost înlocuită."
-msgstr "Nicio valoare nu a fost înlocuită."
+#~ msgid "Nicio valoare nu a fost înlocuită."
+#~ msgstr "Nicio valoare nu a fost înlocuită."
 
 #: src/features/statistics/lib/territory-tiles.ts:77
 msgid "Nicio valoare pentru {period}."
@@ -48190,8 +48183,8 @@ msgid "No category data available"
 msgstr "No category data available"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:153
-msgid "No category data available."
-msgstr "No category data available."
+#~ msgid "No category data available."
+#~ msgstr "No category data available."
 
 #: src/features/procurement/components/cpv-category-page.tsx:201
 #~ msgid "No category with the code {code} exists in the published data."
@@ -48511,8 +48504,8 @@ msgid "No minimum"
 msgstr "No minimum"
 
 #: src/features/procurement/components/procurement-monthly-chart.tsx:109
-msgid "No monthly data available."
-msgstr "No monthly data available."
+#~ msgid "No monthly data available."
+#~ msgstr "No monthly data available."
 
 #: src/features/statistics/components/entity/entity-ins-source-history.tsx:311
 msgid "No numeric chart is available for this source history. Original observations remain below."
@@ -48585,8 +48578,8 @@ msgstr "No published datasets currently cover this area. You can still search th
 #~ msgstr "No ranking data available for the current filters."
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:159
-msgid "No ranking data available."
-msgstr "No ranking data available."
+#~ msgid "No ranking data available."
+#~ msgstr "No ranking data available."
 
 #. placeholder {0}: coverage.missingYears.join(', ')
 #: src/features/private-companies/components/sections/private-company-money-sources.tsx:131
@@ -48898,8 +48891,8 @@ msgstr "Not found"
 #~ msgstr "Not in ANAF registry"
 
 #: src/features/procurement/components/procurement-record-card.tsx:166
-msgid "Not linked to a contract in the source data — no detail page."
-msgstr "Not linked to a contract in the source data — no detail page."
+#~ msgid "Not linked to a contract in the source data — no detail page."
+#~ msgstr "Not linked to a contract in the source data — no detail page."
 
 #: src/components/charts/components/series-config/CompaniesSeriesEditor.tsx:231
 msgid "Not pinned yet: the active release is read."
@@ -50519,8 +50512,8 @@ msgstr "the number who voted is not in the data"
 #~ msgstr "Number of amendment records per month. Undated records are disclosed by the coverage notice, never guessed into a month."
 
 #: src/features/procurement/components/procurement-monthly-chart.tsx:98
-msgid "Number of records per month."
-msgstr "Number of records per month."
+#~ msgid "Number of records per month."
+#~ msgstr "Number of records per month."
 
 #: src/components/maps/charts/UatDistributionChart.tsx:39
 #: src/components/maps/charts/UatDistributionChart.tsx:105
@@ -51305,12 +51298,12 @@ msgid "Ofertele sunt în evaluare."
 msgstr "The offers are under evaluation."
 
 #: src/features/procurement/lib/status-meta.ts:114
-msgid "Offer submitted."
-msgstr "Offer submitted."
+#~ msgid "Offer submitted."
+#~ msgstr "Offer submitted."
 
 #: src/features/procurement/lib/status-meta.ts:113
-msgid "Offered"
-msgstr "Offered"
+#~ msgid "Offered"
+#~ msgstr "Offered"
 
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:170
 msgid "Official announcement"
@@ -51696,8 +51689,8 @@ msgstr "Open floating entity search"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:366
 #: src/features/procurement/components/procurement-party-ranking.tsx:240
-msgid "Open full table"
-msgstr "Open full table"
+#~ msgid "Open full table"
+#~ msgstr "Open full table"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5295
 msgid "Open group menu"
@@ -52289,16 +52282,16 @@ msgid "Other"
 msgstr "Other"
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:51
-msgid "Other authorities"
-msgstr "Other authorities"
+#~ msgid "Other authorities"
+#~ msgstr "Other authorities"
 
 #: src/features/procurement/components/procurement-ranking-table.tsx:36
 #~ msgid "Other CPV"
 #~ msgstr "Other CPV"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:42
-msgid "Other CPV divisions"
-msgstr "Other CPV divisions"
+#~ msgid "Other CPV divisions"
+#~ msgstr "Other CPV divisions"
 
 #: src/components/entities/views/ins-stats-view.presentation.tsx:842
 msgid "Other datasets"
@@ -52330,8 +52323,8 @@ msgstr "Other Sources"
 #~ msgstr "Other sources may have different coverage. This link does not change the registry's legal classification."
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:51
-msgid "Other suppliers"
-msgstr "Other suppliers"
+#~ msgid "Other suppliers"
+#~ msgstr "Other suppliers"
 
 #: src/features/map-analysis/components/unusual-rule-control.tsx:74
 msgid "Other…"
@@ -52547,8 +52540,8 @@ msgid "Pagina e o copie, nu o citire în timp real: listele, registrele și bila
 msgstr "The page is a copy, not a live read: the lists, registers and statements may have changed since the date in the source line."
 
 #: src/features/procurement/components/procurement-category-bars.tsx:148
-msgid "Pagina este filtrată la o singură categorie, așa că defalcarea pe categorii nu se aplică aici."
-msgstr "Pagina este filtrată la o singură categorie, așa că defalcarea pe categorii nu se aplică aici."
+#~ msgid "Pagina este filtrată la o singură categorie, așa că defalcarea pe categorii nu se aplică aici."
+#~ msgstr "Pagina este filtrată la o singură categorie, așa că defalcarea pe categorii nu se aplică aici."
 
 #: src/features/public-enterprises/components/enterprise/enterprise-hero.tsx:63
 #: src/features/public-enterprises/components/enterprise/enterprise-states.tsx:39
@@ -54453,7 +54446,6 @@ msgstr "person"
 #: src/features/procurement/components/analytics/analytics-answer.tsx:458
 #: src/features/procurement/components/profile/largest-purchases.tsx:49
 #: src/features/procurement/lib/direct-purchase-value-text.ts:98
-#: src/features/procurement/lib/party-links.ts:28
 msgid "Persoană fizică"
 msgstr "Natural person"
 
@@ -56829,12 +56821,12 @@ msgstr "Own simplified procedure"
 #~ msgstr "Procedure"
 
 #: src/features/procurement/lib/status-meta.ts:62
-msgid "Procedure published in SEAP."
-msgstr "Procedure published in SEAP."
+#~ msgid "Procedure published in SEAP."
+#~ msgstr "Procedure published in SEAP."
 
 #: src/features/procurement/lib/status-meta.ts:102
-msgid "Procedure suspended."
-msgstr "Procedure suspended."
+#~ msgid "Procedure suspended."
+#~ msgstr "Procedure suspended."
 
 #: src/features/procurement/lib/detail-config.ts:46
 #~ msgid "Procedure type"
@@ -57826,7 +57818,6 @@ msgid "Publish the map"
 msgstr "Publish the map"
 
 #: src/features/campaigns/buget/components/interactive/BudgetStatusReport.tsx:127
-#: src/features/procurement/lib/status-meta.ts:61
 msgid "Published"
 msgstr "Published"
 
@@ -58662,8 +58653,8 @@ msgstr "Recording..."
 #: src/features/procurement/components/procurement-category-bars.tsx:424
 #: src/features/procurement/components/procurement-monthly-chart.tsx:232
 #: src/features/procurement/components/procurement-party-ranking.tsx:439
-msgid "Records"
-msgstr "Records"
+#~ msgid "Records"
+#~ msgstr "Records"
 
 #: src/features/procurement/components/procurement-info-sheet.tsx:120
 #~ msgid "Records come from SEAP/SICAP bulk data and e-licitatie.ro. Values failing sanity checks are shown as unavailable rather than guessed; duplicates across sources are collapsed to one canonical record."
@@ -60034,7 +60025,6 @@ msgstr "withdrawn by the initiator"
 #: src/components/charts/components/series-config/CompaniesSeriesEditor.tsx:125
 #: src/features/agent/components/agent-chat.tsx:75
 #: src/features/ngos/registry/components/registry-unavailable.tsx:31
-#: src/features/procurement/components/procurement-error-state.tsx:111
 msgid "Retry"
 msgstr "Retry"
 
@@ -60625,8 +60615,8 @@ msgstr "RON"
 #: src/features/procurement/components/procurement-category-bars.tsx:427
 #: src/features/procurement/components/procurement-monthly-chart.tsx:236
 #: src/features/procurement/components/procurement-party-ranking.tsx:442
-msgid "RON total"
-msgstr "RON total"
+#~ msgid "RON total"
+#~ msgstr "RON total"
 
 #: src/features/procurement/components/cpv-category-page.tsx:115
 #~ msgid "RON total (partial)"
@@ -61892,16 +61882,16 @@ msgid "SEAP {from}–{to}"
 msgstr "SEAP {from}–{to}"
 
 #: src/features/procurement/lib/enum-labels.ts:46
-msgid "SEAP / SICAP"
-msgstr "SEAP / SICAP"
+#~ msgid "SEAP / SICAP"
+#~ msgstr "SEAP / SICAP"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:281
 msgid "SEAP are această achiziție în raportul trimestrial al achizițiilor directe, dar pagina ei din catalogul electronic nu e printre cele citite de Transparenta. Raportul are doar furnizorul, obiectul, codul CPV și valoarea: fără listă de produse, fără condiții."
 msgstr "SEAP has this purchase in its quarterly report of direct purchases, but its page in the electronic catalogue is not among those Transparenta has read. The report holds only the supplier, the subject, the CPV code and the value: no list of products, no terms."
 
 #: src/features/procurement/lib/enum-labels.ts:27
-msgid "SEAP contracts"
-msgstr "SEAP contracts"
+#~ msgid "SEAP contracts"
+#~ msgstr "SEAP contracts"
 
 #. placeholder {0}: contractsCount(listed)
 #. placeholder {1}: profile.contracts.count
@@ -61910,12 +61900,12 @@ msgstr "SEAP contracts"
 #~ msgstr "SEAP gives the procedure for {0} of {1}."
 
 #: src/features/procurement/lib/enum-labels.ts:29
-msgid "SEAP direct acquisitions"
-msgstr "SEAP direct acquisitions"
+#~ msgid "SEAP direct acquisitions"
+#~ msgstr "SEAP direct acquisitions"
 
 #: src/features/procurement/lib/enum-labels.ts:31
-msgid "SEAP direct acquisitions (archive)"
-msgstr "SEAP direct acquisitions (archive)"
+#~ msgid "SEAP direct acquisitions (archive)"
+#~ msgstr "SEAP direct acquisitions (archive)"
 
 #: src/features/procurement/components/procedure/procedure-block.tsx:650
 msgid "SEAP leagă de anunțul nr. {notice} {counted} ale altor instituții sau fără instituție în SEAP: le potrivește doar după număr, iar numerele vechi se repetă. Nu sunt numărate aici."
@@ -61926,8 +61916,8 @@ msgid "SEAP leagă de anunțul nr. {notice} {counted} ale altor instituții: le 
 msgstr "SEAP links {counted} of other institutions to notice no. {notice}: it matches them by number alone, and old numbers repeat. They are not this procedure’s and are not counted here."
 
 #: src/features/procurement/lib/enum-labels.ts:25
-msgid "SEAP notices"
-msgstr "SEAP notices"
+#~ msgid "SEAP notices"
+#~ msgstr "SEAP notices"
 
 #. placeholder {0}: read.year
 #: src/features/procurement/components/home/home-context-bands.tsx:450
@@ -63353,8 +63343,8 @@ msgid "Serverul nu a returnat niciun set de date catalogat."
 msgstr "The server returned no catalogued datasets."
 
 #: src/features/procurement/lib/enum-labels.ts:16
-msgid "Services"
-msgstr "Services"
+#~ msgid "Services"
+#~ msgstr "Services"
 
 #: src/features/ngos/components/ngo-services-page.tsx:473
 #~ msgid "servicii"
@@ -63812,8 +63802,6 @@ msgstr "Show Legend"
 #: src/features/advanced-map-analytics/components/map-analytics-description-inline.tsx:92
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:303
 #: src/features/campaigns/buget/components/hub/campaign-entity-local-update-card.tsx:244
-#: src/features/procurement/components/procurement-category-bars.tsx:330
-#: src/features/procurement/components/procurement-party-ranking.tsx:204
 msgid "Show less"
 msgstr "Show less"
 
@@ -63846,8 +63834,6 @@ msgstr "Show member values"
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1537
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:303
 #: src/features/campaigns/buget/components/hub/campaign-entity-local-update-card.tsx:244
-#: src/features/procurement/components/procurement-category-bars.tsx:335
-#: src/features/procurement/components/procurement-party-ranking.tsx:209
 msgid "Show more"
 msgstr "Show more"
 
@@ -64696,8 +64682,8 @@ msgid "Something went wrong along the way. Try again; if it still fails, come ba
 msgstr "Something went wrong along the way. Try again; if it still fails, come back a little later."
 
 #: src/features/procurement/components/procurement-error-state.tsx:77
-msgid "Something went wrong while fetching procurement data. Try again — if the problem persists, the data source may be temporarily unavailable."
-msgstr "Something went wrong while fetching procurement data. Try again — if the problem persists, the data source may be temporarily unavailable."
+#~ msgid "Something went wrong while fetching procurement data. Try again — if the problem persists, the data source may be temporarily unavailable."
+#~ msgstr "Something went wrong while fetching procurement data. Try again — if the problem persists, the data source may be temporarily unavailable."
 
 #: src/features/private-companies/components/private-company-error-panel.tsx:28
 #~ msgid "Something went wrong while fetching this profile. This does not mean the company is missing from the registry — try again, and if the problem persists the data source may be temporarily unavailable."
@@ -64882,8 +64868,8 @@ msgstr "Spending Calculation"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:126
 #: src/features/procurement/components/procurement-category-bars.tsx:378
-msgid "Spending categories"
-msgstr "Spending categories"
+#~ msgid "Spending categories"
+#~ msgstr "Spending categories"
 
 #: src/features/procurement/components/procurement-territory-drawer.tsx:135
 #~ msgid "Spending categories in this territory."
@@ -65446,8 +65432,8 @@ msgstr "Status by Budget Chapters"
 #~ msgstr "Status principal"
 
 #: src/features/procurement/lib/status-meta.ts:121
-msgid "Status unknown in the data source."
-msgstr "Status unknown in the data source."
+#~ msgid "Status unknown in the data source."
+#~ msgstr "Status unknown in the data source."
 
 #: src/features/statistics/components/indicator-tile.tsx:234
 #~ msgid "Status valoare"
@@ -66182,8 +66168,8 @@ msgid "Sunt numărate primăriile. Cele șase linii politice care apar cel mai d
 msgstr "Mayoralties are counted. The six political lines that appear most often at the two ends of the comparison are named separately. The rest go under “Other”."
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:435
-msgid "Supplier"
-msgstr "Supplier"
+#~ msgid "Supplier"
+#~ msgstr "Supplier"
 
 #: src/features/procurement/components/procurement-filter-sheet.tsx:111
 #~ msgid "Supplier (CUI)"
@@ -66232,8 +66218,8 @@ msgstr "Supplier location coverage is not published for this data build. The nam
 #~ msgstr "Suppliers"
 
 #: src/features/procurement/lib/enum-labels.ts:18
-msgid "Supplies"
-msgstr "Supplies"
+#~ msgid "Supplies"
+#~ msgstr "Supplies"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:241
 msgid "Supports row-per-UAT CSV and simulation cluster CSV. You can also drag a file anywhere in this dialog."
@@ -66691,16 +66677,16 @@ msgstr "Data sources"
 #~ msgstr "Surse directe pentru CUI"
 
 #: src/features/procurement/components/value-with-currency.tsx:51
-msgid "surse divergente"
-msgstr "surse divergente"
+#~ msgid "surse divergente"
+#~ msgstr "surse divergente"
 
 #: src/features/procurement/components/value-with-currency.tsx:115
-msgid "Surse divergente"
-msgstr "Surse divergente"
+#~ msgid "Surse divergente"
+#~ msgstr "Surse divergente"
 
 #: src/features/procurement/components/value-with-currency.tsx:122
-msgid "Surse divergente asupra valorii — verifică sursa."
-msgstr "Surse divergente asupra valorii — verifică sursa."
+#~ msgid "Surse divergente asupra valorii — verifică sursa."
+#~ msgstr "Surse divergente asupra valorii — verifică sursa."
 
 #: src/features/parliament/components/bill-details-tab.tsx:433
 msgid "Surse oficiale"
@@ -66831,8 +66817,8 @@ msgid "suspendată"
 msgstr "suspended"
 
 #: src/features/procurement/lib/status-meta.ts:101
-msgid "Suspended"
-msgstr "Suspended"
+#~ msgid "Suspended"
+#~ msgstr "Suspended"
 
 #: src/features/challenges/components/hub/UatSwitchBadge.tsx:48
 msgid "Switch city hall"
@@ -67591,8 +67577,8 @@ msgid "The data came with a warning that this page can’t explain yet."
 msgstr "The data came with a warning that this page can’t explain yet."
 
 #: src/features/procurement/components/procurement-error-state.tsx:69
-msgid "The data could not be loaded"
-msgstr "The data could not be loaded"
+#~ msgid "The data could not be loaded"
+#~ msgstr "The data could not be loaded"
 
 #: src/features/ngos/profile/profile-page.tsx:46
 #~ msgid "The data could not be loaded. Please try again later."
@@ -68983,8 +68969,8 @@ msgid "Toate capitolele"
 msgstr "All chapters"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:320
-msgid "Toate categoriile"
-msgstr "Toate categoriile"
+#~ msgid "Toate categoriile"
+#~ msgstr "Toate categoriile"
 
 #: src/features/procurement/components/home/home-chart-bands.tsx:268
 msgid "Toate categoriile, pe coduri CPV"
@@ -69513,8 +69499,8 @@ msgstr "Top"
 #. placeholder {0}: rows.length
 #: src/features/procurement/components/procurement-category-bars.tsx:411
 #: src/features/procurement/components/procurement-party-ranking.tsx:422
-msgid "Top {0} for the current filters."
-msgstr "Top {0} for the current filters."
+#~ msgid "Top {0} for the current filters."
+#~ msgstr "Top {0} for the current filters."
 
 #: src/components/maps/charts/UatDataCharts.tsx:101
 msgid "Top 15 Counties by Total Amount"
@@ -71156,8 +71142,8 @@ msgstr "Unable to load notifications"
 #: src/features/procurement/components/procurement-monthly-chart.tsx:255
 #: src/features/procurement/components/procurement-party-ranking.tsx:315
 #: src/features/procurement/components/procurement-party-ranking.tsx:499
-msgid "unavailable"
-msgstr "unavailable"
+#~ msgid "unavailable"
+#~ msgstr "unavailable"
 
 #: src/components/entities/views/ins-stats-view.formatters.ts:64
 #: src/components/entities/views/ins-stats-view.presentation.tsx:542
@@ -71317,8 +71303,8 @@ msgid "Understanding the consolidated general budget spending"
 msgstr "Understanding the consolidated general budget spending"
 
 #: src/features/procurement/lib/status-meta.ts:120
-msgid "Undetermined"
-msgstr "Undetermined"
+#~ msgid "Undetermined"
+#~ msgstr "Undetermined"
 
 #: src/components/charts/redesign/chart-toolbar.tsx:50
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:538
@@ -71362,8 +71348,8 @@ msgid "Unele cifre nu acoperă tot locul scrutinului."
 msgstr "Some figures do not cover the whole place of the contest."
 
 #: src/features/procurement/components/procurement-answerability-notice.tsx:54
-msgid "Unele cifre nu sunt disponibile."
-msgstr "Unele cifre nu sunt disponibile."
+#~ msgid "Unele cifre nu sunt disponibile."
+#~ msgstr "Unele cifre nu sunt disponibile."
 
 #: src/features/elections/analytics/lib/harta-notes.ts:44
 msgid "Unele cifre pe localități sunt neverificate sau au defecte cunoscute."
@@ -71564,8 +71550,8 @@ msgid "Unknown"
 msgstr "Unknown"
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:54
-msgid "Unknown authority"
-msgstr "Unknown authority"
+#~ msgid "Unknown authority"
+#~ msgstr "Unknown authority"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3073
 #: src/features/map-viewer/components/map-viewer-table.tsx:407
@@ -71578,8 +71564,8 @@ msgstr "Unknown county"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:43
 #: src/features/procurement/components/procurement-category-bars.tsx:48
-msgid "Unknown CPV division"
-msgstr "Unknown CPV division"
+#~ msgid "Unknown CPV division"
+#~ msgstr "Unknown CPV division"
 
 #: src/routes/entity-analytics.lazy.tsx:214
 msgid "Unknown error"
@@ -71590,8 +71576,8 @@ msgid "Unknown format"
 msgstr "Unknown format"
 
 #: src/features/procurement/lib/party-links.ts:30
-msgid "Unknown party"
-msgstr "Unknown party"
+#~ msgid "Unknown party"
+#~ msgstr "Unknown party"
 
 #: src/features/advanced-map-analytics/group-workspace-import.ts:232
 #: src/features/advanced-map-analytics/group-workspace-import.ts:371
@@ -71599,8 +71585,8 @@ msgid "Unknown SIRUTA code {sirutaCode}."
 msgstr "Unknown SIRUTA code {sirutaCode}."
 
 #: src/features/procurement/components/procurement-party-ranking.tsx:54
-msgid "Unknown supplier"
-msgstr "Unknown supplier"
+#~ msgid "Unknown supplier"
+#~ msgstr "Unknown supplier"
 
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:100
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:93
@@ -71692,8 +71678,8 @@ msgid "Untitled map"
 msgstr "Untitled map"
 
 #: src/features/procurement/components/procurement-record-card.tsx:141
-msgid "Untitled record"
-msgstr "Untitled record"
+#~ msgid "Untitled record"
+#~ msgstr "Untitled record"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2864
 #: src/features/advanced-map-datasets/components/series-bar.tsx:113
@@ -72163,12 +72149,12 @@ msgid "Valoare afisata cu pointer sursa."
 msgstr "Valoare afisata cu pointer sursa."
 
 #: src/features/procurement/components/value-with-currency.tsx:78
-msgid "Valoare atipică"
-msgstr "Valoare atipică"
+#~ msgid "Valoare atipică"
+#~ msgstr "Valoare atipică"
 
 #: src/features/procurement/components/value-with-currency.tsx:85
-msgid "Valoare atipică — sursă coruptă sau în afara limitelor."
-msgstr "Valoare atipică — sursă coruptă sau în afara limitelor."
+#~ msgid "Valoare atipică — sursă coruptă sau în afara limitelor."
+#~ msgstr "Valoare atipică — sursă coruptă sau în afara limitelor."
 
 #: src/features/procurement/lib/caveat-text.ts:247
 msgid "valoare atribuită"
@@ -72296,8 +72282,8 @@ msgid "Valoare reținută: nu intră în grafic"
 msgstr "Value held: not charted"
 
 #: src/features/procurement/components/value-with-currency.tsx:43
-msgid "valoare RON indisponibilă"
-msgstr "valoare RON indisponibilă"
+#~ msgid "valoare RON indisponibilă"
+#~ msgstr "valoare RON indisponibilă"
 
 #: src/features/procurement/lib/direct-purchase-value-text.ts:91
 msgid "Valoare simbolică: o numărăm, dar o semnalăm."
@@ -72308,16 +72294,16 @@ msgid "valoare text"
 msgstr "text value"
 
 #: src/features/procurement/components/value-with-currency.tsx:47
-msgid "valoare-cadru"
-msgstr "valoare-cadru"
+#~ msgid "valoare-cadru"
+#~ msgstr "valoare-cadru"
 
 #: src/features/procurement/components/value-with-currency.tsx:96
-msgid "Valoare-cadru"
-msgstr "Valoare-cadru"
+#~ msgid "Valoare-cadru"
+#~ msgstr "Valoare-cadru"
 
 #: src/features/procurement/components/value-with-currency.tsx:102
-msgid "Valoare-cadru (acord-cadru) — un plafon, nu o cheltuială reală."
-msgstr "Valoare-cadru (acord-cadru) — un plafon, nu o cheltuială reală."
+#~ msgid "Valoare-cadru (acord-cadru) — un plafon, nu o cheltuială reală."
+#~ msgstr "Valoare-cadru (acord-cadru) — un plafon, nu o cheltuială reală."
 
 #: src/features/procurement/components/analytics/analytics-filters.tsx:386
 #: src/features/procurement/lib/contract-text.ts:181
@@ -73611,8 +73597,8 @@ msgstr "Vezi cifra în metodologie"
 
 #: src/features/procurement/components/procurement-category-bars.tsx:357
 #: src/features/procurement/components/procurement-party-ranking.tsx:231
-msgid "Vezi clasamentul complet"
-msgstr "Vezi clasamentul complet"
+#~ msgid "Vezi clasamentul complet"
+#~ msgstr "Vezi clasamentul complet"
 
 #: src/features/public-investments/pages/PublicInvestmentsLandingPage.tsx:94
 msgid "Vezi Cluj"
@@ -73885,8 +73871,8 @@ msgid "View as Chart"
 msgstr "View as Chart"
 
 #: src/features/procurement/components/procurement-monthly-chart.tsx:223
-msgid "View as table"
-msgstr "View as table"
+#~ msgid "View as table"
+#~ msgstr "View as table"
 
 #: src/components/charts/components/views/AnnotationConfigView.tsx:76
 #: src/components/charts/components/views/ChartConfigView.tsx:45
@@ -74746,8 +74732,8 @@ msgid "Without Transfers"
 msgstr "Without Transfers"
 
 #: src/features/procurement/lib/enum-labels.ts:14
-msgid "Works"
-msgstr "Works"
+#~ msgid "Works"
+#~ msgstr "Works"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2346
 msgid "Workspace deleted"
