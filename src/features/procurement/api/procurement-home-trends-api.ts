@@ -5,8 +5,8 @@
  *
  * ONE aliased request, naming no party: each year's procedure mix, the
  * direct purchases' months, and the year's direct purchases counted by value
- * band. The supplier reads (who wins, the concentration) are the analytics
- * page's own (`readRanking`, `readConcentration`), in the hooks.
+ * band. Who wins is the analytics page's own read (`readRanking`), in the
+ * hooks.
  */
 import { z } from 'zod'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'

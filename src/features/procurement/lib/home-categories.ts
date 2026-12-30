@@ -28,7 +28,7 @@ export const READER_CATEGORIES: readonly ReaderCategory[] = [
   { key: 'drumuri', label: msg`Drumuri, poduri și autostrăzi`, prefixes: ['45233', '45221'] },
   { key: 'cai-ferate', label: msg`Căi ferate și metrou`, prefixes: ['45234'] },
   { key: 'retele', label: msg`Apă, canalizare și rețele`, prefixes: ['45231', '45232', '4524'] },
-  { key: 'cladiri', label: msg`Construcția și renovarea clădirilor`, prefixes: ['4521', '453', '454'] },
+  { key: 'cladiri', label: msg`Lucrări la clădiri și instalații`, prefixes: ['4521', '453', '454'] },
   { key: 'constructii', label: msg`Alte lucrări de construcții`, prefixes: ['45'] },
   { key: 'aparare', label: msg`Apărare și securitate`, prefixes: ['35'] },
   { key: 'medicamente', label: msg`Medicamente`, prefixes: ['336'] },

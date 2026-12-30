@@ -13,4 +13,8 @@ describe('periodFiguresText', () => {
     expect(periodFiguresText(null, 0, 3)).toBe('3 achiziții directe')
     expect(periodFiguresText(null, 2, 1)).toBe('1 achiziție directă · 2 contracte')
   })
+
+  it('counts the contracts in its page’s own words, when the page gives them', () => {
+    expect(periodFiguresText(null, 2, 1, (count) => `${count} de amândouă felurile`)).toBe('1 achiziție directă · 2 de amândouă felurile')
+  })
 })

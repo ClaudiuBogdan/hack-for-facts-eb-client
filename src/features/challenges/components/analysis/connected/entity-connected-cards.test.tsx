@@ -9,7 +9,7 @@ import type { EnterprisesModel, PnrrModel, ReadState } from './entity-connected-
 import { EntityConnectedCards } from './entity-connected-cards'
 
 const reads = vi.hoisted(() => ({ audits: { kind: 'none' } as unknown, enterprises: { kind: 'none' } as unknown, pnrr: { kind: 'none' } as unknown, procurement: { kind: 'none' } as unknown }))
-vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a> }))
+vi.mock('@tanstack/react-router', () => ({ useMatches: () => false, Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a> }))
 vi.mock('./use-entity-audit-reports', () => ({ useEntityAuditReports: () => reads.audits }))
 vi.mock('./use-entity-procurement', () => ({ useEntityProcurement: () => reads.procurement }))
 vi.mock('./entity-connected-data', async (importOriginal) => ({

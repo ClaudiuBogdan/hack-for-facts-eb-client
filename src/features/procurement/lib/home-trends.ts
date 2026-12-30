@@ -93,9 +93,9 @@ export interface MonthGridYear {
   readonly year: number
   /** Twelve places; null where the source has no month. */
   readonly cells: readonly (MonthCell | null)[]
-  /** The year's value as the page's year series holds it; null when it has none. */
+  /** The year's value as the page's year series holds it; null when it has none, and for the year in progress. */
   readonly total: number | null
-  /** The year in progress: its total covers only the complete months. */
+  /** The year in progress: it is given no total. */
   readonly part: boolean
 }
 
@@ -160,7 +160,6 @@ export interface SellersRead {
   /** Served shares of the year's awarded value, one bucket each; null when the API served no such bucket. */
   readonly joint: number | null
   readonly withheld: number | null
-  readonly others: number | null
 }
 
 /** Who wins the contract awards: the ranking's rows and the three groups the API serves as buckets. `name` labels a bucket from the API's own fields. */
@@ -175,7 +174,6 @@ export function sellersOf(read: { readonly rankedBy: 'count' | 'value'; readonly
     firms: rows.filter((row) => caReservedSupplierBucket({ key: row.key, displayKind: row.displayKind }) === null),
     joint: reserved('joint'),
     withheld: reserved('withheld'),
-    others: read.buckets.find((bucket) => bucket.kind === 'other')?.share ?? null,
   }
 }
 
