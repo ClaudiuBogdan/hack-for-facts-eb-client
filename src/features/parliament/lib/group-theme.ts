@@ -8,8 +8,6 @@ import {
   PARLIAMENT_SURFACE,
 } from './hub-theme'
 import type { ParliamentChamber } from '@/schemas/parliament'
-import type { MessageDescriptor } from '@lingui/core'
-import type { CohesionBand } from './group-roster'
 
 /**
  * Class strings for the group dossier (`/parlament/grupuri/$groupId`), kept in
@@ -91,30 +89,6 @@ export const GROUP_BALLOT_LABELS = {
   conflicting: msg`Conflict în sursă`,
   unknown: msg`Poziție neclară`,
 } as const
-
-/**
- * The bands that carry a word. A low index has none: it adds up the ballots of
- * the whole window, so a group that votes together, sometimes for and sometimes
- * against, can score low too (PDL-017).
- */
-type LabelledCohesionBand = Exclude<CohesionBand, 'low'>
-
-/**
- * Cohesion bands. Colour is never the only signal — every labelled band ships a
- * word next to it, and the raw index stays on screen.
- */
-export const groupCohesionBandToneClassName: Readonly<
-  Record<LabelledCohesionBand, string>
-> = {
-  high: 'border-parliament-success text-parliament-success',
-  medium: 'border-parliament-link text-parliament-link',
-}
-
-export const groupCohesionBandLabel: Readonly<Record<LabelledCohesionBand, MessageDescriptor>> = {
-  // A context: „Unit" alone is the English source word of another message.
-  high: msg({ message: 'Foarte unit', context: 'cohesion band' }),
-  medium: msg({ message: 'Unit', context: 'cohesion band' }),
-}
 
 export const groupBadgeClassName =
   'inline-flex shrink-0 items-center rounded-none border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide'

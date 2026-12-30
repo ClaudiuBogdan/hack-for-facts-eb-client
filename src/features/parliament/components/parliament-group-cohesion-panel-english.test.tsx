@@ -16,22 +16,14 @@ vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { readonly child
 
 import { ParliamentGroupCohesionPanel } from './parliament-group-cohesion-panel'
 
-function readPanel(cohesionIndex: number) {
-  const row: ParliamentGroupCohesion = { groupName: 'PSD', forPct: 60, againstPct: 40, cohesionIndex, voteCount: 296 }
-  render(<ParliamentGroupCohesionPanel groupName="PSD" chamber="camera" row={row} rows={[row]} window={{ from: '2026-01-28', to: '2026-07-28' }} isLoading={false} isError={false} />)
-  expect(document.body.textContent).not.toMatch(romanianGuard(['grup', 'grupului', 'locul', 'unit', 'divizat']))
-  return screen
-}
-
 describe('ParliamentGroupCohesionPanel in English', () => {
-  it('puts no word on a low index and explains it without the claim about 1.00', () => {
-    const page = readPanel(0.46)
-    expect(page.getByText('0.46')).toBeInTheDocument()
-    expect(page.getByText('The cohesion index measures how often the group’s members voted the same way.')).toBeInTheDocument()
-    expect(document.body).not.toHaveTextContent(/divided|united|1\.00 means|as one/i)
-  })
-
-  it('keeps the word on a high index', () => {
-    expect(readPanel(0.9).getByText('Very united')).toBeInTheDocument()
+  it('shows how the votes split and says nothing about unity', () => {
+    const row: ParliamentGroupCohesion = { groupName: 'PSD', forPct: 60.5, againstPct: 39.5, cohesionIndex: 0.9, voteCount: 296 }
+    const { container } = render(
+      <ParliamentGroupCohesionPanel groupName="PSD" chamber="camera" row={row} rows={[row]} window={{ from: '2026-01-28', to: '2026-07-28' }} isLoading={false} isError={false} />,
+    )
+    expect(screen.getByText('60.5%')).toBeInTheDocument()
+    expect(container).not.toHaveTextContent(/cohesion|united|divided|ranked|0\.90/i)
+    expect(container.textContent).not.toMatch(romanianGuard(['grup', 'grupului', 'locul', 'unit', 'divizat']))
   })
 })

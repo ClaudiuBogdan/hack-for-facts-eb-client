@@ -345,7 +345,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
             <div>
               <h2 className={groupSectionTitleClassName}>{t`Cum a votat grupul`}</h2>
               <p className={cn(groupMutedTextClassName, 'mt-1')}>
-                {t`Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi.`}
+                {t`Repartiția voturilor exprimate de membrii grupului, pe un interval mărginit de voturi.`}
               </p>
             </div>
             <ParliamentGroupCohesionPanel
