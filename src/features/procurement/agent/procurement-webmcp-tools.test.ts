@@ -141,7 +141,8 @@ describe('get_procurement_records', () => {
       totalRecords: 120,
       laterPages: 'sign-in-required',
       refreshing: false,
-      caveats: [],
+      // 120 records match; how many of them carry the value is not in this answer.
+      caveats: ['total-records-may-include-refused-or-unconfirmed-counted-total-not-given'],
     })
     expect(out['rows']).toEqual([
       {
@@ -167,11 +168,32 @@ describe('get_procurement_records', () => {
     expect(out['laterPages']).toBe('none')
   })
 
-  it('lists no amount for a framework agreement (a ceiling is not spend), and says a consortium is listed once per member', async () => {
+  it('says nothing of refused records under a value range: that filter keeps the counted ones alone', async () => {
+    const strings = { ...RECORDS, valoare: '1000..5000' }
+    expect(queryOf(strings).valoare).toEqual({ min: 1000, max: 5000 })
+    expect(await run(buildProcurementAnalyticsTools(analyticsContext(strings, { readFirstPage: () => ready() })), 'get_procurement_records')).toMatchObject({ caveats: [] })
+  })
+
+  it('keeps an unknown number of records apart from none: a full first page does not end the list', async () => {
+    const full = Array.from({ length: 25 }, (_, index) => recordRow({ id: `r${index}`, href: `/procurement/direct-acquisitions/r${index}` }))
+    const out = async (rows: typeof full) => run(buildProcurementAnalyticsTools(analyticsContext(RECORDS, { readFirstPage: () => ready(rows, { total: null }) })), 'get_procurement_records')
+    expect(await out(full)).toMatchObject({ totalRecords: null, laterPages: 'unknown' })
+    expect(await out(full.slice(0, 3))).toMatchObject({ totalRecords: null, laterPages: 'none' })
+  })
+
+  it('tells an agent what the total is, before it reads one', () => {
+    const { description } = buildProcurementAnalyticsTools(analyticsContext(RECORDS)).find(({ name }) => name === 'get_procurement_records')!
+    expect(description).toMatch(/totalRecords[^.]*not purchases made/u)
+    expect(description).toMatch(/null when unknown/u)
+    // The list has one mark for a supplier that is withheld and for a purchase with none recorded.
+    expect(description).toMatch(/withheld:true: withheld or none recorded/u)
+  })
+
+  it('lists no amount for a framework agreement (a ceiling is not spend), and says what a joint award leaves out', async () => {
     const strings = { tip: 'acorduri', furnizor: '14837428', dupa: 'inregistrari' }
     const row = recordRow({ id: RECORD_ID, href: null, value: 9_000_000, supplier: { cui: '14837428', name: 'CONSTRUCT TEST SRL', displayKind: 'company' } })
     const out = await run(buildProcurementAnalyticsTools(analyticsContext(strings, { readFirstPage: () => ready([row]) })), 'get_procurement_records')
-    expect(out).toMatchObject({ valueBasis: 'none-listed-framework-ceiling-is-not-spend', caveats: ['consortium-listed-once-per-member-value-once'], question: { type: 'framework-agreements', order: 'newest', supplierCui: '14837428' } })
+    expect(out).toMatchObject({ valueBasis: 'none-listed-framework-ceiling-is-not-spend', caveats: ['joint-award-member-shares-unavailable'], question: { type: 'framework-agreements', order: 'newest', supplierCui: '14837428' } })
     expect(out['rows']).toEqual([expect.objectContaining({ recordId: RECORD_ID, url: null, valueRon: null })])
   })
 
@@ -192,7 +214,7 @@ describe('get_procurement_records', () => {
       ),
       'get_procurement_records',
     )
-    expect(out).toMatchObject({ refreshing: true, caveats: ['value-order-withheld-newest-first', 'period-after-data-recent-months-shown'], question: { period: { replacedWithRecentMonths: true } } })
+    expect(out).toMatchObject({ refreshing: true, caveats: ['value-order-withheld-newest-first', 'period-after-data-recent-months-shown', 'total-records-may-include-refused-or-unconfirmed-counted-total-not-given'], question: { period: { replacedWithRecentMonths: true } } })
     expect((out['rows'] as { url: string }[])[0]?.url).toBe(`${SITE}/procurement/direct-acquisitions/${'b'.repeat(64)}?lang=ro`)
   })
 

@@ -2,7 +2,7 @@ import { plural, t } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { getUserLocale } from '@/lib/utils'
 import { serializeForInlineScript } from '@/lib/inline-script-json'
-import { formatHubNumber } from '../lib/hub-format'
+import { formatHubMonth, formatHubNumber } from '../lib/hub-format'
 import type { CompanyHubSnapshot } from '../lib/hub-snapshot-types'
 
 const HUB_PATH = '/companies'
@@ -12,6 +12,8 @@ export type CompanyHubSeoFigures = {
   readonly activeFirms: number
   readonly newFirms: number
   readonly fiscalYear: number
+  /** The register's month (`2026-09`): the firms in business are counted then, not in the fiscal year. */
+  readonly registryPeriod: string
   readonly capturedAt: string
 }
 
@@ -20,6 +22,7 @@ export function companyHubSeoFigures(snapshot: CompanyHubSnapshot): CompanyHubSe
     activeFirms: snapshot.national.activeFirms,
     newFirms: snapshot.national.newFirms,
     fiscalYear: snapshot.fiscalYear,
+    registryPeriod: snapshot.registryPeriod,
     capturedAt: snapshot.capturedAt,
   }
 }
@@ -28,10 +31,11 @@ export function companyHubSeoFigures(snapshot: CompanyHubSnapshot): CompanyHubSe
 function describe(figures: CompanyHubSeoFigures): string {
   const founded = formatHubNumber(figures.newFirms)
   const year = figures.fiscalYear
+  const month = formatHubMonth(figures.registryPeriod)
   return plural(figures.activeFirms, {
-    one: `O firmă în funcțiune, ${founded} înregistrate în ${year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.`,
-    few: `# firme în funcțiune, ${founded} înregistrate în ${year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.`,
-    other: `# de firme în funcțiune, ${founded} înregistrate în ${year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.`,
+    one: `O firmă în funcțiune în ${month}, ${founded} înregistrate în ${year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.`,
+    few: `# firme în funcțiune în ${month}, ${founded} înregistrate în ${year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.`,
+    other: `# de firme în funcțiune în ${month}, ${founded} înregistrate în ${year}, cele mai mari firme, domeniile și județele economiei. Caută orice firmă după nume sau CUI.`,
   })
 }
 
@@ -56,10 +60,10 @@ export function buildCompanyHubHead(figures: CompanyHubSeoFigures | undefined, s
   const dataset = {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
-    name: figures ? t`Firmele din România, ${figures.fiscalYear}` : t`Firmele din România`,
+    name: t`Firmele din România`,
     description,
     url: canonical,
-    ...(figures ? { temporalCoverage: String(figures.fiscalYear), dateModified: figures.capturedAt } : {}),
+    ...(figures ? { temporalCoverage: `${figures.fiscalYear}/${figures.registryPeriod}`, dateModified: figures.capturedAt } : {}),
     spatialCoverage: { '@type': 'Place', name: 'Romania' },
     isBasedOn: ['https://www.onrc.ro', 'https://www.anaf.ro', 'https://insse.ro'],
     variableMeasured: [t`firme în funcțiune`, t`firme înregistrate`, t`cifra de afaceri`, t`număr mediu de salariați`],

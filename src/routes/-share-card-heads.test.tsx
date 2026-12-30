@@ -72,6 +72,9 @@ async function shareTags(href: string, loaderData?: unknown) {
     card: of('twitter:card'),
     twitterImage: [...of('twitter:image'), ...of('twitter:image:src')],
     twitterAlt: of('twitter:image:alt'),
+    title: of('og:title'),
+    description: of('og:description'),
+    robots: of('robots'),
     html,
   }
 }
@@ -101,7 +104,7 @@ const PAGES = ([
   ['/justice/cases/J_BUC/1-2-2020', 'justice'],
   ['/legislation', 'legislation'],
   ['/legislation/search', 'legislation'],
-  ['/companies', 'companies', { seo: { activeFirms: 3, newFirms: 2, fiscalYear: 2025, capturedAt: '2026-12-01' } }],
+  ['/companies', 'companies', { seo: { activeFirms: 3, newFirms: 2, fiscalYear: 2025, registryPeriod: '2026-11', capturedAt: '2026-12-01' } }],
   ['/companies/analytics', 'companies'],
   ['/public-institutions', 'institutions'],
   ['/entities/4305857', 'institutions'],
@@ -183,5 +186,22 @@ describe('the share picture in the server’s head', () => {
     expect(company.alt[0]).toContain('Exemplu SA')
     expect(company.twitterAlt).toEqual(company.alt)
     expectCard(await shareTags('/companies/1590082', { cui: '1590082', seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true, pictured: false } }), 'companies', 'ro')
+  })
+})
+
+describe('the words a shared link shows', () => {
+  it('speaks the language of the address on a page without words of its own', async () => {
+    const romanian = await shareTags('/cookies')
+    expect(romanian.title).toEqual(['Transparenta.eu - Date despre finanțele publice din România'])
+    expect(romanian.description).toEqual(['Explorează datele despre finanțele publice din România: grafice, hărți și analize.'])
+    const english = await shareTags('/cookies?lang=en')
+    expect(english.title).toEqual(['Transparenta.eu - Romania Public Finance Data'])
+    expect(english.description).toEqual(['Explore Romania public finance data with charts, maps, and analytics.'])
+  })
+
+  it('previews the NGO registry by its own title', async () => {
+    const tags = await shareTags('/ngos/registry', { seed: null, complete: true })
+    expect(tags.title).toEqual(['Registrul ONG — Transparenta.eu'])
+    expect(tags.robots).toEqual(['noindex,follow'])
   })
 })

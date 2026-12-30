@@ -10,6 +10,7 @@ import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/co
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { HomeSectionNav } from '@/features/procurement/components/home/home-section-nav'
 import type { HomeSection } from '@/features/procurement/lib/home-links'
+import { STUDY_INDEX } from '@/features/studies/registry/study-index'
 import type { StatisticsHubData, StatisticsHubIndicatorKey, StatisticsHubSearch } from '@/schemas/statistics'
 import { HubTwoLineChart } from '../components/hub/hub-charts'
 import { HUB_CAPTION_CLASS, HUB_SHORTCUT_LINK_CLASS, HubLoadError, HubPending, HubSectionHead, HubWayHome } from '../components/hub/hub-chrome'
@@ -50,7 +51,8 @@ function hubSections(): readonly HomeSection[] {
  * per module: the national series with their sparklines, the counties (map
  * beside list, shared highlight, one indicator at a time, the choice in the
  * URL), every locality on a map of its own (loaded as the reader nears it),
- * 35 years of births and deaths, three ready analyses. A band says
+ * 35 years of births and deaths, three ready analyses and the published
+ * study on population. A band says
  * what its numbers are and nothing about the database behind them.
  *
  * Every section reads independently and fails independently: a failed one
@@ -63,6 +65,10 @@ type StatisticsHubPageProps = {
 }
 
 const DEFAULT_INDICATOR: StatisticsHubIndicatorKey = 'viata'
+
+/** The study on population and mobility, once published: a draft or a preview is not announced. */
+const POPULATION_STUDY = 'populatia-si-mobilitatea-romaniei'
+const hasPopulationStudy = () => STUDY_INDEX.some(({ slug, status }) => slug === POPULATION_STUDY && status === 'published')
 
 function startArrivalEffects(block: Element, delay: number) {
   countUpWithin(block, delay)
@@ -421,6 +427,24 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
                   </span>
                 </Link>
               </li>
+              {hasPopulationStudy() ? (
+                // The whole row under the three analyses. The study is written in Romanian only: the link carries no language, and says so.
+                <li className="sm:col-span-3">
+                  <Link
+                    to="/studii/$slug"
+                    params={{ slug: POPULATION_STUDY }}
+                    hrefLang="ro"
+                    className="block h-full bg-background p-5 transition-colors hover:bg-muted/40"
+                  >
+                    <span className="block text-base font-semibold tracking-tight text-foreground">
+                      <Trans>Studiu: unde trăiesc, muncesc și se deplasează românii</Trans>
+                    </span>
+                    <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">
+                      <Trans>Populația, munca și accesul la servicii, cu sursele și metodele fiecărei cifre.</Trans>
+                    </span>
+                  </Link>
+                </li>
+              ) : null}
             </ul>
           </div>
         </RuledFrame>

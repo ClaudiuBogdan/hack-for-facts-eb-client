@@ -17,9 +17,9 @@ import { ScrambleText } from './scramble-text'
  * produces, what it spends, what it borrows, who it is for. Four official
  * figures — the 2025 economy and budget, the population at 1 January 2026 —
  * each carrying its source and period, because `DESIGN.md` §Data Trust
- * requires that beside every claim. Each tile is also a link to the
- * platform's own page on the same data: the tile is the claim, the page is its
- * evidence.
+ * requires that beside every claim. Each tile is also a link to a page that
+ * shows the same figure, the platform's own or the publisher's release: the
+ * tile is the claim, the page is its evidence.
  *
  * A description list, because that is what it is — four terms and their
  * values, not four decorative tiles. `dt` precedes `dd` in the DOM as the spec
@@ -95,6 +95,13 @@ const FACT_LINK_CLASS =
 
 function FactLink({ link, children }: { readonly link: NationalFactLink; readonly children: ReactNode }) {
   const language = useLinkLanguage()
+  if ('release' in link) {
+    return (
+      <a href={link.release} className={FACT_LINK_CLASS}>
+        {children}
+      </a>
+    )
+  }
   if ('dataset' in link) {
     return (
       <Link to="/ins/seturi/$cod" params={{ cod: link.dataset }} search={language} preload="intent" className={FACT_LINK_CLASS}>
