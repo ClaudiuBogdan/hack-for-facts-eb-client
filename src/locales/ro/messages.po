@@ -6158,7 +6158,11 @@ msgid "{value, plural, one {# județ} few {# județe} other {# de județe}}"
 msgstr "{value, plural, one {# județ} few {# județe} other {# de județe}}"
 
 #: src/features/procurement/lib/analytics-text.ts:177
+msgid "{value, plural, one {# locuitor} few {# locuitori} other {# de locuitori}}"
+msgstr "{value, plural, one {# locuitor} few {# locuitori} other {# de locuitori}}"
+
 #: src/features/procurement/lib/buyer-text.ts:34
+msgctxt "după domiciliu"
 msgid "{value, plural, one {# locuitor} few {# locuitori} other {# de locuitori}}"
 msgstr "{value, plural, one {# locuitor} few {# locuitori} other {# de locuitori}}"
 

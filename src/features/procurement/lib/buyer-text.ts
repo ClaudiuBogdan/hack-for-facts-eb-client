@@ -29,8 +29,9 @@ export function inCounty(code: string): string {
   return code === 'B' ? t`București` : t`județul ${countyName(code)}`
 }
 
-function residentsCount(value: number): string {
-  return plural(value, { one: '# locuitor', few: '# locuitori', other: '# de locuitori' })
+/** People by domicile, as INS counts them for an administrative unit: „locuitori", in English never "residents". */
+function inhabitantsCount(value: number): string {
+  return t({ context: 'după domiciliu', message: plural(value, { one: '# locuitor', few: '# locuitori', other: '# de locuitori' }) })
 }
 
 export function frameworksCount(value: number): string {
@@ -112,7 +113,7 @@ export function headSentence(profile: BuyerProfile): string {
   if (!hasAnyRecord(profile) && !identity.entityType) return t`Nu apare ca cumpărător în SEAP din ${DIRECT_COMPARABLE_FROM} încoace.`
   const kind = buyerKind(identity)
   const where = profile.county ? inCounty(profile.county) : null
-  const people = identity.isTownHall && identity.population ? residentsCount(identity.population.value) : null
+  const people = identity.isTownHall && identity.population ? inhabitantsCount(identity.population.value) : null
   // A county council's name is its county's („Județul Cluj"): its residents are the county's.
   const who =
     identity.isTownHall && identity.place?.kind === 'county'

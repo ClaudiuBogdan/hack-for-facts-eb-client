@@ -192,18 +192,24 @@ const TITLE_LONG = 110
 const PAUSE_FROM = 40
 const PAUSE_TO = 160
 
+/** Whether a text leaves a quotation open. SEAP's titles pair the marks in every way, so only their number tells. */
+const opensQuotation = (text: string): boolean => (text.match(/[„“”"«»]/gu)?.length ?? 0) % 2 === 1
+
 /**
  * A long title in two: what is bought, up to its first comma or semicolon, and
  * the rest, said quieter. A dash joins the ends of a road or a period, and a
- * colon announces the object itself: neither is a place to cut. A short title,
- * or one with no such pause, stays whole.
+ * colon announces the object itself: neither is a place to cut, nor is a pause
+ * inside a quotation. A short title, or one with no such pause, stays whole.
  */
 export function splitTitle(title: string): { readonly main: string; readonly rest: string | null } {
-  if (title.length <= TITLE_LONG) return { main: title, rest: null }
+  // A mark without its pair (an inch sign, a quotation never closed): where one is open cannot be told.
+  if (title.length <= TITLE_LONG || opensQuotation(title)) return { main: title, rest: null }
   for (const pause of title.matchAll(/[,;]\s/gu)) {
     if (pause.index < PAUSE_FROM) continue
     if (pause.index > PAUSE_TO) break
-    return { main: title.slice(0, pause.index), rest: title.slice(pause.index + pause[0].length).trim() }
+    const main = title.slice(0, pause.index)
+    if (opensQuotation(main)) continue
+    return { main, rest: title.slice(pause.index + pause[0].length).trim() }
   }
   return { main: title, rest: null }
 }

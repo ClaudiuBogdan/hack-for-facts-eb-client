@@ -6158,9 +6158,13 @@ msgid "{value, plural, one {# județ} few {# județe} other {# de județe}}"
 msgstr "{value, plural, one {# county} other {# counties}}"
 
 #: src/features/procurement/lib/analytics-text.ts:177
-#: src/features/procurement/lib/buyer-text.ts:34
 msgid "{value, plural, one {# locuitor} few {# locuitori} other {# de locuitori}}"
 msgstr "{value, plural, one {# resident} other {# residents}}"
+
+#: src/features/procurement/lib/buyer-text.ts:34
+msgctxt "după domiciliu"
+msgid "{value, plural, one {# locuitor} few {# locuitori} other {# de locuitori}}"
+msgstr "{value, plural, one {# inhabitant} other {# inhabitants}}"
 
 #: src/features/procurement/lib/contract-award-context-text.ts:30
 #: src/features/procurement/lib/procedure-text.ts:9
@@ -8081,7 +8085,7 @@ msgstr "direct purchases not published (before {DIRECT_COMPARABLE_FROM})"
 #: src/features/procurement/components/buyer/buyer-bands.tsx:198
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:112
 msgid "Achiziții directe pe locuitor"
-msgstr "Direct purchases per resident"
+msgstr "Direct purchases per inhabitant"
 
 #: src/features/procurement/components/home/home-context-bands.tsx:80
 msgid "Achiziții directe pe locuitor, {year}, după județul instituției"
@@ -43738,7 +43742,7 @@ msgstr "Residents"
 #. placeholder {0}: identity.population.year
 #: src/features/procurement/components/buyer/buyer-bands.tsx:517
 msgid "Locuitori ({0})"
-msgstr "Residents ({0})"
+msgstr "Inhabitants ({0})"
 
 #. placeholder {0}: series.year
 #: src/features/statistics/components/uat-map/uat-map-series.ts:116
@@ -53738,7 +53742,7 @@ msgstr "Per resident, whole selection"
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:540
 msgid "Pe locuitor: achizițiile directe împărțite la populația unității administrativ-teritoriale (INS), calculat de Transparenta.eu."
-msgstr "Per resident: direct purchases divided by the population of the administrative unit (INS), computed by Transparenta.eu."
+msgstr "Per inhabitant: direct purchases divided by the population of the administrative unit (INS), computed by Transparenta.eu."
 
 #: src/features/procurement/components/procedure/procedure-block.tsx:358
 msgid "Pe lotul {lotNo}; celelalte loturi au alte ponderi."

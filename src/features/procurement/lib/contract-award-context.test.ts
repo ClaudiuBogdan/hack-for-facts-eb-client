@@ -152,4 +152,15 @@ describe('the notice', () => {
     expect(splitTitle('Reparații de străzi, trotuare')).toEqual({ main: 'Reparații de străzi, trotuare', rest: null })
     expect(splitTitle('a'.repeat(200)).rest).toBeNull()
   })
+
+  it('never cuts inside a quotation, however its marks are written', () => {
+    const start = 'Execuția lucrărilor din proiectul educațional al orașului – '
+    for (const [open, close] of [['„', '”'], ['“', '”'], ['„', '“'], ['"', '"'], ['«', '»']]) {
+      const quoted = `${start}${open}construirea, modernizarea și dotarea creșei${close}`
+      expect(splitTitle(`${quoted}, etapa a doua a investiției din oraș`)).toEqual({ main: quoted, rest: 'etapa a doua a investiției din oraș' })
+      expect(splitTitle(`${start}${open}construirea, modernizarea și dotarea creșei, cu toate utilitățile și cu amenajarea curții${close}`).rest).toBeNull()
+    }
+    // An inch sign is a mark without its pair: no cut can be trusted.
+    expect(splitTitle('Achiziție de monitoare de 24" pentru proiectul „Dotarea, modernizarea și digitalizarea unităților de învățământ”, etapa a doua').rest).toBeNull()
+  })
 })

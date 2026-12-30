@@ -29,4 +29,18 @@ describe('the English texts of the procurement pages', () => {
     const untranslated = [...english].filter(([id, text]) => (text || id) === (romanian.get(id) || id) && hasOwnWords(id)).map(([id]) => id)
     expect(untranslated).toEqual([])
   })
+
+  it('say inhabitants on the institution’s page, whose population is counted by domicile, not residents', () => {
+    const blocks = readFileSync('src/locales/en/messages.po', 'utf8').split('\n\n').filter((block) => /^#: src\/features\/procurement\/(components\/buyer|lib\/buyer-text)/mu.test(block) && /locuitor/iu.test(block))
+    expect(blocks).toHaveLength(4)
+    for (const block of blocks) {
+      expect(block).toMatch(/inhabitant/iu)
+      expect(block).not.toMatch(/resident/iu)
+    }
+    // The analysis page writes the same Romanian plural and counts residents: the context keeps the two apart, in the source as in the catalogue.
+    const plural = blocks.find((block) => block.includes('{# de locuitori}'))
+    const context = /^msgctxt "([^"]+)"/mu.exec(plural ?? '')?.[1]
+    expect(context).toBeTruthy()
+    expect(readFileSync('src/features/procurement/lib/buyer-text.ts', 'utf8')).toContain(`context: '${context}'`)
+  })
 })
