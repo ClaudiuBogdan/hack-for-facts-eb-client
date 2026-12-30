@@ -6,6 +6,7 @@ import { createTestQueryClient } from '@/test/test-utils'
 import { daRecord, directPurchase, dpContext } from '../../lib/direct-purchase.fixture'
 import { NO_NAMES, type DirectPurchase, type DpContext } from '../../lib/direct-purchase-model'
 import { mapReleasePurchase } from '../../lib/direct-purchase-release'
+import { homeYear } from '../../lib/home-model'
 import { REASONS, RELEASE_CASES, SERVED_TEXT, rawReleaseDetail, rawReleaseItem, servedItemText } from '../../lib/direct-purchase-release.fixture'
 import type { RawDaPurchaseDetail } from '../../api/graphql/procurement-da-release-queries'
 import type { SupplierOwnPage } from '../../lib/supplier-own-page'
@@ -586,5 +587,22 @@ describe('withheld free text, field by field', () => {
     expect(page).toContain('Textul scris de instituție (titlul) nu e afișat încă')
     expect(page).toContain('Titlul de mai sus e categoria achiziției.')
     expect(page).toContain('Instituția a descris achiziția așa: „Coroane și aranjamente”')
+  })
+})
+
+describe('a purchase dated after the year in progress', () => {
+  const part = homeYear() + 1
+  const next = part + 1
+  const last = { year: next, through: `${next}-01` }
+  const years = [
+    { year: part, count: 1, value: 62708 },
+    { year: next, count: 1, value: 98448 },
+  ]
+  const context = dpContext({ ...last, last, years })
+  const purchase = directPurchase({ publicationDate: `${next}-01-14`, finalizationDate: `${next}-01-15` })
+
+  it('leaves the year before it one not whole, drawn and said', () => {
+    expect(html(purchase, context)).toContain(`${part} (până în decembrie): 1 achiziție, 62.708 lei`)
+    expect(markup(purchase, context).match(/outline-dashed/gu)).toHaveLength(2)
   })
 })

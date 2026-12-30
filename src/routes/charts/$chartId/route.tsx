@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { Trans } from "@lingui/react/macro";
+import { keepLanguage } from "@/lib/keep-language";
 import { chartUrlStateSchema } from "@/schemas/chart-search";
 
 type ChartsStore = typeof import("@/components/charts/local-store/charts-store").chartsStore;
@@ -86,7 +87,7 @@ function DamagedChartLink() {
             <p role="alert" className="text-sm text-destructive">
                 <Trans>This chart link is damaged or incomplete, so its chart could not be read. Ask for the link again, or copy it in full.</Trans>
             </p>
-            <Link to="/charts" className="mt-3 inline-block text-sm font-medium underline underline-offset-4">
+            <Link to="/charts" search={keepLanguage as never} className="mt-3 inline-block text-sm font-medium underline underline-offset-4">
                 <Trans>Charts</Trans>
             </Link>
         </div>

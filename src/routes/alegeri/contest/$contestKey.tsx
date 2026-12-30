@@ -2,6 +2,8 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { buildContestDocumentTitle, contestPlaceLabel, eventName, officeLabel } from '@/features/elections/catalog/elections-catalog-text'
 import { placeTitle } from '@/features/elections/results/lib/contest-words'
+import { isSingleSeatOffice } from '@/features/elections/lib/ballot-candidate'
+import { isReferendumBallot } from '@/features/elections/catalog/elections-catalog-text'
 import { electionResultTarget, electionsCatalogKeys } from '@/features/elections/lib/elections-catalog-keys'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
@@ -80,9 +82,11 @@ export const Route = createFileRoute('/alegeri/contest/$contestKey')({
     return electionsPageHead({
       title: buildContestDocumentTitle(translator, { contestKey: params.contestKey, place, office }),
       description: contest?.ballotQuestion ?? (
-        place && office
-          ? translator._(msg`Scrutinul pentru funcția ${office} în ${place}: voturile la nivel de partid și prezența la vot.`)
-          : translator._(msg`Un scrutin dintr-o alegere: voturile la nivel de partid și prezența la vot.`)),
+        contest && place && office && !isReferendumBallot(contest.office)
+          ? translator._(isSingleSeatOffice(contest.office)
+            ? msg`Scrutinul pentru funcția ${office} în ${place}: voturile candidaților și prezența la vot, unde sunt publicate.`
+            : msg`Scrutinul pentru funcția ${office} în ${place}: voturile partidelor și prezența la vot, unde sunt publicate.`)
+          : translator._(msg`Un scrutin dintr-o alegere: voturile și prezența la vot, unde sunt publicate.`)),
       siteUrl: match.context.siteUrl,
       path: `/alegeri/contest/${encodeURIComponent(params.contestKey)}`,
       locale: match.context.locale,

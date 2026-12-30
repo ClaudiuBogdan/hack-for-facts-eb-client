@@ -14,7 +14,7 @@ import { analyticsNotes, disclosedLimits } from '../../lib/analytics-notes-text'
 import { chartRead, filterArgs, isDataLens, yearsRead, type Question } from '../../lib/analytics-question'
 import { sentenceOf } from '../../lib/analytics-sentence'
 import { useQuestion } from '../../lib/analytics-view'
-import { actsCount, fullestYear, yearBars, yearInProgress } from '../../lib/analytics-years-band'
+import { actsCount, fullestYear, incompleteYear, yearBars } from '../../lib/analytics-years-band'
 import { formatLegalDate } from '../../lib/legal-format'
 import { AnalysisAnswer } from './analysis-answer'
 import { AnalysisFilterSheet } from './analysis-filter-sheet'
@@ -89,19 +89,18 @@ export function LegislationAnalysis({
   // succeeds. Any other failure of the head is said beside the controls; the bands that answered stay.
   const refused = (head.error instanceof LegalAnalyticsError && head.error.kind === 'unavailable') || (unavailable && !h)
   // The figures are the layer's: dated by the day it was computed (the seeded head), never by the corpus, which may
-  // be loaded past the layer. The layer's last year is in progress until the layer is built after it
-  // (`yearInProgress`): its bar is a part of a year, and says so.
+  // be loaded past the layer. The year of the corpus it was computed on is incomplete, whatever the calendar says
+  // (`incompleteYear`): its bar is a part of a year, and says so.
   const lastYear = h?.years.max ?? null
-  const builtAt = h?.layer.builtAt ?? null
-  const computed = builtAt ? formatLegalDate(builtAt, i18n.locale) : ''
-  const year = lastYear === null ? '' : String(lastYear)
-  const partial: PartialYear | null =
-    builtAt && lastYear !== null && yearInProgress(lastYear, builtAt) ? { year: lastYear, label: t`${year}: an în curs (strat calculat pe ${computed})` } : null
+  const computed = h ? formatLegalDate(h.layer.builtAt, i18n.locale) : ''
+  const incomplete = h ? incompleteYear(lastYear, h.layer.releaseBuiltAt) : null
+  const year = incomplete === null ? '' : String(incomplete)
+  const partial: PartialYear | null = incomplete === null ? null : { year: incomplete, label: t`${year}: an incomplet (strat calculat pe ${computed})` }
   const warnings: string[] = []
   const undated = years.data?.data.unknownYear ?? 0
   const undatedActs = actsCount(undated)
   if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${undatedActs} fără an din această selecție.`)
-  if (q.an && partial && q.an.from <= partial.year && partial.year <= q.an.to) warnings.push(t`${year} e un an în curs (strat calculat pe ${computed}).`)
+  if (q.an && partial && q.an.from <= partial.year && partial.year <= q.an.to) warnings.push(t`${year} e un an incomplet (strat calculat pe ${computed}).`)
   const notes = [...analyticsNotes(h, q.populatie), ...disclosedLimits(h?.rules['felul'])]
   return (
     // Clip, not hide: the crux marks overhang the frame, and a hidden overflow would unstick the bar.

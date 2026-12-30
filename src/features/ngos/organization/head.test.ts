@@ -20,7 +20,7 @@ const meta = (head: ReturnType<typeof buildNgoProfileHead>, key: string) =>
 describe('buildNgoProfileHead', () => {
   it('names the organisation and describes it with what it is, where, and its latest revenue', () => {
     const head = buildNgoProfileHead({ organization: { ...FUNKY, purpose: { availability: 'not_loaded', text: null } }, statements: FUNKY_STATEMENTS }, 'ro')
-    expect(head.meta[0]).toEqual({ title: 'Funky Citizens — Transparenta.eu' })
+    expect(head.meta[0]).toEqual({ title: 'Funky Citizens — CIF 30339344 — Transparenta.eu' })
     const description = meta(head, 'description')!.content
     expect(description).toMatch(/^Asociație din Sectorul 3, București\. Venituri de .* în 2024/)
     expect(description.length).toBeLessThanOrEqual(160)
@@ -103,10 +103,43 @@ describe('buildNgoProfileHead', () => {
     ])
   })
 
+  describe('the code in the title stands beside a name only', () => {
+    // An invented entry, with a CIF and without one, in both languages; what a shared link shows is the title.
+    const titlesOf = (name: string | null, recordName: string | null = name) =>
+      [FUNKY.cui, null].flatMap((cui) =>
+        ['ro', 'en'].flatMap((locale) => {
+          const organization = { ...FUNKY, cui, name, registryRecords: FUNKY.registryRecords.map((record) => ({ ...record, name: recordName, nameWithheld: recordName === null })) }
+          const head = buildNgoProfileHead({ organization: organization as typeof FUNKY, statements: [] }, locale)
+          return [(head.meta[0] as { title: string }).title, meta(head, 'og:title')?.content, meta(head, 'twitter:title')?.content]
+        }),
+      )
+
+    it.each([
+      ['absent', null],
+      ['empty', ''],
+      ['of spaces', '   '],
+      ['of other white space', ' \u00a0\t\n'],
+    ])('a name that is %s is no name', (_, name) => {
+      expect(new Set(titlesOf(name))).toEqual(new Set(['Nume nepublicat — Transparenta.eu']))
+      expect(new Set(titlesOf(null, name))).toEqual(new Set(['Nume nepublicat — Transparenta.eu']))
+    })
+
+    it.each(['PERSON', 'PERSON_1', 'LOCATION', 'ORGANIZATION', 'FACILITY', 'EMAIL_ADDRESS', 'PHONE_NUMBER', 'DATE_TIME', 'NRP', 'URL', 'IBAN_CODE'])('a name with <%s> in it stands without the code', (mask) => {
+      for (const title of titlesOf(`Asociația <${mask}> Exemplu`)) expect(title).not.toMatch(/CIF|\d+\/[A-Z]\/\d+|30339344/u)
+    })
+
+    it('a name in full stands with it, its spaces trimmed', () => {
+      const titles = titlesOf('  Asociația Exemplu ')
+      expect(titles[0]).toBe('Asociația Exemplu — CIF 30339344 — Transparenta.eu')
+      for (const title of titles) expect(title).toMatch(/^Asociația Exemplu — (?:CIF \d+|\S+) — Transparenta\.eu$/u)
+    })
+  })
+
   it('gives a profile without a CUI its registry-number address and a registry description', () => {
     const head = buildNgoProfileHead({ organization: { ...BLANC, purpose: { availability: 'not_loaded', text: null } }, statements: [] }, 'ro')
     const canonical = head.links.find((link) => link.rel === 'canonical')?.href
     expect(canonical).toBe('https://transparenta.eu/ngos/registry/3117-A-2026')
+    expect((head.meta[0] as { title: string }).title).toMatch(/ — 3117\/A\/2026 — Transparenta\.eu$/u)
     expect(meta(head, 'robots')?.content).toBe('index,follow')
     expect(meta(head, 'description')?.content).toContain('Nr. registru 3117/A/2026, din Registrul național ONG.')
     expect(meta(head, 'description')?.content).not.toContain('CIF')

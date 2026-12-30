@@ -34,6 +34,9 @@ describe('the policy and terms pages name their own address', () => {
       expect(page.links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/provocare/termeni-si-conditii' }])
       expect(page.meta?.some((tag) => tag.name === 'canonical')).toBe(false)
       expect(page.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+      // A shared link reads `property`, and shows the page's own title in the page's language.
+      const title = page.meta?.find((tag) => 'title' in tag)?.title
+      for (const tag of [{ property: 'og:title', content: title }, { name: 'twitter:title', content: title }, { property: 'og:locale', content: 'ro_RO' }]) expect(page.meta).toContainEqual(tag)
     }
   })
 })

@@ -310,9 +310,11 @@ export function buildCampaignRouteHead(params: {
           { rel: 'alternate', hrefLang: 'x-default', href: metadata.alternateUrls.xDefault },
         ]
       : [],
-    scripts: metadata.jsonLd.map((item) => ({
-      type: 'application/ld+json',
-      children: serializeForInlineScript(item),
-    })),
+    scripts: indexed
+      ? metadata.jsonLd.map((item) => ({
+          type: 'application/ld+json',
+          children: serializeForInlineScript(item),
+        }))
+      : [],
   }
 }

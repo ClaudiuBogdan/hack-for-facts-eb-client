@@ -30,6 +30,7 @@ const route = Route as unknown as {
   readonly head: (input: { readonly params: { readonly siruta: string }; readonly loaderData?: Record<string, unknown>; readonly match: { readonly context: { readonly locale: string; readonly siteUrl?: string } } }) => {
     readonly meta: readonly Record<string, string>[]
     readonly links: readonly Record<string, string>[]
+    readonly scripts: readonly { readonly children: string }[]
   }
 }
 
@@ -107,6 +108,15 @@ describe('/alegeri/loc/$siruta', () => {
     expect(head.links).toContainEqual({ rel: 'canonical', href: 'https://request.example/alegeri/loc/54975' })
     const commune = route.head({ params: { siruta: '119386' }, loaderData: { siruta: '119386', identity: { siruta: '119386', name: 'SÂNGER', countyCode: 'MS', countyName: 'MUREȘ', shape: 'locality' } }, match: { context: { locale: 'ro' } } })
     expect(commune.meta[0]?.['title']).toMatch(/^Sânger \(Mureș\) — /u)
+  })
+
+  it.each([['ro', ''], ['en', '?lang=en']])('gives the page one address in %s: its canonical, its structured data and its breadcrumb', (locale, query) => {
+    const head = route.head({ params: { siruta: '54975' }, loaderData: { siruta: '54975', identity: IDENTITY }, match: { context: { locale, siteUrl: 'https://request.example' } } })
+    const [page, trail] = head.scripts.map(({ children }) => JSON.parse(children)) as [{ '@type': string; url: string; inLanguage: string }, { itemListElement: { item: string }[] }]
+    const address = `https://request.example/alegeri/loc/54975${query}`
+    expect(head.links).toContainEqual({ rel: 'canonical', href: address })
+    expect(page).toMatchObject({ '@type': 'WebPage', url: address, inLanguage: locale })
+    expect(trail.itemListElement[trail.itemListElement.length - 1]?.item).toBe(address)
   })
 
   it('keeps a place the server could not read out of the index, naming no SIRUTA; a 404 has no head', () => {

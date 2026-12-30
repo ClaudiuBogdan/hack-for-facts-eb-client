@@ -1,7 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { getSiteUrl } from '@/config/env'
 import { msg } from '@lingui/core/macro'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { REGISTRY_SEARCH_KEYS, validateRegistrySearch, type RegistrySearch } from '@/features/ngos/registry/registry-search'
 import type { RegistryServerRead } from '@/features/ngos/registry/registry-ssr'
@@ -37,17 +39,15 @@ export const Route = createFileRoute('/ngos/registry/')({
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ match }) => {
     const translator = translatorFor(match.context.locale, match.pathname)
-    return {
-      meta: [
-        { title: `${translator._(msg`Registrul ONG`)} — Transparenta.eu` },
-        {
-          name: 'description',
-          content: translator._(
-            msg`Organizațiile din registrul național ONG al Ministerului Justiției: câte sunt, unde, de ce formă și în ce stare, și fiecare intrare.`,
-          ),
-        },
-        { name: 'robots', content: 'noindex,follow' },
-      ],
-    }
+    return buildRouteHead({
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
+      path: '/ngos/registry',
+      locale: match.context.locale,
+      title: `${translator._(msg`Registrul ONG`)} — Transparenta.eu`,
+      description: translator._(
+        msg`Organizațiile din registrul național ONG al Ministerului Justiției: câte sunt, unde, de ce formă și în ce stare, și fiecare intrare.`,
+      ),
+      indexable: false,
+    })
   },
 })

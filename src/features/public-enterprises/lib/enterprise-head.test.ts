@@ -74,7 +74,9 @@ describe('the enterprise page’s head', () => {
     const head = buildPublicEnterpriseHead(publicEnterpriseSeo(enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, organization: { name: 'A</script><script>B SA' } } }), null), 'ro')
     const json = head.scripts[0]!.children
     expect(json).not.toContain('</script>')
-    expect(JSON.parse(json)).toMatchObject({ '@type': 'Organization', taxID: '789401' })
+    expect(JSON.parse(json)).toMatchObject({ '@type': 'Organization', '@id': 'https://transparenta.eu/public-enterprises/789401#organization', taxID: '789401' })
+    // `url` would name this page as the enterprise's own website.
+    expect(JSON.parse(json)).not.toHaveProperty('url')
   })
 
   it('never names an authority a source did not name, and credits the announcements when only they name one', () => {

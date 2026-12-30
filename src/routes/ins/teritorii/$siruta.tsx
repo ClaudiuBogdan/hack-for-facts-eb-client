@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
-import { comparisonPlaceName } from '@/features/statistics/lib/comparison-format'
+import { comparisonPlaceName, placeNameInTitle } from '@/features/statistics/lib/comparison-format'
 import { insPageMeta } from '@/features/statistics/lib/ins-head'
 import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
@@ -89,7 +89,7 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
     const where = hub.identity.countyName ? `${place.name}, ${hub.identity.countyName}` : place.name
     const siteUrl = match.context.siteUrl ?? getSiteUrl()
     const path = `/ins/teritorii/${encodeURIComponent(hub.identity.siruta)}`
-    const title = `${place.name} · ${t`Statistici INS`} — Transparenta.eu`
+    const title = `${placeNameInTitle(hub.identity.name, hub.identity.countyName)} · ${t`Statistici INS`} — Transparenta.eu`
     const latest = parseStatisticsTerritoryHubSearch(match.search).period === undefined
     const lang = shareImageLang(match.search)
     return buildRouteHead({

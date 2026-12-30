@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HUB_NATIONAL_SPECS, hubData, hubIndicator } from '../test/hub-fixtures'
 import { StatisticsHubPage } from './statistics-hub-page'
 
-const { lingui, navigateMock, useStatisticsHubMock } = vi.hoisted(() => ({
+const { lingui, navigateMock, study, useStatisticsHubMock } = vi.hoisted(() => ({
   lingui: { locale: 'ro' },
+  study: { status: 'published' },
   navigateMock: vi.fn(),
   useStatisticsHubMock: vi.fn(),
 }))
@@ -22,6 +23,10 @@ vi.mock('../lib/format', async (importOriginal) => {
 
 vi.mock('@/hooks/useGeoJson', () => ({
   useGeoJsonData: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
+}))
+
+vi.mock('@/features/studies/registry/study-index', () => ({
+  STUDY_INDEX: [{ slug: 'populatia-si-mobilitatea-romaniei', languages: ['ro'], get status() { return study.status } }],
 }))
 
 // Warming the series page's code needs a real router; nothing here asserts it.
@@ -374,5 +379,21 @@ describe('StatisticsHubPage', () => {
     // jsdom's observer never fires: the map, its code and its snapshot stay unloaded.
     expect(within(band).queryByRole('img')).not.toBeInTheDocument()
     expect(within(band).queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('leads to the published study on population, in the language it is written in, and to no draft', () => {
+    stub(hubData())
+    const { unmount } = render(<StatisticsHubPage search={{}} />)
+    const link = within(screen.getByRole('region', { name: 'De aici poți începe' })).getByRole('link', { name: /unde trăiesc, muncesc și se deplasează românii/ })
+    expect(link).toHaveAttribute('href', '/studii/populatia-si-mobilitatea-romaniei')
+    expect(link).toHaveAttribute('hreflang', 'ro')
+    unmount()
+    study.status = 'preview'
+    try {
+      render(<StatisticsHubPage search={{}} />)
+      expect(screen.queryByRole('link', { name: /se deplasează românii/ })).not.toBeInTheDocument()
+    } finally {
+      study.status = 'published'
+    }
   })
 })
