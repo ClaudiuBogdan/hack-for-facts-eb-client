@@ -47,6 +47,12 @@ vi.mock('@/features/map-viewer/model/map-viewer-uat-names', () => ({
   mapViewerUatNamesQueryOptions: (mapViewType: string) => ({ queryKey: ['map-viewer-uat-names', mapViewType], queryFn: readServerUatNamesMock }),
 }));
 
+// The response's status belongs to a request; the site-wide test holds it (`-late-record-heads.test.tsx`).
+vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
+  markRecordUnread: async () => ({ recordUnread: true }),
+}));
+
 // The server's path only: the browser's loader never imports the decoding hooks.
 vi.mock('@/features/advanced-map-analytics/hooks/use-advanced-map-analytics', () => ({
   advancedMapAnalyticsPublicMapQueryOptions: advancedMapAnalyticsPublicMapQueryOptionsMock,
@@ -269,17 +275,21 @@ describe('maps public route loader', () => {
   it.each([
     ['a 503', new AdvancedMapAnalyticsApiError('Service unavailable', 503)],
     ['a network failure', new TypeError('fetch failed')],
-  ])('keeps %s as the original error while server-rendering', async (_label, failure) => {
+  ])('leaves the map to the browser after %s while server-rendering, never a failed page', async (_label, failure) => {
     const queryClient = {
       getQueryData: vi.fn(),
       getQueryState: vi.fn(),
       ensureQueryData: vi.fn().mockRejectedValue(failure),
+      cancelQueries: vi.fn(),
+      removeQueries: vi.fn(),
     };
     const loader = await importLoader();
 
     await expect(
       asServerRender(() => loader({ context: { queryClient }, params: { mapId: 'public-map-6' } })),
-    ).rejects.toBe(failure);
+    ).resolves.toEqual({ head: undefined, recordUnread: true });
+    // The failed read does not travel with the page: the browser starts its own.
+    expect(queryClient.removeQueries).toHaveBeenCalledWith({ queryKey: ['advanced-map-analytics', 'public', 'public-map-6'], exact: true });
     expect(notFoundMock).not.toHaveBeenCalled();
   });
 });
