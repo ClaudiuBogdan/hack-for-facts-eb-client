@@ -59,9 +59,7 @@ function Notes({ award, className }: { readonly award: ContractAward; readonly c
   const change = changeText(award)
   const notes = [
     ...(award.winnersUnnamed ? [winnersUnnamedText()] : []),
-    // Under review for its identity or for its amount: the record says only that it is, and what follows from it.
-    ...(award.underReview ? [t`Contractul e în verificare: valoarea lui nu intră în niciun total.`] : []),
-    ...caRecordNotes({ ...award, underReview: false }),
+    ...caRecordNotes(award),
     ...(change ? [change] : []),
     ...(award.buyer?.kind === 'company' && award.buyer.fromSeap ? [`${t`Instituția`}: ${seapNameText()}`] : []),
   ]

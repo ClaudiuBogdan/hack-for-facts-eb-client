@@ -116,8 +116,7 @@ export function AnswerTime({ query, answer, onChange, className }: { readonly qu
   const max = Math.max(1, ...points.map(figure))
   const shown = points.find((point) => point.bucket === active) ?? points[points.length - 1]
   const group = query.dupa
-  const split = population.kindSplitUntil
-  const dashed = (bucket: string) => (answer.period !== null && clippedBucket(bucket, answer.period) !== null) || (split !== undefined && bucketStart(bucket) > split)
+  const dashed = (bucket: string) => (answer.period !== null && clippedBucket(bucket, answer.period) !== null) || (population.openFrom !== undefined && bucketStart(bucket) >= population.openFrom)
   const labelled = points.length <= 16
   return (
     <figure className={className}>
@@ -323,8 +322,8 @@ export function AnswerTable({
  * The records themselves, the answer's first tab: the rows the figures count —
  * the same filters, the same months, the same data build — 25 at a time, the
  * largest or the newest first (a header orders them), each opening its own
- * page. One row per counted record: a consortium's award lists once per
- * member, as it is counted, its value once. The list's total IS the count.
+ * page. One row per counted record: a contract won jointly or over several
+ * lots lists once, as it is counted. The list's total IS the count.
  */
 export function AnswerRecords({
   query,
@@ -459,7 +458,7 @@ export function AnswerRecords({
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="tabular-nums">
           {total !== null && page === 1 && !more ? listTotalText(total) : t`${first}–${first + rows.length - 1} din ${countText(total ?? 0)}`}
-          {query.tip !== 'directe' ? ` · ${t`o asociere apare o dată pentru fiecare membru, cu valoarea o singură dată`}` : ''}
+          {query.tip === 'contracte' ? ` · ${t`un contract câștigat în asociere apare o singură dată`}` : ''}
         </span>
         {/* Past the first page, a reader not signed in gets the way to sign in where the pages were; nothing moves on while the reader is not known. */}
         {gate === 'sign-in' || gate === 'renew' ? (

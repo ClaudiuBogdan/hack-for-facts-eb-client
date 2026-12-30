@@ -223,6 +223,12 @@ describe('AnswerRecords', () => {
     expect(last()).toMatchObject({ sort: 'date_desc' })
     expect(screen.queryByRole('button', { name: /Cele mai noi/u })).toBeNull()
     expect(screen.queryByText(/100/u)).toBeNull()
+    expect(screen.queryByText(/câștigat în asociere/u)).toBeNull()
+  })
+
+  it('says under the contracts, and only there, that a joint win is one row', () => {
+    render(<Records query={queryOf({ tip: 'contracte' })} />)
+    expect(screen.getByText(/un contract câștigat în asociere apare o singură dată/u)).toBeInTheDocument()
   })
 })
 

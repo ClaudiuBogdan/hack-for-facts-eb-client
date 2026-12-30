@@ -12027,6 +12027,14 @@ msgstr "The year {0} in the address lies outside the series; the whole span {1}�
 msgid "anul {year} e în curs"
 msgstr "{year} is still in progress"
 
+#: src/features/procurement/lib/analytics-text.ts:193
+msgid "Anul {year} e incomplet: contractele subsecvente apar în SEAP, de obicei, abia la circa un an după semnare."
+msgstr "The year {year} is incomplete: subsequent contracts usually appear in SEAP only about a year after signing."
+
+#: src/features/procurement/lib/analytics-text.ts:193
+msgid "Anul {year} e incomplet."
+msgstr "The year {year} is incomplete."
+
 #: src/features/parliament/components/bills-stages-controls.tsx:153
 msgid "Anul acesta"
 msgstr "This year"
@@ -22134,6 +22142,10 @@ msgstr "contracts not published, or their number not shown here"
 #~ msgid "contracte nepublicate sau nenumărate aici"
 #~ msgstr "contracts not published or not counted here"
 
+#: src/features/procurement/lib/analytics-text.ts:155
+msgid "Contracte obișnuite și contracte subsecvente (comenzi în baza unui acord-cadru). Acordurile-cadru nu intră aici. Un contract câștigat de mai multe firme se numără o dată în total și nu e trecut la niciuna în clasamentul firmelor. Banii sunt provizorii."
+msgstr "Ordinary contracts and subsequent contracts (orders under a framework agreement). Framework agreements are not included. A contract won by several companies counts once in the total and is credited to none of them in the company ranking. The money is provisional."
+
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:113
 msgid "Contracte și acorduri-cadru"
 msgstr "Contracts and framework agreements"
@@ -22322,6 +22334,10 @@ msgstr "the contracts the firm won in the period, in the analysis; framework agr
 msgid "contractele câștigate de partener în perioadă, în analiză"
 msgstr "the contracts the partner won in the period, in the analysis"
 
+#: src/features/procurement/lib/analytics-questions.ts:79
+msgid "Contractele câștigate împreună cu alte firme apar separat. O firmă cu două CUI-uri apare de două ori."
+msgstr "Contracts won together with other companies are shown separately. A company with two tax codes appears twice."
+
 #: src/features/procurement/lib/supplier-text.ts:50
 msgid "Contractele câștigate printr-o procedură nu pot fi citite acum."
 msgstr "The contracts won through a procedure cannot be read right now."
@@ -22356,8 +22372,8 @@ msgid "Contractele de achiziție publică atribuite unei firme, din SEAP: de cin
 msgstr "The public procurement contracts awarded to a company, from SEAP: by whom, what, for how much and when."
 
 #: src/features/procurement/lib/analytics-text.ts:155
-msgid "Contractele de sine stătătoare din anunțurile de atribuire, fără acorduri-cadru și fără contracte subsecvente. Numărăm rânduri: o asociere are un rând pe firmă. Banii sunt provizorii."
-msgstr "Standalone contracts from award notices, without framework agreements or subsequent contracts. We count rows: a consortium has one row per company. The money is provisional."
+#~ msgid "Contractele de sine stătătoare din anunțurile de atribuire, fără acorduri-cadru și fără contracte subsecvente. Numărăm rânduri: o asociere are un rând pe firmă. Banii sunt provizorii."
+#~ msgstr "Standalone contracts from award notices, without framework agreements or subsequent contracts. We count rows: a consortium has one row per company. The money is provisional."
 
 #: src/features/procurement/lib/award-marks-text.ts:10
 msgid "Contractele din {words}, după dată și valoare"
@@ -27705,12 +27721,12 @@ msgstr "Since 2023, the court's staff costs and the costs linked to them have be
 #~ msgstr "Since 2026, rows come mostly from e-licitație, which does not distinguish framework agreements: it counts them as awards, so they are missing here."
 
 #: src/features/procurement/lib/analytics-text.ts:191
-msgid "Din 2026, rândurile vin mai ales din e-licitație: comparați cu anii dinainte cu grijă."
-msgstr "Since 2026, rows come mostly from e-licitație: compare with earlier years carefully."
+#~ msgid "Din 2026, rândurile vin mai ales din e-licitație: comparați cu anii dinainte cu grijă."
+#~ msgstr "Since 2026, rows come mostly from e-licitație: compare with earlier years carefully."
 
 #: src/features/procurement/lib/analytics-text.ts:190
-msgid "Din 2026, rândurile vin mai ales din e-licitație: comparați cu anii dinainte cu grijă. Se numără tot doar contractele de sine stătătoare."
-msgstr "Since 2026, rows come mostly from e-licitație: compare with earlier years carefully. Only standalone contracts are counted, as before."
+#~ msgid "Din 2026, rândurile vin mai ales din e-licitație: comparați cu anii dinainte cu grijă. Se numără tot doar contractele de sine stătătoare."
+#~ msgstr "Since 2026, rows come mostly from e-licitație: compare with earlier years carefully. Only standalone contracts are counted, as before."
 
 #: src/features/elections/analytics/components/mandate-view.tsx:56
 msgid "din 41 și București"
@@ -43967,8 +43983,8 @@ msgid "Mai alege o instituție."
 msgstr "Choose one more institution."
 
 #: src/features/procurement/components/analytics/analytics-years.tsx:212
-msgid "Mai ales din e-licitație: comparați cu grijă."
-msgstr "Mostly from e-licitație: compare carefully."
+#~ msgid "Mai ales din e-licitație: comparați cu grijă."
+#~ msgstr "Mostly from e-licitație: compare carefully."
 
 #: src/features/national-budget/home/lib/home-format.ts:87
 msgid "mai ales dobânzi la datoria publică; și comisioane, rambursări de împrumuturi"
@@ -50212,8 +50228,8 @@ msgid "Numărăm doar dosarele în care numele unei părți a fost potrivit cu C
 msgstr "We count only the cases in which a party's name was matched to the company's CUI through a published match. The company may also be a party to other cases. People in the cases are not named."
 
 #: src/features/procurement/lib/analytics-questions.ts:62
-msgid "Numărăm rânduri: o asociere sau un lot contează de mai multe ori."
-msgstr "We count rows: a consortium or a lot counts more than once."
+#~ msgid "Numărăm rânduri: o asociere sau un lot contează de mai multe ori."
+#~ msgstr "We count rows: a consortium or a lot counts more than once."
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:226
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:305
@@ -50636,8 +50652,8 @@ msgid "O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și
 msgstr "A direct purchase from SEAP: what was bought, from whom, for how much and how it was done."
 
 #: src/features/procurement/components/analytics/analytics-answer.tsx:462
-msgid "o asociere apare o dată pentru fiecare membru, cu valoarea o singură dată"
-msgstr "a consortium appears once per member, its value only once"
+#~ msgid "o asociere apare o dată pentru fiecare membru, cu valoarea o singură dată"
+#~ msgstr "a consortium appears once per member, its value only once"
 
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:286
 #: src/features/public-enterprises/lib/enterprise-text.ts:262
@@ -57957,8 +57973,8 @@ msgstr "Rows per page"
 #~ msgstr "Randuri sursa"
 
 #: src/features/procurement/lib/analytics-questions.ts:78
-msgid "Rânduri, nu contracte; o firmă cu două CUI-uri apare de două ori."
-msgstr "Rows, not contracts; a company with two tax IDs appears twice."
+#~ msgid "Rânduri, nu contracte; o firmă cu două CUI-uri apare de două ori."
+#~ msgstr "Rows, not contracts; a company with two tax IDs appears twice."
 
 #: src/components/ui/pagination.tsx:88
 msgid "Rânduri:"
@@ -61669,9 +61685,13 @@ msgstr "loading…"
 msgid "Se încarcă…"
 msgstr "Loading…"
 
+#: src/features/procurement/lib/analytics-questions.ts:104
+msgid "Se numără contractele obișnuite și cele subsecvente; acordurile-cadru nu intră."
+msgstr "Ordinary and subsequent contracts are counted; framework agreements are not."
+
 #: src/features/procurement/lib/analytics-questions.ts:103
-msgid "Se numără doar contractele de sine stătătoare: plafoanele acordurilor-cadru și contractele subsecvente nu intră."
-msgstr "Only standalone contracts are counted: framework agreement ceilings and subsequent contracts are left out."
+#~ msgid "Se numără doar contractele de sine stătătoare: plafoanele acordurilor-cadru și contractele subsecvente nu intră."
+#~ msgstr "Only standalone contracts are counted: framework agreement ceilings and subsequent contracts are left out."
 
 #: src/features/ngos/registry/finder/components/finder-export.tsx:67
 msgid "Se pregătește fișierul…"
@@ -65843,6 +65863,18 @@ msgstr "Suma celor două solduri"
 msgid "Suma din contract, nu banii plătiți."
 msgstr "The amount in the contract, not the money paid."
 
+#: src/features/procurement/lib/contract-award-model.ts:423
+msgid "Suma e în verificare: același plafon pare adunat o dată pentru fiecare lot. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri."
+msgstr "The amount is being checked: the same ceiling seems to have been added once for each lot. We show it as it appears in SEAP, but we do not add it to totals."
+
+#: src/features/procurement/lib/contract-award-model.ts:422
+msgid "Suma e în verificare: nu se potrivește cu estimarea din același anunț. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri."
+msgstr "The amount is being checked: it does not match the estimate in the same notice. We show it as it appears in SEAP, but we do not add it to totals."
+
+#: src/features/procurement/lib/contract-award-model.ts:424
+msgid "Suma e în verificare. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri."
+msgstr "The amount is being checked. We show it as it appears in SEAP, but we do not add it to totals."
+
 #: src/features/procurement/lib/caveat-text.ts:268
 msgid "Suma nerepartizată este numărată în regiunea membrului care reprezintă asocierea."
 msgstr "Suma nerepartizată este numărată în regiunea membrului care reprezintă asocierea."
@@ -66568,8 +66600,8 @@ msgstr "Sources: the official results."
 #~ msgstr "The sources cover each year differently, and since 2026 they do not distinguish framework agreements: watch the shape, not the level."
 
 #: src/features/procurement/lib/analytics-questions.ts:101
-msgid "Sursele acoperă diferit fiecare an, iar din 2026 rândurile vin mai ales din e-licitație: urmăriți forma, nu nivelul."
-msgstr "The sources cover each year differently, and since 2026 rows come mostly from e-licitație: watch the shape, not the level."
+#~ msgid "Sursele acoperă diferit fiecare an, iar din 2026 rândurile vin mai ales din e-licitație: urmăriți forma, nu nivelul."
+#~ msgstr "The sources cover each year differently, and since 2026 rows come mostly from e-licitație: watch the shape, not the level."
 
 #: src/features/public-enterprises/lib/enterprise-text.ts:251
 #~ msgid "Sursele consultate nu au înregistrări pentru această firmă."
@@ -70514,6 +70546,10 @@ msgstr "Latest changes"
 #~ msgid "Ultimele numere din Monitorul Oficial"
 #~ msgstr "Latest Official Gazette issues"
 
+#: src/features/procurement/lib/analytics-questions.ts:102
+msgid "Ultimele trimestre sunt incomplete: contractele subsecvente apar în SEAP, de obicei, abia la circa un an după semnare."
+msgstr "The last quarters are incomplete: subsequent contracts usually appear in SEAP only about a year after signing."
+
 #: src/features/parliament/components/parliament-main-head.tsx:103
 msgid "Ultimele voturi din plen"
 msgstr "Latest plenary votes"
@@ -70680,6 +70716,10 @@ msgstr "a code"
 msgid "Un cod substitut (precum 0000 sau 9999) nu indică o activitate: nicio activitate principală presupusă."
 msgstr "A placeholder code (such as 0000 or 9999) indicates no activity: no main activity is assumed."
 
+#: src/features/procurement/components/analytics/analytics-answer.tsx:461
+msgid "un contract câștigat în asociere apare o singură dată"
+msgstr "a contract won jointly appears once"
+
 #: src/routes/procurement/contract-awards/$id.tsx:75
 msgid "Un contract de achiziție publică atribuit, din SEAP: ce s-a atribuit, cui, cu cât și când."
 msgstr "A public procurement contract award, from SEAP: what was awarded, to whom, for how much and when."
@@ -70691,6 +70731,10 @@ msgstr "A public procurement contract from SEAP: what was awarded, to whom, for 
 #: src/features/procurement/lib/buyer-text.ts:378
 msgid "Un contract din cele {all} atribuite în {year} a fost negociat fără anunț prealabil."
 msgstr "One of the {all} awarded in {year} was negotiated without prior notice."
+
+#: src/features/procurement/lib/analytics-questions.ts:63
+msgid "Un contract pentru mai multe loturi sau câștigat de mai multe firme se numără o singură dată."
+msgstr "A contract covering several lots, or won by several companies, counts only once."
 
 #: src/features/procurement/lib/contract-award-context-text.ts:37
 msgid "Un contract subsecvent este o comandă făcută în baza unui acord-cadru semnat mai devreme."

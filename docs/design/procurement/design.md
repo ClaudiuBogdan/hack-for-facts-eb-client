@@ -2022,13 +2022,15 @@ brief was critiqued by Codex `gpt-6-astra` (xhigh) before the build.
   unused declared variable is a 400. The page sends each read as its own
   request, so one failure leaves the rest of the answer.
 - **Populations.** Direct purchases: clean money without VAT, comparable
-  from 2019. Contracts: award rows and framework rows together; money
-  provisional (framework ceilings and call-offs; ~25.7% of rows valued);
-  counts are rows (an association member or a lot is a row); a firm's money
-  withholds association money (`valueWithheldAssociationSum`). Frameworks:
+  from 2019. Contracts: ordinary contracts and call-offs, money provisional;
+  one record per contract, also when it was won jointly or covers several
+  lots; a firm's money withholds association money
+  (`valueWithheldAssociationSum`). Frameworks:
   ceilings, not spend. Both populations are complete through May 2026
   (`readCutoffOutcome`).
-- **The record kind splits only SEAP's export.** e-licitatie's award
+- **The record kind split only SEAP's export** (as read in September 2026;
+  the contract build since then holds one source from 2021 and names every
+  record's role). e-licitatie's award
   notices carry no kind, so their frameworks and call-offs are awards
   (scrapper `PROCUREMENT_SERVING_REVIEW_2026-08-05.md`), and from January
   2026 the rows come mostly from e-licitatie: framework rows fall from
@@ -2142,11 +2144,15 @@ the map files after the figures).
   seat, not where the money is spent.
 - **The cutoff is national**, from the population's monthly counts; never
   from a narrow selection.
-- **Contracts and frameworks past 2025 are said to be mixed:** a note under
-  the headline when the period reaches 2026, the 2026 bars dashed („fără
-  deosebirea acordurilor-cadru"), and no change figure for either
-  population in any window (`kindSplitUntil`, `changes: false` in the
-  registry). Framework records open newest first — there is no value to
+- **Contracts and frameworks say which year is incomplete** (owner, 30
+  December 2026): a note when the period reaches the year SEAP does not hold
+  whole yet, for contracts with the reason (call-offs are usually published
+  about a year after they are signed), its bars dashed, and no change figure
+  for either population in any window (`openFrom`, from `SEAP_WHOLE_YEAR`,
+  and `changes: false` in the registry). A contract count holds ordinary
+  contracts and call-offs, never a framework. A contract won jointly or over
+  several lots counts once; in the ranking by firm, one won jointly stands in
+  its own row and in no firm's. Framework records open newest first — there is no value to
   rank them by.
 - **Facets are one band below the answer**, not a permanent side panel
   (Astra: three facet dimensions cannot feed four panels, and they compete
@@ -2509,11 +2515,12 @@ answer's, before the source line:
   („MLD. LEI, FĂRĂ TVA", „MII DE CONTRACTE ATRIBUITE"), so the bars read
   without pointing. The years the page's window covers are solid, the rest
   light. A year the data does not finish is dashed and says „până în mai"
-  under its label. So is a year whose sources mix, e.g. contracts from 2026.
+  under its label. So is, for contracts and frameworks, the year SEAP does
+  not hold whole yet (§18.4).
 - **The tooltip**, on pointing or focus, gives the year's count, its lei
   („fără TVA" or „provizoriu"), the change on the year before (only for
-  whole years of a population that compares), the kind-split note for mixed
-  years, and what a click does („Clic: doar 2024", or „Anul ales"). It sits
+  whole years of a population that compares), the note of an incomplete
+  year, and what a click does („Clic: doar 2024", or „Anul ales"). It sits
   beside the column, at the top of the plot, and never covers its bar.
 - **A click takes the year** as the page's period. On a touch screen the
   first tap shows the tooltip and the second takes the year.

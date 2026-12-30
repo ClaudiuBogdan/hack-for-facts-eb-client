@@ -20,7 +20,7 @@ import { AddFilter, QuestionsMenu } from './analytics-controls'
 import { PeriodMenu } from './analytics-period-menu'
 import { NotesMarker, ShareIcon } from './analytics-answer'
 import { FiltersButton } from './analytics-filters'
-import { cpvLabel, droppedCountText, headline, headlineParts, kindSplitNote, moneyText, monthsText, buyerFilterLabel, periodText, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
+import { cpvLabel, droppedCountText, headline, headlineParts, moneyText, monthsText, openYearNote, buyerFilterLabel, periodText, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
 import { figuresOf, filterChipLabel, type Figure } from './analytics-view'
 import { OldPortalNote } from '../profile/old-portal-note'
 
@@ -243,12 +243,11 @@ export function AnalyticsHead({
 /**
  * A tab's count, in a slot of its own height: a bone while it is read, the
  * count, or nothing — the bar never moves. Its months on hover (each
- * population counts its own), and the record kinds' caveat marked where its
- * months run past the split, as the population's own page says it.
+ * population counts its own), and the incomplete year said where its months
+ * reach it, as the population's own page says it.
  */
 function TabCount({ tip, count }: { readonly tip: PopulationId; readonly count: PopulationCounts[PopulationId] }) {
-  const split = POPULATIONS[tip].kindSplitUntil
-  const note = split && count.period && count.period.to > split ? kindSplitNote(tip) : null
+  const note = count.period ? openYearNote(tip, count.period.to) : null
   const months = count.period ? monthsText(count.period) : null
   return (
     <span className="flex h-4 items-center text-xs tabular-nums text-muted-foreground" title={count.value != null ? [months, note].filter(Boolean).join(' · ') : undefined}>

@@ -15,7 +15,7 @@ import {
   degradedNote,
   firmPlaceWithheldText,
   keyLabel,
-  kindSplitNote,
+  openYearNote,
   moneyText,
   percentText,
   recordsCount,
@@ -129,7 +129,7 @@ export function shareUrl(query: Query, answer: Answer, view: RecordsView | null 
 export interface ReadoutNotes {
   /** What the address held that the page could not use. */
   readonly unread: string | null
-  /** What the numbers cannot say for this window: before the first year, past the kind split, the API's partial verdict. */
+  /** What the numbers cannot say for this window: before the first year, in the incomplete one, the API's partial verdict. */
   readonly warnings: readonly string[]
   /** The ready question's own warning, when the address is one. */
   readonly trap: string | null
@@ -142,14 +142,17 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
   const population = POPULATIONS[query.tip]
   // A question's warning belongs to its own address, never to a default an unread address fell back to.
   const question = unread.length === 0 ? QUESTIONS.find((item) => questionServed(item) && JSON.stringify(searchOf(item.query)) === JSON.stringify(searchOf(query))) : undefined
-  const split = population.kindSplitUntil
   const now = answer.figures.data?.now ?? null
   const warnings: string[] = []
   // Contracts and frameworks: a window reaching before the floor's own month (not its rounded year); direct purchases: before their first year.
   const floor = population.cutoff === 'contract' ? (answer.cutoff?.contractFloor ?? null) : null
   const firstMonth = floor ? floor.slice(0, 7) : `${comparableFromOf(population, null)}-01`
   if (answer.period && answer.period.from < firstMonth) warnings.push(beforeComparableNote(query.tip, floor))
-  if (split && answer.period && answer.period.to > split) warnings.push(kindSplitNote(query.tip))
+  const own = question?.trap ? i18n._(question.trap) : null
+  const open = answer.period ? openYearNote(query.tip, answer.period.to) : null
+  // The question over quarters says it of its own last ones: its words are the warning, once.
+  const ownIsOpen = open !== null && question?.id === 'trimestre'
+  if (open) warnings.push(ownIsOpen && own ? own : open)
   if (now?.answerability === 'degraded') warnings.push(degradedNote(now.undated, now.undatedMoney))
   if (now?.answerability === 'abstained') warnings.push(t`Sursa nu răspunde pentru această selecție: cifrele lipsesc, nu sunt zero.`)
   return {
@@ -165,7 +168,7 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
             .join(' ')
         : null,
     warnings,
-    trap: question?.trap ? i18n._(question.trap) : null,
+    trap: ownIsOpen ? null : own,
   }
 }
 
