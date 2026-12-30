@@ -65,7 +65,7 @@ export const Route = createFileRoute('/procurement/contract-awards/$id')({
     const award = read?.kind === 'found' ? read.award : null
     const authority = authorityNameOf(award)
     const buyer = award?.buyer
-    const title = buildContractAwardDocumentTitle(translator, { title: award?.title, authorityName: authority })
+    const title = buildContractAwardDocumentTitle(translator, { title: award?.title, authorityName: authority, awardDay: award?.awardDay })
     const description = award?.title
       ? describeTitled(
           award.title,

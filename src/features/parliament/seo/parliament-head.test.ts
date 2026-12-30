@@ -20,6 +20,7 @@ const BILL_23604: ParliamentRecordFacts = {
   title: 'Proiect de Lege pentru aprobarea Ordonanţei de urgenţă a Guvernului nr.40/2026 privind stabilirea unor măsuri la nivelul administraţiei publice centrale',
   summary: 'Proiectul de lege are ca obiect de reglementare stabilirea unor măsuri la nivelul administraţiei publice centrale.',
   status: 'adoptat',
+  chamber: 'camera',
 }
 const BILL_23510: ParliamentRecordFacts = {
   kind: 'bill',
@@ -28,6 +29,7 @@ const BILL_23510: ParliamentRecordFacts = {
   title: 'Proiect de Lege pentru modificarea şi completarea Ordonanţei Guvernului nr.1/2000 privind organizarea activităţii şi funcţionarea instituţiilor de medicină legală',
   summary: 'Proiectul de lege are ca obiect de reglementare modificarea şi completarea Ordonanţei Guvernului nr.1/2000.',
   status: 'la comisii',
+  chamber: 'camera',
 }
 
 describe('parliament record heads (gsc-duplicates-20261207)', () => {
@@ -73,7 +75,7 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
     expect(image(BILL_23604, { locale: 'en' })[0]).not.toContain('lang=en')
     expect(image(BILL_23604, { locale: 'en', imageLang: 'en' })[0]).toBe(`${SITE}/parlament/proiecte/23604/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS.bill}`)
 
-    const vote = { kind: 'vote', path: '/parlament/voturi/camera/cdep%3A37477', chamber: 'camera', title: 'Vot final adoptare', heldAt: '2026-10-21T12:00:00Z', outcome: 'adoptat', votesFor: 210, votesAgainst: 45, abstentions: 1, final: true } as const
+    const vote = { kind: 'vote', path: '/parlament/voturi/camera/cdep%3A37477', chamber: 'camera', title: 'Vot final adoptare', billNumber: null, heldAt: '2026-10-21T12:00:00Z', outcome: 'adoptat', votesFor: 210, votesAgainst: 45, abstentions: 1, final: true } as const
     expect(image(vote)).toEqual([`${SITE}/parlament/voturi/camera/cdep%3A37477/share-image.png?iv=${SHARE_IMAGE_VERSIONS.vote}`, 'Vot: Camera Deputaților, 21 octombrie 2026'])
     expect(image({ ...vote, final: false })).toEqual([undefined, undefined])
   })
@@ -85,6 +87,7 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
         path: '/parlament/voturi/camera/cdep%3A37477',
         chamber: 'camera',
         title: 'Proiectul de Lege privind aprobarea OUG nr. 40/2026',
+        billNumber: null,
         heldAt: '2026-10-21T12:00:00Z',
         outcome: 'adoptat',
         votesFor: 210,
@@ -227,7 +230,7 @@ describe('committees of one name in two legislatures (GSC-001 A5)', () => {
 
 it('labels a joint vote independently of its route and counts one abstention', () => {
   const head = buildParliamentRecordHead({
-    facts: { kind: 'vote', chamber: 'comun', title: 'Vot', path: '/parlament/voturi/camera/test', outcome: 'egalitate', votesFor: 4, votesAgainst: 4, abstentions: 1, heldAt: null, final: false },
+    facts: { kind: 'vote', chamber: 'comun', title: 'Vot', billNumber: null, path: '/parlament/voturi/camera/test', outcome: 'egalitate', votesFor: 4, votesAgainst: 4, abstentions: 1, heldAt: null, final: false },
     siteUrl: SITE, locale: 'ro',
   })
   expect(descriptionOf(head)).toContain('Egalitate: 4 pentru, 4 împotrivă, 1 abținere. Camerele reunite')

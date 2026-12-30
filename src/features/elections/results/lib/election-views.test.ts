@@ -1,8 +1,20 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ElectionEvent, ElectionOccurrence, ElectionResult } from '@/schemas/elections-catalog'
 import { contest, day, event, result, turnout, votes } from '../../test/catalog-fixtures'
 import type { MayoraltyEdition } from '../../analytics/lib/mayoralties'
+import type * as Lines from '../../analytics/lib/lines'
 import { leaderOf, leadingSource, mayorCountsOf, mayorRowsOf, questionSource, sourcesOf, viewOf, type ViewSource } from './election-views'
+
+/** The language of the response being written: the test build itself translates nothing. */
+const response = vi.hoisted(() => ({ language: 'ro' }))
+vi.mock('../../analytics/lib/lines', async (importOriginal) => {
+  const lines = await importOriginal<typeof Lines>()
+  return { ...lines, lineLabel: (line: Lines.Line) => (line === 'ind' && response.language === 'en' ? 'Independents' : lines.lineLabel(line)) }
+})
+
+afterEach(() => {
+  response.language = 'ro'
+})
 
 const occurrence = (family: string, year: number, date: string, extra: Partial<ElectionOccurrence>): ElectionOccurrence =>
   day(date, { occurrenceKey: `ro:${family}:${year}:${date}`, eventKey: `ro:${family}:${year}`, ...extra })
@@ -200,6 +212,15 @@ describe('the mayoralties', () => {
     expect(rows.reduce((sum, row) => sum + (row.seats ?? 0), 0)).toBe(counts.counted)
     // Several people, never one: neither can come first.
     expect(rows.filter((row) => row.bucket).map((row) => row.name)).toEqual(['Independenți', 'Alte liste'])
+  })
+
+  it.each([['ro', 'en', 'Independents'], ['en', 'ro', 'Independenți']])('counted once for a page in %s, name the independents in the language of the page in %s', (first, second, independents) => {
+    response.language = first
+    const counts = mayorCountsOf(edition([['psd', 'PSD', 50], ['ind', 'Ana Exemplu', 43]]))
+    response.language = second
+    expect(mayorRowsOf(counts).map(({ name, seats }) => [name, seats])).toEqual([['PSD', 50], [independents, 43]])
+    // The counts are kept for every page, so they hold no word of one language.
+    expect(JSON.stringify(counts)).not.toMatch(/Independ/u)
   })
 
   it('travel as plain data', () => {

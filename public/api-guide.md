@@ -71,7 +71,7 @@ What the counts and amounts mean:
 
 ## INS statistics
 
-Open `/ins/seturi/{cod}` with an INS Tempo code from the [list of datasets](https://transparenta.eu/ins/seturi), or `/ins/seturi/{cod}.md` for Markdown.
+Open `/ins/seturi/{cod}` with an INS Tempo code from the [list of datasets](https://transparenta.eu/ins/seturi), or `/ins/seturi/{cod}.md` for Markdown. A locality's main figures beside its county and the country are at `/ins/teritorii/{siruta}`, for example [Cluj-Napoca](https://transparenta.eu/ins/teritorii/54975).
 
 - Read the selection table before the figure. Without parameters a dataset opens on one territory, Romania where the dataset has a national figure, and on one category of each dimension, which may not be the total: `CON111B` opens on output, not on GDP.
 - `teritoriu`: `cod:RO` for the country, `cod:CJ` for a county or `siruta:54975` for a locality, where the dataset covers it. A place chosen in `clasificari` goes before it.

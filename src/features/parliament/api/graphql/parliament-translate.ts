@@ -116,6 +116,12 @@ export function deriveGroupId(
 }
 
 /**
+ * Whether an address can name a group: a folded name and a chamber, as `deriveGroupId` writes them (`-camera` is the
+ * mock data's). It says nothing of whether the group is listed.
+ */
+export const isGroupIdentifier = (value: string): boolean => /^[a-z0-9]+(?:-[a-z0-9]+)*-(?:camera_deputatilor|camera|senat|comun)$/u.test(value)
+
+/**
  * Group colour resolution lives in ONE place — `lib/group-colors.ts`
  * (`resolveGroupColor` + `GROUP_BRAND_COLORS`). These thin re-exports keep the
  * existing import sites working while delegating to that single source of truth;

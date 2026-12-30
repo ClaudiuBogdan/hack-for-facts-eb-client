@@ -34,7 +34,7 @@ describe('the authority portfolio’s head', () => {
       { rel: 'alternate', hrefLang: 'en', href: 'https://transparenta.eu/public-enterprises/authorities/4270740?lang=en' },
       { rel: 'alternate', hrefLang: 'x-default', href: 'https://transparenta.eu/public-enterprises/authorities/4270740' },
     ])
-    expect(JSON.parse(head.scripts[0]!.children)).toEqual({ '@context': 'https://schema.org', '@type': 'Organization', name: 'Consiliul Local Sibiu', taxID: '4270740', url: 'https://transparenta.eu/public-enterprises/authorities/4270740' })
+    expect(JSON.parse(head.scripts[0]!.children)).toEqual({ '@context': 'https://schema.org', '@type': 'Organization', '@id': 'https://transparenta.eu/public-enterprises/authorities/4270740#organization', name: 'Consiliul Local Sibiu', taxID: '4270740' })
   })
 
   it('says the announcements’ count for an authority only they name, and gives English its own canonical', () => {

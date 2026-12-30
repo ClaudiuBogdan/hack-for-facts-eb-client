@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contest as contestOf, event as eventOf, result as resultOf } from '@/features/elections/test/catalog-fixtures'
 import { indexedLinks } from '@/test/route-head'
@@ -131,6 +133,42 @@ describe('/alegeri/contest/$contestKey', () => {
     expect(crumbOf(route.head({ params: { contestKey: KEY }, loaderData: { contest: county }, match: { context: { locale: 'ro', queryClient: queryClient() } } }))).toBe('Județul Vrancea · Camera Deputaților')
     const pending = route.head({ params: { contestKey: KEY }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
     expect(pending.meta[0]).toEqual({ title: `Scrutinul ${KEY} — Alegeri — Transparenta.eu` })
+  })
+})
+
+describe('what the page of a contest says of itself', () => {
+  const describedIn = (locale: string, extra: Parameters<typeof contestOf>[0]) =>
+    route.head({ params: { contestKey: KEY }, loaderData: { contest: contestOf(extra) }, match: { context: { locale, queryClient: queryClient() } } }).meta.find(({ name }) => name === 'description')?.['content']
+
+  it.each(['mayor', 'general_mayor', 'county_council_president', 'president'])('the votes of the candidates, for the one seat of %s', (office) => {
+    for (const locale of ['ro', 'en']) {
+      expect(describedIn(locale, { office })).toMatch(/^Scrutinul pentru funcția .* în VICTORIA \(IAȘI\): voturile candidaților și prezența la vot, unde sunt publicate\.$/u)
+    }
+  })
+
+  it('promises no figure where the result or the contest itself is not there', () => {
+    // No result, one not read in time, or one with mandates alone: the page then has no votes to show.
+    for (const result of [{ result: null }, {}]) {
+      const head = route.head({ params: { contestKey: KEY }, loaderData: { contest: contestOf({ office: 'mayor' }), ...result }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
+      expect(head.meta.find(({ name }) => name === 'description')?.['content']).toMatch(/, unde sunt publicate\.$/u)
+    }
+    const pending = route.head({ params: { contestKey: KEY }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
+    expect(pending.meta.find(({ name }) => name === 'description')?.['content']).toBe('Un scrutin dintr-o alegere: voturile și prezența la vot, unde sunt publicate.')
+  })
+
+  it('has its sentences in English in the catalogue: the test build translates nothing', () => {
+    const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8')
+    for (const [source, english] of [
+      ['Scrutinul pentru funcția {office} în {place}: voturile candidaților și prezența la vot, unde sunt publicate.', "The contest for {office} in {place}: candidates' votes and turnout, where published."],
+      ['Scrutinul pentru funcția {office} în {place}: voturile partidelor și prezența la vot, unde sunt publicate.', "The contest for {office} in {place}: parties' votes and turnout, where published."],
+    ]) expect(catalog).toContain(`msgid "${source}"\nmsgstr "${english}"\n`)
+  })
+
+  it('the votes of the parties, for the seats of a council, and a referendum’s own question', () => {
+    expect(describedIn('ro', { office: 'local_council' })).toMatch(/: voturile partidelor și prezența la vot, unde sunt publicate\.$/u)
+    expect(describedIn('ro', { office: 'referendum:q1', ballotQuestion: 'Sunteți de acord?' })).toBe('Sunteți de acord?')
+    // Its question not known: no parties are named.
+    expect(describedIn('ro', { office: 'referendum:q1', ballotQuestion: null })).toBe('Un scrutin dintr-o alegere: voturile și prezența la vot, unde sunt publicate.')
   })
 })
 
