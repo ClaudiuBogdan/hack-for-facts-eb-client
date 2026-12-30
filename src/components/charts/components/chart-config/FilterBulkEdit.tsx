@@ -56,7 +56,8 @@ export function FilterBulkEdit({ withCard = true, onClose }: FilterBulkEditProps
         <div className="py-6">
             <div className="flex items-center justify-between mb-4">
                 <div>
-                    <h2 className="text-lg font-semibold"><Trans>Bulk edit filters</Trans></h2>
+                    {/* Without its card it stands in a window that has the title. */}
+                    {withCard ? <h2 className="text-lg font-semibold"><Trans>Bulk edit filters</Trans></h2> : null}
                     <p className="text-sm text-muted-foreground"><Trans>Find a filter value and replace it in all series.</Trans></p>
                 </div>
                 <RefreshCw className="h-4 w-4 text-muted-foreground" />

@@ -17,6 +17,18 @@ vi.mock('@/features/landing/components/search/global-search-dialog', () => ({
   GlobalSearchDialog: ({ open }: { readonly open: boolean }) => (open ? <div data-testid="global-search-dialog" /> : null),
 }))
 
+/** The search of the last navigation, built from the address the reader is on. */
+const lastSearch = (previous: Record<string, unknown>) =>
+  (navigate.mock.lastCall as [{ search: (previous: Record<string, unknown>) => Record<string, unknown> }])[0].search(previous)
+
+it.each(['Go to Map', 'Go to Entity Table', 'Go to Chart View'])('takes the language of the address along, and nothing else of it (%s)', (name) => {
+  render(<FloatingQuickNav mapViewType="UAT" mapActive tableActive chartActive filterInput={defaultMapFilters} />)
+  fireEvent.click(screen.getByRole('button', { name }))
+  expect(lastSearch({ lang: 'en', q: 'x' })).toMatchObject({ lang: 'en' })
+  expect(lastSearch({ lang: 'en', q: 'x' })).not.toHaveProperty('q')
+  expect(lastSearch({})).not.toHaveProperty('lang')
+})
+
 describe('entity table navigation preserves selected institutions', () => {
   beforeEach(() => navigate.mockClear())
 
@@ -31,12 +43,10 @@ describe('entity table navigation preserves selected institutions', () => {
       const filter = { ...defaultMapFilters, is_territorial_executive: undefined, ...selection }
       const { unmount } = render(<FloatingQuickNav mapViewType={mapViewType} tableActive filterInput={filter} />)
       fireEvent.click(screen.getByRole('button', { name: 'Go to Entity Table' }))
-      expect(navigate).toHaveBeenLastCalledWith({
-        to: '/public-institutions',
-        search: {
-          view: 'table', sortOrder: 'desc', page: 1, pageSize: 25,
-          filter: { ...filter, currency: undefined, inflation_adjusted: undefined },
-        },
+      expect(navigate).toHaveBeenLastCalledWith(expect.objectContaining({ to: '/public-institutions' }))
+      expect(lastSearch({})).toEqual({
+        view: 'table', sortOrder: 'desc', page: 1, pageSize: 25,
+        filter: { ...filter, currency: undefined, inflation_adjusted: undefined },
       })
       unmount()
     }

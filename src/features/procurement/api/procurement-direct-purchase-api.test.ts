@@ -278,6 +278,28 @@ describe('the context', () => {
     expect(context.years?.find((point) => point.year === PART)).toEqual({ year: PART, count: 3, value: 30 })
   })
 
+  it('reads the pair’s years through a purchase dated after the year in progress', async () => {
+    const next = `${PART + 1}-01`
+    answer({
+      ...handlers,
+      ProcurementDirectPurchasePair: () => ({
+        pairYearsCount: series([[`${LATEST}`, '1'], [`${PART}`, '4'], [`${PART + 1}`, '3']]),
+        pairYearsValue: series([[`${LATEST}`, '10'], [`${PART}`, '40'], [`${PART + 1}`, '30']]),
+        pairPartCount: series([[next, '2'], [`${PART + 1}-02`, '1']]),
+        pairPartValue: series([[next, '20'], [`${PART + 1}-02`, '10']]),
+      }),
+    })
+    const january = directPurchase({ publicationDate: `${next}-14`, finalizationDate: `${next}-15` })
+    const context = await fetchDirectPurchaseContext({ ...input, day: `${next}-14`, yearDay: `${next}-15` }, january)
+    expect(variablesOf('ProcurementDirectPurchasePair')).toMatchObject({ pairYearsCount: { to: `${PART + 1}-12` }, pairPartCount: { year: PART + 1 } })
+    expect(context).toMatchObject({ year: PART + 1, through: next, last: { year: PART + 1, through: next } })
+    expect(context.years).toEqual([
+      { year: LATEST, count: 1, value: 10 },
+      { year: PART, count: 4, value: 40 },
+      { year: PART + 1, count: 2, value: 20 },
+    ])
+  })
+
   it('leaves a failed part out — null, never a zero — and says so', async () => {
     answer({
       ...handlers,

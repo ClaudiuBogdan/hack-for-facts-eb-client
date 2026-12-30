@@ -125,6 +125,8 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   const tabs = head && !tally ? [] : axes
   const shownAxis = axis !== 'inregistrari' && tabs.includes(axis) ? axis : 'inregistrari'
   const figures = activityFigures(head, years, query)
+  // One level alone has no figures to stand under, so the count carries its reason.
+  const [level] = query.activity.length === 1 ? query.activity : []
   const unclear = head?.unclearCountyCount ?? 0
   const selection = { filter: finderFilterOf(query, counties), includeNeighbours: query.neighbours }
   // A county picked from the breakdown is that county alone.
@@ -148,6 +150,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
           <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <p className="text-sm" aria-live="polite">
               <span className="text-lg font-semibold tabular-nums">{total === null ? (read.failed ? '' : t`Se citește…`) : organizationsText(total)}</span>
+              {level && total !== null ? <span className="block text-muted-foreground">{`${activitiesLabel(level)}: ${activityBasis(level, years, asksLinked(query))}`}</span> : null}
               {unclear > 0 ? (
                 <span className="block text-muted-foreground">
                   {plural(unclear, {
@@ -158,7 +161,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
                 </span>
               ) : null}
             </p>
-            <FinderExport key={key} selection={selection} disabled={!total} onRefused={refuse} />
+            <FinderExport selection={selection} disabled={!total} onRefused={refuse} />
           </div>
           <AxisTabs tabs={['inregistrari', ...tabs]} axis={shownAxis} off={false} recordsLabel={t`Organizații`} onAxis={setAxis} />
           <AnswerPanel axis={shownAxis}>

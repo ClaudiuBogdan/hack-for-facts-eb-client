@@ -1078,6 +1078,9 @@ the page's own head, status bar, tabs and filter panel over another query,
   rests on, each with its source and date, and what the tax office says
   beside it. A flagged income carries its mark; a missing one is a dash,
   never zero; a missing statement is „nu o avem", never „nu a depus".
+- **The CSV goes into other programs**, so its first line names the columns.
+  „Exportă CSV" opens a panel that says how to read the file; a box, off at
+  first, puts the notes on the sources above that line (`includeNotes`).
 - **Builds.** `isNgoFinderAvailable` (`src/config/env.ts`) names the
   environments that have it.
 

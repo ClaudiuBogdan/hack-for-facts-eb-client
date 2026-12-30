@@ -475,6 +475,10 @@ msgstr "“Not calculated”: votes or the full ballot roster are unavailable, o
 msgid "„Necunoscut\" înseamnă că ANAF nu are o observație: nu e citit ca „nu\"."
 msgstr "“Unknown” means ANAF has no observation: it is never read as “no”."
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:79
+msgid "„Nu avem” la situații financiare nu înseamnă că organizația nu le-a depus."
+msgstr "“Nu avem” (we have none) under financial statements does not mean that the organisation did not file them."
+
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:563
 msgid "„onrc:rev2:6201\" sau „anaf:6201\""
 msgstr "“onrc:rev2:6201” or “anaf:6201”"
@@ -6464,9 +6468,9 @@ msgstr "{year} {publisher}: the {year} statement"
 msgid "{year} {publisher}: bilanțul pe {year}, de verificat"
 msgstr "{year} {publisher}: the {year} statement, needs checking"
 
-#: src/features/legal/components/analytics/legislation-analysis.tsx:104
-msgid "{year} e un an în curs (strat calculat pe {computed})."
-msgstr "{year} is a year in progress (layer computed on {computed})."
+#: src/features/legal/components/analytics/legislation-analysis.tsx:103
+msgid "{year} e un an incomplet (strat calculat pe {computed})."
+msgstr "{year} is an incomplete year (layer computed on {computed})."
 
 #. placeholder {0}: dayText(snapshot.newest)
 #: src/features/justice/lib/echr-text.ts:97
@@ -6511,9 +6515,9 @@ msgstr "{year}: {0} million lei"
 msgid "{year}: {acts}"
 msgstr "{year}: {acts}"
 
-#: src/features/legal/components/analytics/legislation-analysis.tsx:99
-msgid "{year}: an în curs (strat calculat pe {computed})"
-msgstr "{year}: year in progress (layer computed on {computed})"
+#: src/features/legal/components/analytics/legislation-analysis.tsx:98
+msgid "{year}: an incomplet (strat calculat pe {computed})"
+msgstr "{year}: incomplete year (layer computed on {computed})"
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:317
 msgid "{year}: buletinul e un PDF; unele rânduri nu au serie, iar pe bugete nu sunt coloane în date."
@@ -11367,10 +11371,6 @@ msgstr "Start year"
 msgid "An de sfârșit"
 msgstr "End year"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:367
-msgid "an în curs"
-msgstr "year in progress"
-
 #. placeholder {0}: monthText(cutoff.direct)
 #: src/features/procurement/components/profile/profile-years-chart.tsx:147
 #~ msgid "an în curs, până în {0}"
@@ -11391,6 +11391,7 @@ msgstr "year in progress"
 #: src/features/justice/components/court/justice-court-page.tsx:215
 #: src/features/justice/components/justice-years-chart.tsx:48
 #: src/features/justice/components/justice-years-chart.tsx:73
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:367
 #: src/features/private-companies/components/profile/company-money-band.tsx:270
 #: src/features/procurement/components/profile/profile-years-chart.tsx:147
 msgid "an incomplet"
@@ -23670,6 +23671,10 @@ msgstr "Dashed: {provisionalList}, at their first release, without the late fili
 msgid "cu normă întreagă, în decembrie"
 msgstr "full time, in December"
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:84
+msgid "Cu note despre surse la începutul fișierului"
+msgstr "With notes on the sources at the top of the file"
+
 #: src/features/private-companies/lib/company-analytics-sentence.ts:148
 msgid "cu număr negativ de salariați"
 msgstr "with a negative employee count"
@@ -26663,6 +26668,7 @@ msgstr "Derived indicators require matching annual observations and compatible u
 msgid "Des comparate"
 msgstr "Often compared"
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:93
 #: src/features/parliament/components/bill-documents-tab.tsx:67
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:299
 msgid "Descarcă"
@@ -50650,6 +50656,10 @@ msgstr "A search shows at most 200 speeches. Choose a year, a chamber or a speak
 msgid "O căutare după nume sau după număr e numărată din propriile rânduri, citite până la {cap}; peste acest prag spunem doar că sunt mai multe."
 msgstr "A search by name or by number is counted from its own rows, read up to {cap}; beyond that we only say there are more."
 
+#: src/features/ngos/registry/finder/components/finder-export.tsx:78
+msgid "O celulă goală înseamnă că nu știm valoarea, nu că e zero."
+msgstr "An empty cell means we do not know the value, not that it is zero."
+
 #. placeholder {0}: judgmentsCount(later)
 #: src/features/justice/lib/echr-text.ts:91
 msgid "O cerere e numărată o dată, în anul primei ei hotărâri de aici. Hotărârile ulterioare, în cauze deja judecate ({0}), sunt numărate ca hotărâri, nu și cererile lor, și nu intră în timpul de la cerere la hotărâre."
@@ -73060,6 +73070,10 @@ msgstr "Public revenue and spending by budget sector, by functional or economic 
 #: src/features/ngos/registry/finder/finder-page.tsx:89
 msgid "Veniturile sunt cele din situațiile financiare depuse, în lei, neajustate cu inflația. Le avem doar pentru organizațiile de care am legat un CIF."
 msgstr "Revenue comes from the filed financial statements, in lei, not adjusted for inflation. We have it only for the organisations we have linked a CIF to."
+
+#: src/features/ngos/registry/finder/components/finder-export.tsx:80
+msgid "Veniturile sunt din cele mai noi trei situații financiare pe care le avem pentru fiecare organizație, cu anul lângă sumă. Pot fi mai vechi decât anii din tabel."
+msgstr "Revenue comes from the three newest financial statements we have for each organisation, with the year beside the amount. They can be older than the years in the table."
 
 #: src/features/ngos/registry/finder/finder-words.ts:58
 msgid "Veniturile sunt necompletate, neevaluate sau de verificat."
