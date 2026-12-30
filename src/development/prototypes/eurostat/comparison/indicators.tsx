@@ -2,19 +2,20 @@ import { Trans } from '@lingui/react/macro'
 import type { MetricId } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
 import { HOME } from '../chart/math'
-import { previewOf } from '../chart/preview'
+import { openingOf, type Destination } from '../chart/opening'
 import { countryName, flagLabel, flaggedYearsText, formatValue, metricGroups, type Metric } from '../labels'
 import { Sparkline } from '../chart/sparkline'
 import { Whole } from './whole'
 
 type Props = {
   readonly current: MetricId
-  readonly peer: string
+  readonly destination: Destination
   readonly onSelect: (id: MetricId) => void
 }
 
 /** Every indicator with its own answer, so the reader picks by what the data says and not by a name in a menu. */
-export function Indicators({ current, peer, onSelect }: Props) {
+export function Indicators({ current, destination, onSelect }: Props) {
+  const { peer, year, isLive } = destination
   const peerName = countryName(peer)
   return (
     <section aria-labelledby="eurostat-indicators" className="mt-10 border-t pt-6">
@@ -23,8 +24,18 @@ export function Indicators({ current, peer, onSelect }: Props) {
           România și <Whole>{peerName}</Whole> pe domenii
         </Trans>
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        <Trans>Fiecare indicator arată ultimul an comun din datele salvate.</Trans>
+      <p className="mt-1 text-pretty text-sm tabular-nums text-muted-foreground">
+        {year === undefined ? (
+          <Trans>Fiecare indicator arată ultimul an comun din datele salvate.</Trans>
+        ) : (
+          <Trans>Valori pentru anul ales, {year}, din datele salvate.</Trans>
+        )}
+        {isLive ? (
+          <>
+            {' '}
+            <Trans>Datele actualizate din pagină nu apar aici.</Trans>
+          </>
+        ) : null}
       </p>
       <div className="mt-6 grid gap-x-10 gap-y-8 @3xl/comparison:grid-cols-2 @5xl/comparison:grid-cols-3">
         {metricGroups().map((group) => (
@@ -33,7 +44,13 @@ export function Indicators({ current, peer, onSelect }: Props) {
             <ul>
               {group.metrics.map((metric) => (
                 <li key={metric.id} className="border-b">
-                  <Indicator metric={metric} peer={peer} active={metric.id === current} onSelect={onSelect} />
+                  <Indicator
+                    metric={metric}
+                    peer={peer}
+                    asked={year}
+                    active={metric.id === current}
+                    onSelect={onSelect}
+                  />
                 </li>
               ))}
             </ul>
@@ -47,18 +64,20 @@ export function Indicators({ current, peer, onSelect }: Props) {
 type IndicatorProps = {
   readonly metric: Metric
   readonly peer: string
+  /** The year chosen on the page. */
+  readonly asked?: number
   readonly active: boolean
   readonly onSelect: (id: MetricId) => void
 }
 
-function Indicator({ metric, peer, active, onSelect }: IndicatorProps) {
-  const preview = previewOf(metric.id, peer)
-  if (!preview) return null
-  const { year, caveats } = preview
-  const breaks = flaggedYearsText(caveats.breaks)
-  const definitions = flaggedYearsText(caveats.definitions)
+function Indicator({ metric, peer, asked, active, onSelect }: IndicatorProps) {
+  const opening = openingOf(metric.id, peer, asked)
+  if (!opening) return null
+  const { preview, year, outsideYear, commonYear } = opening
+  const breaks = flaggedYearsText(preview.caveats.breaks)
+  const definitions = flaggedYearsText(preview.caveats.definitions)
   const value = (geo: string) => {
-    const point = geo === HOME ? preview.home : preview.peer
+    const point = geo === HOME ? opening.home : opening.peer
     return (
       <>
         {formatValue(point.value, metric.id)}
@@ -97,6 +116,18 @@ function Indicator({ metric, peer, active, onSelect }: IndicatorProps) {
         </span>
         <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
           <Whole>{metric.unit}</Whole>, {year}
+          {outsideYear === undefined ? null : (
+            <>
+              {' · '}
+              <Trans>Fără date în {outsideYear}</Trans>
+            </>
+          )}
+          {commonYear === undefined ? null : (
+            <>
+              {' · '}
+              <Trans>Ultimul an comun este {commonYear}</Trans>
+            </>
+          )}
         </span>
         {breaks ? (
           <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">

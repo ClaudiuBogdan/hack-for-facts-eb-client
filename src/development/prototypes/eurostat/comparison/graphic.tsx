@@ -7,10 +7,14 @@ import { cn } from '@/lib/utils'
 import { HOME, isBreak, percent, rankingOf, segmentsOf } from '../chart/math'
 import { countryName, flagLabel, formatValue, type Metric } from '../labels'
 import { CountryList } from './country-list'
+import { Strips, StripsNote } from './distribution'
 import { Rail } from './rail'
 import { Dot, Gap, Levels, Line, Margin } from './plot-marks'
 import { clamp, scaleOf, type Scale } from './scale'
 import { Whole } from './whole'
+
+/** What stands behind Romania and the peer: nothing, every state's line, or each year's spread of values. */
+export type Choice = 'pair' | 'lines' | 'distribution'
 
 type Props = {
   readonly series: Series
@@ -23,9 +27,9 @@ type Props = {
   readonly onYear: (year: number) => void
   readonly onHover: (year: number | null) => void
   readonly onPeer: (geo: string) => void
-  /** Only the two lines, or every state. `null` until the reader chooses: two on a narrow page, all on a wide one. */
-  readonly choice: boolean | null
-  readonly onChoice: (pairOnly: boolean) => void
+  /** `null` until the reader chooses: the pair on a narrow page, the distribution on a wide one. */
+  readonly choice: Choice | null
+  readonly onChoice: (choice: Choice) => void
 }
 
 /** The page's two forms, chosen by CSS alone. `height` is the plot's, in the pixels of `box`; the rail counts on it. */
@@ -35,7 +39,8 @@ type Form = typeof NARROW | typeof WIDE
 
 /** Room at each side of the plot, so the first and last points are whole. */
 const SIDE = 0.035
-/** Romania and the peer over the years; on a wide page every state's line runs into the ranking of the year read. */
+
+/** Romania and the peer over the years; on a wide page the values of the year read run into its ranking. */
 export function Graphic(props: Props) {
   const { series, peer, metric, shown, onPeer, choice } = props
   const [traced, setTraced] = useState<string | null>(null)
@@ -45,7 +50,8 @@ export function Graphic(props: Props) {
   const fullScale = scaleOf(series.observations)
   const { missing, total } = rankingOf(series, shown)
   const absent = missing.map(({ geo }) => countryName(geo)).join(', ')
-  const widePair = choice ?? false
+  const wideMode = choice ?? 'distribution'
+  const widePair = wideMode === 'pair'
 
   if (!pair.some(({ value }) => value !== null)) {
     return (
@@ -58,16 +64,16 @@ export function Graphic(props: Props) {
   return (
     <div className="grid min-w-0 @5xl/comparison:grid-cols-[minmax(0,1fr)_17rem]">
       {[
-        { form: NARROW, pairOnly: choice ?? true },
-        { form: WIDE, pairOnly: widePair },
-      ].map(({ form, pairOnly }) => (
+        { form: NARROW, mode: choice ?? 'pair' },
+        { form: WIDE, mode: wideMode },
+      ].map(({ form, mode }) => (
         <View
           key={form.id}
           {...props}
           form={form}
-          pairOnly={pairOnly}
-          scale={pairOnly ? pairScale : fullScale}
-          traced={pairOnly ? null : traced}
+          mode={mode}
+          scale={mode === 'pair' ? pairScale : fullScale}
+          traced={mode === 'pair' ? null : traced}
         />
       ))}
 
@@ -113,15 +119,26 @@ export function Graphic(props: Props) {
 
 type ViewProps = Props & {
   readonly form: Form
-  /** Only Romania and the peer are drawn, on their own scale. */
-  readonly pairOnly: boolean
+  readonly mode: Choice
+  /** Fits Romania and the peer alone in the pair, every state otherwise. */
   readonly scale: Scale
   readonly traced: string | null
 }
 
 function View(plot: ViewProps) {
-  const { series, peer, metric, form, pairOnly, onChoice } = plot
+  const { series, peer, metric, form, mode, onChoice } = plot
   const years = getYears(series)
+  // The distribution also sets every state's years side by side, so all their breaks count there too.
+  const interrupted = (mode === 'pair' ? [HOME, peer] : [...MEMBERS, EU]).some((geo) =>
+    segmentsOf(years.map((year) => getPoint(series, geo, year)))
+      .slice(1)
+      .some(([first]) => isBreak(first))
+  )
+  const modes: readonly { readonly value: Choice; readonly label: string }[] = [
+    { value: 'distribution', label: t`Distribuție` },
+    { value: 'lines', label: t`Toate liniile` },
+    { value: 'pair', label: t`Doar selecția` },
+  ]
   const span = `${years[0]}–${years[years.length - 1]}`
   const peerName = countryName(peer)
   const reported = series.observations.filter(
@@ -133,27 +150,24 @@ function View(plot: ViewProps) {
   return (
     <section aria-labelledby={title} className={cn('min-w-0', form.visible)}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 @5xl/comparison:h-12 @5xl/comparison:flex-nowrap @5xl/comparison:pb-3">
-        <h2 id={title} className="text-sm font-semibold tabular-nums">
+        <h2 id={title} className="text-sm font-semibold leading-tight tabular-nums">
           {span}
           <span className={form === NARROW ? 'sr-only' : undefined}>
             {' '}
             · <Whole>{metric.unit}</Whole>
           </span>
         </h2>
-        <div role="group" aria-label={t`Liniile din grafic`} className="-mx-2 flex shrink-0">
-          {[
-            { value: false, label: t`Toate statele` },
-            { value: true, label: t`Doar selecția` },
-          ].map(({ value, label }) => (
+        <div role="group" aria-label={t`Ce arată graficul`} className="-mx-2 flex shrink-0">
+          {modes.map(({ value, label }) => (
             <Button
-              key={label}
+              key={value}
               type="button"
               variant="ghost"
-              aria-pressed={pairOnly === value}
+              aria-pressed={mode === value}
               onClick={() => onChoice(value)}
               className={cn(
                 'h-11 px-2 text-xs @5xl/comparison:h-8',
-                pairOnly === value
+                mode === value
                   ? 'font-semibold underline decoration-2 underline-offset-8'
                   : 'font-normal text-muted-foreground'
               )}
@@ -170,17 +184,22 @@ function View(plot: ViewProps) {
         <Trans>
           Zona albastră arată diferența dintre România și <Whole>{peerName}</Whole>.
         </Trans>{' '}
-        {pairOnly ? null : <Trans>Liniile subțiri sunt celelalte state UE.</Trans>}{' '}
-        {pairOnly || peer === EU ? null : (
+        {mode === 'distribution' ? <StripsNote series={series} years={years} /> : null}
+        {mode === 'lines' ? <Trans>Liniile subțiri sunt celelalte state UE.</Trans> : null}{' '}
+        {mode === 'lines' && peer !== EU ? (
           <Trans>
             Linia punctată reprezintă <Whole>UE-27</Whole>.
           </Trans>
-        )}{' '}
-        {reported.some(isBreak) ? (
+        ) : null}{' '}
+        {!interrupted ? null : mode === 'pair' ? (
           <Trans>
             O ruptură de serie întrerupe linia. Valorile de o parte și de alta nu sunt direct comparabile.
           </Trans>
-        ) : null}{' '}
+        ) : (
+          <Trans>
+            Seriile unor state au rupturi. Valorile dinainte și de după o ruptură nu sunt direct comparabile.
+          </Trans>
+        )}{' '}
         {flags.length > 0 ? (
           <>
             <Trans>Marcaje Eurostat</Trans> {flags.map((flag) => `${flag} = ${flagLabel(flag)}`).join(' · ')}.
@@ -210,20 +229,21 @@ function Plot({
   onYear,
   onHover,
   form,
-  pairOnly,
+  mode,
   scale,
   traced,
   years,
   flagged,
 }: PlotProps) {
   const last = years.length - 1
-  const x = (item: number) => (last === 0 ? 0.5 : SIDE + ((1 - 2 * SIDE) * years.indexOf(item)) / last)
+  const step = (1 - 2 * SIDE) / Math.max(last, 1)
+  const x = (item: number) => (last === 0 ? 0.5 : SIDE + step * years.indexOf(item))
   const line = (geo: string) => years.map((item) => getPoint(series, geo, item))
   const home = line(HOME)
   const other = line(peer)
-  const others = pairOnly ? [] : [...MEMBERS, EU].filter((geo) => geo !== HOME && geo !== peer)
+  const others = [...MEMBERS, EU].filter((geo) => geo !== HOME && geo !== peer)
   const strokes = { x, y: scale.y }
-  // A value between two gaps belongs to no line: without a dot it would not be drawn at all.
+  // A value between two gaps belongs to no line: it gets the same dot as in the pair.
   const lonely = new Set(
     [...segmentsOf(home), ...segmentsOf(other)].flatMap((run) => (run.length === 1 ? run.map(keyOf) : []))
   )
@@ -305,16 +325,22 @@ function Plot({
               className="absolute inset-0 size-full overflow-hidden"
               aria-hidden="true"
             >
-              {others.map((geo) => (
-                <Line
-                  key={geo}
-                  points={line(geo)}
-                  {...strokes}
-                  className={geo === EU ? 'stroke-chart-3' : 'stroke-chart-5 opacity-60'}
-                  dashed={geo === EU}
-                  width={1}
-                />
-              ))}
+              {mode === 'distribution' ? (
+                <Strips series={series} years={years} shown={shown} step={step} {...strokes} />
+              ) : null}
+              {mode === 'lines'
+                ? others.map((geo) => (
+                    <Line
+                      key={geo}
+                      points={line(geo)}
+                      {...strokes}
+                      className={geo === EU ? 'stroke-chart-3' : 'stroke-chart-5 opacity-60'}
+                      loneClassName={geo === EU ? 'stroke-chart-3' : 'stroke-chart-4'}
+                      dashed={geo === EU}
+                      width={1}
+                    />
+                  ))
+                : null}
               <Gap home={home} other={other} {...strokes} />
               {traced && others.includes(traced) ? (
                 <Line points={line(traced)} {...strokes} className="stroke-foreground" width={2} />
@@ -325,7 +351,7 @@ function Plot({
 
             <Levels home={home} other={other} year={shown} {...strokes} />
             {[...other, ...home].map((point) =>
-              pairOnly || point.year === shown || lonely.has(keyOf(point)) ? (
+              mode === 'pair' || point.year === shown || lonely.has(keyOf(point)) ? (
                 <Dot key={keyOf(point)} point={point} {...strokes} active={point.year === shown} />
               ) : null
             )}

@@ -23,7 +23,9 @@ Open [the chart](http://127.0.0.1:4617/development/eurostat/explorer) or [the ma
 
 ## How to scale
 
-**Decision for the prototype** · Load the saved comparison data locally. Load the larger index only on demand. Keep refreshed figures temporary. Neither a shared query service nor scheduled ingestion runs here.
+**Decision for the prototype** · Load the saved comparison data locally. Load the larger index only on demand. Keep refreshed figures in the tab’s query cache. Neither a shared query service nor scheduled ingestion runs here.
+
+**Refresh boundary** · Use the canonical Eurostat request URL as the cache key. The 11 comparisons come from six requests. Refreshing a balance also refreshes debt. Total spending and revenue travel together, as do the four spending functions. Decode all the requested indicators before replacing any of them. A failed retry leaves the previous response available. Restore the whole group together. Switching away from a request cancels an unfinished read if it has no other observer.
 
 **Proposal for promotion** · Fetch the [catalogue](https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-getting-started/catalogue-api) after the two daily update windows. Store the original files and dated source responses, validate them and publish immutable compressed assets. Refresh both data and structure changes. Eurostat [does not retain previous observations as versions](https://ec.europa.eu/eurostat/data/web-services), so retain cited versions separately.
 

@@ -39,29 +39,57 @@ function parseJson(text: string): unknown {
   }
 }
 
+/** The one request that all `sources` share. */
+function sharedUrl(sources: readonly SeriesSource[]): string {
+  const [url, ...others] = new Set(sources.map(sourceUrl))
+  if (url === undefined || others.length > 0) throw new Error('Expected metrics of a single Eurostat request')
+  return url
+}
+
 /**
- * Reads one metric straight from Eurostat, without credentials or referrer.
+ * Reads the metrics of one request straight from Eurostat, without credentials or referrer.
+ * All of them come from the same response, or none does.
  * Rejects with `signal.reason` when the caller cancels, else with an `EurostatError`.
  */
-export async function requestSeries(source: SeriesSource, signal: AbortSignal): Promise<Series> {
+export async function requestSeries(
+  sources: readonly SeriesSource[],
+  signal: AbortSignal
+): Promise<readonly Series[]> {
+  const url = sharedUrl(sources)
   signal.throwIfAborted()
-  const timeout = AbortSignal.timeout(TIMEOUT_MS)
+
+  // Linked by hand: `AbortSignal.any` is missing from Safari before 17.4.
+  const request = new AbortController()
+  const cancel = () => request.abort(signal.reason)
+  signal.addEventListener('abort', cancel, { once: true })
+  const timer = setTimeout(
+    () => request.abort(new EurostatError('timeout', `Eurostat did not answer in ${TIMEOUT_MS} ms`)),
+    TIMEOUT_MS
+  )
+
   try {
-    const response = await fetch(sourceUrl(source), {
+    const response = await fetch(url, {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       redirect: 'error',
-      signal: AbortSignal.any([signal, timeout]),
+      signal: request.signal,
     })
     if (!response.ok) throw httpError(response.status)
     const payload = parseJson(await readText(response))
     signal.throwIfAborted()
-    return parseSeries(payload, source, new Date().toISOString().slice(0, 10))
+    const retrieved = new Date().toISOString().slice(0, 10)
+    return sources.map((source) => parseSeries(payload, source, retrieved))
   } catch (cause) {
     signal.throwIfAborted()
-    if (cause instanceof EurostatError) throw cause
-    throw timeout.aborted
-      ? new EurostatError('timeout', `Eurostat did not answer in ${TIMEOUT_MS} ms`, { cause })
+    // Some browsers reject with a plain `AbortError` in place of the reason.
+    const failure: unknown = request.signal.aborted ? request.signal.reason : cause
+    throw failure instanceof EurostatError
+      ? failure
       : new EurostatError('network', 'Eurostat could not be reached', { cause })
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', cancel)
+    // Drops the unread body of a failed response; a finished one is not affected.
+    request.abort()
   }
 }

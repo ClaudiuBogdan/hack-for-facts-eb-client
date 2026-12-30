@@ -60,7 +60,7 @@ function errorText(kind: EurostatErrorKind): string {
     case 'invalid':
       return t`Răspunsul Eurostat nu are structura așteptată.`
     case 'empty':
-      return t`Răspunsul Eurostat nu conține valori pentru România.`
+      return t`Din răspunsul Eurostat lipsesc valorile României pentru cel puțin un indicator cerut.`
   }
 }
 
@@ -75,13 +75,18 @@ export function savedSeries(id: MetricId): Series {
   return series
 }
 
+/** The metrics that arrive in the same Eurostat response as `id`, itself included. */
+export function requestMetrics(id: MetricId): readonly MetricId[] {
+  return (Object.keys(METRICS) as MetricId[]).filter((other) => METRICS[other].group === METRICS[id].group)
+}
+
 /**
- * Reads the series from Eurostat now. Call only when the reader asks for it.
+ * Reads from Eurostat now every series that shares the request of `id`. Call only when the reader asks for it.
  * Rejects with `signal.reason` on cancel, else with an error whose message is for the reader.
  */
-export async function fetchSeries(id: MetricId, signal: AbortSignal): Promise<Series> {
+export async function fetchRequest(id: MetricId, signal: AbortSignal): Promise<readonly Series[]> {
   try {
-    return await requestSeries(sourceOf(id), signal)
+    return await requestSeries(requestMetrics(id).map(sourceOf), signal)
   } catch (cause) {
     if (cause instanceof EurostatError) throw new Error(errorText(cause.kind), { cause })
     throw cause

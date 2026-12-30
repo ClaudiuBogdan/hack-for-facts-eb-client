@@ -1,9 +1,11 @@
 import { useId } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { EU, getPoint, type MetricId, type Observation, type Series } from '@/features/eurostat/model'
+import { EU, getPoint, type Observation, type Series } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
 import { HOME, rankingOf } from '../chart/math'
+import { PairMark, YearChange } from '../comparison/view'
+import { Whole } from '../comparison/whole'
 import { countryName, flagLabel, formatValue, type Metric } from '../labels'
 import { bareValue, classOf, classesOf, flagNote, type Classes } from './scale'
 
@@ -64,7 +66,10 @@ type Props = {
   readonly onPeer: (geo: string) => void
 }
 
-/** The EU as a tile map: colour gives the pattern, the printed figure gives the value, a dot finds the two compared. */
+/**
+ * The EU as a tile map: colour gives the pattern, the printed figure gives the value, a dot finds the two compared.
+ * On a narrow page the tiles come first, and the annual change and the colour key follow them.
+ */
 export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
   const id = useId()
   const { total } = rankingOf(series, year)
@@ -75,12 +80,13 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
   const members = PLACES.length
 
   return (
-    <section aria-labelledby={`${id}-title`} className="@container min-w-0">
+    <section aria-labelledby={`${id}-title`} className="@container flex min-w-0 flex-col">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <h2 id={`${id}-title`} className="text-base font-semibold tabular-nums">
           <Trans>Statele UE în {year}</Trans>
         </h2>
-        <p className="text-xs text-muted-foreground">{metric.unit}</p>
+        {/* On a narrow page the unit is with the colour key. */}
+        <p className="hidden text-xs text-muted-foreground @3xl/comparison:block">{metric.unit}</p>
         <p className="ml-auto text-xs tabular-nums text-muted-foreground">
           <Trans>
             {total} din {members} cu date
@@ -88,9 +94,9 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
         </p>
       </div>
 
-      <ColorKey classes={classes} id={metric.id} />
+      <ColorKey classes={classes} metric={metric} />
 
-      <ul className="mt-4 grid auto-rows-[2.875rem] grid-cols-7 gap-1 @xl:auto-rows-[3.25rem] @xl:gap-1.5">
+      <ul className="mt-2 grid auto-rows-[2.5rem] grid-cols-7 gap-1 @xl:auto-rows-[3.25rem] @xl:gap-1.5 @3xl/comparison:mt-4">
         <li className="col-span-2 col-start-1 row-start-1">
           <Tile
             point={union}
@@ -114,7 +120,15 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
         ))}
       </ul>
 
-      <p className="mt-3 min-h-8 text-xs text-muted-foreground">
+      <YearChange
+        series={series}
+        peer={peer}
+        metric={metric}
+        year={year}
+        className="order-1 mt-3 flex @3xl/comparison:hidden"
+      />
+
+      <p className="order-3 mt-3 min-h-8 text-xs text-muted-foreground">
         <Trans>Alege o țară pentru comparație. Culorile au aceleași praguri în toți anii.</Trans> {notes}
       </p>
     </section>
@@ -122,7 +136,8 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
 }
 
 /** Match classOf at each boundary. Screen readers get the same inequalities in words. */
-function ColorKey({ classes, id }: { readonly classes: Classes; readonly id: MetricId }) {
+function ColorKey({ classes, metric }: { readonly classes: Classes; readonly metric: Metric }) {
+  const { id, unit } = metric
   const { breaks, signed } = classes
   const rangeOf = (step: number): { readonly label: string; readonly spoken: string } => {
     // The end nearer zero is part of the class, the further one is not. Undefined where the class is open.
@@ -161,26 +176,31 @@ function ColorKey({ classes, id }: { readonly classes: Classes; readonly id: Met
     ...steps.map((step) => ({ ...rangeOf(step), tone: toneOf(classes, step) })),
   ]
   return (
-    <ul
-      aria-label={t`Legenda culorilor`}
-      className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 @md:grid-cols-3 @2xl:flex @2xl:gap-x-1"
-    >
-      {entries.map(({ label, spoken, tone }) => (
-        <li key={label} className="flex min-w-0 items-center gap-1.5 @2xl:block @2xl:flex-1">
-          <span
-            className={cn('block h-3 w-3.5 shrink-0 rounded-[2px] @2xl:h-2.5 @2xl:w-full', tone)}
-            aria-hidden="true"
-          />
-          <span className="sr-only">{spoken}</span>
-          <span
-            className="block text-xs tabular-nums tracking-tight text-foreground @2xl:mt-1 @2xl:text-[11px] @3xl:text-xs"
-            aria-hidden="true"
-          >
-            {label}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="order-2 mt-3 @3xl/comparison:order-none @3xl/comparison:mt-2.5">
+      <p className="mb-1.5 text-xs text-muted-foreground @3xl/comparison:hidden">
+        <Trans>Legenda culorilor</Trans> · <Whole>{unit}</Whole>
+      </p>
+      <ul
+        aria-label={t`Legenda culorilor`}
+        className="grid grid-cols-2 gap-x-3 gap-y-1 @md:grid-cols-3 @2xl:flex @2xl:gap-x-1"
+      >
+        {entries.map(({ label, spoken, tone }) => (
+          <li key={label} className="flex min-w-0 items-center gap-1.5 @2xl:block @2xl:flex-1">
+            <span
+              className={cn('block h-3.5 w-5 shrink-0 rounded-[2px] @2xl:h-2.5 @2xl:w-full', tone)}
+              aria-hidden="true"
+            />
+            <span className="sr-only">{spoken}</span>
+            <span
+              className="block text-xs tabular-nums tracking-tight text-foreground @2xl:mt-1 @2xl:text-[11px] @3xl:text-xs"
+              aria-hidden="true"
+            >
+              {label}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -234,12 +254,9 @@ function Tile({ point, metric, classes, selected, onSelect }: TileProps) {
       {/* The timeline's marks: filled for Romania, hollow for the peer. Beside the code on a narrow map; beside the
           figure on a wide one, where the name needs the whole line. */}
       {compared ? (
-        <span
-          className={cn(
-            'absolute right-1 top-1 size-2 rounded-full border-2 border-current @2xl:bottom-2.5 @2xl:right-2 @2xl:top-auto',
-            own && 'bg-current'
-          )}
-          aria-hidden="true"
+        <PairMark
+          own={own}
+          className="absolute right-1 top-1 size-2.5 @2xl:bottom-2.5 @2xl:right-2 @2xl:top-auto @2xl:size-2"
         />
       ) : null}
       <span
@@ -261,7 +278,12 @@ function Tile({ point, metric, classes, selected, onSelect }: TileProps) {
       aria-pressed={selected}
       title={name}
       onClick={onSelect}
-      className={cn(className, 'cursor-pointer', !selected && 'hover:ring-2 hover:ring-foreground/60')}
+      className={cn(
+        className,
+        'cursor-pointer focus-visible:z-10',
+        // The focus outline stays clear of the ring that marks the peer.
+        selected ? 'focus-visible:outline-offset-4' : 'hover:ring-2 hover:ring-foreground/60'
+      )}
     >
       {content}
     </button>

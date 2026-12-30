@@ -17,19 +17,34 @@ type Props = {
   readonly onPeer: (geo: string) => void
 }
 
-/** The ranking on a narrow page: every state a dot on one shared axis, with the peer's value as a line through all. */
+/** The columns of a row, shared with the axis above them. */
+const COLUMNS = 'grid w-full grid-cols-[1.75rem_6rem_minmax(0,1fr)_4.75rem] gap-x-2 pr-1'
+
+/** Where the axis starts, ends and crosses zero, as fractions of the track. */
+type Axis = { readonly start: number; readonly end: number; readonly zero: number | null }
+
+/**
+ * The ranking on a narrow page: every state a dot on one shared axis, with the peer's value as a line through all.
+ * The axis spans every year, so a dot moves only when its value does.
+ */
 export function CountryList({ series, peer, year, metric, onPeer }: Props) {
   const [expanded, setExpanded] = useState(false)
   const { ranked, missing, union, total } = rankingOf(series, year)
-  const scale = scaleOf([union, ...ranked.map(({ point }) => point)])
-  const along = (point: Observation) => (point.value === null ? null : 1 - scale.y(point.value))
+  const scale = scaleOf(series.observations)
+  const place = (value: number) => 1 - scale.y(value)
+  const along = (point: Observation) => (point.value === null ? null : place(point.value))
+  const low = scale.ticks[0]
+  const high = scale.ticks[scale.ticks.length - 1]
+  // At an end of the axis, zero is already printed there.
+  const crossesZero = low < 0 && high > 0
+  const axis: Axis = { start: place(low), end: place(high), zero: crossesZero ? place(0) : null }
   const shortList = shortListOf(ranked, peer)
   const rows = ranked.filter(({ geo }) => expanded || shortList.has(geo))
   const members = MEMBERS.length
   const absent = missing.map(({ geo }) => countryName(geo)).join(', ')
   const reference = along(getPoint(series, peer, year))
   const peerName = countryName(peer)
-  const shared = { metric, peer, reference, onPeer }
+  const shared = { metric, peer, reference, axis, onPeer }
 
   return (
     <section aria-labelledby="eurostat-list">
@@ -53,12 +68,27 @@ export function CountryList({ series, peer, year, metric, onPeer }: Props) {
         )}{' '}
         {reference === null ? null : (
           <Trans>
-            Linia verticală este <Whole>{peerName}</Whole>.
+            Linia verticală continuă este <Whole>{peerName}</Whole>.
           </Trans>
-        )}
+        )}{' '}
+        {crossesZero ? <Trans>Linia punctată este zero.</Trans> : null}{' '}
+        <Trans>Scara este aceeași în toți anii.</Trans>
       </p>
 
-      <ul className="mt-3">
+      <div className={cn(COLUMNS, 'mt-3')} aria-hidden="true">
+        <div className="relative col-start-3 h-5 text-xs tabular-nums text-muted-foreground">
+          {(crossesZero ? [low, 0, high] : [low, high]).map((tick) => (
+            <span
+              key={tick}
+              className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
+              style={{ left: percent(place(tick)) }}
+            >
+              {tick === 0 ? '0' : formatValue(tick, metric.id)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <ul>
         <Row {...shared} geo={EU} point={union} at={along(union)} rank="" />
         {rows.map(({ geo, point, rank, tied }, index) => {
           const previous = rows[index - 1]
@@ -108,6 +138,7 @@ type RowProps = {
   readonly point: Observation
   readonly at: number | null
   readonly reference: number | null
+  readonly axis: Axis
   readonly rank: string
   readonly metric: Metric
   readonly peer: string
@@ -115,11 +146,12 @@ type RowProps = {
   readonly onPeer: (geo: string) => void
 }
 
-function Row({ geo, point, at, reference, rank, metric, peer, skipped = false, onPeer }: RowProps) {
+function Row({ geo, point, at, reference, axis, rank, metric, peer, skipped = false, onPeer }: RowProps) {
   const own = geo === HOME
   const selected = geo === peer
   const className = cn(
-    'grid min-h-11 w-full grid-cols-[1.75rem_6rem_minmax(0,1fr)_4.75rem] items-center gap-x-2 pr-1 text-left text-sm',
+    COLUMNS,
+    'min-h-11 items-center text-left text-sm',
     own && 'font-semibold text-primary',
     selected && 'bg-muted font-semibold'
   )
@@ -128,7 +160,16 @@ function Row({ geo, point, at, reference, rank, metric, peer, skipped = false, o
       <span className="text-right text-xs font-normal tabular-nums text-muted-foreground">{rank}</span>
       <span className="truncate">{countryName(geo)}</span>
       <span className="relative h-11" aria-hidden="true">
-        <span className="absolute inset-x-0 top-1/2 border-t" />
+        <span
+          className="absolute top-1/2 border-t"
+          style={{ left: percent(axis.start), width: percent(axis.end - axis.start) }}
+        />
+        {axis.zero === null ? null : (
+          <span
+            className="absolute inset-y-0 border-l border-dashed border-foreground/40"
+            style={{ left: percent(axis.zero) }}
+          />
+        )}
         {reference === null ? null : (
           <span
             className="absolute inset-y-0 border-l border-foreground/40"

@@ -67,11 +67,11 @@ function refreshMessage({ pending, error }: Explorer['live']): string {
 }
 
 function changesText(changes: number): string {
-  if (changes === 0) return t`Nicio diferență față de copia salvată.`
+  if (changes === 0) return t`Acest indicator: nicio diferență față de copia salvată.`
   return plural(changes, {
-    one: '# observație diferă față de copia salvată.',
-    few: '# observații diferă față de copia salvată.',
-    other: '# de observații diferă față de copia salvată.',
+    one: 'Acest indicator: # observație diferă de copia salvată.',
+    few: 'Acest indicator: # observații diferă de copia salvată.',
+    other: 'Acest indicator: # de observații diferă de copia salvată.',
   })
 }
 
@@ -83,11 +83,13 @@ export function SourceActions({ metric, series, live }: Pick<Explorer, 'metric' 
   const updated = formatDay(series.updated)
   const retrieved = formatDay(series.retrieved)
   const message = refreshMessage(live)
+  const siblings = live.siblings.map(({ title }) => `„${title}”`).join(', ')
 
   return (
     <section aria-label={t`Sursa datelor`} className="mt-8 border-t pt-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
-        <div className="min-w-0 max-w-2xl space-y-1">
+      {/* One column from the left: the fixed Feedback button covers the right edge on desktop. */}
+      <div className="max-w-2xl space-y-4">
+        <div className="space-y-1">
           <p className="text-sm">
             <Trans>
               Sursa: Eurostat, setul{' '}
@@ -102,7 +104,7 @@ export function SourceActions({ metric, series, live }: Pick<Explorer, 'metric' 
               , actualizat la {updated}.
             </Trans>{' '}
             <a href={series.url} target="_blank" rel="noopener noreferrer" className={LINK}>
-              <Trans>Cererea API</Trans>
+              <Trans>Cererea API (date curente)</Trans>
             </a>
           </p>
           <p className="text-xs text-muted-foreground">
@@ -113,7 +115,7 @@ export function SourceActions({ metric, series, live }: Pick<Explorer, 'metric' 
           </p>
         </div>
 
-        <div className="lg:w-[26rem] lg:shrink-0">
+        <div>
           <div className="grid gap-2 sm:flex">
             <Button
               ref={refreshButton}
@@ -137,12 +139,19 @@ export function SourceActions({ metric, series, live }: Pick<Explorer, 'metric' 
               <Trans>Descarcă CSV</Trans>
             </Button>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            <Trans>
-              CSV-ul include versiunea afișată pentru toate statele și agregatul UE-27, pe toți anii
-              disponibili.
-            </Trans>
-          </p>
+          <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+            {siblings ? (
+              <p>
+                <Trans>Versiunea datelor se schimbă și pentru {siblings}.</Trans>
+              </p>
+            ) : null}
+            <p>
+              <Trans>
+                CSV-ul conține acest indicator, în versiunea afișată, pentru toate statele și UE-27, în toți
+                anii.
+              </Trans>
+            </p>
+          </div>
           <div role="status" className="mt-2 space-y-1 text-sm">
             <p>
               {live.shown ? (

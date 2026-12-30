@@ -17,7 +17,7 @@ export type Series = {
   readonly updated: string
   /** ISO 8601 date (`YYYY-MM-DD`, UTC) when the response was retrieved. */
   readonly retrieved: string
-  /** The exact API request that returns these observations. */
+  /** The API request these observations came from. It answers with current data, so a later revision can differ. */
   readonly url: string
   readonly observations: readonly Observation[]
 }

@@ -3,15 +3,23 @@ import { Trans } from '@lingui/react/macro'
 import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { MetricId } from '@/features/eurostat/model'
+import type { Destination } from '../chart/opening'
 
 // Loaded on the way to the button: most visits never open it.
 const loadCatalog = () => import('../search/catalog')
 const Catalog = lazy(async () => ({ default: (await loadCatalog()).Catalog }))
 
-type Props = { readonly current: MetricId; readonly onSelect: (id: MetricId) => void }
+type Props = {
+  readonly current: MetricId
+  readonly destination: Destination
+  readonly onSelect: (id: MetricId, year?: number) => void
+  /** The dialog has left the page after a choice: the focus belongs to what it opened. */
+  readonly onOpened: () => void
+}
 
-export function SearchButton({ current, onSelect }: Props) {
+export function SearchButton({ current, destination, onSelect, onOpened }: Props) {
   const button = useRef<HTMLButtonElement>(null)
+  const hasPicked = useRef(false)
   // `null` until the first opening, so the dialog's code is not asked for before.
   const [open, setOpen] = useState<boolean | null>(null)
 
@@ -35,8 +43,21 @@ export function SearchButton({ current, onSelect }: Props) {
 
   const change = (next: boolean) => {
     setOpen(next)
+    if (next) return
+    hasPicked.current = false
     // The dialog has no trigger of its own to give the focus back to.
-    if (!next) setTimeout(() => button.current?.focus({ preventScroll: true }), 0)
+    setTimeout(() => button.current?.focus({ preventScroll: true }), 0)
+  }
+  const select = (id: MetricId, year?: number) => {
+    hasPicked.current = true
+    onSelect(id, year)
+    setOpen(false)
+  }
+  // By now the page behind is no longer hidden from assistive technology.
+  const handleClosed = () => {
+    if (!hasPicked.current) return
+    hasPicked.current = false
+    onOpened()
   }
 
   return (
@@ -67,7 +88,14 @@ export function SearchButton({ current, onSelect }: Props) {
       </Button>
       {open === null ? null : (
         <Suspense fallback={null}>
-          <Catalog open={open} onOpenChange={change} current={current} onSelect={onSelect} />
+          <Catalog
+            open={open}
+            onOpenChange={change}
+            onClosed={handleClosed}
+            current={current}
+            destination={destination}
+            onSelect={select}
+          />
         </Suspense>
       )}
     </>

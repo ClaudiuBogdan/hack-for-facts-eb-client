@@ -16,6 +16,9 @@ export const percent = (fraction: number) => `${(fraction * 100).toFixed(3)}%`
 /** Eurostat flags can be combined („bp"), so a break is a letter in the flag, not the whole flag. */
 export const isBreak = (point: Observation) => point.flag.includes('b')
 
+/** A published value that Eurostat marks as following a different definition. */
+export const hasOtherDefinition = (point: Observation) => point.value !== null && point.flag.includes('d')
+
 /**
  * The runs of years a line may join: consecutive years that both have a value. A missing year ends the run, and a
  * year flagged as a break in the series opens a new one.
@@ -69,7 +72,7 @@ export function caveatsOf(series: Series, peer: string): Caveats {
     })
   return {
     breaks: flagged((point) => isBreak(point) && point.year > first),
-    definitions: flagged((point) => point.flag.includes('d') && paired.includes(point.year)),
+    definitions: flagged((point) => hasOtherDefinition(point) && paired.includes(point.year)),
   }
 }
 
@@ -83,7 +86,8 @@ export function signedNumber(value: number): string {
   return `${value > 0 ? '+' : '−'}${text}`
 }
 
-export const differenceUnitShort = (id: MetricId) => (id === 'PPS' ? t`puncte PPS` : t`pp`)
+/** Short enough for the margin of the plot. PPS is an index here, so its gaps are index points and never „PPS". */
+export const differenceUnitShort = (id: MetricId) => (id === 'PPS' ? t`pct. indice` : t`pp`)
 
 type RankRow = {
   readonly geo: string

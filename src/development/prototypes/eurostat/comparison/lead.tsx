@@ -13,7 +13,7 @@ import {
   type Series,
 } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
-import { HOME, caveatsOf, differenceOf, rankingOf } from '../chart/math'
+import { HOME, caveatsOf, differenceOf, hasOtherDefinition, rankingOf } from '../chart/math'
 import {
   countryName,
   flagLabel,
@@ -74,19 +74,17 @@ export function MetricTitle({
         const picked = metricList().find(({ id }) => id === value)
         if (picked) onSelect(picked.id)
       }}
-      className="@5xl/comparison:w-fit"
+      className="w-fit"
       face={
         <div className="flex min-h-11 items-center justify-between gap-3">
           <h1 className="min-w-0 text-balance text-xl font-bold leading-[1.15] tracking-tight @xl/comparison:text-2xl">
             {metric.title}
           </h1>
           <span
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium text-primary group-hover:border-primary"
+            className="flex h-9 shrink-0 items-center gap-1 rounded-md border px-2 text-xs font-medium text-primary group-hover:border-primary @5xl/comparison:gap-1.5 @5xl/comparison:px-2.5 @5xl/comparison:text-sm"
             aria-hidden="true"
           >
-            <span className="hidden @5xl/comparison:inline">
-              <Trans>Schimbă</Trans>
-            </span>
+            <Trans>Schimbă</Trans>
             <ChevronDown className="size-4" />
           </span>
         </div>
@@ -133,7 +131,7 @@ export function Choices({ peer, year, years, onPeer, onYear }: ChoiceProps) {
   return (
     <>
       <Picker
-        label={t`România față de`}
+        label={t`Compară cu o țară sau cu UE-27`}
         value={peer}
         onChange={onPeer}
         face={face(t`Compară cu`, countryName(peer))}
@@ -270,6 +268,18 @@ export function Answer({ series, peer, year, metric, settled, onYear }: AnswerPr
   const offersCommonYear = difference === null && differenceOf(series, peer, commonYear) !== null
 
   const rank = place?.rank
+  // Said once, beside the gap, for the gap and the rank alike: the peer first, then the other ranked states.
+  const differing = place
+    ? [
+        ...new Set(
+          [other, ...ranked.map(({ point }) => point)].filter(hasOtherDefinition).map(({ geo }) => geo)
+        ),
+      ]
+    : []
+  const differingNames = differing.map(countryName)
+  const lastName = differingNames[differingNames.length - 1]
+  const earlierNames = differingNames.slice(0, -1).join(', ')
+  const differingText = earlierNames ? t`${earlierNames} și ${lastName}` : lastName
   // The states without data are left out of the count, and the line says so.
   const field =
     total === MEMBERS.length
@@ -289,7 +299,9 @@ export function Answer({ series, peer, year, metric, settled, onYear }: AnswerPr
         {[home, other].map(({ geo, value, flag }) => {
           const own = geo === HOME
           const balance = balanceOf(value, metric.id)
-          const note = value !== null && flag ? flagLabel(flag) : null
+          // The sentence below already names a different definition; every other mark stays with its figure.
+          const marks = differing.includes(geo) ? flag.replace('d', '') : flag
+          const note = value === null ? '' : flagLabel(marks)
           return (
             <div key={geo} className={own ? 'text-primary' : undefined}>
               <dt className="text-sm font-semibold">
@@ -331,6 +343,18 @@ export function Answer({ series, peer, year, metric, settled, onYear }: AnswerPr
 
       <p className="mt-2 text-pretty text-base font-medium @5xl/comparison:mt-4 leading-snug tabular-nums">
         <Comparison series={series} peer={peer} year={year} metric={metric} />
+        {differingText ? (
+          <span className="text-sm font-normal">
+            {' '}
+            <Trans>Definiție diferită pentru {differingText}.</Trans>
+          </span>
+        ) : null}
+        {difference !== null && metric.id === 'PPS' ? (
+          <span className="text-sm font-normal">
+            {' '}
+            <Trans>PIB-ul nu măsoară direct bunăstarea gospodăriilor.</Trans>
+          </span>
+        ) : null}
       </p>
       {place && total > 1 ? (
         <p className="mt-1 text-pretty text-sm tabular-nums text-muted-foreground">
@@ -406,6 +430,14 @@ export function Extremes({ series, peer, metric, onYear }: Omit<AnswerProps, 'ye
           {firstYear}–{lastYear}
           {sparse ? ` · ${sparse}` : null}
         </p>
+        {metric.id === 'PPS' ? (
+          <p>
+            <Trans>
+              Potrivit Eurostat, indicele este destinat în principal comparațiilor între țări, nu celor în
+              timp.
+            </Trans>
+          </p>
+        ) : null}
         {breaks ? (
           <p>
             <Trans>

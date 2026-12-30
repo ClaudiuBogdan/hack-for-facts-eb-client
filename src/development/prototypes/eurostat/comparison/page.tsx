@@ -1,17 +1,24 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { Button } from '@/components/ui/button'
 import type { MetricId } from '@/features/eurostat/model'
 import { EuropeMap } from '../atlas/map'
+import type { Destination } from '../chart/opening'
 import { SourceActions } from '../explorer.source'
 import { useExplorer } from '../explorer.state'
 import { countryName, formatDay } from '../labels'
 import { DataTable } from './data-table'
-import { Graphic } from './graphic'
+import { Graphic, type Choice } from './graphic'
 import { Indicators } from './indicators'
 import { Answer, Choices, Extremes, MetricTitle } from './lead'
 import { SearchButton } from './search-button'
 import { ViewSwitch, YearStepper } from './view'
+
+/** Focuses the named comparison, with the source and the search above it still in view. */
+function showComparison(comparison: HTMLElement | null, bar: HTMLElement | null) {
+  comparison?.focus({ preventScroll: true })
+  bar?.scrollIntoView({ block: 'start' })
+}
 
 /**
  * The chart and map share the same selection. Hovering previews a year without editing the URL.
@@ -23,6 +30,7 @@ export function ExplorerPage() {
     peer,
     year,
     years,
+    pinnedYear,
     missingYear,
     invalid,
     repairLink,
@@ -35,8 +43,10 @@ export function ExplorerPage() {
   } = useExplorer()
   const [hover, setHover] = useState<number | null>(null)
   // Kept here, so a look at the map does not undo it.
-  const [pairOnly, setPairOnly] = useState<boolean | null>(null)
+  const [choice, setChoice] = useState<Choice | null>(null)
+  const bar = useRef<HTMLDivElement>(null)
   const top = useRef<HTMLElement>(null)
+  const isOpening = useRef(false)
 
   // Only the chart previews a year, and a year under the pointer can outlive the series it belongs to.
   const shown = view === 'chart' && hover !== null && years.includes(hover) ? hover : year
@@ -45,17 +55,24 @@ export function ExplorerPage() {
   const peerName = countryName(peer)
   const hasInvalidLink = Object.values(invalid).some(Boolean)
   const shared = { series, peer, metric }
+  const destination: Destination = { peer, year: pinnedYear, isLive: live.shown }
 
   const openFromIndex = (id: MetricId) => {
+    if (id === metric.id) showComparison(top.current, bar.current)
+    else isOpening.current = true
     setMetric(id)
-    top.current?.focus({ preventScroll: true })
-    top.current?.scrollIntoView({ block: 'start' })
   }
+  // The header takes the focus once it names the new indicator, so that name is the one read out.
+  useEffect(() => {
+    if (!isOpening.current) return
+    isOpening.current = false
+    showComparison(top.current, bar.current)
+  }, [metric.id])
 
   return (
     <div className="@container/comparison">
       <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-1 @xl/comparison:px-6 @5xl/comparison:pt-2">
-        <div className="flex items-center justify-between gap-3 border-b">
+        <div ref={bar} className="flex scroll-mt-4 items-center justify-between gap-3 border-b">
           <p className="flex flex-col text-sm leading-tight @xl/comparison:flex-row @xl/comparison:gap-x-2">
             <span className="font-semibold">
               <Trans>România în Europa</Trans>
@@ -68,13 +85,20 @@ export function ExplorerPage() {
               )}
             </span>
           </p>
-          <SearchButton current={metric.id} onSelect={setMetric} />
+          <SearchButton
+            current={metric.id}
+            destination={destination}
+            onSelect={setMetric}
+            onOpened={() => showComparison(top.current, bar.current)}
+          />
         </div>
 
         <header
           ref={top}
           tabIndex={-1}
-          className="scroll-mt-4 space-y-1.5 pt-1.5 focus:outline-none @3xl/comparison:flex @3xl/comparison:items-center @3xl/comparison:justify-between @3xl/comparison:gap-6 @3xl/comparison:space-y-0 @3xl/comparison:pt-4"
+          role="group"
+          aria-label={title}
+          className="space-y-1.5 pt-1.5 focus:outline-none @3xl/comparison:flex @3xl/comparison:items-center @3xl/comparison:justify-between @3xl/comparison:gap-6 @3xl/comparison:space-y-0 @3xl/comparison:pt-4"
         >
           <MetricTitle metric={metric} onSelect={setMetric} />
           <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_5.25rem] gap-2 @[22rem]/comparison:grid-cols-[minmax(0,1fr)_5rem_auto] @xl/comparison:grid-cols-[10rem_5.25rem_auto] @5xl/comparison:grid-cols-[11rem_6rem_auto]">
@@ -150,8 +174,8 @@ export function ExplorerPage() {
                 {...shared}
                 year={year}
                 shown={shown}
-                choice={pairOnly}
-                onChoice={setPairOnly}
+                choice={choice}
+                onChoice={setChoice}
                 onYear={setYear}
                 onHover={setHover}
                 onPeer={setPeer}
@@ -174,7 +198,7 @@ export function ExplorerPage() {
 
         <DataTable {...shared} />
         <SourceActions metric={metric} series={series} live={live} />
-        <Indicators current={metric.id} peer={peer} onSelect={openFromIndex} />
+        <Indicators current={metric.id} destination={destination} onSelect={openFromIndex} />
       </div>
     </div>
   )

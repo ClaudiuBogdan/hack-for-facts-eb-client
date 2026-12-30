@@ -14,11 +14,11 @@
 
 **Decision** · Start with an immediately legible chart, then offer the complete index on demand. Searching for “șomaj” should lead to the unemployment comparison. A product without a reviewed comparison opens its official table. The original standalone experiment included a raw dimension-code form. Keep that in the experiment until dimensions have readable labels and the app can distinguish valid joint selections from individual codes.
 
-**Decision** · The page renders from the sample on the server. An explicit refresh makes one credential-free direct request, with no referrer. While it runs, leave the prior figures visible. Only adopt a valid response for the selected indicator. Include the dataset identifier, retrieval date, source update and status flags in the CSV. Preserve every member and the published aggregate.
+**Decision** · The page renders from the sample on the server. An explicit refresh makes one credential-free direct request, with no referrer. While it runs, leave the prior figures visible. Adopt the response only when every indicator it carries passes validation. Include the dataset identifier, retrieval date, source update and status flags in the CSV. Preserve every member and the published aggregate.
 
 ### What a shared link preserves
 
-**Decision** · The link carries the selection. A fresh page opens the saved sample. If the link omits the year, the latest common year can differ between the sample and the refreshed version. To share the exact figures after refreshing, send the CSV. It covers the displayed indicator for all available countries and years, with the version in the `copy` column. A failed retry leaves the previous successful version available for export. The change count is per country and year, so a change to both a value and its flag counts once.
+**Decision** · The link carries the selection. A fresh page opens the saved sample. If the link omits the year, the latest common year can differ between the sample and the refreshed version. To share the exact figures after refreshing, send the CSV. It covers the displayed indicator for all available countries and years, with the version in the `copy` column. A failed retry leaves the previous successful version available for export. The change count covers the current indicator, per country and year, so a change to both a value and its flag counts once.
 
 ## Data contract
 
@@ -65,9 +65,13 @@
 - **Country tiles** gave every member the same space and brought Romania into the first screen. A tile’s fill is hard to read when one scale spans several years and extreme outliers. Early fills also ran through the labels.
 - **The connected chart and ranking** put the comparison, its history and the current position together. A line leads from each country’s value to the corresponding name, keeping dense labels apart. The first rendering put too many competing lines on a phone.
 
-**Discovery** · The catalogue now previews real values, dates and small charts alongside each indicator. Each row compares Romania with the published EU aggregate in the most recent shared year from the saved copy, even if the current page shows another peer or a live update. The units and scales can differ between rows. Search for a code to get the corresponding indicators and the source’s own Data Browser link.
+**Discovery** · The catalogue and related indicators preview the saved comparison with the selected peer. They use the year typed in search, then the pinned year, then each indicator’s latest common year. A year within the response can have missing observations. Show those gaps and name the last shared year. A year outside the response gets a notice alongside the fallback. Refreshed values are private to the tab and the previews identify their saved basis.
 
-**Decision** · Combine the chart and tile map in one explorer. Keep the chart as the default. On desktop the two strong lines and their shaded difference stand out against the other members. Narrow screens start with just the selected pair. Give every label a reserved margin. The filled dot identifies Romania. Selecting a country or changing the year updates the same comparison on both views.
+**Decision** · The chart is the default view. Wide screens start with the distribution, narrow screens with the selected pair. Keep the three display choices within the tab when switching between the chart and the map. A country or year change updates the same comparison in either view.
+
+- **Distribuție** shows a tick for each reporting member in each year. Equal values overlap. The band spans the medians of the lower and upper halves, omitting the overall middle value when the count is odd. Hide the band when fewer than half of members report. The aggregate never contributes a tick or a rank.
+- **Toate liniile** shows each country’s trajectory. A break interrupts a line. An isolated value still gets a mark. Hovering over a country in the desktop ranking highlights its trajectory in either full-scale view.
+- **Doar selecția** fits the scale to Romania and the peer. The filled dot identifies Romania. The phone ranking uses a separate, fixed scale across the full dataset, with labels at both ends and a zero mark when the range crosses zero.
 
 **Decision** · The [map](http://127.0.0.1:4617/development/eurostat/explorer?view=map) gives small and large members equal space. Its layout approximates geography. Compare values using the printed numbers and color key. Calculate breaks from fifths of reported member values across the years in the current response, excluding the EU aggregate. For a signed balance, shade deficits by magnitude and separate nonnegative values. Each revision can change the thresholds. Outlined blanks indicate missing observations.
 
@@ -109,6 +113,18 @@
 
 ## Shared links · 30 December 2026
 
-**Decision** · An omitted field uses the normal default. When an unsupported choice would silently change the comparison, explain the substitution beside the controls. Keep the incoming address until the reader chooses to repair it. Preserve valid settings and unrelated search parameters. An explicit year in the series is valid even if the selected countries have no value that year.
+**Decision** · An omitted field uses the normal default. When an unsupported choice would silently change the comparison, explain the substitution beside the controls. Keep the incoming address until the reader chooses to repair it. Repair pins the displayed fallback for an invalid indicator, country or malformed year. A year omitted in the original link still follows the latest common year. Preserve valid settings and unrelated search parameters. An explicit year in the series is valid even if the selected countries have no value that year.
 
 **Review example** · For the saved 2024 debt figures, Greece (`EL`) is 153.5% of GDP and the EU aggregate is 80.3%. A link with `peer=GR` previously displayed the latter silently. No alias is inferred. The reader can choose Greece explicitly.
+
+## Review follow-up · 30 December 2026
+
+**Release consistency** · A local simulation changed the Romanian balance and debt in a single response and added a provisional flag to the balance. With `AbortSignal.any` unavailable in the preview, the debt export picked up the change without another request. A simulated 503 left both live exports intact. Restoring the saved balance also restored the saved debt. A second simulation switched from revenue to spending while a request was pending. Both exports showed the same release after one request. No sample files changed. Check on a physical older iPhone before release.
+
+**Sample cross-check** · Across 28 geographies and 11 years, revenue less spending equalled the separately published balance in 241 cases. Another 65 differed by 0.1 percentage point of GDP. Denmark lacked comparable totals in 2024 and 2025. This describes the saved sample and sets no tolerance for future revisions.
+
+**Interpretation** · The [EU-SILC definition](https://ec.europa.eu/eurostat/statistics-explained/SEPDF/cache/36566.pdf) combines poverty risk, severe material and social deprivation, and very low household work intensity. People meeting multiple conditions count once. The [GDP volume index](https://ec.europa.eu/eurostat/databrowser/view/tec00114/default/table?lang=en) compares countries relative to the EU average. Differences are in index points. Changes over time need care and GDP per person does not directly measure household well-being.
+
+**Visual review** · The all-country lines now keep two isolated unemployment observations and nine isolated poverty or social exclusion observations visible. The 2025 education distribution shows one tick without a band. At 375 × 844, all eight rows of the 2024 debt map fit above the bottom dock with Greece selected. Secondary detail follows the tiles. Longer notices or smaller screens can still require scrolling. From 2015 to 2025 the Romanian unemployment dot moves left as the reported rate falls from 8.4% to 6.1%.
+
+**Check with readers** · Ask readers whether Romania’s 2020 balance was typical, then ask them to follow a third country. Compare the distribution and lines in different orders before treating the default as a settled preference. Try the phone map by asking readers to choose a peer and find the previous year’s gap. Watch for incorrect years and repeated scrolling to recover the answer.

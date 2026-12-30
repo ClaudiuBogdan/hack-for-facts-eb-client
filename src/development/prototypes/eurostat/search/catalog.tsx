@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Toggle } from '@/components/ui/toggle'
 import { formatNumber } from '@/lib/utils'
 import type { MetricId } from '@/features/eurostat/model'
+import type { Destination } from '../chart/opening'
 import { metricList } from '../labels'
 import {
   findNamedMetric,
@@ -27,6 +28,7 @@ import {
   type CatalogFilters,
   type Product,
 } from './catalog-data'
+import { readQuery } from './query-context'
 import { DatasetResults, MetricResults } from './results'
 
 const FIRST_ROWS = 20
@@ -62,30 +64,35 @@ const starterQueries = (): readonly string[] => [
   t`locuințe`,
 ]
 
+type SelectionProps = {
+  /** The indicator open behind the dialog, marked in the list. */
+  readonly current?: MetricId
+  readonly destination: Destination
+  /** The year comes only from the query; without it the page keeps its own. */
+  readonly onSelect: (id: MetricId, year?: number) => void
+}
+
 export function Catalog({
   open,
   onOpenChange,
-  current,
-  onSelect,
-}: {
+  onClosed,
+  ...selection
+}: SelectionProps & {
   readonly open: boolean
-  /** The indicator open behind the dialog, marked in the list. */
-  readonly current?: MetricId
+  /** The reader closes the dialog without a choice, or opens it. */
   readonly onOpenChange: (open: boolean) => void
-  readonly onSelect: (id: MetricId) => void
+  /** The dialog has faded out, whatever closed it. */
+  readonly onClosed: () => void
 }) {
-  const select = (id: MetricId) => {
-    onSelect(id)
-    onOpenChange(false)
-  }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideCloseButton
+        onCloseAutoFocus={onClosed}
         className="flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[min(52rem,calc(100vw-2rem))] sm:border"
       >
         {/* Mounted with the dialog, so each opening starts from a clean search. */}
-        <CatalogSearch open={open} current={current} onSelect={select} />
+        <CatalogSearch open={open} {...selection} />
       </DialogContent>
     </Dialog>
   )
@@ -94,12 +101,11 @@ export function Catalog({
 function CatalogSearch({
   open,
   current,
+  destination,
   onSelect,
-}: {
+}: SelectionProps & {
   /** False while the dialog is still fading out. */
   readonly open: boolean
-  readonly current?: MetricId
-  readonly onSelect: (id: MetricId) => void
 }) {
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<CatalogFilters>(NO_FILTERS)
@@ -122,11 +128,13 @@ function CatalogSearch({
 
   const hasFilters = Boolean(filters.theme) || filters.romania || filters.union
   const isBrowsing = Boolean(deferredQuery.trim()) || hasFilters
+  const context = readQuery(query)
+  const listed = readQuery(deferredQuery)
   const datasets = useMemo(
-    () => (isBrowsing ? searchProducts(products, deferredQuery, filters) : NO_PRODUCTS),
-    [products, deferredQuery, filters, isBrowsing]
+    () => (isBrowsing ? searchProducts(products, listed.text, filters) : NO_PRODUCTS),
+    [products, listed.text, filters, isBrowsing]
   )
-  const metrics = searchMetrics(metricList(), query, filters.theme, products)
+  const metrics = searchMetrics(metricList(), context.metricText, filters.theme, products)
 
   /** The dataset rows on screen answer the query in the field. */
   const isReady = !catalog.isPending && query === deferredQuery
@@ -170,7 +178,8 @@ function CatalogSearch({
     const rows = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-result]') ?? [])
 
     if (fromInput) {
-      // Enter opens a chart only when the query names it; otherwise it moves to the results.
+      // Enter opens a chart only when the whole query names it, with no year or country beside the name;
+      // otherwise it moves to the results.
       const named = event.key === 'Enter' ? findNamedMetric(metrics, query) : undefined
       if (named) {
         event.preventDefault()
@@ -203,8 +212,9 @@ function CatalogSearch({
 
   const metricCount = formatNumber(metrics.length)
   const datasetCount = formatNumber(datasets.length)
-  const isEmpty =
-    catalog.isSuccess && isBrowsing && !isWaiting && metrics.length === 0 && datasets.length === 0
+  // The România filter does narrow the datasets, by their country codes; a year in the query never does.
+  const hasUnapplied = listed.years.length > 0 || (Boolean(listed.country) && !filters.romania)
+  const isEmpty = catalog.isSuccess && isBrowsing && isReady && metrics.length === 0 && datasets.length === 0
   const waitingText = t`Se încarcă rezultatele. Vei trece automat la primul.`
 
   return (
@@ -322,7 +332,14 @@ function CatalogSearch({
         ) : null}
 
         {metrics.length > 0 ? (
-          <MetricResults metrics={metrics} current={current} onSelect={onSelect} />
+          <MetricResults
+            metrics={metrics}
+            current={current}
+            destination={destination}
+            queryYear={context.year}
+            hasManyYears={context.years.length > 1}
+            onSelect={onSelect}
+          />
         ) : null}
 
         {isWaiting || (catalog.isPending && isBrowsing) ? (
@@ -341,18 +358,26 @@ function CatalogSearch({
               variant="outline"
               className="h-11 md:h-9"
               disabled={catalog.isFetching}
-              onClick={() => void catalog.refetch()}
+              onClick={() => {
+                // This notice leaves while the catalogue loads again; the focus would leave with it.
+                inputRef.current?.focus()
+                void catalog.refetch()
+              }}
             >
               <Trans>Încearcă din nou</Trans>
             </Button>
           </div>
         ) : null}
 
-        {/* While a focus request waits, the rows of the previous query give way to the loading ones. */}
-        {datasets.length > 0 && !isWaiting ? (
+        {/* Links found for the previous text never stand under the new one. */}
+        {datasets.length > 0 && isReady ? (
           <DatasetResults
             products={datasets}
             limit={limit}
+            unmatched={metrics.length === 0 ? listed.text.trim() : ''}
+            isThemed={Boolean(filters.theme)}
+            isCoverageFiltered={filters.romania || filters.union}
+            hasUnapplied={hasUnapplied}
             onMore={() => setLimit((current) => current + MORE_ROWS)}
           />
         ) : null}
@@ -366,7 +391,10 @@ function CatalogSearch({
               {hasFilters ? (
                 <Trans>Șterge filtrele sau caută cu mai puține cuvinte.</Trans>
               ) : (
-                <Trans>Caută cu mai puține cuvinte sau folosește termenul în engleză.</Trans>
+                <Trans>
+                  Eurostat poate avea date și pentru un termen pe care căutarea în română nu îl cunoaște.
+                  Încearcă un cuvânt mai general sau alege o temă.
+                </Trans>
               )}
             </p>
           </div>

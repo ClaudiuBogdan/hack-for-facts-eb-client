@@ -6,28 +6,47 @@ import { Button } from '@/components/ui/button'
 import { EU, type MetricId } from '@/features/eurostat/model'
 import { cn, formatNumber } from '@/lib/utils'
 import { HOME } from '../chart/math'
-import { countryName, flagLabel, formatDay, formatValue, metricGroups, type Metric } from '../labels'
-import { dataBrowserUrl, hasRomania, hasUnion, type Product } from './catalog-data'
+import { openingOf, type Destination } from '../chart/opening'
 import { previewOf } from '../chart/preview'
 import { Sparkline } from '../chart/sparkline'
+import { countryName, flagLabel, formatDay, formatValue, metricGroups, type Metric } from '../labels'
+import { dataBrowserUrl, hasRomania, hasUnion, type Product } from './catalog-data'
 
 /** The scroll margin keeps a row reached with the arrows clear of the heading that sticks above it. */
 const ROW =
   'w-full scroll-mt-16 rounded-md px-2 text-left hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
 const STICKY_HEADING = 'sticky top-0 z-10 bg-background px-4 py-2.5 sm:px-6'
 /** Shared by the heading and the rows, so each value stands under its country. */
-const METRIC_COLUMNS = 'sm:grid-cols-[minmax(0,1fr)_7rem_4.75rem_4.75rem]'
+const METRIC_COLUMNS = 'sm:grid-cols-[minmax(0,1fr)_7rem_4.75rem_6rem]'
+
+/** Which year the values belong to. The countries are named beside it, in the heading. */
+function basisText(queryYear: number | undefined, { peer, year }: Destination): string {
+  const peerName = countryName(peer)
+  if (queryYear !== undefined) return t`Anul ${queryYear} se aplică graficului ales.`
+  return year === undefined
+    ? t`Ultimul an comun cu ${peerName}, din datele salvate.`
+    : t`Anul ales este ${year}.`
+}
 
 export function MetricResults({
   metrics,
   current,
+  destination,
+  queryYear,
+  hasManyYears,
   onSelect,
 }: {
   readonly metrics: readonly Metric[]
   /** The indicator open behind the dialog. */
   readonly current?: MetricId
-  readonly onSelect: (id: MetricId) => void
+  readonly destination: Destination
+  /** The year in the query, which comes before the one on the page. */
+  readonly queryYear?: number
+  /** The query names several years, so none of them is applied. */
+  readonly hasManyYears: boolean
+  readonly onSelect: (id: MetricId, year?: number) => void
 }) {
+  const { peer, isLive } = destination
   const shown = new Set(metrics.map(({ id }) => id))
   const groups = metricGroups()
     .map((group) => ({ ...group, metrics: group.metrics.filter(({ id }) => shown.has(id)) }))
@@ -48,10 +67,17 @@ export function MetricResults({
           <Trans>Indicatori cu grafic</Trans>
         </h3>
         <LineKey geo={HOME} />
-        <LineKey geo={EU} />
-        {/* The screen behind can show another year or country: these values do not follow it. */}
-        <p id="eurostat-metrics-basis" className="basis-full text-xs text-muted-foreground sm:col-span-full">
-          <Trans>Ultimul an comun cu UE-27, din datele salvate</Trans>
+        <LineKey geo={peer} />
+        <p
+          id="eurostat-metrics-basis"
+          className="basis-full text-xs tabular-nums text-muted-foreground sm:col-span-full"
+        >
+          {hasManyYears ? (
+            <>
+              <Trans>Poți alege un singur an pentru grafic.</Trans>{' '}
+            </>
+          ) : null}
+          {basisText(queryYear, destination)}
         </p>
       </div>
 
@@ -66,7 +92,13 @@ export function MetricResults({
             <ul>
               {group.metrics.map((metric) => (
                 <li key={metric.id}>
-                  <MetricRow metric={metric} isCurrent={metric.id === current} onSelect={onSelect} />
+                  <MetricRow
+                    metric={metric}
+                    isCurrent={metric.id === current}
+                    peer={peer}
+                    year={queryYear ?? destination.year}
+                    onSelect={() => onSelect(metric.id, queryYear)}
+                  />
                 </li>
               ))}
             </ul>
@@ -77,6 +109,12 @@ export function MetricResults({
       {savedOn ? (
         <p className="px-4 pt-2 text-xs text-muted-foreground sm:px-6">
           <Trans>Valori din copia salvată la {savedOn}. Fiecare grafic are propria scară.</Trans>
+          {isLive ? (
+            <>
+              {' '}
+              <Trans>Datele actualizate din pagină nu apar aici.</Trans>
+            </>
+          ) : null}
         </p>
       ) : null}
     </section>
@@ -105,20 +143,29 @@ function LineKey({ geo }: { readonly geo: string }) {
 function MetricRow({
   metric,
   isCurrent,
+  peer,
+  year,
   onSelect,
 }: {
   readonly metric: Metric
   readonly isCurrent: boolean
-  readonly onSelect: (id: MetricId) => void
+  readonly peer: string
+  /** The year asked for, in the query or on the page. */
+  readonly year?: number
+  readonly onSelect: () => void
 }) {
-  const preview = previewOf(metric.id)
-  const flag = preview && preview.home.value !== null ? preview.home.flag : ''
+  const opening = openingOf(metric.id, peer, year)
+  const flagged = opening
+    ? [opening.home, opening.peer].filter(({ value, flag }) => value !== null && flag)
+    : []
+  const outsideYear = opening?.outsideYear
+  const commonYear = opening?.commonYear
   return (
     <button
       type="button"
       data-result=""
       aria-current={isCurrent ? 'true' : undefined}
-      onClick={() => onSelect(metric.id)}
+      onClick={onSelect}
       className={cn(
         ROW,
         // On a phone the last column holds „UE-27 81,5%" on one line.
@@ -134,8 +181,23 @@ function MetricRow({
         </span>
         <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
           <span>{metric.unit}</span>
-          {preview ? <span className="tabular-nums">{preview.year}</span> : null}
-          {flag ? <span>{flagLabel(flag)}</span> : null}
+          {opening ? <span className="tabular-nums">{opening.year}</span> : null}
+          {/* Two values share the row, so each flag names its country. */}
+          {flagged.map(({ geo, flag }) => (
+            <span key={geo}>
+              {countryName(geo)} ({flagLabel(flag)})
+            </span>
+          ))}
+          {outsideYear === undefined ? null : (
+            <span className="tabular-nums">
+              <Trans>Fără date în {outsideYear}</Trans>
+            </span>
+          )}
+          {commonYear === undefined ? null : (
+            <span className="tabular-nums">
+              <Trans>Ultimul an comun este {commonYear}</Trans>
+            </span>
+          )}
           {isCurrent ? (
             <span className="text-primary">
               <Trans>Afișat acum</Trans>
@@ -144,16 +206,17 @@ function MetricRow({
         </span>
       </span>
 
-      {preview ? <Sparkline preview={preview} className="h-7 w-full" /> : <span aria-hidden="true" />}
+      {opening ? <Sparkline preview={opening.preview} className="h-7 w-full" /> : <span aria-hidden="true" />}
 
       <span className="text-right tabular-nums sm:contents">
         <span className="block text-sm font-semibold sm:text-right">
           <span className="sr-only">{countryName(HOME)}: </span>
-          {formatValue(preview?.home.value ?? null, metric.id)}
+          {formatValue(opening?.home.value ?? null, metric.id)}
         </span>
         <span className="block whitespace-nowrap text-xs text-muted-foreground sm:text-right sm:text-sm">
-          <span className="sm:sr-only">{countryName(EU)} </span>
-          {formatValue(preview?.peer.value ?? null, metric.id)}
+          {/* A longer name does not fit beside the value on a phone; the heading above has it. */}
+          <span className={peer === EU ? 'sm:sr-only' : 'sr-only'}>{countryName(peer)} </span>
+          {formatValue(opening?.peer.value ?? null, metric.id)}
         </span>
       </span>
     </button>
@@ -211,10 +274,21 @@ function DatasetRow({ product }: { readonly product: Product }) {
 export function DatasetResults({
   products,
   limit,
+  unmatched,
+  isThemed,
+  isCoverageFiltered,
+  hasUnapplied,
   onMore,
 }: {
   readonly products: readonly Product[]
   readonly limit: number
+  /** The subject no indicator answers; empty when a chart is listed or nothing was typed. */
+  readonly unmatched: string
+  /** A topic narrows the search, so a chart may exist outside it. */
+  readonly isThemed: boolean
+  readonly isCoverageFiltered: boolean
+  /** The query names a country or a year that does not narrow this list. */
+  readonly hasUnapplied: boolean
   readonly onMore: () => void
 }) {
   const listRef = useRef<HTMLUListElement>(null)
@@ -246,12 +320,33 @@ export function DatasetResults({
           </Trans>
         </p>
       </div>
-      <p className="px-4 pb-2 text-xs text-muted-foreground sm:px-6">
-        <Trans>Titluri în engleză. Se deschid în Eurostat Data Browser.</Trans>{' '}
-        <Trans>
-          Catalog din 29 decembrie 2026. Filtrele verifică doar codurile geografice. Unele valori pot lipsi.
-        </Trans>
-      </p>
+      <div className="space-y-1 px-4 pb-2 text-pretty text-xs text-muted-foreground sm:px-6">
+        {unmatched ? (
+          <p className="text-sm text-foreground wrap-break-word">
+            {isThemed ? (
+              <Trans>Nu am găsit un grafic pentru „{unmatched}” în tema aleasă.</Trans>
+            ) : (
+              <Trans>Nu am găsit un grafic pentru „{unmatched}”.</Trans>
+            )}{' '}
+            <Trans>Tabelele de mai jos se deschid la Eurostat, în engleză.</Trans>
+          </p>
+        ) : null}
+        <p>
+          {unmatched ? null : (
+            <>
+              <Trans>Tabelele se deschid la Eurostat, în engleză.</Trans>{' '}
+            </>
+          )}
+          <Trans>Catalog din 29 decembrie 2026.</Trans>{' '}
+          {isCoverageFiltered ? <Trans>Filtrele verifică doar codurile geografice.</Trans> : null}{' '}
+          <Trans>Unele valori pot lipsi.</Trans>
+        </p>
+        {hasUnapplied ? (
+          <p>
+            <Trans>Tabelele pot include și alte țări sau alți ani.</Trans>
+          </p>
+        ) : null}
+      </div>
       <ul ref={listRef} className="px-2 sm:px-4">
         {products.slice(0, limit).map((product) => (
           <DatasetRow key={product.code} product={product} />

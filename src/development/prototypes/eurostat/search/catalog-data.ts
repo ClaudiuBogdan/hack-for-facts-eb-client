@@ -104,7 +104,10 @@ const ALIASES: readonly (readonly [stem: string, terms: readonly string[]])[] = 
   ['munc', ['labour', 'employment', 'work']],
   ['ocupar', ['employment']],
   ['angajat', ['employees', 'employment']],
-  ['salar', ['earnings', 'wages']],
+  ['salar', ['earnings', 'wage', 'salary', 'salaries']],
+  ['castig', ['earnings']],
+  // Also what "mediu" becomes after pay or income. See toEnglishContext.
+  ['average', ['mean']],
   ['judet', ['nuts 3']],
   ['regiun', ['nuts', 'region']],
   ['regional', ['nuts', 'regional']],
@@ -115,12 +118,16 @@ const ALIASES: readonly (readonly [stem: string, terms: readonly string[]])[] = 
   ['emisi', ['emissions']],
   ['mediu', ['environment']],
   ['deseu', ['waste']],
-  ['apa', ['water']],
+  ['apa', ['water', 'freshwater', 'wastewater']],
+  // Not "alimentare", which is also a supply of water or energy.
+  ['alimente', ['food']],
+  ['sperant', ['life expectancy']],
+  ['viat', ['life']],
   ['natal', ['births', 'fertility']],
   ['naster', ['births']],
   ['deces', ['deaths']],
   ['mortal', ['mortality', 'deaths']],
-  ['migrat', ['migration', 'immigration']],
+  ['migrat', ['migration', 'immigration', 'emigration']],
   ['azil', ['asylum']],
   ['locuint', ['housing', 'dwelling', 'house']],
   ['chiri', ['rent']],
@@ -147,7 +154,10 @@ const ALIASES: readonly (readonly [stem: string, terms: readonly string[]])[] = 
 ]
 
 /** What an alias says is measured. It must be in the title: a topic named "expenditure" also holds hospital beds. */
-const MEASURE_TERMS = new Set(['expenditure', 'rate'])
+const MEASURE_TERMS = new Set(['expenditure', 'rate', 'mean'])
+
+/** Terms that begin unrelated words: "household", "means-testing", and for "apă" both "apărare" and "apartment". */
+const WHOLE_WORDS = new Set(['house', 'mean', 'apa'])
 
 /** "Pensii" with nothing else: spending and beneficiaries come before subgroups. Not "pensionari" or "pension". */
 const PENSIONS = ['pensia', 'pensie', 'pensii'] as const
@@ -165,9 +175,16 @@ const PRODUCT_PHRASES: Readonly<Record<string, readonly string[]>> = {
     'venit taxe',
     'venit impozit',
     'tax revenue',
-    // "Impozit pe venit", as searchProducts rewrites it: the set has taxes on income (D51, D51A).
+    // "Impozit pe venit", as toEnglishContext rewrites it: the set has taxes on income (D51, D51A).
     'impozit income',
   ],
+  // Inflation as a whole, before the shorter titles of its parts, such as food.
+  teicp000: ['inflat', 'hicp'],
+  tec00118: ['inflat'],
+  // Every age and the longest history, before the table at birth alone.
+  demo_mlexpec: ['sperant viat'],
+  // Homes, before farmland. Not "chiriași", the tenants.
+  prc_hri_dwe_m: ['chirie', 'chirii', 'pret chirie', 'pret chirii'],
   hlth_sha11_hp: ['cheltui spital'],
   spr_exp_pens: PENSIONS,
   tps00103: PENSIONS,
@@ -266,12 +283,31 @@ function matchesPhrase(product: Product, tokens: readonly string[]): boolean {
   })
 }
 
-function scoreTerm(product: Product, term: string, titleOnly = false): number {
-  if (product.titleText.includes(` ${term}`)) return 10
-  if (titleOnly) return 0
-  if (term.length >= 3 && product.code.toLowerCase().includes(term)) return 6
-  if (term.length >= 4 && product.titleText.includes(term)) return 5
-  if (product.topicText.includes(` ${term}`)) return 3
+/** Words whose meaning depends on the ones beside them, in the terms Eurostat uses. Expects normalized text. */
+const toEnglishContext = (query: string): string =>
+  query
+    // "Venit mediu" and "salariul net mediu pe economie" are averages; any other "mediu" is the environment.
+    .replace(
+      /\b((?:venit|salar|castig)[a-z]*(?:\s+(?:net|brut)[a-z]*)?)\s+(?:mediu|medie|medii)\b(?:\s+pe\s+economie\b)?/g,
+      '$1 average'
+    )
+    // "Impozit pe venit" is a tax on income; "venit" alone may also be revenue.
+    .replace(/\bpe venit[a-z]*/g, 'income')
+    // "Speranța de viață la naștere" is about an age, not the number of births.
+    .replace(/\bla nastere\b/g, 'birth')
+
+const hasWord = (text: string, term: string): boolean =>
+  WHOLE_WORDS.has(term) ? `${text} `.includes(` ${term} `) : text.includes(` ${term}`)
+
+/** Only typed text may match inside a word, except "rent": it must not find "current" or "ilc_caparents". */
+function scoreTerm(product: Product, term: string, isAlias = false): number {
+  if (hasWord(product.titleText, term)) return 10
+  if (isAlias && MEASURE_TERMS.has(term)) return 0
+  const wordStartOnly = isAlias || term.startsWith('rent')
+  const code = `_${product.code.toLowerCase()}`
+  if (term.length >= 3 && code.includes(wordStartOnly ? `_${term}` : term)) return 6
+  if (!wordStartOnly && term.length >= 4 && product.titleText.includes(term)) return 5
+  if (hasWord(product.topicText, term)) return 3
   return 0
 }
 
@@ -290,8 +326,7 @@ export function searchProducts(
   filters: CatalogFilters
 ): readonly Product[] {
   const code = normalize(query)
-  // "Impozit pe venit" is a tax on income; "venit" alone may also be revenue.
-  const tokens = toTokens(code.replace(/\bpe venit[a-z]*/g, 'income'))
+  const tokens = toTokens(toEnglishContext(code))
   const terms = tokens.map((token) => ({ token, aliases: aliasTerms(token) }))
   // A query of punctuation or link words alone names nothing.
   if (code && terms.length === 0) return []
@@ -311,7 +346,7 @@ export function searchProducts(
       for (const { token, aliases } of terms) {
         let best = scoreTerm(product, token)
         for (const term of aliases) {
-          best = Math.max(best, scoreTerm(product, term, MEASURE_TERMS.has(term)))
+          best = Math.max(best, scoreTerm(product, term, true))
         }
         if (!best) {
           found = false
@@ -358,12 +393,10 @@ export function searchMetrics(
     }
     const names = METRIC_NAMES[metric.id] ?? []
     const words = toWords([metric.title, METRIC_TAGS[metric.id], ...names].join(' '))
-      .trim()
-      .split(' ')
     return tokens.every((token) => {
       if (token.length >= 3 && code.includes(token)) return true
       const stem = token.startsWith('cheltuial') ? 'cheltuieli' : withoutEnding(token)
-      return words.some((word) => word.startsWith(stem))
+      return hasWord(words, stem)
     })
   })
 }

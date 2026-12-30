@@ -90,7 +90,7 @@ export function metricGroups(): readonly MetricGroup[] {
           id: 'AROPE',
           title: t`Risc de sărăcie sau excluziune socială`,
           unit: t`% din populație`,
-          description: t`Toate vârstele, ambele sexe.`,
+          description: t`Persoane cu risc de sărăcie, în deprivare materială și socială severă sau în gospodării cu intensitate foarte redusă a muncii. Estimări din ancheta EU-SILC, pentru toate vârstele.`,
           code: 'ilc_peps01n',
         },
         {

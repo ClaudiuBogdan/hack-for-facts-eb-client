@@ -23,22 +23,37 @@ type LineProps = Position & {
   readonly className: string
   readonly width: number
   readonly dashed?: boolean
+  /** For a value that no line reaches, when the line's own colour is too faint for a dot. */
+  readonly loneClassName?: string
 }
 
-export function Line({ points, x, y, className, width, dashed = false }: LineProps) {
-  return segmentsOf(points).map((segment) => (
-    <polyline
-      key={segment[0]?.year}
-      points={segment.map(({ year, value }) => `${x(year) * 1000},${y(value ?? 0) * 1000}`).join(' ')}
-      fill="none"
-      className={className}
-      strokeWidth={width}
-      strokeDasharray={dashed ? '4 4' : undefined}
-      strokeLinejoin="round"
-      strokeLinecap="round"
-      vectorEffect="non-scaling-stroke"
-    />
-  ))
+/** A value between two gaps becomes a line onto itself: its round cap draws a dot, wider than the line. */
+export function Line({
+  points,
+  x,
+  y,
+  className,
+  width,
+  dashed = false,
+  loneClassName = className,
+}: LineProps) {
+  return segmentsOf(points).map((segment) => {
+    const lone = segment.length === 1
+    const spots = segment.map(({ year, value }) => `${x(year) * 1000},${y(value ?? 0) * 1000}`)
+    return (
+      <polyline
+        key={segment[0]?.year}
+        points={(lone ? [...spots, ...spots] : spots).join(' ')}
+        fill="none"
+        className={lone ? loneClassName : className}
+        strokeWidth={lone ? width + 4 : width}
+        strokeDasharray={dashed && !lone ? '4 4' : undefined}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    )
+  })
 }
 
 /** The surface between the two lines, only where both are drawn. Where they cross, it closes and opens again. */
@@ -129,7 +144,9 @@ export function Margin({ series, peer, metric, year, height, y }: MarginProps) {
   )
   const [upper, lower] = points
   const [first = 0, second = 0] = places
-  const hasRoom = second - first > size + 22 / height
+  // The index unit is too long for the margin beside its number, so it takes a second line.
+  const stacked = metric.id === 'PPS'
+  const hasRoom = second - first > size + (stacked ? 38 : 22) / height
 
   return (
     <div className="absolute inset-y-0 left-full w-24 tabular-nums" aria-hidden="true">
@@ -160,7 +177,8 @@ export function Margin({ series, peer, metric, year, height, y }: MarginProps) {
           className="absolute left-4 -translate-y-1/2 whitespace-nowrap text-xs font-medium leading-4 text-muted-foreground"
           style={{ top: percent((first + second) / 2) }}
         >
-          {signedNumber(difference)} {differenceUnitShort(metric.id)}
+          {signedNumber(difference)}{' '}
+          <span className={stacked ? 'block' : undefined}>{differenceUnitShort(metric.id)}</span>
         </span>
       ) : null}
     </div>

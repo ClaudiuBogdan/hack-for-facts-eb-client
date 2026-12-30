@@ -35,3 +35,22 @@
 **Limits** · “Pensii” now lists spending, breakdowns by type and beneficiaries first. “Pensie medie” and “pensii private” have no direct match in this review. A failed search does not establish that the source has no such data. All 24 code examples kept their exact product first.
 
 **Keyboard walkthrough** · Press `/` to open search. Enter or ArrowDown on a dataset query waits for matching results, then focuses the first row without opening an external page. Another edit or Escape cancels the pending move. With no matches the field keeps focus and the dialog offers search advice. In local Chromium, delaying the catalogue reproduced a lost Enter for “pensii”. After the fix, focus reached `tps00103`. Immediately replacing “pensii” with `GOV_10A_TAXAG` focused the new tax table. Escape returned to the search trigger.
+
+## Search follow-up · 30 December 2026
+
+**Examples from the same saved index** · These are illustrative questions, with no search traffic or participant data. The result is a starting point for the named measure. Confirm the unit, geography and period in the official table.
+
+| Query | Earlier issue | Current first destination |
+| --- | --- | --- |
+| șomaj România 2024 | No match | Choose the unemployment chart for 2024 with the current peer |
+| preț chirie | Land rental first, housing at position 31 | Housing rental index by dwelling type, `prc_hri_dwe_m` |
+| venit mediu | Environmental taxes | Mean and median income, `ilc_di03` |
+| salariu mediu | No match | Average full-time adjusted salary per employee, `nama_10_fte` |
+| inflație | Food first | All-items HICP, `teicp000`. Use “rata inflației” for `tec00118` |
+| speranța de viață | No match | Life expectancy by age and sex, `demo_mlexpec` |
+
+**Interaction** · Romania or a year mentioned alongside a subject is visible in the results. Only a selected chart applies a single requested year. A context phrase requires an explicit choice. The official tables remain suggestions by subject, with separate geographic filters. Search keeps product codes intact. Choosing an indicator focuses the comparison, while Escape returns to the search trigger.
+
+**Review limits** · In the repeated lookup check, all 24 spellings of 21 codes still ranked the exact product first. “Apă” now gives water products and “apărare” still offers defence spending. The catalogue remains a guide to official tables. “Salariu mediu brut” did not produce a match and “chiria” can surface arrears before a rental index. Multi-year comparisons still use the chart. The year shortcut accepts one distinct year.
+
+**Phone walkthrough** · With Spain selected in 2025, “șomaj România 2024” moved keyboard focus to a row showing 5.4% and 11.4% with Spain’s definition flag. Selecting the row kept Spain and opened 2024. The education preview for 2025 showed two gaps and identified 2024 as the latest common year.

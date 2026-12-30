@@ -9,7 +9,7 @@ import {
   type MetricId,
   type Series,
 } from '@/features/eurostat/model'
-import { fetchSeries, savedSeries } from './data'
+import { fetchRequest, requestMetrics, savedSeries } from './data'
 import { metricList } from './labels'
 
 export type View = 'chart' | 'map'
@@ -41,7 +41,8 @@ function countChanges(before: Series, after: Series): number {
  * peer or indicator, even where a value is missing.
  *
  * The saved copy is what the server and the first client render show. A live answer replaces it only once it has
- * arrived whole; a failed one leaves what is shown in place.
+ * arrived whole; a failed one leaves what is shown in place. Refresh and restore act on a whole Eurostat request, so
+ * indicators that arrive together (deficit and debt, for example) are never shown from two releases.
  */
 export function useExplorer() {
   const search = route.useSearch()
@@ -54,18 +55,24 @@ export function useExplorer() {
   const chosenPeer = [EU, ...MEMBERS].find((geo) => geo === search.peer && geo !== 'RO')
   const peer = chosenPeer ?? EU
 
+  const saved = savedSeries(metric.id)
+  const together = requestMetrics(metric.id)
+
   const queryClient = useQueryClient()
-  const queryKey = ['development', 'eurostat', metric.id]
+  // One entry per Eurostat request, so the indicators of one response change version together.
+  const queryKey = ['development', 'eurostat', saved.url]
   const live = useQuery({
     queryKey,
-    queryFn: ({ signal }) => fetchSeries(metric.id, signal),
+    queryFn: ({ signal }) => fetchRequest(metric.id, signal),
     enabled: false,
     retry: false,
+    // Kept for the visit: an expired answer would put the saved copy back without a word.
+    gcTime: Infinity,
     // Offline, the default mode pauses the request without a word; this one fails and says so.
     networkMode: 'always',
   })
-  const saved = savedSeries(metric.id)
-  const series = live.data ?? saved
+  const answer = live.data?.find(({ id }) => id === metric.id)
+  const series = answer ?? saved
 
   const years = getYears(series)
   const rawYear: unknown = search.year
@@ -92,18 +99,23 @@ export function useExplorer() {
     peer,
     year,
     years,
+    /** The year the address holds, even one outside the data; undefined while the year follows the default. */
+    pinnedYear: chosenYear,
     /** The chosen year, when the shown data does not reach it. */
     missingYear: chosenYear === year ? undefined : chosenYear,
     /** The fields the address asks for with a value that cannot be used; each shows its default. */
     invalid,
-    /** Drops only the invalid fields, so the address names what is shown. The rest of it, hash included, stays. */
+    /**
+     * Writes what is shown over each invalid field, so the address keeps naming it when the defaults move on. The chart
+     * is named by no `view`. The rest of the address stays, hash and omitted fields included.
+     */
     repairLink: () =>
       void navigate({
         search: (previous) => ({
           ...previous,
-          ...(invalid.indicator ? { indicator: undefined } : {}),
-          ...(invalid.peer ? { peer: undefined } : {}),
-          ...(invalid.year ? { year: undefined } : {}),
+          ...(invalid.indicator ? { indicator: metric.id } : {}),
+          ...(invalid.peer ? { peer } : {}),
+          ...(invalid.year ? { year } : {}),
           ...(invalid.view ? { view: undefined } : {}),
         }),
         hash: true,
@@ -111,20 +123,28 @@ export function useExplorer() {
         replace: true,
         resetScroll: false,
       }),
-    // A new indicator is a new page to go back from; the peer and the year adjust the one in view.
-    setMetric: (indicator: MetricId) => {
-      if (indicator !== metric.id || invalid.indicator) go({ indicator }, false)
+    /**
+     * A new indicator is a new page to go back from; the peer and the year adjust the one in view.
+     * Without `nextYear`, the address keeps the year it has.
+     */
+    setMetric: (indicator: MetricId, nextYear?: number) => {
+      const isNew = indicator !== metric.id || invalid.indicator
+      const movesYear = nextYear !== undefined && nextYear !== chosenYear
+      if (isNew || movesYear) go({ indicator, ...(movesYear ? { year: nextYear } : {}) }, !isNew)
     },
     setPeer: (next: string) => go({ peer: next }, true),
     setView: (next: View) => go({ view: next === 'map' ? 'map' : undefined }, false),
     setYear: (next: number) => go({ year: next }, true),
     live: {
-      shown: live.data !== undefined,
+      shown: answer !== undefined,
       pending: live.isFetching,
       error: live.isFetching ? undefined : live.error?.message,
-      changes: live.data ? countChanges(saved, live.data) : 0,
+      /** Counted for the indicator in view only. */
+      changes: answer ? countChanges(saved, answer) : 0,
+      /** The other indicators that a refresh or a restore changes too. */
+      siblings: metrics.filter(({ id }) => id !== metric.id && together.includes(id)),
       refresh: () => void live.refetch(),
-      /** Drops the live answer, so the saved copy shows again. A disabled query is not asked again by a reset. */
+      /** Drops the live answer, so the saved copies show again. A disabled query is not asked again by a reset. */
       restore: () => void queryClient.resetQueries({ queryKey, exact: true }),
     },
   }
