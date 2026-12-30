@@ -35376,8 +35376,12 @@ msgid "Grupurile nu au putut fi încărcate."
 msgstr "The groups could not be loaded."
 
 #: src/features/parliament/seo/parliament-head.ts:348
-msgid "Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot."
-msgstr "The parliamentary groups of the Chamber of Deputies and the Senate, their members and their voting cohesion."
+#~ msgid "Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot."
+#~ msgstr "The parliamentary groups of the Chamber of Deputies and the Senate, their members and their voting cohesion."
+
+#: src/features/parliament/seo/parliament-head.ts:365
+msgid "Grupurile parlamentare din Camera Deputaților și Senat și membrii lor."
+msgstr "The parliamentary groups of the Chamber of Deputies and the Senate and their members."
 
 #: src/features/campaigns/buget/components/resources/buget-resources-page.tsx:70
 #: src/features/challenges/components/hub/QuickResourcesPreview.tsx:179
@@ -44493,8 +44497,12 @@ msgid "Members, per UAT"
 msgstr "Members, per UAT"
 
 #: src/features/parliament/seo/parliament-head.ts:191
-msgid "Membri, coeziunea la vot și activitate."
-msgstr "Members, voting cohesion and activity."
+#~ msgid "Membri, coeziunea la vot și activitate."
+#~ msgstr "Members, voting cohesion and activity."
+
+#: src/features/parliament/seo/parliament-head.ts:208
+msgid "Membri și activitate."
+msgstr "Members and activity."
 
 #: src/features/parliament/seo/parliament-head.ts:183
 msgid "Membri, documente și proiecte în lucru."
