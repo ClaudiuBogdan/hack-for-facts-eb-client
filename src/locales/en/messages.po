@@ -6359,9 +6359,9 @@ msgstr "{year} {publisher}: the {year} statement"
 msgid "{year} {publisher}: bilanțul pe {year}, de verificat"
 msgstr "{year} {publisher}: the {year} statement, needs checking"
 
-#: src/features/legal/components/analytics/legislation-analysis.tsx:104
-msgid "{year} e un an în curs (strat calculat pe {computed})."
-msgstr "{year} is a year in progress (layer computed on {computed})."
+#: src/features/legal/components/analytics/legislation-analysis.tsx:103
+msgid "{year} e un an incomplet (strat calculat pe {computed})."
+msgstr "{year} is an incomplete year (layer computed on {computed})."
 
 #. placeholder {0}: dayText(snapshot.newest)
 #: src/features/justice/lib/echr-text.ts:97
@@ -6402,9 +6402,9 @@ msgstr "{year}: {0} million lei"
 msgid "{year}: {acts}"
 msgstr "{year}: {acts}"
 
-#: src/features/legal/components/analytics/legislation-analysis.tsx:99
-msgid "{year}: an în curs (strat calculat pe {computed})"
-msgstr "{year}: year in progress (layer computed on {computed})"
+#: src/features/legal/components/analytics/legislation-analysis.tsx:98
+msgid "{year}: an incomplet (strat calculat pe {computed})"
+msgstr "{year}: incomplete year (layer computed on {computed})"
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:317
 msgid "{year}: buletinul e un PDF; unele rânduri nu au serie, iar pe bugete nu sunt coloane în date."
@@ -11209,10 +11209,6 @@ msgstr "Start year"
 msgid "An de sfârșit"
 msgstr "End year"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:367
-msgid "an în curs"
-msgstr "year in progress"
-
 #. placeholder {0}: monthText(cutoff.direct)
 #: src/features/procurement/components/profile/profile-years-chart.tsx:147
 #~ msgid "an în curs, până în {0}"
@@ -11233,6 +11229,7 @@ msgstr "year in progress"
 #: src/features/justice/components/court/justice-court-page.tsx:215
 #: src/features/justice/components/justice-years-chart.tsx:48
 #: src/features/justice/components/justice-years-chart.tsx:73
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:367
 #: src/features/private-companies/components/profile/company-money-band.tsx:270
 #: src/features/procurement/components/profile/profile-years-chart.tsx:147
 msgid "an incomplet"
