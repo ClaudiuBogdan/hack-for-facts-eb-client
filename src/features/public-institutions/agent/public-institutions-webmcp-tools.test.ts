@@ -1,9 +1,21 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
-import { defaultEntityAnalyticsFilter } from '@/lib/entity-analytics-query'
+import { entityRankingFilter, fetchEntityAnalytics } from '@/lib/api/entity-analytics'
+import { defaultEntityAnalyticsFilter, entityAnalyticsSearchSchema, resolveEntityAnalyticsFilter } from '@/lib/entity-analytics-query'
+import { prepareFilterForServer } from '@/lib/filterUtils'
+import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
+import { DEFAULT_SELECTED_YEAR, defaultYearRange } from '@/schemas/chart-defaults'
 import type { AnalyticsFilterType } from '@/schemas/charts'
 import type { EntityAnalyticsDataPoint } from '@/schemas/entity-analytics'
+import { rankingQueryOptions } from '../api/public-institutions-queries'
+import { DETAILED_REPORT, PRINCIPAL_REPORT, SECONDARY_REPORT, selectionOf, yearPeriod, type Preferences, type Selection } from '../lib/public-institutions-selection'
 import { buildPublicInstitutionsWebMcpTools, ROW_LIMIT, type PublicInstitutionsToolsPage } from './public-institutions-webmcp-tools'
+
+/** What the rule is told is a personal code: no valid one is written here (repository rule). */
+const PERSONAL = '1234567890123'
+vi.mock('@/lib/privacy/cnp', async (importOriginal) => ({ ...(await importOriginal<object>()), holdsValidCnp: (text: string) => text.includes(PERSONAL) }))
+
+vi.mock('@/lib/api/entity-analytics', async (importOriginal) => ({ ...(await importOriginal<object>()), fetchEntityAnalytics: vi.fn(async () => ({ nodes: [], pageInfo: {} })) }))
 
 /**
  * The ranking's WebMCP tools over a fixture of the page's state: what a tool
@@ -31,10 +43,11 @@ const connection = (nodes: EntityAnalyticsDataPoint[], totalCount = nodes.length
 
 function fixture(overrides: Partial<PublicInstitutionsToolsPage> = {}): PublicInstitutionsToolsPage {
   const filter = yearFilter(2024)
+  const resolved: AnalyticsFilterType = { ...filter, currency: 'RON', inflation_adjusted: false }
   return {
     selection: {
-      filter: { ...filter, currency: 'RON', inflation_adjusted: false },
-      rankingFilter: filter,
+      filter: resolved,
+      rankingFilter: resolved,
       measure: 'total',
       sortBy: 'total_amount',
       sortOrder: 'desc',
@@ -58,21 +71,66 @@ function fixture(overrides: Partial<PublicInstitutionsToolsPage> = {}): PublicIn
   }
 }
 
-function tools(page: PublicInstitutionsToolsPage = fixture(), locale: 'ro' | 'en' = 'ro') {
+function tools(page: PublicInstitutionsToolsPage = fixture(), locale: 'ro' | 'en' = 'ro', kept: Record<string, unknown> = {}) {
   const navigate = vi.fn(async (update: (previous: Record<string, unknown>) => Record<string, unknown>) => {
-    const next = update({ lang: locale === 'en' ? 'en' : undefined, filter: page.filter, page: 3, sortBy: 'total_amount' })
+    const next = update({ ...kept, lang: locale === 'en' ? 'en' : undefined, filter: page.filter, page: 3, sortBy: 'total_amount' })
     return `/public-institutions?${new URLSearchParams(Object.entries(next).filter(([, value]) => value !== undefined).map(([key, value]) => [key, typeof value === 'object' ? JSON.stringify(value) : String(value)])).toString()}`
   })
-  const list = buildPublicInstitutionsWebMcpTools({ locale, siteUrl: SITE, readPage: () => page, readHref: () => '/public-institutions', navigate })
+  const list = buildPublicInstitutionsWebMcpTools({ locale, siteUrl: SITE, readPage: () => page, navigate })
   const byName = (name: string) => list.find((tool) => tool.name === name)!
   return { list, byName, navigate, signal: new AbortController().signal }
 }
 
-type RankingAnswer = Record<string, unknown> & { rows: Record<string, unknown>[]; entityPages: { opensWith: Record<string, unknown>; amountsMayDiffer: string[] } }
+type RankingAnswer = Record<string, unknown> & {
+  url: string
+  readAt: string | null
+  urlCannotCarry: string[]
+  rows: Record<string, unknown>[]
+  entityPages: { opensWith: Record<string, unknown>; amountsMayDiffer: string[] }
+}
 const read = async (page: PublicInstitutionsToolsPage, locale: 'ro' | 'en' = 'ro') => {
   const { byName, signal } = tools(page, locale)
   return (await byName('get_institutions_ranking').execute({}, { signal })) as RankingAnswer
 }
+
+// ───────────────────────────────── an address opened as the page opens it ──
+
+const LEI_NOMINAL: Preferences = { currency: 'RON', inflationAdjusted: false }
+const EURO_ADJUSTED: Preferences = { currency: 'EUR', inflationAdjusted: true }
+const other = (reader: Preferences) => (reader === LEI_NOMINAL ? EURO_ADJUSTED : LEI_NOMINAL)
+
+/** The page's state for a parsed address and a reader's preferences, as the page and the server's loader build it (`selectionOf`). */
+function pageOf(search: Record<string, unknown>, reader: Preferences, overrides: Partial<PublicInstitutionsToolsPage> = {}): PublicInstitutionsToolsPage {
+  const address = entityAnalyticsSearchSchema.parse(search)
+  const selection = selectionOf(address, reader, resolveEntityAnalyticsFilter, entityRankingFilter)
+  const reportType = selection.filter.report_type
+  return fixture({
+    selection,
+    filter: address.filter,
+    currency: selection.filter.currency ?? reader.currency,
+    income: address.filter.account_category === 'vn',
+    reports: reportType === DETAILED_REPORT ? 'detailed' : reportType === SECONDARY_REPORT ? 'secondary' : 'principal',
+    coverage: selection.year == null ? null : { year: selection.year, status: 'complete' },
+    ...overrides,
+  })
+}
+
+/** An address read as the router reads it (its own parser), for the page of a reader with these preferences. */
+function open(url: string, reader: Preferences): PublicInstitutionsToolsPage {
+  const address = new URL(url)
+  expect(`${address.origin}${address.pathname}`).toBe(`${SITE}/public-institutions`)
+  return pageOf(parseAppSearch(address.search), reader)
+}
+
+/** What the API is asked for a selection: the request the ranking's own query sends. */
+async function requestOf(selection: Selection) {
+  const query = rankingQueryOptions(selection)
+  await (query.queryFn as (context: { signal: AbortSignal }) => Promise<unknown>)({ signal: new AbortController().signal })
+  const { filter, sort, limit, offset } = vi.mocked(fetchEntityAnalytics).mock.lastCall![0]
+  return { filter: prepareFilterForServer(filter), sort, limit, offset }
+}
+
+const monthsOf = (year: number, from: string, to: string) => ({ type: 'MONTH', selection: { interval: { start: `${year}-${from}`, end: `${year}-${to}` } } })
 
 describe('buildPublicInstitutionsWebMcpTools', () => {
   it('offers exactly two tools with valid names, JSON Schema inputs and honest annotations', () => {
@@ -102,14 +160,17 @@ describe('buildPublicInstitutionsWebMcpTools', () => {
       rowsOnScreen: 2,
       truncated: false,
       rowsWithheld: null,
-      url: `${SITE}/public-institutions`,
       sources: ['Monthly budget execution reports published by ANAF'],
     })
+    const settings = 'year=2024&period=YEAR&report_type=PRINCIPAL_AGGREGATED&normalization=total&currency=RON&inflation_adjusted=false'
     expect(result.rows).toEqual([
-      { rank: 1, name: 'MUNICIPIUL 4305857', cui: '4305857', county: 'Cluj', totalAmount: 1000, entityPageUrl: `${SITE}/entities/4305857?year=2024` },
-      { rank: 2, name: 'MUNICIPIUL 4267117', cui: '4267117', county: null, totalAmount: 1000, entityPageUrl: `${SITE}/entities/4267117?year=2024` },
+      { rank: 1, name: 'MUNICIPIUL 4305857', cui: '4305857', county: 'Cluj', totalAmount: 1000, entityPageUrl: `${SITE}/entities/4305857?${settings}` },
+      { rank: 2, name: 'MUNICIPIUL 4267117', cui: '4267117', county: null, totalAmount: 1000, entityPageUrl: `${SITE}/entities/4267117?${settings}` },
     ])
-    expect(result.entityPages).toMatchObject({ opensWith: { year: 2024, perInhabitant: false, currency: null, language: 'ro' }, amountsMayDiffer: [] })
+    expect(result.entityPages).toMatchObject({
+      opensWith: { year: 2024, period: 'YEAR', reportType: 'PRINCIPAL_AGGREGATED', perInhabitant: false, currency: 'RON', inflationAdjusted: false, language: 'ro' },
+      amountsMayDiffer: [],
+    })
     // Never a label that says the institution page shows the same amount.
     expect(JSON.stringify(result)).not.toMatch(/same amount|equal|matches/iu)
   })
@@ -146,29 +207,346 @@ describe('buildPublicInstitutionsWebMcpTools', () => {
     })
     const result = await read(page, 'en')
 
-    expect(result.rows).toEqual([{ rank: 1, name: 'MUNICIPIUL 1', cui: '1', county: 'Cluj', population: null, perCapitaAmount: null, totalAmount: 1000, entityPageUrl: `${SITE}/entities/1?year=2024&normalization=per_capita&lang=en` }])
+    expect(result.rows).toEqual([
+      {
+        rank: 1,
+        name: 'MUNICIPIUL 1',
+        cui: '1',
+        county: 'Cluj',
+        population: null,
+        perCapitaAmount: null,
+        totalAmount: 1000,
+        entityPageUrl: `${SITE}/entities/1?year=2024&period=YEAR&report_type=PRINCIPAL_AGGREGATED&normalization=per_capita&currency=RON&inflation_adjusted=false&lang=en`,
+      },
+    ])
     expect(result.selection).toMatchObject({ scope: expect.stringMatching(/territorial executives/u) })
-    expect(result.entityPages.opensWith).toEqual({ year: 2024, perInhabitant: true, currency: null, language: 'en' })
+    expect(result.entityPages.opensWith).toEqual({
+      year: 2024,
+      period: 'YEAR',
+      reportType: 'PRINCIPAL_AGGREGATED',
+      perInhabitant: true,
+      currency: 'RON',
+      inflationAdjusted: false,
+      language: 'en',
+    })
     expect(result.sources).toContain('Population: INS')
   })
 
-  it('names why an institution page may show another amount: a category, the reports, a non-annual period, % of GDP', async () => {
-    const filtered = await read(fixture({ topic: { text: 'Învățământ' }, reports: 'detailed' }))
-    expect(filtered.entityPages.amountsMayDiffer.map((reason) => reason.split(':')[0])).toEqual(['filtered-selection', 'reporting-basis'])
+  it('names why an institution page may show another amount, as the link opens it: a category, a non-annual period, % of GDP', async () => {
+    // The link opens the kind of reports the ranking read: no reason says the page reads another kind.
+    const filtered = await read(pageOf({ filter: { ...yearFilter(2024), report_type: DETAILED_REPORT } }, LEI_NOMINAL, { topic: { text: 'Învățământ' } }))
+    expect(filtered.entityPages.amountsMayDiffer.map((reason) => reason.split(':')[0])).toEqual(['filtered-selection'])
+    expect(filtered.entityPages.opensWith).toMatchObject({ year: 2024, reportType: 'DETAILED' })
+    expect(filtered.rows[0].entityPageUrl).toBe(`${SITE}/entities/4305857?year=2024&period=YEAR&report_type=DETAILED&normalization=total&currency=RON&inflation_adjusted=false`)
 
-    const months = await read(fixture({ selection: { ...fixture().selection, year: null }, coverage: null }))
-    expect(months.entityPages.amountsMayDiffer.map((reason) => reason.split(':')[0])).toEqual(['period'])
-    expect(months.entityPages.opensWith.year).toBeNull()
-    expect(months.rows[0].entityPageUrl).toBe(`${SITE}/entities/4305857`)
+    // Months, a span of years: the link names the year it opens, and the reason names it too.
+    const defaultYearLink = `${SITE}/entities/4305857?year=${DEFAULT_SELECTED_YEAR}&period=YEAR&report_type=PRINCIPAL_AGGREGATED&normalization=total&currency=RON&inflation_adjusted=false`
+    for (const report_period of [monthsOf(2025, '01', '03'), yearPeriod(2019, 2023)]) {
+      const notOneYear = await read(pageOf({ filter: { ...yearFilter(2024), report_period } }, LEI_NOMINAL))
+      expect(notOneYear.entityPages.amountsMayDiffer.map((reason) => reason.split(':')[0])).toEqual(['period'])
+      expect(notOneYear.entityPages.amountsMayDiffer[0]).toContain(String(DEFAULT_SELECTED_YEAR))
+      expect(notOneYear.entityPages.opensWith).toMatchObject({ year: DEFAULT_SELECTED_YEAR, period: 'YEAR' })
+      expect(notOneYear.rows[0].entityPageUrl).toBe(defaultYearLink)
+    }
 
-    const gdp = await read(fixture({ selection: { ...fixture().selection, measure: 'other' }, unit: '% din PIB' }))
+    // % of GDP: the link opens total amounts, in the currency and prices the answer names.
+    const gdp = await read(pageOf({ filter: { ...yearFilter(2024), normalization: 'percent_gdp' } }, EURO_ADJUSTED, { unit: '% din PIB' }))
     expect(gdp.entityPages.amountsMayDiffer.map((reason) => reason.split(':')[0])).toEqual(['unit'])
     expect(gdp.selection).toMatchObject({ currency: null, unit: '% din PIB' })
+    expect(gdp.entityPages.opensWith).toMatchObject({ year: 2024, perInhabitant: false, currency: 'EUR', inflationAdjusted: false })
+    expect(gdp.rows[0].entityPageUrl).toBe(
+      `${SITE}/entities/4305857?year=2024&period=YEAR&report_type=PRINCIPAL_AGGREGATED&normalization=total&currency=EUR&inflation_adjusted=false`,
+    )
     expect(gdp.rows[0]).not.toHaveProperty('perCapitaAmount')
+
+    // No reason anywhere says the page reads a default of its own.
+    expect(JSON.stringify([filtered.entityPages, gdp.entityPages])).not.toMatch(/its own default|default unit|its default year/u)
   })
 
   it('marks a year whose reports are not whole as partial, with the last month reported', async () => {
     expect(await read(fixture({ coverage: { year: 2026, status: 'partial', lastMonth: '2026-10' } }))).toMatchObject({ coverage: { year: 2026, status: 'partial', lastMonth: '2026-10' } })
+  })
+
+  // ─────────────────────────────────────────── the address an answer cites ──
+
+  it('cites the ranking’s own address with every setting its rows were read with, the bare page’s included', async () => {
+    const page = pageOf({}, LEI_NOMINAL)
+    const result = await read(page)
+
+    expect(result.url).toBe(
+      `${SITE}/public-institutions${stringifyAppSearch({
+        filter: {
+          report_period: yearPeriod(DEFAULT_SELECTED_YEAR, DEFAULT_SELECTED_YEAR),
+          account_category: 'ch',
+          report_type: PRINCIPAL_REPORT,
+          normalization: 'total',
+          currency: 'RON',
+          inflation_adjusted: false,
+        },
+        sortBy: 'total_amount',
+        sortOrder: 'desc',
+        page: 1,
+        pageSize: 25,
+      })}`,
+    )
+    expect(result.urlCannotCarry).toEqual([])
+  })
+
+  it('read in nominal lei, opened by a reader of adjusted euro: the same read; and the reverse', async () => {
+    for (const reader of [LEI_NOMINAL, EURO_ADJUSTED]) {
+      const page = pageOf({}, reader)
+      const { url } = await read(page)
+      const opened = open(url, other(reader))
+
+      expect(await requestOf(opened.selection)).toEqual(await requestOf(page.selection))
+      expect(opened.selection.filter).toMatchObject({ currency: reader.currency, inflation_adjusted: reader.inflationAdjusted })
+      // And the address that page cites is the same one.
+      expect((await read(opened)).url).toBe(url)
+    }
+  })
+
+  it('control: the bare address is another read for another reader', async () => {
+    expect(await requestOf(open(`${SITE}/public-institutions`, EURO_ADJUSTED).selection)).not.toEqual(await requestOf(open(`${SITE}/public-institutions`, LEI_NOMINAL).selection))
+  })
+
+  it.each<[string, Record<string, unknown>, Record<string, unknown>]>([
+    ['an older link’s euro alias', { filter: { ...yearFilter(2023), normalization: 'total_euro' } }, { normalization: 'total', currency: 'EUR' }],
+    [
+      'a per-inhabitant euro alias',
+      { filter: { ...yearFilter(2023), normalization: 'per_capita_euro' } },
+      { normalization: 'per_capita', currency: 'EUR', is_territorial_executive: true },
+    ],
+    [
+      '% of GDP',
+      { filter: { ...yearFilter(2024), normalization: 'percent_gdp' }, sortBy: 'ENTITY_NAME', sortOrder: 'asc' },
+      { normalization: 'percent_gdp', inflation_adjusted: false },
+    ],
+    ['a span of years', { filter: { ...yearFilter(2024), report_period: yearPeriod(2019, 2023) } }, { report_period: yearPeriod(2019, 2023) }],
+    ['months', { filter: { ...yearFilter(2024), report_period: monthsOf(2025, '01', '03') } }, { report_period: monthsOf(2025, '01', '03') }],
+    ['a filter that names no period', { filter: { account_category: 'vn' } }, { report_period: yearPeriod(defaultYearRange.start, defaultYearRange.end), account_category: 'vn' }],
+    [
+      'per inhabitant (territorial executives only)',
+      { filter: { ...yearFilter(2024), normalization: 'per_capita' } },
+      { normalization: 'per_capita', is_territorial_executive: true },
+    ],
+    [
+      'detailed reports, income',
+      { filter: { ...yearFilter(2022), account_category: 'vn', report_type: DETAILED_REPORT } },
+      { account_category: 'vn', report_type: DETAILED_REPORT },
+    ],
+    [
+      'filters that chose the rows, another order, a later page',
+      {
+        filter: { ...yearFilter(2024), county_codes: ['CJ', 'TM'], functional_prefixes: ['65.'], min_population: 10000, exclude: { entity_cuis: ['4305857'] } },
+        sortBy: 'entity_name',
+        sortOrder: 'asc',
+        page: 3,
+        pageSize: 50,
+      },
+      { county_codes: ['CJ', 'TM'], functional_prefixes: ['65.'], min_population: 10000, exclude: { entity_cuis: ['4305857'] } },
+    ],
+  ])('%s: the cited address opens the same read for either reader', async (_case, search, named) => {
+    for (const reader of [LEI_NOMINAL, EURO_ADJUSTED]) {
+      const page = pageOf(search, reader)
+      const { url } = await read(page)
+      const cited = parseAppSearch(new URL(url).search)
+
+      // Complete: the settings are always named; then this case's own.
+      expect(Object.keys(cited)).toEqual(['filter', 'sortBy', 'sortOrder', 'page', 'pageSize'])
+      expect(Object.keys(cited.filter as object).slice(0, 6)).toEqual(['report_period', 'account_category', 'report_type', 'normalization', 'currency', 'inflation_adjusted'])
+      expect(cited.filter).toMatchObject(named)
+      expect(cited).toMatchObject({ sortBy: page.selection.sortBy, sortOrder: page.selection.sortOrder, page: page.selection.page, pageSize: page.selection.pageSize })
+      for (const opener of [reader, other(reader)]) {
+        const opened = open(url, opener)
+        expect(await requestOf(opened.selection)).toEqual(await requestOf(page.selection))
+        expect((await read(opened)).url).toBe(url)
+      }
+    }
+  })
+
+  it('one selection, one address: a scope the address names or leaves to the page, keys in any order', async () => {
+    const perInhabitant = { ...yearFilter(2024), normalization: 'per_capita' }
+    const named = await read(pageOf({ filter: { min_population: 5000, is_territorial_executive: true, ...perInhabitant, county_codes: ['CJ'] } }, LEI_NOMINAL))
+    const left = await read(pageOf({ filter: { county_codes: ['CJ'], ...perInhabitant, min_population: 5000 } }, LEI_NOMINAL))
+
+    expect(parseAppSearch(new URL(left.url).search).filter).toMatchObject({ is_territorial_executive: true, county_codes: ['CJ'], min_population: 5000 })
+    expect(left.url).toBe(named.url)
+  })
+
+  it.each(['total', 'per_capita', 'per_capita_euro'])('%s: asks again for the scope that was asked, an explicit no included', async (normalization) => {
+    for (const scope of [{}, { is_territorial_executive: true }, { is_territorial_executive: false }]) {
+      for (const reader of [LEI_NOMINAL, EURO_ADJUSTED]) {
+        const page = pageOf({ filter: { ...yearFilter(2024), normalization, ...scope } }, reader)
+        const asked = await requestOf(page.selection)
+
+        expect(await requestOf(open((await read(page)).url, other(reader)).selection)).toEqual(asked)
+        expect(asked.filter).toMatchObject(scope)
+      }
+    }
+  })
+
+  it('gives no address for rows chosen by a free-text search, and says so without repeating it', async () => {
+    const result = await read(pageOf({ filter: { ...yearFilter(2024), search: 'text cautat' } }, LEI_NOMINAL))
+
+    expect(result.url).toBeNull()
+    expect(result.urlCannotCarry.map((limit) => limit.split(':')[0])).toEqual(['typed-text'])
+    expect(JSON.stringify(result)).not.toContain('text cautat')
+    expect((await read(pageOf({ filter: { ...yearFilter(2024), search: ' ' } }, LEI_NOMINAL))).url).toContain('/public-institutions?filter=')
+  })
+
+  it('gives no address when a filter holds a valid personal code, wherever it stands', async () => {
+    for (const filter of [{ exclude: { entity_cuis: [PERSONAL] } }, { entity_cuis: [PERSONAL] }, { program_codes: [PERSONAL] }]) {
+      const result = await read(pageOf({ filter: { ...yearFilter(2024), ...filter } }, LEI_NOMINAL))
+
+      expect(result.url).toBeNull()
+      expect(result.urlCannotCarry.map((limit) => limit.split(':')[0])).toEqual(['typed-text'])
+      expect(JSON.stringify(result)).not.toContain(PERSONAL)
+    }
+  })
+
+  describe('a text someone typed where a code or a column belongs', () => {
+    const TYPED = 'synthetic-only@invalid.example'
+    const loading = { ranking: { data: undefined, error: null, isError: false } }
+    const words = { topic: { text: TYPED }, chips: [{ text: TYPED }], sentence: `Cheltuieli: ${TYPED}` }
+
+    it.each<[string, Record<string, unknown>]>([
+      ['an institution', { entity_cuis: [TYPED] }],
+      ['a report', { report_ids: [TYPED] }],
+      ['an institution left out', { exclude: { entity_cuis: [TYPED] } }],
+      ['the main creditor', { main_creditor_cui: TYPED }],
+      ['a threshold', { aggregate_min_amount: TYPED }],
+      ['a county', { county_codes: [TYPED] }],
+      ['a county by a name', { county_codes: ['cuvant'] }],
+      ['a tag', { tags: [TYPED] }],
+      ['a period', { report_period: { type: 'YEAR', selection: { dates: [TYPED] } } }],
+      ['two words', { entity_types: ['doua cuvinte'] }],
+      ...['tags', 'report_ids', 'regions', 'entity_types', 'funding_source_ids', 'budget_sector_ids', 'program_codes'].flatMap((key): [string, Record<string, unknown>][] => [
+        [`a name in ${key}`, { [key]: ['Nume.Prenume'] }],
+        [`a word left out in ${key}`, { exclude: { [key]: ['cuvant'] } }],
+      ]),
+    ])('%s: no address, and no answer repeats it', async (_case, filter) => {
+      const typed = JSON.stringify(filter).match(/synthetic-only@invalid\.example|cuvant|doua cuvinte|Nume\.Prenume/u)![0]
+      for (const state of [{}, loading]) {
+        const page = pageOf({ filter: { ...yearFilter(2024), ...filter } }, LEI_NOMINAL, { ...words, ...state })
+        const result = await read(page)
+
+        expect(result.url).toBeNull()
+        expect(result.urlCannotCarry[0]).toMatch(/^typed-text: /u)
+        for (const text of [typed, TYPED]) expect(JSON.stringify(result)).not.toContain(text)
+        const { byName, signal } = tools(page)
+        expect(await byName('set_institutions_view').execute({ year: 2023 }, { signal })).toEqual({ url: null })
+      }
+    })
+
+    it('a period that is no period: the answer names no year either', async () => {
+      const page = pageOf({ filter: { ...yearFilter(2024), report_period: { type: 'YEAR', selection: { dates: [PERSONAL] } } } }, LEI_NOMINAL, { periodLabel: PERSONAL })
+      const result = await read({ ...page, coverage: { year: Number(PERSONAL), status: 'complete' } })
+
+      expect(result).toMatchObject({ url: null, coverage: null, selection: { period: { label: null, year: null } } })
+      expect(JSON.stringify(result)).not.toContain(PERSONAL)
+    })
+
+    it('a blank date is no year 0', async () => {
+      const page = pageOf({ filter: { ...yearFilter(2024), report_period: { type: 'YEAR', selection: { dates: [''] } } } }, LEI_NOMINAL)
+
+      expect(await read(page)).toMatchObject({ url: null, coverage: null, selection: { period: { year: null } } })
+    })
+
+    it('a personal code as the size or the number of the page: no answer repeats it', async () => {
+      for (const paging of [{ pageSize: Number(PERSONAL) }, { page: Number(PERSONAL) }]) {
+        const page = pageOf({ filter: yearFilter(2024), ...paging }, LEI_NOMINAL)
+        const { byName, signal } = tools(page)
+
+        expect(JSON.stringify(await read(page))).not.toContain(PERSONAL)
+        expect(await byName('set_institutions_view').execute({ year: 2023 }, { signal })).toEqual({ url: null })
+      }
+    })
+
+    it('the new address after a change: the ranking’s own keys alone, whatever else the page’s address holds', async () => {
+      const { byName, signal } = tools(pageOf({ filter: yearFilter(2024) }, LEI_NOMINAL), 'en', { treemapPath: 'cuvant', view: 'chart' })
+      const { url } = (await byName('set_institutions_view').execute({ year: 2023, side: 'income' }, { signal })) as { url: string }
+
+      expect(url).not.toContain('cuvant')
+      expect(parseAppSearch(new URL(url).search)).toMatchObject({ filter: { account_category: 'vn', report_period: yearPeriod(2023, 2023) }, page: 1, lang: 'en' })
+      expect(Object.keys(parseAppSearch(new URL(url).search)).every((key) => ['filter', 'sortBy', 'sortOrder', 'page', 'pageSize', 'lang'].includes(key))).toBe(true)
+    })
+
+    it('a sort that is no column of the ranking: no address, and the answer names none', async () => {
+      for (const sortBy of [TYPED, 'SYNTHETIC_COLUMN']) {
+        for (const state of [{}, loading]) {
+          const result = await read(pageOf({ filter: yearFilter(2024), sortBy }, LEI_NOMINAL, state))
+
+          expect(result).toMatchObject({ url: null, selection: { sortBy: null } })
+          expect(JSON.stringify(result).toLowerCase()).not.toContain(sortBy.toLowerCase())
+        }
+      }
+    })
+
+    it('control: every column the API sorts by, and the codes each filter takes, keep their address', async () => {
+      for (const sortBy of ['amount', 'TOTAL_AMOUNT', 'per_capita_amount', 'entity_name', 'ENTITY_TYPE', 'population', 'county_name', 'county_code']) {
+        const { url, selection } = (await read(pageOf({ filter: yearFilter(2024), sortBy }, LEI_NOMINAL))) as RankingAnswer & { selection: { sortBy: string } }
+        expect(parseAppSearch(new URL(url).search).sortBy).toBe(sortBy.toLowerCase())
+        expect(selection.sortBy).toBe(sortBy.toLowerCase())
+      }
+      const codes = {
+        entity_cuis: ['4305857'], main_creditor_cui: '4267117', uat_ids: ['54975'], report_ids: ['4305857-2024-12'], county_codes: ['CJ', 'B'], functional_codes: ['65.04.02'], functional_prefixes: ['65.'],
+        economic_codes: ['51.01'], economic_prefixes: ['20.'], funding_source_ids: ['1'], budget_sector_ids: ['2'], program_codes: ['0000000562'], entity_types: ['admin_county_council'], tags: ['kind::hospital'],
+        regions: ['Nord-Vest', 'Sud-Vest Oltenia', 'București-Ilfov'], expense_types: ['dezvoltare'], aggregate_min_amount: '1000000.50', item_max_amount: 5000, min_population: 10000, exclude: { county_codes: ['B'], economic_prefixes: ['51.01'] },
+      }
+      expect(parseAppSearch(new URL((await read(pageOf({ filter: { ...yearFilter(2024), ...codes } }, LEI_NOMINAL))).url).search).filter).toMatchObject(codes)
+      for (const report_period of [monthsOf(2025, '01', '03'), { type: 'QUARTER', selection: { dates: ['2025-Q1', '2025-Q3'] } }]) {
+        expect((await read(pageOf({ filter: { ...yearFilter(2024), report_period } }, LEI_NOMINAL))).url).toContain('/public-institutions?filter=')
+      }
+    })
+  })
+
+  it('keeps every filter that chose the rows or their amounts, whatever it is', async () => {
+    const chosen = {
+      exclude_transfers: true, main_creditor_cui: '4267117', expense_types: ['dezvoltare'], entity_cuis: ['4305857'], uat_ids: ['1'], is_uat: true,
+      regions: ['Nord-Vest'], item_min_amount: 10, aggregate_min_amount: 1000, functional_prefixes: ['65.'], county_codes: ['CJ'],
+    }
+    const { url } = await read(pageOf({ filter: { ...yearFilter(2024), ...chosen } }, LEI_NOMINAL))
+
+    expect(parseAppSearch(new URL(url).search).filter).toMatchObject(chosen)
+  })
+
+  it('says that a row’s amount may be part of the budget its link opens, for every filter but those the link carries', async () => {
+    const reasonsOf = async (filter: Record<string, unknown>, overrides = {}) =>
+      (await read(pageOf({ filter: { ...yearFilter(2024), ...filter } }, LEI_NOMINAL, overrides))).entityPages.amountsMayDiffer.map((reason) => reason.split(':')[0])
+
+    for (const filter of [{ exclude_transfers: true }, { expense_types: ['dezvoltare'] }, { item_min_amount: 10 }, { functional_prefixes: ['65.'] }]) expect(await reasonsOf(filter)).toEqual(['filtered-selection'])
+    expect(await reasonsOf({}, { chips: [{ text: 'Cluj' }] })).toEqual(['filtered-selection'])
+    expect(await reasonsOf({ report_type: DETAILED_REPORT, currency: 'EUR', main_creditor_cui: '4267117', county_codes: [] })).toEqual([])
+  })
+
+  it('names the ranking’s own keys alone, and the language in English only', async () => {
+    const english = parseAppSearch(new URL((await read(pageOf({}, LEI_NOMINAL), 'en')).url).search)
+    expect(Object.keys(english)).toEqual(['filter', 'sortBy', 'sortOrder', 'page', 'pageSize', 'lang'])
+    expect(english.lang).toBe('en')
+    expect(Object.keys(parseAppSearch(new URL((await read(pageOf({}, LEI_NOMINAL), 'ro')).url).search))).toEqual(['filter', 'sortBy', 'sortOrder', 'page', 'pageSize'])
+  })
+
+  it('says in words what the address cannot carry: a year still reported, a page for signed-in visitors; and when the rows were read', async () => {
+    const readTime = Date.UTC(2026, 11, 30, 8, 15)
+    const ranking = { data: connection([row('4305857')], 1), error: null, isError: false, dataUpdatedAt: readTime }
+
+    const partial = await read(
+      pageOf({}, LEI_NOMINAL, { ranking, coverage: { year: DEFAULT_SELECTED_YEAR, status: 'partial', lastMonth: `${DEFAULT_SELECTED_YEAR}-10` } }),
+    )
+    expect(partial).toMatchObject({ readAt: '2026-12-30T08:15:00.000Z', coverage: { status: 'partial', lastMonth: `${DEFAULT_SELECTED_YEAR}-10` } })
+    expect(partial.urlCannotCarry.map((reason) => reason.split(':')[0])).toEqual(['data-date'])
+
+    // A span of years or months: how far its reports reach is not read, so it is not called whole.
+    const span = await read(pageOf({ filter: { ...yearFilter(2024), report_period: yearPeriod(2019, DEFAULT_SELECTED_YEAR) } }, LEI_NOMINAL, { ranking }))
+    expect(span.urlCannotCarry.map((reason) => reason.split(':')[0])).toEqual(['data-date'])
+
+    const later = await read(pageOf({ filter: yearFilter(2024), page: 2 }, LEI_NOMINAL, { ranking }))
+    expect(later.rows).toEqual([])
+    expect(later.urlCannotCarry.map((reason) => reason.split(':')[0])).toEqual(['later-page'])
+    expect(parseAppSearch(new URL(later.url).search)).toMatchObject({ page: 2 })
+
+    // Rows not read: no time of reading.
+    expect(await read(pageOf({}, LEI_NOMINAL, { ranking: { data: undefined, error: null, isError: false } }))).toMatchObject({ readAt: null, rows: [] })
   })
 
   it('says "loading", "sign-in-required" or "error" with no rows, never another selection’s', async () => {

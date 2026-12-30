@@ -16,4 +16,4 @@ description: Compare Romanian municipalities' reported spending through Transpar
 1. Confirm the scope and the year, and ask when the question leaves one of them out.
 2. For each municipality read `https://transparenta.eu/entities/{cui}.md?year={year}&report_type=DETAILED` for city hall alone, or `report_type=PRINCIPAL_AGGREGATED` for the total with the institutions it funds. Use the same scope and year for all of them.
 3. Check `period`, `currency` and `report_type` in the header of the answer, then take spending from its budget execution table. A missing table is not zero. Flag a partial year.
-4. Cite the `url` in the header, with all its parameters. Credit the Ministry of Finance, named under the sources.
+4. Cite the `url` in the header, with all its parameters, or `evolution_url`, where the header has it, for the evolution table. Credit the Ministry of Finance, named under the sources.

@@ -20,6 +20,7 @@ Open `/entities/{cui}` for a public institution. The [entity parameter schema](h
 - Use `normalization=total` or `normalization=per_capita` with `currency=RON`, `EUR` or `USD`. Legacy `percent_gdp` links redirect to `total` and keep the selected currency.
 - Markdown covers the budget view. For `?view=contracts`, a request with `Accept: text/markdown` returns HTML. The explicit `.md?view=contracts` address returns 404.
 - The contracts of `?view=contracts` are read in the browser. For an institution's purchases, open the [procurement list](#procurement) with its code in `cumparator`.
+- In the header of its Markdown, `url` is the address to cite, with every setting of the figures. Where the header also has `evolution_url`, cite that one for the evolution table.
 - Compare the [2024 budget in HTML](https://transparenta.eu/entities/4267117?year=2024) with [its Markdown tables](https://transparenta.eu/entities/4267117.md?year=2024). Check the period and any partial-year label.
 
 For [municipal comparisons](https://transparenta.eu/.well-known/agent-skills/compare-municipal-spending/SKILL.md), keep the complete `get_budget_entity_snapshot` link. The [city hall alone](https://transparenta.eu/entities/4267117?year=2024&report_type=DETAILED) and [the principal creditor including funded institutions](https://transparenta.eu/entities/4267117?year=2024&report_type=PRINCIPAL_AGGREGATED) can have very different spending figures. Cite the reporting period, scope and unit together. The publisher link leads to the Ministry of Finance reports portal.
