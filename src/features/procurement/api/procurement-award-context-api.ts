@@ -90,8 +90,9 @@ export async function fetchCategoryPlace(award: ContractAward, signal?: AbortSig
   // No total: the analysis abstains, and nothing is said of the category.
   if (raw.records.total === null) return null
   const own = raw.records.items.find((item) => item.id === award.recordId)
-  // Equal amounts share a place, as in the institution's list: one more than the larger ones.
-  const amount = amountOf(own?.valueRon ?? null)
+  const last = amountOf(raw.records.items[raw.records.items.length - 1]?.valueRon ?? null)
+  // Equal amounts share a place, as in the institution's list: one more than the larger ones, also past the page's end.
+  const amount = own ? amountOf(own.valueRon) : award.amountLei === last ? last : null
   const larger = raw.records.items.filter((item) => amount !== null && (amountOf(item.valueRon) ?? 0) > amount).length
   const name = raw.names[0]
   return { name: name ? { ro: name.labelRo, en: name.labelEn } : null, total: Number(raw.records.total), rank: amount === null ? null : larger + 1, wider: named !== code }

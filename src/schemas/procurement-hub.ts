@@ -588,7 +588,7 @@ export function parseProcurementHubSearch(
 
 // ---------------------------------------------------------------------------
 // Scope per analysis population (server design v1.1) — what each population
-// can be filtered on, for the institution scopes (`institution-scopes.ts`).
+// can be filtered on.
 // ---------------------------------------------------------------------------
 
 export type ProcurementServerAnalysisGrain =

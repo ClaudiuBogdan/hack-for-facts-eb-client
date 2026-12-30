@@ -2,7 +2,7 @@ import type { I18n } from '@lingui/core'
 import { plural, t } from '@lingui/core/macro'
 import { countyName, inCounty } from './buyer-text'
 import { OTHER_CATEGORY, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
-import { contractsCount, countText, directPurchasesCount, firmsCount, institutionsCount, lowerFirst, moneyText, percentText, shareText } from './home-format'
+import { contractsCount, countText, directPurchasesCount, firmsCount, institutionsCount, lowerFirst, moneyText, percentText } from './home-format'
 import { DIRECT_COMPARABLE_FROM } from './home-model'
 import { floorDayText } from './floor-day-text'
 import { periodLongText, periodText } from './profile-period-text'
@@ -209,8 +209,8 @@ export function headLead(profile: SupplierView, i18n: I18n): { readonly text: st
   const buyer = top && top.share !== null ? knownClientName(profile, top.cui) : null
   if (!category && !buyer) return null
   // Each with its share of the period's direct-purchase money: how specialised the firm is, and how much hangs on one client.
-  const categoryShare = shareText(lead?.share ?? 0)
-  const buyerShare = shareText(top?.share ?? 0, (top?.share ?? 0) < 0.1 ? 1 : 0)
+  const categoryShare = percentText(lead?.share ?? 0, 0)
+  const buyerShare = percentText(top?.share ?? 0, (top?.share ?? 0) < 0.1 ? 1 : 0)
   const text =
     category && buyer
       ? t`Vinde direct mai ales ${category} (${categoryShare} din bani); cel mai mare client direct, ${buyer}, a cumpărat ${buyerShare}.`
@@ -244,8 +244,8 @@ export function clientsLede(profile: SupplierView): string | null {
       const three = rows.slice(0, 3).reduce((sum, row) => sum + (row.share ?? 0), 0)
       parts.push(
         rows.length >= 4 && three - top.share >= 0.05
-          ? t`${topName} a cumpărat ${shareText(top.share)} din valoarea vânzărilor directe ale firmei din ${year}; primele trei instituții, ${shareText(three)}.`
-          : t`${topName} a cumpărat ${shareText(top.share)} din valoarea vânzărilor directe ale firmei din ${year}.`,
+          ? t`${topName} a cumpărat ${percentText(top.share, 0)} din valoarea vânzărilor directe ale firmei din ${year}; primele trei instituții, ${percentText(three, 0)}.`
+          : t`${topName} a cumpărat ${percentText(top.share, 0)} din valoarea vânzărilor directe ale firmei din ${year}.`,
       )
     }
   } else if ((profile.direct.count ?? 0) === 0) {
@@ -330,7 +330,7 @@ export function whereLede(profile: SupplierView): string | null {
   }
   const home = profile.county ? rows.find((row) => row.code === profile.county) : undefined
   if (home?.share != null && home.share >= 0.5) {
-    const share = shareText(home.share)
+    const share = percentText(home.share, 0)
     const where = inCounty(home.code)
     const others = otherCounties(rows.length - 1)
     // „The rest" only when every award's county is known: else the share is said, and nothing of the others.
@@ -342,7 +342,7 @@ export function whereLede(profile: SupplierView): string | null {
   if (top.share === null) return null
   if (!direct) return tied ? t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}.` : t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}; cele mai multe, din ${countyName(top.code)}.`
   return profile.countiesRankedBy === 'value'
-    ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele din ${countyName(top.code)} au cumpărat cel mai mult (${shareText(top.share)} din valoare).`
+    ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele din ${countyName(top.code)} au cumpărat cel mai mult (${percentText(top.share, 0)} din valoare).`
     : tied
       ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}.`
       : t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele mai multe achiziții, din ${countyName(top.code)}.`

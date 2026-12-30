@@ -57,6 +57,10 @@ describe('the reads around a contract award', () => {
     await expect(fetchCategoryPlace(award())).resolves.toMatchObject({ rank: 2 })
     graphqlQuery.mockResolvedValue({ records: { total: '80', items: [{ id: 'a', valueRon: '900.00' }] }, names: [] })
     await expect(fetchCategoryPlace(award())).resolves.toMatchObject({ rank: null })
+    // The last listed amount is this award's too, though the page ended before it.
+    const tied = award()
+    graphqlQuery.mockResolvedValue({ records: { total: '80', items: [{ id: 'a', valueRon: '9999999999' }, { id: 'b', valueRon: String(tied.amountLei) }] }, names: [] })
+    await expect(fetchCategoryPlace(tied)).resolves.toMatchObject({ rank: 2 })
     graphqlQuery.mockClear()
     await expect(fetchCategoryPlace(award({ amountLei: null }))).resolves.toBeNull()
     expect(graphqlQuery).not.toHaveBeenCalled()

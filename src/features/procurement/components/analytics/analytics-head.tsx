@@ -22,7 +22,7 @@ import { PeriodMenu } from './analytics-period-menu'
 import { NotesMarker, ShareIcon } from './analytics-answer'
 import { FiltersButton } from './analytics-filters'
 import { cpvLabel, droppedCountText, headline, headlineParts, moneyText, monthsText, openYearNote, buyerFilterLabel, periodText, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
-import { moneyFact } from '../profile/profile-facts'
+import { moneyFact, shareFact } from '../profile/profile-facts'
 import { figuresOf, filterChipLabel, type Figure } from './analytics-view'
 import { OldPortalNote } from '../profile/old-portal-note'
 
@@ -340,8 +340,7 @@ function factOf(figure: Figure, answer: Answer, compared: string | undefined): H
   }
   if (figure.key === 'firms' && concentration?.firms != null) return { key: figure.key, value: concentration.firms, digits: 0, label: figure.label, note: null, link }
   if (figure.key === 'top5' && concentration?.top5 != null) {
-    const percent = concentration.top5 * 100
-    return { key: figure.key, value: percent, digits: percent < 10 ? 1 : 0, unit: '%', label: figure.label, note: null, link }
+    return { key: figure.key, ...shareFact(concentration.top5, concentration.top5 < 0.1 ? 1 : 0), label: figure.label, note: null, link }
   }
   return null
 }

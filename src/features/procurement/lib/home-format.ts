@@ -35,23 +35,25 @@ export function countText(value: number): string {
   return formatHubNumber(value)
 }
 
-/** One decimal by default: „36,7%". */
-export function percentText(fraction: number, digits = 1): string {
-  return `${formatHubNumber(fraction * 100, { digits })}%`
+/**
+ * A share as a percentage and its decimals. A part never rounds up to the whole: 99,6 where 100 would stand, and 99,9 at
+ * most. „All" is never decided from a share (a floating-point 0,9999999995 is not all): the callers compare counts.
+ */
+export function percentFigure(fraction: number, digits = 1): { readonly value: number; readonly digits: number } {
+  const scale = 10 ** digits
+  const value = Math.round(fraction * 100 * scale) / scale
+  return fraction < 1 && value >= 100 ? { value: Math.min(Math.floor(fraction * 1000) / 10, 99.9), digits: 1 } : { value, digits }
 }
 
-/**
- * A share as a percentage that never rounds up to the whole: 99,6%, and 99,9% at most, for a part. „All" is never
- * decided from a share (a floating-point 0,9999999995 is not all): the callers compare counts.
- */
-export function shareText(share: number, digits = 0): string {
-  if (share >= 1 || share < 0.995) return percentText(Math.min(share, 1), digits)
-  return percentText(Math.min(Math.floor(share * 1000) / 1000, 0.999), 1)
+/** One decimal by default: „36,7%". */
+export function percentText(fraction: number, digits = 1): string {
+  const figure = percentFigure(fraction, digits)
+  return `${formatHubNumber(figure.value, { digits: figure.digits })}%`
 }
 
 /** A share in a ranking: a decimal under a tenth, none from there up: „8,1%", „12%". */
 export function rankShareText(fraction: number): string {
-  return shareText(fraction, fraction < 0.1 ? 1 : 0)
+  return percentText(fraction, fraction < 0.1 ? 1 : 0)
 }
 
 /** A count past a million as „2,01 mil.", the whole figure below it. */
