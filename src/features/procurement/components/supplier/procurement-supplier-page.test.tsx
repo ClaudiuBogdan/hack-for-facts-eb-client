@@ -36,6 +36,8 @@ const navigate = vi.fn()
 /** The language of the page's address: Romanian unless a test says otherwise. */
 const address = vi.hoisted(() => ({ locale: 'ro' }))
 
+// The reader is near every band; what waits for that is in profile-bands.test.tsx.
+vi.mock('react-intersection-observer', () => ({ useInView: () => ({ ref: () => undefined, inView: true }) }))
 vi.mock('@tanstack/react-router', () => ({
   useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: address.locale } }]),
   Link: ({
