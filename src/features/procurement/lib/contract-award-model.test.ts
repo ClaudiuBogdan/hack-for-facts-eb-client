@@ -145,11 +145,27 @@ describe('contract-award records', () => {
   it('keeps a framework ceiling and a record under review apart from an award, and shows only a portal address as the source', () => {
     const ceiling = mapContractAward(rawAward({ record: { valueKind: 'framework_ceiling', contractKind: 'framework_agreement', status: 'identity_review', additive: false } }).award)
     expect(ceiling.ceiling).toBe(true)
-    expect(ceiling.underReview).toBe(true)
+    expect(ceiling).toMatchObject({ underReview: true, amountReview: false, counted: false })
     expect(caRecordNotes(ceiling)[0]).toContain('nu intră în niciun total')
     expect(mapContractAward(rawAward().award).sourceUrl).toBe('https://www.e-licitatie.ro/pub/notices/contract-award-notices/view/100234')
     expect(mapContractAward(rawAward({ record: { sourceUrl: 'https://example.com/e-licitatie.ro' } }).award).sourceUrl).toBeNull()
     expect(mapContractAward(rawAward({ record: { sourceUrl: 'http://www.e-licitatie.ro/x' } }).award).sourceUrl).toBeNull()
+  })
+
+  it('says an amount being checked is the amount, with the reason flagged, never the contract', () => {
+    const read = (flags: readonly string[]) => mapContractAward(rawAward({ record: { status: 'amount_review', additive: false, flags: [...flags] } }).award)
+    const estimate = read(['amount_against_estimate'])
+    expect(estimate).toMatchObject({ underReview: true, amountReview: true, counted: false })
+    expect(estimate.amountLei).not.toBeNull()
+    expect(caRecordNotes(estimate)).toEqual(['Suma e în verificare: nu se potrivește cu estimarea din același anunț. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri.'])
+    expect(caRecordNotes(read(['repeated_ceiling']))).toEqual(['Suma e în verificare: același plafon pare adunat o dată pentru fiecare lot. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri.'])
+    expect(caRecordNotes(read([]))).toEqual(['Suma e în verificare. O arătăm așa cum apare în SEAP, dar nu o adunăm la totaluri.'])
+  })
+
+  it('does not call a framework under review when it only has no published amount', () => {
+    const ceiling = mapContractAward(rawAward({ record: { valueKind: 'framework_ceiling', contractKind: 'framework_agreement', status: 'awarded', additive: false, amountLei: null, nativeAmount: null, flags: [] } }).award)
+    expect(ceiling).toMatchObject({ underReview: false, counted: false, amountLei: null })
+    expect(caRecordNotes(ceiling)).toEqual([])
   })
 
   it('opens the notice’s /pub/ page for an api-pub read, and names SEAP without a link when it has none (owner, 5 Dec 2026)', () => {
@@ -179,8 +195,8 @@ describe('contract-award records', () => {
   })
 
   it('says a joint win, a converted currency and a zero value, and nothing for a provenance flag', () => {
-    expect(caRecordNotes({ flags: ['list_value'], underReview: false, currency: 'RON', winnerCount: 1 })).toEqual([])
-    const notes = caRecordNotes({ flags: ['joint_win', 'foreign_equivalent', 'zero'], underReview: false, currency: 'EUR', winnerCount: 2 })
+    expect(caRecordNotes({ flags: ['list_value'], underReview: false, amountReview: false, currency: 'RON', winnerCount: 1 })).toEqual([])
+    const notes = caRecordNotes({ flags: ['joint_win', 'foreign_equivalent', 'zero'], underReview: false, amountReview: false, currency: 'EUR', winnerCount: 2 })
     expect(notes).toHaveLength(3)
     expect(notes[1]).toContain('EUR')
   })
