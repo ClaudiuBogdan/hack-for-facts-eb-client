@@ -19008,6 +19008,10 @@ msgstr "Cheltuielile primăriilor și consiliilor județene"
 msgid "cheltuielile publice"
 msgstr "cheltuielile publice"
 
+#: src/features/public-institutions/components/public-institutions-page.tsx:61
+msgid "Cheltuielile publice fără aceste transferuri sunt pe pagina <0>Bugetul național</0>."
+msgstr "Cheltuielile publice fără aceste transferuri sunt pe pagina <0>Bugetul național</0>."
+
 #: src/routes/public-institutions.tsx:41
 msgid "Cheltuielile și veniturile primăriilor, consiliilor județene, ministerelor, școlilor și spitalelor, an de an, în total sau pe locuitor, din date ANAF."
 msgstr "Cheltuielile și veniturile primăriilor, consiliilor județene, ministerelor, școlilor și spitalelor, an de an, în total sau pe locuitor, din date ANAF."
@@ -37343,6 +37347,10 @@ msgstr "în același loc"
 msgid "În același proces-verbal apar valori diferite pentru aceeași rubrică de total."
 msgstr "În același proces-verbal apar valori diferite pentru aceeași rubrică de total."
 
+#: src/features/public-institutions/lib/public-institutions-text.ts:195
+msgid "În acest total, banii trecuți de la un buget public la altul se pot număra de două ori: când sunt trimiși și când sunt cheltuiți."
+msgstr "În acest total, banii trecuți de la un buget public la altul se pot număra de două ori: când sunt trimiși și când sunt cheltuiți."
+
 #: src/features/procurement/components/contract/contract-block.tsx:524
 msgid "în acordul-cadru cu încă {count}"
 msgstr "în acordul-cadru cu încă {count}"
@@ -39901,8 +39909,12 @@ msgid "Instituțiile subordonate nu au putut fi citite acum; pagina le arată."
 msgstr "Instituțiile subordonate nu au putut fi citite acum; pagina le arată."
 
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:57
-msgid "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se numără de două ori."
-msgstr "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se numără de două ori."
+#~ msgid "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se numără de două ori."
+#~ msgstr "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se numără de două ori."
+
+#: src/features/public-institutions/components/public-institutions-breakdown.tsx:57
+msgid "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se pot număra de două ori."
+msgstr "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se pot număra de două ori."
 
 #: src/features/procurement/components/home/home-parties-band.tsx:157
 msgid "Instituțiile, de la cea mai mare"
@@ -53740,6 +53752,10 @@ msgstr "Pe locuitor, toată selecția"
 msgid "Pe locuitor: achizițiile directe împărțite la populația unității administrativ-teritoriale (INS), calculat de Transparenta.eu."
 msgstr "Pe locuitor: achizițiile directe împărțite la populația unității administrativ-teritoriale (INS), calculat de Transparenta.eu."
 
+#: src/features/public-institutions/lib/public-institutions-text.ts:200
+msgid "Pe locuitor: suma împărțită la populația după domiciliu la 1 ianuarie."
+msgstr "Pe locuitor: suma împărțită la populația după domiciliu la 1 ianuarie."
+
 #: src/features/procurement/components/procedure/procedure-block.tsx:358
 msgid "Pe lotul {lotNo}; celelalte loturi au alte ponderi."
 msgstr "Pe lotul {lotNo}; celelalte loturi au alte ponderi."
@@ -66074,18 +66090,26 @@ msgstr ""
 msgid "Sumar metrica"
 msgstr ""
 
+#: src/features/entities/agent/entity-markdown.ts:245
+msgid "Sume în {currency} pe locuitor (populația după domiciliu), la prețuri constante."
+msgstr "Sume în {currency} pe locuitor (populația după domiciliu), la prețuri constante."
+
+#: src/features/entities/agent/entity-markdown.ts:246
+msgid "Sume în {currency} pe locuitor (populația după domiciliu), la prețuri curente."
+msgstr "Sume în {currency} pe locuitor (populația după domiciliu), la prețuri curente."
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:345
 msgctxt "national budget classification"
 msgid "Sume defalcate din TVA (se scad)"
 msgstr "Sume defalcate din TVA (se scad)"
 
 #: src/features/entities/agent/entity-markdown.ts:235
-msgid "Sume în {currency} pe locuitor, la prețuri constante."
-msgstr "Sume în {currency} pe locuitor, la prețuri constante."
+#~ msgid "Sume în {currency} pe locuitor, la prețuri constante."
+#~ msgstr "Sume în {currency} pe locuitor, la prețuri constante."
 
 #: src/features/entities/agent/entity-markdown.ts:236
-msgid "Sume în {currency} pe locuitor, la prețuri curente."
-msgstr "Sume în {currency} pe locuitor, la prețuri curente."
+#~ msgid "Sume în {currency} pe locuitor, la prețuri curente."
+#~ msgstr "Sume în {currency} pe locuitor, la prețuri curente."
 
 #: src/features/entities/agent/entity-markdown.ts:238
 msgid "Sume în {currency}, la prețuri constante."
