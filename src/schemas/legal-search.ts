@@ -187,12 +187,15 @@ export type LegalChangesSearch = LazyOutput<typeof legalChangesSearchSchema>
 const finderKey = () =>
   z.preprocess((value) => (typeof value === 'number' ? String(value) : value), z.string().min(1).max(1000).optional()).catch(undefined)
 
+/** The longest question the address holds, and so the search takes; the page says when a text is longer. */
+export const LEGAL_QUESTION_MAX = 400
+
 export const legalFinderSearchSchema = lazySchema(() =>
   z.object({
     q: z
       .preprocess(
         (value) => (value === null ? undefined : typeof value === 'boolean' ? String(value) : value),
-        z.coerce.string().min(1).max(400).optional(),
+        z.coerce.string().min(1).max(LEGAL_QUESTION_MAX).optional(),
       )
       .catch(undefined),
     historical: z.literal(true).optional().catch(undefined),

@@ -67400,6 +67400,10 @@ msgstr "The text here may be incomplete or out of date."
 msgid "Textul disponibil urmează ordinea din stenograma oficială. Treci la intervenții dacă te interesează cine a spus ceva anume, indiferent de ședință."
 msgstr "The available text follows the order of the official transcript. Switch to Speeches to find who said something across sittings."
 
+#: src/features/legal/components/legislation-act-finder.tsx:317
+msgid "Textul este prea lung pentru căutare. Caută după numărul actului sau după câteva cuvinte din titlu."
+msgstr "This text is too long to search. Search by the act's number or by a few words from its title."
+
 #: src/features/parliament/seo/parliament-head.ts:167
 msgid "Textul integral al dezbaterii, pe vorbitori."
 msgstr "The full text of the debate, by speaker."

@@ -12,7 +12,7 @@ import { isAuthRequired } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { cn } from '@/lib/utils'
 import { useWebMcpTools } from '@/lib/webmcp/use-webmcp-tools'
-import { legalFinderSearchSchema } from '@/schemas/legal-search'
+import { LEGAL_QUESTION_MAX, legalFinderSearchSchema } from '@/schemas/legal-search'
 import type { LegalFinderSearch, LegalResolveHit, LegalSearchActHit, LegalSearchResultData } from '@/schemas/legal'
 import { LEGAL_SEMANTIC_UNAVAILABLE_CAVEAT, legalActStatusSchema } from '@/schemas/legal'
 import { buildLegislationFinderTools, readFinderBrowse } from '../agent/legislation-webmcp-tools'
@@ -53,6 +53,11 @@ const MORE_LINK = 'inline-flex min-h-11 items-center gap-1.5 text-left text-sm t
 const CARD = 'border bg-background p-5 shadow-sm sm:p-6'
 /** The register's columns: the year, the act, its citations. */
 const ROW_GRID = 'sm:grid sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:gap-x-5 lg:grid-cols-[3.5rem_minmax(0,1fr)_5.5rem]'
+
+/** A text longer than the address holds is no question: it stays in the box, and the page says so. */
+const isTooLong = (draft: string) => draft.trim().length > LEGAL_QUESTION_MAX
+/** The question the box asks: none while its text is too long. */
+const questionOf = (draft: string) => (isTooLong(draft) ? '' : draft.trim())
 
 type Props = {
   readonly search: LegalFinderSearch
@@ -148,6 +153,11 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
     return () => window.removeEventListener('popstate', onTraverse)
   }, [])
 
+  /** A question the page itself writes into the address: not mirrored back into the box when it lands. */
+  const markSent = (question: string) => {
+    if (question !== q) sent.current = question
+  }
+
   /**
    * The query alone, written over the address as the router holds it when the navigation runs: the filters are
    * whatever is there then, never a copy taken when the reader began to type (astra-client-8).
@@ -156,7 +166,7 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
     stopTyping()
     // Already on its way: the navigation that carries it has not landed yet.
     if (sent.current !== null && next === sent.current) return
-    if (next !== q) sent.current = next
+    markSent(next)
     void navigate({
       to: '/legislation/search',
       search: (previous: LegalFinderSearch) => ({ ...previous, q: next.length > 0 ? next : undefined }),
@@ -166,25 +176,29 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
   }
   /**
    * The filters alone, chosen by the reader: every filter key named, written over the address as the router holds it
-   * when the navigation runs. Its other keys stay, the question and the language among them.
+   * when the navigation runs. Its other keys stay, the question and the language among them; under a text too long the
+   * question before it goes.
    */
   const setFilters = (next: SearchFilters) => {
+    const dropped = isTooLong(draft) ? { q: undefined } : {}
+    if (isTooLong(draft)) markSent('')
     void navigate({
       to: '/legislation/search',
-      search: (previous: LegalFinderSearch) => ({ ...previous, ...searchOfFilters(next) }),
+      search: (previous: LegalFinderSearch) => ({ ...previous, ...dropped, ...searchOfFilters(next) }),
       replace: false,
       resetScroll: false,
     })
   }
 
-  // As the reader types: once they pause, from three letters; an emptied box clears the answer.
+  // As the reader types: once they pause, from three letters; an emptied box clears the answer. A text too long to
+  // ask takes the question before it out of the address at once, and nothing is asked while it stands.
   useEffect(() => {
-    const next = draft.trim()
+    const next = questionOf(draft)
     if (next === q || (next.length > 0 && next.length < TYPED_MIN)) return
     const timer = window.setTimeout(() => {
       typing.current = null
       sendQuery(next, { replace: true })
-    }, TYPING_PAUSE_MS)
+    }, isTooLong(draft) ? 0 : TYPING_PAUSE_MS)
     typing.current = timer
     return () => {
       window.clearTimeout(timer)
@@ -197,7 +211,7 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     stopTyping()
-    const next = draft.trim()
+    const next = questionOf(draft)
     // An emptied box is sent too: it clears the question and keeps the filters (review astra-client-12).
     if (next !== q) sendQuery(next, { replace: true })
   }
@@ -207,7 +221,7 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
   }
 
   const { filter, historical } = searchArgs(filters)
-  const asked = q.length > 0
+  const asked = q.length > 0 && !isTooLong(draft)
   const search = useQuery({
     queryKey: ['legal', 'finder-search', q, historical, filter],
     queryFn: ({ signal }) => fetchLegalSearch(q, { historical, filter, signal }),
@@ -248,6 +262,7 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
       readHref,
       q,
       filters,
+      textTooLong: isTooLong(draft),
       // As the answer is drawn: an error first, then a question still read (or the last one's answer, faded).
       answer: search.isError ? { status: 'error' } : search.data === undefined || !asked ? { status: 'pending' } : { status: 'ready', data: search.data, stale: search.isPlaceholderData },
       resolveHits: resolve.data ?? [],
@@ -256,6 +271,10 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
       readBrowse: () => readFinderBrowse(queryClient, browseFilter(filters)),
       navigate: async (next) => {
         stopTyping()
+        // The box says the tool's question, also where the address says it already and the box held something else.
+        const question = next.q?.trim() ?? ''
+        markSent(question)
+        setDraft(question)
         // Replace the finder's filters and keep site-wide keys such as the explicit language.
         await navigate({
           to: '/legislation/search',
@@ -294,7 +313,9 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
         </div>
       ) : null}
       <div className="mt-8">
-        {asked ? (
+        {isTooLong(draft) ? (
+          <p role="status" className="text-base text-foreground">{t`Textul este prea lung pentru căutare. Caută după numărul actului sau după câteva cuvinte din titlu.`}</p>
+        ) : asked ? (
           <Answer q={q} filters={filters} onFilters={setFilters} search={search} resolveHits={resolve.data ?? []} resolving={resolve.isPending && waited !== q} resolved={resolve.isSuccess} />
         ) : isSearchFiltered(filters) ? (
           <Browse filters={filters} />
@@ -308,7 +329,7 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
         open={panel}
         onOpenChange={setPanel}
         returnFocus={() => filterButton.current?.focus()}
-        asked={asked || isSearchFiltered(filters)}
+        asked={!isTooLong(draft) && (asked || isSearchFiltered(filters))}
       />
     </div>
   )
