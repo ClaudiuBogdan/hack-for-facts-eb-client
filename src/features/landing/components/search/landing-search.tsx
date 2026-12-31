@@ -148,7 +148,7 @@ function SearchStatusView({ status, scope, rowsShown = false }: { readonly statu
       return (
         <Message>
           {shortHint(status.remaining)}{' '}
-          <span className="text-muted-foreground/55">
+          <span className="text-muted-foreground">
             <Trans>Nume sau identificator.</Trans>
           </span>
         </Message>
@@ -175,7 +175,7 @@ function SearchStatusView({ status, scope, rowsShown = false }: { readonly statu
             Nu putem spune că nu există rezultate pentru{' '}
             <strong className="font-medium text-foreground">{status.term}</strong>: partea de firme a
             căutării nu este la zi acum.{' '}
-            <span className="text-muted-foreground/55">Încearcă din nou într-un moment.</span>
+            <span className="text-muted-foreground">Încearcă din nou într-un moment.</span>
           </Trans>
         </Message>
       ) : (
@@ -184,7 +184,7 @@ function SearchStatusView({ status, scope, rowsShown = false }: { readonly statu
             Primele rezultate pentru{' '}
             <strong className="font-medium text-foreground">{status.term}</strong> nu pot fi afișate aici,
             dar căutarea are mai multe.{' '}
-            <span className="text-muted-foreground/55">Încearcă numele complet sau identificatorul.</span>
+            <span className="text-muted-foreground">Încearcă numele complet sau identificatorul.</span>
           </Trans>
         </Message>
       )
@@ -198,7 +198,7 @@ function SearchStatusView({ status, scope, rowsShown = false }: { readonly statu
           <Trans>
             Niciun rezultat pentru{' '}
             <strong className="font-medium text-foreground">{status.term}</strong>.{' '}
-            <span className="text-muted-foreground/55">Încearcă numele complet sau identificatorul.</span>
+            <span className="text-muted-foreground">Încearcă numele complet sau identificatorul.</span>
           </Trans>
         </Message>
       )
@@ -212,7 +212,7 @@ function SearchStatusView({ status, scope, rowsShown = false }: { readonly statu
           <span className="text-destructive">
             <Trans>Căutarea nu a răspuns.</Trans>
           </span>{' '}
-          <span className="text-muted-foreground/55">
+          <span className="text-muted-foreground">
             <Trans>Încearcă din nou într-un moment.</Trans>
           </span>
         </Message>

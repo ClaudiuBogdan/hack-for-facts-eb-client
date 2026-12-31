@@ -23,7 +23,7 @@ export interface ShareRow {
 
 const LIST = 'divide-y divide-border/70 border-y border-border/70'
 const ROW = 'group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 px-1 py-2.5'
-const ROW_LINK = 'transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none'
+const ROW_LINK = 'transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:-outline-offset-2'
 
 /** `plain` sets each row's quiet line as plain text, as the justice hub does (owner's polish, 28 November 2026); the court and case pages keep mono until their turn. */
 export function ShareRows({
