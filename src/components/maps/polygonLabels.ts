@@ -8,6 +8,7 @@ import type { Currency, Normalization } from '@/schemas/charts';
 import {
   ADVANCED_ZOOM_THRESHOLDS,
   ZOOM_THRESHOLDS,
+  calculatePolygonLabelPoint,
   formatAmount,
   getFeatureHeatmapData,
   normalizeUatLabelName,
@@ -190,31 +191,6 @@ function getCountyFallbackLabelOffset(mnemonic: string): { x: number; y: number 
 }
 
 /**
- * Calculate the centroid of a polygon using the geometric center.
- */
-export function calculatePolygonCentroid(coordinates: number[][][]): [number, number] | null {
-  if (!coordinates || coordinates.length === 0) {
-    return null;
-  }
-
-  const polygon = coordinates[0];
-  let sumLat = 0;
-  let sumLng = 0;
-  const count = polygon.length;
-
-  if (count === 0) {
-    return null;
-  }
-
-  for (let i = 0; i < count; i += 1) {
-    sumLng += polygon[i][0];
-    sumLat += polygon[i][1];
-  }
-
-  return [sumLat / count, sumLng / count];
-}
-
-/**
  * Calculate the area of a polygon in screen pixels at current zoom level.
  */
 export function calculatePolygonScreenArea(bounds: L.LatLngBounds, map: L.Map): number {
@@ -329,7 +305,7 @@ export function buildFeatureLabelGeometry(
     return null;
   }
 
-  const centroid = calculatePolygonCentroid(geometryData.primaryCoordinates);
+  const centroid = calculatePolygonLabelPoint(geometryData.primaryCoordinates);
   if (!centroid) {
     return null;
   }
