@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import {
   PNRR_COMPARISON_VALUES,
+  PNRR_PROGRESS_CATEGORY_VALUES,
   PNRR_TEXT_SEARCH_MAX_LENGTH,
   type PnrrBeneficiaryType,
   type PnrrComparison,
@@ -37,9 +38,8 @@ import { PNRR_CRIS } from '../../data/cri-definitions'
 import { getMeasureOptions } from '../../lib/allocations'
 import { getComparisonName } from '../../lib/comparison-texts'
 import {
-  PROGRESS_CATEGORIES,
   getProgressCategoryLabel,
-  BENEFICIARY_TYPE_OPTIONS,
+  getBeneficiaryTypeOptions,
   type ProgressCategoryKey,
 } from '../../lib/filter-constants'
 import type { PnrrWorkerFilterFacets } from '../../workers/pnrr-worker-types'
@@ -49,7 +49,7 @@ const SELECTION_DEBOUNCE_MS = 300
 const LOCAL_SELECTION_COMMIT_DELAY_MS = 0
 const SELECTION_SEPARATOR = '\u001F'
 
-const getProgressOptions = (): Option[] => PROGRESS_CATEGORIES.map((value) => ({ value, label: getProgressCategoryLabel(value) }))
+const getProgressOptions = (): Option[] => PNRR_PROGRESS_CATEGORY_VALUES.map((value) => ({ value, label: getProgressCategoryLabel(value) }))
 const getComparisonOptions = (): Option[] => PNRR_COMPARISON_VALUES.map((value) => ({ value, label: getComparisonName(value) }))
 
 const FILTER_LABEL_CLASS =
@@ -510,7 +510,7 @@ export function PnrrFilterSheet({
                   <Trans>Beneficiary type</Trans>
                 </Label>
                 <PnrrStyledMultiSelect
-                  options={BENEFICIARY_TYPE_OPTIONS}
+                  options={getBeneficiaryTypeOptions()}
                   selected={selectedBeneficiaryTypes}
                   onChange={(values) =>
                     setSelectedBeneficiaryTypes(values as PnrrBeneficiaryType[])

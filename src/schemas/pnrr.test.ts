@@ -1,8 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PROGRESS_CATEGORIES } from "@/features/pnrr/lib/filter-constants";
 import {
+  PNRR_BENEFICIARY_TYPE_VALUES,
   PNRR_COMPARISON_VALUES,
+  PNRR_ENTITY_TYPE_VALUES,
+  PNRR_FUNDING_SOURCE_VALUES,
+  PNRR_PROGRESS_CATEGORY_VALUES,
+  PnrrProjectSortBySchema,
   PnrrSearchSchema,
   cleanPnrrSearch,
   parsePnrrPageSearch,
@@ -227,16 +231,35 @@ describe("pnrr search schema", () => {
 
     expect(Object.keys(properties).filter((key) => !(key in PnrrSearchSchema.shape))).toEqual([]);
     expect(properties.comparisons.items.enum).toEqual([...PNRR_COMPARISON_VALUES]);
-    expect([...properties.progressCategories.items.enum].sort()).toEqual([...PROGRESS_CATEGORIES].sort());
+    for (const [key, values] of [
+      ["progressCategories", PNRR_PROGRESS_CATEGORY_VALUES],
+      ["entityTypes", PNRR_ENTITY_TYPE_VALUES],
+      ["beneficiaryTypes", PNRR_BENEFICIARY_TYPE_VALUES],
+      ["fundingSources", PNRR_FUNDING_SOURCE_VALUES],
+    ] as const) {
+      expect([key, [...properties[key].items.enum].sort()]).toEqual([key, [...values].sort()]);
+    }
+    expect([...properties.sortBy.enum].sort()).toEqual([...PnrrProjectSortBySchema.options].sort());
   });
 
-  it("keeps the comparisons it knows and drops any other value", () => {
-    const search = parsePnrrSearch({ comparisons: ["x", "over-100-paid"] });
-    expect(search).toEqual({ comparisons: ["over-100-paid"] });
+  it.each([
+    ["progressCategories=completed&counties=Cluj", { progressCategories: ["completed"], counties: ["Cluj"] }],
+    ["uatSirutas=54975", { uatSirutas: ["54975"] }],
+    [`beneficiaryTypes=${encodeURIComponent('["x"]')}&components=C7`, { components: ["C7"] }],
+  ])("reads a list, or one value by itself, and drops a list it cannot read: %s", (link, expected) => {
+    expect(cleanPnrrSearch(parsePnrrPageSearch(Object.fromEntries([...new URLSearchParams(link)].map(([key, value]) => [key, value.startsWith("[") ? JSON.parse(value) : /^\d+$/.test(value) ? Number(value) : value]))))).toEqual(expected);
+  });
+
+  it("drops a list with a value it does not know, from the page and from its address", () => {
     // The key has to go from the address too, or the router gives the unread value back.
-    for (const key of ["comparisons", "entityTypes"]) {
-      const read = parsePnrrSearchString(`?${key}=bogus`, parsePnrrPageSearch);
-      expect(read).toHaveProperty(key, undefined);
+    for (const key of ["comparisons", "entityTypes", "progressCategories"]) {
+      for (const value of ["bogus", '["bogus"]', "[]"]) {
+        expect(parsePnrrSearchString(`?${key}=${encodeURIComponent(value)}`, parsePnrrPageSearch)).toHaveProperty(key, undefined);
+      }
+    }
+    // One good value beside a bad one: the whole list goes, or the page would answer another question than the address asks.
+    for (const [key, value] of [["entityTypes", '["private","bogus"]'], ["comparisons", '["over-100-paid","bogus"]']] as const) {
+      expect(parsePnrrSearchString(`?${key}=${encodeURIComponent(value)}`, parsePnrrPageSearch)).toHaveProperty(key, undefined);
     }
   });
 

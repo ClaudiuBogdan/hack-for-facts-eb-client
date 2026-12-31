@@ -140,6 +140,20 @@ export type PnrrComparisonMatch = {
   readonly endDate: string | null
 }
 
+export const PNRR_FUNDING_SOURCE_VALUES = ['grant', 'loan', 'grant/loan'] as const
+
+/** The steps of the status filter, as the address names them. */
+export const PNRR_PROGRESS_CATEGORY_VALUES = [
+  'completed',
+  'advanced',
+  'mid',
+  'under30',
+  'in-implementation',
+  'not-started',
+  'mixed',
+  'unknown',
+] as const
+
 export const PNRR_ENTITY_TYPE_VALUES = ['public', 'private'] as const
 
 export type PnrrEntityType = (typeof PNRR_ENTITY_TYPE_VALUES)[number]
@@ -433,14 +447,19 @@ const optionalIdentifierSearchParam = z.preprocess((value) => {
   return trimmed
 }, z.string().optional())
 
-/** The values of a list the page knows; none left is no filter, so that the address loses the key too. */
-const knownValues = (known: readonly string[]) => (value: unknown) => {
-  const kept = (Array.isArray(value) ? value : [value]).filter((entry) => known.includes(entry as string))
-  return kept.length > 0 ? kept : undefined
-}
+/** A list in the address: one value may stand there by itself, and an empty list is no filter, so that the key goes too. */
+const listSearchParam = <TItem extends z.ZodType>(item: TItem) =>
+  z.preprocess((value) => {
+    const list = value == null ? [] : Array.isArray(value) ? value : [value]
+    // The router reads digits as a number: a code stays a text.
+    return list.length > 0 ? list.map((entry) => (typeof entry === 'number' ? String(entry) : entry)) : undefined
+  }, z.array(item).optional())
 
-const optionalEntityTypesSearchParam = z.preprocess(knownValues(PNRR_ENTITY_TYPE_VALUES), z.array(z.enum(PNRR_ENTITY_TYPE_VALUES)).optional())
-const optionalComparisonsSearchParam = z.preprocess(knownValues(PNRR_COMPARISON_VALUES), z.array(z.enum(PNRR_COMPARISON_VALUES)).optional())
+/** "national" was a type once and stands in old links: it is left out, and nothing else is. */
+const entityTypesSearchParam = z.preprocess(
+  (value) => (Array.isArray(value) ? value.filter((entry) => entry !== 'national') : value === 'national' ? undefined : value),
+  listSearchParam(z.enum(PNRR_ENTITY_TYPE_VALUES)),
+)
 
 export const PnrrSearchSchema = z.object({
   lang: z.enum(['ro', 'en']).optional().catch(undefined),
@@ -450,37 +469,24 @@ export const PnrrSearchSchema = z.object({
   beneficiaryCui: optionalIdentifierSearchParam,
   uatSiruta: optionalIdentifierSearchParam,
   uatName: optionalTextSearchParam,
-  uatSirutas: z.array(z.string()).optional(),
-  components: z.array(z.string()).optional(),
-  counties: z.array(z.string()).optional(),
-  fundingSources: z.array(z.enum(['grant', 'loan', 'grant/loan'])).optional(),
-  measures: z.array(z.string()).optional(),
-  cris: z.array(z.string()).optional(),
-  progressCategories: z
-    .array(
-      z.enum([
-        'completed',
-        'advanced',
-        'mid',
-        'under30',
-        'in-implementation',
-        'not-started',
-        'mixed',
-        'unknown',
-      ]),
-    )
-    .optional(),
+  uatSirutas: listSearchParam(z.string()),
+  components: listSearchParam(z.string()),
+  counties: listSearchParam(z.string()),
+  fundingSources: listSearchParam(z.enum(PNRR_FUNDING_SOURCE_VALUES)),
+  measures: listSearchParam(z.string()),
+  cris: listSearchParam(z.string()),
+  progressCategories: listSearchParam(z.enum(PNRR_PROGRESS_CATEGORY_VALUES)),
   excludeMicro: z
     .boolean()
     .optional()
     .default(PNRR_SEARCH_DEFAULTS.excludeMicro),
-  comparisons: optionalComparisonsSearchParam,
+  comparisons: listSearchParam(z.enum(PNRR_COMPARISON_VALUES)),
   granularity: z
     .enum(['national', 'county', 'uat'])
     .optional()
     .default(PNRR_SEARCH_DEFAULTS.granularity),
-  entityTypes: optionalEntityTypesSearchParam,
-  beneficiaryTypes: z.array(z.enum(PNRR_BENEFICIARY_TYPE_VALUES)).optional(),
+  entityTypes: entityTypesSearchParam,
+  beneficiaryTypes: listSearchParam(z.enum(PNRR_BENEFICIARY_TYPE_VALUES)),
   get currency() {
     return currencySchema.schema().optional()
   },
