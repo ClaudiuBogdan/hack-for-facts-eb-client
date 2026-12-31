@@ -214,7 +214,7 @@ describe("loadPnrrDashboardRoute", () => {
     });
 
     expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503);
-    expect(data).toEqual({ seeded: false, head: null });
+    expect(data).toEqual({ seeded: false, head: null, retryAfterSeconds: 30 });
     expect(readOverview).not.toHaveBeenCalled();
   });
 
