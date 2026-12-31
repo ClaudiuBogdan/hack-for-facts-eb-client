@@ -70,9 +70,10 @@ export function SearchButton({ current, destination, onSelect, onOpened }: Props
         onClick={() => setOpen(true)}
         onPointerEnter={() => void loadCatalog()}
         onFocus={() => void loadCatalog()}
-        className="-mr-3 h-11 px-3 @5xl/comparison:h-9"
+        // Square and quietly outlined, as the year and view controls below it; on a wide desktop, as wide as the two.
+        className="h-11 shrink-0 justify-start rounded-none border border-foreground/25 bg-background px-3 font-normal text-muted-foreground hover:border-foreground/50 hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background @3xl/comparison:h-10 @5xl/comparison:w-[21.25rem]"
       >
-        <Search className="size-4" aria-hidden="true" />
+        <Search className="size-4 text-foreground" aria-hidden="true" />
         <span className="@max-xl/comparison:sr-only">
           <Trans>Caută în datele Eurostat</Trans>
         </span>
@@ -80,7 +81,7 @@ export function SearchButton({ current, destination, onSelect, onOpened }: Props
           <Trans>Caută</Trans>
         </span>
         <kbd
-          className="hidden font-mono text-xs text-muted-foreground @5xl/comparison:inline"
+          className="-mr-1 ml-auto hidden size-6 items-center justify-center rounded-sm border border-foreground/25 font-mono text-xs @5xl/comparison:inline-flex"
           aria-hidden="true"
         >
           /

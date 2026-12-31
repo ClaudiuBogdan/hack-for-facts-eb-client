@@ -33,6 +33,17 @@ function showResult(part: HTMLElement | null, bar: HTMLElement | null) {
   bar?.scrollIntoView({ block: 'start' })
 }
 
+type ProvenanceProps = { readonly retrieved: string; readonly isLive: boolean }
+
+/** Where the values come from, and whether they were just retrieved or are the saved copy. */
+function Provenance({ retrieved, isLive }: ProvenanceProps) {
+  return isLive ? (
+    <Trans>Eurostat · preluat la {retrieved}</Trans>
+  ) : (
+    <Trans>Eurostat · copie din {retrieved}</Trans>
+  )
+}
+
 /**
  * One result at a time: the indicator, two figures and one graphic. Everything that explains or extends it is in the
  * tabs below, the ranking first. The chart and the map share the selection.
@@ -120,17 +131,22 @@ export function ExplorerPage() {
     <div className="@container/comparison">
       {/* The room at the end keeps the last line clear of the fixed Feedback button. */}
       <div className="mx-auto w-full max-w-6xl px-4 pb-28 @xl/comparison:px-6 @3xl/comparison:pt-1">
-        <div ref={bar} className="flex scroll-mt-2 items-center justify-between gap-3 border-b">
-          <p className="flex flex-col text-sm leading-tight @xl/comparison:flex-row @xl/comparison:gap-x-2">
-            <span className="font-semibold">
+        <div
+          ref={bar}
+          className="flex scroll-mt-2 items-center justify-between gap-3 border-b py-1.5 @3xl/comparison:py-3"
+        >
+          <p className="flex min-w-0 flex-col gap-y-0.5 @3xl/comparison:flex-row @3xl/comparison:items-center @3xl/comparison:gap-x-3">
+            <span className="text-sm leading-5 font-semibold @5xl/comparison:text-base @5xl/comparison:leading-5">
               <Trans>România în Europa</Trans>
             </span>
-            <span className="text-xs text-muted-foreground @xl/comparison:text-sm @xl/comparison:leading-tight">
-              {live.shown ? (
-                <Trans>Eurostat · preluat la {retrieved}</Trans>
-              ) : (
-                <Trans>Eurostat · copie din {retrieved}</Trans>
-              )}
+            <span className="text-xs tracking-normal text-muted-foreground tabular-nums @3xl/comparison:border-l @3xl/comparison:border-foreground/25 @3xl/comparison:pl-3 @5xl/comparison:text-[13px]">
+              {/* The narrowest phones have no room for the month's name on one line. */}
+              <span className="@max-[23rem]/comparison:hidden">
+                <Provenance retrieved={retrieved} isLive={live.shown} />
+              </span>
+              <span className="@min-[23rem]/comparison:hidden">
+                <Provenance retrieved={formatDay(series.retrieved, 'numeric')} isLive={live.shown} />
+              </span>
             </span>
           </p>
           <SearchButton

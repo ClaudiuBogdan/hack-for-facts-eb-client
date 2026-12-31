@@ -173,17 +173,28 @@ export function formatValue(value: number | null, id: MetricId): string {
   return id === 'PPS' ? `${sign}${digits}` : `${sign}${digits}%`
 }
 
-const DAY = new Intl.DateTimeFormat('ro-RO', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
+const DAY = {
+  long: new Intl.DateTimeFormat('ro-RO', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }),
+  numeric: new Intl.DateTimeFormat('ro-RO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }),
+} as const
 
-/** The day a timestamp names, printed in UTC so the server and every browser agree. */
-export function formatDay(stamp: string): string {
+/**
+ * The day a timestamp names, printed in UTC so the server and every browser agree: „29 decembrie 2026", or
+ * „29.12.2026" where the month's name has no room.
+ */
+export function formatDay(stamp: string, style: keyof typeof DAY = 'long'): string {
   const day = new Date(`${stamp.slice(0, 10)}T00:00:00Z`)
-  return Number.isNaN(day.getTime()) ? stamp : DAY.format(day)
+  return Number.isNaN(day.getTime()) ? stamp : DAY[style].format(day)
 }
 
 /** Eurostat joins flags in one string (`bp`); a letter we do not know is shown as published. */
