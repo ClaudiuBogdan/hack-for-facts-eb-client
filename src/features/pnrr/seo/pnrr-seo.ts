@@ -32,7 +32,7 @@ const PNRR_SEO_COPY: Readonly<
     title:
       'PNRR - Planul Național de Redresare și Reziliență | Transparenta.eu',
     description:
-      'Tablou de bord interactiv cu proiectele PNRR: progres raportat, finanțare, semnale de risc, anomalii de date, beneficiari și distribuție geografică.',
+      'Tablou de bord interactiv cu proiectele PNRR: progres raportat, finanțare, ce merită verificat, beneficiari și distribuție geografică.',
     imageAlt:
       'Previzualizare Transparenta.eu pentru proiectele PNRR din România',
     keywords: [
@@ -43,7 +43,6 @@ const PNRR_SEO_COPY: Readonly<
       'proiecte publice',
       'transparență bugetară',
       'beneficiari PNRR',
-      'semnale de risc PNRR',
     ],
     datasetName: 'Proiecte PNRR din România',
     variableMeasured: [
@@ -55,12 +54,12 @@ const PNRR_SEO_COPY: Readonly<
       'componentă PNRR',
     ],
     measurementTechnique: (snapshot) =>
-      `${snapshot.projectCount} proiecte analizate, ${snapshot.completedCount} finalizate, ${snapshot.anomalyCount} semnale de risc.`,
+      `${snapshot.projectCount} proiecte analizate, ${snapshot.completedCount} finalizate, ${snapshot.comparedProjectCount} care merită verificate.`,
   },
   en: {
     title: 'PNRR - National Recovery and Resilience Plan | Transparenta.eu',
     description:
-      'Interactive dashboard with PNRR listed projects: reported progress, funding, risk signals, data anomalies, beneficiaries, and geographic distribution.',
+      'Interactive dashboard with PNRR listed projects: reported progress, funding, what is worth checking, beneficiaries, and geographic distribution.',
     imageAlt: 'Transparenta.eu preview for Romania PNRR projects',
     keywords: [
       'PNRR',
@@ -70,7 +69,6 @@ const PNRR_SEO_COPY: Readonly<
       'public projects',
       'budget transparency',
       'PNRR beneficiaries',
-      'PNRR risk signals',
     ],
     datasetName: 'Romania PNRR projects',
     variableMeasured: [
@@ -82,7 +80,7 @@ const PNRR_SEO_COPY: Readonly<
       'PNRR component',
     ],
     measurementTechnique: (snapshot) =>
-      `${snapshot.projectCount} projects analyzed, ${snapshot.completedCount} completed, ${snapshot.anomalyCount} risk signals.`,
+      `${snapshot.projectCount} projects analyzed, ${snapshot.completedCount} finished, ${snapshot.comparedProjectCount} worth checking.`,
   },
 }
 
@@ -98,10 +96,8 @@ const PNRR_SEO_SNAPSHOT_SEARCH_KEYS = [
   'measures',
   'cris',
   'progressCategories',
-  'onlyAnomalies',
   'excludeMicro',
-  'anomalyTypes',
-  'dataQualitySignalTypes',
+  'comparisons',
   'entityTypes',
   'beneficiaryTypes',
   'includeNational',
@@ -133,8 +129,7 @@ export type PnrrSeoSnapshot = {
   readonly loanPercent: number
   readonly missingFinancialProgressCount: number
   readonly missingFinancialProgressPercent: number
-  readonly anomalyCount: number
-  readonly dataQualitySignalCount: number
+  readonly comparedProjectCount: number
   readonly topComponents: readonly PnrrSeoListItem[]
   readonly topCounties: readonly PnrrSeoListItem[]
   readonly topBeneficiaries: readonly PnrrSeoListItem[]
@@ -207,8 +202,7 @@ export function buildFallbackPnrrSeoSnapshot(): PnrrSeoSnapshot {
     loanPercent: 0,
     missingFinancialProgressCount: 0,
     missingFinancialProgressPercent: 0,
-    anomalyCount: 0,
-    dataQualitySignalCount: 0,
+    comparedProjectCount: 0,
     topComponents: [],
     topCounties: [],
     topBeneficiaries: [],
@@ -262,14 +256,8 @@ export function buildPnrrShareImageUrl(params: {
   appendSearchValue(query, 'measures', search.measures)
   appendSearchValue(query, 'cris', search.cris)
   appendSearchValue(query, 'progressCategories', search.progressCategories)
-  appendSearchValue(query, 'onlyAnomalies', search.onlyAnomalies)
   appendSearchValue(query, 'excludeMicro', search.excludeMicro)
-  appendSearchValue(query, 'anomalyTypes', search.anomalyTypes)
-  appendSearchValue(
-    query,
-    'dataQualitySignalTypes',
-    search.dataQualitySignalTypes,
-  )
+  appendSearchValue(query, 'comparisons', search.comparisons)
   appendSearchValue(query, 'entityTypes', search.entityTypes)
   appendSearchValue(query, 'beneficiaryTypes', search.beneficiaryTypes)
   appendSearchValue(query, 'includeNational', search.includeNational)

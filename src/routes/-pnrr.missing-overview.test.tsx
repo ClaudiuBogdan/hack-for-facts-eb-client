@@ -86,7 +86,7 @@ function expectTheFrame(html: Document) {
   expect(html.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://transparenta.eu/pnrr')
   expect(html.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index,follow')
   expect(html.querySelector('h1')?.textContent).toMatch(/Plan.*National.*Recovery.*Resilience/)
-  expect(text(html)).toContain('Explore the projects published in this MIPE snapshot')
+  expect(text(html)).toContain('Explore the projects published by the ministry')
   expect(html.querySelectorAll('[role="tab"]').length).toBeGreaterThanOrEqual(5)
   expect(text(html)).toContain('Ministry of Investments and European Projects')
   expect(text(html)).not.toContain('Could not load PNRR data')

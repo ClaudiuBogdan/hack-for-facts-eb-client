@@ -209,7 +209,7 @@ describe('the release-backed dashboard answers', () => {
       worker.beneficiaryPage,
     )
     expect(await (await request(search, 'anomalies')).json()).toEqual(
-      worker.anomalyModel,
+      worker.comparisonModel,
     )
     expect(await (await request(search, 'facets')).json()).toEqual(
       worker.filterFacets,

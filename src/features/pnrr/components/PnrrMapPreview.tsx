@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/utils'
 import {
   useMemo,
   useCallback,
@@ -341,7 +342,7 @@ export function PnrrMapPreview({ model, filterState }: PnrrMapPreviewProps) {
             <Trans>UAT map</Trans>
           </h2>
           <span className="hidden text-xs text-muted-foreground sm:inline">
-            {uatProjectCount} <Trans>projects with location</Trans>
+            {formatNumber(uatProjectCount)} <Trans>projects with location</Trans>
           </span>
         </div>
         <button

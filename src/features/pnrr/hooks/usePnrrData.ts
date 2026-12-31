@@ -26,7 +26,7 @@ import {
 import type {
   PnrrServerOverview,
   PnrrServerOverviewMapPreview,
-  PnrrWorkerAnomalyModel,
+  PnrrWorkerComparisonModel,
   PnrrWorkerBeneficiaryDetail,
   PnrrWorkerBeneficiaryPage,
   PnrrWorkerFilterFacets,
@@ -257,11 +257,11 @@ export function usePnrrBeneficiaryPage(
   )
 }
 
-export function usePnrrAnomalyModel(
+export function usePnrrComparisonModel(
   search: Partial<PnrrSearchState> | undefined,
   options: { readonly enabled: boolean },
 ) {
-  return usePnrrDashboardPart<PnrrWorkerAnomalyModel>(
+  return usePnrrDashboardPart<PnrrWorkerComparisonModel>(
     'anomalies',
     search,
     options,

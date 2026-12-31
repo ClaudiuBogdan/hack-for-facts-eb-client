@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  usePnrrAnomalyModel,
+  usePnrrComparisonModel,
   usePnrrBeneficiaryPage,
   usePnrrFilterFacets,
   usePnrrMapModel,
@@ -19,6 +19,7 @@ import {
 } from "../lib/pnrr-api-snapshot.fixture";
 import { usePnrrDashboardReleaseId } from "../lib/pnrr-release-context";
 import { PnrrDashboard } from "./PnrrDashboard";
+import type { PnrrInfoSheet } from "./filters/PnrrInfoSheet";
 import type {
   PnrrServerOverview,
   PnrrWorkerProjectPage,
@@ -49,7 +50,7 @@ vi.mock("../hooks/usePnrrData", () => ({
   usePnrrServerOverview: vi.fn(),
   usePnrrProjectPage: vi.fn(),
   usePnrrBeneficiaryPage: vi.fn(),
-  usePnrrAnomalyModel: vi.fn(),
+  usePnrrComparisonModel: vi.fn(),
   usePnrrMapModel: vi.fn(),
   usePnrrFilterFacets: vi.fn(),
 }));
@@ -176,8 +177,10 @@ vi.mock("./tabs/PnrrProjectsView", () => ({
   ),
 }));
 
-vi.mock("./tabs/PnrrAnomaliesView", () => ({
-  PnrrAnomaliesView: () => <div data-testid="pnrr-anomalies" />,
+vi.mock("./tabs/PnrrComparisonsView", () => ({
+  PnrrComparisonsView: ({ gate, isPageHeld }: { readonly gate?: string; readonly isPageHeld?: boolean }) => (
+    <div data-testid="pnrr-anomalies" data-gate={gate} data-held={String(isPageHeld)} />
+  ),
 }));
 
 vi.mock("./tabs/PnrrBeneficiariesView", () => ({
@@ -198,8 +201,8 @@ vi.mock("./filters/PnrrFilterSheet", () => ({
 }));
 
 vi.mock("./filters/PnrrInfoSheet", () => ({
-  PnrrInfoSheet: ({ leavesOutRepeatedContract }: { readonly leavesOutRepeatedContract: boolean }) => (
-    <div data-testid="pnrr-help" data-leaves-out={String(leavesOutRepeatedContract)} />
+  PnrrInfoSheet: (props: Pick<ComponentProps<typeof PnrrInfoSheet>, "totals" | "list">) => (
+    <div data-testid="pnrr-help">{JSON.stringify([props.totals, props.list])}</div>
   ),
 }));
 
@@ -222,7 +225,6 @@ function makeFilterState(
       beneficiarySortBy: "value",
       beneficiarySortOrder: "desc",
       beneficiaryPage: 1,
-      onlyAnomalies: false,
       excludeMicro: false,
       granularity: "county",
       includeNational: true,
@@ -241,10 +243,8 @@ function makeFilterState(
     setMeasures: vi.fn(),
     setCris: vi.fn(),
     setProgressCategories: vi.fn(),
-    setOnlyAnomalies: vi.fn(),
     setExcludeMicro: vi.fn(),
-    setAnomalyTypes: vi.fn(),
-    setDataQualitySignalTypes: vi.fn(),
+    setComparisons: vi.fn(),
     setGranularity: vi.fn(),
     setEntityTypes: vi.fn(),
     setBeneficiaryTypes: vi.fn(),
@@ -259,7 +259,6 @@ function makeFilterState(
     openBeneficiaryPanel: vi.fn(),
     openMapCountyPanel: vi.fn(),
     openMapUatPanel: vi.fn(),
-    openAnomalyInfoPanel: vi.fn(),
     closePanel: vi.fn(),
     closeProjectPanel: vi.fn(),
     clearFilters: vi.fn(),
@@ -365,7 +364,7 @@ describe("PnrrDashboard", () => {
       usePnrrServerOverview,
       usePnrrProjectPage,
       usePnrrBeneficiaryPage,
-      usePnrrAnomalyModel,
+      usePnrrComparisonModel,
       usePnrrMapModel,
       usePnrrFilterFacets,
     ]) {
@@ -438,7 +437,7 @@ describe("PnrrDashboard", () => {
     expect(lastEnabled(usePnrrServerOverview)).toBe(true);
     expect(lastEnabled(usePnrrProjectPage)).toBe(true);
     expect(lastEnabled(usePnrrBeneficiaryPage)).toBe(false);
-    expect(lastEnabled(usePnrrAnomalyModel)).toBe(false);
+    expect(lastEnabled(usePnrrComparisonModel)).toBe(false);
     expect(lastEnabled(usePnrrMapModel)).toBe(false);
     expect(lastEnabled(usePnrrFilterFacets)).toBe(false);
     expect(await screen.findByTestId("pnrr-projects")).toHaveTextContent("12");
@@ -457,7 +456,7 @@ describe("PnrrDashboard", () => {
           ? usePnrrMapModel
           : view === "beneficiaries"
             ? usePnrrBeneficiaryPage
-            : usePnrrAnomalyModel;
+            : usePnrrComparisonModel;
       vi.mocked(part).mockReturnValue(
         queryResult({
           data:
@@ -465,7 +464,7 @@ describe("PnrrDashboard", () => {
               ? { mapModel: {} }
               : view === "beneficiaries"
                 ? { rows: [] }
-                : { rows: [], totalCount: 0 },
+                : { page: { rows: [], totalCount: 0 } },
         }),
       );
 
@@ -567,11 +566,11 @@ describe("PnrrDashboard", () => {
   });
 
   it.each(["projects", "map", "beneficiaries", "anomalies"] as const)(
-    "explains the contract counted once at the bottom of the %s tab, where the help points, only while it applies",
+    "explains the contract counted once at the bottom of the %s tab, only while it applies",
     async (view) => {
       vi.mocked(usePnrrFilterState).mockReturnValue(withView(view));
-      const answer = queryResult({ data: { mapModel: {}, rows: [], totalCount: 0 } });
-      for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrAnomalyModel]) {
+      const answer = queryResult({ data: { mapModel: {}, rows: [], totalCount: 0, page: {} } });
+      for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrComparisonModel]) {
         vi.mocked(hook).mockReturnValue(answer);
       }
       const show = (repeatedContract: PnrrServerOverview["overview"]["aggregates"]["repeatedContract"]) => {
@@ -593,11 +592,10 @@ describe("PnrrDashboard", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: /Project data details|What changed/ }));
       expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
-      expect(screen.getByTestId("pnrr-help")).toHaveAttribute("data-leaves-out", "true");
 
-      // The help is open to the reader while the tab loads and after it failed: so is what it points to.
+      // While the tab loads and after it failed, the totals above it still leave the contract out.
       for (const state of [{ isLoading: true }, { error: new Error("down") }]) {
-        for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrAnomalyModel]) {
+        for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrComparisonModel]) {
           vi.mocked(hook).mockReturnValue(queryResult(state));
         }
         applies.rerender(<PnrrDashboard />);
@@ -607,7 +605,6 @@ describe("PnrrDashboard", () => {
 
       show(null);
       expect(screen.queryByRole("button", { name: /Project data details|What changed/ })).not.toBeInTheDocument();
-      expect(screen.getByTestId("pnrr-help")).toHaveAttribute("data-leaves-out", "false");
     },
   );
 
@@ -805,6 +802,23 @@ describe("PnrrDashboard", () => {
       expect(readPage()).toBe(3);
       expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute("data-gate", "open");
       expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute("data-held", "false");
+    });
+
+    it.each([
+      ["anonymous", visitor(true, false), 1, "sign-in", "true"],
+      ["not known yet", visitor(false, false), 1, "pending", "true"],
+      ["signed in", visitor(true, true), 3, "open", "false"],
+    ] as const)("holds the projects worth checking to the same rule: visitor %s", async (_who, value, page, gate, held) => {
+      auth.value = value;
+      const state = projectsOnPage(3);
+      vi.mocked(usePnrrFilterState).mockReturnValue({ ...state, search: { ...state.search, view: "anomalies" } });
+      vi.mocked(usePnrrComparisonModel).mockReturnValue(queryResult({ data: { page: { page: 1, totalPages: 3 } } }));
+
+      render(<PnrrDashboard />);
+
+      expect((vi.mocked(usePnrrComparisonModel).mock.lastCall as unknown as readonly [{ readonly page?: number }])[0].page).toBe(page);
+      expect(await screen.findByTestId("pnrr-anomalies")).toHaveAttribute("data-gate", gate);
+      expect(await screen.findByTestId("pnrr-anomalies")).toHaveAttribute("data-held", held);
     });
 
     it("shows the sign-in control, not a failure to retry, for a later page the server refused", () => {

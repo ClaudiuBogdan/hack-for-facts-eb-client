@@ -1,12 +1,8 @@
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { useCallback, useEffect } from 'react'
 import { cleanPnrrSearch, parsePnrrPageSearch, parsePnrrSearchString } from '@/schemas/pnrr'
-import type { PnrrSearchState, PnrrView } from '@/schemas/pnrr'
+import type { PnrrComparison, PnrrSearchState, PnrrView } from '@/schemas/pnrr'
 import type { Currency } from '@/schemas/charts'
-
-type AnomalyPanelSignal =
-  | { readonly kind: 'risk'; readonly type: string }
-  | { readonly kind: 'data-quality'; readonly type: string }
 
 const clearMapViewport = (search: Partial<PnrrSearchState>): Partial<PnrrSearchState> => {
   const next = { ...search }
@@ -23,8 +19,6 @@ const clearPanelSearch = (search: Partial<PnrrSearchState>): Partial<PnrrSearchS
   delete next.panelBeneficiaryCui
   delete next.panelCountyCode
   delete next.panelUatSiruta
-  delete next.panelSignalKind
-  delete next.panelSignalType
   return next
 }
 
@@ -34,8 +28,6 @@ const getPanelSearch = (search: Partial<PnrrSearchState>): Partial<PnrrSearchSta
   panelBeneficiaryCui: search.panelBeneficiaryCui,
   panelCountyCode: search.panelCountyCode,
   panelUatSiruta: search.panelUatSiruta,
-  panelSignalKind: search.panelSignalKind,
-  panelSignalType: search.panelSignalType,
 })
 
 function normalizeSearchParamScalar(value: string): string {
@@ -264,24 +256,13 @@ export function usePnrrFilterState() {
     [updateSearch]
   )
 
-  const setOnlyAnomalies = useCallback(
-    (value: boolean) => updateSearch({ onlyAnomalies: value || undefined }),
-    [updateSearch]
-  )
-
   const setExcludeMicro = useCallback(
     (value: boolean) => updateSearch({ excludeMicro: value || undefined }),
     [updateSearch]
   )
 
-  const setAnomalyTypes = useCallback(
-    (values: string[]) => updateSearch({ anomalyTypes: values.length ? values : undefined }),
-    [updateSearch]
-  )
-
-  const setDataQualitySignalTypes = useCallback(
-    (values: string[]) =>
-      updateSearch({ dataQualitySignalTypes: values.length ? values : undefined }),
+  const setComparisons = useCallback(
+    (values: readonly PnrrComparison[]) => updateSearch({ comparisons: values.length ? [...values] : undefined }),
     [updateSearch]
   )
 
@@ -471,17 +452,6 @@ export function usePnrrFilterState() {
     [updatePanelSearch],
   )
 
-  const openAnomalyInfoPanel = useCallback(
-    (signal?: AnomalyPanelSignal) => {
-      updatePanelSearch({
-        panel: 'anomaly-info',
-        panelSignalKind: signal?.kind,
-        panelSignalType: signal?.type,
-      })
-    },
-    [updatePanelSearch],
-  )
-
   const closePanel = useCallback(() => {
     navigate({
       search: (prev) =>
@@ -548,10 +518,8 @@ export function usePnrrFilterState() {
     setMeasures,
     setCris,
     setProgressCategories,
-    setOnlyAnomalies,
     setExcludeMicro,
-    setAnomalyTypes,
-    setDataQualitySignalTypes,
+    setComparisons,
     setGranularity,
     setEntityTypes,
     setBeneficiaryTypes,
@@ -566,7 +534,6 @@ export function usePnrrFilterState() {
     openBeneficiaryPanel,
     openMapCountyPanel,
     openMapUatPanel,
-    openAnomalyInfoPanel,
     closePanel,
     closeProjectPanel,
     clearFilters,

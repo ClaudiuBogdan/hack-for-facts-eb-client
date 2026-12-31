@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import {
+  PNRR_COMPARISON_VALUES,
   PNRR_TEXT_SEARCH_MAX_LENGTH,
   type PnrrBeneficiaryType,
+  type PnrrComparison,
   type PnrrSearchState,
 } from '@/schemas/pnrr'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
@@ -33,12 +35,10 @@ import {
 import { PNRR_COMPONENTS } from '../../data/component-definitions'
 import { PNRR_CRIS } from '../../data/cri-definitions'
 import { getMeasureOptions } from '../../lib/allocations'
+import { getComparisonName } from '../../lib/comparison-texts'
 import {
-  ANOMALY_CONFIG,
-  DATA_QUALITY_SIGNAL_CONFIG,
-} from '../../lib/anomaly-definitions'
-import {
-  PROGRESS_CATEGORY_LABELS,
+  PROGRESS_CATEGORIES,
+  getProgressCategoryLabel,
   BENEFICIARY_TYPE_OPTIONS,
   type ProgressCategoryKey,
 } from '../../lib/filter-constants'
@@ -49,21 +49,8 @@ const SELECTION_DEBOUNCE_MS = 300
 const LOCAL_SELECTION_COMMIT_DELAY_MS = 0
 const SELECTION_SEPARATOR = '\u001F'
 
-const PROGRESS_OPTIONS: Option[] = Object.entries(PROGRESS_CATEGORY_LABELS).map(
-  ([value, label]) => ({ value, label }),
-)
-
-const ANOMALY_TYPE_OPTIONS: Option[] = ANOMALY_CONFIG.map((cfg) => ({
-  value: cfg.type,
-  label: cfg.shortDescription,
-}))
-
-const DATA_QUALITY_SIGNAL_OPTIONS: Option[] = DATA_QUALITY_SIGNAL_CONFIG.map(
-  (cfg) => ({
-    value: cfg.type,
-    label: cfg.shortDescription,
-  }),
-)
+const getProgressOptions = (): Option[] => PROGRESS_CATEGORIES.map((value) => ({ value, label: getProgressCategoryLabel(value) }))
+const getComparisonOptions = (): Option[] => PNRR_COMPARISON_VALUES.map((value) => ({ value, label: getComparisonName(value) }))
 
 const FILTER_LABEL_CLASS =
   'text-xs font-black uppercase tracking-wide text-[var(--pnrr-muted)]'
@@ -207,15 +194,10 @@ export function PnrrFilterSheet({
       search.progressCategories ?? [],
       filterState.setProgressCategories,
     )
-  const [selectedAnomalyTypes, setSelectedAnomalyTypes] =
-    useDebouncedSelectionState<string>(
-      search.anomalyTypes ?? [],
-      filterState.setAnomalyTypes,
-    )
-  const [selectedDataQualitySignalTypes, setSelectedDataQualitySignalTypes] =
-    useDebouncedSelectionState<string>(
-      search.dataQualitySignalTypes ?? [],
-      filterState.setDataQualitySignalTypes,
+  const [selectedComparisons, setSelectedComparisons] =
+    useDebouncedSelectionState<PnrrComparison>(
+      search.comparisons ?? [],
+      filterState.setComparisons,
     )
 
   const handleClearFilters = useCallback(() => {
@@ -230,17 +212,15 @@ export function PnrrFilterSheet({
     setSelectedCris([])
     setSelectedFundingSources([])
     setSelectedProgressCategories([])
-    setSelectedAnomalyTypes([])
-    setSelectedDataQualitySignalTypes([])
+    setSelectedComparisons([])
     filterState.clearFilters()
   }, [
     filterState,
-    setSelectedAnomalyTypes,
     setSelectedBeneficiaryTypes,
+    setSelectedComparisons,
     setSelectedComponents,
     setSelectedCounties,
     setSelectedCris,
-    setSelectedDataQualitySignalTypes,
     setSelectedFundingSources,
     setSelectedMeasures,
     setSelectedProgressCategories,
@@ -625,7 +605,7 @@ export function PnrrFilterSheet({
                   <Trans>Implementation status</Trans>
                 </Label>
                 <PnrrStyledMultiSelect
-                  options={PROGRESS_OPTIONS}
+                  options={getProgressOptions()}
                   selected={selectedProgressCategories}
                   onChange={(v) =>
                     setSelectedProgressCategories(v as ProgressCategoryKey[])
@@ -637,62 +617,23 @@ export function PnrrFilterSheet({
 
               <div className="border-t-2 border-[var(--pnrr-border)]" />
 
-              {/* Anomaly types */}
               <section className="space-y-2">
                 <Label className={FILTER_LABEL_CLASS}>
-                  <Trans>Risk signal type</Trans>
+                  <Trans>What is worth checking</Trans>
                 </Label>
                 <PnrrStyledMultiSelect
-                  options={ANOMALY_TYPE_OPTIONS}
-                  selected={selectedAnomalyTypes}
-                  onChange={setSelectedAnomalyTypes}
-                  placeholder={t`Choose risk type...`}
+                  options={getComparisonOptions()}
+                  selected={selectedComparisons}
+                  onChange={(values) => setSelectedComparisons(values as PnrrComparison[])}
+                  placeholder={t`Choose comparisons...`}
                   commitDelayMs={LOCAL_SELECTION_COMMIT_DELAY_MS}
                 />
               </section>
-
-              {/* Data anomaly signal types */}
-              <section className="space-y-2">
-                <Label className={FILTER_LABEL_CLASS}>
-                  <Trans>Data anomalies</Trans>
-                </Label>
-                <PnrrStyledMultiSelect
-                  options={DATA_QUALITY_SIGNAL_OPTIONS}
-                  selected={selectedDataQualitySignalTypes}
-                  onChange={setSelectedDataQualitySignalTypes}
-                  placeholder={t`Choose data anomalies...`}
-                  commitDelayMs={LOCAL_SELECTION_COMMIT_DELAY_MS}
-                />
-              </section>
-
-              {selectedAnomalyTypes.length > 0 &&
-                selectedDataQualitySignalTypes.length > 0 && (
-                  <p className="border-l-4 border-[var(--pnrr-blue)] pl-3 text-xs font-semibold leading-relaxed text-[var(--pnrr-muted)]">
-                    <Trans>
-                      Risk and data-quality selections are combined with OR:
-                      projects matching either group are included.
-                    </Trans>
-                  </p>
-                )}
 
               <div className="border-t-2 border-[var(--pnrr-border)]" />
 
               {/* Toggles */}
               <section className="space-y-0">
-                <div className="flex items-center justify-between gap-4 border-b border-[var(--pnrr-border)] py-3">
-                  <Label
-                    htmlFor="sheet-only-anomalies"
-                    className="cursor-pointer text-sm font-bold text-[var(--pnrr-fg)]"
-                  >
-                    <Trans>Only projects with risk signals</Trans>
-                  </Label>
-                  <Switch
-                    id="sheet-only-anomalies"
-                    checked={search.onlyAnomalies ?? false}
-                    onCheckedChange={filterState.setOnlyAnomalies}
-                  />
-                </div>
-
                 <div className="flex items-center justify-between gap-4 border-b border-[var(--pnrr-border)] py-3">
                   <Label
                     htmlFor="sheet-exclude-micro"

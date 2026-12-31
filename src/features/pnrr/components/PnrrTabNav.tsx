@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
   List,
-  ShieldAlert,
+  ListChecks,
   Map,
   Building2,
 } from "lucide-react";
@@ -21,7 +21,7 @@ const TABS: readonly {
   { id: "projects", label: msg`Projects`, icon: List },
   { id: "beneficiaries", label: msg`Beneficiaries`, icon: Building2 },
   { id: "map", label: msg`Map`, icon: Map },
-  { id: "anomalies", label: msg`Verification signals`, icon: ShieldAlert },
+  { id: "anomalies", label: msg`What is worth checking`, icon: ListChecks },
 ];
 
 export function PnrrTabNav({
