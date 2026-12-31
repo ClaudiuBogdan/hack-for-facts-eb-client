@@ -116,6 +116,7 @@ const senateBill = {
   billType: 'parlamentar' as const,
   originatingChamber: 'senat' as const,
   currentLocation: 'senat' as const,
+  status: 'in_progress' as const,
   currentStageLabel: 'La comisie',
   lastUpdatedAt: '2026-06-01',
   legislatureId: '2024',
@@ -240,6 +241,30 @@ describe('ParliamentCommitteeDetailPage — Senate activity is served, not assum
       expect(screen.queryByText(/sub 5%/)).not.toBeInTheDocument()
       expect(screen.queryByText(/documentele comisiilor Senatului/)).not.toBeInTheDocument()
       unmount()
+    }
+  })
+
+  it('files each bill under its stage as the server serves it, never under a guessed chamber', () => {
+    // Bills of the human rights committee, 31 December 2026: every one of them read „La Camera Deputaților" or „La Senat".
+    const row = (billId: string, status: 'in_progress' | 'rejected' | 'withdrawn', references: string[]) => ({ ...senateBill, billId, number: references[0]!, references, status, title: `Propunerea ${billId}` })
+    const linkedBills = [
+      row('23538', 'rejected', ['PL-x 624/2025', 'L401/2025']),
+      row('senat:105-2026', 'withdrawn', ['L105/2026']),
+      row('senat:623-2026', 'in_progress', ['L623/2026']),
+    ]
+    useCommitteeMock.mockReturnValue({ data: { ...senateDetail, linkedBills }, isLoading: false })
+    render(<ParliamentCommitteeDetailPage committeeKey={senateDetail.committeeKey} />)
+
+    const status = screen.getByLabelText('Filtru stare a proiectului')
+    expect(within(status).getAllByRole('option').map((option) => option.textContent)).toEqual(['Toate stările', 'În lucru', 'Respins', 'Retras'])
+    fireEvent.change(status, { target: { value: 'rejected' } })
+    expect(screen.getByText('Propunerea 23538')).toBeInTheDocument()
+    expect(screen.queryByText('Propunerea senat:623-2026')).not.toBeInTheDocument()
+
+    // Either registration number finds it, however it is written.
+    for (const typed of ['PL 624/2025', 'L401/2025']) {
+      fireEvent.change(screen.getByLabelText('Caută un proiect după titlu sau număr'), { target: { value: typed } })
+      expect(screen.getByText('Propunerea 23538')).toBeInTheDocument()
     }
   })
 

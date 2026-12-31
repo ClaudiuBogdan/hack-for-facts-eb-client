@@ -13,7 +13,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { romanianGuard } from '../test-utils/english-lingui'
-import type { ParliamentBillSummary, ParliamentCommitteeDetail, ParliamentCommitteeDocument, ParliamentMemberSpeech } from '@/schemas/parliament'
+import type { BillStatus, ParliamentCommitteeDetail, ParliamentCommitteeDocument, ParliamentMemberSpeech } from '@/schemas/parliament'
 
 const lingui = await vi.hoisted(async () => {
   const { englishLingui } = await import('../test-utils/english-lingui')
@@ -87,17 +87,18 @@ function pageText(): string {
   return [document.body.textContent ?? '', ...attributes].join(' ').replace(/\b(?:senat|cdep)\.ro\b/gu, '')
 }
 
-const bill = (index: number, currentLocation: ParliamentBillSummary['currentLocation']): ParliamentBillSummary =>
+const bill = (index: number, status: BillStatus): ParliamentCommitteeDetail['linkedBills'][number] =>
   ({
     billId: `b${String(index)}`,
     number: `PL-x ${String(index)}/2025`,
     title: `Bill number ${String(index)}`,
     billType: 'guvern',
     originatingChamber: 'camera',
-    currentLocation,
+    currentLocation: 'camera',
+    status,
     currentStageLabel: 'In committee',
     legislatureId: '2024',
-  }) as ParliamentBillSummary
+  })
 
 /** A Chamber committee with a bureau, a roster that has an unlinked seat and an unaffiliated member, and more bills than the preview. */
 const cameraCommittee: ParliamentCommitteeDetail = {
@@ -119,7 +120,7 @@ const cameraCommittee: ParliamentCommitteeDetail = {
     { membershipKey: 'k2', member: { mandateKey: 'dep-002', fullName: 'Dan Vest' }, role: 'membru', leftDate: '2025-02-01', sourceUrl: 'https://www.cdep.ro/co/comisii.dc?comi=1' },
     { membershipKey: 'k3', role: 'membru', joinedDate: '2025-03-01', sourceUrl: 'https://www.cdep.ro/co/comisii.dc?comi=1' },
   ],
-  linkedBills: Array.from({ length: 12 }, (_, index) => bill(index + 1, index % 2 === 0 ? 'senat' : 'presedinte')),
+  linkedBills: Array.from({ length: 12 }, (_, index) => bill(index + 1, index % 2 === 0 ? 'rejected' : 'in_progress')),
   linkedBillsTotal: 30,
   meetingsCount: 12,
 }
@@ -196,7 +197,7 @@ describe('the committee page in English', () => {
     expect(sentence('showing 10 of 30')).toBeInTheDocument()
     expect(screen.getByLabelText('Search for a bill by title or number')).toHaveAttribute('placeholder', 'Search by title or number…')
     const status = screen.getByLabelText('Bill status filter')
-    expect(within(status).getAllByRole('option').map((option) => option.textContent)).toEqual(['All statuses', 'Awaiting promulgation', 'In the Senate'])
+    expect(within(status).getAllByRole('option').map((option) => option.textContent)).toEqual(['All statuses', 'In progress', 'Rejected'])
 
     fireEvent.click(screen.getByRole('button', { name: 'Show all 12 loaded bills' }))
     expect(screen.getByText(/^Showing the first/u)).toHaveTextContent('Showing the first 12 of the 30 bills linked to this committee.')

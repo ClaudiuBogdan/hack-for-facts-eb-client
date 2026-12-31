@@ -17,6 +17,9 @@ export const VoteOutcomeSchema = z.enum(VOTE_OUTCOMES);
 export const VoteKindSchema = z.enum(VOTE_KINDS);
 export const BillTypeSchema = z.enum(BILL_TYPES);
 export const BillCurrentLocationSchema = z.enum(BILL_CURRENT_LOCATIONS);
+/** A bill's stage, from the data side's lifecycle projection: the value the status filter matches and the counts group by. */
+export const BillStatusSchema = z.enum(["in_progress", "promulgated", "rejected", "withdrawn", "lapsed", "unknown"]);
+export type BillStatus = z.infer<typeof BillStatusSchema>;
 
 export const ParliamentChamberSchema = z.enum(["camera", "senat"]);
 export type ParliamentChamber = z.infer<typeof ParliamentChamberSchema>;
@@ -212,7 +215,8 @@ export const ParliamentCommitteeDetailSchema = ParliamentCommitteeSchema.extend(
   {
     /** Roster rows (each carries the `member` ref). */
     members: z.array(ParliamentCommitteeMembershipSchema),
-    linkedBills: z.array(z.lazy(() => ParliamentBillSummarySchema)),
+    /** Each with its stage as the server serves it: this read has no steps to tell where a bill is. */
+    linkedBills: z.array(z.lazy(() => ParliamentBillSummarySchema.extend({ status: BillStatusSchema }))),
     linkedBillsTotal: z.number().int().nonnegative(),
     meetingsCount: z.number().int().nonnegative(),
   },
@@ -1385,6 +1389,8 @@ export type BillStageStatus = z.infer<typeof BillStageStatusSchema>;
 export const ParliamentBillSummarySchema = z.object({
   billId: z.string(),
   number: z.string(),
+  /** Every registration number of the bill, as printed: `PL-x 406/2024`, `L337/2024`. `number` is one of them. */
+  references: z.array(z.string()).optional(),
   title: z.string(),
   /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
   titleMissing: z.boolean().optional(),

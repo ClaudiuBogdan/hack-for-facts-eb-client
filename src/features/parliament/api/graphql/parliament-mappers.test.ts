@@ -225,6 +225,18 @@ describe("mapVoteDetail (golden anchor)", () => {
     expect(mapVoteDetail(goldenVoteDetail)).not.toHaveProperty("tallyMismatch");
   });
 
+  it("prints a Senate reference with one L, whichever way the API holds the number", () => {
+    // The Senate's own record holds "337", the Chamber's record of the same bill "L337".
+    const reference = (senateNumber: string) =>
+      mapVoteDetail({
+        ...goldenVoteDetail,
+        chamber: "senat",
+        voteLinks: [{ role: null, resolutionStatus: "linked", billKey: "21864", bill: { title: "Un proiect", plxNumber: "406", plxYear: 2024, senateNumber, senateYear: 2024 } }],
+      } as unknown as Parameters<typeof mapVoteDetail>[0]).billLinks?.map((link) => link.billNumber);
+    expect(reference("L337")).toEqual(["L337/2024"]);
+    expect(reference("337")).toEqual(["L337/2024"]);
+  });
+
   it("primes the vote-summary cache so sync getters resolve", () => {
     mapVoteDetail(goldenVoteDetail);
     expect(lookupVoteSummary("camera", "cdep:29892")?.tally.pentru).toBe(275);
@@ -532,6 +544,12 @@ describe("values the source did not serve", () => {
     const printed = mapBillSummary({ ...bill, statusText: "  în lucru  " });
     expect(printed.currentStageLabel).toBe("în lucru");
     expect("currentStageLabelIsFallback" in printed).toBe(false);
+  });
+
+  it("gives every registration number of a bill, the Senate's with one L", () => {
+    expect(mapBillSummary(bill).references).toEqual(["L286/2026"]);
+    expect(mapBillSummary({ ...bill, plxNumber: "406", plxYear: 2024, senateNumber: "L337", senateYear: 2024 }).references).toEqual(["PL-x 406/2024", "L337/2024"]);
+    expect(mapBillSummary({ ...bill, senateYear: null }).references).toBeUndefined();
   });
 
   it("flags a missing bill or vote title and keeps the Romanian placeholder", () => {
