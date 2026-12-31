@@ -12148,10 +12148,6 @@ msgstr "Anul descris"
 msgid "Anul dinainte"
 msgstr "Anul dinainte"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:355
-msgid "Anul e cel al actului. Un an recent crește încă, pe măsură ce actele lui ajung în date."
-msgstr "Anul e cel al actului. Un an recent crește încă, pe măsură ce actele lui ajung în date."
-
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:420
 msgid "Anul e cel în care firma a fost înregistrată la ONRC, din registru: nu neapărat anul înființării. Codurile compacte emise din septembrie 2024 nu poartă o dată: anul lor e cel din codul de înregistrare."
 msgstr "Anul e cel în care firma a fost înregistrată la ONRC, din registru: nu neapărat anul înființării. Codurile compacte emise din septembrie 2024 nu poartă o dată: anul lor e cel din codul de înregistrare."
@@ -35936,6 +35932,10 @@ msgstr "Grup: {0}"
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:101
 msgid "Grupa"
 msgstr ""
+
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:361
+msgid "Grupăm actele după anul din denumirea lor. Cifrele se actualizează doar când publicăm o nouă analiză. Unele acte din ultimii ani pot lipsi din grafic, chiar dacă apar deja în rezultatele căutării."
+msgstr "Grupăm actele după anul din denumirea lor. Cifrele se actualizează doar când publicăm o nouă analiză. Unele acte din ultimii ani pot lipsi din grafic, chiar dacă apar deja în rezultatele căutării."
 
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:114
 msgid "Grupare"

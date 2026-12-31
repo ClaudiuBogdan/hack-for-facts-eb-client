@@ -12148,10 +12148,6 @@ msgstr "The year described"
 msgid "Anul dinainte"
 msgstr "Previous year"
 
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:355
-msgid "Anul e cel al actului. Un an recent crește încă, pe măsură ce actele lui ajung în date."
-msgstr "The year is the act's own. A recent year still grows as its acts reach the data."
-
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:420
 msgid "Anul e cel în care firma a fost înregistrată la ONRC, din registru: nu neapărat anul înființării. Codurile compacte emise din septembrie 2024 nu poartă o dată: anul lor e cel din codul de înregistrare."
 msgstr "The year is when ONRC recorded the company, from the registry: not necessarily the year it was founded. The compact codes issued since September 2024 carry no date: their year is the one in the registration code."
@@ -35936,6 +35932,10 @@ msgstr "Group: {0}"
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:101
 msgid "Grupa"
 msgstr "Grupa"
+
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:361
+msgid "Grupăm actele după anul din denumirea lor. Cifrele se actualizează doar când publicăm o nouă analiză. Unele acte din ultimii ani pot lipsi din grafic, chiar dacă apar deja în rezultatele căutării."
+msgstr "We group acts by the year in their title. The figures are updated only when we publish a new analysis. Some acts from recent years may be missing from the chart even if they already appear in search results."
 
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:114
 msgid "Grupare"
