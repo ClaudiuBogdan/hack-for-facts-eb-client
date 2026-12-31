@@ -1252,8 +1252,8 @@ msgstr "{0, plural, one {meeting} other {meetings}}"
 
 #. placeholder {0}: s.unknownYear
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:377
-msgid "{0, plural, one {și # act fără an.} few {și # acte fără an.} other {și # de acte fără an.}}"
-msgstr "{0, plural, one {and # act without a year.} other {and # acts without a year.}}"
+msgid "{0, plural, one {și # act fără număr sau an.} few {și # acte fără număr sau an.} other {și # de acte fără număr sau an.}}"
+msgstr "{0, plural, one {and # act without a number or year.} other {and # acts without a number or year.}}"
 
 #. placeholder {0}: largest.firms
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:319
@@ -4891,8 +4891,8 @@ msgid "{n, plural, one {{count} act dinainte de {start} nu e pe grafic.} few {{c
 msgstr "{n, plural, one {{count} act from before {start} is not on the chart.} other {{count} acts from before {start} are not on the chart.}}"
 
 #: src/features/legal/lib/analytics-counts.ts:13
-msgid "{n, plural, one {{count} act fără an nu e pe grafic.} few {{count} acte fără an nu sunt pe grafic.} other {{count} de acte fără an nu sunt pe grafic.}}"
-msgstr "{n, plural, one {{count} act with no year is not on the chart.} other {{count} acts with no year are not on the chart.}}"
+msgid "{n, plural, one {{count} act fără număr sau an nu e pe grafic.} few {{count} acte fără număr sau an nu sunt pe grafic.} other {{count} de acte fără număr sau an nu sunt pe grafic.}}"
+msgstr "{n, plural, one {{count} act without a number or year is not on the chart.} other {{count} acts without a number or year are not on the chart.}}"
 
 #: src/features/legal/lib/analytics-years-band.ts:27
 msgid "{n, plural, one {{count} act} few {{count} acte} other {{count} de acte}}"
@@ -8556,8 +8556,8 @@ msgstr "Acts by kind"
 #~ msgstr "Acts issued by the Government: what they do."
 
 #: src/features/legal/lib/analytics-notes-text.ts:77
-msgid "Actele fără an nu intră când alegi o perioadă; fiecare grafic în timp spune câte sunt."
-msgstr "Acts without a year are left out when you choose a period; each chart over time says how many there are."
+msgid "Actele fără număr sau an nu intră când alegi o perioadă; fiecare grafic în timp spune câte sunt."
+msgstr "Acts without a number or year are left out when you choose a period; each chart over time says how many there are."
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:349
 msgid "Actele fiecărui an, după felul lor."
@@ -11745,8 +11745,8 @@ msgid "Anul actului"
 msgstr "The act’s year"
 
 #: src/features/legal/components/legislation-search-filters.tsx:334
-msgid "Anul actului. O perioadă lasă deoparte actele fără an."
-msgstr "The act's year. A period leaves out acts without a year."
+msgid "Anul actului. O perioadă lasă deoparte actele fără număr sau an."
+msgstr "The act's year. A period leaves out acts without a number or year."
 
 #: src/features/justice/components/analysis/analysis-years.tsx:147
 #: src/features/procurement/components/analytics/analytics-years.tsx:209
@@ -49710,8 +49710,8 @@ msgstr "Part of the SEAP data did not load."
 
 #: src/features/legal/components/analytics/analysis-controls.tsx:83
 #: src/features/legal/components/analytics/analysis-filter-sheet.tsx:79
-msgid "O perioadă lasă deoparte actele fără an."
-msgstr "A period leaves out the acts without a year."
+msgid "O perioadă lasă deoparte actele fără număr sau an."
+msgstr "A period leaves out the acts without a number or year."
 
 #: src/routes/procurement/direct-acquisitions/$id.tsx:68
 #~ msgid "o persoană fizică"
@@ -53023,8 +53023,8 @@ msgid "Perioada de vot"
 msgstr "Voting period"
 
 #: src/features/legal/components/analytics/legislation-analysis.tsx:103
-msgid "Perioada lasă deoparte {undatedActs} fără an din această selecție."
-msgstr "The period leaves out {undatedActs} with no year from this selection."
+msgid "Perioada lasă deoparte {undatedActs} fără număr sau an din această selecție."
+msgstr "The period leaves out {undatedActs} without a number or year from this selection."
 
 #: src/features/statistics/components/detail/freshness-badge.tsx:11
 #~ msgid "Perioadă necunoscută"

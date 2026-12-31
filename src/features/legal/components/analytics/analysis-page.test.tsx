@@ -151,7 +151,7 @@ describe('the analysis page', () => {
     const marker = await screen.findByRole('button', { name: 'Atenționări: 1' })
     expect(marker.className).toContain('text-amber-700')
     fireEvent.click(marker)
-    expect(await screen.findByText('Perioada lasă deoparte 27.285 de acte fără an din această selecție.')).toBeInTheDocument()
+    expect(await screen.findByText('Perioada lasă deoparte 27.285 de acte fără număr sau an din această selecție.')).toBeInTheDocument()
   })
 
   describe('dates the figures by the layer, never by the corpus', () => {
@@ -397,7 +397,7 @@ describe('the analysis page', () => {
     it('counts the acts off the years chart and in the acts list with the plural', async () => {
       renderPage()
       const band = await yearsBand()
-      expect(within(band).getByText(/27\.285 de acte fără an nu sunt pe grafic\./u)).toBeInTheDocument()
+      expect(within(band).getByText(/27\.285 de acte fără număr sau an nu sunt pe grafic\./u)).toBeInTheDocument()
       // the fixture's acts before 1990: 300, which Romanian counts with „de"
       const before = legislationAnalyticsFixture.series.data.years.filter((row) => row.year < 1990).reduce<number>((sum, row) => sum + row.acts.reduce<number>((a, b) => a + b, 0), 0)
       expect(before).toBe(300)

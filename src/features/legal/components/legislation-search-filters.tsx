@@ -331,7 +331,7 @@ export function LegislationFilterPanel({
                 ))}
               </select>
             </Row>
-            <p className="text-xs text-muted-foreground">{t`Anul actului. O perioadă lasă deoparte actele fără an.`}</p>
+            <p className="text-xs text-muted-foreground">{t`Anul actului. O perioadă lasă deoparte actele fără număr sau an.`}</p>
           </Group>
           <Group title={t`Despre ce`}>
             <p className="text-xs text-muted-foreground">
