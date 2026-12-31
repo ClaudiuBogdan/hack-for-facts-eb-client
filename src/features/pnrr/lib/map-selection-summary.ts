@@ -1,4 +1,4 @@
-import type { PnrrProject } from '@/schemas/pnrr'
+import { PNRR_COMPARISON_VALUES, type PnrrComparison, type PnrrProject } from '@/schemas/pnrr'
 import type { PnrrWorkerMapSelectionSummary, PnrrWorkerProjectRow } from '../workers/pnrr-worker-types'
 import { PNRR_COMPONENTS } from '../data/component-definitions'
 
@@ -24,19 +24,17 @@ export function buildMapSelectionSummary(
 ): PnrrWorkerMapSelectionSummary {
   const beneficiaries = new Map<string, Beneficiary>()
   const components = new Map<string, Component>()
-  const anomalyTypes = new Map<string, number>()
+  const comparisonCounts = Object.fromEntries(PNRR_COMPARISON_VALUES.map((comparison) => [comparison, 0])) as Record<PnrrComparison, number>
   const councilOf = county ? normalizeCountyText(county) : null
   let countyCouncil: PnrrWorkerMapSelectionSummary['countyCouncil'] = null
   let totalValue = 0
-  let anomalyCount = 0
-  let dataQualityCount = 0
+  let comparedProjectCount = 0
 
   for (const project of projects) {
     const value = project.listedFundingTotalRon ?? project.listedFundingRon
     totalValue += value
-    if (project.anomalies.length > 0) anomalyCount++
-    if (project.dataQualitySignals.length > 0) dataQualityCount++
-    for (const type of project.anomalies) anomalyTypes.set(type, (anomalyTypes.get(type) ?? 0) + 1)
+    if (project.comparisons.length > 0) comparedProjectCount++
+    for (const comparison of project.comparisons) comparisonCounts[comparison]++
 
     const key = project.beneficiaryGroupKey
       ? `observation:${project.beneficiaryGroupKey}`
@@ -70,11 +68,10 @@ export function buildMapSelectionSummary(
   return {
     projectCount: projects.length,
     totalValue,
-    anomalyCount,
-    dataQualityCount,
+    comparedProjectCount,
     topBeneficiaries: [...beneficiaries.values()].sort((a, b) => b.value - a.value).slice(0, TOP_BENEFICIARIES),
     components: [...components.values()].sort((a, b) => b.value - a.value),
-    anomalyTypes: [...anomalyTypes].sort((a, b) => b[1] - a[1]),
+    comparisonCounts,
     countyCouncil,
   }
 }

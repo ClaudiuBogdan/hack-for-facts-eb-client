@@ -112,7 +112,7 @@ const PART_EXTRA_KEYS: Readonly<
   summary: [],
   'map-preview': [],
   projects: PAGE_KEYS,
-  anomalies: PAGE_KEYS,
+  anomalies: ['page', 'pageSize'],
   beneficiaries: [
     'beneficiaryPage',
     'beneficiarySortBy',

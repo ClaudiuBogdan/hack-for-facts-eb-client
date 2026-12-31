@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 import {
-  usePnrrAnomalyModel,
+  usePnrrComparisonModel,
   usePnrrBeneficiaryPage,
   usePnrrFilterFacets,
   usePnrrMapModel,
@@ -22,7 +22,7 @@ import { getPnrrExportSearch } from "../lib/export-search";
 import { PnrrCurrencyProvider } from "../lib/PnrrCurrencyProvider";
 import { convertPnrrValue } from "../lib/formatting";
 import { PnrrCurrencyNote } from "./pnrr-currency-note";
-import { PnrrDashboardReleaseContext } from "../lib/pnrr-release-context";
+import { PnrrDashboardReleaseContext, PnrrListDateContext } from "../lib/pnrr-release-context";
 import { PnrrContentSkeleton } from "./PnrrSkeleton";
 import { PnrrHeader } from "./PnrrHeader";
 import { PnrrOverviewDetails } from "./pnrr-headlines";
@@ -42,14 +42,13 @@ import {
 import { isAuthRequired } from "@/lib/api/auth-required";
 import { AlertTriangle, Info, RefreshCw } from "lucide-react";
 import type { PnrrSearchState } from "@/schemas/pnrr";
-import type { PnrrWorkerAnomalyModel } from "../workers/pnrr-worker-types";
 
 // Load each explorer tab only when requested. The SSR overview and its filter controls stay eager.
 const PnrrProjectsView = lazy(() =>
   import("./tabs/PnrrProjectsView").then((module) => ({ default: module.PnrrProjectsView })),
 );
-const PnrrAnomaliesView = lazy(() =>
-  import("./tabs/PnrrAnomaliesView").then((module) => ({ default: module.PnrrAnomaliesView })),
+const PnrrComparisonsView = lazy(() =>
+  import("./tabs/PnrrComparisonsView").then((module) => ({ default: module.PnrrComparisonsView })),
 );
 const PnrrBeneficiariesView = lazy(() =>
   import("./tabs/PnrrBeneficiariesView").then((module) => ({ default: module.PnrrBeneficiariesView })),
@@ -75,9 +74,11 @@ export function PnrrDashboard() {
   const status = usePnrrLiveStatus();
   const release = status.data?.pnrrCurrentRelease ?? null;
   const releaseId = getPnrrFactReleaseId(release) ?? null;
+  const listDate = release?.lanes.find((lane) => lane.lane === "mipe_projects")?.asOf ?? null;
 
   return (
     <PnrrDashboardReleaseContext value={releaseId}>
+      <PnrrListDateContext value={listDate}>
       <PnrrDashboardContent
         filterState={filterState}
         view={view}
@@ -87,6 +88,7 @@ export function PnrrDashboard() {
         infoSheetOpen={infoSheetOpen}
         onInfoSheetOpenChange={setInfoSheetOpen}
       />
+      </PnrrListDateContext>
     </PnrrDashboardReleaseContext>
   );
 }
@@ -115,7 +117,7 @@ function PnrrDashboardContent({
   const releaseId = getPnrrFactReleaseId(release) ?? null;
 
   // The paging rule (owner, 1 December 2026): a later page of the projects,
-  // anomalies or beneficiaries list is read once the visitor is known to be
+  // comparisons or beneficiaries list is read once the visitor is known to be
   // signed in; until then, and for an anonymous visitor, the first page. The
   // address keeps the page asked for.
   const holdPage = useHoldLaterPage((search.page ?? 1) > 1);
@@ -133,13 +135,13 @@ function PnrrDashboardContent({
   const beneficiaryPageQuery = usePnrrBeneficiaryPage(readSearch, {
     enabled: view === "beneficiaries",
   });
-  const anomalyModelQuery = usePnrrAnomalyModel(readSearch, {
+  const comparisonModelQuery = usePnrrComparisonModel(readSearch, {
     enabled: view === "anomalies",
   });
   const mapModelQuery = usePnrrMapModel(search, "total-value", {
     enabled: view === "map",
   });
-  const facetsQuery = usePnrrFilterFacets({ enabled: filterSheetOpen });
+  const facetsQuery = usePnrrFilterFacets({ enabled: filterSheetOpen || infoSheetOpen });
 
   const viewQuery =
     view === "projects"
@@ -147,7 +149,7 @@ function PnrrDashboardContent({
       : view === "beneficiaries"
         ? beneficiaryPageQuery
         : view === "anomalies"
-          ? anomalyModelQuery
+          ? comparisonModelQuery
           : view === "map"
             ? mapModelQuery
             : serverOverviewQuery;
@@ -227,7 +229,7 @@ function PnrrDashboardContent({
         : view === "beneficiaries"
           ? hasLaterPage(beneficiaryPageQuery.data)
           : view === "anomalies"
-            ? anomalyHasLaterPage(anomalyModelQuery.data, search, holdPage)
+            ? hasLaterPage(comparisonModelQuery.data?.page)
             : false,
     error: viewQuery.error,
   });
@@ -367,12 +369,11 @@ function PnrrDashboardContent({
                 gate={listGate}
               />
             )}
-            {view === "anomalies" && anomalyModelQuery.data && (
-              <PnrrAnomaliesView
-                model={anomalyModelQuery.data}
-                aggregates={filteredAggregates}
+            {view === "anomalies" && comparisonModelQuery.data && (
+              <PnrrComparisonsView
+                model={comparisonModelQuery.data}
                 filterState={filterState}
-                isPageStatePending={anomalyModelQuery.isPlaceholderData}
+                isPageStatePending={comparisonModelQuery.isPlaceholderData}
                 gate={listGate}
                 isPageHeld={holdPage}
               />
@@ -415,7 +416,12 @@ function PnrrDashboardContent({
         open={infoSheetOpen}
         onOpenChange={onInfoSheetOpenChange}
         releaseId={releaseId}
-        leavesOutRepeatedContract={filteredAggregates?.repeatedContract != null}
+        totals={{
+          approved: officialAllocatedTotalEur,
+          received: summary?.meta.officialReceivedTotalEur ?? null,
+          paid: summary?.meta.officialPaidTotalEur ?? null,
+        }}
+        list={facetsQuery.data?.list ?? null}
       />
       {filterSheetOpen && (
         <PnrrFilterSheet
@@ -458,21 +464,6 @@ function hasLaterPage(
     page.totalPages !== undefined &&
     page.page < page.totalPages
   );
-}
-
-/** As `PnrrAnomaliesView` pages its model: the page read (1 while held) against the pages its count makes. */
-function anomalyHasLaterPage(
-  model: PnrrWorkerAnomalyModel | undefined,
-  search: Partial<PnrrSearchState>,
-  holdPage: boolean,
-): boolean {
-  if (!model) return false;
-  const totalPages = Math.max(
-    1,
-    Math.ceil(model.totalCount / (search.pageSize ?? 25)),
-  );
-  const page = holdPage ? 1 : Math.min(Math.max(1, search.page ?? 1), totalPages);
-  return page < totalPages;
 }
 
 function PnrrDataErrorState({

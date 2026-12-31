@@ -21,25 +21,22 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import {
-  AlertTriangle,
   ArrowRight,
   Building2,
   CalendarDays,
   Copy,
   Database,
   ExternalLink,
-  FileWarning,
   Gauge,
   MapPin,
   Scale,
   Wallet,
   Wrench,
 } from "lucide-react";
-import {
-  getAnomalyLabel,
-  getDataQualitySignalLabel,
-} from "../../lib/anomaly-definitions";
-import { cn, formatNumber, getUserLocale } from "@/lib/utils";
+import { groupByRecord, isEuropeanInstitution } from "../../lib/comparisons";
+import { getComparisonName, getComparisonText, getPaidMonth } from "../../lib/comparison-texts";
+import { ComparedRecordNote } from "../compared-record-note";
+import { formatNumber, getUserLocale } from "@/lib/utils";
 import { PnrrEntityShortcutLinks } from "../PnrrEntityShortcutLinks";
 import { PnrrProjectTitle, PnrrWithheldNote } from "../PnrrProjectTitle";
 import { PossibleDuplicateNote } from "../possible-duplicate";
@@ -57,6 +54,7 @@ export function PnrrProjectDrawer({
   const currency = usePnrrCurrency();
   // The API release the record comes from, named as in the catalog message.
   const PNRR_FILESET_ID = usePnrrDashboardReleaseId() ?? "—";
+  const paidMonth = getPaidMonth();
 
   if (!project) return null;
   const comp = PNRR_COMPONENTS[project.componentCode];
@@ -68,8 +66,6 @@ export function PnrrProjectDrawer({
   const finVal =
     typeof project.finProgress === "number" ? project.finProgress : null;
   const componentColor = comp?.color ?? "var(--pnrr-blue)";
-  const hasSignals =
-    project.anomalies.length > 0 || project.dataQualitySignals.length > 0;
   const records = project.records ?? [project];
   const projectValue =
     project.listedFundingTotalRon ?? project.listedFundingRon;
@@ -159,7 +155,14 @@ export function PnrrProjectDrawer({
               isCategorical={typeof project.finProgress === "string"}
               color={componentColor}
             />
+            {finVal !== null && (
+              <p className="mt-2 text-sm text-[var(--pnrr-muted)]">
+                <Trans>State at the end of {paidMonth}</Trans>
+              </p>
+            )}
           </div>
+
+          <ProjectComparisons project={project} />
 
           <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)]">
             <DetailRow icon={Building2} label={t`Beneficiary`}>
@@ -235,33 +238,6 @@ export function PnrrProjectDrawer({
             </Link>
           )}
 
-          {hasSignals && (
-            <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
-              <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
-                <Trans>Signals</Trans>
-              </h3>
-              <div className="space-y-2">
-                {project.anomalies.length > 0 &&
-                  project.anomalies.map((a) => (
-                    <SignalChip
-                      key={a}
-                      icon={AlertTriangle}
-                      label={getAnomalyLabel(a)}
-                      tone="red"
-                    />
-                  ))}
-                {project.dataQualitySignals.map((signal) => (
-                  <SignalChip
-                    key={signal}
-                    icon={FileWarning}
-                    label={getDataQualitySignalLabel(signal)}
-                    tone="blue"
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
           <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
             <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
               <Trans>Official records</Trans>
@@ -312,6 +288,43 @@ export function PnrrProjectDrawer({
         <DrawerFooterClose onClose={onClose} />
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** Under the two percentages: which comparisons the project matches, or why its contract is not compared. */
+function ProjectComparisons({ project }: { readonly project: PnrrProject }) {
+  const groups = groupByRecord(project.comparisonMatches);
+  const isNotCompared = (project.records ?? [project]).some(isEuropeanInstitution);
+  if (groups.length === 0 && !isNotCompared) return null;
+
+  return (
+    <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
+      <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
+        <Trans>What is worth checking</Trans>
+      </h3>
+      <div className="space-y-3 text-sm leading-5 text-[var(--pnrr-fg)]">
+        {groups.map(({ record, comparisons }, index) => (
+          <div key={record.recordId} className="space-y-3">
+            {comparisons.map((comparison) => (
+              <div key={comparison}>
+                <p className="font-bold">{getComparisonName(comparison)}</p>
+                {/* Explained once, under the first record that raised it. */}
+                {groups.findIndex((group) => group.comparisons.includes(comparison)) === index && <p>{getComparisonText(comparison)}</p>}
+              </div>
+            ))}
+            <ComparedRecordNote record={record} recordCount={project.recordCount} withFigures />
+          </div>
+        ))}
+        {isNotCompared && (
+          <p>
+            <Trans>
+              Contract with a European institution: the money goes into a fund or
+              a guarantee. We do not compare it.
+            </Trans>
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -582,30 +595,6 @@ function DetailRow({
       <span className="min-w-0 text-right text-sm font-medium text-[var(--pnrr-fg)]">
         {children}
       </span>
-    </div>
-  );
-}
-
-function SignalChip({
-  icon: Icon,
-  label,
-  tone,
-}: {
-  readonly icon: ElementType;
-  readonly label: string;
-  readonly tone: "red" | "blue";
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-2 border-2 px-3 py-2 text-sm font-black uppercase tracking-wide",
-        tone === "red"
-          ? "border-[var(--pnrr-red)] bg-[var(--pnrr-red)]/10 text-[var(--pnrr-red)]"
-          : "border-[var(--pnrr-blue)] bg-[var(--pnrr-blue)]/10 text-[var(--pnrr-blue)]",
-      )}
-    >
-      <Icon className="h-4 w-4 shrink-0" />
-      <span>{label}</span>
     </div>
   );
 }

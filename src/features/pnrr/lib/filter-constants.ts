@@ -18,7 +18,7 @@ export const PROGRESS_CATEGORY_LABELS: Readonly<
   Record<ProgressCategoryKey, string>
 > = {
   completed: t`Marked as completed`,
-  advanced: t`Avansate (70-99%)`,
+  advanced: t`70% or more, not finished`,
   mid: t`In progress (30-70%)`,
   under30: t`Sub 30%`,
   'in-implementation': t`In implementation (percentage not published)`,

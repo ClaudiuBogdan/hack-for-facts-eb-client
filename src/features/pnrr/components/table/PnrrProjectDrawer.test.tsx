@@ -46,6 +46,56 @@ describe('PnrrProjectDrawer', () => {
     else expect(screen.queryByText(/Possible duplicate/)).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['a comparison, with what it can mean', { physicalProgressRatio: 0, financialProgressRatio: 0.1 }, /Payments at 0% doneTechnical progress is 0%, but there are payments\. It can be an advance/],
+    ['why a European institution is not compared', { physicalProgressRatio: 0, financialProgressRatio: 0.1, beneficiaryType: 'Instituție financiară europeană' }, /^What is worth checkingContract with a European institution: .* We do not compare it\.$/],
+    ['nothing when the figures match none', { physicalProgressRatio: 0.5, financialProgressRatio: 0.5 }, null],
+  ])('says under the percentages %s', (_what, figures, text) => {
+    const { projects } = processPnrrApiObservations([makeObservation(figures)])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+
+    const section = screen.queryByRole('heading', { name: 'What is worth checking' })?.parentElement
+    if (text) expect(section).toHaveTextContent(text)
+    else expect(section).toBeUndefined()
+  })
+
+  it('shows every record that raised a comparison, the largest first, and explains the comparison once', () => {
+    const late = { physicalProgressRatio: 0.05, financialProgressRatio: 0.05, endDate: '2025-06-30' }
+    const { projects } = processPnrrApiObservations([
+      makeObservation({ ...late, sourceObservationId: 'small', euContributionRon: '100', measureCode: 'I9', physicalProgressRatio: 0.28 }),
+      makeObservation({ ...late, sourceObservationId: 'large', euContributionRon: '900' }),
+    ])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+    const section = screen.getByRole('heading', { name: 'What is worth checking' }).parentElement
+
+    expect(section).toHaveTextContent(/Done 5%.*\(measure C12-I1\).*Done 28%.*\(measure C12-I9\)$/)
+    expect(section?.textContent?.match(/technical progress is below 30%/g)).toHaveLength(1)
+  })
+
+  it('gives beside a comparison the percentages of its own record, not of the largest one', () => {
+    const { projects } = processPnrrApiObservations([
+      makeObservation({ euContributionRon: '900', physicalProgressRatio: 0.87, financialProgressRatio: 0.8 }),
+      makeObservation({ sourceObservationId: 'obs-2', euContributionRon: '100', measureCode: 'I9', physicalProgressRatio: 0, financialProgressRatio: 0.1 }),
+    ])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'What is worth checking' }).parentElement).toHaveTextContent(
+      /Payments at 0% done.*Done 0%\. Paid 10% at the end of October 2025\..*State at the end of October 2025for one of the project's 2 records \(measure C12-I9\)$/,
+    )
+  })
+
   it('names every funding source of a project whose records differ', () => {
     const { projects } = processPnrrApiObservations([
       makeObservation({ financingSource: 'grant', euContributionRon: '900000.00' }),

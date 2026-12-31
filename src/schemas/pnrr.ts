@@ -118,16 +118,25 @@ export type PnrrReportedProgress =
   | 'under-30-reported'
   | 'in-implementation'
 
-export type AnomalyType =
-  | 'financial-overrun'
-  | 'stalled-completion'
-  | 'payment-ahead-delivery'
-  | 'large-low-progress'
+/** What a project's published figures can show when they are held against each other, in the order the page lists them. */
+export const PNRR_COMPARISON_VALUES = [
+  'low-after-end',
+  'paid-at-zero',
+  'over-100-paid',
+  'paid-far-ahead',
+] as const
 
-export type DataQualitySignalType =
-  | 'duplicate-conflict'
-  | 'large-missing-financial-progress'
-  | 'completed-missing-financial-progress'
+export type PnrrComparison = (typeof PNRR_COMPARISON_VALUES)[number]
+
+/** One comparison and one record of the project that raised it, with that record's figures. */
+export type PnrrComparisonMatch = {
+  readonly comparison: PnrrComparison
+  readonly recordId: string
+  readonly measureFullCode: string
+  readonly techProgress: number | null
+  readonly finProgress: number | null
+  readonly endDate: string | null
+}
 
 export const PNRR_ENTITY_TYPE_VALUES = ['public', 'private'] as const
 
@@ -207,8 +216,7 @@ export type PnrrProjectRecord = {
   readonly measureCode: string
   readonly measureFullCode: string
   readonly cri: string
-  readonly anomalies: readonly AnomalyType[]
-  readonly dataQualitySignals: readonly DataQualitySignalType[]
+  readonly comparisons: readonly PnrrComparison[]
   readonly isReform: boolean
   readonly entityType: PnrrEntityType
   readonly beneficiaryType: PnrrBeneficiaryType
@@ -239,6 +247,7 @@ export type PnrrProject = PnrrProjectRecord & {
   readonly localities?: readonly string[]
   readonly cris?: readonly string[]
   readonly variantCounts?: PnrrProjectVariantCounts
+  readonly comparisonMatches?: readonly PnrrComparisonMatch[]
 }
 
 export type PnrrBeneficiaryPayment = {
@@ -308,14 +317,9 @@ export type PnrrAggregates = {
       readonly value: number
     }
   >
-  readonly anomalyCounts: Record<
-    AnomalyType,
-    { readonly count: number; readonly value: number }
-  >
-  readonly dataQualitySignalCounts: Record<
-    DataQualitySignalType,
-    { readonly count: number; readonly value: number }
-  >
+  /** Projects that match each comparison, and those that match at least one. */
+  readonly comparisonCounts: Readonly<Record<PnrrComparison, number>>
+  readonly comparedProjectCount: number
   readonly topBeneficiaries: Array<{
     readonly beneficiary: string
     readonly cui: string | null
@@ -338,12 +342,8 @@ export const PnrrPanelSchema = z.enum([
   'beneficiary',
   'map-county',
   'map-uat',
-  'anomaly-info',
 ])
 export type PnrrPanel = z.infer<typeof PnrrPanelSchema>
-
-export const PnrrPanelSignalKindSchema = z.enum(['risk', 'data-quality'])
-export type PnrrPanelSignalKind = z.infer<typeof PnrrPanelSignalKindSchema>
 
 export const PnrrProjectSortBySchema = z.enum([
   'value',
@@ -368,7 +368,6 @@ export type PnrrBeneficiarySortBy = z.infer<typeof PnrrBeneficiarySortBySchema>
 
 export const PNRR_SEARCH_DEFAULTS = {
   view: 'overview',
-  onlyAnomalies: false,
   excludeMicro: false,
   granularity: 'county',
   includeNational: true,
@@ -432,21 +431,14 @@ const optionalIdentifierSearchParam = z.preprocess((value) => {
   return trimmed
 }, z.string().optional())
 
-function isPnrrEntityType(value: unknown): value is PnrrEntityType {
-  return (
-    typeof value === 'string' &&
-    PNRR_ENTITY_TYPE_VALUES.includes(value as PnrrEntityType)
-  )
+/** The values of a list the page knows; none left is no filter, so that the address loses the key too. */
+const knownValues = (known: readonly string[]) => (value: unknown) => {
+  const kept = (Array.isArray(value) ? value : [value]).filter((entry) => known.includes(entry as string))
+  return kept.length > 0 ? kept : undefined
 }
 
-const optionalEntityTypesSearchParam = z.preprocess(
-  (value) => {
-    if (value === undefined || value === null) return undefined
-    const values = Array.isArray(value) ? value : [value]
-    return values.filter(isPnrrEntityType)
-  },
-  z.array(z.enum(PNRR_ENTITY_TYPE_VALUES)).optional(),
-)
+const optionalEntityTypesSearchParam = z.preprocess(knownValues(PNRR_ENTITY_TYPE_VALUES), z.array(z.enum(PNRR_ENTITY_TYPE_VALUES)).optional())
+const optionalComparisonsSearchParam = z.preprocess(knownValues(PNRR_COMPARISON_VALUES), z.array(z.enum(PNRR_COMPARISON_VALUES)).optional())
 
 export const PnrrSearchSchema = z.object({
   lang: z.enum(['ro', 'en']).optional().catch(undefined),
@@ -475,20 +467,11 @@ export const PnrrSearchSchema = z.object({
       ]),
     )
     .optional(),
-  onlyAnomalies: z
-    .boolean()
-    .optional()
-    .default(PNRR_SEARCH_DEFAULTS.onlyAnomalies),
   excludeMicro: z
     .boolean()
     .optional()
     .default(PNRR_SEARCH_DEFAULTS.excludeMicro),
-  anomalyTypes: z.array(z.string()).optional(),
-  // The check for duplicates runs no more: a link that asks for it opens the whole tab.
-  dataQualitySignalTypes: z
-    .array(z.string())
-    .transform((types) => types.filter((type) => type !== 'duplicate-conflict'))
-    .optional(),
+  comparisons: optionalComparisonsSearchParam,
   granularity: z
     .enum(['national', 'county', 'uat'])
     .optional()
@@ -539,8 +522,6 @@ export const PnrrSearchSchema = z.object({
   panelBeneficiaryCui: optionalIdentifierSearchParam,
   panelCountyCode: optionalIdentifierSearchParam,
   panelUatSiruta: optionalIdentifierSearchParam,
-  panelSignalKind: PnrrPanelSignalKindSchema.optional(),
-  panelSignalType: optionalIdentifierSearchParam,
 })
 
 export type PnrrSearchState = z.infer<typeof PnrrSearchSchema>
@@ -552,8 +533,7 @@ export const arraySearchKeys = [
   'measures',
   'cris',
   'progressCategories',
-  'anomalyTypes',
-  'dataQualitySignalTypes',
+  'comparisons',
   'entityTypes',
   'beneficiaryTypes',
   'uatSirutas',
@@ -598,14 +578,11 @@ export function cleanPnrrSearch(
   const panelBeneficiaryCuiText = cleaned.panelBeneficiaryCui?.trim()
   const panelCountyCodeText = cleaned.panelCountyCode?.trim()
   const panelUatSirutaText = cleaned.panelUatSiruta?.trim()
-  const panelSignalTypeText = cleaned.panelSignalType?.trim()
 
   delete cleaned.panelProjectId
   delete cleaned.panelBeneficiaryCui
   delete cleaned.panelCountyCode
   delete cleaned.panelUatSiruta
-  delete cleaned.panelSignalKind
-  delete cleaned.panelSignalType
 
   if (cleaned.panel === 'project' && panelProjectIdText) {
     cleaned.panelProjectId = panelProjectIdText
@@ -621,11 +598,6 @@ export function cleanPnrrSearch(
     if (panelProjectIdText) {
       cleaned.panelProjectId = panelProjectIdText
     }
-  } else if (cleaned.panel === 'anomaly-info') {
-    if (search.panelSignalKind && panelSignalTypeText) {
-      cleaned.panelSignalKind = search.panelSignalKind
-      cleaned.panelSignalType = panelSignalTypeText
-    }
   } else {
     delete cleaned.panel
   }
@@ -637,8 +609,6 @@ export function cleanPnrrSearch(
   }
 
   if (cleaned.view === PNRR_SEARCH_DEFAULTS.view) delete cleaned.view
-  if (cleaned.onlyAnomalies === PNRR_SEARCH_DEFAULTS.onlyAnomalies)
-    delete cleaned.onlyAnomalies
   if (cleaned.excludeMicro === PNRR_SEARCH_DEFAULTS.excludeMicro)
     delete cleaned.excludeMicro
   if (cleaned.granularity === PNRR_SEARCH_DEFAULTS.granularity)
@@ -719,11 +689,8 @@ const textSearchKeySet = new Set<string>([
   'panelBeneficiaryCui',
   'panelCountyCode',
   'panelUatSiruta',
-  'panelSignalKind',
-  'panelSignalType',
 ])
 const booleanSearchKeySet = new Set<string>([
-  'onlyAnomalies',
   'excludeMicro',
   'includeNational',
 ])

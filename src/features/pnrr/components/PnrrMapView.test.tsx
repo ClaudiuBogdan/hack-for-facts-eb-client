@@ -70,8 +70,7 @@ const PROJECT: PnrrProject = {
   measureCode: 'I3',
   measureFullCode: 'C4-I3',
   cri: 'MTI',
-  anomalies: ['large-low-progress'],
-  dataQualitySignals: [],
+  comparisons: [],
   isReform: false,
   entityType: 'public',
   beneficiaryType: 'uat',
@@ -195,7 +194,6 @@ function makeFilterState(
       beneficiarySortBy: 'value',
       beneficiarySortOrder: 'desc',
       beneficiaryPage: 1,
-      onlyAnomalies: false,
       excludeMicro: false,
       granularity: 'county',
       includeNational: false,
@@ -214,10 +212,8 @@ function makeFilterState(
     setMeasures: vi.fn(),
     setCris: vi.fn(),
     setProgressCategories: vi.fn(),
-    setOnlyAnomalies: vi.fn(),
     setExcludeMicro: vi.fn(),
-    setAnomalyTypes: vi.fn(),
-    setDataQualitySignalTypes: vi.fn(),
+    setComparisons: vi.fn(),
     setGranularity: vi.fn(),
     setEntityTypes: vi.fn(),
     setBeneficiaryTypes: vi.fn(),
@@ -232,7 +228,6 @@ function makeFilterState(
     openBeneficiaryPanel: vi.fn(),
     openMapCountyPanel: vi.fn(),
     openMapUatPanel: vi.fn(),
-    openAnomalyInfoPanel: vi.fn(),
     closePanel: vi.fn(),
     closeProjectPanel: vi.fn(),
     clearFilters: vi.fn(),
@@ -273,11 +268,10 @@ describe('PnrrMapView', () => {
           selectedCountySummary: {
             projectCount: 241,
             totalValue: 5_000_000,
-            anomalyCount: 12,
-            dataQualityCount: 3,
+            comparedProjectCount: 12,
             topBeneficiaries: [{ key: 'b', name: 'JUDEȚUL IALOMIȚA', cui: '4231776', count: 30, value: 900_000 }],
             components: [],
-            anomalyTypes: [],
+            comparisonCounts: { 'low-after-end': 9, 'paid-at-zero': 3, 'over-100-paid': 0, 'paid-far-ahead': 0 },
             countyCouncil: null,
           },
           selectedCountyProjects: Array.from({ length: 6 }, (_, index) => ({
@@ -299,7 +293,9 @@ describe('PnrrMapView', () => {
 
     expect(screen.getAllByText(/241 projects/).length).toBeGreaterThan(0)
     expect(screen.getByText('241')).toBeInTheDocument()
-    expect(screen.getAllByText('12').length).toBeGreaterThan(0)
+    expect(screen.getByText('Worth checking').parentElement).toHaveTextContent('Worth checking12')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(expect.arrayContaining(['Under 30% done, after the end date9', 'Payments at 0% done3']))
+    expect(screen.queryByText('Over 100% paid')).not.toBeInTheDocument()
     // Five of the rows are shown, and the line above them says so without a button that a county does not have.
     expect(screen.getAllByText(/^Project \d$/).map((title) => title.textContent)).toEqual(['Project 0', 'Project 1', 'Project 2', 'Project 3', 'Project 4'])
     expect(screen.getByText('Showing the 5 largest of 241 projects.')).toBeInTheDocument()

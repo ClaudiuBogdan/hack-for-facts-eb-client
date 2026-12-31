@@ -64,42 +64,21 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["completed", "advanced", "mid", "under30", "not-started", "unknown"]
+        "enum": ["completed", "advanced", "mid", "under30", "in-implementation", "not-started", "unknown"]
       },
-      "description": "Technical progress category filters."
-    },
-    "onlyAnomalies": {
-      "type": "boolean",
-      "description": "When true, only projects with risk signals are included."
+      "description": "Implementation status. Completed is the ministry's own state for all records of a project; the others go by its technical percentage."
     },
     "excludeMicro": {
       "type": "boolean",
       "description": "When true, projects under EUR 5,000 are excluded."
     },
-    "anomalyTypes": {
+    "comparisons": {
       "type": "array",
       "items": {
         "type": "string",
-        "enum": [
-          "financial-overrun",
-          "stalled-completion",
-          "payment-ahead-delivery",
-          "large-low-progress"
-        ]
+        "enum": ["low-after-end", "paid-at-zero", "over-100-paid", "paid-far-ahead"]
       },
-      "description": "Risk signal type filters."
-    },
-    "dataQualitySignalTypes": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "enum": [
-          "duplicate-conflict",
-          "large-missing-financial-progress",
-          "completed-missing-financial-progress"
-        ]
-      },
-      "description": "Data quality signal filters."
+      "description": "Only projects whose published figures match one of these comparisons: under 30% done after the end date; payments at 0% done; over 100% paid; paid more than 50 points ahead of what is done. A match is worth checking, it is not a finding of wrongdoing. The anomalies view lists them."
     },
     "granularity": {
       "type": "string",

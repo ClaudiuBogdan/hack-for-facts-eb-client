@@ -23,7 +23,7 @@ const FILTERED_SEARCH: Partial<PnrrSearchState> = {
   components: ['C12', 'C10'],
   counties: ['Cluj'],
   fundingSources: ['loan'],
-  onlyAnomalies: true,
+  comparisons: ['over-100-paid'],
   includeNational: false,
   currency: 'EUR',
   page: 3,

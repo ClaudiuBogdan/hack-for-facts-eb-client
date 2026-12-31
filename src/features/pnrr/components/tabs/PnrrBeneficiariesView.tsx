@@ -5,7 +5,7 @@ import {
   memo,
   type KeyboardEvent,
 } from 'react'
-import { Trans } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import type { PagingGateState } from '@/components/auth/use-paging-gate'
@@ -40,8 +40,6 @@ import {
   Building2,
   Copy,
   ExternalLink,
-  FileWarning,
-  ShieldAlert,
 } from 'lucide-react'
 import {
   Sheet,
@@ -685,8 +683,7 @@ function BeneficiaryDrawer({
     .slice(0, TOP_PROJECT_LIMIT)
   const techAvg = displayBeneficiary.techProgressAvg
   const finAvg = displayBeneficiary.finProgressAvg
-  const riskCount = detail?.riskProjectCount ?? 0
-  const dataQualityCount = detail?.dataQualityProjectCount ?? 0
+  const comparedCount = detail?.comparedProjectCount ?? 0
 
   return (
     <Sheet open={!!beneficiary} onOpenChange={(open) => !open && onClose()}>
@@ -777,27 +774,10 @@ function BeneficiaryDrawer({
             />
           </div>
 
-          {(riskCount > 0 || dataQualityCount > 0) && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {riskCount > 0 && (
-                <div className="flex items-center gap-3 border-2 border-[var(--pnrr-red)] bg-[var(--pnrr-red)]/10 p-3 text-[var(--pnrr-red)]">
-                  <ShieldAlert className="h-5 w-5 shrink-0" />
-                  <span className="text-sm font-black uppercase tracking-wide">
-                    {formatNumber(riskCount)}{' '}
-                    <Trans>with risk signals</Trans>
-                  </span>
-                </div>
-              )}
-              {dataQualityCount > 0 && (
-                <div className="flex items-center gap-3 border-2 border-[var(--pnrr-blue)] bg-[var(--pnrr-blue)]/10 p-3 text-[var(--pnrr-blue)]">
-                  <FileWarning className="h-5 w-5 shrink-0" />
-                  <span className="text-sm font-black uppercase tracking-wide">
-                    {formatNumber(dataQualityCount)}{' '}
-                    <Trans>with data anomalies</Trans>
-                  </span>
-                </div>
-              )}
-            </div>
+          {comparedCount > 0 && (
+            <p className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-3 text-sm font-bold text-[var(--pnrr-fg)]">
+              <Plural value={comparedCount} one="# project is worth checking" other="# projects are worth checking" />
+            </p>
           )}
 
           <button

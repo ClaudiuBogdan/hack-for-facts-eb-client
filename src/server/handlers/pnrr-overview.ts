@@ -23,7 +23,7 @@ import {
 } from '@/features/pnrr/seo/pnrr-seo'
 import { PnrrReleaseDivergenceError } from '@/features/pnrr/hooks/use-pnrr-live-data'
 import {
-  buildAnomalyModel,
+  buildComparisonModel,
   buildBeneficiaryPage,
   buildCsv,
   buildFilterFacets,
@@ -337,18 +337,8 @@ function answerPart(
         buildBeneficiaryPage(filteredProjects(model, partSearch), partSearch),
       )
     case 'anomalies':
-      // As the worker: the signal filters pick rows, not the base set.
-      return json(
-        buildAnomalyModel(
-          filteredProjects(model, {
-            ...partSearch,
-            onlyAnomalies: undefined,
-            anomalyTypes: undefined,
-            dataQualitySignalTypes: undefined,
-          }),
-          partSearch,
-        ),
-      )
+      // The comparisons chosen pick rows, not the projects that are counted.
+      return json(buildComparisonModel(filteredProjects(model, { ...partSearch, comparisons: undefined }), partSearch))
     case 'map': {
       const series = readMapSeries(url)
       if (!SERIES_SET.has(series)) return null

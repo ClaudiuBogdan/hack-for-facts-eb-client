@@ -11,17 +11,19 @@ import {
   type PnrrProjectRecord,
   type PnrrProjectStatus,
   type PnrrReportedProgress,
-  type AnomalyType,
-  type DataQualitySignalType,
+  type PnrrComparison,
+  type PnrrComparisonMatch,
   type PnrrAggregates,
   type PnrrRepeatedContract,
   type PnrrEntityType,
   type PnrrBeneficiaryType,
   type PnrrSearchState,
+  PNRR_COMPARISON_VALUES,
   PNRR_TEXT_SEARCH_MAX_LENGTH,
 } from '@/schemas/pnrr'
 import type { PnrrDashboardObservation } from '@/schemas/pnrr-live'
 import { PNRR_COMPONENTS } from '../data/component-definitions'
+import { compareRecord } from './comparisons'
 import {
   getPnrrBeneficiaryDirectoryType,
   isOfficialPublicCompanyCui,
@@ -91,8 +93,13 @@ function roundProgressValue(value: number): number {
 // Status classification
 // ---------------------------------------------------------------------------
 
-export function classifyStatus(tech: PnrrReportedProgress): PnrrProjectStatus {
-  if (typeof tech === 'number' && tech >= 100) return 'completed'
+/**
+ * Finished is the ministry's own state, not its percentage: some finished
+ * records stand below 100%, and some at 100% are still being carried out. The
+ * percentage decides only for a list without states.
+ */
+export function classifyStatus(tech: PnrrReportedProgress, markedComplete: boolean | null = null): PnrrProjectStatus {
+  if (markedComplete ?? (typeof tech === 'number' && tech >= 100)) return 'completed'
   if (tech === 0) return 'not-started'
   if (tech === 'under-30-reported') return 'under-30'
   if (tech === 'in-implementation') return 'in-implementation'
@@ -102,76 +109,6 @@ export function classifyStatus(tech: PnrrReportedProgress): PnrrProjectStatus {
     return 'advanced'
   }
   return 'unknown'
-}
-
-// ---------------------------------------------------------------------------
-// Anomaly detection
-// ---------------------------------------------------------------------------
-
-type AnomalyInput = {
-  readonly techProgress: PnrrReportedProgress
-  readonly finProgress: PnrrReportedProgress
-  readonly listedFundingRon: number
-}
-
-function getRiskTechProgress(progress: PnrrReportedProgress): number | null {
-  return typeof progress === 'number' ? progress : null
-}
-
-export function detectAnomalies(project: AnomalyInput): readonly AnomalyType[] {
-  const anomalies: AnomalyType[] = []
-
-  const tech = getRiskTechProgress(project.techProgress)
-  const fin =
-    typeof project.finProgress === 'number' ? project.finProgress : null
-
-  if (fin !== null && fin > 100) {
-    anomalies.push('financial-overrun')
-  }
-
-  if (tech === 100 && fin !== null && fin < 80) {
-    anomalies.push('stalled-completion')
-  }
-
-  if (
-    tech !== null &&
-    fin !== null &&
-    fin <= 100 &&
-    tech < 90 &&
-    ((tech === 0 && fin > 0) || fin - tech > 50)
-  ) {
-    anomalies.push('payment-ahead-delivery')
-  }
-
-  if (
-    project.listedFundingRon >= 10_000_000 &&
-    ((tech !== null && tech < 30) ||
-      project.techProgress === 'under-30-reported')
-  ) {
-    anomalies.push('large-low-progress')
-  }
-
-  return anomalies
-}
-
-export function detectDataQualitySignals(
-  project: Pick<PnrrProjectRecord, 'techProgress' | 'finProgress' | 'listedFundingRon'>,
-): readonly DataQualitySignalType[] {
-  const signals: DataQualitySignalType[] = []
-
-  if (project.finProgress === null && project.listedFundingRon >= 10_000_000) {
-    signals.push('large-missing-financial-progress')
-  }
-
-  if (
-    project.techProgress === 100 &&
-    project.finProgress === null &&
-    project.listedFundingRon >= 1_000_000
-  ) {
-    signals.push('completed-missing-financial-progress')
-  }
-
-  return signals
 }
 
 // ---------------------------------------------------------------------------
@@ -598,10 +535,12 @@ export function normalizePnrrApiObservation(
         beneficiaryNormalizedGroupKey: observation.beneficiaryNormalizedGroupKey,
       } : {}),
       sourceUrl: pnrrSourcePageUrl(observation.sourceUrl),
+      listDate: isoDateValue(observation.snapshotDate),
     },
   )
 
-  return repeatsOtherRecord ? { ...record, repeatsOtherRecord } : record
+  // Its other record counts and is compared: this one only repeats it.
+  return repeatsOtherRecord ? { ...record, repeatsOtherRecord, comparisons: [] } : record
 }
 
 function isoDateValue(value: string | null): string | null {
@@ -617,6 +556,7 @@ function buildPnrrProjectRecord(
     readonly projectKey?: string
     readonly beneficiaryGroupKey?: string
     readonly beneficiaryNormalizedGroupKey?: string
+    readonly listDate?: string | null
   },
 ): PnrrProjectRecord {
   const techRaw = parseProgress(normalized.techProgressInput)
@@ -642,6 +582,9 @@ function buildPnrrProjectRecord(
     isOfficialPublicCompany,
   )
 
+  const markedComplete = normalized.reportedStage?.trim()
+    ? normalized.reportedStage.trim().toUpperCase() === 'FINALIZAT'
+    : null
   const projectBase = {
     id: identity.id,
     ...(identity.projectKey ? { projectKey: identity.projectKey } : {}),
@@ -676,16 +619,12 @@ function buildPnrrProjectRecord(
     sourceUrl: identity.sourceUrl,
     techProgress: techRaw,
     finProgress: finRaw,
-    markedComplete: normalized.reportedStage?.trim()
-      ? normalized.reportedStage.trim().toUpperCase() === 'FINALIZAT'
-      : null,
-    status: classifyStatus(techRaw),
+    markedComplete,
+    status: classifyStatus(techRaw, markedComplete),
     componentCode,
     measureCode,
     measureFullCode,
     cri: normalized.cri,
-    anomalies: [] as readonly AnomalyType[],
-    dataQualitySignals: [] as readonly DataQualitySignalType[],
     isReform: measureCode.startsWith('R'),
     entityType,
     beneficiaryType: classifyBeneficiaryType(
@@ -699,11 +638,9 @@ function buildPnrrProjectRecord(
     sirutaCode: resolvedLocation.sirutaCode,
   }
 
-  // Attach anomalies
   return {
     ...projectBase,
-    anomalies: detectAnomalies(projectBase),
-    dataQualitySignals: detectDataQualitySignals(projectBase),
+    comparisons: compareRecord({ ...projectBase, listDate: identity.listDate ?? null }),
   }
 }
 
@@ -1082,6 +1019,22 @@ export function groupPnrrProjects(
   )
 }
 
+/** Every record of a project that raised a comparison, with its own figures: the largest record first. */
+function findComparisonMatches(records: readonly PnrrProjectRecord[]): readonly PnrrComparisonMatch[] {
+  return [...records]
+    .sort((a, b) => b.listedFundingRon - a.listedFundingRon)
+    .flatMap((record) =>
+      record.comparisons.map((comparison) => ({
+        comparison,
+        recordId: record.id,
+        measureFullCode: record.measureFullCode,
+        techProgress: typeof record.techProgress === 'number' ? record.techProgress : null,
+        finProgress: typeof record.finProgress === 'number' ? record.finProgress : null,
+        endDate: record.endDate ?? null,
+      })),
+    )
+}
+
 function buildGroupedProject(
   id: string,
   records: readonly PnrrProjectRecord[],
@@ -1115,10 +1068,6 @@ function buildGroupedProject(
   const finProgressValues = uniqueInOrder(
     records.map((record) => progressIdentity(record.finProgress)),
   )
-  const anomalies = uniqueInOrder(records.flatMap((record) => record.anomalies))
-  const dataQualitySignals = uniqueInOrder(
-    records.flatMap((record) => record.dataQualitySignals),
-  )
 
   const groupedProject: PnrrProject = {
     ...primaryRecord,
@@ -1127,8 +1076,8 @@ function buildGroupedProject(
     recordCount: records.length,
     listedFundingRon: listedFundingTotalRon,
     status: getGroupedProjectStatus(statuses),
-    anomalies,
-    dataQualitySignals,
+    comparisons: PNRR_COMPARISON_VALUES.filter((comparison) => records.some((record) => record.comparisons.includes(comparison))),
+    comparisonMatches: findComparisonMatches(records),
     componentCodes,
     measureCodes,
     measureFullCodes,
@@ -1192,7 +1141,6 @@ export function computeAggregates(
   let notStartedCount = 0
   let missingFinProgressCount = 0
   let noFinancialProgressCount = 0
-  let markedCompleteCount = 0
   let hasReportedStage = false
   let grantTotal = 0
   let loanTotal = 0
@@ -1213,34 +1161,10 @@ export function computeAggregates(
       value: number
     }
   >()
-  const anomalyProjectIds: Record<AnomalyType, Set<string>> = {
-    'financial-overrun': new Set(),
-    'stalled-completion': new Set(),
-    'payment-ahead-delivery': new Set(),
-    'large-low-progress': new Set(),
-  }
-  const anomalyValues: Record<AnomalyType, number> = {
-    'financial-overrun': 0,
-    'stalled-completion': 0,
-    'payment-ahead-delivery': 0,
-    'large-low-progress': 0,
-  }
-  const dataQualitySignalCounts: Record<
-    DataQualitySignalType,
-    { count: number; value: number }
-  > = {
-    'duplicate-conflict': { count: 0, value: 0 },
-    'large-missing-financial-progress': { count: 0, value: 0 },
-    'completed-missing-financial-progress': { count: 0, value: 0 },
-  }
-  const dataQualitySignalProjectIds: Record<
-    DataQualitySignalType,
-    Set<string>
-  > = {
-    'duplicate-conflict': new Set(),
-    'large-missing-financial-progress': new Set(),
-    'completed-missing-financial-progress': new Set(),
-  }
+  const comparisonProjectIds = Object.fromEntries(
+    PNRR_COMPARISON_VALUES.map((comparison) => [comparison, new Set<string>()]),
+  ) as Record<PnrrComparison, Set<string>>
+  const comparedProjectIds = new Set<string>()
   const projectGroups = new Map<
     string,
     {
@@ -1248,7 +1172,6 @@ export function computeAggregates(
       statuses: Set<PnrrProjectStatus>
       missingFinProgress: boolean
       allMissing: boolean
-      allMarkedComplete: boolean
     }
   >()
   const beneficiaryMap = new Map<
@@ -1265,7 +1188,8 @@ export function computeAggregates(
     const projectId = getProjectIdentity(p)
     rawTotalValue += p.listedFundingRon
 
-    const missing = isMissingFinancialProgress(p)
+    // A record that only repeats another says nothing of its own about the payments.
+    const missing = !p.repeatsOtherRecord && isMissingFinancialProgress(p)
     if (p.markedComplete != null) hasReportedStage = true
     const projectGroup = projectGroups.get(projectId)
     if (projectGroup) {
@@ -1273,14 +1197,12 @@ export function computeAggregates(
       projectGroup.statuses.add(p.status)
       projectGroup.missingFinProgress ||= missing
       projectGroup.allMissing &&= missing
-      projectGroup.allMarkedComplete &&= p.markedComplete === true
     } else {
       projectGroups.set(projectId, {
         value: p.listedFundingRon,
         statuses: new Set([p.status]),
         missingFinProgress: missing,
         allMissing: missing,
-        allMarkedComplete: p.markedComplete === true,
       })
     }
 
@@ -1318,15 +1240,9 @@ export function computeAggregates(
       })
     }
 
-    // Anomalies
-    for (const a of p.anomalies) {
-      anomalyProjectIds[a].add(projectId)
-      anomalyValues[a] += p.listedFundingRon
-    }
-
-    for (const signal of p.dataQualitySignals) {
-      dataQualitySignalProjectIds[signal].add(projectId)
-      dataQualitySignalCounts[signal].value += p.listedFundingRon
+    for (const comparison of p.comparisons) {
+      comparisonProjectIds[comparison].add(projectId)
+      comparedProjectIds.add(projectId)
     }
 
     // Masked labels can be identical even for distinct source beneficiaries.
@@ -1348,7 +1264,6 @@ export function computeAggregates(
   }
 
   for (const group of projectGroups.values()) {
-    if (group.allMarkedComplete) markedCompleteCount++
     if (group.allMissing) noFinancialProgressCount++
     if (group.missingFinProgress) {
       missingFinProgressCount++
@@ -1365,12 +1280,6 @@ export function computeAggregates(
     }
   }
 
-  for (const signal of Object.keys(
-    dataQualitySignalCounts,
-  ) as DataQualitySignalType[]) {
-    dataQualitySignalCounts[signal].count =
-      dataQualitySignalProjectIds[signal].size
-  }
 
   const componentStats = Object.fromEntries(
     Array.from(componentMap.entries()).map(([code, stats]) => [
@@ -1391,15 +1300,9 @@ export function computeAggregates(
       },
     ]),
   )
-  const anomalyCounts = Object.fromEntries(
-    (Object.keys(anomalyProjectIds) as AnomalyType[]).map((type) => [
-      type,
-      {
-        count: anomalyProjectIds[type].size,
-        value: anomalyValues[type],
-      },
-    ]),
-  ) as Record<AnomalyType, { count: number; value: number }>
+  const comparisonCounts = Object.fromEntries(
+    PNRR_COMPARISON_VALUES.map((comparison) => [comparison, comparisonProjectIds[comparison].size]),
+  ) as Record<PnrrComparison, number>
   const topBeneficiaries = Array.from(beneficiaryMap.values())
     .map((entry) => ({
       beneficiary: entry.beneficiary,
@@ -1425,7 +1328,7 @@ export function computeAggregates(
     completedValue,
     inProgressCount,
     notStartedCount,
-    markedCompleteCount: hasReportedStage ? markedCompleteCount : null,
+    markedCompleteCount: hasReportedStage ? completedCount : null,
     noFinancialProgressCount,
     missingFinProgressCount,
     missingFinProgressPercent:
@@ -1436,8 +1339,8 @@ export function computeAggregates(
     loanPercent: (loanTotal / totalValueForPercent) * 100,
     componentStats,
     countyStats,
-    anomalyCounts,
-    dataQualitySignalCounts,
+    comparisonCounts,
+    comparedProjectCount: comparedProjectIds.size,
     topBeneficiaries,
   }
 }
@@ -1518,19 +1421,6 @@ function getGroupedProjectStatus(
   return 'mid-progress'
 }
 
-function duplicateConflictSignature(project: PnrrProjectRecord): string {
-  return JSON.stringify({
-    beneficiary: project.beneficiary,
-    county: project.county,
-    locality: project.locality,
-    fundingSource: project.fundingSource,
-    listedFundingRon: project.listedFundingRon,
-    techProgress: project.techProgress,
-    finProgress: project.finProgress,
-    cri: project.cri,
-  })
-}
-
 // ---------------------------------------------------------------------------
 // Full pipeline
 // ---------------------------------------------------------------------------
@@ -1557,64 +1447,36 @@ export function processPnrrData(rawProjects: readonly unknown[]): {
     }
   }
 
-  // Legacy fallback rows do not carry id_angajament, so keep the old conflict
-  // signal for them only. Official rows may repeat an engagement ID by design.
-  const keyMap = new Map<string, PnrrProjectRecord[]>()
-  for (const p of projectRecords) {
-    if (p.engagementId) continue
-    const key = getProjectRecordIdentity(p)
-    const existing = keyMap.get(key)
-    if (existing) {
-      existing.push(p)
-    } else {
-      keyMap.set(key, [p])
-    }
-  }
-
-  const recordsWithDuplicates = projectRecords.map((p) => {
-    if (p.engagementId) return p
-
-    const key = getProjectRecordIdentity(p)
-    const group = keyMap.get(key)
-    const hasConflict =
-      group != null &&
-      group.length > 1 &&
-      new Set(group.map((item) => duplicateConflictSignature(item))).size > 1
-
-    if (hasConflict && !p.dataQualitySignals.includes('duplicate-conflict')) {
-      return {
-        ...p,
-        dataQualitySignals: [
-          ...p.dataQualitySignals,
-          'duplicate-conflict' as DataQualitySignalType,
-        ],
-      }
-    }
-    return p
-  })
-  const projects = groupPnrrProjects(recordsWithDuplicates)
+  const projects = groupPnrrProjects(projectRecords)
 
   return {
     projects,
-    projectRecords: recordsWithDuplicates,
+    projectRecords,
     meta: {
       projectCount: projects.length,
-      projectRecordCount: recordsWithDuplicates.length,
+      projectRecordCount: projectRecords.length,
     },
   }
+}
+
+/** A project is finished when all its records are: whatever the filters leave of it, headline, filter and rows say the same. */
+function finishWholeProjects(records: readonly PnrrProjectRecord[]): readonly PnrrProjectRecord[] {
+  const unfinished = new Set(records.filter((record) => record.markedComplete !== true).map(getProjectIdentity))
+  return records.map((record) =>
+    record.markedComplete && unfinished.has(getProjectIdentity(record))
+      ? { ...record, markedComplete: false, status: classifyStatus(record.techProgress, false) }
+      : record,
+  )
 }
 
 /**
  * The same pipeline over the API release's observations: every record keeps
  * its server `projectKey`, so the existing grouping joins them by that key.
- * The legacy duplicate-conflict signal is not derived here: it compared
- * fallback identities built from titles and CUIs, which the release keys
- * replace.
  */
 export function processPnrrApiObservations(
   observations: readonly PnrrDashboardObservation[],
 ): ReturnType<typeof processPnrrData> {
-  const projectRecords = markPossibleDuplicate(observations.map(normalizePnrrApiObservation))
+  const projectRecords = finishWholeProjects(markPossibleDuplicate(observations.map(normalizePnrrApiObservation)))
   const projects = groupPnrrProjects(projectRecords)
 
   return {
@@ -1942,10 +1804,8 @@ export type PnrrFilters = {
   readonly measures?: readonly string[]
   readonly cris?: readonly string[]
   readonly progressCategories?: readonly PnrrProjectStatus[]
-  readonly onlyAnomalies?: boolean
   readonly excludeMicro?: boolean
-  readonly anomalyTypes?: readonly string[]
-  readonly dataQualitySignalTypes?: readonly string[]
+  readonly comparisons?: readonly PnrrComparison[]
   readonly entityTypes?: readonly PnrrEntityType[]
   readonly beneficiaryTypes?: readonly PnrrBeneficiaryType[]
   readonly includeNational?: boolean
@@ -1968,10 +1828,8 @@ export function buildPnrrFiltersFromSearch(
     progressCategories: search.progressCategories?.map(
       (category) => PROGRESS_CATEGORY_TO_STATUS[category] ?? 'unknown',
     ),
-    onlyAnomalies: search.onlyAnomalies,
     excludeMicro: search.excludeMicro,
-    anomalyTypes: search.anomalyTypes,
-    dataQualitySignalTypes: search.dataQualitySignalTypes,
+    comparisons: search.comparisons,
     entityTypes: search.entityTypes,
     beneficiaryTypes: search.beneficiaryTypes,
     includeNational: search.includeNational,
@@ -2159,20 +2017,8 @@ function projectMatchesProjectFilters(
 
   const projectValue = project.listedFundingTotalRon ?? project.listedFundingRon
   if (filters.excludeMicro && projectValue < 5000) return false
-  if (filters.onlyAnomalies && project.anomalies.length === 0) return false
-
-  const hasRiskFilter = (filters.anomalyTypes?.length ?? 0) > 0
-  const hasDataQualityFilter = (filters.dataQualitySignalTypes?.length ?? 0) > 0
-  if (hasRiskFilter || hasDataQualityFilter) {
-    const matchesRisk =
-      hasRiskFilter &&
-      project.anomalies.some((type) => filters.anomalyTypes!.includes(type))
-    const matchesDataQuality =
-      hasDataQualityFilter &&
-      project.dataQualitySignals.some((type) =>
-        filters.dataQualitySignalTypes!.includes(type),
-      )
-    if (!matchesRisk && !matchesDataQuality) return false
+  if (filters.comparisons?.length && !filters.comparisons.some((comparison) => project.comparisons.includes(comparison))) {
+    return false
   }
 
   return true

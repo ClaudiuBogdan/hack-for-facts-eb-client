@@ -8,6 +8,7 @@ import {
 } from "../workers/pnrr-query-model";
 import {
   computeAggregates,
+  filterProjects,
   filterProjectsBySearch,
   normalizePnrrApiObservation,
   processPnrrApiObservations,
@@ -88,31 +89,52 @@ describe("API observations in the dashboard's query model", () => {
     expect(computeAggregates(loanOnly).projectCount).toBe(1);
   });
 
-  it("separates reported completion from technical progress and missing from partial reporting", () => {
+  it("takes finished from the ministry's state, for the whole project, and tells missing from partial reporting", () => {
     const rows = [
       makeObservation({ projectKey: "a", physicalProgressRatio: 1, status: "ÎN IMPLEMENTARE", financialProgressRatio: null }),
       makeObservation({ projectKey: "b", physicalProgressRatio: 0.6, status: "FINALIZAT", financialProgressRatio: null }),
-      makeObservation({ projectKey: "c", physicalProgressRatio: 1, status: "FINALIZAT", financialProgressRatio: 0 }),
+      makeObservation({ projectKey: "c", physicalProgressRatio: 1, status: "FINALIZAT", financialProgressRatio: 0, measureCode: "I9" }),
       makeObservation({ projectKey: "c", physicalProgressRatio: 1, status: "ÎN IMPLEMENTARE", financialProgressRatio: null }),
     ].map((row, i) => ({ ...row, sourceObservationId: String(i) }));
     const { projects } = processPnrrApiObservations(rows);
     expect(computeAggregates(projects)).toMatchObject({
       projectCount: 3,
-      completedCount: 2,
+      completedCount: 1,
       markedCompleteCount: 1,
       noFinancialProgressCount: 2,
       missingFinProgressCount: 3,
     });
+    // The filter counts as the headline does, and still does when a filter leaves only the finished record of project c.
+    expect(computeAggregates(filterProjectsBySearch(projects, { measures: ["C12.I9.grant"] }))).toMatchObject({ projectCount: 1, completedCount: 0, markedCompleteCount: 0 });
+    expect(filterProjects(projects, { progressCategories: ["completed"] }).map((project) => project.projectKey)).toEqual(["b"]);
     expect(computeAggregates(processPnrrApiObservations([rows[1]]).projects).markedCompleteCount).toBe(1);
     expect(computeAggregates(processPnrrApiObservations([rows[0]]).projects).markedCompleteCount).toBe(0);
   });
 
-  it("makes no percentage of a finished state: without one there is none, and no signal rests on it", () => {
+  it("calls no project finished while one of its records has no state", () => {
+    const { projects } = processPnrrApiObservations([
+      makeObservation({ physicalProgressRatio: 1, status: "FINALIZAT" }),
+      makeObservation({ sourceObservationId: "obs-2", physicalProgressRatio: 1, status: null, measureCode: "I9" }),
+    ]);
+    expect(computeAggregates(filterProjectsBySearch(projects, { measures: ["C12.I1.grant"] })).completedCount).toBe(0);
+  });
+
+  it("makes no percentage of a finished state: without one there is none, and no comparison rests on it", () => {
     const row = { status: "FINALIZAT", physicalProgressRatio: null, financialProgressRatio: 0.421, euContributionRon: "20000000" };
     const { projects } = processPnrrApiObservations([makeObservation(row)]);
 
-    expect(projects[0]).toMatchObject({ techProgress: null, finProgress: 42.1, markedComplete: true, anomalies: [] });
-    expect(computeAggregates(projects)).toMatchObject({ markedCompleteCount: 1, completedCount: 0 });
+    expect(projects[0]).toMatchObject({ techProgress: null, finProgress: 42.1, markedComplete: true, comparisons: [] });
+    expect(computeAggregates(projects)).toMatchObject({ markedCompleteCount: 1, completedCount: 1 });
+  });
+
+  it("compares no record that only repeats another, and holds the end date against the list's day", () => {
+    const late = { physicalProgressRatio: 0, financialProgressRatio: null, status: "ÎN IMPLEMENTARE (sub 30%)", endDate: "2026-10-14" };
+    const compared = (overrides: Partial<PnrrDashboardObservation>) => normalizePnrrApiObservation({ ...makeObservation(late), ...overrides }).comparisons;
+
+    expect(compared({})).toEqual(["low-after-end"]);
+    expect(compared({ snapshotDate: "2026-10-14" })).toEqual([]);
+    expect(compared({ status: "FINALIZAT" })).toEqual([]);
+    expect(compared({ repeatsObservationId: "obs-0" })).toEqual([]);
   });
 
   it("derives no identity from masked beneficiary fields", () => {

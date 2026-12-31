@@ -301,7 +301,7 @@ export function PnrrOverview({
           />
 
           <CtaLink
-            label={t`Verification signals`}
+            label={t`What is worth checking`}
             onClick={() => handleCtaNavigation('anomalies')}
           />
         </div>

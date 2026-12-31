@@ -2,6 +2,7 @@ import type {
   PnrrAggregates,
   PnrrBeneficiaryPayment,
   PnrrBeneficiarySortBy,
+  PnrrComparison,
   PnrrGranularity,
   PnrrOfficialIndicators,
   PnrrProject,
@@ -100,8 +101,7 @@ export type PnrrWorkerMapSeries = {
 export type PnrrWorkerMapSelectionSummary = {
   readonly projectCount: number
   readonly totalValue: number
-  readonly anomalyCount: number
-  readonly dataQualityCount: number
+  readonly comparedProjectCount: number
   readonly topBeneficiaries: readonly {
     readonly key: string
     readonly name: string
@@ -115,8 +115,7 @@ export type PnrrWorkerMapSelectionSummary = {
     readonly color: string
     readonly value: number
   }[]
-  /** Risk signals and the number of projects with each, most first. */
-  readonly anomalyTypes: readonly (readonly [string, number])[]
+  readonly comparisonCounts: Readonly<Record<PnrrComparison, number>>
   /** The council of the county, when it has a project there. */
   readonly countyCouncil: { readonly name: string; readonly cui: string } | null
 }
@@ -181,21 +180,38 @@ export type PnrrWorkerBeneficiaryPage = {
 
 export type PnrrWorkerBeneficiaryDetail = PnrrWorkerBeneficiaryRow & {
   readonly projects: readonly PnrrWorkerProjectRow[]
-  readonly riskProjectCount: number
-  readonly dataQualityProjectCount: number
+  readonly comparedProjectCount: number
   readonly componentValues: readonly { readonly code: string; readonly value: number }[]
 }
 
-export type PnrrWorkerAnomalyModel = {
-  readonly riskCount: number
-  readonly riskValue: number
-  readonly dataQualityCount: number
-  readonly dataQualityValue: number
-  readonly rows: readonly PnrrWorkerProjectRow[]
-  readonly totalCount: number
+export type PnrrWorkerComparisonModel = {
+  /** All projects of the other filters: the counts do not change with the comparisons chosen. */
+  readonly projectCount: number
+  readonly comparedProjectCount: number
+  readonly comparisonCounts: Readonly<Record<PnrrComparison, number>>
+  /** Of the projects under 30% after the end date, those that stand at 0%. */
+  readonly lowAfterEndAtZeroCount: number
+  readonly withoutPaidPercentageCount: number
+  readonly withPartialPaidPercentageCount: number
+  /** The projects of the comparisons chosen, or of all of them. */
+  readonly page: PnrrWorkerProjectPage
+}
+
+/** Of the whole list, whatever the filters: what the page's help says of it. */
+export type PnrrWorkerListFigures = {
+  readonly projectCount: number
+  readonly recordCount: number
+  /** What the projects' total value is made of, in lei. */
+  readonly valueParts: {
+    readonly eu: number
+    readonly national: number
+    readonly vat: number
+    readonly notCovered: number
+  }
 }
 
 export type PnrrWorkerFilterFacets = {
+  readonly list: PnrrWorkerListFigures
   readonly components: readonly string[]
   readonly counties: readonly string[]
   readonly uats: readonly {
@@ -272,7 +288,7 @@ export type PnrrWorkerQueryResult = {
   readonly overview: PnrrWorkerOverviewModel
   readonly projectPage: PnrrWorkerProjectPage
   readonly beneficiaryPage: PnrrWorkerBeneficiaryPage
-  readonly anomalyModel: PnrrWorkerAnomalyModel
+  readonly comparisonModel: PnrrWorkerComparisonModel
   readonly mapModel: PnrrWorkerMapModel
   readonly filterFacets: PnrrWorkerFilterFacets
   readonly meta: PnrrWorkerMeta

@@ -17,11 +17,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { AlertTriangle, MapPinned, ShieldAlert } from 'lucide-react'
+import { MapPinned } from 'lucide-react'
 import { PnrrProjectTitle, PnrrWithheldLegend } from './PnrrProjectTitle'
 import { PnrrProjectDrawer } from './table/PnrrProjectDrawer'
 import { buildMapSelectionSummary } from '../lib/map-selection-summary'
-import { getAnomalyLabel } from '../lib/anomaly-definitions'
+import { PNRR_COMPARISON_VALUES } from '@/schemas/pnrr'
+import { getComparisonName } from '../lib/comparison-texts'
 import { PnrrEntityShortcutLinks } from './PnrrEntityShortcutLinks'
 import { usePnrrProjectDetail } from '../hooks/usePnrrData'
 
@@ -87,12 +88,6 @@ export function PnrrMapDetailsDrawer({
                 <MapPinned className="h-4 w-4" />
                 {eyebrow}
               </span>
-              {stats.anomalyCount > 0 && (
-                <span className="inline-flex h-9 items-center gap-2 rounded-sm border-2 border-[var(--pnrr-red)] bg-[var(--pnrr-red)]/10 px-3 text-sm font-black uppercase text-[var(--pnrr-red)]">
-                  <ShieldAlert className="h-4 w-4" />
-                  {formatNumber(stats.anomalyCount)} <Trans>risks</Trans>
-                </span>
-              )}
             </div>
             <SheetTitle className="text-left text-3xl font-black leading-tight text-[var(--pnrr-fg)]">
               {title}
@@ -106,20 +101,14 @@ export function PnrrMapDetailsDrawer({
           </SheetHeader>
 
           <div className="space-y-4 p-5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3">
               <MapMetric
                 label={t`Projects`}
                 value={formatNumber(stats.projectCount)}
               />
               <MapMetric
-                label={t`Risk signals`}
-                value={formatNumber(stats.anomalyCount)}
-                tone={stats.anomalyCount > 0 ? 'red' : 'default'}
-              />
-              <MapMetric
-                label={t`Unpublished data`}
-                value={formatNumber(stats.dataQualityCount)}
-                tone={stats.dataQualityCount > 0 ? 'blue' : 'default'}
+                label={t`Worth checking`}
+                value={formatNumber(stats.comparedProjectCount)}
               />
             </div>
 
@@ -253,27 +242,19 @@ export function PnrrMapDetailsDrawer({
               </section>
             )}
 
-            {stats.anomalyTypes.length > 0 && (
+            {stats.comparedProjectCount > 0 && (
               <section className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-[var(--pnrr-red)]">
-                  <AlertTriangle className="h-4 w-4" />
-                  <Trans>Semnale de risc detectate</Trans>
+                <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
+                  <Trans>What is worth checking</Trans>
                 </h3>
-                <div className="space-y-2">
-                  {stats.anomalyTypes.map(([type, count]) => (
-                    <div
-                      key={type}
-                      className="flex items-center justify-between gap-3 border-2 border-[var(--pnrr-red)] bg-[var(--pnrr-red)]/10 px-3 py-2 text-sm font-black uppercase text-[var(--pnrr-red)]"
-                    >
-                      <span>
-                        {getAnomalyLabel(
-                          type as Parameters<typeof getAnomalyLabel>[0],
-                        )}
-                      </span>
-                      <span>{formatNumber(count)}</span>
-                    </div>
+                <ul className="divide-y divide-[var(--pnrr-subtle)] text-sm text-[var(--pnrr-fg)]">
+                  {PNRR_COMPARISON_VALUES.filter((comparison) => stats.comparisonCounts[comparison] > 0).map((comparison) => (
+                    <li key={comparison} className="flex items-baseline justify-between gap-3 py-2">
+                      <span>{getComparisonName(comparison)}</span>
+                      <span className="font-black tabular-nums">{formatNumber(stats.comparisonCounts[comparison])}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </section>
             )}
 
@@ -313,21 +294,12 @@ function MapDrawerFooterClose({ onClose }: { readonly onClose: () => void }) {
 function MapMetric({
   label,
   value,
-  tone = 'default',
 }: {
   readonly label: string
   readonly value: string
-  readonly tone?: 'default' | 'red' | 'blue'
 }) {
-  const toneClass =
-    tone === 'red'
-      ? 'border-[var(--pnrr-red)] text-[var(--pnrr-red)]'
-      : tone === 'blue'
-        ? 'border-[var(--pnrr-blue)] text-[var(--pnrr-blue)]'
-        : 'border-[var(--pnrr-border)] text-[var(--pnrr-fg)]'
-
   return (
-    <div className={`border-2 bg-[var(--pnrr-card)] p-4 ${toneClass}`}>
+    <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4 text-[var(--pnrr-fg)]">
       <p className="text-xs font-black uppercase tracking-wide opacity-70">
         {label}
       </p>
