@@ -37,7 +37,8 @@ import { PNRR_CRIS } from '../../data/cri-definitions'
 import { getMeasureOptions } from '../../lib/allocations'
 import { getComparisonName } from '../../lib/comparison-texts'
 import {
-  PROGRESS_CATEGORY_LABELS,
+  PROGRESS_CATEGORIES,
+  getProgressCategoryLabel,
   BENEFICIARY_TYPE_OPTIONS,
   type ProgressCategoryKey,
 } from '../../lib/filter-constants'
@@ -48,14 +49,8 @@ const SELECTION_DEBOUNCE_MS = 300
 const LOCAL_SELECTION_COMMIT_DELAY_MS = 0
 const SELECTION_SEPARATOR = '\u001F'
 
-const PROGRESS_OPTIONS: Option[] = Object.entries(PROGRESS_CATEGORY_LABELS).map(
-  ([value, label]) => ({ value, label }),
-)
-
-const COMPARISON_OPTIONS: Option[] = PNRR_COMPARISON_VALUES.map((comparison) => ({
-  value: comparison,
-  label: getComparisonName(comparison),
-}))
+const getProgressOptions = (): Option[] => PROGRESS_CATEGORIES.map((value) => ({ value, label: getProgressCategoryLabel(value) }))
+const getComparisonOptions = (): Option[] => PNRR_COMPARISON_VALUES.map((value) => ({ value, label: getComparisonName(value) }))
 
 const FILTER_LABEL_CLASS =
   'text-xs font-black uppercase tracking-wide text-[var(--pnrr-muted)]'
@@ -610,7 +605,7 @@ export function PnrrFilterSheet({
                   <Trans>Implementation status</Trans>
                 </Label>
                 <PnrrStyledMultiSelect
-                  options={PROGRESS_OPTIONS}
+                  options={getProgressOptions()}
                   selected={selectedProgressCategories}
                   onChange={(v) =>
                     setSelectedProgressCategories(v as ProgressCategoryKey[])
@@ -627,7 +622,7 @@ export function PnrrFilterSheet({
                   <Trans>What is worth checking</Trans>
                 </Label>
                 <PnrrStyledMultiSelect
-                  options={COMPARISON_OPTIONS}
+                  options={getComparisonOptions()}
                   selected={selectedComparisons}
                   onChange={(values) => setSelectedComparisons(values as PnrrComparison[])}
                   placeholder={t`Choose comparisons...`}

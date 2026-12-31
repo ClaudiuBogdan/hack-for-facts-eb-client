@@ -116,7 +116,7 @@ describe("API observations in the dashboard's query model", () => {
       makeObservation({ projectKey, sourceObservationId, physicalProgressRatio: ratio, status });
     const { projects } = processPnrrApiObservations([
       observation("apart", "1", 0),
-      observation("apart", "2", 0.8),
+      { ...observation("apart", "2", 0.8), measureCode: "I9" },
       observation("half finished", "3", 1, "FINALIZAT"),
       observation("half finished", "4", 1),
       observation("advanced", "5", 0.75),
@@ -129,6 +129,9 @@ describe("API observations in the dashboard's query model", () => {
     expect(keys("mixed")).toEqual(["apart", "half finished"]);
     expect(keys("advanced")).toEqual(["advanced"]);
     expect(keys("completed")).toEqual(["finished"]);
+    // Another filter leaves one record of the first project; it stays where it was.
+    const oneMeasure = (step: "mixed" | "advanced") => filterProjectsBySearch(projects, { progressCategories: [step], measures: ["C12.I9.grant"] });
+    expect([oneMeasure("mixed").length, oneMeasure("advanced").length]).toEqual([1, 0]);
     expect((["mid", "under30", "in-implementation", "not-started", "unknown"] as const).flatMap(keys)).toEqual([]);
   });
 

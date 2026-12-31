@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { PROGRESS_CATEGORIES } from "@/features/pnrr/lib/filter-constants";
 import {
   PNRR_COMPARISON_VALUES,
   PnrrSearchSchema,
@@ -226,8 +227,7 @@ describe("pnrr search schema", () => {
 
     expect(Object.keys(properties).filter((key) => !(key in PnrrSearchSchema.shape))).toEqual([]);
     expect(properties.comparisons.items.enum).toEqual([...PNRR_COMPARISON_VALUES]);
-    const steps = properties.progressCategories.items.enum;
-    expect(parsePnrrSearch({ progressCategories: steps }).progressCategories).toEqual(steps);
+    expect([...properties.progressCategories.items.enum].sort()).toEqual([...PROGRESS_CATEGORIES].sort());
   });
 
   it("keeps the comparisons it knows and drops any other value", () => {

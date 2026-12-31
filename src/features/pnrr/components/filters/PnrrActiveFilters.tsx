@@ -8,11 +8,10 @@ import { PNRR_CRIS } from '../../data/cri-definitions'
 import { getMeasureDisplayLabel } from '../../lib/allocations'
 import { getComparisonName } from '../../lib/comparison-texts'
 import {
-  PROGRESS_CATEGORY_LABELS,
+  getProgressCategoryLabel,
   FUNDING_SOURCE_LABELS,
   ENTITY_TYPE_LABELS,
   BENEFICIARY_TYPE_LABELS,
-  type ProgressCategoryKey,
 } from '../../lib/filter-constants'
 import { getPnrrUatLabel } from '../../lib/pnrr-uat-labels'
 
@@ -154,7 +153,7 @@ export function PnrrActiveFilters({
       result.push({
         key: `prog-${c}`,
         prefix: t`Progress`,
-        value: PROGRESS_CATEGORY_LABELS[c as ProgressCategoryKey] ?? c,
+        value: getProgressCategoryLabel(c),
         onRemove: () =>
           filterState.setProgressCategories(
             search.progressCategories?.filter((x) => x !== c) ?? [],

@@ -15,17 +15,26 @@ export type ProgressCategoryKey =
   | 'mixed'
   | 'unknown'
 
-export const PROGRESS_CATEGORY_LABELS: Readonly<
-  Record<ProgressCategoryKey, string>
-> = {
-  completed: t`Marked as completed`,
-  advanced: t`70% or more, not finished`,
-  mid: t`In progress (30-70%)`,
-  under30: t`Sub 30%`,
-  'in-implementation': t`In implementation (percentage not published)`,
-  'not-started': t`Not started`,
-  mixed: t`Several states`,
-  unknown: t`Unknown`,
+/** Read at every render: the server answers in both languages, a text translated once would keep the first. */
+export function getProgressCategoryLabel(category: ProgressCategoryKey): string {
+  switch (category) {
+    case 'completed':
+      return t`Marked as completed`
+    case 'advanced':
+      return t`70% or more, not finished`
+    case 'mid':
+      return t`In progress (30-70%)`
+    case 'under30':
+      return t`Sub 30%`
+    case 'in-implementation':
+      return t`In implementation (percentage not published)`
+    case 'not-started':
+      return t`Not started`
+    case 'mixed':
+      return t`Several states`
+    case 'unknown':
+      return t`Unknown`
+  }
 }
 
 /**
@@ -46,9 +55,10 @@ export const PROGRESS_CATEGORY_TO_STATUS: Readonly<
   unknown: 'unknown',
 }
 
+export const PROGRESS_CATEGORIES = Object.keys(PROGRESS_CATEGORY_TO_STATUS) as readonly ProgressCategoryKey[]
+
 export function getProgressStatusLabel(status: PnrrProjectStatus): string {
-  const key = (Object.keys(PROGRESS_CATEGORY_TO_STATUS) as ProgressCategoryKey[]).find((category) => PROGRESS_CATEGORY_TO_STATUS[category] === status)
-  return PROGRESS_CATEGORY_LABELS[key ?? 'unknown']
+  return getProgressCategoryLabel(PROGRESS_CATEGORIES.find((category) => PROGRESS_CATEGORY_TO_STATUS[category] === status) ?? 'unknown')
 }
 
 // ---------------------------------------------------------------------------
