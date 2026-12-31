@@ -29,7 +29,7 @@ export const Route = createFileRoute('/pnrr')({
     const data = loaderData as PnrrRouteLoaderData | undefined
 
     if (!data?.seeded) {
-      return createNoStoreHeaders()
+      return { ...createNoStoreHeaders(), ...(data?.retryAfterSeconds ? { 'Retry-After': String(data.retryAfterSeconds) } : {}) }
     }
 
     // Short shared caching: the browser re-reads the active release on entry.
