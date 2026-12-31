@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { createTestQueryClient } from '@/test/test-utils'
+import type { RawCaWinner } from '../../api/graphql/procurement-contract-award-queries'
 import { mapContractAward } from '../../lib/contract-award-model'
 import { rawAward, RECORD_ID } from '../../lib/contract-award.fixture'
 import { ProcurementContractAwardPage, type ProcurementContractAwardInitialData } from './procurement-contract-award-page'
@@ -241,6 +242,18 @@ describe('ProcurementContractAwardPage', () => {
     expect(textOf(html)).toContain('către Alfa Test SRL, Beta Test SRL și încă 3 firme, în asociere')
     expect(html).toContain('Firmele câștigătoare')
     expect(html).toContain('Epsilon Test SRL')
+  })
+
+  it('says an unnamed partner in the sentence and, in a large group, in the list too', () => {
+    const named = ['ALFA', 'BETA', 'GAMA'].map((name, index) => ({ order: index + 1, displayKind: 'company', fiscalCode: `1483742${index}`, name: `${name} TEST SRL`, disclosed: true }))
+    const partner = { order: 9, displayKind: 'unidentified', fiscalCode: null, name: null, disclosed: null, groupPartner: true }
+    const text = (winners: RawCaWinner[]) => textOf(renderToStaticMarkup(page({ id: RECORD_ID, read: found(rawAward({ record: { winnerCount: winners.length, winners } })) })))
+    const short = text([...named.slice(0, 2), partner])
+    expect(short).toContain('către Alfa Test SRL, Beta Test SRL și alt partener, în asociere')
+    expect(short).not.toContain('Alt partener')
+    const long = text([...named, partner])
+    expect(long).toContain('către Alfa Test SRL, Beta Test SRL și încă 2 firme, în asociere')
+    expect(long).toContain('Alt partener')
   })
 
   it('says after the sentence that no value is published, never a price that is not there', () => {

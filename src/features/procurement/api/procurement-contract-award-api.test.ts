@@ -88,6 +88,16 @@ describe('fetchContractAward', () => {
     expect((graphqlQuery.mock.calls[0]?.[0] as string).replace(/\s+/gu, ' ')).toContain('award: procurementContractAward(recordId: $recordId) { awardsAsOf ')
   })
 
+  it('asks which winners are only partners of a joint win, and reads an answer without that field too', async () => {
+    for (const [groupPartner, shown] of [[true, { kind: 'unidentified', partner: true }], [false, { kind: 'unidentified' }], [null, { kind: 'unidentified' }], [undefined, { kind: 'unidentified' }]] as const) {
+      const winner = { order: 1, displayKind: 'unidentified', fiscalCode: null, name: null, disclosed: null, ...(groupPartner === undefined ? {} : { groupPartner }) }
+      graphqlQuery.mockResolvedValueOnce(rawAward({ record: { winners: [winner] } }))
+      const read = await fetchContractAward(RECORD_ID)
+      expect(read.kind === 'found' && read.award.winners.map((entry) => entry.shown)).toEqual([shown])
+    }
+    expect(graphqlQuery.mock.calls[0]?.[0]).toMatch(/winners \{[^}]*\bgroupPartner\b/u)
+  })
+
   it('reads an award, and says when the API resolved an earlier build’s id', async () => {
     graphqlQuery.mockResolvedValueOnce(rawAward())
     await expect(fetchContractAward(RECORD_ID)).resolves.toMatchObject({ kind: 'found', reanchored: false, award: { recordId: RECORD_ID } })

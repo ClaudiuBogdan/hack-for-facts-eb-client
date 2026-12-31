@@ -64,6 +64,9 @@ took six lines and the notice's legal text filled most of the page.
   drawn, and its amount is in no sum.
 - **In the country.** The award is compared with every contract of its kind of purchase,
   orders included, or with the framework agreements when it is one.
+- **A partner with neither name nor code.** The API marks a winner named only in a joint win's bidding
+  documents (`groupPartner`). One it cannot identify is „alt partener" in the sentence and „Alt partener"
+  in a list; any other unidentified winner stays „Câștigător fără CUI românesc valid".
 
 ## The variants
 

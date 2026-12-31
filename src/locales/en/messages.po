@@ -10832,6 +10832,14 @@ msgstr "Alocat"
 msgid "Alt județ comun decât"
 msgstr "A common county other than"
 
+#: src/features/procurement/components/contract-award/award-head.tsx:76
+msgid "alt partener"
+msgstr "another partner"
+
+#: src/features/procurement/lib/contract-award-model.ts:170
+msgid "Alt partener"
+msgstr "Another partner"
+
 #: src/features/justice/lib/judicial-labels.ts:125
 msgid "Alt rol"
 msgstr "Other role"
