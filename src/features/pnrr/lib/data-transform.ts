@@ -1460,6 +1460,7 @@ function findRepeatedContract(
 
   return {
     engagementId: A7_CONTRACT,
+    projectId: project,
     totalValueRon: counted.totalValueRon ?? null,
     vatValueRon: counted.vatValueRon ?? null,
     countedRon: counted.listedFundingRon,

@@ -263,6 +263,8 @@ export type PnrrOfficialIndicators = {
 /** A contract that MIPE lists twice with its whole value: the counted record's amounts, and what is left out. */
 export type PnrrRepeatedContract = {
   readonly engagementId: string
+  /** Opens the project's panel, which shows both rows with their amounts. */
+  readonly projectId: string
   readonly totalValueRon: number | null
   readonly vatValueRon: number | null
   readonly countedRon: number

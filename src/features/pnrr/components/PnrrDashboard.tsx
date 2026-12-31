@@ -372,7 +372,7 @@ function PnrrDashboardContent({
           </Suspense>
         )}
         {/* The help names a contract left out of the totals and points to the bottom of the page, on every tab. */}
-        {view !== "overview" && isViewReady && filteredAggregates?.repeatedContract && (
+        {view !== "overview" && filteredAggregates?.repeatedContract && (
           <div className="mt-8">
             <PnrrOverviewDetails
               stats={filteredAggregates}
