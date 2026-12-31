@@ -55,7 +55,17 @@ describe('the name search of a group', () => {
     expect(screen.queryByText('Mircea Popa')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
-    expect(field).toHaveValue('')
+    expect(screen.getByLabelText('Caută după nume')).toHaveValue('')
     expect(screen.getByText('Mircea Popa')).toBeInTheDocument()
+  })
+
+  it('drops a name still being typed when the filters are cleared', () => {
+    address.search = { judet: 'cluj' }
+    render(<Page />)
+    fireEvent.change(screen.getByLabelText('Caută după nume'), { target: { value: 'Abrudean' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
+    act(() => void vi.advanceTimersByTime(1000))
+    expect(screen.getByLabelText('Caută după nume')).toHaveValue('')
+    expect(address.search).toEqual({})
   })
 })

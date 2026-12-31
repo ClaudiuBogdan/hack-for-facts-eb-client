@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
@@ -180,6 +180,8 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
     [members, search.q, search.judet],
   )
 
+  // A cleared name field starts anew: a name still being typed must not come back into the address.
+  const [clearCount, setClearCount] = useState(0)
   const setFilter = (patch: Record<string, string | undefined>) => {
     void navigate({
       to: '/parlament/grupuri/$groupId',
@@ -428,7 +430,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                 >
                   {t`Caută după nume`}
                 </label>
-                <RosterNameField value={search.q} onCommit={(q) => setFilter({ q })} />
+                <RosterNameField key={clearCount} value={search.q} onCommit={(q) => setFilter({ q })} />
               </div>
               <div className="sm:w-64">
                 <label
@@ -464,7 +466,10 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
               {filtersActive ? (
                 <button
                   type="button"
-                  onClick={() => setFilter({ q: undefined, judet: undefined })}
+                  onClick={() => {
+                    setFilter({ q: undefined, judet: undefined })
+                    setClearCount((count) => count + 1)
+                  }}
                   className="text-sm font-semibold underline underline-offset-2"
                 >
                   {t`Șterge filtrele`}
