@@ -9,6 +9,7 @@ import type { FinancialMapGroupValue, MapSeriesDomainCache, MapSeriesVectorCache
 import {
   buildActiveMapRenderUnitContext,
   buildManualGroupDisplayValuesBySeriesId,
+  resolveShownValue,
 } from './map-analytics-render-units';
 
 const workspace: MapGroupWorkspace = {
@@ -22,6 +23,18 @@ const valuesBySeriesId: MapSeriesVectorCache = new Map([
   ['source', new Map([['1001', '10'], ['1002', undefined], ['1003', '5']])],
 ]);
 const domainsBySeriesId: MapSeriesDomainCache = new Map([['source', { type: 'uat' }]]);
+
+describe('the value a place shows', () => {
+  const own = { seriesId: 's', valuesBySeriesId: new Map([['s', new Map([['1', '12'], ['3', '7']])]]), domainsBySeriesId: new Map(), groupValuesBySirutaCode: new Map() }
+  const displayValuesBySeriesId = new Map([['s', new Map([['1', undefined], ['2', '40']])]])
+
+  it('is its group’s, a missing one included, and its own outside the groups', () => {
+    expect(resolveShownValue({ ...own, displayValuesBySeriesId, sirutaCode: '1' })).toBeUndefined()
+    expect(resolveShownValue({ ...own, displayValuesBySeriesId, sirutaCode: '2' })).toBe('40')
+    expect(resolveShownValue({ ...own, displayValuesBySeriesId, sirutaCode: '3' })).toBe('7')
+    expect(resolveShownValue({ ...own, displayValuesBySeriesId: undefined, sirutaCode: '1' })).toBe('12')
+  })
+})
 
 describe('map analytics render units', () => {
   it('sums the members with a value and counts them on the render unit', () => {

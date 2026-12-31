@@ -66,9 +66,9 @@ const NAME_COLLATOR = new Intl.Collator('ro', { sensitivity: 'base' })
 
 type Row = AdvancedMapAnalyticsTableRow
 
-/** The enabled series' values before value filters: with no filters, exactly the editor's `valuesBySeriesId`. */
+/** The series' values before value filters, with those of a switched-off series a grouped one can read. */
 function valuesBeforeFilters(data: MapViewerTableData): MapSeriesVectorCache {
-  return new Map([...data.valuesBySeriesId].map(([id, filtered]) => [id, data.unfilteredValuesBySeriesId.get(id) ?? filtered]))
+  return new Map([...data.valuesBySeriesId, ...data.unfilteredValuesBySeriesId])
 }
 
 /**

@@ -111,7 +111,6 @@ import {
   buildGroupMetadataById,
   buildGroupingValuesBySiruta,
   getGroupMetadataKey,
-  resolveSeriesDisplayValueForSiruta,
 } from '@/lib/map-series/grouping';
 import { AdvancedMapAnalyticsBinsModal } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal';
 import { AdvancedMapAnalyticsBinsPanel } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel';
@@ -146,6 +145,7 @@ import {
 import {
   buildActiveMapRenderUnitContext,
   buildManualGroupDisplayValuesBySeriesId,
+  resolveShownValue,
 } from './map-analytics-render-units';
 import {
   applySetActiveSeries,
@@ -2921,24 +2921,22 @@ export function MapAnalyticsWorkspace({
 
     return enabledSeries.map((series) => {
       const unit = resolveSeriesDisplayUnit(series, unitsBySeriesId, displayUnitOverridesBySeriesId);
-      const filteredValue =
-        manualGroupDisplayValuesBySeriesId?.get(series.id)?.get(selectedMapEntity.sirutaCode) ??
-        resolveSeriesDisplayValueForSiruta({
-          seriesId: series.id,
-          sirutaCode: selectedMapEntity.sirutaCode,
-          valuesBySeriesId,
-          domainsBySeriesId,
-          groupValuesBySirutaCode,
-        });
-      const unfilteredValue =
-        unfilteredManualGroupDisplayValuesBySeriesId?.get(series.id)?.get(selectedMapEntity.sirutaCode) ??
-        resolveSeriesDisplayValueForSiruta({
-          seriesId: series.id,
-          sirutaCode: selectedMapEntity.sirutaCode,
-          valuesBySeriesId: unfilteredValuesBySeriesId,
-          domainsBySeriesId,
-          groupValuesBySirutaCode,
-        });
+      const filteredValue = resolveShownValue({
+        displayValuesBySeriesId: manualGroupDisplayValuesBySeriesId,
+        seriesId: series.id,
+        sirutaCode: selectedMapEntity.sirutaCode,
+        valuesBySeriesId,
+        domainsBySeriesId,
+        groupValuesBySirutaCode,
+      });
+      const unfilteredValue = resolveShownValue({
+        displayValuesBySeriesId: unfilteredManualGroupDisplayValuesBySeriesId,
+        seriesId: series.id,
+        sirutaCode: selectedMapEntity.sirutaCode,
+        valuesBySeriesId: unfilteredValuesBySeriesId,
+        domainsBySeriesId,
+        groupValuesBySirutaCode,
+      });
       const isFilteredOut = filteredValue === undefined && unfilteredValue !== undefined;
 
       return {
@@ -3062,9 +3060,9 @@ export function MapAnalyticsWorkspace({
       activeGroupWorkspace: activeTableGroupWorkspace,
       seriesColumns,
       enabledSeries,
-      valuesBySeriesId,
+      // A grouped series can read one that is switched off: its members' own values are among the unfiltered ones.
+      valuesBySeriesId: new Map([...unfilteredValuesBySeriesId, ...valuesBySeriesId]),
       mapValuesBySeriesId,
-      displayValuesBySeriesId: manualGroupDisplayValuesBySeriesId,
       domainsBySeriesId,
       groupValuesBySirutaCode,
       uatMetadataBySirutaCode,
@@ -3081,12 +3079,12 @@ export function MapAnalyticsWorkspace({
     groupValuesBySeriesId,
     groupValuesBySirutaCode,
     isTableComputationEnabled,
-    manualGroupDisplayValuesBySeriesId,
     mapValuesBySeriesId,
     seriesColumns,
     showTableMemberValues,
     tableRowMode,
     uatMetadataBySirutaCode,
+    unfilteredValuesBySeriesId,
     valuesBySeriesId,
   ]);
   const tableRows = tableRowsResult.rows;
@@ -3232,14 +3230,14 @@ export function MapAnalyticsWorkspace({
       }
 
       const seriesRows = enabledSeries.map((series) => {
-        const seriesValue = manualGroupDisplayValuesBySeriesId?.get(series.id)?.get(sirutaCode) ??
-          resolveSeriesDisplayValueForSiruta({
-            seriesId: series.id,
-            sirutaCode,
-            valuesBySeriesId,
-            domainsBySeriesId,
-            groupValuesBySirutaCode,
-          });
+        const seriesValue = resolveShownValue({
+          displayValuesBySeriesId: manualGroupDisplayValuesBySeriesId,
+          seriesId: series.id,
+          sirutaCode,
+          valuesBySeriesId,
+          domainsBySeriesId,
+          groupValuesBySirutaCode,
+        });
         const unit = resolveSeriesDisplayUnit(series, unitsBySeriesId, displayUnitOverridesBySeriesId);
         const formattedValue = formatAdvancedMapAnalyticsSeriesValue(seriesValue, unit);
         return {
@@ -3265,14 +3263,14 @@ export function MapAnalyticsWorkspace({
         .join('');
 
       const activeSeriesValue = activeSeriesId
-        ? manualGroupDisplayValuesBySeriesId?.get(activeSeriesId)?.get(sirutaCode) ??
-          resolveSeriesDisplayValueForSiruta({
-              seriesId: activeSeriesId,
-              sirutaCode,
-              valuesBySeriesId,
-              domainsBySeriesId,
-              groupValuesBySirutaCode,
-            })
+        ? resolveShownValue({
+            displayValuesBySeriesId: manualGroupDisplayValuesBySeriesId,
+            seriesId: activeSeriesId,
+            sirutaCode,
+            valuesBySeriesId,
+            domainsBySeriesId,
+            groupValuesBySirutaCode,
+          })
         : undefined;
       const activeClassification = binsCanApply
         ? binsClassification.groupsBySiruta.get(activeClassificationKey) ??
