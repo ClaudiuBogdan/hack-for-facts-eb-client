@@ -642,6 +642,22 @@ describe('ProcurementSupplierPage', () => {
     expect(screen.getByRole('link', { name: 'Profilul firmei' }).getAttribute('href')).toBe('/companies/9813902')
   })
 
+  it('gives the firm’s size only from figures its statement’s check admits, as the firm’s own page does', () => {
+    const registry = supplierProfile().registry!
+    const [statement] = registry.financials
+    const withStatus = (status: 'reported' | 'held_profile') => ({
+      ...registry,
+      financials: [{ ...statement!, qualification: { ...statement!.qualification, statuses: { ...statement!.qualification.statuses!, turnover: status, employees: status } } }],
+    })
+    const admitted = renderToStaticMarkup(page({}, { choice: 2025, profile: supplierProfile({ registry: withStatus('reported') }) }))
+    expect(admitted).toContain('Angajați, 2025')
+    expect(admitted).toContain('Cifra de afaceri, 2025')
+    const held = renderToStaticMarkup(page({}, { choice: 2025, profile: supplierProfile({ registry: withStatus('held_profile') }) }))
+    expect(held).toContain('Profilul firmei')
+    expect(held).not.toContain('Angajați')
+    expect(held).not.toContain('Cifra de afaceri')
+  })
+
   it('says of a domestic public NGO with no company profile only that none is available — no register absence, no nationality', async () => {
     // Synthetic: a public NGO of the platform (CUI 9900007, the companies reader's own NGO test key) selling to the
     // state. The companies API answers `company: null` for it: it is no public company of the directory, whatever
