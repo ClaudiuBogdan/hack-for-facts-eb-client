@@ -7,6 +7,7 @@ import { useLegalActParliament } from '../hooks/use-legal-act-parliament'
 import { formatLegalDate, formatLegalNumber } from '../lib/legal-format'
 import { ActAccordionItem } from './act-accordion'
 import { ACT_LINK, ACT_RECORD_LINE } from './reader/act-page-grid'
+import { keepLanguage } from '@/lib/keep-language'
 
 /**
  * The law's way through Parliament: the bill it came from and its final votes, each linked to its own page (owner,
@@ -43,7 +44,7 @@ export function ActParliamentBand({ actId }: { readonly actId: string }) {
           <li key={bill.billKey} className={ACT_RECORD_LINE}>
             <span className="text-muted-foreground">{t({ context: 'legal act', message: 'Proiect de lege' })}</span>
             <span className="min-w-0">
-              <Link to="/parlament/proiecte/$billId" params={{ billId: bill.billKey }} className={ACT_LINK}>
+              <Link to="/parlament/proiecte/$billId" params={{ billId: bill.billKey }} search={keepLanguage as never} className={ACT_LINK}>
                 {bill.title}
               </Link>
               {bill.numbers.length > 0 ? <span className="mt-0.5 block tabular-nums text-muted-foreground">{bill.numbers.join(', ')}</span> : null}
@@ -55,7 +56,7 @@ export function ActParliamentBand({ actId }: { readonly actId: string }) {
             {/* The cell stays when there is no date, so the vote keeps its column. */}
             <span id={`act-parliament-vote-${index}`} className="tabular-nums text-muted-foreground">{vote.date === null ? null : formatLegalDate(vote.date, i18n.locale)}</span>
             <span className="min-w-0">
-              <Link to="/parlament/voturi/$chamber/$voteId" params={{ chamber: toVoteDetailChamberParam(vote.chamber), voteId: vote.voteKey }} aria-describedby={`act-parliament-vote-${index}`} className={ACT_LINK}>
+              <Link to="/parlament/voturi/$chamber/$voteId" params={{ chamber: toVoteDetailChamberParam(vote.chamber), voteId: vote.voteKey }} search={keepLanguage as never} aria-describedby={`act-parliament-vote-${index}`} className={ACT_LINK}>
                 {vote.motion === 'rejection' ? t`Vot final pentru respingere, ${getVoteChamberLabel(vote.chamber)}` : t`Vot final, ${getVoteChamberLabel(vote.chamber)}`}
               </Link>
               <VoteFigures vote={vote} locale={i18n.locale} />

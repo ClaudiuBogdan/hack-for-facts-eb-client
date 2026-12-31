@@ -13,6 +13,7 @@ import { LEGAL_DOMAIN_SLUGS, legalDomainLabel } from '../lib/legal-domains'
 import { formatLegalNumber } from '../lib/legal-format'
 import { useLegislationDomainCounts } from '../hooks/use-legislation'
 import { LegislationSection } from './legislation-section'
+import { inReadersLanguage } from '../lib/link-language'
 
 /** Column count per breakpoint, matching the grid classes below. */
 const DOMAIN_GRID_COLUMNS = [2, 3, 4] as const
@@ -82,7 +83,7 @@ export function LegislationDomainGrid() {
             <Link
               key={slug}
               to="/legislation/search"
-              search={{ domeniu: slug, stare: 'in-vigoare' }}
+              search={inReadersLanguage({ domeniu: slug, stare: 'in-vigoare' })}
               className={cn(
                 legislationCellClassName,
                 'transition-colors hover:bg-[var(--pnrr-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)]',

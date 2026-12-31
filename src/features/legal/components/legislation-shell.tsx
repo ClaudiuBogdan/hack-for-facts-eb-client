@@ -11,6 +11,7 @@ import { CruxMarks } from '@/features/landing/components/hero-chrome'
 import { cn } from '@/lib/utils'
 import type { DataStatus } from '@/schemas/elections'
 import { formatLegalDate } from '../lib/legal-format'
+import { keepLanguage } from '@/lib/keep-language'
 
 export type LegislationTab = 'analiza' | 'cauta' | 'modificari'
 
@@ -78,7 +79,7 @@ export function LegislationShell({ activeTab, measuredAt, dataStatus, children }
         <RuledFrame className="py-8 sm:py-10">
           <MonoLabel className="flex flex-wrap items-center gap-2 text-muted-foreground">
             {/* exact: on /legislation/changes the way home is not the current page */}
-            <Link to="/legislation" activeOptions={{ exact: true }} className="group inline-flex min-h-11 items-center gap-1.5 hover:text-foreground sm:min-h-0">
+            <Link to="/legislation" search={keepLanguage as never} activeOptions={{ exact: true }} className="group inline-flex min-h-11 items-center gap-1.5 hover:text-foreground sm:min-h-0">
               <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
               <span>{t`Legislație`}</span>
             </Link>
@@ -116,6 +117,7 @@ export function LegislationShell({ activeTab, measuredAt, dataStatus, children }
                 <li key={page.id} className="shrink-0">
                   <Link
                     to={page.to}
+                    search={keepLanguage as never}
                     aria-current={isCurrent ? 'page' : undefined}
                     className={cn(
                       // the row scrolls sideways, so an outward focus outline would be clipped: draw it inside

@@ -32,6 +32,7 @@ import {
   type LinkKind,
 } from './legislation-hub-lib'
 import { Band, BandNote, BarRows, CAPTION_CLASS, Figure, MORE_LINK_CLASS, PendingBar, PendingRows, TwoColumns, type BarRow } from './legislation-hub-parts'
+import { inReadersLanguage } from '../../lib/link-language'
 
 /**
  * The legislation hub's sections, drawn as the companies hub draws its own (owner, 25 November 2026): no
@@ -166,7 +167,7 @@ export function ChangesBand() {
       ) : (
         <PendingRows rows={CHANGES_SHOWN / 2} />
       )}
-      <Link to="/legislation/changes" className={MORE_LINK_CLASS}>
+      <Link to="/legislation/changes" search={keepLanguage as never} className={MORE_LINK_CLASS}>
         <Trans>Toate modificările</Trans> →
       </Link>
     </Band>
@@ -194,7 +195,7 @@ export function FelulBand() {
       key === null
         ? undefined
         : (children, className) => (
-            <Link to="/legislation/analytics" search={analysisSearch({ felul: key })} className={className}>
+            <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ felul: key }))} className={className}>
               {children}
             </Link>
           ),
@@ -243,7 +244,7 @@ export function FelulBand() {
         <PendingRows rows={6} />
       )}
       <div className="flex flex-wrap gap-x-6">
-        <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'felul' })} className={MORE_LINK_CLASS}>
+        <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ vedere: 'felul' }))} className={MORE_LINK_CLASS}>
           <Trans>Deschide în analiză, după felul actului</Trans> →
         </Link>
       </div>
@@ -273,7 +274,7 @@ export function IssuersBand() {
     label: r.key,
     acts: r.acts,
     link: (children, className) => (
-      <Link to="/legislation/analytics" search={analysisSearch({ emitent: r.key })} className={className}>
+      <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ emitent: r.key }))} className={className}>
         {children}
       </Link>
     ),
@@ -323,7 +324,7 @@ export function IssuersBand() {
       ) : (
         <PendingRows rows={ISSUERS_SHOWN / 2} />
       )}
-      <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'emitent' })} className={MORE_LINK_CLASS}>
+      <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ vedere: 'emitent' }))} className={MORE_LINK_CLASS}>
         <Trans>Deschide în analiză, după emitent</Trans> →
       </Link>
     </Band>
@@ -389,7 +390,7 @@ export function YearsBand() {
       ) : (
         <div className="h-60 animate-pulse bg-muted/40 motion-reduce:animate-none sm:h-72" aria-hidden="true" />
       )}
-      <Link to="/legislation/analytics" search={analysisSearch({ forma: 'timp' })} className={MORE_LINK_CLASS}>
+      <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ forma: 'timp' }))} className={MORE_LINK_CLASS}>
         <Trans>Deschide în analiză, în timp</Trans> →
       </Link>
     </Band>
@@ -505,7 +506,7 @@ export function LinksBand() {
       ) : (
         <PendingRows rows={3} />
       )}
-      <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'legaturi' })} className={MORE_LINK_CLASS}>
+      <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ vedere: 'legaturi' }))} className={MORE_LINK_CLASS}>
         <Trans>Deschide în analiză, legăturile</Trans> →
       </Link>
     </Band>

@@ -55,13 +55,16 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
     readonly children: ReactNode
     readonly to: string
     readonly params?: Record<string, string>
-    readonly search?: Record<string, string>
+    readonly search?: (previous: Record<string, unknown>) => Record<string, string>
     readonly className?: string
-  }) => (
-    <a href={`${params?.actId ? to.replace('$actId', params.actId) : to}${search ? `?${new URLSearchParams(search).toString()}` : ''}`} className={className}>
-      {children}
-    </a>
-  ),
+  }) => {
+    const query = new URLSearchParams(search?.({})).toString()
+    return (
+      <a href={`${params?.actId ? to.replace('$actId', params.actId) : to}${query ? `?${query}` : ''}`} className={className}>
+        {children}
+      </a>
+    )
+  },
   useNavigate: () => navigateMock,
 }))
 

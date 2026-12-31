@@ -32,6 +32,7 @@ import { ListDataLimit } from './list-data-limit'
 import { ListStatusBadge } from './list-status-badge'
 import { LegislationActiveFilters, LegislationFilterButton, LegislationFilterPanel } from './legislation-search-filters'
 import { LegislationSearchProvision } from './legislation-search-provision'
+import { keepLanguage } from '@/lib/keep-language'
 
 /** Three ways to ask, each example a measured hit on the dev API (26 November 2026). */
 const WAYS = [
@@ -812,7 +813,7 @@ function ActRow({ hit, words, provisions }: { readonly hit: LegalSearchActHit; r
       <p className="hidden pt-1 text-sm tabular-nums text-muted-foreground sm:block">{hit.act.actYear ?? ''}</p>
       <div className="min-w-0">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <Link to="/legislation/acts/$actId" params={{ actId: hit.act.actId }} className="line-clamp-2 text-lg font-medium leading-snug text-foreground underline-offset-4 hover:underline">
+          <Link to="/legislation/acts/$actId" params={{ actId: hit.act.actId }} search={keepLanguage as never} className="line-clamp-2 text-lg font-medium leading-snug text-foreground underline-offset-4 hover:underline">
             <Marked text={searchHitName(hit)} words={words} />
           </Link>
           <ListStatusBadge status={hit.act.status} />
@@ -850,7 +851,7 @@ function ProvisionsRow({ actId, citation, provisions }: { readonly actId: string
     <li className={cn('py-5', ROW_GRID)}>
       <span className="hidden sm:block" aria-hidden="true" />
       <div className="min-w-0">
-        <Link to="/legislation/acts/$actId" params={{ actId }} className="line-clamp-2 text-lg font-medium leading-snug text-foreground underline-offset-4 hover:underline">
+        <Link to="/legislation/acts/$actId" params={{ actId }} search={keepLanguage as never} className="line-clamp-2 text-lg font-medium leading-snug text-foreground underline-offset-4 hover:underline">
           {citation ?? t`Actul ${actId}`}
         </Link>
         <div className="mt-3 space-y-3">
@@ -896,7 +897,7 @@ function LeadAct({ lead, hit, provisions }: { readonly lead: LegalResolveHit; re
       ) : null}
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button asChild>
-          <Link to="/legislation/acts/$actId" params={{ actId: lead.value }}>
+          <Link to="/legislation/acts/$actId" params={{ actId: lead.value }} search={keepLanguage as never}>
             {t`Deschide actul`}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -939,7 +940,7 @@ function ChooseAct({ hits, title }: { readonly hits: readonly LegalResolveHit[];
           const status = legalActStatusSchema.safeParse(hit.hint)
           return (
             <li key={`${hit.value}-${hit.label}`}>
-              <Link to="/legislation/acts/$actId" params={{ actId: hit.value }} className="group flex min-h-11 items-center justify-between gap-4 py-2.5 transition-colors hover:bg-muted/40">
+              <Link to="/legislation/acts/$actId" params={{ actId: hit.value }} search={keepLanguage as never} className="group flex min-h-11 items-center justify-between gap-4 py-2.5 transition-colors hover:bg-muted/40">
                 <span className="min-w-0 text-base font-medium text-foreground group-hover:underline group-hover:underline-offset-4 sm:truncate">{hit.label}</span>
                 {status.success ? <LegalStatusBadge status={status.data} /> : hit.hint !== null ? <span className="shrink-0 text-xs text-muted-foreground">{hit.hint}</span> : null}
               </Link>

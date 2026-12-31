@@ -17,7 +17,7 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search, params: _params, hash, preload: _preload, ...props }: Record<string, unknown> & { readonly children: ReactNode; readonly to: string }) => (
     <a
       href={to}
-      data-search={search === undefined || typeof search === 'function' ? undefined : JSON.stringify(search)}
+      data-search={typeof search === 'function' ? JSON.stringify(search({})) : undefined}
       data-hash={typeof hash === 'string' ? hash : undefined}
       {...props}
     >
