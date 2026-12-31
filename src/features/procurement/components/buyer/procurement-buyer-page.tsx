@@ -24,7 +24,7 @@ import type { HomeSection } from '../../lib/home-links'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
 import { buildInstitutionDocumentTitle } from '../../lib/procurement-page-titles'
 import { newestYearWithRecords } from '../../lib/profile-model'
-import { RECENT, isPartYear, periodYear, type PeriodChoice } from '../../lib/profile-period'
+import { RECENT, answersChoice, isPartYear, periodYear, type PeriodChoice } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
 import { comparableYears } from '../../lib/supplier-links'
 import { HomeBand } from '../home/home-chrome'
@@ -138,6 +138,8 @@ export function ProcurementBuyerPage({ cui, search, initial }: { readonly cui: s
   // The last twelve months could not be told when the profile was read: it shows the last complete year, and says so. The records,
   // read for the period asked, never fall back — they wait; once they land, the cutoff reads again, and so is the profile.
   const fellBack = profile !== undefined && !profileQuery.isPlaceholderData && choice === RECENT && profile.period.kind !== 'recent'
+  // The largest purchases stand only under the figures of the period they were read for, as on the supplier's page.
+  const recordsShown = profile !== undefined && !profileQuery.isPlaceholderData && !fellBack && answersChoice(profile.period, choice) ? recordsQuery.data : undefined
   const { refetch: refetchProfile } = profileQuery
   useEffect(() => {
     if (fellBack && recordsQuery.dataUpdatedAt > profileQuery.dataUpdatedAt) void refetchProfile()
@@ -174,7 +176,7 @@ export function ProcurementBuyerPage({ cui, search, initial }: { readonly cui: s
           choice={choice}
           busy={profileQuery.isPlaceholderData}
           records={{
-            data: fellBack ? undefined : recordsQuery.data,
+            data: recordsShown,
             isError: recordsQuery.isError,
             retry: () => void recordsQuery.refetch(),
           }}

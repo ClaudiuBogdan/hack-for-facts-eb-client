@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Answer, PopulationCounts } from '../../hooks/use-procurement-analytics'
-import { carriedOnSwitch, drillTakes, populationQuestion, queryOf, unreadParams, withPopulation } from '../../lib/analytics-model'
+import { carriedOnSwitch, drillTakes, populationQuestion, queryOf, searchOf, unreadParams, withPopulation } from '../../lib/analytics-model'
 import { PopulationNav } from './analytics-head'
 import { QUESTIONS, questionServed, type Question } from '../../lib/analytics-questions'
 import { readoutNotes } from './analytics-view'
@@ -129,5 +129,12 @@ describe('round 2 (Sol review, PROC-003)', () => {
   it('offers no ready question about a filter its population cannot take', () => {
     expect(QUESTIONS.find((item) => item.id === 'negociere')).toSatisfy((item: Question) => !questionServed(item))
     expect(QUESTIONS.filter((item) => questionServed(item)).length).toBeGreaterThan(5)
+  })
+
+  it('offers no ready question the page would answer by another grouping', () => {
+    // Where the firms are is served by no source: the page would list the county's institutions instead.
+    expect(QUESTIONS.find((item) => item.id === 'local')).toSatisfy((item: Question) => !questionServed(item))
+    const offered = QUESTIONS.filter((item) => questionServed(item)).map((item) => JSON.stringify(searchOf(item.query)))
+    expect(new Set(offered).size).toBe(offered.length)
   })
 })

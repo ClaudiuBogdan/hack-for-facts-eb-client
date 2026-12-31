@@ -266,6 +266,12 @@ function WinnerYearSelect({ value, floor, onChoice }: { readonly value: number |
           {listed.map((option) => (
             <SelectItem key={option} value={String(option)} textValue={String(option)} className="rounded-none py-2 font-semibold tabular-nums">
               {option}
+              {option === newest ? (
+                <MonoLabel className="ml-4 text-amber-700 dark:text-amber-300">
+                  <span className="sr-only">, </span>
+                  {t`incomplet`}
+                </MonoLabel>
+              ) : null}
             </SelectItem>
           ))}
         </SelectContent>

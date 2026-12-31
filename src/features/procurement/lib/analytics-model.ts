@@ -666,26 +666,22 @@ export function repaired(query: Query): Query {
 }
 
 /** A row's drill: its filter added, the group-by moved to the next natural axis. */
-export function drilled(query: Query, group: GroupBy, key: string): Query {
+export function drilled(query: Query, group: GroupBy, key: string, window: ResolvedPeriod | null = null): Query {
   // A record is not drilled: its row opens its own page.
   if (group.axis === 'inregistrari') return query
   if (group.axis === 'timp') {
-    // A year opens its months; a month or a quarter becomes the period.
-    if (group.bucket === 'year') return repaired({ ...query, period: { kind: 'year', year: Number(key) }, dupa: { axis: 'timp', bucket: 'month' } })
-    const range = group.bucket === 'month' ? { from: key, to: key } : quarterMonths(key)
-    return repaired({ ...query, period: { kind: 'months', from: range.from ?? key, to: range.to ?? key }, dupa: defaultGroupOf(query) })
+    // A year opens its months; a month or a quarter becomes the period. A bucket the reader's period cuts opens only the
+    // months it shows; one that only the data's cutoff cuts stays whole (`resolvePeriod` ends it there).
+    const whole = bucketMonths(key)
+    const from = window && window.from > whole.from ? window.from : whole.from
+    const to = query.period.kind === 'months' && query.period.to < whole.to ? query.period.to : whole.to
+    const period: Period = group.bucket === 'year' && from === whole.from && to === whole.to ? { kind: 'year', year: Number(key) } : { kind: 'months', from, to }
+    return repaired({ ...query, period, dupa: group.bucket === 'year' ? { axis: 'timp', bucket: 'month' } : defaultGroupOf(query) })
   }
   const value = group.axis === 'cpv' ? cpvPrefix(key, group.level) : key
   const filters = { ...query.filters, [group.axis]: { level: group.level, values: [value] } }
   const next = nextGroupAfter(group, { ...query, filters })
   return repaired({ ...query, filters, dupa: next })
-}
-
-function quarterMonths(key: string): { from?: string; to?: string } {
-  const match = /^(\d{4})-Q([1-4])$/u.exec(key)
-  if (!match) return {}
-  const first = (Number(match[2]) - 1) * 3 + 1
-  return { from: `${match[1]}-${String(first).padStart(2, '0')}`, to: `${match[1]}-${String(first + 2).padStart(2, '0')}` }
 }
 
 /** Where a click leads: an institution to its firms, a firm to its institutions, a category one level down (then its firms), a place one level down (then its institutions). */

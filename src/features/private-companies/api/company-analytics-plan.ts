@@ -194,17 +194,18 @@ export function planBreakdown(question: ResolvedQuestion, dimension: CompanyAnal
   }
 }
 
+/** A cohort selected in the year cannot follow the companies that did not file then: the API refuses the pair. */
+export const seriesUnfollowed = (question: ResolvedQuestion): boolean => question.cohortMode === 'REFERENCE_YEAR' && question.scope.filing === 'NOT_FILED'
+
 /** Every fiscal year of the release, gaps included: a year the measure lacks is drawn as a gap, never left out. */
 export function planSeries(question: ResolvedQuestion, release: CompanyAnalysisRelease): PlannedRead<CompanyAnalysisSeries> {
   const fromYear = release.fiscalYears[0] ?? question.year
   const toYear = release.fiscalYears[release.fiscalYears.length - 1] ?? question.year
   const request = { release: question.release, scope: question.scope, metric: question.metric, cohortMode: question.cohortMode, fromYear, toYear }
-  // A cohort selected in the year cannot follow the companies that did not file then: the API refuses the pair.
-  const followsNonFilers = question.cohortMode === 'REFERENCE_YEAR' && question.scope.filing === 'NOT_FILED'
   return {
     key: companyAnalyticsKeys.series(request.release, request.scope, request.metric, request.cohortMode, fromYear, toYear),
     read: (signal) => readCompanyAnalysisSeries(request, signal),
-    enabled: question.problems.length === 0 && !followsNonFilers,
+    enabled: question.problems.length === 0 && !seriesUnfollowed(question),
   }
 }
 
