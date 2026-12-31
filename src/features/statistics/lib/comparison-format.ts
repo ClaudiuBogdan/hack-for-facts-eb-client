@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro'
+import { nameWithCounty } from '@/lib/name-with-county'
 import { normalizeRomanianDiacritics } from './territory'
 
 /**
@@ -92,12 +93,7 @@ export function comparisonPlaceName(raw: string): { readonly name: string; reado
   }
 }
 
-const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-
 /** The place's name in a title, with its county where the name does not already say it: many places share a name. */
 export function placeNameInTitle(rawName: string, countyName: string | null | undefined): string {
-  const { name } = comparisonPlaceName(rawName)
-  // The county's whole name („Cluj-Napoca”, not „Albac” in Alba).
-  const words = (value: string) => ` ${fold(value).replace(/[-()]/gu, ' ')} `
-  return !countyName || words(name).includes(words(countyName)) ? name : `${name} (${countyName})`
+  return nameWithCounty(comparisonPlaceName(rawName).name, countyName)
 }
