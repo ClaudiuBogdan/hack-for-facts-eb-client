@@ -24,6 +24,7 @@ import { PnrrCurrencyNote } from "./pnrr-currency-note";
 import { PnrrDashboardReleaseContext } from "../lib/pnrr-release-context";
 import { PnrrContentSkeleton } from "./PnrrSkeleton";
 import { PnrrHeader } from "./PnrrHeader";
+import { PnrrOverviewDetails } from "./pnrr-headlines";
 import { PnrrOverview } from "./tabs/PnrrOverview";
 import {
   PnrrFilterSheet,
@@ -376,6 +377,16 @@ function PnrrDashboardContent({
               />
             )}
           </Suspense>
+        )}
+        {/* The help names a contract left out of the totals and points to the bottom of the page, on every tab. */}
+        {view !== "overview" && isViewReady && filteredAggregates?.repeatedContract && (
+          <div className="mt-8">
+            <PnrrOverviewDetails
+              stats={filteredAggregates}
+              filtered={hasScopedFilters}
+              release={release?.releaseId === serverOverview?.fileSetId ? release : null}
+            />
+          </div>
         )}
       </main>
 
