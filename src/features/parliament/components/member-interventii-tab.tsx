@@ -116,7 +116,9 @@ export function MemberInterventiiTab({ member, search }: Props) {
     q,
   )
   const activity = activityQuery.data ?? undefined
-  const isActivityLoading = bootstrap.isLoading || activityQuery.isLoading
+  // A read that failed, or answered nothing, is not a year without speeches; a paused one is still a wait.
+  const activityFailed = [bootstrap, activityQuery].some((read) => read.isError || read.data === null)
+  const isActivityLoading = !activityFailed && (bootstrap.isPending || activityQuery.isPending)
 
   const {
     data,
@@ -266,6 +268,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
             year={year}
             onSelectYear={(next) => commit({ an: next })}
             isLoading={isActivityLoading}
+            {...(activityFailed && { emptyLabel: t`Activitatea pe zile nu a putut fi încărcată.` })}
           />
         </div>
       </details>

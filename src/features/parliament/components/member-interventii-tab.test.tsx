@@ -254,6 +254,21 @@ describe('member interventions — toolbar and states', () => {
     expect(details).toHaveTextContent(/Activitatea în plen pe zile/)
   })
 
+  it('a calendar that failed to load is not a year without speeches', () => {
+    mockSpeeches([speech({ speechKey: 'a' })])
+    for (const state of [{ isError: true, error: new Error('boom') }, { data: null }]) {
+      useParliamentMemberSpeechActivity.mockReturnValue({ ...idle, ...state })
+      const { unmount } = render(<MemberInterventiiTab member={member} search={{}} />)
+      expect(screen.getByText('Activitatea pe zile nu a putut fi încărcată.')).toBeInTheDocument()
+      expect(screen.queryByText(/Nicio intervenție în plen în/u)).not.toBeInTheDocument()
+      unmount()
+    }
+    // Paused, with no connection: a wait.
+    useParliamentMemberSpeechActivity.mockReturnValue({ ...idle, isPending: true })
+    render(<MemberInterventiiTab member={member} search={{}} />)
+    expect(screen.queryByText(/Nicio intervenție în plen în|nu a putut fi încărcată/u)).not.toBeInTheDocument()
+  })
+
   it('reuses the shared availability/provenance failure language', () => {
     useParliamentMemberSpeeches.mockReturnValue({
       ...idle,
