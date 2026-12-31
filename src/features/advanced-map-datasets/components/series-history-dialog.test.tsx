@@ -23,6 +23,14 @@ const snapshot = (id: number | undefined, source: 'auto' | 'manual', values: rea
 })
 
 describe('SeriesHistoryDialog', () => {
+  it('does not count the values of the versions while it is closed', () => {
+    const closed = snapshot(1, 'auto', ['4'])
+    const readRows = vi.fn(() => closed.draft.rows)
+    const draft = Object.defineProperty({ ...closed.draft }, 'rows', { get: readRows })
+    render(<SeriesHistoryDialog open={false} snapshots={[{ ...closed, draft }]} onClose={vi.fn()} onKeep={vi.fn()} onRestore={vi.fn()} />)
+    expect(readRows).not.toHaveBeenCalled()
+  })
+
   it('lists this browser’s versions with their values and kind, and restores or keeps one', () => {
     const props = { onClose: vi.fn(), onKeep: vi.fn(), onRestore: vi.fn() }
     render(<SeriesHistoryDialog open snapshots={[snapshot(2, 'manual', ['1', '', '2,5']), snapshot(1, 'auto', ['4'])]} {...props} />)

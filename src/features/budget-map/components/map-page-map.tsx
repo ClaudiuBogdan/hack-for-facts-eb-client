@@ -51,6 +51,7 @@ export default function MapPageMap({
   const codes = useMemo(() => (county ? labels?.counties.id : labels?.uats.id) ?? [], [labels, county])
   const values = useMemo(() => (figures ? measureValues(measure, codes, figures) : []), [measure, codes, figures])
   const scale = useMemo(() => measure.scale(values), [measure, values])
+  const coverage = useMemo(() => coverageOf(values), [values])
   const valueOf = useMemo(() => {
     const byCode = new Map(codes.map((code, i) => [code, values[i] ?? null]))
     return (code: string) => byCode.get(code) ?? null
@@ -168,7 +169,7 @@ export default function MapPageMap({
         scale={figures ? scale : null}
         active={valueOf(tooltip?.siruta ?? popover?.siruta ?? '')}
         // „# primării fără date" counts primării: on the county level every county has a figure or the legend says nothing.
-        coverage={figures && labels && !county ? coverageOf(values) : null}
+        coverage={figures && labels && !county ? coverage : null}
         outsideMap={county ? 0 : outsideMap}
         year={year}
         basis={basis}
