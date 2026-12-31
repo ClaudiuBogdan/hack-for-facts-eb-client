@@ -235,7 +235,10 @@ function UntypedNote({ count }: { readonly count: number }) {
   )
 }
 
-/** The list under the controls, in every state: read in progress, a read failed, nothing passes the filters, or the rows. */
+/**
+ * The list under the controls, in every state: read in progress, a read failed, nothing passes the filters, or the rows.
+ * While a read has failed, „nothing passes the filters" is not known: the failure stands alone.
+ */
 function CommitteesBody({ model }: { readonly model: CommitteesListModel }) {
   if (model.isLoading) {
     return (
@@ -249,7 +252,7 @@ function CommitteesBody({ model }: { readonly model: CommitteesListModel }) {
       <FailedReads model={model} />
       {model.chambers.length === 0 ? null : (
         <div aria-busy={model.isUpdating || undefined} className={cn('transition-opacity', model.isUpdating && 'opacity-60')}>
-          {model.total === 0 ? <EmptyList q={model.search.q} /> : model.single ? <ChambersView view={model.view} nested={false} /> : <LegislatureSections model={model} />}
+          {model.total === 0 ? (model.failed.length === 0 ? <EmptyList q={model.search.q} /> : null) : model.single ? <ChambersView view={model.view} nested={false} /> : <LegislatureSections model={model} />}
         </div>
       )}
       {model.untypedHidden > 0 ? <UntypedNote count={model.untypedHidden} /> : null}
