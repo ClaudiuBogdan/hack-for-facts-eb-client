@@ -7,7 +7,6 @@ import type { PnrrProject, PnrrSearchState } from '@/schemas/pnrr'
 import { apiFetch } from '@/lib/api/api-auth'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
-import type { PnrrMapSeriesId } from './usePnrrMapSeries'
 import { pnrrLiveQueryKeys } from './use-pnrr-live-data'
 import { usePnrrDashboardReleaseId } from '../lib/pnrr-release-context'
 import {
@@ -31,6 +30,7 @@ import type {
   PnrrWorkerBeneficiaryDetail,
   PnrrWorkerBeneficiaryPage,
   PnrrWorkerFilterFacets,
+  PnrrMapSeriesId,
   PnrrWorkerMapModel,
   PnrrWorkerProjectPage,
 } from '../workers/pnrr-worker-types'
@@ -60,6 +60,7 @@ export class PnrrDashboardReleaseMismatchError extends Error {
 }
 
 const DASHBOARD_RETRY_COUNT = 1
+const INCOMPLETE_ANSWER_RETRY_MS = 30_000
 
 /** Never a release mismatch (the release is re-read) nor a page refused for want of sign-in (the same visitor gets the same answer). */
 function retryUnlessReleaseMismatch(failureCount: number, error: unknown) {
@@ -132,16 +133,18 @@ function sameReleasePlaceholder<TData>(releaseId: string | null) {
     previousQuery?.queryKey[1] === releaseId ? previousData : undefined
 }
 
-type PartOptions = {
+type PartOptions<TResult> = {
   readonly enabled: boolean
   readonly params?: PnrrOverviewPartParams
   readonly keepPrevious?: boolean
+  /** An answer that lacks something is asked for again, now and then while it is shown. */
+  readonly isComplete?: (data: TResult) => boolean
 }
 
 function usePnrrDashboardPart<TResult>(
   part: PnrrOverviewPart,
   search: Partial<PnrrSearchState> | undefined,
-  options: PartOptions,
+  options: PartOptions<TResult>,
 ) {
   const releaseId = usePnrrDashboardReleaseId()
   const queryClient = useQueryClient()
@@ -151,6 +154,9 @@ function usePnrrDashboardPart<TResult>(
     part,
     buildPnrrDashboardPartSearch(part, search),
   )
+
+  const isIncomplete = (data: TResult | undefined) =>
+    data !== undefined && options.isComplete?.(data) === false
 
   return useQuery<TResult>({
     queryKey: pnrrDashboardPartQueryKey(releaseId, part, partKey),
@@ -167,8 +173,9 @@ function usePnrrDashboardPart<TResult>(
         laterPage,
       ),
     enabled: options.enabled && releaseId !== null,
-    // A release-pinned answer never changes.
-    staleTime: Infinity,
+    // A complete release-pinned answer never changes.
+    staleTime: ({ state }) => (isIncomplete(state.data) ? 0 : Infinity),
+    refetchInterval: ({ state }) => (isIncomplete(state.data) ? INCOMPLETE_ANSWER_RETRY_MS : false),
     retry: retryUnlessReleaseMismatch,
     placeholderData:
       options.keepPrevious === false
@@ -278,7 +285,11 @@ export function usePnrrMapModel(
   return usePnrrDashboardPart<{ readonly mapModel: PnrrWorkerMapModel }>(
     'map',
     search,
-    { ...options, params: { series: mapSeriesId } },
+    {
+      ...options,
+      params: { series: mapSeriesId },
+      isComplete: ({ mapModel }) => mapModel.seriesId !== 'per-capita' || mapModel.populationYears !== undefined,
+    },
   )
 }
 

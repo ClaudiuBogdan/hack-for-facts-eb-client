@@ -8,9 +8,8 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { cn, formatCurrency, formatNumber, getUserLocale } from '@/lib/utils'
-import type { PnrrAggregates, PnrrRepeatedContract } from '@/schemas/pnrr'
-import type { Currency } from '@/schemas/charts'
-import { convertPnrrValue, formatPnrrCurrency } from '../lib/formatting'
+import { cleanPnrrSearch, type PnrrAggregates, type PnrrRepeatedContract, type PnrrSearchState } from '@/schemas/pnrr'
+import { convertPnrrValue, formatPnrrCurrency, type PnrrCurrencyChoice } from '../lib/formatting'
 import { formatPnrrSourceDate } from '../lib/pnrr-release-context'
 import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
@@ -41,18 +40,18 @@ function Figure({
   label,
   value: sourceValue,
   note,
-  currency,
+  choice,
   sourceCurrency = 'RON',
 }: {
   readonly label: string
   readonly value: number | null
   readonly note: string
-  readonly currency?: Currency
+  readonly choice?: PnrrCurrencyChoice
   readonly sourceCurrency?: 'EUR' | 'RON'
 }) {
-  const value = sourceValue != null && currency
-    ? convertPnrrValue(sourceValue, currency, sourceCurrency)
-    : sourceValue
+  const converted = sourceValue != null && choice ? convertPnrrValue(sourceValue, choice, sourceCurrency) : null
+  const value = converted ? converted.amount : sourceValue
+  const currency = converted?.currency
   const available = value !== null && Number.isFinite(value)
   const original =
     available && sourceValue != null && currency && currency !== sourceCurrency
@@ -112,7 +111,7 @@ export function PnrrHeadlines({
   readonly receipts: number | null
   readonly payments: number | null
 }) {
-  const currency = usePnrrCurrency()
+  const choice = usePnrrCurrency()
   const { projectCount, markedCompleteCount } = stats
   const records = formatNumber(stats.projectRecordCount)
   const completed =
@@ -130,28 +129,28 @@ export function PnrrHeadlines({
         {filtered ? (
           <Figure
             label={t`Listed EU funding`}
-            currency={currency}
+            choice={choice}
             value={stats.rawTotalValue}
             note={t`${records} records in this selection`}
           />
         ) : (
           <>
             <Figure
-              currency={currency}
+              choice={choice}
               label={t`Total PNRR allocation`}
               sourceCurrency="EUR"
               value={allocation}
               note={t`Romania’s approved budget`}
             />
             <Figure
-              currency={currency}
+              choice={choice}
               label={t`Received from the EU`}
               sourceCurrency="EUR"
               value={receipts}
               note={t`Funds received by Romania`}
             />
             <Figure
-              currency={currency}
+              choice={choice}
               label={t`Project payments`}
               sourceCurrency="EUR"
               value={payments}
@@ -200,8 +199,16 @@ function RepeatedContractNote({ contract }: { readonly contract: PnrrRepeatedCon
           recently: RON {counted} billion in EU funding. The other row, with RON {leftOut} billion, is left out of the
           totals. Check it in project{' '}
           <Link
-            to="/pnrr/proiecte/$projectKey"
-            params={{ projectKey: `mipe-engagement:${projectNumber}` }}
+            to="/pnrr"
+            search={(previous) =>
+              cleanPnrrSearch({
+                ...(previous as Partial<PnrrSearchState>),
+                view: 'overview',
+                panel: 'project',
+                panelProjectId: contract.projectId,
+              })
+            }
+            resetScroll={false}
             className="font-bold underline underline-offset-4"
           >
             {projectNumber}

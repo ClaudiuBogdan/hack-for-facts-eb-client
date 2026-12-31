@@ -626,13 +626,13 @@ describe('transformProject', () => {
     expect(p.locality).toBe('Județul Ilfov')
   })
 
-  it('assigns UAT from a local institution registry address', () => {
+  it('keeps the beneficiary in its own locality when that lies in the published county', () => {
     const p = transformProject(
       makeRaw({
         'Nume Beneficiar': 'UNIVERSITATEA ,, LUCIAN BLAGA  DIN SIBIU',
         CUI: '4480173',
-        'County': 'București',
-        Localitate: 'București',
+        'County': 'SIBIU',
+        Localitate: 'Cisnădie',
       })
     )
 
@@ -641,19 +641,69 @@ describe('transformProject', () => {
     expect(p.locality).toBe('Municipiul Sibiu')
   })
 
-  it('does not assign central ministries to project-row localities', () => {
+  it('counts a project in the published county, without a locality when the beneficiary sits in another', () => {
+    const p = transformProject(
+      makeRaw({
+        'Nume Beneficiar': 'UNIVERSITATEA ,, LUCIAN BLAGA  DIN SIBIU',
+        CUI: '4480173',
+        'County': 'ILFOV',
+        Localitate: 'Balotești',
+      })
+    )
+
+    expect(p.county).toBe('Ilfov')
+    expect(p.locality).toBe('')
+    expect(p.sirutaCode).toBeNull()
+  })
+
+  it('checks a town hall that the directory does not know against the county of its own code', () => {
+    // CUI 2512511 is a commune of Timiș without a directory entry.
+    const placeIn = (county: string) => {
+      const p = transformProject(makeRaw({ 'Nume Beneficiar': 'COMUNA', CUI: '2512511', 'County': county, Localitate: 'X' }))
+      return { county: p.county, locality: p.locality, sirutaCode: p.sirutaCode }
+    }
+
+    expect(placeIn('TIMIȘ')).toMatchObject({ county: 'Timiș', sirutaCode: expect.stringMatching(/^\d+$/) })
+    expect(placeIn('CLUJ')).toEqual({ county: 'Cluj', locality: '', sirutaCode: null })
+  })
+
+  it('counts a project published as national as national, wherever its beneficiary sits', () => {
+    const p = transformProject(
+      makeRaw({
+        'Nume Beneficiar': 'MUNICIPIUL SIBIU',
+        CUI: '4270740',
+        'County': 'NAȚIONAL',
+        Localitate: 'NAȚIONAL',
+      })
+    )
+
+    expect(p.county).toBe('Național')
+    expect(p.locality).toBe('Național')
+    expect(p.sirutaCode).toBeNull()
+  })
+
+  it('falls back to the county of the beneficiary when the ministry publishes none', () => {
+    const p = transformProject(
+      makeRaw({ 'Nume Beneficiar': 'MUNICIPIUL SIBIU', CUI: '4270740', 'County': '', Localitate: '' })
+    )
+
+    expect(p.county).toBe('Sibiu')
+    expect(p.sirutaCode).toBe('143450')
+  })
+
+  it('counts a ministry in the published county, but in none of its localities', () => {
     const p = transformProject(
       makeRaw({
         'Nume Beneficiar': 'MINISTERUL APARARII NATIONALE',
         CUI: '11424532',
-        'County': 'Sibiu',
-        Localitate: 'MUNICIPIUL SIBIU',
+        'County': 'MUNICIPIUL BUCUREȘTI',
+        Localitate: 'SECTORUL 5 AL MUNICIPIULUI BUCUREȘTI',
       })
     )
 
     expect(p.sirutaCode).toBeNull()
-    expect(p.county).toBe('Național')
-    expect(p.locality).toBe('Național')
+    expect(p.county).toBe('București')
+    expect(p.locality).toBe('')
   })
 
   it('does not assign unknown private entities from locality alone', () => {
@@ -915,8 +965,8 @@ describe('filterProjects', () => {
     expect(result[0].title).toBe('Beta')
   })
 
-  it('keeps UAT and county filters on the same resolved local geography', () => {
-    const sibiuBeneficiaryWithRawBucharestRow = transformProject(
+  it('filters by the published county, and by locality only inside it', () => {
+    const project = transformProject(
       makeRaw({
         'Titlu Proiect': 'NETSIM',
         'Nume Beneficiar': 'UNIVERSITATEA ,, LUCIAN BLAGA  DIN SIBIU',
@@ -926,19 +976,9 @@ describe('filterProjects', () => {
       })
     )
 
-    expect(
-      filterProjects([sibiuBeneficiaryWithRawBucharestRow], {
-        uatSiruta: '143450',
-        counties: ['București'],
-      })
-    ).toHaveLength(0)
-
-    expect(
-      filterProjects([sibiuBeneficiaryWithRawBucharestRow], {
-        uatSiruta: '143450',
-        counties: ['Sibiu'],
-      })
-    ).toHaveLength(1)
+    expect(filterProjects([project], { counties: ['București'] })).toHaveLength(1)
+    expect(filterProjects([project], { counties: ['Sibiu'] })).toHaveLength(0)
+    expect(filterProjects([project], { uatSiruta: '143450' })).toHaveLength(0)
   })
 
   it('keeps Ilfov county council out of the Bucharest county filter', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pnrrDashboardObservationSchema } from "@/schemas/pnrr-live";
+import { pnrrDashboardObservationSchema, type PnrrDashboardObservation } from "@/schemas/pnrr-live";
 import {
   buildBeneficiaryPage,
   buildCsv,
@@ -132,6 +132,40 @@ describe("API observations in the dashboard's query model", () => {
     expect(buildBeneficiaryPage(projects, {}).totalCount).toBe(2);
   });
 
+  describe("the cloud project listed under two measures", () => {
+    const pair = (second: Partial<PnrrDashboardObservation> = {}) => {
+      const row = {
+        contractTitle: "Migrarea aplicațiilor în cloud",
+        componentCode: "C7",
+        euContributionRon: "627154309.33",
+        totalValueRon: "758852781.51",
+      };
+      return processPnrrApiObservations([
+        makeObservation({ ...row, projectKey: "cloud-i2", sourceObservationId: "i2", commitmentBusinessId: "3251628936", measureCode: "I2" }),
+        makeObservation({ ...row, projectKey: "cloud-i17", sourceObservationId: "i17", commitmentBusinessId: "3129458142", measureCode: "I17", ...second }),
+        makeObservation({ ...row, projectKey: "other", sourceObservationId: "o", commitmentBusinessId: "1001" }),
+      ]).projects;
+    };
+    const marks = (projects: ReturnType<typeof pair>) => projects.map((project) => project.possibleDuplicateMeasure);
+
+    it("names the other measure on each, and counts both", () => {
+      expect(marks(pair())).toEqual(["C7-I17", "C7-I2", undefined]);
+      expect(computeAggregates(pair())).toMatchObject({ projectCount: 3, rawTotalValue: 3 * 627_154_309.33 });
+    });
+
+    it.each([
+      ["another amount", { euContributionRon: "627154309.00" }],
+      ["another total", { totalValueRon: "1.00" }],
+      ["another VAT", { vatRon: "1.00" }],
+      ["another national contribution", { nationalPublicValueRon: "1.00" }],
+      ["another ineligible amount", { ineligibleValueRon: "1.00" }],
+      ["another title", { contractTitle: "Altul" }],
+      ["only one of them", { commitmentBusinessId: "2002" }],
+    ])("marks neither with %s", (_name, second) => {
+      expect(marks(pair(second))).toEqual([undefined, undefined, undefined]);
+    });
+  });
+
   it("adds up a contract listed twice only once, and still shows both rows", () => {
     const row = {
       projectKey: "project-a7",
@@ -167,12 +201,20 @@ describe("API observations in the dashboard's query model", () => {
     expect(aggregates.rawTotalValue).toBe(5_323_694_540.96);
     expect(aggregates.repeatedContract).toEqual({
       engagementId: "3239556054",
+      projectId: projects[0].id,
       totalValueRon: 7_064_254_626.16,
       vatValueRon: 1_119_214_525.65,
       countedRon: 5_323_694_540.96,
       leftOutRon: 2_026_586_800,
     });
     expect(buildCsv(projects, {}, "release-1")).toContain(",5323694540.96,");
+
+    // An API that does not mark the row: both rows count, and nothing is explained.
+    const unmarked = processPnrrApiObservations(
+      observations.map((observation) => ({ ...observation, repeatsObservationId: undefined })),
+    ).projects;
+    expect(computeAggregates(unmarked)).toMatchObject({ rawTotalValue: 7_350_281_340.96, repeatedContract: null });
+    expect(buildCsv(unmarked, {}, "release-1")).toContain(",7350281340.96,");
 
     // The note tells this contract's story: not without its counted row, and not about another contract.
     const repeat = projects[0].records![1];

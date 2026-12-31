@@ -3,6 +3,9 @@ import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { PnrrProject } from '@/schemas/pnrr'
 import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
+import { FIXTURE_EXCHANGE_RATES } from '../lib/pnrr-api-snapshot.fixture'
+import { PnrrCurrencyProvider } from '../lib/PnrrCurrencyProvider'
+import { PnrrMapPreview } from './PnrrMapPreview'
 import { PnrrMapView } from './PnrrMapView'
 import type { PnrrWorkerMapModel } from '../workers/pnrr-worker-types'
 
@@ -365,6 +368,89 @@ describe('PnrrMapView', () => {
 
     expect(screen.getAllByText('Ion Roată').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Test Project')).toHaveLength(2)
+  })
+
+  it.each([
+    ['EUR', FIXTURE_EXCHANGE_RATES, 20_000, 'EUR'],
+    ['RON', FIXTURE_EXCHANGE_RATES, 100_000, 'RON'],
+    ['EUR', null, 100_000, 'RON'],
+  ] as const)('labels both maps with the converted amount and its own unit (%s)', async (currency, rates, amount, unit) => {
+    mockState.geoJsonData = UAT_GEOJSON
+    const point = {
+      uat_id: '123',
+      uat_code: '123',
+      siruta_code: '123',
+      uat_name: 'Ion Roată',
+      county_code: 'IL',
+      county_name: 'Ialomița',
+      population: 1_000,
+      amount: 100_000,
+      total_amount: 100_000,
+      per_capita_amount: 100,
+    }
+    const model = makeMapModel({
+      granularity: 'uat',
+      series: { id: 'total-value', data: [point], min: 100_000, max: 100_000 },
+    })
+    const filterState = makeFilterState({ search: { ...makeFilterState().search, granularity: 'uat' } })
+
+    for (const Map of [PnrrMapView, PnrrMapPreview]) {
+      mockState.interactiveMapProps = []
+      const { unmount } = render(
+        <PnrrCurrencyProvider currency={currency} rates={rates}>
+          <Map model={model} filterState={filterState} />
+        </PnrrCurrencyProvider>,
+      )
+      await waitFor(() => expect(mockState.interactiveMapProps).not.toHaveLength(0))
+      const props = mockState.interactiveMapProps[mockState.interactiveMapProps.length - 1] as {
+        readonly activeSeriesUnit: string
+        readonly activeSeriesValuesBySirutaCode: ReadonlyMap<string, number>
+        readonly labelMode: string
+      }
+      // The map writes these values only in this mode; its default one prints the source amounts.
+      expect(props.labelMode).toBe('active-series')
+      expect(props.activeSeriesValuesBySirutaCode.get('123')).toBe(amount)
+      expect(props.activeSeriesUnit).toBe(unit)
+      unmount()
+    }
+  })
+
+  it.each([
+    ['county', { year: 2026, sectorsYear: null }, 'Population by home address on 1 January 2026 (INS).'],
+    ['uat', { year: 2026, sectorsYear: 2025 }, "Population by home address on 1 January 2026 (INS); Bucharest's sectors: 2025."],
+    ['uat', { year: 2027, sectorsYear: null }, 'Population by home address on 1 January 2027 (INS).'],
+  ] as const)('names the population under the legend of the per-resident map only (%s)', (granularity, populationYears, line) => {
+    const filterState = makeFilterState({ search: { ...makeFilterState().search, granularity } })
+    const { series } = makeMapModel()
+    mockState.mapModel = makeMapModel({ granularity, seriesId: 'per-capita', series, populationYears })
+    const { rerender } = render(<PnrrMapView model={makeMapModel({ granularity })} filterState={filterState} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Per capita' }))
+    expect(screen.getByText(line)).toBeInTheDocument()
+
+    mockState.mapModel = makeMapModel({ granularity })
+    fireEvent.click(screen.getByRole('button', { name: 'Listed EU funding' }))
+    rerender(<PnrrMapView model={makeMapModel({ granularity })} filterState={filterState} />)
+    expect(screen.queryByText(/Population by home address/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [31.4, { IL: 58.6 }, 'at least 31% grants · 59% with no published split'],
+    [31.4, {}, '31% grants'],
+  ])('says that the grant share is a minimum only where money has no published split (%s)', async (amount, unknownShares, value) => {
+    mockState.geoJsonData = UAT_GEOJSON
+    const [county] = makeMapModel().series.data
+    mockState.mapModel = makeMapModel({
+      seriesId: 'grant-share',
+      series: { id: 'grant-share', data: [{ ...county, amount }] as never, min: amount, max: amount, unknownShares },
+    })
+    render(<PnrrMapView model={makeMapModel()} filterState={makeFilterState()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grants (minimum)' }))
+
+    await waitFor(() => expect(mockState.interactiveMapProps).not.toHaveLength(0))
+    const props = mockState.interactiveMapProps[mockState.interactiveMapProps.length - 1] as {
+      readonly getTooltipContent: (context: { properties: { mnemonic: string; name: string } }) => string
+    }
+    expect(props.getTooltipContent({ properties: { mnemonic: 'IL', name: 'Ialomița' } })).toContain(`>${value}<`)
   })
 
   it('passes the selected project-count series to map labels', async () => {

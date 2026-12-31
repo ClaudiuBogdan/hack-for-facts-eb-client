@@ -272,6 +272,22 @@ describe('PnrrProjectTable', () => {
     expect(screen.getByText(/1 projects/)).toBeInTheDocument()
   })
 
+  it('signs a project that may be listed twice, in the table and on its card, and no other', () => {
+    usePnrrProjectDetailMock.mockReturnValue({ data: undefined })
+    const rows = [PROJECT, { ...PROJECT, id: 'project-2', possibleDuplicateMeasure: 'C7-I17' }]
+    render(<PnrrProjectTable page={makePage(rows)} filterState={makeFilterState()} />)
+
+    expect(
+      screen.getAllByRole('img', {
+        name: 'Possible duplicate: also listed under measure C7-I17, with the same title and amounts. Both are counted.',
+      }),
+    ).toHaveLength(2)
+    // The card is one button: its description carries the sign to a screen reader.
+    const [plain, signed] = screen.getAllByRole('button', { name: /Open project details/ }).filter((element) => element.tagName === 'DIV')
+    expect(plain).not.toHaveAccessibleDescription()
+    expect(signed).toHaveAccessibleDescription(/^Possible duplicate: also listed under measure C7-I17/)
+  })
+
   it('renders worker-sorted technical progress rows', () => {
     usePnrrProjectDetailMock.mockReturnValue({ data: undefined })
     const filterState = makeFilterState({

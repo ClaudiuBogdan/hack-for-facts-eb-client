@@ -13,6 +13,7 @@ import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import {
   exportPnrrCsv,
   PnrrDashboardReleaseMismatchError,
+  usePnrrMapModel,
   usePnrrProjectDetail,
   usePnrrProjectPage,
 } from './usePnrrData'
@@ -220,6 +221,46 @@ describe('past the first page (owner, 1 December 2026)', () => {
     await expect(
       exportPnrrCsv({ queryClient, search: {}, releaseId: FIXTURE_RELEASE_ID }),
     ).rejects.toBeInstanceOf(ApiAuthRequiredError)
+  })
+
+  it('ask again for a per-resident map that came without its population, and keep a complete one', async () => {
+    const map = (populationYears?: object) => ({ mapModel: { seriesId: 'per-capita', populationYears } })
+    fetchMock.mockImplementation(async () => answer(map(), FIXTURE_RELEASE_ID))
+    const { wrapper } = setup(FIXTURE_RELEASE_ID)
+    const show = async () => {
+      const { result, unmount } = renderHook(() => usePnrrMapModel({}, 'per-capita'), { wrapper })
+      await waitFor(() => expect(result.current.isFetching).toBe(false))
+      unmount()
+      return result.current.data
+    }
+
+    await show()
+    fetchMock.mockImplementation(async () => answer(map({ year: 2026, sectorsYear: null }), FIXTURE_RELEASE_ID))
+    expect((await show())?.mapModel.populationYears).toBeDefined()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    await show()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('ask again by themselves while a per-resident map without its population stays open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const map = (populationYears?: object) => ({ mapModel: { seriesId: 'per-capita', populationYears } })
+      fetchMock.mockImplementationOnce(async () => answer(map(), FIXTURE_RELEASE_ID))
+      fetchMock.mockImplementation(async () => answer(map({ year: 2026, sectorsYear: null }), FIXTURE_RELEASE_ID))
+      const { wrapper } = setup(FIXTURE_RELEASE_ID)
+      const { result } = renderHook(() => usePnrrMapModel({}, 'per-capita'), { wrapper })
+      await waitFor(() => expect(result.current.data).toBeDefined())
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(31_000)
+      await waitFor(() => expect(result.current.data?.mapModel.populationYears).toBeDefined())
+      await vi.advanceTimersByTimeAsync(120_000)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

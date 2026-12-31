@@ -1444,6 +1444,40 @@ export function computeAggregates(
 /** The contract that MIPE lists twice (PNRR-RBCZ). The page's note tells this contract's story and no other's. */
 const A7_CONTRACT = '3239556054'
 
+/**
+ * The move of public systems to the cloud, listed under C7-I2 and C7-I17. The
+ * ministry does not say whether they are one project, so both count, marked.
+ */
+const CLOUD_PROJECTS: readonly string[] = ['3251628936', '3129458142']
+const SHOWN_AMOUNTS = [
+  'sourceValueRon',
+  'totalValueRon',
+  'nationalContributionRon',
+  'vatValueRon',
+  'ineligibleValueRon',
+] as const
+
+/** The mark falls away once a list tells the two apart by title or amount. */
+function markPossibleDuplicate(records: readonly PnrrProjectRecord[]): readonly PnrrProjectRecord[] {
+  const pair = records.filter((record) => record.engagementId && CLOUD_PROJECTS.includes(record.engagementId))
+  const [first, second] = pair
+  if (
+    pair.length !== 2 ||
+    first.engagementId === second.engagementId ||
+    !first.title ||
+    first.title !== second.title ||
+    SHOWN_AMOUNTS.some((amount) => first[amount] !== second[amount])
+  ) {
+    return records
+  }
+
+  return records.map((record) => {
+    if (record === first) return { ...record, possibleDuplicateMeasure: second.measureFullCode }
+    if (record === second) return { ...record, possibleDuplicateMeasure: first.measureFullCode }
+    return record
+  })
+}
+
 function findRepeatedContract(
   records: readonly PnrrProjectRecord[],
 ): PnrrRepeatedContract | null {
@@ -1460,6 +1494,7 @@ function findRepeatedContract(
 
   return {
     engagementId: A7_CONTRACT,
+    projectId: project,
     totalValueRon: counted.totalValueRon ?? null,
     vatValueRon: counted.vatValueRon ?? null,
     countedRon: counted.listedFundingRon,
@@ -1578,7 +1613,7 @@ export function processPnrrData(rawProjects: readonly unknown[]): {
 export function processPnrrApiObservations(
   observations: readonly PnrrDashboardObservation[],
 ): ReturnType<typeof processPnrrData> {
-  const projectRecords = observations.map(normalizePnrrApiObservation)
+  const projectRecords = markPossibleDuplicate(observations.map(normalizePnrrApiObservation))
   const projects = groupPnrrProjects(projectRecords)
 
   return {

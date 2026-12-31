@@ -13,6 +13,7 @@ import { usePnrrLiveStatus } from "../hooks/use-pnrr-live-data";
 import { usePnrrFilterState } from "../hooks/usePnrrFilterState";
 import { computeAggregates } from "../lib/data-transform";
 import {
+  FIXTURE_EXCHANGE_RATES,
   FIXTURE_RELEASE_ID,
   makeFixtureRelease,
 } from "../lib/pnrr-api-snapshot.fixture";
@@ -197,7 +198,9 @@ vi.mock("./filters/PnrrFilterSheet", () => ({
 }));
 
 vi.mock("./filters/PnrrInfoSheet", () => ({
-  PnrrInfoSheet: () => null,
+  PnrrInfoSheet: ({ leavesOutRepeatedContract }: { readonly leavesOutRepeatedContract: boolean }) => (
+    <div data-testid="pnrr-help" data-leaves-out={String(leavesOutRepeatedContract)} />
+  ),
 }));
 
 vi.mock("./table/PnrrExportButton", () => ({
@@ -306,6 +309,7 @@ function makeServerOverview(
       beneficiaryPaymentCount: 0,
       officialAllocatedTotalEur: null,
       officialPaidTotalEur: null,
+      exchangeRates: FIXTURE_EXCHANGE_RATES,
       paidBeneficiaryCount: null,
       paymentCapability: "legacy_unversioned",
       indicatorCapability: "legacy_unversioned",
@@ -510,7 +514,7 @@ describe("PnrrDashboard", () => {
   it.each([
     [undefined, "EUR", 2000, /project amounts are converted|valorile proiectelor sunt convertite/i],
     ["RON", "RON", 10000, /national totals are converted|totalurile naționale sunt convertite/i],
-    ["USD", "USD", 10000 / 4.44, /4[.,]44 RON/],
+    ["USD", "USD", 2500, /4[.,]0000 lei/],
   ] as const)("aligns the header and currency note for %s", (choice, unit, value, note) => {
     vi.mocked(usePnrrFilterState).mockReturnValue(
       makeFilterState({ search: { ...makeFilterState().search, currency: choice } }),
@@ -526,6 +530,86 @@ describe("PnrrDashboard", () => {
     expect(Number(total.textContent)).toBeCloseTo(value);
     expect(screen.getByText(note)).toBeInTheDocument();
   });
+
+  it.each(["EUR", "RON", "USD"] as const)("keeps the source currencies and says nothing about a rate when there is none (%s)", (choice) => {
+    const show = (components: string[] | undefined) => {
+      vi.mocked(usePnrrFilterState).mockReturnValue(
+        makeFilterState({ search: { ...makeFilterState().search, components, currency: choice } }),
+      );
+      return render(<PnrrDashboard />);
+    };
+    vi.mocked(usePnrrServerOverview).mockReturnValue(
+      queryResult({ data: makeServerOverview({}, { officialAllocatedTotalEur: 2000, exchangeRates: null }) }),
+    );
+
+    const national = show(undefined);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent(/^2000$/);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveAttribute("data-unit", "EUR");
+    expect(screen.queryByText(/average rate/i)).not.toBeInTheDocument();
+    national.unmount();
+
+    show(["C9"]);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent(/^700$/);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveAttribute("data-unit", "RON");
+  });
+
+  it("holds a tab until the overview has brought the rates, and shows it if the overview fails", async () => {
+    vi.mocked(usePnrrFilterState).mockReturnValue(withView("map"));
+    vi.mocked(usePnrrMapModel).mockReturnValue(queryResult({ data: { mapModel: {} } }));
+    vi.mocked(usePnrrServerOverview).mockReturnValue(queryResult({ isLoading: true }));
+
+    const { rerender } = render(<PnrrDashboard />);
+    expect(screen.getByTestId("pnrr-content-skeleton")).toBeInTheDocument();
+
+    vi.mocked(usePnrrServerOverview).mockReturnValue(queryResult({ error: new Error("down") }));
+    rerender(<PnrrDashboard />);
+    expect(await screen.findByTestId("pnrr-map")).toBeInTheDocument();
+  });
+
+  it.each(["projects", "map", "beneficiaries", "anomalies"] as const)(
+    "explains the contract counted once at the bottom of the %s tab, where the help points, only while it applies",
+    async (view) => {
+      vi.mocked(usePnrrFilterState).mockReturnValue(withView(view));
+      const answer = queryResult({ data: { mapModel: {}, rows: [], totalCount: 0 } });
+      for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrAnomalyModel]) {
+        vi.mocked(hook).mockReturnValue(answer);
+      }
+      const show = (repeatedContract: PnrrServerOverview["overview"]["aggregates"]["repeatedContract"]) => {
+        const summary = makeServerOverview();
+        const aggregates = { ...summary.overview.aggregates, repeatedContract };
+        vi.mocked(usePnrrServerOverview).mockReturnValue(
+          queryResult({ data: { ...summary, overview: { ...summary.overview, aggregates } } }),
+        );
+        return render(<PnrrDashboard />);
+      };
+
+      const applies = show({
+        engagementId: "3239556054",
+        projectId: "key:project-a7",
+        totalValueRon: 7_064_254_626.16,
+        vatValueRon: 1_119_214_525.65,
+        countedRon: 5_323_694_540.96,
+        leftOutRon: 2_026_586_800,
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Project data details|What changed/ }));
+      expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
+      expect(screen.getByTestId("pnrr-help")).toHaveAttribute("data-leaves-out", "true");
+
+      // The help is open to the reader while the tab loads and after it failed: so is what it points to.
+      for (const state of [{ isLoading: true }, { error: new Error("down") }]) {
+        for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrAnomalyModel]) {
+          vi.mocked(hook).mockReturnValue(queryResult(state));
+        }
+        applies.rerender(<PnrrDashboard />);
+        expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
+      }
+      applies.unmount();
+
+      show(null);
+      expect(screen.queryByRole("button", { name: /Project data details|What changed/ })).not.toBeInTheDocument();
+      expect(screen.getByTestId("pnrr-help")).toHaveAttribute("data-leaves-out", "false");
+    },
+  );
 
   it("converts filtered RON funding without using the national allocation", () => {
     vi.mocked(usePnrrFilterState).mockReturnValue(

@@ -108,6 +108,7 @@ describe('buildTopBeneficiaries', () => {
         },
       ],
       indicators: null,
+      exchangeRates: null,
       projectCount: projects.length,
       projectRecordCount: projects.length,
     }
@@ -286,6 +287,7 @@ describe('buildOverviewSummary', () => {
       records,
       beneficiaryPayments: [],
       indicators: null,
+      exchangeRates: null,
       projectCount: projects.length,
       projectRecordCount: records.length,
     }
@@ -316,8 +318,9 @@ describe('buildMapModel', () => {
       listedFundingRon: 1_000,
     })
 
+    const population = { byTerritory: new Map([['179132', 2_000], ['179141', 10]]), year: 2026, sectorsYear: 2025 }
     for (const seriesId of ['total-value', 'per-capita'] as const) {
-      const model = buildMapModel([cityHall, sector], {}, seriesId, 'uat')
+      const model = buildMapModel([cityHall, sector], {}, seriesId, 'uat', population)
 
       expect(model).toMatchObject({
         unmappedCount: 1,
@@ -328,6 +331,66 @@ describe('buildMapModel', () => {
       })
       expect(model.series.data).toMatchObject([{ siruta_code: '179141' }])
     }
+  })
+
+  it.each([
+    ['county', 'IF', { year: 2026, sectorsYear: null }],
+    ['uat', '100790', { year: 2026, sectorsYear: 2025 }],
+  ] as const)('divides by the residents of each territory and names their year (%s)', (level, code, years) => {
+    const projects = [
+      makeProject(1, { county: 'Ilfov', sirutaCode: '100790', listedFundingRon: 1_000 }),
+      makeProject(2, { county: 'Cluj', sirutaCode: '54975', listedFundingRon: 700 }),
+    ]
+    const population = { byTerritory: new Map([[code, 50]]), ...years }
+
+    const model = buildMapModel(projects, {}, 'per-capita', level, population)
+    expect(model.series.data.map((point) => point.amount)).toEqual([20])
+    expect(model.series).toMatchObject({ totalUnitCount: 2, coveredUnitCount: 1, excludedValue: 700 })
+    expect(model.populationYears).toEqual(years)
+
+    expect(buildMapModel(projects, {}, 'total-value', level, population).populationYears).toBeUndefined()
+  })
+
+  it.each([
+    ['only grants', { grant: 200 }, 100, undefined],
+    ['only loans', { loan: 200 }, 0, undefined],
+    ['only money without a split', { 'grant/loan': 200 }, 0, 100],
+    ['all three', { grant: 100, loan: 40, 'grant/loan': 60 }, 50, 30],
+  ] as const)('gives the grant share as a minimum, beside the share without a split: %s', (_name, money, share, unknown) => {
+    const projects = Object.entries(money).map(([fundingSource, listedFundingRon], index) =>
+      makeProject(index, {
+        county: 'Ilfov',
+        sirutaCode: '100790',
+        fundingSource: fundingSource as PnrrProject['fundingSource'],
+        listedFundingRon,
+      }),
+    )
+
+    for (const [level, code] of [['county', 'IF'], ['uat', '100790']] as const) {
+      const { series } = buildMapModel(projects, {}, 'grant-share', level)
+      expect(series.data.map((point) => point.amount)).toEqual([share])
+      expect(series.unknownShares?.[code]).toBe(unknown)
+    }
+    expect(buildMapModel(projects, {}, 'total-value', 'county').series.unknownShares).toBeUndefined()
+  })
+
+  it('gives no grant share to a territory without money, and does not count it as omitted', () => {
+    const { series } = buildMapModel(
+      [makeProject(1, { county: 'Ilfov', listedFundingRon: 0 }), makeProject(2, { county: 'Cluj', fundingSource: 'loan' })],
+      {},
+      'grant-share',
+      'county',
+    )
+
+    expect(series.data).toMatchObject([{ county_code: 'CJ', amount: 0 }])
+    expect(series).toMatchObject({ totalUnitCount: 1, coveredUnitCount: 1, unknownShares: {} })
+  })
+
+  it('leaves every territory out of the per-resident figures when the population is unavailable', () => {
+    const model = buildMapModel([makeProject(1, { county: 'Ilfov' })], {}, 'per-capita', 'county')
+
+    expect(model.series).toMatchObject({ data: [], totalUnitCount: 1, coveredUnitCount: 0 })
+    expect(model.populationYears).toBeUndefined()
   })
 
   it('weights implementation progress once per project within a territory', () => {

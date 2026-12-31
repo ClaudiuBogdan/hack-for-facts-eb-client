@@ -11,7 +11,7 @@ import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { formatNumber } from '@/lib/utils'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
-import { formatPnrrCurrency, formatPnrrPercentage } from '../../lib/formatting'
+import { formatPnrrCurrency, formatPnrrPercentage, type PnrrCurrencyChoice } from '../../lib/formatting'
 import {
   usePnrrBeneficiaryDetail,
 } from '../../hooks/usePnrrData'
@@ -81,7 +81,7 @@ function SortIcon({
 
 type BeneficiaryRowProps = {
   readonly b: PnrrWorkerBeneficiaryRow
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly onSelect: (beneficiary: PnrrWorkerBeneficiaryRow) => void
 }
 
@@ -160,7 +160,7 @@ function BeneficiaryCard({
   onSelect,
 }: {
   readonly beneficiary: PnrrWorkerBeneficiaryRow
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly onSelect: (beneficiary: PnrrWorkerBeneficiaryRow) => void
 }) {
   return (
@@ -659,7 +659,7 @@ function BeneficiaryDrawer({
 }: {
   readonly beneficiary: PnrrWorkerBeneficiaryRow | null
   readonly search: ReturnType<typeof usePnrrFilterState>['search']
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly onClose: () => void
   readonly onViewProjects: (beneficiary: PnrrWorkerBeneficiaryRow) => void
 }) {
@@ -883,7 +883,7 @@ function TopProjectItem({
 }: {
   readonly index: number
   readonly project: PnrrWorkerProjectRow
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
 }) {
   const component = PNRR_COMPONENTS[project.componentCode]
   const color = component?.color ?? 'var(--pnrr-blue)'

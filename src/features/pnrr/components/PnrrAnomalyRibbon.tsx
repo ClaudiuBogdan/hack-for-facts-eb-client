@@ -1,7 +1,7 @@
 import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
-import { formatPnrrCurrency } from '../lib/formatting'
+import { formatPnrrCurrency, type PnrrCurrencyChoice } from '../lib/formatting'
 import type {
   PnrrAggregates,
   AnomalyType,
@@ -161,7 +161,7 @@ function AnomalyTile({
   readonly shortDescription: string
   readonly count: number
   readonly value: number
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly tone: 'red' | 'orange' | 'blue'
   readonly isActive: boolean
   readonly onClick: () => void

@@ -1,9 +1,9 @@
 import { formatNumber } from '@/lib/utils'
-import { useCallback, useEffect, memo, type ReactNode } from 'react'
+import { memo, type ReactNode, useCallback, useEffect, useId } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
-import { formatPnrrCurrency, formatPnrrPercentage } from '../../lib/formatting'
+import { formatPnrrCurrency, formatPnrrPercentage, type PnrrCurrencyChoice } from '../../lib/formatting'
 import type {
   PnrrProject,
   PnrrReportedProgress,
@@ -34,6 +34,7 @@ import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { PNRR_TITLE_FLAG_SERVED } from '../../lib/title-flag'
 import { pnrrProjectName } from '../../lib/project-title'
 import { PnrrProjectTitle, PnrrWithheldLegend } from '../PnrrProjectTitle'
+import { PossibleDuplicateSign } from '../possible-duplicate'
 import { PnrrProjectDrawer } from './PnrrProjectDrawer'
 import { usePnrrProjectDetail } from '../../hooks/usePnrrData'
 import type {
@@ -196,7 +197,7 @@ function ValueWithVariants({
 
 type ProjectRowProps = {
   readonly project: PnrrWorkerProjectRow
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly onSelect: (project: PnrrWorkerProjectRow) => void
 }
 
@@ -231,6 +232,7 @@ const ProjectRow = memo(function ProjectRow({
             project.dataQualitySignals.length > 0 && (
               <FileWarning className="h-4 w-4 shrink-0 text-[var(--pnrr-blue)]" />
             )}
+          <PossibleDuplicateSign measure={project.possibleDuplicateMeasure} />
           <span
             className="truncate text-sm text-[var(--pnrr-fg)]"
             title={project.title || undefined}
@@ -674,11 +676,12 @@ function PnrrProjectCard({
 }: {
   readonly project: PnrrWorkerProjectRow
   readonly onClick: () => void
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
 }) {
   const comp = PNRR_COMPONENTS[project.componentCode]
   const projectValue = getProjectValue(project)
   const progressColor = comp?.color ?? 'var(--pnrr-fg)'
+  const duplicateSignId = useId()
 
   return (
     <div
@@ -688,6 +691,7 @@ function PnrrProjectCard({
       role="button"
       tabIndex={0}
       aria-label={t`Open project details: ${pnrrProjectName(project)}`}
+      aria-describedby={project.possibleDuplicateMeasure ? duplicateSignId : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -704,6 +708,7 @@ function PnrrProjectCard({
           project.dataQualitySignals.length > 0 && (
             <FileWarning className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pnrr-blue)]" />
           )}
+        <PossibleDuplicateSign id={duplicateSignId} measure={project.possibleDuplicateMeasure} />
         <p className="text-sm font-bold leading-snug line-clamp-2 text-[var(--pnrr-fg)]">
           <PnrrProjectTitle project={project} />
         </p>

@@ -13,7 +13,15 @@ import type {
   HeatmapCountyDataPoint,
   HeatmapUATDataPoint,
 } from '@/schemas/heatmap'
-import type { PnrrMapSeriesId } from '../hooks/usePnrrMapSeries'
+import type { PnrrExchangeRates } from '@/schemas/pnrr-live'
+import type { PnrrPopulation } from '../lib/pnrr-population'
+
+export type PnrrMapSeriesId =
+  | 'total-value'
+  | 'project-count'
+  | 'per-capita'
+  | 'grant-share'
+  | 'implementation-rate'
 
 export type PnrrWorkerMeta = {
   readonly projectCount: number
@@ -25,6 +33,7 @@ export type PnrrWorkerMeta = {
   readonly officialAllocatedTotalEur: number | null
   readonly officialReceivedTotalEur?: number | null
   readonly officialPaidTotalEur: number | null
+  readonly exchangeRates: PnrrExchangeRates | null
   readonly paidBeneficiaryCount: number | null
   readonly projectCapability: 'legacy_unversioned'
   readonly paymentCapability: 'legacy_unversioned' | 'degraded'
@@ -84,6 +93,8 @@ export type PnrrWorkerMapSeries = {
   readonly coveredUnitCount?: number
   readonly totalUnitCount?: number
   readonly excludedValue?: number
+  /** With the grant share, which is a minimum here: percent of the money without a published split, by territory. */
+  readonly unknownShares?: Readonly<Record<string, number>>
 }
 
 export type PnrrWorkerMapSelectionSummary = {
@@ -103,6 +114,8 @@ export type PnrrWorkerMapModel = {
   readonly unmappedValue?: number
   readonly mappedValue?: number
   readonly uatProjectCount: number
+  /** Only with the per-resident figures: the years of the population they use. */
+  readonly populationYears?: Pick<PnrrPopulation, 'year' | 'sectorsYear'>
   readonly selectedUat:
     | {
         readonly name: string
@@ -209,6 +222,7 @@ export type PnrrOverviewMeta = Pick<
   | 'officialAllocatedTotalEur'
   | 'officialPaidTotalEur'
   | 'officialReceivedTotalEur'
+  | 'exchangeRates'
   | 'paidBeneficiaryCount'
   | 'paymentCapability'
   | 'indicatorCapability'
@@ -319,6 +333,7 @@ export type PnrrWorkerModel = {
   readonly records: readonly PnrrProjectRecord[]
   readonly beneficiaryPayments: readonly PnrrBeneficiaryPayment[]
   readonly indicators: PnrrOfficialIndicators | null
+  readonly exchangeRates: PnrrExchangeRates | null
   readonly projectCount: number
   readonly projectRecordCount: number
   readonly paymentCapability?: 'legacy_unversioned' | 'degraded'

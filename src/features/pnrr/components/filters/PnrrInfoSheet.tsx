@@ -213,8 +213,7 @@ export function PnrrInfoSheet({
                 >
                   <Trans>
                     MIPE reports national totals in EUR and project amounts
-                    in RON. Selecting another currency converts the displayed
-                    amounts at fixed rates. Exports keep the source units.
+                    in RON.
                   </Trans>
                 </InfoAccordionItem>
 
@@ -452,8 +451,8 @@ export function PnrrInfoSheet({
               </div>
               <p className="mt-3 text-xs font-medium leading-relaxed text-[var(--pnrr-muted)]">
                 <Trans>
-                  No exchange rate is applied. Compare figures only when their
-                  source currency and fact type match.
+                  Compare figures only when their source currency and fact type
+                  match.
                 </Trans>
               </p>
             </section>

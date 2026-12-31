@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Link } from "@tanstack/react-router";
 import type { ElementType, ReactNode } from "react";
 import { usePnrrCurrency } from "../../lib/usePnrrCurrency";
-import { formatPnrrCurrency, formatPnrrPercentage } from "../../lib/formatting";
+import { formatPnrrCurrency, formatPnrrPercentage, type PnrrCurrencyChoice } from "../../lib/formatting";
 import type {
   PnrrEntityType,
   PnrrProject,
@@ -12,6 +12,7 @@ import type {
 } from "@/schemas/pnrr";
 import { PNRR_COMPONENTS } from "../../data/component-definitions";
 import { PNRR_MEASURES } from "../../data/measure-definitions";
+import { getMeasureTitle } from "../../lib/allocations";
 import {
   Sheet,
   SheetContent,
@@ -41,6 +42,7 @@ import {
 import { cn, formatNumber, getUserLocale } from "@/lib/utils";
 import { PnrrEntityShortcutLinks } from "../PnrrEntityShortcutLinks";
 import { PnrrProjectTitle, PnrrWithheldNote } from "../PnrrProjectTitle";
+import { PossibleDuplicateNote } from "../possible-duplicate";
 import { formatCurrency } from "@/lib/utils";
 import { pnrrSourcePageUrl } from "../../lib/pnrr-source-url";
 import { usePnrrDashboardReleaseId } from "../../lib/pnrr-release-context";
@@ -58,7 +60,9 @@ export function PnrrProjectDrawer({
 
   if (!project) return null;
   const comp = PNRR_COMPONENTS[project.componentCode];
-  const measure = PNRR_MEASURES[project.measureFullCode];
+  const measureName =
+    PNRR_MEASURES[project.measureFullCode]?.nameRo ??
+    getMeasureTitle(project.componentCode, project.measureCode);
   const techVal =
     typeof project.techProgress === "number" ? project.techProgress : null;
   const finVal =
@@ -89,14 +93,14 @@ export function PnrrProjectDrawer({
             >
               {comp?.nameRo ?? project.componentCode}
             </span>
-            {measure && (
+            {measureName && (
               <span className="inline-flex h-9 items-center gap-1.5 rounded-sm border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-bg)] px-3 text-sm font-black text-[var(--pnrr-fg)]">
-                {measure.type === "reform" ? (
+                {project.isReform ? (
                   <Scale className="h-4 w-4" />
                 ) : (
                   <Wrench className="h-4 w-4" />
                 )}
-                {measure.type === "reform" ? (
+                {project.isReform ? (
                   <Trans>Reform</Trans>
                 ) : (
                   <Trans>Investment</Trans>
@@ -113,7 +117,7 @@ export function PnrrProjectDrawer({
           />
           <SheetDescription className="text-left text-sm font-medium text-[var(--pnrr-muted)]">
             {project.measureFullCode}
-            {measure ? ` · ${measure.nameRo}` : ""}
+            {measureName ? ` · ${measureName}` : ""}
           </SheetDescription>
         </SheetHeader>
 
@@ -133,6 +137,8 @@ export function PnrrProjectDrawer({
               color={componentColor}
             />
           </div>
+
+          <PossibleDuplicateNote measure={project.possibleDuplicateMeasure} />
 
           <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
             <ProgressMeter
@@ -333,7 +339,7 @@ function ProjectRecordDetail({
   currency,
 }: {
   readonly record: PnrrProjectRecord;
-  readonly currency: "RON" | "EUR" | "USD";
+  readonly currency: PnrrCurrencyChoice;
 }) {
   return (
     <div className="border border-[var(--pnrr-border)] bg-[var(--pnrr-bg)] p-3">
