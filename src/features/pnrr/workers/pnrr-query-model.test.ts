@@ -108,6 +108,7 @@ describe('buildTopBeneficiaries', () => {
         },
       ],
       indicators: null,
+      exchangeRates: null,
       projectCount: projects.length,
       projectRecordCount: projects.length,
     }
@@ -286,6 +287,7 @@ describe('buildOverviewSummary', () => {
       records,
       beneficiaryPayments: [],
       indicators: null,
+      exchangeRates: null,
       projectCount: projects.length,
       projectRecordCount: records.length,
     }

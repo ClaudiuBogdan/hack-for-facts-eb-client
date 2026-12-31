@@ -157,7 +157,7 @@ export function PnrrFilterSheet({
   const setSearch = filterState.setSearch
   const setBeneficiarySearch = filterState.setBeneficiarySearch
   const setBeneficiaryCui = filterState.setBeneficiaryCui
-  const selectedCurrency = usePnrrCurrency()
+  const { currency: selectedCurrency } = usePnrrCurrency()
 
   // Local debounced state for search inputs
   const globalSearch = search.search ?? ''

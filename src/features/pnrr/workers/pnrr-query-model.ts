@@ -11,7 +11,7 @@ import {
 } from '../lib/data-transform'
 import { PNRR_TITLE_FLAG_SERVED } from '../lib/title-flag'
 import { pnrrSourcePageUrl } from '../lib/pnrr-source-url'
-import type { PnrrLiveProgram, PnrrDashboardObservation } from '@/schemas/pnrr-live'
+import type { PnrrDashboardObservation, PnrrExchangeRates, PnrrLiveProgram } from '@/schemas/pnrr-live'
 import { PNRR_COMPONENTS } from '../data/component-definitions'
 import {
   EMBLEMATIC_PROJECTS,
@@ -124,6 +124,7 @@ export function assemblePnrrWorkerModel({
   projectRecordCount,
   beneficiaryPayments,
   indicators,
+  exchangeRates = null,
   baseReasonCodes = ['legacy_unversioned_fileset'],
 }: {
   readonly projects: readonly PnrrProject[]
@@ -138,6 +139,7 @@ export function assemblePnrrWorkerModel({
     readonly available: boolean
     readonly data: PnrrOfficialIndicators | null
   }
+  readonly exchangeRates?: PnrrExchangeRates | null
   readonly baseReasonCodes?: readonly string[]
 }): PnrrWorkerModel {
   const reasonCodes: string[] = [...baseReasonCodes]
@@ -153,6 +155,7 @@ export function assemblePnrrWorkerModel({
     records: projectRecords,
     beneficiaryPayments: beneficiaryPayments.data,
     indicators: indicators.data,
+    exchangeRates,
     projectCount,
     projectRecordCount,
     paymentCapability: beneficiaryPayments.available
@@ -214,9 +217,11 @@ function moneyAmount(value: string | null): number | null {
 export function buildPnrrWorkerModelFromApiSnapshot({
   observations,
   program,
+  exchangeRates,
 }: {
   readonly observations: readonly PnrrDashboardObservation[]
   readonly program: PnrrLiveProgram
+  readonly exchangeRates: PnrrExchangeRates | null
 }): PnrrWorkerModel {
   const processed = processPnrrApiObservations(observations)
 
@@ -241,6 +246,7 @@ export function buildPnrrWorkerModelFromApiSnapshot({
         nationalImpactProjectCount: null,
       },
     },
+    exchangeRates,
     baseReasonCodes: ['ords_facts_not_in_dashboard_snapshot'],
   })
 }
@@ -1569,6 +1575,7 @@ export function buildQueryMeta(
     officialAllocatedTotalEur: model.indicators?.allocatedTotalEur ?? null,
     officialReceivedTotalEur: model.indicators?.receivedFromEuEur ?? null,
     officialPaidTotalEur: model.indicators?.paidTotalEur ?? null,
+    exchangeRates: model.exchangeRates,
     paidBeneficiaryCount: model.indicators?.paidBeneficiaryCount ?? null,
     projectCapability: 'legacy_unversioned',
     paymentCapability: model.paymentCapability ?? 'legacy_unversioned',

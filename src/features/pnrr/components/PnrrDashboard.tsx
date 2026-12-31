@@ -19,7 +19,6 @@ import {
   hasPnrrDataFilters,
 } from "../lib/active-filters";
 import { PnrrCurrencyProvider } from "../lib/PnrrCurrencyProvider";
-import { usePnrrCurrency } from "../lib/usePnrrCurrency";
 import { convertPnrrValue } from "../lib/formatting";
 import { PnrrCurrencyNote } from "./pnrr-currency-note";
 import { PnrrDashboardReleaseContext } from "../lib/pnrr-release-context";
@@ -77,17 +76,15 @@ export function PnrrDashboard() {
 
   return (
     <PnrrDashboardReleaseContext value={releaseId}>
-      <PnrrCurrencyProvider currency={filterState.search.currency}>
-        <PnrrDashboardContent
-          filterState={filterState}
-          view={view}
-          status={status}
-          filterSheetOpen={filterSheetOpen}
-          onFilterSheetOpenChange={setFilterSheetOpen}
-          infoSheetOpen={infoSheetOpen}
-          onInfoSheetOpenChange={setInfoSheetOpen}
-        />
-      </PnrrCurrencyProvider>
+      <PnrrDashboardContent
+        filterState={filterState}
+        view={view}
+        status={status}
+        filterSheetOpen={filterSheetOpen}
+        onFilterSheetOpenChange={setFilterSheetOpen}
+        infoSheetOpen={infoSheetOpen}
+        onInfoSheetOpenChange={setInfoSheetOpen}
+      />
     </PnrrDashboardReleaseContext>
   );
 }
@@ -111,7 +108,6 @@ function PnrrDashboardContent({
   readonly infoSheetOpen: boolean;
   readonly onInfoSheetOpenChange: (open: boolean) => void;
 }) {
-  const currency = usePnrrCurrency();
   const search = filterState.search;
   const release = status.data?.pnrrCurrentRelease ?? null;
   const releaseId = getPnrrFactReleaseId(release) ?? null;
@@ -203,10 +199,17 @@ function PnrrDashboardContent({
     : (status.error ?? null);
   const isReleasePending = !release && !releaseError && status.isLoading;
 
+  // The summary carries the exchange rates: a tab waits for it, so its amounts
+  // never change currency on screen.
+  const isSummaryPending = summary === null && serverOverviewQuery.isLoading;
   const isViewReady =
-    view === "overview" ? summary !== null : viewQuery.data !== undefined;
+    view === "overview"
+      ? summary !== null
+      : viewQuery.data !== undefined && !isSummaryPending;
   const loading =
-    !isViewReady && (isReleasePending || (!releaseError && viewQuery.isLoading));
+    !isViewReady &&
+    (isReleasePending ||
+      (!releaseError && (viewQuery.isLoading || isSummaryPending)));
   const loadError = !isViewReady
     ? (releaseError ?? viewQuery.error ?? serverOverviewQuery.error)
     : null;
@@ -234,22 +237,24 @@ function PnrrDashboardContent({
     !hasScopedFilters &&
     typeof officialAllocatedTotalEur === "number" &&
     officialAllocatedTotalEur > 0;
-  const headerTotalValue = isUsingOfficialHeaderTotal
-    ? convertPnrrValue(officialAllocatedTotalEur, currency, "EUR")
-    : convertPnrrValue(filteredAggregates?.rawTotalValue ?? 0, currency);
+  const currency = search.currency ?? "EUR";
+  const rates = summary?.meta.exchangeRates ?? null;
+  const headerTotal = isUsingOfficialHeaderTotal
+    ? convertPnrrValue(officialAllocatedTotalEur, { currency, rates }, "EUR")
+    : convertPnrrValue(filteredAggregates?.rawTotalValue ?? 0, { currency, rates });
   const isHeaderLoading =
     !summary &&
     (isReleasePending || (!releaseError && serverOverviewQuery.isLoading));
 
-  return (
+  const page = (
     <div
       className="min-h-screen min-w-0 max-w-full"
       style={{ backgroundColor: "var(--pnrr-bg)" }}
     >
       <PnrrHeader
         projectsCount={headerProjectCount}
-        totalValue={headerTotalValue}
-        totalValueCurrency={currency}
+        totalValue={headerTotal.amount}
+        totalValueCurrency={headerTotal.currency}
         totalValueLabel={
           isUsingOfficialHeaderTotal ? t`total allocated` : t`listed EU funding`
         }
@@ -284,12 +289,14 @@ function PnrrDashboardContent({
         }
       />
 
-      <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <p className="flex items-start gap-2 text-sm leading-5 text-[var(--pnrr-muted)]">
-          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <PnrrCurrencyNote />
-        </p>
-      </div>
+      {rates && (
+        <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="flex items-start gap-2 text-sm leading-5 text-[var(--pnrr-muted)]">
+            <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <PnrrCurrencyNote />
+          </p>
+        </div>
+      )}
 
       {/* Tab Content */}
       <main
@@ -408,6 +415,12 @@ function PnrrDashboardContent({
         />
       )}
     </div>
+  );
+
+  return (
+    <PnrrCurrencyProvider currency={currency} rates={rates}>
+      {page}
+    </PnrrCurrencyProvider>
   );
 }
 

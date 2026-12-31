@@ -13,6 +13,7 @@ import type {
   HeatmapCountyDataPoint,
   HeatmapUATDataPoint,
 } from '@/schemas/heatmap'
+import type { PnrrExchangeRates } from '@/schemas/pnrr-live'
 import type { PnrrMapSeriesId } from '../hooks/usePnrrMapSeries'
 
 export type PnrrWorkerMeta = {
@@ -25,6 +26,7 @@ export type PnrrWorkerMeta = {
   readonly officialAllocatedTotalEur: number | null
   readonly officialReceivedTotalEur?: number | null
   readonly officialPaidTotalEur: number | null
+  readonly exchangeRates: PnrrExchangeRates | null
   readonly paidBeneficiaryCount: number | null
   readonly projectCapability: 'legacy_unversioned'
   readonly paymentCapability: 'legacy_unversioned' | 'degraded'
@@ -209,6 +211,7 @@ export type PnrrOverviewMeta = Pick<
   | 'officialAllocatedTotalEur'
   | 'officialPaidTotalEur'
   | 'officialReceivedTotalEur'
+  | 'exchangeRates'
   | 'paidBeneficiaryCount'
   | 'paymentCapability'
   | 'indicatorCapability'
@@ -319,6 +322,7 @@ export type PnrrWorkerModel = {
   readonly records: readonly PnrrProjectRecord[]
   readonly beneficiaryPayments: readonly PnrrBeneficiaryPayment[]
   readonly indicators: PnrrOfficialIndicators | null
+  readonly exchangeRates: PnrrExchangeRates | null
   readonly projectCount: number
   readonly projectRecordCount: number
   readonly paymentCapability?: 'legacy_unversioned' | 'degraded'

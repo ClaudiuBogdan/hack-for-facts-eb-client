@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { formatNumber } from '@/lib/utils'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
-import { formatPnrrCurrency, formatPnrrPercentage } from '../lib/formatting'
+import { formatPnrrCurrency, formatPnrrPercentage, type PnrrCurrencyChoice } from '../lib/formatting'
 import type {
   PnrrWorkerMapSelectionSummary,
   PnrrWorkerProjectRow,
@@ -485,7 +485,7 @@ function TopProjectRow({
 }: {
   readonly index: number
   readonly project: PnrrWorkerProjectRow
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly onClick: () => void
 }) {
   const component = PNRR_COMPONENTS[project.componentCode]

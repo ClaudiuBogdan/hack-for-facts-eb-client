@@ -21,7 +21,7 @@ const REPEATED_CONTRACT = {
 
 function openDetails(repeatedContract: typeof REPEATED_CONTRACT | null) {
   render(
-    <PnrrCurrencyProvider currency="EUR">
+    <PnrrCurrencyProvider currency="EUR" rates={null}>
       <PnrrOverviewDetails stats={{ ...computeAggregates([]), repeatedContract }} filtered={false} />
     </PnrrCurrencyProvider>,
   )

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PnrrSearchState } from '@/schemas/pnrr'
 import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
 import {
+  FIXTURE_EXCHANGE_RATES,
   FIXTURE_RELEASE_ID,
   makeFixtureRelease,
   makeFixtureSnapshot,
@@ -140,6 +141,7 @@ describe('the release-backed dashboard answers', () => {
       expect(body.meta.officialAllocatedTotalEur).toBe(21_410_527_592.99)
       expect(body.meta.officialReceivedTotalEur).toBe(10_100_000_000)
       expect(body.meta.officialPaidTotalEur).toBeNull()
+      expect(body.meta.exchangeRates).toEqual(FIXTURE_EXCHANGE_RATES)
     },
   )
 

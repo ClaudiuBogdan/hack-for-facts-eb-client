@@ -13,6 +13,7 @@ import { usePnrrLiveStatus } from "../hooks/use-pnrr-live-data";
 import { usePnrrFilterState } from "../hooks/usePnrrFilterState";
 import { computeAggregates } from "../lib/data-transform";
 import {
+  FIXTURE_EXCHANGE_RATES,
   FIXTURE_RELEASE_ID,
   makeFixtureRelease,
 } from "../lib/pnrr-api-snapshot.fixture";
@@ -306,6 +307,7 @@ function makeServerOverview(
       beneficiaryPaymentCount: 0,
       officialAllocatedTotalEur: null,
       officialPaidTotalEur: null,
+      exchangeRates: FIXTURE_EXCHANGE_RATES,
       paidBeneficiaryCount: null,
       paymentCapability: "legacy_unversioned",
       indicatorCapability: "legacy_unversioned",
@@ -510,7 +512,7 @@ describe("PnrrDashboard", () => {
   it.each([
     [undefined, "EUR", 2000, /project amounts are converted|valorile proiectelor sunt convertite/i],
     ["RON", "RON", 10000, /national totals are converted|totalurile naționale sunt convertite/i],
-    ["USD", "USD", 10000 / 4.44, /4[.,]44 RON/],
+    ["USD", "USD", 2500, /4[.,]0000 lei/],
   ] as const)("aligns the header and currency note for %s", (choice, unit, value, note) => {
     vi.mocked(usePnrrFilterState).mockReturnValue(
       makeFilterState({ search: { ...makeFilterState().search, currency: choice } }),
@@ -525,6 +527,42 @@ describe("PnrrDashboard", () => {
     expect(total).toHaveAttribute("data-unit", unit);
     expect(Number(total.textContent)).toBeCloseTo(value);
     expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it.each(["EUR", "RON", "USD"] as const)("keeps the source currencies and says nothing about a rate when there is none (%s)", (choice) => {
+    const show = (components: string[] | undefined) => {
+      vi.mocked(usePnrrFilterState).mockReturnValue(
+        makeFilterState({ search: { ...makeFilterState().search, components, currency: choice } }),
+      );
+      return render(<PnrrDashboard />);
+    };
+    vi.mocked(usePnrrServerOverview).mockReturnValue(
+      queryResult({ data: makeServerOverview({}, { officialAllocatedTotalEur: 2000, exchangeRates: null }) }),
+    );
+
+    const national = show(undefined);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent(/^2000$/);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveAttribute("data-unit", "EUR");
+    expect(screen.queryByText(/average rate/i)).not.toBeInTheDocument();
+    national.unmount();
+
+    show(["C9"]);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent(/^700$/);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveAttribute("data-unit", "RON");
+  });
+
+  it("holds a tab until the overview has brought the rates, and shows it if the overview fails", () => {
+    vi.mocked(usePnrrFilterState).mockReturnValue(withView("map"));
+    vi.mocked(usePnrrMapModel).mockReturnValue(queryResult({ data: { mapModel: {} } }));
+    vi.mocked(usePnrrServerOverview).mockReturnValue(queryResult({ isLoading: true }));
+
+    const { rerender } = render(<PnrrDashboard />);
+    expect(screen.getByTestId("pnrr-content-skeleton")).toBeInTheDocument();
+
+    vi.mocked(usePnrrServerOverview).mockReturnValue(queryResult({ error: new Error("down") }));
+    rerender(<PnrrDashboard />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /try again|retry/i })).not.toBeInTheDocument();
   });
 
   it("converts filtered RON funding without using the national allocation", () => {

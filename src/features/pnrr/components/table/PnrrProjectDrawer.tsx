@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Link } from "@tanstack/react-router";
 import type { ElementType, ReactNode } from "react";
 import { usePnrrCurrency } from "../../lib/usePnrrCurrency";
-import { formatPnrrCurrency, formatPnrrPercentage } from "../../lib/formatting";
+import { formatPnrrCurrency, formatPnrrPercentage, type PnrrCurrencyChoice } from "../../lib/formatting";
 import type {
   PnrrEntityType,
   PnrrProject,
@@ -333,7 +333,7 @@ function ProjectRecordDetail({
   currency,
 }: {
   readonly record: PnrrProjectRecord;
-  readonly currency: "RON" | "EUR" | "USD";
+  readonly currency: PnrrCurrencyChoice;
 }) {
   return (
     <div className="border border-[var(--pnrr-border)] bg-[var(--pnrr-bg)] p-3">

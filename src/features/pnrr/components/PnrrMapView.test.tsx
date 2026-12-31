@@ -3,6 +3,9 @@ import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { PnrrProject } from '@/schemas/pnrr'
 import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
+import { FIXTURE_EXCHANGE_RATES } from '../lib/pnrr-api-snapshot.fixture'
+import { PnrrCurrencyProvider } from '../lib/PnrrCurrencyProvider'
+import { PnrrMapPreview } from './PnrrMapPreview'
 import { PnrrMapView } from './PnrrMapView'
 import type { PnrrWorkerMapModel } from '../workers/pnrr-worker-types'
 
@@ -365,6 +368,48 @@ describe('PnrrMapView', () => {
 
     expect(screen.getAllByText('Ion Roată').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Test Project')).toHaveLength(2)
+  })
+
+  it.each([
+    ['EUR', FIXTURE_EXCHANGE_RATES, 20_000, 'EUR'],
+    ['RON', FIXTURE_EXCHANGE_RATES, 100_000, 'RON'],
+    ['EUR', null, 100_000, 'RON'],
+  ] as const)('labels both maps with the converted amount and its own unit (%s)', async (currency, rates, amount, unit) => {
+    mockState.geoJsonData = UAT_GEOJSON
+    const point = {
+      uat_id: '123',
+      uat_code: '123',
+      siruta_code: '123',
+      uat_name: 'Ion Roată',
+      county_code: 'IL',
+      county_name: 'Ialomița',
+      population: 1_000,
+      amount: 100_000,
+      total_amount: 100_000,
+      per_capita_amount: 100,
+    }
+    const model = makeMapModel({
+      granularity: 'uat',
+      series: { id: 'total-value', data: [point], min: 100_000, max: 100_000 },
+    })
+    const filterState = makeFilterState({ search: { ...makeFilterState().search, granularity: 'uat' } })
+
+    for (const Map of [PnrrMapView, PnrrMapPreview]) {
+      mockState.interactiveMapProps = []
+      const { unmount } = render(
+        <PnrrCurrencyProvider currency={currency} rates={rates}>
+          <Map model={model} filterState={filterState} />
+        </PnrrCurrencyProvider>,
+      )
+      await waitFor(() => expect(mockState.interactiveMapProps).not.toHaveLength(0))
+      const props = mockState.interactiveMapProps[mockState.interactiveMapProps.length - 1] as {
+        readonly activeSeriesUnit: string
+        readonly activeSeriesValuesBySirutaCode: ReadonlyMap<string, number>
+      }
+      expect(props.activeSeriesValuesBySirutaCode.get('123')).toBe(amount)
+      expect(props.activeSeriesUnit).toBe(unit)
+      unmount()
+    }
   })
 
   it('passes the selected project-count series to map labels', async () => {

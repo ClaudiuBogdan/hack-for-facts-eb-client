@@ -506,9 +506,19 @@ export const pnrrDashboardObservationSchema = pnrrProjectSchema.pick({
   repeatsObservationId: z.string().min(1).optional(),
 });
 
+/** The National Bank's average rates of one year, over its first `months` months. Decimal text on the wire. */
+const pnrrExchangeRatesSchema = z.object({
+  year: z.number().int(),
+  months: z.number().int().min(1).max(12),
+  ronPerEur: z.coerce.number().positive(),
+  ronPerUsd: z.coerce.number().positive(),
+});
+
 export const pnrrDashboardSnapshotSchema = z.object({
   release: pnrrReleaseSchema,
   program: pnrrOverviewSchema.shape.program,
+  /** Null when the API could not read the rates; an API without the field reads the same. */
+  exchangeRates: pnrrExchangeRatesSchema.nullable().default(null),
   observations: z
     .array(pnrrDashboardObservationSchema)
     .max(PNRR_DASHBOARD_SNAPSHOT_MAX_OBSERVATIONS),
@@ -543,5 +553,6 @@ export type PnrrLivePlaceProfile = z.infer<typeof pnrrPlaceProfileSchema>;
 export type PnrrLivePlaceSummary = z.infer<typeof pnrrPlaceSummarySchema>;
 export type PnrrLiveVerification = z.infer<typeof pnrrVerificationSchema>;
 export type PnrrDashboardObservation = z.infer<typeof pnrrDashboardObservationSchema>;
+export type PnrrExchangeRates = z.infer<typeof pnrrExchangeRatesSchema>;
 export type PnrrDashboardSnapshot = z.infer<typeof pnrrDashboardSnapshotSchema>;
 export type PnrrLiveProgram = PnrrDashboardSnapshot["program"];

@@ -144,6 +144,7 @@ function pickOverviewMeta(
     beneficiaryPaymentCount: meta.beneficiaryPaymentCount,
     officialAllocatedTotalEur: meta.officialAllocatedTotalEur,
     officialPaidTotalEur: meta.officialPaidTotalEur,
+    exchangeRates: meta.exchangeRates,
     officialReceivedTotalEur: meta.officialReceivedTotalEur,
     paidBeneficiaryCount: meta.paidBeneficiaryCount,
     paymentCapability: meta.paymentCapability,

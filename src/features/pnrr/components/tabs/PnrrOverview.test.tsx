@@ -266,6 +266,7 @@ describe('PnrrOverview', () => {
   })
 
   it('converts the three MIPE totals together and leaves the project count alone', () => {
+    const rates = { year: 2026, months: 11, ronPerEur: 5.2079, ronPerUsd: 4.5207 }
     const overview = (
       <PnrrOverview
         aggregates={computeAggregates([makeProject({})])}
@@ -275,18 +276,25 @@ describe('PnrrOverview', () => {
         officialPaidTotalEur={16_117_396_968.77}
       />
     )
-    const { container, rerender } = render(<PnrrCurrencyProvider>{overview}</PnrrCurrencyProvider>)
+    const { container, rerender } = render(<PnrrCurrencyProvider rates={rates}>{overview}</PnrrCurrencyProvider>)
     const figures = () => Array.from(container.querySelectorAll('dl dt + dd'))
     expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['20.11', '13.27', '16.12', '1'])
-    rerender(<PnrrCurrencyProvider currency="RON">{overview}</PnrrCurrencyProvider>)
-    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['100.53', '66.37', '80.59', '1'])
+    rerender(<PnrrCurrencyProvider currency="RON" rates={rates}>{overview}</PnrrCurrencyProvider>)
+    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['104.71', '69.13', '83.94', '1'])
     for (const el of figures().slice(0, 3)) {
       expect(el).toHaveTextContent('RON')
       expect(el.getAttribute('title')).toMatch(/EUR|€/)
     }
-    rerender(<PnrrCurrencyProvider currency="USD">{overview}</PnrrCurrencyProvider>)
+    rerender(<PnrrCurrencyProvider currency="USD" rates={rates}>{overview}</PnrrCurrencyProvider>)
     for (const el of figures().slice(0, 3)) expect(el).toHaveTextContent('USD')
     expect(figures()[3]).toHaveTextContent(/^1$/)
+    // Without rates the national totals stay in the euros MIPE publishes, whatever the reader chose.
+    rerender(<PnrrCurrencyProvider currency="RON" rates={null}>{overview}</PnrrCurrencyProvider>)
+    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['20.11', '13.27', '16.12', '1'])
+    for (const el of figures().slice(0, 3)) {
+      expect(el).toHaveTextContent('EUR')
+      expect(el).not.toHaveAttribute('title')
+    }
   })
 
   it('hides national amounts when projects are filtered', () => {

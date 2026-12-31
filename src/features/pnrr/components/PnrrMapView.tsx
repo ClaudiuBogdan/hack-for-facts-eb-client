@@ -25,7 +25,7 @@ import { PnrrProjectDrawer } from './table/PnrrProjectDrawer'
 import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
 import { usePnrrMapModel, usePnrrProjectDetail } from '../hooks/usePnrrData'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
-import { convertPnrrValue, formatPnrrCurrency } from '../lib/formatting'
+import { convertPnrrValue, formatPnrrCurrency, type PnrrCurrencyChoice } from '../lib/formatting'
 import { getPnrrBlueHeatmapColor } from '../lib/map-colors'
 import { buildPnrrMapTooltipHtml } from '../lib/map-tooltip'
 import { MNEMONIC_TO_COUNTY_NAME } from '../lib/county-mnemonics'
@@ -131,7 +131,7 @@ function computeViewportFromFeatures(
 function formatLegendValue(
   value: number,
   seriesId: PnrrMapSeriesId,
-  currency: 'RON' | 'EUR' | 'USD',
+  currency: PnrrCurrencyChoice,
 ): string {
   if (seriesId === 'grant-share' || seriesId === 'implementation-rate')
     return `${formatNumber(value, 'compact')}%`
@@ -142,10 +142,10 @@ function formatLegendValue(
 function getActiveSeriesLabelValue(
   value: number,
   seriesId: PnrrMapSeriesId,
-  currency: 'RON' | 'EUR' | 'USD',
+  currency: PnrrCurrencyChoice,
 ): number {
   if (seriesId === 'total-value' || seriesId === 'per-capita') {
-    return convertPnrrValue(value, currency)
+    return convertPnrrValue(value, currency).amount
   }
 
   return value
@@ -153,15 +153,16 @@ function getActiveSeriesLabelValue(
 
 function getActiveSeriesLabelUnit(
   seriesId: PnrrMapSeriesId,
-  currency: 'RON' | 'EUR' | 'USD',
+  currency: PnrrCurrencyChoice,
 ): string {
+  const unit = convertPnrrValue(0, currency).currency
   switch (seriesId) {
     case 'total-value':
-      return currency
+      return unit
     case 'project-count':
       return t`projects`
     case 'per-capita':
-      return `${currency}/capita`
+      return `${unit}/capita`
     case 'grant-share':
     case 'implementation-rate':
       return '%'
@@ -390,7 +391,7 @@ export function PnrrMapView({
       normalization: (renderedSeriesId === 'per-capita'
         ? 'per_capita'
         : 'total') as 'per_capita' | 'total',
-      currency: currency as 'RON' | 'EUR' | 'USD',
+      currency: convertPnrrValue(0, currency).currency,
       account_category: 'ch' as const,
     }),
     [renderedSeriesId, currency],
@@ -769,7 +770,7 @@ function MapToolbar({
 function formatTooltipValue(
   amount: number,
   seriesId: PnrrMapSeriesId,
-  currency: 'RON' | 'EUR' | 'USD',
+  currency: PnrrCurrencyChoice,
 ): string {
   switch (seriesId) {
     case 'total-value':

@@ -20,7 +20,7 @@ describe('PnrrProjectDrawer', () => {
       makeObservation(),
     ])
     render(
-      <PnrrCurrencyProvider currency="RON">
+      <PnrrCurrencyProvider currency="RON" rates={null}>
         <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
       </PnrrCurrencyProvider>,
     )

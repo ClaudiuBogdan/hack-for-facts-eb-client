@@ -3,7 +3,7 @@ import { useCallback, useEffect, memo, type ReactNode } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
-import { formatPnrrCurrency, formatPnrrPercentage } from '../../lib/formatting'
+import { formatPnrrCurrency, formatPnrrPercentage, type PnrrCurrencyChoice } from '../../lib/formatting'
 import type {
   PnrrProject,
   PnrrReportedProgress,
@@ -196,7 +196,7 @@ function ValueWithVariants({
 
 type ProjectRowProps = {
   readonly project: PnrrWorkerProjectRow
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly onSelect: (project: PnrrWorkerProjectRow) => void
 }
 
@@ -674,7 +674,7 @@ function PnrrProjectCard({
 }: {
   readonly project: PnrrWorkerProjectRow
   readonly onClick: () => void
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
 }) {
   const comp = PNRR_COMPONENTS[project.componentCode]
   const projectValue = getProjectValue(project)
