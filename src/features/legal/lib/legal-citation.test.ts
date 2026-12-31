@@ -120,6 +120,15 @@ describe('numberNotHeld', () => {
     expect(numberNotHeld({ ...asked, q: 'legea 393/2004 și legea 215/2001' })).toBe(false)
   })
 
+  it('is not said when the search has the act under a name without its number', () => {
+    const named = { act: { actType: 'lege', actNumber: '393', actYear: 2004, displayCitation: 'STATUTUL ALEȘILOR LOCALI din 28 septembrie 2004' } }
+    expect(numberNotHeld({ ...asked, acts: [named] })).toBe(false)
+    // An act without a number is not number zero.
+    expect(numberNotHeld({ ...asked, q: 'legea 0/2004', acts: [{ act: { ...named.act, actNumber: null } }] })).toBe(true)
+    // Another type or another year is another act.
+    expect(numberNotHeld({ ...asked, acts: [{ act: { ...named.act, actType: 'hotarare' } }, { act: { ...named.act, actYear: 2005 } }] })).toBe(true)
+  })
+
   it('is not said when either of them has the act', () => {
     expect(numberNotHeld({ ...asked, hits: [{}] })).toBe(false)
     expect(numberNotHeld({ ...asked, acts: [act('lege', 'Legea nr. 393/2004')] })).toBe(false)
