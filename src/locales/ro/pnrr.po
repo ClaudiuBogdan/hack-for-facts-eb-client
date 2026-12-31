@@ -279,7 +279,7 @@ msgstr "<0>{0}</0> din {1, plural, one {# proiect} few {# proiecte} other {# de 
 msgid "15 October 2026: {0} projects · Current list: {1}"
 msgstr "15 octombrie 2026: {0} proiecte · Lista actuală: {1}"
 
-#: src/features/pnrr/lib/filter-constants.ts:21
+#: src/features/pnrr/lib/filter-constants.ts:22
 msgid "70% or more, not finished"
 msgstr "De la 70% în sus, nefinalizate"
 
@@ -335,7 +335,7 @@ msgstr "Toate componentele"
 msgid "All counties"
 msgstr "Toate județele"
 
-#: src/features/pnrr/lib/filter-constants.ts:102
+#: src/features/pnrr/lib/filter-constants.ts:110
 msgid "All local and central public institutions"
 msgstr "Toate instituțiile publice locale și centrale"
 
@@ -546,7 +546,7 @@ msgstr "Datele sunt grupate după nomenclatorul oficial al județelor. Fiecare i
 msgid "Capability details are unavailable. The global abstention still prevents fact queries."
 msgstr "Detaliile despre surse sunt indisponibile. Interogarea datelor este suspendată."
 
-#: src/features/pnrr/lib/filter-constants.ts:81
+#: src/features/pnrr/lib/filter-constants.ts:89
 msgid "Central agencies"
 msgstr "Agenții centrale"
 
@@ -630,7 +630,7 @@ msgstr "Alege stadiu..."
 msgid "Choose UAT..."
 msgstr "Alege UAT..."
 
-#: src/features/pnrr/lib/filter-constants.ts:117
+#: src/features/pnrr/lib/filter-constants.ts:125
 msgid "City halls, municipalities, towns, and communes"
 msgstr "Primării, municipii, orașe și comune"
 
@@ -707,11 +707,11 @@ msgstr "Angajamente"
 msgid "Comp."
 msgstr "Comp."
 
-#: src/features/pnrr/lib/filter-constants.ts:86
+#: src/features/pnrr/lib/filter-constants.ts:94
 msgid "Companies"
 msgstr "Companii"
 
-#: src/features/pnrr/lib/filter-constants.ts:107
+#: src/features/pnrr/lib/filter-constants.ts:115
 msgid "Companies, NGOs, religious organizations, and other non-public beneficiaries"
 msgstr "Companii, ONG-uri, organizații religioase și alți beneficiari non-publici"
 
@@ -845,7 +845,7 @@ msgstr "Județ"
 msgid "County {countySiruta}"
 msgstr "Județul {countySiruta}"
 
-#: src/features/pnrr/lib/filter-constants.ts:79
+#: src/features/pnrr/lib/filter-constants.ts:87
 msgid "County councils"
 msgstr "Consilii județene"
 
@@ -884,7 +884,7 @@ msgstr "Denumire CRI"
 msgid "CUI"
 msgstr "CUI"
 
-#: src/features/pnrr/lib/filter-constants.ts:89
+#: src/features/pnrr/lib/filter-constants.ts:97
 msgid "Culture"
 msgstr "Cultură"
 
@@ -1043,7 +1043,7 @@ msgstr "Fiecare indicator păstrează unitatea de raportare și moneda din surs�
 msgid "Each project appears in the county published by MIPE; by locality, in the beneficiary's own locality. National projects and those without a locality are shown separately below the map."
 msgstr "Fiecare proiect apare în județul publicat de MIPE; pe localități, în localitatea beneficiarului. Proiectele naționale și cele fără localitate sunt prezentate separat sub hartă."
 
-#: src/features/pnrr/lib/filter-constants.ts:83
+#: src/features/pnrr/lib/filter-constants.ts:91
 msgid "Education"
 msgstr "Educație"
 
@@ -1371,7 +1371,7 @@ msgstr "Mergi la pagina de proiecte {item}"
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:590
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:164
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:603
-#: src/features/pnrr/lib/filter-constants.ts:51
+#: src/features/pnrr/lib/filter-constants.ts:59
 msgid "Grant"
 msgstr "Grant"
 
@@ -1390,7 +1390,7 @@ msgstr "Grant / Împrumut / Mixt"
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:54
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:602
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:605
-#: src/features/pnrr/lib/filter-constants.ts:53
+#: src/features/pnrr/lib/filter-constants.ts:61
 msgid "Grant + loan"
 msgstr "Grant + împrumut"
 
@@ -1430,7 +1430,7 @@ msgstr "Granturile nu se restituie. Împrumutul îl rambursează statul român, 
 #~ msgid "Guide"
 #~ msgstr "Ghid"
 
-#: src/features/pnrr/lib/filter-constants.ts:84
+#: src/features/pnrr/lib/filter-constants.ts:92
 msgid "Health"
 msgstr "Sănătate"
 
@@ -1502,11 +1502,11 @@ msgstr "Implementat %"
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:486
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:106
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:876
-#: src/features/pnrr/lib/filter-constants.ts:24
+#: src/features/pnrr/lib/filter-constants.ts:25
 msgid "In implementation (percentage not published)"
 msgstr "În implementare (procent nepublicat)"
 
-#: src/features/pnrr/lib/filter-constants.ts:22
+#: src/features/pnrr/lib/filter-constants.ts:23
 msgid "In progress (30-70%)"
 msgstr "În progres (30-70%)"
 
@@ -1518,7 +1518,7 @@ msgstr "În progres (30-70%)"
 msgid "In the whole list:"
 msgstr "În toată lista:"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:36
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:37
 msgid "in total"
 msgstr "în total"
 
@@ -1666,7 +1666,7 @@ msgstr "Se încarcă…"
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:596
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:163
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:604
-#: src/features/pnrr/lib/filter-constants.ts:52
+#: src/features/pnrr/lib/filter-constants.ts:60
 msgid "Loan"
 msgstr "Împrumut"
 
@@ -1696,7 +1696,7 @@ msgstr "Indicator hartă"
 msgid "Map level"
 msgstr "Nivel hartă"
 
-#: src/features/pnrr/lib/filter-constants.ts:20
+#: src/features/pnrr/lib/filter-constants.ts:21
 msgid "Marked as completed"
 msgstr "Marcate finalizate"
 
@@ -1724,15 +1724,15 @@ msgstr "Măsură: {0}"
 msgid "Metadata and extraction state only. Document text, claims, and OCR output remain unavailable until custody, quality, and PII gates are complete."
 msgstr "Sunt afișate metadatele și stadiul extragerii. Textul, informațiile extrase și rezultatele OCR sunt publicate după verificarea păstrării originalului, a calității și a protecției datelor personale."
 
-#: src/features/pnrr/lib/filter-constants.ts:85
+#: src/features/pnrr/lib/filter-constants.ts:93
 msgid "Military"
 msgstr "Militare"
 
-#: src/features/pnrr/lib/filter-constants.ts:80
+#: src/features/pnrr/lib/filter-constants.ts:88
 msgid "Ministries"
 msgstr "Ministere"
 
-#: src/features/pnrr/lib/filter-constants.ts:112
+#: src/features/pnrr/lib/filter-constants.ts:120
 msgid "Ministries and central institutions without local UAT"
 msgstr "Ministere și instituții centrale fără UAT local"
 
@@ -1878,8 +1878,8 @@ msgstr "Sursa denumirii"
 msgid "Narrow the project list"
 msgstr "Restrânge lista de proiecte"
 
-#: src/features/pnrr/lib/filter-constants.ts:64
-#: src/features/pnrr/lib/filter-constants.ts:77
+#: src/features/pnrr/lib/filter-constants.ts:72
+#: src/features/pnrr/lib/filter-constants.ts:85
 msgid "National"
 msgstr "Național"
 
@@ -1942,7 +1942,7 @@ msgstr "Pagina următoare de proiecte"
 msgid "NGO profile"
 msgstr "Profilul ONG"
 
-#: src/features/pnrr/lib/filter-constants.ts:87
+#: src/features/pnrr/lib/filter-constants.ts:95
 msgid "NGOs / associations"
 msgstr "ONG / asociații"
 
@@ -2011,7 +2011,7 @@ msgstr "Niciunul"
 msgid "Not in the total: it repeats the same contract."
 msgstr "Nu intră în total: repetă același contract."
 
-#: src/features/pnrr/lib/filter-constants.ts:25
+#: src/features/pnrr/lib/filter-constants.ts:26
 msgid "Not started"
 msgstr "Neînceput"
 
@@ -2132,12 +2132,12 @@ msgstr "Plăți și context de achiziții la nivelul organizației. Aceste înre
 msgid "Other PNRR activity"
 msgstr "Alte activități PNRR"
 
-#: src/features/pnrr/lib/filter-constants.ts:63
-#: src/features/pnrr/lib/filter-constants.ts:76
+#: src/features/pnrr/lib/filter-constants.ts:71
+#: src/features/pnrr/lib/filter-constants.ts:84
 msgid "Other private / non-public"
 msgstr "Alți privați / non-publici"
 
-#: src/features/pnrr/lib/filter-constants.ts:91
+#: src/features/pnrr/lib/filter-constants.ts:99
 msgid "Other public institutions"
 msgstr "Alte instituții publice"
 
@@ -2378,8 +2378,8 @@ msgid "Previous project page"
 msgstr "Pagina anterioară de proiecte"
 
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:609
-#: src/features/pnrr/lib/filter-constants.ts:62
-#: src/features/pnrr/lib/filter-constants.ts:75
+#: src/features/pnrr/lib/filter-constants.ts:70
+#: src/features/pnrr/lib/filter-constants.ts:83
 msgid "Private / non-public"
 msgstr "Privat / non-public"
 
@@ -2514,7 +2514,7 @@ msgid "projects"
 msgstr "proiecte"
 
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:106
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:33
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:34
 #: src/features/pnrr/components/PnrrTabNav.tsx:21
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:181
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:419
@@ -2576,7 +2576,7 @@ msgstr "Proveniență"
 msgid "Public"
 msgstr "Public"
 
-#: src/features/pnrr/lib/filter-constants.ts:82
+#: src/features/pnrr/lib/filter-constants.ts:90
 msgid "Public companies"
 msgstr "Companii publice"
 
@@ -2589,8 +2589,8 @@ msgstr "Registrul entităților publice"
 #~ msgid "Public includes local, county, central, and national institutions, plus public companies identified by CUI. Private / non-public includes companies, NGOs, foundations, religious organizations, and unclassified non-public beneficiaries."
 #~ msgstr "Public include instituții locale, județene, centrale și naționale, plus companii publice identificate prin CUI. Privat / non-public include companii, ONG-uri, fundații, organizații religioase și beneficiari non-publici neclasificați."
 
-#: src/features/pnrr/lib/filter-constants.ts:61
-#: src/features/pnrr/lib/filter-constants.ts:74
+#: src/features/pnrr/lib/filter-constants.ts:69
+#: src/features/pnrr/lib/filter-constants.ts:82
 msgid "Public institutions"
 msgstr "Instituții publice"
 
@@ -2684,7 +2684,7 @@ msgstr "Starea publicării nu a putut fi actualizată. Decizia de abținere păs
 msgid "Release-scoped project observations with this source county role"
 msgstr "Înregistrări despre proiecte din versiunea publicată, după județul raportat"
 
-#: src/features/pnrr/lib/filter-constants.ts:88
+#: src/features/pnrr/lib/filter-constants.ts:96
 msgid "Religious organizations"
 msgstr "Culte"
 
@@ -2930,6 +2930,10 @@ msgstr "Proiecte selectate"
 msgid "Serving capabilities"
 msgstr "Date disponibile prin API"
 
+#: src/features/pnrr/lib/filter-constants.ts:27
+msgid "Several states"
+msgstr "Stări diferite"
+
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:166
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:219
 #~ msgid "Share of value of projects marked as completed"
@@ -3008,7 +3012,7 @@ msgstr "Identificator instantaneu"
 msgid "Snapshot to"
 msgstr "Instantaneu până la"
 
-#: src/features/pnrr/lib/filter-constants.ts:90
+#: src/features/pnrr/lib/filter-constants.ts:98
 msgid "Social"
 msgstr "Social"
 
@@ -3091,7 +3095,7 @@ msgstr "Început"
 msgid "Start date"
 msgstr "Data începerii"
 
-#: src/features/pnrr/lib/filter-constants.ts:125
+#: src/features/pnrr/lib/filter-constants.ts:133
 msgid "State and local-owned companies from the official 2023 public companies list"
 msgstr "Companii de stat și locale din lista oficială a companiilor publice din 2023"
 
@@ -3110,7 +3114,7 @@ msgstr "Stare"
 msgid "Status: {0}"
 msgstr "Stare: {0}"
 
-#: src/features/pnrr/lib/filter-constants.ts:23
+#: src/features/pnrr/lib/filter-constants.ts:24
 msgid "Sub 30%"
 msgstr "Sub 30%"
 
@@ -3449,7 +3453,7 @@ msgstr "Încearcă să modifici filtrele sau să cauți altceva."
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:388
 #: src/features/pnrr/components/PnrrMapView.tsx:750
 #: src/features/pnrr/components/PnrrUatDetailsPanel.tsx:47
-#: src/features/pnrr/lib/filter-constants.ts:78
+#: src/features/pnrr/lib/filter-constants.ts:86
 msgid "UAT"
 msgstr "UAT"
 
@@ -3477,7 +3481,7 @@ msgstr "Sub 30% (categorie raportată)"
 msgid "Under 30% done, after the end date"
 msgstr "Sub 30% realizat, după data de finalizare"
 
-#: src/features/pnrr/lib/filter-constants.ts:26
+#: src/features/pnrr/lib/filter-constants.ts:28
 msgid "Unknown"
 msgstr "Necunoscut"
 
@@ -3557,7 +3561,7 @@ msgstr "Semnale de verificare"
 msgid "View all filtered projects"
 msgstr "Vezi toate proiectele filtrate"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:43
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:44
 msgid "View all projects"
 msgstr "Vezi toate proiectele"
 

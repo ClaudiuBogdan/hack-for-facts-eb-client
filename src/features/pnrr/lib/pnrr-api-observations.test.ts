@@ -111,12 +111,25 @@ describe("API observations in the dashboard's query model", () => {
     expect(computeAggregates(processPnrrApiObservations([rows[0]]).projects).markedCompleteCount).toBe(0);
   });
 
-  it("calls no project finished while one of its records has no state", () => {
+  it("puts every project on one step of the filter, so that the steps add up", () => {
+    const observation = (projectKey: string, sourceObservationId: string, ratio: number, status = "ÎN IMPLEMENTARE") =>
+      makeObservation({ projectKey, sourceObservationId, physicalProgressRatio: ratio, status });
     const { projects } = processPnrrApiObservations([
-      makeObservation({ physicalProgressRatio: 1, status: "FINALIZAT" }),
-      makeObservation({ sourceObservationId: "obs-2", physicalProgressRatio: 1, status: null, measureCode: "I9" }),
+      observation("apart", "1", 0),
+      observation("apart", "2", 0.8),
+      observation("half finished", "3", 1, "FINALIZAT"),
+      observation("half finished", "4", 1),
+      observation("advanced", "5", 0.75),
+      observation("advanced", "6", 1),
+      observation("finished", "7", 0.4, "FINALIZAT"),
     ]);
-    expect(computeAggregates(filterProjectsBySearch(projects, { measures: ["C12.I1.grant"] })).completedCount).toBe(0);
+    const keys = (step: "completed" | "advanced" | "mid" | "under30" | "in-implementation" | "not-started" | "mixed" | "unknown") =>
+      filterProjectsBySearch(projects, { progressCategories: [step] }).map((project) => project.projectKey);
+
+    expect(keys("mixed")).toEqual(["apart", "half finished"]);
+    expect(keys("advanced")).toEqual(["advanced"]);
+    expect(keys("completed")).toEqual(["finished"]);
+    expect((["mid", "under30", "in-implementation", "not-started", "unknown"] as const).flatMap(keys)).toEqual([]);
   });
 
   it("makes no percentage of a finished state: without one there is none, and no comparison rests on it", () => {

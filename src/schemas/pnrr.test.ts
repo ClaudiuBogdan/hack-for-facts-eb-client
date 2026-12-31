@@ -226,6 +226,8 @@ describe("pnrr search schema", () => {
 
     expect(Object.keys(properties).filter((key) => !(key in PnrrSearchSchema.shape))).toEqual([]);
     expect(properties.comparisons.items.enum).toEqual([...PNRR_COMPARISON_VALUES]);
+    const steps = properties.progressCategories.items.enum;
+    expect(parsePnrrSearch({ progressCategories: steps }).progressCategories).toEqual(steps);
   });
 
   it("keeps the comparisons it knows and drops any other value", () => {

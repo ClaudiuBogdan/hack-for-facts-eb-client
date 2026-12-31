@@ -64,9 +64,9 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["completed", "advanced", "mid", "under30", "in-implementation", "not-started", "unknown"]
+        "enum": ["completed", "advanced", "mid", "under30", "in-implementation", "not-started", "mixed", "unknown"]
       },
-      "description": "Implementation status. Completed is the ministry's own state for all records of a project; the others go by its technical percentage."
+      "description": "Implementation status. Completed is the ministry's own state for all records of a project; the others go by its technical percentage; mixed means that its records stand on different steps."
     },
     "excludeMicro": {
       "type": "boolean",

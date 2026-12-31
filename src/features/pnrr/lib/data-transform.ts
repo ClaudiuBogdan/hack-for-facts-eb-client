@@ -48,6 +48,7 @@ function generatePnrrHash(message: string): string {
 }
 
 const PROGRESS_CATEGORY_TO_STATUS = {
+  mixed: 'mixed',
   completed: 'completed',
   advanced: 'advanced',
   mid: 'mid-progress',
@@ -1418,7 +1419,7 @@ function getGroupedProjectStatus(
   if (statuses.size === 1) {
     return statuses.values().next().value ?? 'unknown'
   }
-  return 'mid-progress'
+  return 'mixed'
 }
 
 // ---------------------------------------------------------------------------
@@ -1459,14 +1460,18 @@ export function processPnrrData(rawProjects: readonly unknown[]): {
   }
 }
 
-/** A project is finished when all its records are: whatever the filters leave of it, headline, filter and rows say the same. */
-function finishWholeProjects(records: readonly PnrrProjectRecord[]): readonly PnrrProjectRecord[] {
-  const unfinished = new Set(records.filter((record) => record.markedComplete !== true).map(getProjectIdentity))
-  return records.map((record) =>
-    record.markedComplete && unfinished.has(getProjectIdentity(record))
-      ? { ...record, markedComplete: false, status: classifyStatus(record.techProgress, false) }
-      : record,
-  )
+/**
+ * A project stands on one step, also where a filter leaves only some of its
+ * records: finished when all of them are, "mixed" when they stand on
+ * different steps. So the steps of the filter add up to the projects.
+ */
+function giveProjectsOneStatus(records: readonly PnrrProjectRecord[]): readonly PnrrProjectRecord[] {
+  const statuses = new Map<string, Set<PnrrProjectStatus>>()
+  for (const record of records) {
+    const id = getProjectIdentity(record)
+    statuses.set(id, (statuses.get(id) ?? new Set()).add(record.status))
+  }
+  return records.map((record) => ({ ...record, status: getGroupedProjectStatus(statuses.get(getProjectIdentity(record))!) }))
 }
 
 /**
@@ -1476,7 +1481,7 @@ function finishWholeProjects(records: readonly PnrrProjectRecord[]): readonly Pn
 export function processPnrrApiObservations(
   observations: readonly PnrrDashboardObservation[],
 ): ReturnType<typeof processPnrrData> {
-  const projectRecords = finishWholeProjects(markPossibleDuplicate(observations.map(normalizePnrrApiObservation)))
+  const projectRecords = giveProjectsOneStatus(markPossibleDuplicate(observations.map(normalizePnrrApiObservation)))
   const projects = groupPnrrProjects(projectRecords)
 
   return {

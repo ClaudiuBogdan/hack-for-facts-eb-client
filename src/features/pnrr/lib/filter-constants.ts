@@ -12,6 +12,7 @@ export type ProgressCategoryKey =
   | 'under30'
   | 'in-implementation'
   | 'not-started'
+  | 'mixed'
   | 'unknown'
 
 export const PROGRESS_CATEGORY_LABELS: Readonly<
@@ -23,6 +24,7 @@ export const PROGRESS_CATEGORY_LABELS: Readonly<
   under30: t`Sub 30%`,
   'in-implementation': t`In implementation (percentage not published)`,
   'not-started': t`Not started`,
+  mixed: t`Several states`,
   unknown: t`Unknown`,
 }
 
@@ -40,7 +42,13 @@ export const PROGRESS_CATEGORY_TO_STATUS: Readonly<
   under30: 'under-30',
   'in-implementation': 'in-implementation',
   'not-started': 'not-started',
+  mixed: 'mixed',
   unknown: 'unknown',
+}
+
+export function getProgressStatusLabel(status: PnrrProjectStatus): string {
+  const key = (Object.keys(PROGRESS_CATEGORY_TO_STATUS) as ProgressCategoryKey[]).find((category) => PROGRESS_CATEGORY_TO_STATUS[category] === status)
+  return PROGRESS_CATEGORY_LABELS[key ?? 'unknown']
 }
 
 // ---------------------------------------------------------------------------

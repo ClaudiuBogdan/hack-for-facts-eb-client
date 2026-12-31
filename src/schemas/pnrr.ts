@@ -110,6 +110,8 @@ export type PnrrProjectStatus =
   | 'in-implementation'
   | 'mid-progress'
   | 'advanced'
+  /** The project's records stand on different steps. */
+  | 'mixed'
   | 'unknown'
 
 export type PnrrReportedProgress =
@@ -463,6 +465,7 @@ export const PnrrSearchSchema = z.object({
         'under30',
         'in-implementation',
         'not-started',
+        'mixed',
         'unknown',
       ]),
     )
