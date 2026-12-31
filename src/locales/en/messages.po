@@ -26849,6 +26849,7 @@ msgstr "Since {from}, SEAP names the company as the winner of {awards}."
 msgid "Din {from}."
 msgstr "Since {from}."
 
+#: src/features/legal/components/act-detail-header.tsx:112
 #: src/features/ngos/organization/components/service-lists.tsx:108
 msgid "din {issued}"
 msgstr "of {issued}"
@@ -47835,6 +47836,8 @@ msgstr "Now"
 
 #. placeholder {0}: publication.issueNumber
 #. placeholder {0}: row.no
+#. placeholder {0}: String(publication.issueNumber)
+#: src/features/legal/components/act-detail-header.tsx:108
 #: src/features/legal/components/act-publication-band.tsx:115
 #: src/features/procurement/components/procedure/procedure-block.tsx:660
 msgid "nr. {0}"
