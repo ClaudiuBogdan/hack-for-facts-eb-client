@@ -343,22 +343,6 @@ const BREAKDOWN_BLOCK_FIELDS = /* GraphQL */ `
   meta { ${ANSWER_META_FIELDS} }
 `
 
-export const rawSeriesBlockSchema = z.object({
-  grain: z.string(),
-  measure: z.string(),
-  bucket: z.string(),
-  points: z
-    .array(z.object({ bucket: z.string(), value: z.string().nullable() }))
-    .nullable(),
-  meta: rawAnswerMetaSchema,
-})
-export type RawProcurementSeriesBlock = z.infer<typeof rawSeriesBlockSchema>
-
-const SERIES_BLOCK_FIELDS = /* GraphQL */ `
-  grain measure bucket points { bucket value }
-  meta { ${ANSWER_META_FIELDS} }
-`
-
 // ---------------------------------------------------------------------------
 // Search pages (offset)
 // ---------------------------------------------------------------------------
@@ -608,15 +592,11 @@ export const PROCUREMENT_AGGREGATES_QUERY = /* GraphQL */ `
     $includeAuthorities: Boolean!
     $includeSuppliers: Boolean!
     $includeCategories: Boolean!
-    $valueMeasure: ProcurementAnalysisMeasure! = valueAwardedSum
-    $includeValueSeries: Boolean! = true
   ) {
     procurementStats(scope: $scope) { blocks { ${STATS_BLOCK_FIELDS} } }
     authorities: procurementBreakdown(scope: $scope, dimension: authority, topN: $topN, rankBy: $rankBy) @include(if: $includeAuthorities) { ${BREAKDOWN_BLOCK_FIELDS} }
     suppliers: procurementBreakdown(scope: $scope, dimension: supplier, topN: $topN, rankBy: $rankBy) @include(if: $includeSuppliers) { ${BREAKDOWN_BLOCK_FIELDS} }
     categories: procurementBreakdown(scope: $scope, dimension: cpvDivision, topN: $topN, rankBy: $rankBy) @include(if: $includeCategories) { ${BREAKDOWN_BLOCK_FIELDS} }
-    recordSeries: procurementSeries(scope: $scope, bucket: month, measure: recordCount) { ${SERIES_BLOCK_FIELDS} }
-    valueSeries: procurementSeries(scope: $scope, bucket: month, measure: $valueMeasure) @include(if: $includeValueSeries) { ${SERIES_BLOCK_FIELDS} }
   }
 `
 export const procurementAggregatesResponseSchema = z.object({
@@ -624,9 +604,6 @@ export const procurementAggregatesResponseSchema = z.object({
   authorities: z.array(rawBreakdownBlockSchema).optional().default([]),
   suppliers: z.array(rawBreakdownBlockSchema).optional().default([]),
   categories: z.array(rawBreakdownBlockSchema).optional().default([]),
-  recordSeries: z.array(rawSeriesBlockSchema),
-  // Absent when $includeValueSeries=false (counts-only populations).
-  valueSeries: z.array(rawSeriesBlockSchema).optional().default([]),
 })
 export type RawProcurementAggregates = z.infer<
   typeof procurementAggregatesResponseSchema

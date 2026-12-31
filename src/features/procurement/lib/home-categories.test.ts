@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   categoryOfCode,
-  completeContracts,
   cpvLeaves,
   cpvPrefix,
   cpvScope,
   cpvSearch,
   levelCpvLeaves,
-  groupContracts,
   readerCategories,
-  type ContractRow,
   type CpvBucket,
 } from './home-categories'
-import { bigContract } from './home.fixture'
 
 const top = (key: string, value: number, count = 1): CpvBucket => ({ key, kind: 'top', value, count })
 
@@ -144,60 +140,6 @@ describe('cpvLeaves and readerCategories', () => {
   })
 })
 
-describe('groupContracts', () => {
-  const buyer = { cui: '36727850', name: 'CNIR' }
-  const row = (id: string, supplier: string, overrides: Partial<ContractRow> = {}): ContractRow => ({
-    id,
-    contractNo: '101/1888',
-    date: '2025-03-31',
-    title: null,
-    cpvCode: '45233100',
-    buyer,
-    supplier: { cui: supplier, name: supplier },
-    value: 6_143_000_000,
-    ...overrides,
-  })
-
-  it('makes one contract of a consortium’s rows, names every winner once, and counts its value once', () => {
-    const rows = [
-      row('1', 'Tehnostrade'),
-      row('2', 'Spedition UMB'),
-      row('3', 'Euro-Asfalt'),
-      // The same award again, from the other source, with the title.
-      row('4', 'Euro-Asfalt', { title: 'Autostrada Sibiu – Pitești' }),
-      row('5', 'Solo SRL', { contractNo: '7', value: 1_000_000 }),
-    ]
-    const contracts = groupContracts(rows, 10)
-    expect(contracts).toHaveLength(2)
-    expect(contracts[0]).toMatchObject({ id: '4', title: 'Autostrada Sibiu – Pitești', value: 6_143_000_000 })
-    expect(contracts[0]?.winners.map((winner) => winner.name)).toEqual(['Euro-Asfalt', 'Spedition UMB', 'Tehnostrade'])
-    expect(contracts[1]?.winners).toEqual([{ cui: 'Solo SRL', name: 'Solo SRL' }])
-  })
-
-  it('counts a member’s copy without a CUI as that member, not as another firm', () => {
-    // CNAIR's A1 lot (CAN1148055): MAKYOL with its CUI, MAKYOL again without one, OZALTIN without one.
-    const named = (id: string, cui: string | null, name: string) => row(id, '', { supplier: { cui, name } })
-    const rows = [
-      named('51107356', '141792', 'MAKYOL Insaat Sanayi Turizm ve Ticaret A.S.'),
-      named('2215384', null, 'MAKYOL Insaat Sanayi Turizm ve Ticaret A.S.'),
-      named('2215385', null, 'Ozaltin Insaat Ticaret Ve Sanayi A.S.'),
-    ]
-    const [contract] = groupContracts(rows, 10)
-    expect(contract?.winners).toEqual([
-      { cui: '141792', name: 'MAKYOL Insaat Sanayi Turizm ve Ticaret A.S.' },
-      { cui: null, name: 'Ozaltin Insaat Ticaret Ve Sanayi A.S.' },
-    ])
-    // Whichever row comes first, the firm keeps its CUI.
-    expect(groupContracts([rows[1]!, rows[0]!, rows[2]!], 10)[0]?.winners.map((winner) => winner.cui)).toEqual(['141792', null])
-  })
-
-  it('keeps a row with no contract number a contract of its own, and stops at the limit', () => {
-    const rows = [row('1', 'A', { contractNo: null }), row('2', 'B', { contractNo: null }), row('3', 'C', { contractNo: '9', value: 5 })]
-    expect(groupContracts(rows, 10)).toHaveLength(3)
-    expect(groupContracts(rows, 2)).toHaveLength(2)
-  })
-})
-
 describe('unknown money', () => {
   it('keeps a category whose records carry no money unknown, after the valued ones', () => {
     const { leaves, unknown } = cpvLeaves([top('45', 100, 10), { key: '33', kind: 'top', value: null, count: 5 }], new Map())
@@ -206,13 +148,5 @@ describe('unknown money', () => {
       ['constructii', 100, 1],
       ['medical', null, null],
     ])
-  })
-})
-
-describe('completeContracts', () => {
-  it('keeps from a full page only the contracts above its last value, whose members cannot run over', () => {
-    const contracts = [bigContract({ id: 'a', value: 10 }), bigContract({ id: 'b', value: 5 })]
-    expect(completeContracts(contracts, true, 5).map((contract) => contract.id)).toEqual(['a'])
-    expect(completeContracts(contracts, false, 5).map((contract) => contract.id)).toEqual(['a', 'b'])
   })
 })

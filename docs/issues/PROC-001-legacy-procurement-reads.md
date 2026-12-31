@@ -119,6 +119,7 @@ coming back fails them. The fix depends on procurement-da-api serving the floor 
   supplier's record rows show those rows unlinked; search leaves out the `procurement_contract` and
   `procurement_procedure` kinds; the institution slice reads no legacy search and lists no records (its v3 figures stand).
   Closure criterion unchanged: the pages read v3, and the switch goes back to false.
+  Before that, also: rows are joined by a full name or a code only (`lib/firm-merge.ts`, with its tests).
 - 2026-11-30 · the contract-award floor read from the API, on branch `fix/ca-floor-from-api-20261130` (root: "go"):
   `CA_FLOOR_YEAR`, `CA_FLOOR_DAY` and `PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR` are gone. The buyer band asks its period as it is
   and tells "before the floor" and "cut by it" from the answer's `floor` (the totals apply their own, `caAwardDayFrom`);

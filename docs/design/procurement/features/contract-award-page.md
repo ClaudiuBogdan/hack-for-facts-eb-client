@@ -20,8 +20,9 @@ API does not serve yet (see „What the API should add").
 
 The award is read by the server and the browser, as before; what stands around it, by the
 browser alone, each part on its own. A band with nothing to show is neither on the page nor in
-its menu; a failed read says so in its band and the award stands. The firms of a joint win are asked
-about two at a time.
+its menu; a failed read of the institution's year or of the pair says so in its band and the award
+stands. A comparison with the country's category that cannot be read is left out without a word. Up
+to four firms of a joint win are compared, asked about two at a time.
 
 ## What the page lacked
 
