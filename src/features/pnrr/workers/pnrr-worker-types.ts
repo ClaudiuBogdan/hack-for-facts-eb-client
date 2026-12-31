@@ -14,7 +14,14 @@ import type {
   HeatmapUATDataPoint,
 } from '@/schemas/heatmap'
 import type { PnrrExchangeRates } from '@/schemas/pnrr-live'
-import type { PnrrMapSeriesId } from '../hooks/usePnrrMapSeries'
+import type { PnrrPopulation } from '../lib/pnrr-population'
+
+export type PnrrMapSeriesId =
+  | 'total-value'
+  | 'project-count'
+  | 'per-capita'
+  | 'grant-share'
+  | 'implementation-rate'
 
 export type PnrrWorkerMeta = {
   readonly projectCount: number
@@ -105,6 +112,8 @@ export type PnrrWorkerMapModel = {
   readonly unmappedValue?: number
   readonly mappedValue?: number
   readonly uatProjectCount: number
+  /** Only with the per-resident figures: the years of the population they use. */
+  readonly populationYears?: Pick<PnrrPopulation, 'year' | 'sectorsYear'>
   readonly selectedUat:
     | {
         readonly name: string

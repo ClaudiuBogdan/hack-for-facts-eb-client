@@ -8,7 +8,6 @@ import {
 } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import type { PnrrMapSeriesId } from '../hooks/usePnrrMapSeries'
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import {
   createHeatmapStyleFunction,
@@ -40,7 +39,7 @@ import { Download, Info } from 'lucide-react'
 import bbox from '@turf/bbox'
 import center from '@turf/center'
 import type { FeatureCollection, Feature, Geometry } from 'geojson'
-import type { PnrrWorkerMapModel } from '../workers/pnrr-worker-types'
+import type { PnrrMapSeriesId, PnrrWorkerMapModel } from '../workers/pnrr-worker-types'
 
 const InteractiveMap = lazy(() =>
   import('@/components/maps/InteractiveMap').then((m) => ({
@@ -169,14 +168,28 @@ function getActiveSeriesLabelUnit(
   }
 }
 
+/** What the per-resident figures are divided by, in one line; nothing for the other series. */
+function getPopulationSource({
+  granularity,
+  populationYears,
+}: PnrrWorkerMapModel): string | null {
+  if (!populationYears) return null
+  const { year, sectorsYear } = populationYears
+  return granularity === 'uat' && sectorsYear !== null
+    ? t`Population by home address on 1 January ${year} (INS); Bucharest's sectors: ${sectorsYear}.`
+    : t`Population by home address on 1 January ${year} (INS).`
+}
+
 function MapLegend({
   min,
   max,
   seriesId,
+  note,
 }: {
   readonly min: number
   readonly max: number
   readonly seriesId: PnrrMapSeriesId
+  readonly note: string | null
 }) {
   const currency = usePnrrCurrency()
   if (typeof min !== 'number' || typeof max !== 'number' || min > max)
@@ -195,6 +208,7 @@ function MapLegend({
             {formatLegendValue(min, seriesId, currency)}
           </span>
         </div>
+        {note && <MapLegendNote>{note}</MapLegendNote>}
       </div>
     )
   }
@@ -219,8 +233,13 @@ function MapLegend({
           <Trans>Color scale clipped to the 5th–95th percentile</Trans>
         </span>
       </div>
+      {note && <MapLegendNote>{note}</MapLegendNote>}
     </div>
   )
+}
+
+function MapLegendNote({ children }: { readonly children: string }) {
+  return <p className="mt-2 max-w-64 text-[11px] leading-4 text-[var(--pnrr-muted)]">{children}</p>
 }
 
 export function PnrrMapView({
@@ -251,6 +270,7 @@ export function PnrrMapView({
       : (activeMapModel ?? model)
   const mapGranularity = activeModel.granularity === 'uat' ? 'uat' : 'county'
   const renderedSeriesId = activeModel.seriesId
+  const populationSource = getPopulationSource(activeModel)
   const selectedUat = activeModel.selectedUat
   const selectedProjectId =
     search.panel === 'project' ? search.panelProjectId : null
@@ -319,6 +339,7 @@ export function PnrrMapView({
       transformValue: (value) =>
         getActiveSeriesLabelValue(value, renderedSeriesId, currency),
       uatMetadataBySiruta: exportUatMetadataBySiruta,
+      extraColumns: populationSource ? { population_source: () => populationSource } : undefined,
     })
     downloadMapDataCsv(
       csv,
@@ -330,6 +351,7 @@ export function PnrrMapView({
     exportUatMetadataBySiruta,
     heatmapData,
     mapGranularity,
+    populationSource,
     renderedSeriesId,
   ])
 
@@ -572,6 +594,7 @@ export function PnrrMapView({
                 min={colorDomain.min}
                 max={colorDomain.max}
                 seriesId={renderedSeriesId}
+                note={populationSource}
               />
             </div>
           )}

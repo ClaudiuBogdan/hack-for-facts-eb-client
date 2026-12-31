@@ -7,7 +7,6 @@ import type { PnrrProject, PnrrSearchState } from '@/schemas/pnrr'
 import { apiFetch } from '@/lib/api/api-auth'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
-import type { PnrrMapSeriesId } from './usePnrrMapSeries'
 import { pnrrLiveQueryKeys } from './use-pnrr-live-data'
 import { usePnrrDashboardReleaseId } from '../lib/pnrr-release-context'
 import {
@@ -31,6 +30,7 @@ import type {
   PnrrWorkerBeneficiaryDetail,
   PnrrWorkerBeneficiaryPage,
   PnrrWorkerFilterFacets,
+  PnrrMapSeriesId,
   PnrrWorkerMapModel,
   PnrrWorkerProjectPage,
 } from '../workers/pnrr-worker-types'
@@ -132,16 +132,18 @@ function sameReleasePlaceholder<TData>(releaseId: string | null) {
     previousQuery?.queryKey[1] === releaseId ? previousData : undefined
 }
 
-type PartOptions = {
+type PartOptions<TResult> = {
   readonly enabled: boolean
   readonly params?: PnrrOverviewPartParams
   readonly keepPrevious?: boolean
+  /** An answer that lacks something is asked for again the next time it is shown. */
+  readonly isComplete?: (data: TResult) => boolean
 }
 
 function usePnrrDashboardPart<TResult>(
   part: PnrrOverviewPart,
   search: Partial<PnrrSearchState> | undefined,
-  options: PartOptions,
+  options: PartOptions<TResult>,
 ) {
   const releaseId = usePnrrDashboardReleaseId()
   const queryClient = useQueryClient()
@@ -167,8 +169,9 @@ function usePnrrDashboardPart<TResult>(
         laterPage,
       ),
     enabled: options.enabled && releaseId !== null,
-    // A release-pinned answer never changes.
-    staleTime: Infinity,
+    // A complete release-pinned answer never changes.
+    staleTime: ({ state }) =>
+      state.data !== undefined && options.isComplete?.(state.data) === false ? 0 : Infinity,
     retry: retryUnlessReleaseMismatch,
     placeholderData:
       options.keepPrevious === false
@@ -278,7 +281,11 @@ export function usePnrrMapModel(
   return usePnrrDashboardPart<{ readonly mapModel: PnrrWorkerMapModel }>(
     'map',
     search,
-    { ...options, params: { series: mapSeriesId } },
+    {
+      ...options,
+      params: { series: mapSeriesId },
+      isComplete: ({ mapModel }) => mapModel.seriesId !== 'per-capita' || mapModel.populationYears !== undefined,
+    },
   )
 }
 

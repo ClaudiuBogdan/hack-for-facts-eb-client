@@ -1,5 +1,5 @@
 import { cleanPnrrSearch, type PnrrSearchState } from '@/schemas/pnrr'
-import type { PnrrMapSeriesId } from '../hooks/usePnrrMapSeries'
+import type { PnrrMapSeriesId } from '../workers/pnrr-worker-types'
 import {
   buildPnrrSeoSnapshotSearchKey,
   normalizePnrrSeoSnapshotSearch,

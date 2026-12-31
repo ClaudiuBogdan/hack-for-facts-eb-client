@@ -174,8 +174,11 @@ const BUCHAREST_SECTOR_TO_NATCODE: Record<string, string> = {
   '6': '179196',
 }
 
+/** SIRUTA codes of Bucharest's six sectors. */
+export const BUCHAREST_SECTOR_NATCODES: ReadonlySet<string> = new Set(Object.values(BUCHAREST_SECTOR_TO_NATCODE))
+
 const BUCHAREST_MUNICIPALITY_CUI = '4267117'
-const BUCHAREST_MUNICIPALITY_NATCODE = '179132'
+export const BUCHAREST_MUNICIPALITY_NATCODE = '179132'
 const NATIONAL_LOCATION_LABEL = 'Național'
 
 const ALWAYS_NATIONAL_ENTITY_TYPES = new Set([

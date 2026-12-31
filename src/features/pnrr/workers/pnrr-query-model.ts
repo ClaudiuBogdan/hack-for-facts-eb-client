@@ -22,8 +22,8 @@ import {
   MNEMONIC_TO_COUNTY_NAME,
 } from '../lib/county-mnemonics'
 import { getPnrrUatLabelsBySiruta } from '../lib/pnrr-uat-labels'
-import countyPopulations from '../data/ins-county-population.json'
-import { UAT_POPULATIONS } from '../lib/uat-populations'
+import type { PnrrPopulation } from '../lib/pnrr-population'
+import { BUCHAREST_MUNICIPALITY_NATCODE } from '../lib/pnrr-uat-assignment'
 import type {
   AnomalyType,
   DataQualitySignalType,
@@ -40,8 +40,8 @@ import type {
   HeatmapCountyDataPoint,
   HeatmapUATDataPoint,
 } from '@/schemas/heatmap'
-import type { PnrrMapSeriesId } from '../hooks/usePnrrMapSeries'
 import type {
+  PnrrMapSeriesId,
   PnrrWorkerAnomalyModel,
   PnrrWorkerBeneficiaryDetail,
   PnrrWorkerBeneficiaryPage,
@@ -72,10 +72,6 @@ import type {
 const PROJECT_PAGE_SIZE_DEFAULT = 25
 const BENEFICIARY_PAGE_SIZE = 25
 const MAP_DETAIL_LIMIT = 100
-const POPULATION_MAP: Record<string, number> = countyPopulations as Record<
-  string,
-  number
->
 
 const GAP_BUCKETS = [
   { min: -Infinity, max: -50, label: '< -50%', color: '#991b1b' },
@@ -943,11 +939,12 @@ function buildMapSeries(
   records: readonly PnrrProjectRecord[],
   seriesId: PnrrMapSeriesId,
   granularity: PnrrGranularity,
+  population: PnrrPopulation | null,
 ): PnrrWorkerMapSeries {
   if (granularity === 'uat') {
-    return buildUatSeries(records, seriesId)
+    return buildUatSeries(records, seriesId, population)
   }
-  return buildCountySeries(records, seriesId)
+  return buildCountySeries(records, seriesId, population)
 }
 
 type ProjectProgressAccumulator = Map<string, { sum: number; count: number }>
@@ -983,6 +980,7 @@ function getProjectWeightedProgress(
 function buildCountySeries(
   records: readonly PnrrProjectRecord[],
   seriesId: PnrrMapSeriesId,
+  populations: PnrrPopulation | null,
 ): PnrrWorkerMapSeries {
   const agg = new Map<
     string,
@@ -1037,7 +1035,7 @@ function buildCountySeries(
   let excludedValue = 0
   const data: HeatmapCountyDataPoint[] = Array.from(agg.values())
     .flatMap((entry) => {
-      const population = POPULATION_MAP[entry.countyName] ?? null
+      const population = populations?.byTerritory.get(entry.mnemonic) ?? null
       const implementationRate = getProjectWeightedProgress(
         entry.techProgressByProject,
       )
@@ -1083,12 +1081,13 @@ function buildCountySeries(
  * shape of its own: the map shows the six sectors.
  */
 function isDrawnLocality(sirutaCode: string | null): sirutaCode is string {
-  return sirutaCode !== null && sirutaCode in UAT_POPULATIONS
+  return sirutaCode !== null && sirutaCode !== BUCHAREST_MUNICIPALITY_NATCODE
 }
 
 function buildUatSeries(
   records: readonly PnrrProjectRecord[],
   seriesId: PnrrMapSeriesId,
+  populations: PnrrPopulation | null,
 ): PnrrWorkerMapSeries {
   const agg = new Map<
     string,
@@ -1139,7 +1138,7 @@ function buildUatSeries(
   let excludedValue = 0
   const data: HeatmapUATDataPoint[] = Array.from(agg.values())
     .flatMap((entry) => {
-      const population = UAT_POPULATIONS[entry.sirutaCode] ?? null
+      const population = populations?.byTerritory.get(entry.sirutaCode) ?? null
       const implementationRate = getProjectWeightedProgress(
         entry.techProgressByProject,
       )
@@ -1206,6 +1205,8 @@ export function buildMapModel(
   search: Partial<PnrrSearchState>,
   seriesId: PnrrMapSeriesId,
   granularity: PnrrGranularity,
+  /** For the per-resident figures only; without it their territories are left out. */
+  population: PnrrPopulation | null = null,
 ): PnrrWorkerMapModel {
   const selectedCounty =
     search.panel === 'map-county' && search.panelCountyCode
@@ -1257,7 +1258,10 @@ export function buildMapModel(
   return {
     seriesId,
     granularity,
-    series: buildMapSeries(records, seriesId, granularity),
+    series: buildMapSeries(records, seriesId, granularity, population),
+    ...(seriesId === 'per-capita' && population
+      ? { populationYears: { year: population.year, sectorsYear: population.sectorsYear } }
+      : {}),
     nationalCount: countUniqueRecords(nationalRecords),
     nationalValue: nationalRecords.reduce(
       (sum, record) => sum + record.listedFundingRon,

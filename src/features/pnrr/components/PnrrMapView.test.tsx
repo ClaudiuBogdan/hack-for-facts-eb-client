@@ -412,6 +412,24 @@ describe('PnrrMapView', () => {
     }
   })
 
+  it.each([
+    ['county', { year: 2026, sectorsYear: null }, 'Population by home address on 1 January 2026 (INS).'],
+    ['uat', { year: 2026, sectorsYear: 2025 }, "Population by home address on 1 January 2026 (INS); Bucharest's sectors: 2025."],
+    ['uat', { year: 2027, sectorsYear: null }, 'Population by home address on 1 January 2027 (INS).'],
+  ] as const)('names the population under the legend of the per-resident map only (%s)', (granularity, populationYears, line) => {
+    const filterState = makeFilterState({ search: { ...makeFilterState().search, granularity } })
+    const { series } = makeMapModel()
+    mockState.mapModel = makeMapModel({ granularity, seriesId: 'per-capita', series, populationYears })
+    const { rerender } = render(<PnrrMapView model={makeMapModel({ granularity })} filterState={filterState} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Per capita' }))
+    expect(screen.getByText(line)).toBeInTheDocument()
+
+    mockState.mapModel = makeMapModel({ granularity })
+    fireEvent.click(screen.getByRole('button', { name: 'Listed EU funding' }))
+    rerender(<PnrrMapView model={makeMapModel({ granularity })} filterState={filterState} />)
+    expect(screen.queryByText(/Population by home address/)).not.toBeInTheDocument()
+  })
+
   it('passes the selected project-count series to map labels', async () => {
     mockState.geoJsonData = UAT_GEOJSON
     mockState.mapModel = makeMapModel({

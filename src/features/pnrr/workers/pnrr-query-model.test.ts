@@ -318,8 +318,9 @@ describe('buildMapModel', () => {
       listedFundingRon: 1_000,
     })
 
+    const population = { byTerritory: new Map([['179132', 2_000], ['179141', 10]]), year: 2026, sectorsYear: 2025 }
     for (const seriesId of ['total-value', 'per-capita'] as const) {
-      const model = buildMapModel([cityHall, sector], {}, seriesId, 'uat')
+      const model = buildMapModel([cityHall, sector], {}, seriesId, 'uat', population)
 
       expect(model).toMatchObject({
         unmappedCount: 1,
@@ -330,6 +331,31 @@ describe('buildMapModel', () => {
       })
       expect(model.series.data).toMatchObject([{ siruta_code: '179141' }])
     }
+  })
+
+  it.each([
+    ['county', 'IF', { year: 2026, sectorsYear: null }],
+    ['uat', '100790', { year: 2026, sectorsYear: 2025 }],
+  ] as const)('divides by the residents of each territory and names their year (%s)', (level, code, years) => {
+    const projects = [
+      makeProject(1, { county: 'Ilfov', sirutaCode: '100790', listedFundingRon: 1_000 }),
+      makeProject(2, { county: 'Cluj', sirutaCode: '54975', listedFundingRon: 700 }),
+    ]
+    const population = { byTerritory: new Map([[code, 50]]), ...years }
+
+    const model = buildMapModel(projects, {}, 'per-capita', level, population)
+    expect(model.series.data.map((point) => point.amount)).toEqual([20])
+    expect(model.series).toMatchObject({ totalUnitCount: 2, coveredUnitCount: 1, excludedValue: 700 })
+    expect(model.populationYears).toEqual(years)
+
+    expect(buildMapModel(projects, {}, 'total-value', level, population).populationYears).toBeUndefined()
+  })
+
+  it('leaves every territory out of the per-resident figures when the population is unavailable', () => {
+    const model = buildMapModel([makeProject(1, { county: 'Ilfov' })], {}, 'per-capita', 'county')
+
+    expect(model.series).toMatchObject({ data: [], totalUnitCount: 1, coveredUnitCount: 0 })
+    expect(model.populationYears).toBeUndefined()
   })
 
   it('weights implementation progress once per project within a territory', () => {

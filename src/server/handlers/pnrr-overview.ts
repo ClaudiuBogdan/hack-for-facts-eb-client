@@ -22,7 +22,6 @@ import {
   type PnrrSeoSnapshotSearch,
 } from '@/features/pnrr/seo/pnrr-seo'
 import { PnrrReleaseDivergenceError } from '@/features/pnrr/hooks/use-pnrr-live-data'
-import type { PnrrMapSeriesId } from '@/features/pnrr/hooks/usePnrrMapSeries'
 import {
   buildAnomalyModel,
   buildBeneficiaryPage,
@@ -38,6 +37,7 @@ import {
   getFilteredProjects,
 } from '@/features/pnrr/workers/pnrr-query-model'
 import type {
+  PnrrMapSeriesId,
   PnrrOverviewMeta,
   PnrrServerOverview,
   PnrrServerOverviewMapPreview,
@@ -57,6 +57,7 @@ import {
   warmPnrrReleaseModel,
   type PnrrReleaseModel,
 } from './pnrr-dashboard-release'
+import { readPnrrPopulations, type PnrrPopulations } from './pnrr-population'
 
 /*
  * The PNRR dashboard's answers, built on the web server with the worker's own
@@ -252,6 +253,7 @@ function readOrBuildMapPreviewJson(
 // it with the model, before any page asks for it.
 setPnrrDashboardModelBuiltHook((model) => {
   readOrBuildOverview(model, {})
+  void readPnrrPopulations(model)
 })
 
 /** Starts loading a release's model beside the request, if it is the active one; a load under way is not started again. */
@@ -296,6 +298,8 @@ type PartAnswer = {
   readonly body: string
   readonly contentType: string
   readonly disposition?: string
+  /** Something it needs could not be read: the next request must build it again. */
+  readonly incomplete?: boolean
 }
 
 const json = (value: unknown): PartAnswer => ({
@@ -308,12 +312,15 @@ function readDetailParam(url: URL, name: string): string | null {
   return value ? value : null
 }
 
+const readMapSeries = (url: URL): string => url.searchParams.get('series') ?? 'total-value'
+
 /** `partSearch`: the part's own keys, as the client sent them (`buildPnrrDashboardPartSearch`). */
 function answerPart(
   model: PnrrReleaseModel,
   part: PnrrOverviewPart,
   partSearch: Partial<PnrrSearchState>,
   url: URL,
+  populations: PnrrPopulations | null,
 ): PartAnswer | null {
   switch (part) {
     case 'summary':
@@ -343,16 +350,21 @@ function answerPart(
         ),
       )
     case 'map': {
-      const series = url.searchParams.get('series') ?? 'total-value'
+      const series = readMapSeries(url)
       if (!SERIES_SET.has(series)) return null
-      return json({
-        mapModel: buildMapModel(
-          flattenPnrrProjectRecords(filteredProjects(model, partSearch)),
-          partSearch,
-          series as PnrrMapSeriesId,
-          partSearch.granularity === 'uat' ? 'uat' : 'county',
-        ),
-      })
+      const granularity = partSearch.granularity === 'uat' ? 'uat' : 'county'
+      return {
+        ...json({
+          mapModel: buildMapModel(
+            flattenPnrrProjectRecords(filteredProjects(model, partSearch)),
+            partSearch,
+            series as PnrrMapSeriesId,
+            granularity,
+            populations?.[granularity],
+          ),
+        }),
+        incomplete: series === 'per-capita' && populations === null,
+      }
     }
     case 'facets':
       return { body: readFacetsJson(model), contentType: 'application/json' }
@@ -417,7 +429,7 @@ function hasInvalidPartInput(part: string, url: URL): boolean {
       readDetailParam(url, 'detailCui') === null
     )
   }
-  return part === 'map' && !SERIES_SET.has(url.searchParams.get('series') ?? 'total-value')
+  return part === 'map' && !SERIES_SET.has(readMapSeries(url))
 }
 
 /*
@@ -574,18 +586,22 @@ export async function handlePnrrOverviewRequest(
       })
     }
     const model = await loadPnrrReleaseModel(active)
-    const answer = answerPart(model, part as PnrrOverviewPart, partSearch, url)
+    const populations =
+      part === 'map' && readMapSeries(url) === 'per-capita' ? await readPnrrPopulations(model) : null
+    const answer = answerPart(model, part as PnrrOverviewPart, partSearch, url, populations)
     if (!answer) return errorResponse(400, 'invalid_request')
 
     return new Response(answer.body, {
       status: 200,
       headers: {
         'content-type': answer.contentType,
-        'cache-control': gated
-          ? VISITOR_CACHE_CONTROL
-          : declaredRelease
-            ? RELEASE_PINNED_CACHE_CONTROL
-            : UNPINNED_CACHE_CONTROL,
+        'cache-control': answer.incomplete
+          ? 'no-store'
+          : gated
+            ? VISITOR_CACHE_CONTROL
+            : declaredRelease
+              ? RELEASE_PINNED_CACHE_CONTROL
+              : UNPINNED_CACHE_CONTROL,
         vary: gated ? 'Accept-Encoding, Authorization' : 'Accept-Encoding',
         [PNRR_DASHBOARD_RELEASE_HEADER]: model.releaseId,
         ...(answer.disposition
