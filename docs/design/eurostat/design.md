@@ -16,7 +16,7 @@ Open [the chart](http://127.0.0.1:4617/development/eurostat/explorer) or [the ma
 
 ## Design choices
 
-- **Decision** · Lead with the selected indicator, year and comparator. Keep the two values and difference beside the trend. Put the country ranking alongside the chart on desktop and below it on mobile. Let users select a peer directly in the ranking.
+- **Decision** · Start with the indicator, year and pair of values above a single chart or geographic map. The peer selector sits beside the comparison. Open the ranking, interpretation, data and sources as needed.
 - **Decision** · Use the client’s controls and semantic colors. Pair color with series names and labels. Keep exact values and flags available without hovering. Use a focused catalogue dialog for discovery, leaving the comparison in place.
 - **Decision** · Share the source-specific domain under `src/features/eurostat`. Keep UI experiments, the six sample payloads and catalogue in `src/development`. Do not route European series through INS conventions for territory, status or units.
 - **Fact** · The [Statistics API](https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-detailed-guidelines/api-statistics) supplies JSON-stat. On 29 December Chromium could read a filtered result and a constraint document. The English catalogue TXT lacked the required CORS header. These observations are endpoint-specific.
@@ -32,3 +32,19 @@ Open [the chart](http://127.0.0.1:4617/development/eurostat/explorer) or [the ma
 **Proposal for promotion** · Keep occasional bounded queries direct where privacy and browser policy allow. Use a first-party service for SSR, MCP, repeated custom slices and saved citations. Key by dataset, API version, language, canonical dimensions, time filters and revision. Merge identical in-flight requests, serialize misses across replicas, honor backoff and serve a labeled prior result on failure. Avoid an arbitrary URL proxy.
 
 **Fact** · [Fair use](https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-detailed-guidelines/asynchronous-api) considers concurrency, request count and extraction cost. There is no guaranteed requests-per-second allowance in the guide. Uncached SDMX requests can go asynchronous from 500,000 potential cells and be refused above five million. Statistics can return a deferred-response warning in JSON. Do not treat either as an empty result.
+
+## Geographic asset
+
+The [map generator](../../../scripts/build-eurostat-map.py) uses the [world-atlas 2.0.2 country file](https://github.com/topojson/world-atlas) derived from [public-domain Natural Earth boundaries](https://www.naturalearthdata.com/about/terms-of-use/) at 1:50 million. It checks the input digest, projects Europe into ETRS89 / LAEA Europe (EPSG:3035) and simplifies shared borders together. It checks for overlaps before and after simplification and locates a label anchor inside each member. The unlabelled land silhouette gives context without drawing boundaries outside the EU.
+
+This is a locator for national observations. The view omits distant overseas and Atlantic territories. Åland is grouped with Finland and Cyprus is shown as one island. These display choices do not change Eurostat’s published coverage, membership, values or flags. Greece uses Eurostat code `EL`.
+
+Regenerate from the client root with GDAL’s `ogr2ogr` and Python 3.13. Only the small [generated asset](../../../src/development/prototypes/eurostat/atlas/geography.json) and map components go to the browser. The client never downloads the world file, runs GIS code or requests map tiles.
+
+```sh
+mkdir -p tmp/clean
+curl -fsSL https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json -o tmp/clean/world.json
+uv run --no-project --python 3.13 --with shapely==2.2.0 --with pyproj==3.8.0 python scripts/build-eurostat-map.py tmp/clean/world.json
+```
+
+**Measured in this prototype** · The generated JSON is 49,210 bytes, or 19,975 bytes compressed with gzip. These are geometry sizes only. Map code loads on demand, with an early import on pointer entry or focus of the map control. In a fresh local chart view the geometry had no requests. The first map interaction loaded it once and the tab reused it on return.

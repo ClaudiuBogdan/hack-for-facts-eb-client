@@ -1,19 +1,14 @@
 import { getPoint, type Observation, type Series } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
-import {
-  HOME,
-  differenceOf,
-  differenceUnitShort,
-  isBreak,
-  percent,
-  segmentsOf,
-  signedNumber,
-} from '../chart/math'
+import { HOME, isBreak, percent, segmentsOf } from '../chart/math'
 import { countryName, formatValue, type Metric } from '../labels'
 import { spread } from './scale'
 
 /** A name over its value, in the margin beside the plot. */
 const LABEL_HEIGHT = 38
+
+/** The plot at its lowest, `h-72` on a narrow page. On a taller plot, labels that would touch only stand further apart. */
+const PLOT_HEIGHT = 288
 
 type Position = { readonly x: (year: number) => number; readonly y: (value: number) => number }
 type Pair = { readonly home: readonly Observation[]; readonly other: readonly Observation[] }
@@ -69,7 +64,7 @@ export function Gap({ home, other, x, y }: Position & Pair) {
       <polygon
         key={end.year}
         points={corners.map(({ year, value }) => `${x(year) * 1000},${y(value ?? 0) * 1000}`).join(' ')}
-        className="fill-primary/10"
+        className="fill-primary/7"
       />
     )
   })
@@ -127,35 +122,21 @@ type MarginProps = {
   readonly peer: string
   readonly metric: Metric
   readonly year: number
-  readonly height: number
   readonly y: (value: number) => number
 }
 
-/** Beside the plot, where nothing can lie under them: both names and values, and the measured distance between. */
-export function Margin({ series, peer, metric, year, height, y }: MarginProps) {
+/** Beside the plot, where nothing can lie under them: both names over their values. */
+export function Margin({ series, peer, metric, year, y }: MarginProps) {
   const points = [getPoint(series, HOME, year), getPoint(series, peer, year)]
     .flatMap(({ geo, value, flag }) => (value === null ? [] : [{ geo, value, flag, level: y(value) }]))
     .sort((a, b) => a.level - b.level)
-  const difference = differenceOf(series, peer, year)
-  const size = LABEL_HEIGHT / height
   const places = spread(
     points.map(({ level }) => level),
-    size
+    LABEL_HEIGHT / PLOT_HEIGHT
   )
-  const [upper, lower] = points
-  const [first = 0, second = 0] = places
-  // The index unit is too long for the margin beside its number, so it takes a second line.
-  const stacked = metric.id === 'PPS'
-  const hasRoom = second - first > size + (stacked ? 38 : 22) / height
 
   return (
     <div className="absolute inset-y-0 left-full w-24 tabular-nums" aria-hidden="true">
-      {upper && lower ? (
-        <span
-          className="absolute left-2 w-px bg-foreground/60"
-          style={{ top: percent(upper.level), height: percent(lower.level - upper.level) }}
-        />
-      ) : null}
       {points.map(({ geo, value, flag }, index) => (
         <span
           key={geo}
@@ -172,15 +153,6 @@ export function Margin({ series, peer, metric, year, height, y }: MarginProps) {
           </span>
         </span>
       ))}
-      {difference !== null && hasRoom ? (
-        <span
-          className="absolute left-4 -translate-y-1/2 whitespace-nowrap text-xs font-medium leading-4 text-muted-foreground"
-          style={{ top: percent((first + second) / 2) }}
-        >
-          {signedNumber(difference)}{' '}
-          <span className={stacked ? 'block' : undefined}>{differenceUnitShort(metric.id)}</span>
-        </span>
-      ) : null}
     </div>
   )
 }

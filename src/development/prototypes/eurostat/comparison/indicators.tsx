@@ -3,7 +3,7 @@ import type { MetricId } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
 import { HOME } from '../chart/math'
 import { openingOf, type Destination } from '../chart/opening'
-import { countryName, flagLabel, flaggedYearsText, formatValue, metricGroups, type Metric } from '../labels'
+import { countryName, flagLabel, formatValue, metricGroups, type Metric } from '../labels'
 import { Sparkline } from '../chart/sparkline'
 import { Whole } from './whole'
 
@@ -18,13 +18,13 @@ export function Indicators({ current, destination, onSelect }: Props) {
   const { peer, year, isLive } = destination
   const peerName = countryName(peer)
   return (
-    <section aria-labelledby="eurostat-indicators" className="mt-10 border-t pt-6">
-      <h2 id="eurostat-indicators" className="text-2xl font-bold tracking-tight">
+    <section aria-labelledby="eurostat-indicators">
+      <h2 id="eurostat-indicators" className="text-base font-semibold">
         <Trans>
           România și <Whole>{peerName}</Whole> pe domenii
         </Trans>
       </h2>
-      <p className="mt-1 text-pretty text-sm tabular-nums text-muted-foreground">
+      <p className="text-pretty text-xs tabular-nums text-muted-foreground">
         {year === undefined ? (
           <Trans>Fiecare indicator arată ultimul an comun din datele salvate.</Trans>
         ) : (
@@ -74,8 +74,6 @@ function Indicator({ metric, peer, asked, active, onSelect }: IndicatorProps) {
   const opening = openingOf(metric.id, peer, asked)
   if (!opening) return null
   const { preview, year, outsideYear, commonYear } = opening
-  const breaks = flaggedYearsText(preview.caveats.breaks)
-  const definitions = flaggedYearsText(preview.caveats.definitions)
   const value = (geo: string) => {
     const point = geo === HOME ? opening.home : opening.peer
     return (
@@ -128,17 +126,10 @@ function Indicator({ metric, peer, asked, active, onSelect }: IndicatorProps) {
               <Trans>Ultimul an comun este {commonYear}</Trans>
             </>
           )}
+          {/* Which country and which years: in the indicator's own „Distanță", once it is open. */}
+          {preview.caveats.breaks.length > 0 ? ` · ${flagLabel('b')}` : null}
+          {preview.caveats.definitions.length > 0 ? ` · ${flagLabel('d')}` : null}
         </span>
-        {breaks ? (
-          <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
-            <Trans>Ruptură de serie · {breaks}</Trans>
-          </span>
-        ) : null}
-        {definitions ? (
-          <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
-            <Trans>Definiție diferită · {definitions}</Trans>
-          </span>
-        ) : null}
       </span>
       <Sparkline preview={preview} className="h-8 w-20" />
     </button>

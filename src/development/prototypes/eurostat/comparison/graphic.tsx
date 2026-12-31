@@ -1,20 +1,28 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { ChevronDown, CircleHelp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { EU, MEMBERS, getPoint, getYears, type Observation, type Series } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
-import { HOME, isBreak, percent, rankingOf, segmentsOf } from '../chart/math'
+import { HOME, isBreak, percent, segmentsOf } from '../chart/math'
 import { countryName, flagLabel, formatValue, type Metric } from '../labels'
-import { CountryList } from './country-list'
 import { Strips, StripsNote } from './distribution'
-import { Rail } from './rail'
 import { Dot, Gap, Levels, Line, Margin } from './plot-marks'
-import { clamp, scaleOf, type Scale } from './scale'
+import { clamp, scaleOf } from './scale'
 import { Whole } from './whole'
 
 /** What stands behind Romania and the peer: nothing, every state's line, or each year's spread of values. */
-export type Choice = 'pair' | 'lines' | 'distribution'
+const CHOICES = ['pair', 'lines', 'distribution'] as const
+export type Choice = (typeof CHOICES)[number]
 
 type Props = {
   readonly series: Series
@@ -26,34 +34,29 @@ type Props = {
   readonly shown: number
   readonly onYear: (year: number) => void
   readonly onHover: (year: number | null) => void
-  readonly onPeer: (geo: string) => void
-  /** `null` until the reader chooses: the pair on a narrow page, the distribution on a wide one. */
+  /** `null` until the reader chooses: the two lines alone. */
   readonly choice: Choice | null
   readonly onChoice: (choice: Choice) => void
 }
 
-/** The page's two forms, chosen by CSS alone. `height` is the plot's, in the pixels of `box`; the rail counts on it. */
-const NARROW = { id: 'narrow', height: 320, box: 'h-80', visible: '@5xl/comparison:hidden' } as const
-const WIDE = { id: 'wide', height: 560, box: 'h-140', visible: 'hidden @5xl/comparison:block' } as const
-type Form = typeof NARROW | typeof WIDE
-
 /** Room at each side of the plot, so the first and last points are whole. */
 const SIDE = 0.035
 
-/** Romania and the peer over the years; on a wide page the values of the year read run into its ranking. */
+/** Eurostat joins flags in one string (`bp`). */
+const lettersOf = (flag: string): readonly string[] => [...flag.replace(/[\s,]/gu, '')]
+
+const keyOf = ({ geo, year }: Observation) => `${geo}-${year}`
+
+/** Romania and the peer over the years. The other states appear behind them only when asked for. */
 export function Graphic(props: Props) {
-  const { series, peer, metric, shown, onPeer, choice } = props
-  const [traced, setTraced] = useState<string | null>(null)
+  const { series, peer, choice, onChoice } = props
+  const mode = choice ?? 'pair'
+  const years = getYears(series)
+  const reported = series.observations.filter(
+    ({ geo, value }) => (geo === HOME || geo === peer) && value !== null
+  )
 
-  const pair = series.observations.filter(({ geo }) => geo === HOME || geo === peer)
-  const pairScale = scaleOf(pair)
-  const fullScale = scaleOf(series.observations)
-  const { missing, total } = rankingOf(series, shown)
-  const absent = missing.map(({ geo }) => countryName(geo)).join(', ')
-  const wideMode = choice ?? 'distribution'
-  const widePair = wideMode === 'pair'
-
-  if (!pair.some(({ value }) => value !== null)) {
+  if (reported.length === 0) {
     return (
       <p className="flex h-64 items-center justify-center border-y text-sm text-muted-foreground">
         <Trans>Eurostat nu are valori pentru această comparație.</Trans>
@@ -61,187 +64,177 @@ export function Graphic(props: Props) {
     )
   }
 
-  return (
-    <div className="grid min-w-0 @5xl/comparison:grid-cols-[minmax(0,1fr)_17rem]">
-      {[
-        { form: NARROW, mode: choice ?? 'pair' },
-        { form: WIDE, mode: wideMode },
-      ].map(({ form, mode }) => (
-        <View
-          key={form.id}
-          {...props}
-          form={form}
-          mode={mode}
-          scale={mode === 'pair' ? pairScale : fullScale}
-          traced={mode === 'pair' ? null : traced}
-        />
-      ))}
-
-      <section aria-labelledby="eurostat-rail" className={cn('min-w-0', WIDE.visible)}>
-        <div className="flex h-12 items-center pb-3 pl-10">
-          <h2 id="eurostat-rail" className="text-sm font-semibold tabular-nums">
-            <Trans>Statele UE în {shown} ↓</Trans>
-          </h2>
-        </div>
-        <div className={WIDE.box}>
-          <Rail
-            series={series}
-            peer={peer}
-            year={shown}
-            metric={metric}
-            scale={widePair ? pairScale : fullScale}
-            pairOnly={widePair}
-            traced={widePair ? null : traced}
-            onTrace={setTraced}
-            onPeer={onPeer}
-          />
-        </div>
-        <p className="mt-2 pl-10 text-xs leading-relaxed text-muted-foreground">
-          {total === 1 ? (
-            <Trans>Un singur stat are date pentru {shown}. Nu se poate stabili un clasament.</Trans>
-          ) : total > 1 ? (
-            <Trans>Selectează o țară pentru comparație.</Trans>
-          ) : null}{' '}
-          {total > 1 && absent ? (
-            <Trans>
-              Fără valoare în {shown}: {absent}.
-            </Trans>
-          ) : null}
-        </p>
-      </section>
-
-      <div className={cn('mt-8', NARROW.visible)}>
-        <CountryList series={series} peer={peer} year={shown} metric={metric} onPeer={onPeer} />
-      </div>
-    </div>
-  )
-}
-
-type ViewProps = Props & {
-  readonly form: Form
-  readonly mode: Choice
-  /** Fits Romania and the peer alone in the pair, every state otherwise. */
-  readonly scale: Scale
-  readonly traced: string | null
-}
-
-function View(plot: ViewProps) {
-  const { series, peer, metric, form, mode, onChoice } = plot
-  const years = getYears(series)
-  // The distribution also sets every state's years side by side, so all their breaks count there too.
-  const interrupted = (mode === 'pair' ? [HOME, peer] : [...MEMBERS, EU]).some((geo) =>
-    segmentsOf(years.map((year) => getPoint(series, geo, year)))
-      .slice(1)
-      .some(([first]) => isBreak(first))
-  )
-  const modes: readonly { readonly value: Choice; readonly label: string }[] = [
-    { value: 'distribution', label: t`Distribuție` },
-    { value: 'lines', label: t`Toate liniile` },
-    { value: 'pair', label: t`Doar selecția` },
-  ]
-  const span = `${years[0]}–${years[years.length - 1]}`
-  const peerName = countryName(peer)
-  const reported = series.observations.filter(
-    ({ geo, value }) => (geo === HOME || geo === peer) && value !== null
-  )
   const flags = [...new Set(reported.flatMap(({ flag }) => lettersOf(flag)))].sort()
-  const title = `eurostat-trend-${form.id}`
+  const isInterrupted = (geos: readonly string[]) =>
+    geos.some((geo) =>
+      segmentsOf(years.map((year) => getPoint(series, geo, year)))
+        .slice(1)
+        .some(([first]) => isBreak(first))
+    )
 
   return (
-    <section aria-labelledby={title} className={cn('min-w-0', form.visible)}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 @5xl/comparison:h-12 @5xl/comparison:flex-nowrap @5xl/comparison:pb-3">
-        <h2 id={title} className="text-sm font-semibold leading-tight tabular-nums">
-          {span}
-          <span className={form === NARROW ? 'sr-only' : undefined}>
-            {' '}
-            · <Whole>{metric.unit}</Whole>
+    <section aria-labelledby="eurostat-trend" className="@container/graphic w-full min-w-0">
+      <div className="flex items-center justify-between gap-3">
+        <h2
+          id="eurostat-trend"
+          className="whitespace-nowrap text-sm font-medium tabular-nums text-muted-foreground"
+        >
+          <span className="sr-only">
+            <Trans>Evoluție</Trans>{' '}
           </span>
+          {years[0]}–{years[years.length - 1]}
         </h2>
-        <div role="group" aria-label={t`Ce arată graficul`} className="-mx-2 flex shrink-0">
-          {modes.map(({ value, label }) => (
-            <Button
-              key={value}
-              type="button"
-              variant="ghost"
-              aria-pressed={mode === value}
-              onClick={() => onChoice(value)}
-              className={cn(
-                'h-11 px-2 text-xs @5xl/comparison:h-8',
-                mode === value
-                  ? 'font-semibold underline decoration-2 underline-offset-8'
-                  : 'font-normal text-muted-foreground'
-              )}
-            >
-              {label}
-            </Button>
-          ))}
+        <div className="-mr-2 flex shrink-0 items-center">
+          <ContextMenu mode={mode} onChoice={onChoice} />
+          <Guide series={series} peer={peer} mode={mode} years={years} flags={flags} />
         </div>
       </div>
 
-      <Plot {...plot} years={years} flagged={flags.length > 0} />
+      <Plot {...props} mode={mode} years={years} flagged={flags.length > 0} />
 
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground @5xl/comparison:pl-12">
-        <Trans>
-          Zona albastră arată diferența dintre România și <Whole>{peerName}</Whole>.
-        </Trans>{' '}
-        {mode === 'distribution' ? <StripsNote series={series} years={years} /> : null}
-        {mode === 'lines' ? <Trans>Liniile subțiri sunt celelalte state UE.</Trans> : null}{' '}
-        {mode === 'lines' && peer !== EU ? (
-          <Trans>
-            Linia punctată reprezintă <Whole>UE-27</Whole>.
-          </Trans>
-        ) : null}{' '}
-        {!interrupted ? null : mode === 'pair' ? (
+      {isInterrupted([HOME, peer]) ? (
+        <p className="mt-2 text-xs text-muted-foreground @3xl/graphic:pl-12">
           <Trans>
             O ruptură de serie întrerupe linia. Valorile de o parte și de alta nu sunt direct comparabile.
           </Trans>
-        ) : (
+        </p>
+      ) : mode !== 'pair' && isInterrupted([...MEMBERS, EU]) ? (
+        <p className="mt-2 text-xs text-muted-foreground @3xl/graphic:pl-12">
           <Trans>
             Seriile unor state au rupturi. Valorile dinainte și de după o ruptură nu sunt direct comparabile.
           </Trans>
-        )}{' '}
-        {flags.length > 0 ? (
-          <>
-            <Trans>Marcaje Eurostat</Trans> {flags.map((flag) => `${flag} = ${flagLabel(flag)}`).join(' · ')}.
-          </>
-        ) : null}
-      </p>
+        </p>
+      ) : null}
     </section>
   )
 }
 
-/** Eurostat joins flags in one string (`bp`). */
-const lettersOf = (flag: string): readonly string[] => [...flag.replace(/[\s,]/gu, '')]
+type ContextProps = { readonly mode: Choice; readonly onChoice: (choice: Choice) => void }
 
-const keyOf = ({ geo, year }: Observation) => `${geo}-${year}`
+/** The one choice of the chart: what the other states add to the two lines. */
+function ContextMenu({ mode, onChoice }: ContextProps) {
+  const labels: Record<Choice, string> = {
+    pair: t`Ascunse`,
+    lines: t`Linii`,
+    distribution: t`Distribuție`,
+  }
+  const current = labels[mode]
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label={t`Alte state: ${current}`}
+          className="h-11 gap-1 px-2 text-xs font-normal text-muted-foreground @3xl/graphic:h-9"
+        >
+          {mode === 'pair' ? (
+            <Trans>Alte state</Trans>
+          ) : (
+            <>
+              {/* On a tight width the choice stands alone; the button's name still says it in full. */}
+              <span className="hidden @md/graphic:inline">
+                <Trans>Alte state</Trans>:
+              </span>
+              <span className="font-medium text-foreground">{current}</span>
+            </>
+          )}
+          <ChevronDown className="size-4" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup
+          value={mode}
+          onValueChange={(value) => {
+            const picked = CHOICES.find((option) => option === value)
+            if (picked) onChoice(picked)
+          }}
+        >
+          {CHOICES.map((value) => (
+            <DropdownMenuRadioItem key={value} value={value} className="min-h-11 pr-4 sm:min-h-9">
+              {labels[value]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
-type PlotProps = ViewProps & {
+type GuideProps = {
+  readonly series: Series
+  readonly peer: string
+  readonly mode: Choice
+  readonly years: readonly number[]
+  readonly flags: readonly string[]
+}
+
+/** How to read what is drawn now, and nothing about what is not. */
+function Guide({ series, peer, mode, years, flags }: GuideProps) {
+  const peerName = countryName(peer)
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t`Cum se citește graficul`}
+          className="size-11 text-muted-foreground @3xl/graphic:size-9"
+        >
+          <CircleHelp className="size-4" aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        aria-label={t`Cum se citește graficul`}
+        className="space-y-2 text-sm leading-relaxed"
+      >
+        <p>
+          <Trans>
+            Zona albastră arată diferența dintre România și <Whole>{peerName}</Whole>.
+          </Trans>
+        </p>
+        {mode === 'distribution' ? (
+          <p>
+            <StripsNote series={series} years={years} />
+          </p>
+        ) : null}
+        {mode === 'lines' ? (
+          <p>
+            <Trans>Liniile subțiri sunt celelalte state UE.</Trans>{' '}
+            {peer === EU ? null : (
+              <Trans>
+                Linia punctată reprezintă <Whole>UE-27</Whole>.
+              </Trans>
+            )}
+          </p>
+        ) : null}
+        {flags.length > 0 ? (
+          <p className="text-muted-foreground">
+            <Trans>Marcaje Eurostat</Trans>: {flags.map((flag) => `${flag} = ${flagLabel(flag)}`).join(' · ')}
+          </p>
+        ) : null}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+type PlotProps = Omit<Props, 'choice' | 'onChoice'> & {
+  readonly mode: Choice
   readonly years: readonly number[]
   readonly flagged: boolean
 }
 
-function Plot({
-  series,
-  peer,
-  metric,
-  year,
-  shown,
-  onYear,
-  onHover,
-  form,
-  mode,
-  scale,
-  traced,
-  years,
-  flagged,
-}: PlotProps) {
+function Plot({ series, peer, metric, year, shown, onYear, onHover, mode, years, flagged }: PlotProps) {
   const last = years.length - 1
   const step = (1 - 2 * SIDE) / Math.max(last, 1)
   const x = (item: number) => (last === 0 ? 0.5 : SIDE + step * years.indexOf(item))
   const line = (geo: string) => years.map((item) => getPoint(series, geo, item))
   const home = line(HOME)
   const other = line(peer)
-  const others = [...MEMBERS, EU].filter((geo) => geo !== HOME && geo !== peer)
+  // The two lines alone fill the height; with the other states behind them, the scale fits every state.
+  const scale = scaleOf(mode === 'pair' ? [...home, ...other] : series.observations)
   const strokes = { x, y: scale.y }
   // A value between two gaps belongs to no line: it gets the same dot as in the pair.
   const lonely = new Set(
@@ -306,11 +299,12 @@ function Plot({
           onClick={(event) => onYear(yearAt(event))}
           className="cursor-pointer touch-pan-y select-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <div className={cn('relative', form.box)}>
+          {/* The margin's labels are spaced for the lower of the two heights: see `PLOT_HEIGHT`. */}
+          <div className="relative h-72 @3xl/graphic:h-88">
             {scale.ticks.map((tick) => (
               <div
                 key={tick}
-                className={cn('absolute inset-x-0 border-t', tick === 0 && 'border-foreground/50')}
+                className={cn('absolute inset-x-0 border-t', tick === 0 && 'border-foreground/40')}
                 style={{ top: percent(scale.y(tick)) }}
               >
                 <span className="absolute right-full -translate-y-1/2 whitespace-nowrap pr-2 text-xs tabular-nums text-muted-foreground">
@@ -329,24 +323,23 @@ function Plot({
                 <Strips series={series} years={years} shown={shown} step={step} {...strokes} />
               ) : null}
               {mode === 'lines'
-                ? others.map((geo) => (
-                    <Line
-                      key={geo}
-                      points={line(geo)}
-                      {...strokes}
-                      className={geo === EU ? 'stroke-chart-3' : 'stroke-chart-5 opacity-60'}
-                      loneClassName={geo === EU ? 'stroke-chart-3' : 'stroke-chart-4'}
-                      dashed={geo === EU}
-                      width={1}
-                    />
-                  ))
+                ? [...MEMBERS, EU]
+                    .filter((geo) => geo !== HOME && geo !== peer)
+                    .map((geo) => (
+                      <Line
+                        key={geo}
+                        points={line(geo)}
+                        {...strokes}
+                        className={geo === EU ? 'stroke-chart-3' : 'stroke-chart-5 opacity-60'}
+                        loneClassName={geo === EU ? 'stroke-chart-3' : 'stroke-chart-4'}
+                        dashed={geo === EU}
+                        width={1}
+                      />
+                    ))
                 : null}
               <Gap home={home} other={other} {...strokes} />
-              {traced && others.includes(traced) ? (
-                <Line points={line(traced)} {...strokes} className="stroke-foreground" width={2} />
-              ) : null}
-              <Line points={other} {...strokes} className="stroke-chart-2" width={2.5} />
-              <Line points={home} {...strokes} className="stroke-primary" width={4} />
+              <Line points={other} {...strokes} className="stroke-chart-2" width={2} />
+              <Line points={home} {...strokes} className="stroke-primary" width={3} />
             </svg>
 
             <Levels home={home} other={other} year={shown} {...strokes} />
@@ -355,14 +348,7 @@ function Plot({
                 <Dot key={keyOf(point)} point={point} {...strokes} active={point.year === shown} />
               ) : null
             )}
-            <Margin
-              series={series}
-              peer={peer}
-              metric={metric}
-              year={shown}
-              height={form.height}
-              y={scale.y}
-            />
+            <Margin series={series} peer={peer} metric={metric} year={shown} y={scale.y} />
           </div>
 
           <div className="relative mt-2 h-6 text-xs tabular-nums" aria-hidden="true">
@@ -371,7 +357,7 @@ function Plot({
                 key={item}
                 className={cn(
                   'absolute -translate-x-1/2 rounded-sm px-1 py-0.5',
-                  item === shown ? 'bg-foreground font-semibold text-background' : 'text-muted-foreground',
+                  item === shown ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground',
                   // At phone widths, keep the endpoints and midpoint clear of the active year.
                   item !== shown &&
                     (![0, Math.round(last / 2), last].includes(index) || Math.abs(item - shown) < 3) &&

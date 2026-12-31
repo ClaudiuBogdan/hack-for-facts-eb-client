@@ -78,6 +78,24 @@ function changesText(changes: number): string {
 const LINK =
   'rounded-sm font-medium text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
+type CsvProps = Pick<Explorer, 'metric' | 'series'> & { readonly isLive: boolean }
+
+/** This indicator in the version shown: every state and the EU, in every year. */
+export function CsvButton({ metric, series, isLive }: CsvProps) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="h-11 sm:h-9"
+      onClick={() => downloadCsv(`eurostat-${metric.id}.csv`, seriesCsv(series, metric, isLive))}
+    >
+      <Download className="size-4" aria-hidden />
+      <Trans>Descarcă CSV</Trans>
+    </Button>
+  )
+}
+
+/** What the indicator measures, where it comes from and which copy is shown. */
 export function SourceActions({ metric, series, live }: Pick<Explorer, 'metric' | 'series' | 'live'>) {
   const refreshButton = useRef<HTMLButtonElement>(null)
   const updated = formatDay(series.updated)
@@ -86,84 +104,57 @@ export function SourceActions({ metric, series, live }: Pick<Explorer, 'metric' 
   const siblings = live.siblings.map(({ title }) => `„${title}”`).join(', ')
 
   return (
-    <section aria-label={t`Sursa datelor`} className="mt-8 border-t pt-4">
-      {/* One column from the left: the fixed Feedback button covers the right edge on desktop. */}
-      <div className="max-w-2xl space-y-4">
-        <div className="space-y-1">
-          <p className="text-sm">
-            <Trans>
-              Sursa: Eurostat, setul{' '}
-              <a
-                href={sourcePage(metric.code)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(LINK, 'font-mono')}
-              >
-                {metric.code}
-              </a>
-              , actualizat la {updated}.
-            </Trans>{' '}
-            <a href={series.url} target="_blank" rel="noopener noreferrer" className={LINK}>
-              <Trans>Cererea API (date curente)</Trans>
+    <div className="max-w-2xl space-y-4 text-sm">
+      <div className="space-y-2">
+        <p className="text-pretty">
+          {metric.description}
+          {metric.id === 'PPS' ? (
+            <>
+              {' '}
+              <Trans>PIB-ul nu măsoară direct bunăstarea gospodăriilor.</Trans>
+            </>
+          ) : null}
+        </p>
+        <p>
+          <Trans>
+            Date anuale Eurostat, setul{' '}
+            <a
+              href={sourcePage(metric.code)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(LINK, 'font-mono')}
+            >
+              {metric.code}
             </a>
-          </p>
-          <p className="text-xs text-muted-foreground">
-            <Trans>
-              Denumirile sunt traduse, iar diferențele și clasamentele sunt calculate de Transparenta.eu.
-              Eurostat nu răspunde pentru aceste prelucrări.
-            </Trans>
-          </p>
-        </div>
+            , actualizat la {updated}.
+          </Trans>{' '}
+          <a href={series.url} target="_blank" rel="noopener noreferrer" className={LINK}>
+            <Trans>Cererea API (date curente)</Trans>
+          </a>
+        </p>
+        <p className="text-xs text-muted-foreground">
+          <Trans>
+            Denumirile sunt traduse, iar diferențele și clasamentele sunt calculate de Transparenta.eu.
+            Eurostat nu răspunde pentru aceste prelucrări.
+          </Trans>
+        </p>
+      </div>
 
-        <div>
-          <div className="grid gap-2 sm:flex">
-            <Button
-              ref={refreshButton}
-              variant="outline"
-              className="h-11 sm:h-9"
-              // Not `disabled`: that would drop the keyboard focus from the button while it works.
-              aria-disabled={live.pending}
-              onClick={() => {
-                if (!live.pending) live.refresh()
-              }}
-            >
-              <RefreshCw className={cn('size-4', live.pending && 'motion-safe:animate-spin')} aria-hidden />
-              <Trans>Actualizează din Eurostat</Trans>
-            </Button>
-            <Button
-              variant="outline"
-              className="h-11 sm:h-9"
-              onClick={() => downloadCsv(`eurostat-${metric.id}.csv`, seriesCsv(series, metric, live.shown))}
-            >
-              <Download className="size-4" aria-hidden />
-              <Trans>Descarcă CSV</Trans>
-            </Button>
-          </div>
-          <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-            {siblings ? (
-              <p>
-                <Trans>Versiunea datelor se schimbă și pentru {siblings}.</Trans>
-              </p>
-            ) : null}
-            <p>
-              <Trans>
-                CSV-ul conține acest indicator, în versiunea afișată, pentru toate statele și UE-27, în toți
-                anii.
-              </Trans>
-            </p>
-          </div>
-          <div role="status" className="mt-2 space-y-1 text-sm">
-            <p>
-              {live.shown ? (
-                <>
-                  <Trans>Vezi datele preluate din Eurostat la {retrieved}.</Trans> {changesText(live.changes)}
-                </>
-              ) : (
-                <Trans>Vezi copia salvată la {retrieved}.</Trans>
-              )}
-            </p>
-            {message ? <p>{message}</p> : null}
-          </div>
+      <div>
+        <div className="flex flex-wrap items-center gap-x-4">
+          <Button
+            ref={refreshButton}
+            variant="outline"
+            className="h-11 sm:h-9"
+            // Not `disabled`: that would drop the keyboard focus from the button while it works.
+            aria-disabled={live.pending}
+            onClick={() => {
+              if (!live.pending) live.refresh()
+            }}
+          >
+            <RefreshCw className={cn('size-4', live.pending && 'motion-safe:animate-spin')} aria-hidden />
+            <Trans>Actualizează din Eurostat</Trans>
+          </Button>
           {live.shown && !live.pending ? (
             <Button
               variant="link"
@@ -178,7 +169,24 @@ export function SourceActions({ metric, series, live }: Pick<Explorer, 'metric' 
             </Button>
           ) : null}
         </div>
+        <div role="status" className="mt-2 space-y-1">
+          <p>
+            {live.shown ? (
+              <>
+                <Trans>Vezi datele preluate din Eurostat la {retrieved}.</Trans> {changesText(live.changes)}
+              </>
+            ) : (
+              <Trans>Vezi copia salvată la {retrieved}.</Trans>
+            )}
+          </p>
+          {message ? <p>{message}</p> : null}
+        </div>
+        {siblings ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            <Trans>Versiunea datelor se schimbă și pentru {siblings}.</Trans>
+          </p>
+        ) : null}
       </div>
-    </section>
+    </div>
   )
 }

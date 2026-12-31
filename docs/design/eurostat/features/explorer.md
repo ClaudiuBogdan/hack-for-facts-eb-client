@@ -10,7 +10,7 @@
 
 ## Selection and discovery
 
-**Decision** · The shareable fields are `indicator`, `peer`, `year` and `view`. Use `view=map` for the country tiles or omit it for the chart. For example, [education spending versus Poland in 2024](http://127.0.0.1:4617/development/eurostat/explorer?indicator=GF09&peer=PL&year=2024) selects a COFOG function. The search dialog, hover state and an optional live response are private to the tab. A new tab opens with the saved sample.
+**Decision** · The shareable fields are `indicator`, `peer`, `year` and `view`. Use `view=map` for the geographic map or omit it for the chart. For example, [education spending versus Poland in 2024](http://127.0.0.1:4617/development/eurostat/explorer?indicator=GF09&peer=PL&year=2024) selects a COFOG function. The search dialog, hover state and an optional live response are private to the tab. A new tab opens with the saved sample.
 
 **Decision** · Start with an immediately legible chart, then offer the complete index on demand. Searching for “șomaj” should lead to the unemployment comparison. A product without a reviewed comparison opens its official table. The original standalone experiment included a raw dimension-code form. Keep that in the experiment until dimensions have readable labels and the app can distinguish valid joint selections from individual codes.
 
@@ -67,13 +67,11 @@
 
 **Discovery** · The catalogue and related indicators preview the saved comparison with the selected peer. They use the year typed in search, then the pinned year, then each indicator’s latest common year. A year within the response can have missing observations. Show those gaps and name the last shared year. A year outside the response gets a notice alongside the fallback. Refreshed values are private to the tab and the previews identify their saved basis.
 
-**Decision** · The chart is the default view. Wide screens start with the distribution, narrow screens with the selected pair. Keep the three display choices within the tab when switching between the chart and the map. A country or year change updates the same comparison in either view.
+**Current behavior** · The chart opens with the selected pair. Use **Alte state** to add country lines or yearly distributions. The guide beside the control explains the current display. Each country line stops at gaps and breaks, with a mark for a single isolated observation. The filled dot identifies Romania. Selecting a country or changing the year updates the same comparison on both views.
 
-- **Distribuție** shows a tick for each reporting member in each year. Equal values overlap. The band spans the medians of the lower and upper halves, omitting the overall middle value when the count is odd. Hide the band when fewer than half of members report. The aggregate never contributes a tick or a rank.
-- **Toate liniile** shows each country’s trajectory. A break interrupts a line. An isolated value still gets a mark. Hovering over a country in the desktop ranking highlights its trajectory in either full-scale view.
-- **Doar selecția** fits the scale to Romania and the peer. The filled dot identifies Romania. The phone ranking uses a separate, fixed scale across the full dataset, with labels at both ends and a zero mark when the range crosses zero.
+**Distribution** · Each tick represents a reporting member. Equal values overlap. The band spans the medians of the lower and upper halves, omitting the overall middle value when the count is odd. Hide the band when fewer than half of members report. The aggregate never contributes a tick or a rank.
 
-**Decision** · The [map](http://127.0.0.1:4617/development/eurostat/explorer?view=map) gives small and large members equal space. Its layout approximates geography. Compare values using the printed numbers and color key. Calculate breaks from fifths of reported member values across the years in the current response, excluding the EU aggregate. For a signed balance, shade deficits by magnitude and separate nonnegative values. Each revision can change the thresholds. Outlined blanks indicate missing observations.
+**Map** · The [geographic view](http://127.0.0.1:4617/development/eurostat/explorer?view=map) uses the same fixed breaks across years. Compute fifths of reported member values across the years in the current response, excluding the EU aggregate. For a signed balance, shade deficits by magnitude and separate nonnegative values. Each revision can change the thresholds. Missing observations use a striped fill. See [asset generation and coverage](../design.md#geographic-asset).
 
 **Walkthrough** · At 390 px, choosing Poland and 2024 for education showed 4% versus 5.6% of GDP and a tied rank of 24 out of 27. The map kept the selection. Moving forward to 2025 showed two missing values. The common-year action returned to 2024 with Poland still selected. A separate narrow review exposed a clipped Netherlands selector. At 320 px the chart and map switch now gets a separate row.
 
@@ -98,7 +96,7 @@
 
 **Saved examples** · [Spain’s balance in 2025](http://127.0.0.1:4617/development/eurostat/explorer?view=map&indicator=B9&peer=ES&year=2025) was −2.4% of GDP, in the band above −3.4% through −2.4% inclusive. [Malta’s education spending in 2024](http://127.0.0.1:4617/development/eurostat/explorer?view=map&indicator=GF09&peer=MT&year=2024) was 4.7%, in the band from 4.7% inclusive up to 5% exclusive. [Poland’s debt in 2023](http://127.0.0.1:4617/development/eurostat/explorer?view=map&indicator=GD&peer=PL&year=2023) was 49.5%, in the band from 49.5% inclusive up to 68.8% exclusive.
 
-**Visual review** · Checked the same examples in light and dark Chromium. Tile values, flags and selection marks fit at 320–390 px and around the type-size changes at map widths of 320 and 576 px. The review included Greece’s 209.4% debt, provisional Dutch spending and Luxembourg’s provisional PPS index.
+**Previous tile prototype** · Checked the same examples in light and dark Chromium. Tile values, flags and selection marks fit at 320–390 px and around the type-size changes at map widths of 320 and 576 px. The review included Greece’s 209.4% debt, provisional Dutch spending and Luxembourg’s provisional PPS index.
 
 ## Historical comparisons · 30 December 2026
 
@@ -125,6 +123,16 @@
 
 **Interpretation** · The [EU-SILC definition](https://ec.europa.eu/eurostat/statistics-explained/SEPDF/cache/36566.pdf) combines poverty risk, severe material and social deprivation, and very low household work intensity. People meeting multiple conditions count once. The [GDP volume index](https://ec.europa.eu/eurostat/databrowser/view/tec00114/default/table?lang=en) compares countries relative to the EU average. Differences are in index points. Changes over time need care and GDP per person does not directly measure household well-being.
 
-**Visual review** · The all-country lines now keep two isolated unemployment observations and nine isolated poverty or social exclusion observations visible. The 2025 education distribution shows one tick without a band. At 375 × 844, all eight rows of the 2024 debt map fit above the bottom dock with Greece selected. Secondary detail follows the tiles. Longer notices or smaller screens can still require scrolling. From 2015 to 2025 the Romanian unemployment dot moves left as the reported rate falls from 8.4% to 6.1%.
+**Visual review** · The all-country lines now keep two isolated unemployment observations and nine isolated poverty or social exclusion observations visible. The 2025 education distribution shows one tick without a band. In the previous tile design at 375 × 844, all eight rows of the 2024 debt map fit above the bottom dock with Greece selected. Secondary detail follows the tiles. Longer notices or smaller screens can still require scrolling. From 2015 to 2025 the Romanian unemployment dot moves left as the reported rate falls from 8.4% to 6.1%.
 
 **Check with readers** · Ask readers whether Romania’s 2020 balance was typical, then ask them to follow a third country. Compare the distribution and lines in different orders before treating the default as a settled preference. Try the phone map by asking readers to choose a peer and find the previous year’s gap. Watch for incorrect years and repeated scrolling to recover the answer.
+
+## Progressive disclosure · 31 December 2026
+
+**Decision** · Keep the selected figures, short comparison and chart or map visible. Remove the permanent side panels. The title opens the indicator picker. The comparison country opens the peer picker. Year arrows and the year list work in both views. The chart guide explains the active mode on request. Gaps, material flags, link corrections and live version warnings stay visible when relevant.
+
+**Details** · One section opens at a time. Open the ranking from the rank itself or from **Clasament**. **Distanță** contains the year-on-year change, closest and farthest years and caveats. **Tabel** contains the values and CSV, with the selected year brought into view horizontally. **Sursa** contains the definition, attribution, current API request and version controls. **Indicatori** lists the other comparisons. Choosing a country, year or indicator inside a section returns to the result.
+
+**Map** · Point to a country or focus it to read the value. Activate it to compare, then activate it again to return to the EU aggregate. On phones the two selected countries are outlined and named in the comparison above. Use the country picker for small targets. **Praguri și note** explains exact intervals, missing countries and flags.
+
+**Local walkthrough** · In Chromium the chart opened without requesting the map modules. Approaching the map control can preload them. Opening the map, returning to the chart and reopening the map requested the geometry once. All 27 members had visible paths. Romania stays fixed and 26 peers are selectable. Keyboard selection of Bulgaria updated the comparison and reselecting Cyprus restored EU-27. The 320 px layout kept the view switch, year controls and detail row within the page. At 390 px the table opened on 2025 and followed the selection to 2020.

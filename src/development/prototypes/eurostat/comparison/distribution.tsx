@@ -33,7 +33,7 @@ function middleHalfOf(values: readonly number[]) {
 
 /** For each year, a tick at every member's value, over a band from the lower to the upper quartile. */
 export function Strips({ series, years, shown, x, y, step }: StripsProps) {
-  const reach = Math.min(0.025, step * 0.22)
+  const reach = Math.min(0.015, step * 0.15)
   return years.map((year) => {
     const values = valuesOf(series, year)
     if (values.length === 0) return null

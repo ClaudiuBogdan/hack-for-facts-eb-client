@@ -128,12 +128,3 @@ export function rankingOf(series: Series, year: number): Ranking {
     total: values.length,
   }
 }
-
-/** The short ranking of a small screen: the first three, Romania with its neighbours, the peer and the last. */
-export function shortListOf(ranked: readonly RankRow[], peer: string): ReadonlySet<string> {
-  const home = ranked.findIndex((row) => row.geo === HOME)
-  const kept = ranked.filter(
-    (_, index) => index < 3 || index === ranked.length - 1 || (home !== -1 && Math.abs(index - home) <= 1)
-  )
-  return new Set([...kept.map((row) => row.geo), HOME, peer])
-}

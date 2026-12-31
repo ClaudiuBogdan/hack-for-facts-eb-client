@@ -1,5 +1,6 @@
+import { t } from '@lingui/core/macro'
 import { EU, type MetricId, type Observation, type Series } from '@/features/eurostat/model'
-import { flagLabel, formatValue } from '../labels'
+import { formatValue } from '../labels'
 
 /** The colour classes of an indicator. With negatives, the classes grade the depth below zero alone. */
 export type Classes = { readonly breaks: readonly number[]; readonly signed: boolean }
@@ -29,10 +30,55 @@ export function classOf({ breaks, signed }: Classes, value: number): number | nu
 }
 
 /** The figure without its sign for percent, where the unit is printed once for the whole view. */
-export const bareValue = (value: number | null, id: MetricId) => formatValue(value, id).replace('%', '')
+const bareValue = (value: number, id: MetricId) => formatValue(value, id).replace('%', '')
 
-/** Every flag in use among points that have a value, spelled out once. */
-export function flagNote(points: readonly Observation[]): string {
-  const flags = new Set(points.flatMap(({ value, flag }) => (value === null || flag === '' ? [] : [flag])))
-  return [...flags].map((flag) => `${flag} = ${flagLabel(flag)}`).join(' · ')
+/** The thresholds as printed under the colour strip, from the lightest class to the darkest. */
+export const thresholdsOf = ({ breaks, signed }: Classes, id: MetricId): readonly string[] =>
+  breaks.map((size) => bareValue(signed ? -size : size, id))
+
+type ClassRange = { readonly label: string; readonly spoken: string }
+
+/** The exact values a class holds, as `classOf` sorts them, in symbols and in words for screen readers. */
+export function rangeOf({ breaks, signed }: Classes, step: number | null, id: MetricId): ClassRange {
+  if (step === null) return { label: '≥ 0', spoken: t`0 sau peste` }
+  // The end nearer zero is part of the class, the further one is not. Undefined where the class is open.
+  const near = step === 0 ? undefined : breaks[step - 1]
+  const far = breaks[step]
+  const nearText = near === undefined ? '' : bareValue(signed ? -near : near, id)
+  const farText = far === undefined ? '' : bareValue(signed ? -far : far, id)
+
+  if (signed) {
+    const nearSpoken = near === undefined ? '' : bareValue(near, id)
+    const farSpoken = far === undefined ? '' : bareValue(far, id)
+    if (near === undefined) {
+      return far === undefined
+        ? { label: '< 0', spoken: t`sub 0` }
+        : { label: t`< 0 și > ${farText}`, spoken: t`sub 0 și peste minus ${farSpoken}` }
+    }
+    return far === undefined
+      ? { label: `≤ ${nearText}`, spoken: t`cel mult minus ${nearSpoken}` }
+      : {
+          label: t`≤ ${nearText} și > ${farText}`,
+          spoken: t`cel mult minus ${nearSpoken} și peste minus ${farSpoken}`,
+        }
+  }
+  if (near === undefined) {
+    return far === undefined
+      ? { label: t`toate valorile`, spoken: t`toate valorile` }
+      : { label: `< ${farText}`, spoken: t`sub ${farText}` }
+  }
+  return far === undefined
+    ? { label: `≥ ${nearText}`, spoken: t`cel puțin ${nearText}` }
+    : { label: t`≥ ${nearText} și < ${farText}`, spoken: t`cel puțin ${nearText} și sub ${farText}` }
+}
+
+/** Every flag in use among points that have a value, with the places that carry it. */
+export function flagGroups(
+  points: readonly Observation[]
+): readonly { readonly flag: string; readonly geos: readonly string[] }[] {
+  const flagged = points.filter(({ value, flag }) => value !== null && flag !== '')
+  return [...new Set(flagged.map(({ flag }) => flag))].map((flag) => ({
+    flag,
+    geos: flagged.filter((point) => point.flag === flag).map(({ geo }) => geo),
+  }))
 }
