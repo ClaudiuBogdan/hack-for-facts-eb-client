@@ -1,3 +1,4 @@
+import { assertNoAdvanceSince, newestKey } from '@/lib/disclosure-key'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { linkedSupplierCode, supplierRowName } from '../lib/buyer-links'
 import type { CategoryParty, ProfileCategories } from '../lib/category-parties'
@@ -15,6 +16,8 @@ import { ownScope, scopeOfPeriod } from './procurement-profile-awards-api'
 
 const CATEGORIES = 8
 const PARTIES = 3
+/** Each division's suppliers are a ranking of their own: eight in one question would keep the API busy for one reader. */
+const ASKED_TOGETHER = 2
 
 /** No block is no answer, as an abstained one: unknown, never „none". */
 const answered = (blocks: RawBreakdown | undefined) => blocks?.[0] !== undefined && blocks[0].meta.answerability !== 'abstained'
@@ -34,6 +37,28 @@ function supplierParty(bucket: RawPartyBucket): CategoryParty {
   return { key: bucket.key, name: supplierRowName('direct', named), code: linkedSupplierCode('direct', named), value: Number(bucket.valueAwardedSum) }
 }
 
+/** Each division's first suppliers, a few divisions at a time, one question after another; all of one publication (D6), or none. */
+async function readParties(divisions: readonly RawPartyBucket[], scope: object, signal?: AbortSignal): Promise<ReadonlyMap<string | null, RawBreakdown>> {
+  const seen = newestKey()
+  const parties = new Map<string | null, RawBreakdown>()
+  for (let from = 0; from < divisions.length; from += ASKED_TOGETHER) {
+    const asked = divisions.slice(from, from + ASKED_TOGETHER)
+    const answer = categoryPartiesResponseSchema.parse(
+      await graphqlQuery<unknown>(
+        procurementCategoryPartiesQuery(asked.length),
+        { ...Object.fromEntries(asked.map((bucket, index) => [`s${index}`, { ...scope, cpvDivision: bucket.key }])), top: PARTIES },
+        { operationName: 'ProcurementCategoryParties', signal, disclosureSeen: seen },
+      ),
+    )
+    assertNoAdvanceSince(seen)
+    asked.forEach((bucket, index) => {
+      const own = answer[`s${index}`]
+      if (own) parties.set(bucket.key, own)
+    })
+  }
+  return parties
+}
+
 /**
  * The page's direct purchases by CPV division, and what the divisions past
  * the largest hold together; an institution's each with its three largest
@@ -49,19 +74,10 @@ export async function fetchCategoryParties(side: ProfileSide, cui: string, perio
   )
   if (!answered(first.divisions)) return null
   const divisions = topOf(first.divisions)
-  const parties =
-    side === 'institution' && divisions.length > 0
-      ? categoryPartiesResponseSchema.parse(
-          await graphqlQuery<unknown>(
-            procurementCategoryPartiesQuery(divisions.length),
-            { ...Object.fromEntries(divisions.map((bucket, index) => [`s${index}`, { ...scope, cpvDivision: bucket.key }])), top: PARTIES },
-            { operationName: 'ProcurementCategoryParties', signal },
-          ),
-        )
-      : {}
-  const rows = divisions.map((bucket, index) => {
+  const parties = side === 'institution' ? await readParties(divisions, scope, signal) : null
+  const rows = divisions.map((bucket) => {
     const label = first.names.find((entry) => entry.divisionCode === bucket.key)
-    const own = parties[`s${index}`]
+    const own = parties?.get(bucket.key)
     return {
       division: bucket.key,
       name: { ro: label?.labelRo ?? null, en: label?.labelEn ?? bucket.key },

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { noteKey, resetNewestKeyForTests, StaleDisclosureError } from '@/lib/disclosure-key'
 import { rawRow } from '../lib/contract-award.fixture'
 
 const graphqlQuery = vi.hoisted(() => vi.fn())
@@ -70,7 +71,10 @@ describe('fetchProfileMarks', () => {
 })
 
 describe('fetchCategoryParties', () => {
-  beforeEach(() => graphqlQuery.mockReset())
+  // In braces: Vitest calls what a hook returns, and the mock is a function.
+  beforeEach(() => {
+    graphqlQuery.mockReset()
+  })
   const bucket = (key: string | null, value: string, over: Record<string, unknown> = {}) => ({
     key,
     kind: 'top',
@@ -109,6 +113,49 @@ describe('fetchCategoryParties', () => {
     expect(rows[1]).toMatchObject({ division: '33', name: { ro: null, en: '33' }, parties: null })
     // What the other divisions hold together, from the same answer.
     expect(other).toEqual({ value: 50, count: 3 })
+  })
+
+  it('asks for the suppliers of two divisions at a time, one question after another', async () => {
+    const keys = ['45', '33', '71', '79', '50']
+    let open = 0
+    graphqlQuery.mockImplementation(async (_query: string, variables: Record<string, { cpvDivision?: string }>) => {
+      open += 1
+      expect(open).toBe(1)
+      await Promise.resolve()
+      open -= 1
+      if ('scope' in variables) return divisions(keys.map((key) => bucket(key, '1000')))
+      return Object.fromEntries(['s0', 's1'].filter((name) => variables[name]).map((name) => [name, block([bucket(`9${variables[name]!.cpvDivision}`, '600')])]))
+    })
+    const read = await fetchCategoryParties('institution', '4364446', YEAR)
+    expect(graphqlQuery.mock.calls.slice(1).map(([, variables]) => [variables.s0?.cpvDivision, variables.s1?.cpvDivision])).toEqual([
+      ['45', '33'],
+      ['71', '79'],
+      ['50', undefined],
+    ])
+    expect(call(3).query).not.toContain('$s1')
+    // Each division keeps its own suppliers.
+    expect(read!.rows.map((row) => [row.division, row.parties?.map((party) => party.key)])).toEqual(keys.map((key) => [key, [`9${key}`]]))
+  })
+
+  it('never joins suppliers read under two publications, whichever answer brings the newer one', async () => {
+    const [older, newer] = ['2026-12-29T05:00:00Z', '2026-12-30T05:00:00Z']
+    for (const [advance, asked] of [
+      [1, 1],
+      [2, 2],
+    ] as const) {
+      resetNewestKeyForTests()
+      noteKey(older)
+      graphqlQuery.mockReset()
+      graphqlQuery.mockResolvedValueOnce(divisions(['45', '33', '71'].map((key) => bucket(key, '1000')))).mockImplementation(async () => {
+        // What the client does with a newer key in an answer: the question of this number brings it.
+        if (graphqlQuery.mock.calls.length === advance + 1) noteKey(newer)
+        return { s0: block([bucket('30153499', '600')]), s1: block([bucket('30153499', '600')]) }
+      })
+      await expect(fetchCategoryParties('institution', '4364446', YEAR)).rejects.toBeInstanceOf(StaleDisclosureError)
+      // The key they were read under goes with each question: the client sends none past an advance.
+      expect(graphqlQuery.mock.calls.slice(1).map(([, , options]) => options.disclosureSeen)).toEqual(Array(asked).fill(older))
+    }
+    resetNewestKeyForTests()
   })
 
   it('says nothing of the other divisions when they hold no money', async () => {

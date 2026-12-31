@@ -29,6 +29,12 @@ export function useProfileMarks(request: ProfileMarksRequest) {
   return useQuery({ queryKey: keys.marks(request), queryFn: ({ signal }) => fetchProfileMarks(request, signal), ...DA_QUERY_CACHE })
 }
 
-export function useCategoryParties(side: ProfileSide, cui: string, period: ProfilePeriod) {
-  return useQuery({ queryKey: keys.categories(side, cui, period), queryFn: ({ signal }) => fetchCategoryParties(side, cui, period, signal), ...DA_QUERY_CACHE })
+/** `near`: the reader is near the drawing. Nothing is asked before. */
+export function useCategoryParties(side: ProfileSide, cui: string, period: ProfilePeriod, near: boolean) {
+  return useQuery({
+    queryKey: keys.categories(side, cui, period),
+    queryFn: ({ signal }) => fetchCategoryParties(side, cui, period, signal),
+    enabled: near,
+    ...DA_QUERY_CACHE,
+  })
 }

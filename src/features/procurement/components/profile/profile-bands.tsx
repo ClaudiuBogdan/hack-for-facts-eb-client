@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useInView } from 'react-intersection-observer'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
@@ -29,7 +30,9 @@ export function CategoryBand({
   readonly idPrefix: string
   readonly analysis: BandAnalysis
 }) {
-  const read = useCategoryParties(side, cui, period)
+  // The page's heaviest read: only for a reader within a screen of its place. The place is there until the answer lands.
+  const { ref, inView } = useInView({ rootMargin: '100% 0px', fallbackInView: true })
+  const read = useCategoryParties(side, cui, period, inView)
   return (
     <Band
       id="ce"
@@ -47,7 +50,9 @@ export function CategoryBand({
       {read.isError ? (
         <HubLoadError onRetry={() => void read.refetch()} />
       ) : read.data === undefined ? (
-        <HubPending rows={8} />
+        <div ref={ref}>
+          <HubPending rows={8} />
+        </div>
       ) : read.data === null || read.data.rows.length === 0 ? (
         // The period has purchases (the profile counts them): no category is one not read, never „none".
         <p className={EMPTY_CLASS}>{t`Categoriile achizițiilor nu s-au putut citi acum.`}</p>
