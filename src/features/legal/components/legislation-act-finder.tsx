@@ -164,11 +164,14 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
       resetScroll: false,
     })
   }
-  /** The filters, chosen by the reader: every filter key named, the query as it stands. */
+  /**
+   * The filters alone, chosen by the reader: every filter key named, written over the address as the router holds it
+   * when the navigation runs. Its other keys stay, the question and the language among them.
+   */
   const setFilters = (next: SearchFilters) => {
     void navigate({
       to: '/legislation/search',
-      search: { q: q.length > 0 ? q : undefined, ...searchOfFilters(next) },
+      search: (previous: LegalFinderSearch) => ({ ...previous, ...searchOfFilters(next) }),
       replace: false,
       resetScroll: false,
     })
