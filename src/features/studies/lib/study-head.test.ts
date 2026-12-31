@@ -3,7 +3,7 @@ import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 import type { StudyMeta } from '../registry/study-types'
 import { buildStudyHead, studyPath } from './study-head'
 import { isBareAddress } from './study-route-head'
-import { parseStudyExplorerSearch, parseStudyPlaySearch } from './studies-route-contract'
+import { parseChapterShare, parseStudyExplorerSearch, parseStudyPlaySearch, parseThemeShare } from './studies-route-contract'
 
 const SITE = 'https://transparenta.eu'
 
@@ -109,10 +109,22 @@ describe('study heads', () => {
 
 describe('study addresses', () => {
   it('treats lang and dropped keys as the bare address', () => {
-    expect(isBareAddress({})).toBe(true)
-    expect(isBareAddress({ lang: 'en' })).toBe(true)
-    expect(isBareAddress({ siruta: undefined })).toBe(true)
-    expect(isBareAddress({ siruta: 54975 })).toBe(false)
+    expect(isBareAddress('explorer', {})).toBe(true)
+    expect(isBareAddress('explorer', { lang: 'en' })).toBe(true)
+    expect(isBareAddress('explorer', { siruta: undefined })).toBe(true)
+    expect(isBareAddress('explorer', { siruta: 54975 })).toBe(false)
+    // How a reader came here is no view of the page (D1).
+    expect(isBareAddress('explorer', { utm_source: 'newsletter', fbclid: 'x' })).toBe(true)
+    expect(isBareAddress('explorer', { utm_source: 'newsletter', siruta: 54975 })).toBe(false)
+    // Another page's key shows nothing here.
+    for (const kind of ['catalogue', 'methodology'] as const) expect(isBareAddress(kind, { loc: 54975 }), kind).toBe(true)
+    const read = { explorer: Object.keys(parseStudyExplorerSearch.schema().shape), play: Object.keys(parseStudyPlaySearch.schema().shape), article: Object.keys(parseChapterShare.schema().shape), visuals: Object.keys(parseThemeShare.schema().shape) } as const
+    const kinds = Object.keys(read) as (keyof typeof read)[]
+    for (const kind of kinds) {
+      expect(read[kind].length, kind).toBeGreaterThan(0)
+      // Its own keys make a view of it, the other pages' keys do not.
+      for (const key of kinds.flatMap((of) => read[of])) expect(isBareAddress(kind, { [key]: 'x' }), `${kind} ${key}`).toBe(!read[kind].includes(key))
+    }
   })
 
   it('reads the explorer’s selection and drops what it cannot read', () => {
