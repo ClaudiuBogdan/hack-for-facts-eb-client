@@ -14,6 +14,7 @@ import {
   type AnomalyType,
   type DataQualitySignalType,
   type PnrrAggregates,
+  type PnrrRepeatedContract,
   type PnrrEntityType,
   type PnrrBeneficiaryType,
   type PnrrSearchState,
@@ -549,8 +550,9 @@ export function normalizePnrrApiObservation(
   observation: PnrrDashboardObservation,
 ): PnrrProjectRecord {
   const listedFundingRon = toNumber(observation.euContributionRon)
+  const repeatsOtherRecord = observation.repeatsObservationId !== undefined
 
-  return buildPnrrProjectRecord(
+  const record = buildPnrrProjectRecord(
     {
       engagementId: nullableStringValue(observation.commitmentBusinessId),
       title: stringValue(observation.contractTitle),
@@ -560,7 +562,7 @@ export function normalizePnrrApiObservation(
       county: stringValue(observation.countyName),
       locality: stringValue(observation.localityName),
       fundingSource: normalizeFundingSource(observation.financingSource),
-      listedFundingRon: listedFundingRon ?? 0,
+      listedFundingRon: repeatsOtherRecord ? 0 : (listedFundingRon ?? 0),
       sourceValueRon: listedFundingRon,
       sourceValueEur: null,
       totalValueRon: toNumber(observation.totalValueRon),
@@ -597,6 +599,8 @@ export function normalizePnrrApiObservation(
       sourceUrl: pnrrSourcePageUrl(observation.sourceUrl),
     },
   )
+
+  return repeatsOtherRecord ? { ...record, repeatsOtherRecord } : record
 }
 
 function isoDateValue(value: string | null): string | null {
@@ -1409,6 +1413,7 @@ export function computeAggregates(
   const projectCount = projectGroups.size
 
   return {
+    repeatedContract: findRepeatedContract(records),
     rawTotalValue,
     deduplicatedTotalValue: rawTotalValue,
     projectCount,
@@ -1433,6 +1438,27 @@ export function computeAggregates(
     anomalyCounts,
     dataQualitySignalCounts,
     topBeneficiaries,
+  }
+}
+
+function findRepeatedContract(
+  records: readonly PnrrProjectRecord[],
+): PnrrRepeatedContract | null {
+  const repeated = records.find((record) => record.repeatsOtherRecord)
+  if (!repeated) return null
+  const project = getProjectIdentity(repeated)
+  const counted = records.find(
+    (record) =>
+      !record.repeatsOtherRecord && getProjectIdentity(record) === project,
+  )
+  if (!counted) return null
+
+  return {
+    engagementId: counted.engagementId,
+    totalValueRon: counted.totalValueRon ?? null,
+    vatValueRon: counted.vatValueRon ?? null,
+    countedRon: counted.listedFundingRon,
+    leftOutRon: repeated.sourceValueRon ?? 0,
   }
 }
 

@@ -125,11 +125,12 @@ export function PnrrInfoSheet({
                 >
                   <Trans>
                     Este suma câmpului valoare_fe din fișierul principal
-                    progres_tehnic_proiecte. Această sumă poate fi mai mică
-                    decât alocarea totală deoarece reprezintă valorile publicate
-                    pe rândurile de proiect, nu întregul buget al planului.
-                    Graficele, filtrele și topurile pe proiecte folosesc această
-                    valoare de rând.
+                    progres_tehnic_proiecte, cu o singură excepție, explicată în
+                    josul paginii. Această sumă poate fi mai mică decât alocarea
+                    totală deoarece reprezintă valorile publicate pe rândurile
+                    de proiect, nu întregul buget al planului. Graficele,
+                    filtrele și topurile pe proiecte folosesc această valoare de
+                    rând.
                   </Trans>
                 </InfoAccordionItem>
 

@@ -1533,10 +1533,7 @@ export function buildCsv(
     project.cri,
     project.criName ?? '',
     project.fundingSource,
-    (project.records ?? [project]).reduce(
-      (sum, record) => sum + (record.sourceValueRon ?? 0),
-      0,
-    ),
+    project.listedFundingRon,
     project.commitmentDate ?? '',
     project.startDate ?? '',
     project.endDate ?? '',
