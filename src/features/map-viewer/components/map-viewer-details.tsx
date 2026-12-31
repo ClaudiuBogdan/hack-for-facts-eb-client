@@ -2,7 +2,6 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import type { FeatureCollection, Geometry } from 'geojson'
 import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
-import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search'
 import { ExternalLink, X } from 'lucide-react'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
 import { getEntityCuiFromUatProperties, resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties'
@@ -12,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { adaptMapBoundaryData } from '@/features/advanced-map-analytics/map-boundary-data'
+import { entityYearSearch } from '@/features/entities/lib/entity-year-link'
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { readMapDecimal } from '@/lib/map-series/decimal'
@@ -29,6 +29,7 @@ import {
   type MapViewerTarget,
 } from '../map/map-viewer-layers'
 import type { MapViewerModel, MapViewerNote } from '../model/map-viewer-model'
+import { budgetPeriodText } from '../model/map-viewer-series-period'
 import { warningText } from '../model/map-viewer-warnings'
 import { LEGEND_SWATCH, MapViewerNotesMarker } from './map-viewer-legend'
 import { splitValueUnit } from './map-viewer-value-unit'
@@ -81,6 +82,8 @@ interface MemberRow {
 interface DetailsContent {
   readonly title: string
   readonly entityCui?: string
+  /** The period of the budget the map shows: the institution's page opens on the same year. */
+  readonly budgetPeriod?: string
   readonly county?: string
   /** The selection's own value: absent for a UAT inside a group under a group series. */
   readonly own?: MapViewerHover
@@ -282,6 +285,7 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
   return {
     title,
     entityCui: cui && /^[1-9]\d*$/.test(cui) ? cui : undefined,
+    budgetPeriod: budgetPeriodText(model.activeSeriesId, model.mapState.series),
     county,
     own: !group || model.activeSeriesDomain === 'uat' ? ownOf(siruta, title) : undefined,
     group: group ? groupOf(group) : undefined,
@@ -294,14 +298,13 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
 export function MapViewerDetails({ model, selected, onClose, placement = 'panel', className }: Readonly<MapViewerDetailsProps>) {
   // The width is read from the browser after hydration (false on the server, where nothing is selected anyway).
   const wide = useMediaQuery(WIDE)
-  const lang = useMapsLangSearch()
   const content = useDetailsContent(model, selected)
   if (!content || !selected) return null
   const title = content.entityCui ? (
     <Link
       to="/entities/$cui"
       params={{ cui: content.entityCui }}
-      search={lang}
+      search={entityYearSearch(content.budgetPeriod) as never}
       target="_blank"
       rel="noopener noreferrer"
       className="rounded-sm underline decoration-current/40 underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

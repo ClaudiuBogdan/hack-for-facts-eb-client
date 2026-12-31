@@ -836,6 +836,9 @@ describe('MapAnalyticsEditorPage', () => {
     expect(publicMap).toHaveAttribute('href', '/maps/public/Xk3pQm81Ra?lang=en');
     expect(publicMap).toHaveAttribute('target', '_blank');
     expect(publicMap).toHaveAttribute('rel', 'noopener');
+    // The link to copy opens in the author's language too.
+    fireEvent.click(within(screen.getByRole('heading', { level: 1 })).getByRole('button', { name: 'Metro' }));
+    expect(await screen.findByLabelText('The public link')).toHaveValue(`${window.location.origin}/maps/public/Xk3pQm81Ra?lang=en`);
     // „Toate seriile tale de date” no longer sits under the map's series (R13, Task 12).
     expect(workspaceMock.mock.lastCall?.[0]).not.toHaveProperty('seriesFooter');
   });

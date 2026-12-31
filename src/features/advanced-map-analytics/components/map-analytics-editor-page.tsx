@@ -17,7 +17,7 @@ import { ConfirmDeleteDialog } from '@/features/maps-hub/components/confirm-dele
 import type { SaveState } from '@/features/maps-hub/components/maps-parts';
 import { clearPrivateLocks } from '@/features/maps-hub/data/private-lock';
 import { sayVisibilityRefused } from '@/features/maps-hub/data/visibility-refusal';
-import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
+import { useMapsLangSearch, type MapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
 import { commitFocusedField } from '@/features/maps-hub/utils/commit-focused-field';
 import { isUntitledMap } from '@/features/maps-hub/utils/maps-format';
 import { SeriesLeaveDialog } from '@/features/advanced-map-datasets/components/series-leave-dialog';
@@ -77,9 +77,10 @@ function countMapChanges(
   return Math.max(1, parts + (savedDescription.trim() === description.trim() ? 0 : 1));
 }
 
-/** The public map's full address, for copying; the path alone where there is no window. */
-function publicMapUrl(publicId: string): string {
-  const path = `/maps/public/${encodeURIComponent(publicId)}`;
+/** The public map's full address in the author's language, for copying; the path alone where there is no window. */
+function publicMapUrl(publicId: string, lang: MapsLangSearch): string {
+  const search = new URLSearchParams(lang).toString();
+  const path = `/maps/public/${encodeURIComponent(publicId)}${search ? `?${search}` : ''}`;
   return typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
 }
 
@@ -577,7 +578,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
     }
 
     try {
-      await navigator.clipboard.writeText(publicMapUrl(savedPublicId));
+      await navigator.clipboard.writeText(publicMapUrl(savedPublicId, lang));
       toast.success(t`The public map link is copied`);
     } catch {
       toast.error(t`Failed to copy public map link`);
@@ -711,7 +712,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
         description={mapDescriptionDraft}
         visibility={mapQuery.data.state}
         visibilityBusy={updateMapMutation.isPending}
-        publicUrl={savedPublicId ? publicMapUrl(savedPublicId) : null}
+        publicUrl={savedPublicId ? publicMapUrl(savedPublicId, lang) : null}
         publicNote={uploadedDatasetPublicBlockingMessage}
         onOpenChange={setIsDetailsOpen}
         onChange={changeDetails}
