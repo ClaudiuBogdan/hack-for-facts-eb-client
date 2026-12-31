@@ -20,26 +20,14 @@ import {
 import { AlertTriangle, MapPinned, ShieldAlert } from 'lucide-react'
 import { PnrrProjectTitle, PnrrWithheldLegend } from './PnrrProjectTitle'
 import { PnrrProjectDrawer } from './table/PnrrProjectDrawer'
+import { buildMapSelectionSummary } from '../lib/map-selection-summary'
 import { getAnomalyLabel } from '../lib/anomaly-definitions'
 import { PnrrEntityShortcutLinks } from './PnrrEntityShortcutLinks'
-import { getProjectIdentity } from '../lib/data-transform'
 import { usePnrrProjectDetail } from '../hooks/usePnrrData'
 
-type MapBeneficiary = {
-  readonly key: string
-  readonly name: string
-  readonly cui: string | null
-  readonly count: number
-  readonly value: number
-}
+const TOP_PROJECTS = 5
 
-type ComponentStat = {
-  readonly code: string
-  readonly name: string
-  readonly color: string
-  readonly count: number
-  readonly value: number
-}
+const getProjectValue = (project: PnrrWorkerProjectRow) => project.listedFundingTotalRon ?? project.listedFundingRon
 
 export function PnrrMapDetailsDrawer({
   open,
@@ -80,22 +68,14 @@ export function PnrrMapDetailsDrawer({
 }) {
   const currency = usePnrrCurrency()
 
-  const rowStats = useMemo(() => buildMapStats(projects), [projects])
-  const stats = useMemo(
-    () =>
-      summary
-        ? {
-            ...rowStats,
-            projectCount: summary.projectCount,
-            totalValue: summary.totalValue,
-            anomalyCount: summary.anomalyCount,
-            dataQualityCount: summary.dataQualityCount,
-          }
-        : rowStats,
-    [rowStats, summary],
+  // The rows are only the largest projects of the place: its figures come from all of them.
+  const stats = useMemo(() => summary ?? buildMapSelectionSummary(projects), [projects, summary])
+  const topProjects = useMemo(
+    () => [...projects].sort((a, b) => getProjectValue(b) - getProjectValue(a)).slice(0, TOP_PROJECTS),
+    [projects],
   )
   const totalValue = stats.totalValue
-  const hasTruncatedProjectList = stats.projectCount > projects.length
+  const hasTruncatedProjectList = stats.projectCount > topProjects.length
   const { data: selectedProjectResult } = usePnrrProjectDetail(selectedProjectId)
   const selectedProject = selectedProjectResult?.project ?? null
 
@@ -173,13 +153,13 @@ export function PnrrMapDetailsDrawer({
                 title={t`Top projects`}
                 subtitle={
                   hasTruncatedProjectList
-                    ? t`Showing the ${formatNumber(projects.length)} largest of ${formatNumber(stats.projectCount)} projects. Use “View projects” for the complete filtered list.`
+                    ? t`Showing the ${formatNumber(topProjects.length)} largest of ${formatNumber(stats.projectCount)} projects. Use “View projects” for the complete filtered list.`
                     : t`Projects are ordered by listed EU funding.`
                 }
               />
 
               <div className="divide-y divide-[var(--pnrr-border)]">
-                {stats.topProjects.map((project, index) => (
+                {topProjects.map((project, index) => (
                   <TopProjectRow
                     key={project.id}
                     index={index + 1}
@@ -188,7 +168,7 @@ export function PnrrMapDetailsDrawer({
                     onClick={() => onProjectClick?.(project.id)}
                   />
                 ))}
-                <PnrrWithheldLegend projects={stats.topProjects} className="p-4 text-sm text-[var(--pnrr-muted)]" />
+                <PnrrWithheldLegend projects={topProjects} className="p-4 text-sm text-[var(--pnrr-muted)]" />
               </div>
             </section>
 
@@ -330,108 +310,6 @@ function MapDrawerFooterClose({ onClose }: { readonly onClose: () => void }) {
   )
 }
 
-function buildMapStats(projects: readonly PnrrWorkerProjectRow[]) {
-  const totalValue = projects.reduce(
-    (sum, project) => sum + project.listedFundingRon,
-    0,
-  )
-  const projectCount = countUniqueMapProjects(projects)
-  const anomalyCount = countUniqueMapProjects(
-    projects.filter((project) => project.anomalies.length > 0),
-  )
-  const dataQualityCount = countUniqueMapProjects(
-    projects.filter((project) => project.dataQualitySignals.length > 0),
-  )
-
-  const beneficiaryMap = new Map<
-    string,
-    MapBeneficiary & { projectIds: Set<string> }
-  >()
-  const componentMap = new Map<
-    string,
-    ComponentStat & { projectIds: Set<string> }
-  >()
-  const anomalyTypes = new Map<string, number>()
-
-  for (const project of projects) {
-    const projectId = getProjectIdentity(project)
-    const beneficiaryKey = project.beneficiaryGroupKey
-      ? `observation:${project.beneficiaryGroupKey}`
-      : `${project.beneficiary}|${project.cui ?? ''}`
-    const beneficiary = beneficiaryMap.get(beneficiaryKey)
-    if (beneficiary) {
-      const projectIds = new Set(beneficiary.projectIds)
-      projectIds.add(projectId)
-      beneficiaryMap.set(beneficiaryKey, {
-        ...beneficiary,
-        count: projectIds.size,
-        projectIds,
-        value: beneficiary.value + project.listedFundingRon,
-      })
-    } else {
-      beneficiaryMap.set(beneficiaryKey, {
-        key: beneficiaryKey,
-        name: project.beneficiary,
-        cui: project.cui,
-        count: 1,
-        projectIds: new Set([projectId]),
-        value: project.listedFundingRon,
-      })
-    }
-
-    const component = PNRR_COMPONENTS[project.componentCode]
-    const componentStat = componentMap.get(project.componentCode)
-    if (componentStat) {
-      const projectIds = new Set(componentStat.projectIds)
-      projectIds.add(projectId)
-      componentMap.set(project.componentCode, {
-        ...componentStat,
-        count: projectIds.size,
-        projectIds,
-        value: componentStat.value + project.listedFundingRon,
-      })
-    } else {
-      componentMap.set(project.componentCode, {
-        code: project.componentCode,
-        name: component?.nameRo ?? project.componentCode,
-        color: component?.color ?? '#64748b',
-        count: 1,
-        projectIds: new Set([projectId]),
-        value: project.listedFundingRon,
-      })
-    }
-
-    for (const anomaly of project.anomalies) {
-      anomalyTypes.set(anomaly, (anomalyTypes.get(anomaly) ?? 0) + 1)
-    }
-  }
-
-  return {
-    totalValue,
-    projectCount,
-    anomalyCount,
-    dataQualityCount,
-    topProjects: [...projects]
-      .sort((a, b) => (b.listedFundingTotalRon ?? b.listedFundingRon) - (a.listedFundingTotalRon ?? a.listedFundingRon))
-      .slice(0, 5),
-    topBeneficiaries: Array.from(beneficiaryMap.values())
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 5),
-    components: Array.from(componentMap.values()).sort(
-      (a, b) => b.value - a.value,
-    ),
-    anomalyTypes: Array.from(anomalyTypes.entries()).sort(
-      (a, b) => b[1] - a[1],
-    ),
-  }
-}
-
-function countUniqueMapProjects(
-  projects: readonly PnrrWorkerProjectRow[],
-): number {
-  return new Set(projects.map(getProjectIdentity)).size
-}
-
 function MapMetric({
   label,
   value,
@@ -500,7 +378,7 @@ function TopProjectRow({
         : techValue === null
           ? t`N/A`
           : formatPnrrPercentage(techValue)
-  const projectValue = project.listedFundingTotalRon ?? project.listedFundingRon
+  const projectValue = getProjectValue(project)
 
   return (
     <button

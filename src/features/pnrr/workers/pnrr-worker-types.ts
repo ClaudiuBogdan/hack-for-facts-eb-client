@@ -102,6 +102,21 @@ export type PnrrWorkerMapSelectionSummary = {
   readonly totalValue: number
   readonly anomalyCount: number
   readonly dataQualityCount: number
+  readonly topBeneficiaries: readonly {
+    readonly key: string
+    readonly name: string
+    readonly cui: string | null
+    readonly count: number
+    readonly value: number
+  }[]
+  readonly components: readonly {
+    readonly code: string
+    readonly name: string
+    readonly color: string
+    readonly value: number
+  }[]
+  /** Risk signals and the number of projects with each, most first. */
+  readonly anomalyTypes: readonly (readonly [string, number])[]
 }
 
 export type PnrrWorkerMapModel = {

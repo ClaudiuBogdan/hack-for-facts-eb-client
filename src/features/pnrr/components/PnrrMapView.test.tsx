@@ -275,6 +275,9 @@ describe('PnrrMapView', () => {
             totalValue: 5_000_000,
             anomalyCount: 12,
             dataQualityCount: 3,
+            topBeneficiaries: [],
+            components: [],
+            anomalyTypes: [],
           },
           selectedCountyProjects: [PROJECT],
         })}

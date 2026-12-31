@@ -374,6 +374,32 @@ describe('buildMapModel', () => {
     expect(buildMapModel(projects, {}, 'total-value', 'county').series.unknownShares).toBeUndefined()
   })
 
+  it('builds the lists of a county panel from all of its projects, not from the largest ones it sends along', () => {
+    // 150 projects of 1,000 lei at one city hall in C10, and one of 5,000 lei at another in C4.
+    const projects = [
+      ...Array.from({ length: 150 }, (_, index) =>
+        makeProject(index, { county: 'Cluj', beneficiary: 'A', cui: '1', componentCode: 'C10', listedFundingRon: 1_000, anomalies: ['financial-overrun'] }),
+      ),
+      makeProject(999, { county: 'Cluj', beneficiary: 'B', cui: '2', componentCode: 'C4', listedFundingRon: 5_000, anomalies: [] }),
+    ]
+    const model = buildMapModel(projects, { panel: 'map-county', panelCountyCode: 'CJ' }, 'total-value', 'county')
+
+    expect(model.selectedCountyProjects).toHaveLength(100)
+    expect(model.selectedCountySummary).toMatchObject({
+      projectCount: 151,
+      totalValue: 155_000,
+      topBeneficiaries: [
+        { name: 'A', count: 150, value: 150_000 },
+        { name: 'B', count: 1, value: 5_000 },
+      ],
+      components: [
+        { code: 'C10', value: 150_000 },
+        { code: 'C4', value: 5_000 },
+      ],
+      anomalyTypes: [['financial-overrun', 150]],
+    })
+  })
+
   it('gives no grant share to a territory without money, and does not count it as omitted', () => {
     const { series } = buildMapModel(
       [makeProject(1, { county: 'Ilfov', listedFundingRon: 0 }), makeProject(2, { county: 'Cluj', fundingSource: 'loan' })],

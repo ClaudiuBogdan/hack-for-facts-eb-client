@@ -21,6 +21,7 @@ import {
   COUNTY_NAME_TO_MNEMONIC,
   MNEMONIC_TO_COUNTY_NAME,
 } from '../lib/county-mnemonics'
+import { buildMapSelectionSummary } from '../lib/map-selection-summary'
 import { getPnrrUatLabelsBySiruta } from '../lib/pnrr-uat-labels'
 import type { PnrrPopulation } from '../lib/pnrr-population'
 import { BUCHAREST_MUNICIPALITY_NATCODE } from '../lib/pnrr-uat-assignment'
@@ -888,35 +889,6 @@ function getTechnicalProgressValue(
 
 function countUniqueRecords(records: readonly PnrrProjectRecord[]): number {
   return new Set(records.map((record) => getProjectIdentity(record))).size
-}
-
-function buildMapSelectionSummary(
-  projects: readonly PnrrProject[],
-): PnrrWorkerMapSelectionSummary {
-  const projectIds = new Set<string>()
-  const anomalyProjectIds = new Set<string>()
-  const dataQualityProjectIds = new Set<string>()
-  let totalValue = 0
-
-  for (const project of projects) {
-    const projectId = getProjectIdentity(project)
-    projectIds.add(projectId)
-    totalValue += getProjectValue(project)
-
-    if (project.anomalies.length > 0) {
-      anomalyProjectIds.add(projectId)
-    }
-    if (project.dataQualitySignals.length > 0) {
-      dataQualityProjectIds.add(projectId)
-    }
-  }
-
-  return {
-    projectCount: projectIds.size,
-    totalValue,
-    anomalyCount: anomalyProjectIds.size,
-    dataQualityCount: dataQualityProjectIds.size,
-  }
 }
 
 function buildMapSelection(records: readonly PnrrProjectRecord[]): {
