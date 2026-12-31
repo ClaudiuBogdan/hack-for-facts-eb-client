@@ -19,6 +19,7 @@ import {
 } from '../lib/member-speeches-filter'
 import { parliamentIntlLocale } from '../lib/formatting'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
+import { useSheetFocus } from '../hooks/use-sheet-focus'
 import {
   memberFilterDateInputClassName,
   memberFilterInputClassName,
@@ -74,10 +75,11 @@ export function MemberSpeechesFilterSheet({
     return () => window.clearTimeout(handle)
   }, [qDraft, committedQ, onChange])
 
+  const focus = useSheetFocus()
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        onOpenAutoFocus={(event) => event.preventDefault()}
+        {...focus}
         className="flex w-full max-w-full flex-col gap-0 overflow-hidden border-l-2 border-parliament-border bg-parliament-card p-0 sm:max-w-md"
       >
         <SheetHeader className="border-b-2 border-parliament-border p-6 pr-14 text-left">
