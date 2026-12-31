@@ -13,6 +13,7 @@ import {
   mapMemberInitiatives,
   mapMemberProfile,
   mapMemberVotingHistory,
+  mapParliamentVoteActivity,
   mapVoteDetail,
   mapVoteListItem,
 } from "./parliament-mappers";
@@ -1111,5 +1112,27 @@ describe("the law a bill became, for the link to its page", () => {
     expect(actIdOf([link("linked_mo", "9"), link("linked", "145905")])).toBe("145905");
     // The law itself is still named.
     expect(mapBillDetail({ ...goldenBill, actLinks: [link("linked_mo", null)] }).lawMilestone?.lawNumber).toBe("423");
+  });
+});
+
+describe("a new kind of value from the API", () => {
+  it("leaves a bill readable: a row of an unknown kind stays a step of the timeline", () => {
+    const [first, ...others] = goldenBill.events;
+    const bill = mapBillDetail({ ...goldenBill, events: [{ ...first!, rowKind: "a_later_kind" }, ...others] });
+    expect(bill.timeline).toHaveLength(goldenBill.events.length);
+    const step = bill.timeline.find((entry) => entry.position === first!.position)!;
+    expect(step.description).toBeTruthy();
+    expect(step.rowKind).toBeUndefined();
+  });
+
+  it("leaves the votes calendar readable: a gap of an unknown status is still a gap", () => {
+    const coverage = {
+      chamber: "senat", sourceSystem: "senat", scope: "Divizuni", sourceUrl: "https://www.senat.ro/", sourceAvailableFrom: null, observedFrom: "2001-01-01",
+      observedThrough: "2026-12-28", finalizedThrough: "2026-12-16", asOf: "2026-12-28", ranges: [{ from: "2001-01-01", to: "2026-12-28" }],
+      gaps: [{ date: "2026-12-07", status: "A_LATER_STATUS", reason: null }],
+    };
+    const activity = mapParliamentVoteActivity({ year: 2026, availableYears: [2026], days: [{ date: "2026-12-07", total: 10, camera: 0, senat: 10, comun: 0 }], coverage: [coverage] } as Parameters<typeof mapParliamentVoteActivity>[0]);
+    expect(activity.days).toHaveLength(1);
+    expect(activity.coverage[0]!.gaps).toEqual([{ date: "2026-12-07", status: "A_LATER_STATUS", reason: null }]);
   });
 });

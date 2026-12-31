@@ -568,17 +568,13 @@ export const ParliamentVoteCoverageRangeSchema = z.object({
   to: z.string(),
 });
 
-export const ParliamentVoteGapStatusSchema = z.enum([
-  "FAILED",
-  "SKIPPED",
-  "PARSER_EMPTY",
-  "PROVISIONAL",
-  "SOURCE_LIMITED",
-]);
-
 export const ParliamentVoteCoverageGapSchema = z.object({
   date: z.string(),
-  status: ParliamentVoteGapStatusSchema,
+  /**
+   * `FAILED`, `SKIPPED`, `PARSER_EMPTY`, `PROVISIONAL`, `SOURCE_LIMITED`. Open for the same reason as a step's
+   * `linkKind`: a later status is still a gap, and must not blank the whole calendar.
+   */
+  status: z.string(),
   reason: z.string().nullable(),
 });
 
@@ -1389,7 +1385,7 @@ export type BillStageStatus = z.infer<typeof BillStageStatusSchema>;
 export const ParliamentBillSummarySchema = z.object({
   billId: z.string(),
   number: z.string(),
-  /** Every registration number of the bill, as printed: `PL-x 406/2024`, `L337/2024`. `number` is one of them. */
+  /** Every complete registration number of the bill: `PL-x 406/2024`, `L337/2024`. For a search; pages print `number`. */
   references: z.array(z.string()).optional(),
   title: z.string(),
   /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
@@ -1585,9 +1581,10 @@ export const ParliamentBillTimelineStepSchema = z.object({
    * for an attached document or committee anchor, not for a procedural event —
    * it folds under `parentPosition` instead of standing as a step of its own.
    * Null when the derive has not classified the row: render it as a step rather
-   * than hiding it.
+   * than hiding it. A kind this page does not know reads as not classified: it
+   * must not blank the bill.
    */
-  rowKind: z.enum(["step", "attachment", "unclassified"]).optional(),
+  rowKind: z.enum(["step", "attachment", "unclassified"]).optional().catch(undefined),
   parentPosition: z.number().int().optional(),
   /** Typed procedural kind, or absent when it was never established. */
   stepKind: z.string().optional(),
