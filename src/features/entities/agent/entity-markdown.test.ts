@@ -147,7 +147,13 @@ describe('renderEntityMarkdown', () => {
     const perCapita = render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, normalization: 'per_capita' } } })
     const quarter = render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, period: 'QUARTER', quarter: 'Q2' } } })
 
-    expect(perCapita).toContain('Sume în RON pe locuitor, la prețuri curente.')
+    // The base is named where the figure is: an institution's amounts per inhabitant are divided by the population by domicile (POP107D), which the sources link.
+    expect(perCapita).toContain('Sume în RON pe locuitor (populația după domiciliu), la prețuri curente.')
+    expect(render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, normalization: 'per_capita', inflationAdjusted: true } } })).toContain('Sume în RON pe locuitor (populația după domiciliu), la prețuri constante.')
+    expect(perCapita).not.toMatch(/reziden/u)
+    // Total amounts are divided by nothing.
+    expect(render()).toContain('Sume în RON, la prețuri curente.')
+    expect(render()).not.toContain('domiciliu')
     expect(quarter).toContain('## Execuția bugetară Q2 2025')
     expect(quarter).not.toContain('Față de anul anterior')
   })

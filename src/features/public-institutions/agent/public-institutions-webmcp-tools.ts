@@ -14,6 +14,7 @@ import { entityCitationSettings } from '../lib/public-institutions-entity-link'
 import { placeName } from '../lib/public-institutions-format'
 import { holdsTypedText, isPeriod, isRankingColumn } from '../lib/public-institutions-typed-text'
 import { DETAILED_REPORT, PRINCIPAL_REPORT, rankingRead, yearPeriod, type Selection } from '../lib/public-institutions-selection'
+import { addsEveryInstitution } from '../lib/public-institutions-text'
 
 /**
  * `/public-institutions`' WebMCP tools: the ranking the page shows, and the
@@ -33,6 +34,10 @@ import { DETAILED_REPORT, PRINCIPAL_REPORT, rankingRead, yearPeriod, type Select
  * figures for another reader, whose own currency and prices would otherwise
  * fill in, and after a default has moved. What an address cannot carry is in
  * words beside it (`urlCannotCarry`, `coverage`, `readAt`).
+ *
+ * What the amounts cover is in words too: every institution's expenses can hold
+ * the transfers between budgets twice (`transfersCountedTwice`, by the page's own
+ * rule), and the sources name the population an amount per inhabitant is divided by.
  *
  * Bounds, the tool's own (the address's `pageSize` is any number the route
  * parses): at most `ROW_LIMIT` rows, marked `truncated` when the page shows
@@ -129,8 +134,8 @@ function coverageOf(coverage: Coverage | null) {
   return { year: coverage.year, status: coverage.status }
 }
 
-/** The filter's keys that a row's link names too. Any other chooses institutions, or a part of their budget. */
-const CARRIED_BY_LINK: ReadonlySet<string> = new Set(['report_period', 'account_category', 'report_type', 'main_creditor_cui', 'normalization', 'currency', 'inflation_adjusted', 'show_period_growth'])
+/** The filter's keys that a row's link names too, and `reporting_years`, which no request sends. Any other chooses institutions, or a part of their budget. */
+const CARRIED_BY_LINK: ReadonlySet<string> = new Set(['report_period', 'reporting_years', 'account_category', 'report_type', 'main_creditor_cui', 'normalization', 'currency', 'inflation_adjusted', 'show_period_growth'])
 
 /**
  * Why an institution's own page need not show a row's amount, as the row's link opens it. Always: that page reads
@@ -194,7 +199,23 @@ function addressLimits(page: PublicInstitutionsToolsPage, typed: boolean): strin
   ]
 }
 
-const SOURCES = ['Monthly budget execution reports published by ANAF', 'Population: INS'] as const
+// No table named: Bucharest's sectors come from other INS publications than POP107D.
+const SOURCES = ['Monthly budget execution reports published by ANAF', 'Population by domicile on 1 January: INS'] as const
+
+/**
+ * Beside the amounts of every institution (`addsEveryInstitution`, the page's rule): what a sum of them can count
+ * twice, and where spending without transfers is, for the selection's year where it has one. Never one total taken
+ * from the other as the amount counted twice: the consolidated budget is another source.
+ */
+function transfersNote(address: string): string {
+  return `Added up, these amounts are not what the state spent: money that one public budget passes to another (economic titles 51.01 and 51.02) can be in them twice, when it is sent and when it is spent. What the state spent is at ${address} (the general consolidated budget), another source: never subtract one from the other to find what was counted twice.`
+}
+
+/** The national budget's page for the year shown (`an`), in the reader's language; its bare address opens on the last whole year. */
+function nationalBudgetUrl({ siteUrl, year, locale }: { readonly siteUrl: string; readonly year: number | null; readonly locale: Locale }): string {
+  const search = new URLSearchParams({ ...(year == null ? {} : { an: String(year) }), ...(locale === 'en' ? { lang: 'en' } : {}) }).toString()
+  return `${siteUrl}/national-budget${search ? `?${search}` : ''}`
+}
 
 export function buildPublicInstitutionsWebMcpTools(context: PublicInstitutionsWebMcpContext): readonly WebMcpTool[] {
   const { locale, siteUrl } = context
@@ -264,6 +285,10 @@ export function buildPublicInstitutionsWebMcpTools(context: PublicInstitutionsWe
         amountsMayDiffer: entityPageDifferences(page, link),
         note: 'The institution page shows its own budget execution from its own reports; it is not this ranking’s amount.',
       },
+      // Beside rows only. The year only where the answer names one (never a text typed in the period's place).
+      // Null says only that this is not a total of every institution (one institution, a place, a category, a selection
+      // without transfers, income, per inhabitant, % of GDP): such a sum was not checked, and can hold transfers twice too.
+      transfersCountedTwice: shown.length > 0 && addsEveryInstitution(selection.filter) ? transfersNote(nationalBudgetUrl({ siteUrl, year: namesPeriod ? selection.year : null, locale })) : null,
       sources: perCapita ? [...SOURCES] : [SOURCES[0]],
       // The address to cite, never the page's own: that one leaves settings to the reader and to defaults.
       url: typed ? null : rankingCitationUrl({ siteUrl, selection, locale }),
@@ -277,7 +302,7 @@ export function buildPublicInstitutionsWebMcpTools(context: PublicInstitutionsWe
       name: 'get_institutions_ranking',
       title: 'Public institutions ranking',
       description:
-        'The public-institutions ranking on this page: the selection (expenses or income, period, unit, reports, order), how far the year’s reports reach (a partial year covers the months reported), and up to 25 rows of the first page, with each institution’s page. A later page is for signed-in visitors: its rows are not returned. An institution’s page need not show the ranking’s amount. Cite `url`: it names every setting the rows were read with, or is null (`urlCannotCarry` says why).',
+        'This page’s ranking: the selection (expenses or income, period, unit, reports, order), how far the year’s reports reach (a partial year: the months reported), and up to 25 rows of the first page, each with its institution page, which need not show the ranking’s amount. A later page (signed-in visitors) returns no rows. A sum of rows can count transfers between budgets twice (`transfersCountedTwice`; null: not checked). Cite `url`: it names every setting of the rows or is null (`urlCannotCarry`).',
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {

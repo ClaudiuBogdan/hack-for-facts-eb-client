@@ -22,7 +22,8 @@ import {
  * browser cache under the release id. It reads no project rows and nothing
  * from the frozen file set. A read that fails or passes the deadline is left
  * out of the cache: the page reads it in the browser and shows its own
- * loading or error state, and the render goes out `no-store`. On a client
+ * loading or error state, and the render goes out `no-store`; without its
+ * release, the overview tab is a 503 (`loadPnrrDashboardRoute`). On a client
  * navigation the loader starts the release read and returns at once.
  */
 
