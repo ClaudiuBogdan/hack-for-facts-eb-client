@@ -268,6 +268,38 @@ describe('ParliamentCommitteeDetailPage — Senate activity is served, not assum
     }
   })
 
+  it('counts no members where the list is missing', () => {
+    useCommitteeMock.mockReturnValue({ data: { ...detail, members: [] }, isLoading: false })
+    const { unmount } = render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} />)
+    expect(screen.getByText(/Absența listei nu înseamnă o comisie fără membri/u)).toBeInTheDocument()
+    expect(screen.queryByText('membri')).not.toBeInTheDocument()
+    unmount()
+    useCommitteeMock.mockReturnValue({ data: detail, isLoading: false })
+    render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} />)
+    expect(screen.getByText('membri')).toBeInTheDocument()
+  })
+
+  it('does not say „the first 500 of 3,352" under the rows a filter left', () => {
+    const served = Array.from({ length: 24 }, (_, i) => ({ ...senateBill, billId: `senat:${String(200 + i)}`, title: `${i % 2 === 0 ? 'Buget' : 'Mediu'} ${String(i)}` }))
+    useCommitteeMock.mockReturnValue({ data: { ...detail, linkedBills: served, linkedBillsTotal: 3352 }, isLoading: false })
+    render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} />)
+    fireEvent.change(screen.getByLabelText('Caută un proiect după titlu sau număr'), { target: { value: 'buget' } })
+    fireEvent.click(screen.getByRole('button', { name: /Arată toate cele 12/ }))
+    expect(screen.queryByText(/Afișăm primele/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the documents already read when the next page fails, and asks for that page again', () => {
+    const fetchNextPage = vi.fn()
+    useCommitteeMock.mockReturnValue({ data: detail, isLoading: false })
+    const document = { documentId: 'd1', title: 'Raport asupra proiectului', sourceUrl: 'https://www.cdep.ro/d1' }
+    useDocumentsMock.mockReturnValue({ ...noDocuments, data: { pages: [{ documents: [document], total: 40, hasNextPage: true, endCursor: 'c' }] }, hasNextPage: true, isError: true, isFetchNextPageError: true, error: new Error('boom'), fetchNextPage })
+    render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} />)
+    expect(screen.getByText('Raport asupra proiectului')).toBeInTheDocument()
+    expect(screen.queryByText(/Documentele comisiei nu au putut fi încărcate/u)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
+  })
+
   it('attributes the truncation to us, not to the source', () => {
     // The cap notice sits behind "arată toate", which only appears past the
     // preview size — so the served page has to exceed it.

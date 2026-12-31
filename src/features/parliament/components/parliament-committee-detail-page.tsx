@@ -36,6 +36,7 @@ import { matchesBillReference } from '../lib/bill-reference-search'
 import { STATUS_WORD } from '../lib/bills-list-labels'
 import { COMMITTEE_TYPE_BADGES } from '../lib/committee-browse-search'
 import { getRecordTitle, parliamentIntlLocale } from '../lib/formatting'
+import { listReadFailure } from '../lib/list-read-failure'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { foldText } from '../lib/text-fold'
@@ -53,6 +54,7 @@ import {
   committeeSectionTitleClassName,
   PARLIAMENT_RESOURCE_PURPLE,
 } from '../lib/committee-theme'
+import { ListLaterPageFailed } from './list-later-page-failed'
 import { ParliamentToTopButton } from './parliament-to-top-button'
 import { ParliamentCardChevron } from './parliament-card-chevron'
 
@@ -324,7 +326,7 @@ function CommitteeDocumentsSection({
   readonly isSenate: boolean
 }) {
   const locale = useParliamentLocale()
-  const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const { data, isPending, isError, error, isFetchNextPageError, isRefetching, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useParliamentCommitteeDocuments(committeeKey)
 
   // Deduped at the FLATTEN boundary, first occurrence wins.
@@ -337,6 +339,7 @@ function CommitteeDocumentsSection({
   // The count is derived from this list for exactly that reason.
   const documents = dedupeDocuments(data?.pages.flatMap((page) => page.documents) ?? [])
   const shown = documents.length
+  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, isRefetching, rowCount: shown })
   const total = (data?.pages[0]?.total ?? 0).toLocaleString(parliamentIntlLocale(locale))
 
   if (isPending) {
@@ -354,8 +357,9 @@ function CommitteeDocumentsSection({
 
   // A failed page is NOT "no documents" — saying so would tell the reader this
   // committee published nothing. The bills and roster above are unaffected,
-  // which is why this section fetches separately.
-  if (isError) {
+  // which is why this section fetches separately. After a failed LATER page the
+  // documents already read stay, with that page's own retry at the foot.
+  if (readFailure === 'list') {
     return (
       <section className="space-y-4">
         <h2 className={committeeSectionTitleClassName}>{t`Documente`}</h2>
@@ -405,7 +409,9 @@ function CommitteeDocumentsSection({
           />
         ))}
       </div>
-      {hasNextPage ? (
+      {readFailure === 'later-page' ? (
+        <ListLaterPageFailed onRetry={() => void fetchNextPage()} isRetrying={isFetchingNextPage} />
+      ) : hasNextPage ? (
         <Button
           type="button"
           variant="outline"
@@ -692,10 +698,13 @@ function CommitteeDossier({
               Camera committee documents carry a bill link, against 4% of the
               Senate's), not a different KIND of number. */}
           <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-            <StatBlock
-              value={formatCount(memberCount)}
-              label={plural(memberCount, { one: 'membru', other: 'membri' })}
-            />
+            {/* No list is not no members: the section below says so, and a zero here would deny it. */}
+            {memberCount > 0 ? (
+              <StatBlock
+                value={formatCount(memberCount)}
+                label={plural(memberCount, { one: 'membru', other: 'membri' })}
+              />
+            ) : null}
             {!isSenate || committee.linkedBillsTotal > 0 ? (
               <StatBlock
                 value={formatCount(committee.linkedBillsTotal)}
@@ -883,7 +892,8 @@ function CommitteeDossier({
                 committee INDEX — the same reason the provenance link below
                 says "Lista comisiilor pe senat.ro" rather than naming the
                 committee's own page. Say what was cut, not where to find it. */}
-            {showAllBills && cappedByServer ? (
+            {/* Under a filter the rows are not „the first N"; the line over them counts the loaded bills. */}
+            {showAllBills && cappedByServer && !billFilterActive ? (
               <CommitteeNotice>
                 <Trans>
                   Afișăm primele <span className="tabular-nums">{loadedCount}</span> proiecte din cele{' '}

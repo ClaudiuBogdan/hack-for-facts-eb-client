@@ -253,6 +253,13 @@ describe('a shared contribution link', () => {
   })
 })
 
+it('counts the bills an agenda names, as its page does, not only those with a record here', async () => {
+  const { agendaFacts } = await import('./parliament-record-loader')
+  // The agenda of 5 May 2026 on the API: one point, one bill, none linked.
+  const agenda = { title: 'Ordinea de zi', chamber: 'camera_deputatilor', agendaKey: 'a', itemCount: 1, billCount: 0, namedBillCount: 1 }
+  expect(agendaFacts({ agenda } as Parameters<typeof agendaFacts>[0])).toMatchObject({ items: 1, bills: 1 })
+})
+
 it('keeps joint assembly identity in agenda and vote facts', async () => {
   const { agendaFacts, voteFacts } = await import('./parliament-record-loader')
   expect(agendaFacts({ agenda: { title: 'Ordinea de zi pentru ședința comună', chamber: 'camera_deputatilor', agendaKey: 'a' } } as Parameters<typeof agendaFacts>[0])).toMatchObject({ chamber: 'comun' })
