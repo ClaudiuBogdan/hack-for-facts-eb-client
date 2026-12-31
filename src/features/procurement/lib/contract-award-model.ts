@@ -4,6 +4,7 @@ import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import type { RawCaBuyer, RawCaRow, RawCaWinner, RawContractAward, RawContractAwardTotal, RawContractAwards, RawWinnerContractAwards } from '../api/graphql/procurement-contract-award-queries'
 import { COUNTRY_NAMES } from './country-names'
+import { cpvKey, type DpLabel } from './direct-purchase-model'
 import { toElicitatieClientUrl } from './elicitatie-client-url'
 import { lastDayOf, type ProfilePeriod } from './profile-period'
 
@@ -219,6 +220,8 @@ export interface CaRecordRow {
   readonly amountLei: number | null
   readonly nativeAmount: number | null
   readonly currency: string | null
+  /** The amount is in a currency the API does not name: not lei, and not „unpublished". */
+  readonly otherCurrency: boolean
   readonly flags: readonly string[]
   readonly awardDay: string | null
   readonly title: string | null
@@ -233,9 +236,18 @@ const amountOf = (text: string | null): number | null => {
   return Number.isFinite(value) ? value : null
 }
 
+/** A currency by its ISO code; the portal's own number for one (`portal:2`) says nothing to a reader. */
+const currencyOf = (text: string | null): string | null => {
+  const code = clean(text)?.toUpperCase() ?? null
+  return code !== null && /^[A-Z]{3}$/u.test(code) ? code : null
+}
+
+/** A currency is published, but the API names it by the portal's own number (`portal:0`: none stated). */
+const isOtherCurrency = (text: string | null): boolean => clean(text) !== null && currencyOf(text) === null && clean(text)!.toLowerCase() !== 'portal:0'
+
 const winnerOf = (winner: RawCaWinner): CaWinner => ({ order: winner.order, shown: caWinnerShown(winner), disclosed: winner.disclosed })
 
-function rowOf(raw: RawCaRow): CaRecordRow {
+export function caRowOf(raw: RawCaRow): CaRecordRow {
   return {
     recordId: raw.recordId,
     contractKind: raw.contractKind,
@@ -245,7 +257,8 @@ function rowOf(raw: RawCaRow): CaRecordRow {
     counted: raw.status === 'awarded' && raw.additive,
     amountLei: amountOf(raw.amountLei),
     nativeAmount: amountOf(raw.nativeAmount),
-    currency: clean(raw.currency),
+    currency: currencyOf(raw.currency),
+    otherCurrency: isOtherCurrency(raw.currency),
     flags: raw.flags,
     awardDay: raw.awardDay,
     title: clean(raw.title),
@@ -288,7 +301,7 @@ function mapCaPair(raw: RawCaPair): BuyerContractAwards {
     valuedCount: summary.valuedCount,
     identityReviewCount: summary.identityReviewCount,
     undatedCount: summary.undatedCount,
-    rows: records.items.map(rowOf),
+    rows: records.items.map(caRowOf),
     page: records.page,
     pageSize: records.pageSize,
     total: records.total,
@@ -321,7 +334,7 @@ export function mapWinnerContractAwards(raw: RawWinnerContractAwards): WinnerCon
     awardsAsOf: raw.summary.awardsAsOf ?? null,
     winner: winnerOf(raw.summary.winner),
     window: { from: raw.summary.window.from, to: raw.summary.window.to },
-    rows: raw.records.items.map((item) => ({ ...rowOf(item), buyer: item.buyer ? caBuyerShown(item.buyer) : null })),
+    rows: raw.records.items.map((item) => ({ ...caRowOf(item), buyer: item.buyer ? caBuyerShown(item.buyer) : null })),
   }
 }
 
@@ -330,15 +343,20 @@ export interface CaLot {
   readonly number: string | null
   readonly title: string | null
   readonly cpvCode: string | null
+  readonly cpvName: DpLabel | null
   /** An estimate as published: never a total, never an award. */
   readonly estimatedValue: number | null
   readonly currency: string | null
+  /** SEAP publishes a currency, which the API does not name. */
+  readonly otherCurrency: boolean
   readonly euFunded: boolean | null
   readonly cancelled: boolean
   readonly description?: string | null
 }
 
 export interface ContractAward extends CaRecordRow {
+  /** The category's official name; null when the API gives none, or did not answer. */
+  readonly cpvName: DpLabel | null
   /** The day the award data is from (`YYYY-MM-DD`), or null when the API does not say it. */
   readonly awardsAsOf: string | null
   /** The names view was not readable for the read: no winner carries a code or a name. */
@@ -375,11 +393,13 @@ function portalUrl(raw: string | null): string | null {
   }
 }
 
-export function mapContractAward(raw: RawContractAward): ContractAward {
+export function mapContractAward(raw: RawContractAward, cpvNames: ReadonlyMap<string, DpLabel> = new Map()): ContractAward {
   const { record } = raw
+  const cpvNameOf = (code: string | null) => cpvNames.get(cpvKey(code) ?? '') ?? null
   const descriptions = new Map(raw.descriptions?.map(({ lotOrder, text }) => [lotOrder, clean(text)]))
   return {
-    ...rowOf(record),
+    ...caRowOf(record),
+    cpvName: cpvNameOf(record.cpvCode),
     awardsAsOf: raw.awardsAsOf ?? null,
     winnersUnnamed: raw.disclosureKey === CA_NAMES_UNAVAILABLE,
     vatBasis: record.vatBasis,
@@ -401,8 +421,10 @@ export function mapContractAward(raw: RawContractAward): ContractAward {
       number: clean(lot.lotNumber),
       title: clean(lot.title),
       cpvCode: clean(lot.cpvCode),
+      cpvName: cpvNameOf(lot.cpvCode),
       estimatedValue: amountOf(lot.estimatedValue),
-      currency: clean(lot.currency),
+      currency: currencyOf(lot.currency),
+      otherCurrency: isOtherCurrency(lot.currency),
       euFunded: lot.isEuFunded,
       // `cancelled` | `not_cancelled` | `unknown` | `not_expected`: only the first is a cancelled lot.
       cancelled: lot.cancelledStatus === 'cancelled',
@@ -422,11 +444,11 @@ export function caRecordNotes(record: Pick<CaRecordRow, 'flags' | 'underReview' 
   const notes: string[] = []
   const flags = new Set(record.flags)
   if (record.amountReview) notes.push(amountReviewNote(flags))
-  else if (record.underReview) notes.push(t`Identitatea contractului e în verificare: valoarea lui nu intră în niciun total.`)
+  else if (record.underReview) notes.push(t`Contractul e în verificare: valoarea lui nu intră în niciun total.`)
   if (flags.has('joint_win') || record.winnerCount > 1) notes.push(t`Câștigat de o asociere: valoarea e a întregului contract; SEAP nu publică partea fiecărei firme.`)
-  if (flags.has('foreign_equivalent') && record.currency) {
+  if (flags.has('foreign_equivalent')) {
     const currency = record.currency
-    notes.push(t`Valoarea în lei e echivalată din ${currency}, moneda publicată.`)
+    notes.push(currency ? t`Valoarea în lei e echivalată din ${currency}, moneda publicată.` : t`Valoarea în lei e echivalată din altă monedă.`)
   }
   if (flags.has('native_disagreement')) notes.push(t`Valorile publicate în SEAP pentru acest contract nu se potrivesc între ele.`)
   if (flags.has('zero')) notes.push(t`Valoarea publicată în SEAP e zero.`)

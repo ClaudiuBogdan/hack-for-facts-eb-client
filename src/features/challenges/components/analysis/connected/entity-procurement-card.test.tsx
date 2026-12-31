@@ -5,6 +5,7 @@ import { buyerProfile } from '@/features/procurement/lib/buyer.fixture'
 import { ProcurementCard } from './entity-procurement-card'
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: () => false,
   Link: ({ children, to, params, search: _search, preload: _preload, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: unknown; readonly preload?: unknown }) => {
     let href = to
     for (const [key, value] of Object.entries(params ?? {})) href = href.replace(`$${key}`, value)

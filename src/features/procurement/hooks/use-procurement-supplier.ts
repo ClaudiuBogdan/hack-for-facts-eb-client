@@ -50,8 +50,8 @@ export function useProcurementSupplier(cui: string, choice: PeriodChoice, initia
 }
 
 /** No placeholder: another period's largest purchases would be the wrong list, so the band waits for its own. */
-export function useProcurementSupplierDirect(cui: string, choice: PeriodChoice, initialData?: readonly RecentRecord[]) {
-  return useQuery(procurementSupplierDirectQueryOptions(cui, choice, initialData))
+export function useProcurementSupplierDirect(cui: string, choice: PeriodChoice, initialData?: readonly RecentRecord[], enabled = true) {
+  return useQuery({ ...procurementSupplierDirectQueryOptions(cui, choice, initialData), enabled })
 }
 
 /** The switch off is the API's current state; a snapshot mismatch or republish was already read twice by the adapter. */

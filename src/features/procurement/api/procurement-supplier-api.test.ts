@@ -313,6 +313,9 @@ describe('fetchProcurementSupplier', () => {
     answer({ analysis: echoed(`supplierCui=withheld&grain=direct_acquisition&year=${LATEST}`) })
     // The registry answered for the code side by side (the mock's HYDROSTROY AD): a withheld code is named by nothing.
     expect(await fetchProcurementSupplier('37443961', LATEST)).toMatchObject({ withheld: true, name: '37443961', registry: null, registryFailed: false })
+    // Nor is it looked up among the names, once the figures' echo has said so.
+    const lookups = graphqlQuery.mock.calls.filter(([, , options]) => (options as { readonly operationName: string }).operationName === 'ProcurementSupplierNames')
+    expect(lookups.flatMap(([, variables]) => (variables as { readonly cuis: readonly string[] }).cuis)).not.toContain('37443961')
     // Nor by the spine's label for it, read with the institutions' names: nothing the server seeds carries the name.
     answer({
       analysis: {
@@ -356,6 +359,9 @@ describe('fetchProcurementSupplier', () => {
   it('goes partial, not failing, when a follow-up fails; fails when a first read does', async () => {
     answer({ failing: ['ProcurementSupplierNames'] })
     expect((await fetchProcurementSupplier('103029862', LATEST)).partial).toBe(true)
+    // The categories serve one sentence of the head's: without them the figures stand, and no category is said.
+    answer({ failing: ['ProcurementSupplierCategories'] })
+    expect(await fetchProcurementSupplier('103029862', LATEST)).toMatchObject({ partial: true, directCategories: [] })
     answer({ failing: ['ProcurementSupplierFigures'] })
     await expect(fetchProcurementSupplier('103029862', LATEST)).rejects.toThrow('ProcurementSupplierFigures failed')
   })
@@ -424,19 +430,19 @@ describe('fetchProcurementSupplier', () => {
       return who
     }
 
-    it.each(['ProcurementSupplierKeys', 'ProcurementSupplierFigures', 'ProcurementSupplierCategories'])('says who the firm is, and that it sold directly, when %s cannot be read', async (operationName) => {
+    it.each(['ProcurementSupplierKeys', 'ProcurementSupplierFigures'])('says who the firm is, and that it sold directly, when %s cannot be read', async (operationName) => {
       await expect(namedWithout(operationName, SOLD)).resolves.toEqual({ name: 'Hydrostroy AD', soldDirectly: true })
       fetchPrivateCompanyProfile.mockResolvedValue(null)
       await expect(namedWithout(operationName, SOLD)).resolves.toEqual({ name: 'Hydrostroy Spine', soldDirectly: true })
     })
 
     it('says a firm with no direct purchase sold none, so its awards are asked about', async () => {
-      await expect(namedWithout('ProcurementSupplierCategories', {})).resolves.toEqual({ name: 'Hydrostroy AD', soldDirectly: false })
+      await expect(namedWithout('ProcurementSupplierKeys', { ProcurementSupplierKeys: {} })).resolves.toEqual({ name: 'Hydrostroy AD', soldDirectly: false })
     })
 
     it('gives no name when the figures’ echo says another code, or when they are unread and no client is listed (PROC-DG0B)', async () => {
       const echoed = { ProcurementSupplierFigures: { direct: { blocks: [{ recordCount: '0', withValueCount: '0', valueAwardedSum: null, meta: { canonicalScope: 'supplierCui=withheld' } }] } } }
-      await expect(namedWithout('ProcurementSupplierCategories', echoed)).resolves.toBeNull()
+      await expect(namedWithout('ProcurementSupplierKeys', echoed)).resolves.toBeNull()
       await expect(namedWithout('ProcurementSupplierFigures', {})).resolves.toBeNull()
     })
   })

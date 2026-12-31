@@ -3,6 +3,8 @@
 > Build-ready design decisions for the procurement domain. Pairs with `ux.md` and
 > the per-feature files in `features/`. Labels: **Fact** / **Decision** /
 > **Assumption**. Open questions are blockers only.
+>
+> Looking for one page? [`README.md`](README.md) says where each is designed.
 
 ---
 
@@ -567,6 +569,9 @@ the years. Band order now: 01 Ce se cumpără · 02 Cine vinde · 03 Pe județe 
 
 ### 12.4 Promoted (27 September 2026)
 
+*Superseded 29 December 2026 in the bands and the address: see
+[`features/home-page.md`](features/home-page.md).*
+
 **Where the code went**
 
 | Prototype | Promoted to |
@@ -812,6 +817,9 @@ The owner picked **`dosar`** ("I love it").
 
 ### 13.3 Promoted (27 September 2026)
 
+*Superseded 29 December 2026 in the bands and the address: see
+[`features/profile-pages.md`](features/profile-pages.md).*
+
 **Where the code went.** `api/procurement-buyer-api.ts` (the profile: three
 multi-root requests and the identity side by side, then names + each top
 supplier's years + the county's total; the records beside them), `api/graphql/procurement-buyer-queries.ts`,
@@ -1025,6 +1033,9 @@ complete year, with the data's date in the head — from the API, not written
 into the code.
 
 ### 14.3 Promoted (28 September 2026)
+
+*Superseded 29 December 2026 in the bands and the address: see
+[`features/profile-pages.md`](features/profile-pages.md).*
 
 **Where the code went.** `api/procurement-supplier-api.ts` (the profile),
 `api/graphql/procurement-supplier-queries.ts` (rows, partners, names),
@@ -2020,13 +2031,15 @@ brief was critiqued by Codex `gpt-6-astra` (xhigh) before the build.
   unused declared variable is a 400. The page sends each read as its own
   request, so one failure leaves the rest of the answer.
 - **Populations.** Direct purchases: clean money without VAT, comparable
-  from 2019. Contracts: award rows and framework rows together; money
-  provisional (framework ceilings and call-offs; ~25.7% of rows valued);
-  counts are rows (an association member or a lot is a row); a firm's money
-  withholds association money (`valueWithheldAssociationSum`). Frameworks:
+  from 2019. Contracts: ordinary contracts and call-offs, money provisional;
+  one record per contract, also when it was won jointly or covers several
+  lots; a firm's money withholds association money
+  (`valueWithheldAssociationSum`). Frameworks:
   ceilings, not spend. Both populations are complete through May 2026
   (`readCutoffOutcome`).
-- **The record kind splits only SEAP's export.** e-licitatie's award
+- **The record kind split only SEAP's export** (as read in September 2026;
+  the contract build since then holds one source from 2021 and names every
+  record's role). e-licitatie's award
   notices carry no kind, so their frameworks and call-offs are awards
   (scrapper `PROCUREMENT_SERVING_REVIEW_2026-08-05.md`), and from January
   2026 the rows come mostly from e-licitatie: framework rows fall from
@@ -2140,11 +2153,15 @@ the map files after the figures).
   seat, not where the money is spent.
 - **The cutoff is national**, from the population's monthly counts; never
   from a narrow selection.
-- **Contracts and frameworks past 2025 are said to be mixed:** a note under
-  the headline when the period reaches 2026, the 2026 bars dashed („fără
-  deosebirea acordurilor-cadru"), and no change figure for either
-  population in any window (`kindSplitUntil`, `changes: false` in the
-  registry). Framework records open newest first — there is no value to
+- **Contracts and frameworks say which year is incomplete** (owner, 30
+  December 2026): a note when the period reaches the year SEAP does not hold
+  whole yet, for contracts with the reason (call-offs are usually published
+  about a year after they are signed), its bars dashed, and no change figure
+  for either population in any window (`openFrom`, from `SEAP_WHOLE_YEAR`,
+  and `changes: false` in the registry). A contract count holds ordinary
+  contracts and call-offs, never a framework. A contract won jointly or over
+  several lots counts once; in the ranking by firm, one won jointly stands in
+  its own row and in no firm's. Framework records open newest first — there is no value to
   rank them by.
 - **Facets are one band below the answer**, not a permanent side panel
   (Astra: three facet dimensions cannot feed four panels, and they compete
@@ -2316,7 +2333,8 @@ stays as it was; three versions of it are added:
   table — records, lei, the average, the share with a bar — whose headers
   rank by their column (the server ranks: the top 25 by lei is not the top
   25 by count); in time, a row per period. On a phone the table keeps the
-  name and the column it ranks by.
+  name and the column it ranks by; since 30 December 2026 also the share, after the name,
+  with its bar under it.
 
 **The filter panel** (`analytics.filters.tsx`) holds the whole query:
 population; period (the last 12 months, a year, two months applied when the
@@ -2507,11 +2525,12 @@ answer's, before the source line:
   („MLD. LEI, FĂRĂ TVA", „MII DE CONTRACTE ATRIBUITE"), so the bars read
   without pointing. The years the page's window covers are solid, the rest
   light. A year the data does not finish is dashed and says „până în mai"
-  under its label. So is a year whose sources mix, e.g. contracts from 2026.
+  under its label. So is, for contracts and frameworks, the year SEAP does
+  not hold whole yet (§18.4).
 - **The tooltip**, on pointing or focus, gives the year's count, its lei
   („fără TVA" or „provizoriu"), the change on the year before (only for
-  whole years of a population that compares), the kind-split note for mixed
-  years, and what a click does („Clic: doar 2024", or „Anul ales"). It sits
+  whole years of a population that compares), the note of an incomplete
+  year, and what a click does („Clic: doar 2024", or „Anul ales"). It sits
   beside the column, at the top of the plot, and never covers its bar.
 - **A click takes the year** as the page's period. On a touch screen the
   first tap shows the tooltip and the second takes the year.
@@ -2680,8 +2699,9 @@ it: „yes, delete".
     redirects read old links with.
   - The shared pieces the category page, the entity page's authority slice,
     the detail pages and the company profile still use.
-  - The record search (`useProcurementSearch`), the ranking cards and the
-    monthly chart.
+  - The record search (`useProcurementSearch`).
+  - The ranking cards, the monthly chart, the record card and what only they
+    used went on 30 December 2026: no page reached them any more.
 - **Found no longer anywhere.** The buyer map (the region, county and
   locality choropleth, with its territory drawer), the full-text search over
   every record field, and the status, value-quality, source and review-signal

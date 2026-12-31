@@ -25,7 +25,7 @@ export function CaPartyName({
   /** A winner's `disclosed`, as served; a buyer has none. */
   readonly disclosed?: boolean | null
   readonly year?: number
-  /** Kept by the supplier's and the institution's links only: the winner's list is not confirmed translated. */
+  /** The page's own language, kept by the link. */
   readonly language?: LinkLanguage
   readonly className?: string
 }) {
@@ -48,7 +48,7 @@ export function CaPartyName({
   }
   if (link?.to === 'winner') {
     return (
-      <Link to="/procurement/contract-awards/winners/$cui" params={{ cui: link.code }} search={search} className={cn(NAME_LINK, className)}>
+      <Link to="/procurement/contract-awards/winners/$cui" params={{ cui: link.code }} search={{ ...search, ...language }} className={cn(NAME_LINK, className)}>
         {label}
       </Link>
     )

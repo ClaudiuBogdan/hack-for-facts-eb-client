@@ -41,21 +41,21 @@ describe('sectionIndex', () => {
 
 describe('the front door’s address', () => {
   it('keeps its own choices, drops what it does not know and every default', () => {
-    expect(parseProcurementHomeSearch({ cumparatori: 'contracte', bani: 'directe', indicator: 'hmm', recente: 'contracte' })).toEqual({
-      cumparatori: 'contracte',
-      bani: 'directe',
+    expect(parseProcurementHomeSearch({ cine: 'directe', bani: 'contracte', indicator: 'hmm', mari: 'luna', recente: 'directe' })).toEqual({
+      cine: 'directe',
+      mari: 'luna',
     })
     expect(parseProcurementHomeSearch({})).toEqual({})
   })
 
   it('sends an old explorer link on with what it carried, less the front door’s own choices', () => {
-    expect(explorerSearchOf({ view: 'list', q: 'spital', lang: 'en', cumparatori: 'contracte' })).toEqual({ view: 'list', q: 'spital', lang: 'en' })
+    expect(explorerSearchOf({ view: 'list', q: 'spital', lang: 'en', cine: 'directe' })).toEqual({ view: 'list', q: 'spital', lang: 'en' })
     expect(explorerSearchOf({ tab: 'search' })).toEqual({ tab: 'search' })
   })
 
   it('keeps a front-door link on the front door, the site’s own keys included', () => {
     expect(explorerSearchOf({})).toBeNull()
-    expect(explorerSearchOf({ lang: 'en', currency: 'EUR', firme: 'directe' })).toBeNull()
+    expect(explorerSearchOf({ lang: 'en', currency: 'EUR', cine: 'directe' })).toBeNull()
   })
 })
 
