@@ -21,7 +21,7 @@ import {
 } from '@/schemas/legal'
 import type { LegalSearchFilter } from '../api/legal-search-api'
 import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
-import { headPublication, originalPortalUrl, portalAddress, webAddress } from '../lib/act-facts'
+import { headPublication, isStatusReadInTexts, originalPortalUrl, portalAddress, webAddress } from '../lib/act-facts'
 import { noticePortal } from '../lib/act-notices'
 import { repealSaid } from '../lib/act-repeal'
 import { finderResolverAnswer, numberNotHeld, parseExactCitation } from '../lib/legal-citation'
@@ -86,8 +86,15 @@ const FRAGMENTS_PER_PROVISION = 2
 const FRAGMENT_MAX = 300
 /** The most editions `get_legal_act` lists. */
 export const LEGAL_EDITION_LIMIT = 25
-/** The most characters of a provision's text `get_act_provision` returns. */
+/** Where `get_act_provision` cuts the text of a provision, in characters. */
 export const PROVISION_TEXT_MAX = 2000
+
+/** The words of a provision, cut after the limit: a mark of a repealed passage is never cut in two, and a passage left open is closed after the cut. */
+function clippedProvision(text: string): string {
+  if (text.length <= PROVISION_TEXT_MAX) return text
+  const cut = text.slice(0, PROVISION_TEXT_MAX).replace(/\[\/?[repald]*$/u, '')
+  return cut.lastIndexOf('[repealed]') > cut.lastIndexOf('[/repealed]') ? `${cut}… [/repealed]` : `${cut}…`
+}
 /** The most places `get_act_provision` lists for an article number the act uses more than once. */
 const ARTICLE_CHOICES = 10
 
@@ -129,7 +136,7 @@ function statusOrigin(act: LegalActDetail) {
   if (act.dataSource === 'legal') return 'legal-corpus' as const
   if (act.bridgedFields.includes('status')) return 'bridged-from-previous-corpus' as const
   if (act.rejectedBy || repealSaid(act.repeal, act.status) === 'happened') return 'stated-in-legal-text' as const
-  return act.statusEvidence?.signal === 'reviewed_text' ? ('reviewed-against-legal-texts' as const) : ('not-held' as const)
+  return isStatusReadInTexts(act) ? ('reviewed-against-legal-texts' as const) : ('not-held' as const)
 }
 
 /** The act's whole repeal, as the page says it beside the status: past or still ahead, and by which act; null when it says none. */
@@ -484,7 +491,17 @@ export type ActTextRead =
   | { readonly status: 'ready'; readonly parts: number | null }
 
 /** A provision's words as the page renders them, the Portal's amendment notes inside it left out and counted. */
-export type RenderedProvision = { readonly text: string; readonly notesOmitted: number }
+export type RenderedProvision = {
+  readonly text: string
+  readonly notesOmitted: number
+  /**
+   * What of it the page marks as repealed: all of it (also when a block that holds it is), or passages of it (each marked
+   * in `text`). `no-mark`: the page carries no such mark, which does not say that the provision is in force.
+   */
+  readonly repealMark: 'whole' | 'in-part' | 'no-mark'
+  /** The block is one of the Portal's notes, or stands in one: not the law's words. */
+  readonly isNote: boolean
+}
 
 export type LegalActToolsContext = {
   readonly siteUrl: string
@@ -720,11 +737,11 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
     }
     const rendered = context.readRendered(path)
     if (entry === null && rendered === null) return { status: 'not-found', asked, edition: editionOut() }
+    if (rendered?.isNote) return { status: 'portal-note', asked, edition: editionOut() }
     const own = entry !== null && entry.path === path
     // Found only through a heading above it, and its own block is not on the page: the path itself is not verified,
     // and the heading's words are not the passage asked for.
     if (!own && rendered === null) return { status: 'path-not-verified', asked, nearestHeading: entry === null ? null : { nod: entry.path, label: tocLabel(entry) }, edition: editionOut() }
-    const clipped = rendered === null ? null : rendered.text.length > PROVISION_TEXT_MAX ? `${rendered.text.slice(0, PROVISION_TEXT_MAX)}…` : rendered.text
     return {
       status: 'ready',
       citation: {
@@ -737,11 +754,13 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
       edition: editionOut(),
       url: actUrl({ doc: edition, nod: path }),
       // The words the page renders for that block; null when its part of a long text is not loaded yet.
-      text: clipped,
+      text: rendered === null ? null : clippedProvision(rendered.text),
       textState: rendered === null ? 'not-loaded' : rendered.text.length > PROVISION_TEXT_MAX ? 'truncated' : 'whole',
       textChars: rendered?.text.length ?? null,
       changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       amendmentNotesOmitted: rendered?.notesOmitted ?? null,
+      // Of the whole provision, also when `text` is cut; null when it is not loaded.
+      repealMark: rendered?.repealMark ?? null,
     }
   }
 
@@ -762,7 +781,7 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
       name: 'get_act_provision',
       title: 'Provision of the edition shown',
       description:
-        'Quotes one provision of the rendered edition, by article number ("5", "8^1") or ?nod= path: its label, the headings above it, a link pinned to that edition and provision, and its words as the page renders them (at most 2,000 characters; Portal amendment notes left out). text is null while its part of a long act is not loaded. A number used more than once returns its places. No quote or link for a refused ?doc=, an unverified edition or path, or while loading.',
+        'Quotes one provision of the edition shown, by article number ("5", "8^1") or ?nod= path: its label if it is a heading, the headings above it, a link pinned to edition and provision, its words (cut after 2,000 characters; Portal amendment notes left out). repealMark is whole, in-part (passages in [repealed]…[/repealed]) or no-mark, which does not mean in force. Both are null until loaded. A number used twice returns its places. A refused ?doc= and an unverified edition or path are not quoted.',
       inputSchema: PROVISION_INPUT_SCHEMA,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => provision(parse(ActProvisionInput, input)),

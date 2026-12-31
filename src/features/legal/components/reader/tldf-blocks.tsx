@@ -714,6 +714,7 @@ function TableBlock({ block, marks }: BlockProps) {
       <table
         id={`tldf-${block.id}`}
         data-kind="tabel"
+        {...(isRepealed(block) && { "data-repealed": "" })}
         className={cn(TABLE_CLASS, "scroll-mt-24")}
       >
         {/* Explicit <tbody>: without it the SSR string serializes `table > tr`,
@@ -899,12 +900,14 @@ const isRepealed = (block: TldfBlock): boolean =>
 
 function struckAttrsOf(block: TldfBlock): {
   readonly "data-struck"?: "partial" | "full";
+  /** On the repealed block itself: a quote of it, or of a part of it, reads the state here (`agent/rendered-provision.ts`). */
+  readonly "data-repealed"?: "";
   readonly title?: string;
 } {
   if (block.struck === undefined) return {};
   return {
     "data-struck": block.struck,
-    ...(isRepealed(block) && { title: t`Text abrogat` }),
+    ...(isRepealed(block) && { "data-repealed": "", title: t`Text abrogat` }),
   };
 }
 

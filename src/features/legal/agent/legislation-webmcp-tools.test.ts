@@ -17,6 +17,7 @@ import {
   readFinderBrowse,
   type LegalActToolsContext,
   type LegislationFinderToolsContext,
+  type RenderedProvision,
 } from './legislation-webmcp-tools'
 
 /**
@@ -99,6 +100,37 @@ function actContext(overrides: Partial<LegalActToolsContext> = {}): LegalActTool
     ...overrides,
   }
 }
+
+describe('a quote from the act page', () => {
+  const quote = (rendered: Partial<RenderedProvision>) =>
+    run(buildLegalActTools(actContext({ readRendered: () => ({ text: '(1) Text.', notesOmitted: 0, repealMark: 'no-mark', isNote: false, ...rendered }) })), 'get_act_provision', { nod: OUTLINE[1]?.path })
+
+  it.each(['whole', 'in-part', 'no-mark'] as const)('says what of it the page marks as repealed, also when its words are cut: %s', async (repealMark) => {
+    expect(await quote({ repealMark, text: 'a'.repeat(PROVISION_TEXT_MAX + 50) })).toMatchObject({ status: 'ready', repealMark, textState: 'truncated' })
+  })
+
+  it('closes a repealed passage that the limit cuts, and never cuts its mark', async () => {
+    const inside = await quote({ repealMark: 'in-part', text: `(1) [repealed] ${'a'.repeat(PROVISION_TEXT_MAX)} [/repealed]` })
+    expect(String(inside['text'])).toMatch(/^\(1\) \[repealed\] a+… \[\/repealed\]$/u)
+    const before = 'a'.repeat(PROVISION_TEXT_MAX - 5)
+    expect((await quote({ repealMark: 'in-part', text: `${before} [repealed] b [/repealed]` }))['text']).toBe(`${before} …`)
+    const after = `[repealed] ${'a'.repeat(PROVISION_TEXT_MAX - 16)} [/repealed] (2) b`
+    expect(String((await quote({ repealMark: 'in-part', text: after }))['text'])).toMatch(/^\[repealed\] a+ … \[\/repealed\]$/u)
+  })
+
+  it('quotes no Portal note as the law', async () => {
+    const answer = await quote({ isNote: true })
+    expect(answer).toMatchObject({ status: 'portal-note' })
+    expect(answer).not.toHaveProperty('text')
+  })
+})
+
+describe('where the tools say the status comes from', () => {
+  it.each(['held_text', 'reviewed_text'])('is the texts for %s, as the page says', async (signal) => {
+    const act = { ...legalActDetailV2Fixture, bridgedFields: [], repeal: null, rejectedBy: null, statusEvidence: { modifiedByCount: 0, contradictedAbrogations: 0, abrogatedByCount: 0, futureEventCount: 0, signal } }
+    expect(JSON.stringify(await run(buildLegalActTools(actContext({ act })), 'get_legal_act'))).toContain('reviewed-against-legal-texts')
+  })
+})
 
 describe('the legislation tools’ contract', () => {
   const tools = [...buildLegislationFinderTools(finderContext()), ...buildLegalActTools(actContext())]
@@ -482,7 +514,7 @@ describe('get_legal_act', () => {
 
 describe('get_act_provision', () => {
   const ask = (input: Record<string, unknown>, overrides: Partial<LegalActToolsContext> = {}) => run(buildLegalActTools(actContext(overrides)), 'get_act_provision', input)
-  const rendered = (texts: Record<string, string>) => (path: string) => (path in texts ? { text: texts[path] ?? '', notesOmitted: 1 } : null)
+  const rendered = (texts: Record<string, string>) => (path: string) => (path in texts ? { text: texts[path] ?? '', notesOmitted: 1, repealMark: 'no-mark' as const, isNote: false } : null)
 
   it('quotes an article of the edition shown, with its place and a link pinned to edition and provision', async () => {
     const out = await ask({ article: 'art. 8¹' }, { readRendered: rendered({ '1.2': 'Articolul 8^1 (1) Autoritatea contractantă publică anunțul.' }) })

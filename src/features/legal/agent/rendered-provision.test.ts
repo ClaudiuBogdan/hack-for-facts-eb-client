@@ -17,8 +17,14 @@ describe('readRenderedProvision', () => {
           <div data-annotation="amendment_note">(la 01-01-2024 modificat)</div>
         </div>
       </article>`
-    expect(readRenderedProvision('1.2')).toEqual({ text: 'Articolul 8^1 (1) Autoritatea contractantă publică anunțul.', notesOmitted: 2 })
-    expect(readRenderedProvision('1.2.1')).toEqual({ text: '(1) Autoritatea contractantă publică anunțul.', notesOmitted: 0 })
+    expect(readRenderedProvision('1.2')).toEqual({ text: 'Articolul 8^1 (1) Autoritatea contractantă publică anunțul.', notesOmitted: 2, repealMark: 'no-mark', isNote: false })
+    expect(readRenderedProvision('1.2.1')).toEqual({ text: '(1) Autoritatea contractantă publică anunțul.', notesOmitted: 0, repealMark: 'no-mark', isNote: false })
+  })
+
+  it('knows a path that is a Portal note, or a line of one', () => {
+    document.body.innerHTML = '<article id="reader-content"><div id="tldf-2" data-kind="nota">Notă <p id="tldf-2.1">Text de notă.</p></div></article>'
+    expect(readRenderedProvision('2')?.isNote).toBe(true)
+    expect(readRenderedProvision('2.1')?.isNote).toBe(true)
   })
 
   it('reads nothing outside the act’s text, nor a block not rendered', () => {
