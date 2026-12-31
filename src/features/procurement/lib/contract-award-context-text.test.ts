@@ -26,8 +26,17 @@ describe('the sentences around a contract award', () => {
   })
 
   it('cuts the year in progress at the award data’s day, and no other', () => {
-    expect(yearSpan(2026, '2026-11-28')).toBe('2026, până pe 28 nov.')
+    expect(yearSpan(2026, '2026-11-28')).toBe('2026, până pe 28 noiembrie')
     expect(yearSpan(2025, '2026-11-28')).toBe('2025')
+  })
+
+  it('ends a sentence about the year in progress with one full stop, in every month', () => {
+    const inYear = year({ total: 34, rank: 2 })
+    const place = { name: { ro: 'Servere', en: 'Servers' }, total: 35, rank: null, wider: true }
+    for (let month = 1; month <= 12; month++) {
+      const span = yearSpan(2026, `2026-${String(month).padStart(2, '0')}-28`)
+      for (const text of [placeText(inYear, { kind: 'ordinary', rankable: true, span }), categoryPlaceText(place, 'ordinary', span)]) expect(text).not.toContain('..')
+    }
   })
 
   it('says what the two did, and a lone framework agreement as one', () => {
