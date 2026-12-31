@@ -14,6 +14,7 @@ import {
   LATEST_LEGISLATURE,
   PARLIAMENT_LEGISLATURE_YEARS,
 } from '../api/graphql/parliament-translate'
+import { useDebouncedCommit } from '../hooks/use-debounced-commit'
 import { formatMemberName, getChamberLabel } from '../lib/formatting'
 import { holdsMinoritySeat } from '../lib/member-election'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
@@ -62,6 +63,21 @@ function StatBlock({
       <span className="block text-3xl font-bold tabular-nums">{value}</span>
       <span className="text-sm text-white/90">{label}</span>
     </div>
+  )
+}
+
+/** The name search of the roster: what is typed stays as typed, the address gets it trimmed. */
+function RosterNameField({ value, onCommit }: { readonly value: string | undefined; readonly onCommit: (value: string | undefined) => void }) {
+  const { draft, setDraft } = useDebouncedCommit(value, onCommit)
+  return (
+    <Input
+      id="group-roster-search"
+      type="search"
+      value={draft}
+      placeholder={t`ex. Popescu`}
+      onChange={(event) => setDraft(event.target.value)}
+      className={cn(groupControlClassName, 'mt-1.5 w-full')}
+    />
   )
 }
 
@@ -412,14 +428,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                 >
                   {t`Caută după nume`}
                 </label>
-                <Input
-                  id="group-roster-search"
-                  type="search"
-                  value={search.q ?? ''}
-                  placeholder={t`ex. Popescu`}
-                  onChange={(event) => setFilter({ q: event.target.value })}
-                  className={cn(groupControlClassName, 'mt-1.5 w-full')}
-                />
+                <RosterNameField value={search.q} onCommit={(q) => setFilter({ q })} />
               </div>
               <div className="sm:w-64">
                 <label
