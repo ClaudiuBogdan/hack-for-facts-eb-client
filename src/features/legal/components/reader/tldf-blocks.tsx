@@ -351,7 +351,13 @@ type SegmentProps = {
 function MarkedSegment({ segment }: SegmentProps) {
   const mark = actionableMark(segment);
   if (mark === null) return <>{segment.text}</>;
-  return <MarkElement mark={mark} text={segment.text} />;
+  const element = <MarkElement mark={mark} text={segment.text} />;
+  // The source's strike stays on the words whatever else they are: a link or an emphasis inside it is struck too.
+  return mark.kind !== "struck" && segment.marks.some((one) => one.kind === "struck") ? (
+    <s className={STRUCK_TEXT_CLASS}>{element}</s>
+  ) : (
+    element
+  );
 }
 
 function MarkElement({
@@ -429,7 +435,8 @@ function RunSpan({
     run.role !== undefined ? RUN_ROLE_CLASS[run.role] : undefined;
   // Role rows fold into runs, so a struck TTL/DEN/BDY arrives here rather
   // than as a block — same visible-strikethrough treatment (2026-08-26).
-  const struckClass = run.struck !== undefined ? STRUCK_TEXT_CLASS : undefined;
+  // A 'partial' one is drawn by its exact marks, as a block's is.
+  const struckClass = run.struck === "full" ? STRUCK_TEXT_CLASS : undefined;
   return (
     <span
       {...(run.role !== undefined && { "data-role": run.role })}
@@ -707,6 +714,7 @@ function TableBlock({ block, marks }: BlockProps) {
       <table
         id={`tldf-${block.id}`}
         data-kind="tabel"
+        {...(isRepealed(block) && { "data-repealed": "" })}
         className={cn(TABLE_CLASS, "scroll-mt-24")}
       >
         {/* Explicit <tbody>: without it the SSR string serializes `table > tr`,
@@ -892,12 +900,14 @@ const isRepealed = (block: TldfBlock): boolean =>
 
 function struckAttrsOf(block: TldfBlock): {
   readonly "data-struck"?: "partial" | "full";
+  /** On the repealed block itself: a quote of it, or of a part of it, reads the state here (`agent/rendered-provision.ts`). */
+  readonly "data-repealed"?: "";
   readonly title?: string;
 } {
   if (block.struck === undefined) return {};
   return {
     "data-struck": block.struck,
-    ...(isRepealed(block) && { title: t`Text abrogat` }),
+    ...(isRepealed(block) && { "data-repealed": "", title: t`Text abrogat` }),
   };
 }
 

@@ -163,9 +163,9 @@ export function activeFilterCount(filters: SearchFilters): number {
   return filters.tip.length + (filters.stare === 'implicit' ? 0 : 1) + (filters.from === null && filters.to === null ? 0 : 1) + filters.domeniu.length + filters.categorie.length + (filters.sanctiuni ? 1 : 0)
 }
 
-/** A range kept in order: a start after the end moves the end, as the analysis page's years do. */
-export function withSearchYears(filters: SearchFilters, from: number | null, to: number | null): SearchFilters {
-  if (from !== null && to !== null && from > to) return { ...filters, from, to: from }
+/** A range kept in order around the year just chosen (`edited`): the other end moves to it, as the analysis page's years do. */
+export function withSearchYears(filters: SearchFilters, from: number | null, to: number | null, edited: 'from' | 'to' = 'from'): SearchFilters {
+  if (from !== null && to !== null && from > to) return edited === 'from' ? { ...filters, from, to: from } : { ...filters, from: to, to }
   return { ...filters, from, to }
 }
 

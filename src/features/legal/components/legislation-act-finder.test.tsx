@@ -763,6 +763,14 @@ describe('LegislationActFinder', () => {
     expect(document.activeElement).toBe(option)
   })
 
+  it('keeps the end year a reader chooses, before the start year already there', async () => {
+    render(<LegislationActFinder search={{ an: '2020-' }} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
+    const panel = await screen.findByRole('dialog', { name: 'Filtre' })
+    fireEvent.change(within(panel).getByRole('combobox', { name: 'Până la' }), { target: { value: '2010' } })
+    expect(sentSearch(0, { an: '2020-' })).toMatchObject({ an: '2010' })
+  })
+
   it('keeps site-wide URL keys when WebMCP replaces the finder filters', async () => {
     const tools = new Map<string, WebMcpTool>()
     const original = Object.getOwnPropertyDescriptor(document, 'modelContext')

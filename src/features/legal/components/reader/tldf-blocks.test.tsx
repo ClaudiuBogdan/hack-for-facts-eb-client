@@ -1273,6 +1273,26 @@ describe('v1.1 source-state rendering (struck, 2026-08-26)', () => {
     expect(container.querySelector('[aria-label="abrogat"]')).toBeNull()
   })
 
+  it('strikes a linked reference inside struck words, and only the words that are struck', () => {
+    const text = 'conform Legii 98/2016 și altele'
+    const block: TldfBlock = { id: 's3', kind: 'alineat', type: 'text', span: [0, text.length], struck: 'partial', content: [{ text, span: [0, text.length], struck: 'partial' }] }
+    const { container } = render(
+      <TldfBlocksView
+        blocks={[block]}
+        marks={[
+          { ordinal: 0, kind: 'struck', span: [0, 21] },
+          { ordinal: 1, kind: 'reference', span: [8, 21], link: { kind: 'act', target_act_id: 98 } },
+        ]}
+        containsNonBmp={false}
+      />,
+    )
+    const struck = [...container.querySelectorAll('.line-through')].filter((element) => element.parentElement?.closest('.line-through') === null).map((element) => element.textContent)
+    expect(struck.join('')).toBe('conform Legii 98/2016')
+    expect(container.querySelector('a')?.textContent).toBe('Legii 98/2016')
+    expect(container.querySelector('a')?.closest('.line-through')).not.toBeNull()
+    expect(container.textContent).toBe(text)
+  })
+
   it('draws struck text with a thin, pale line', () => {
     const { container } = render(
       <TldfBlocksView

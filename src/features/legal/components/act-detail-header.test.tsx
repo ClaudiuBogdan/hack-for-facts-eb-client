@@ -241,7 +241,7 @@ describe('ActDetailHeader — the act\'s facts, each under its name', () => {
     expect(fact('Tip')).toBe('Lege')
     expect(fact('Emitent')).toBe('Parlamentul României')
     // The date in the reader's language (the tests run in English).
-    expect(fact('În vigoare din')).toBe('May 26, 2016')
+    expect(fact('Intrare în vigoare')).toBe('May 26, 2016')
     // The fixture's one sure publication: issue 5, part I, of 7 January 2020. The citation's own words stay Romanian.
     expect(fact('Publicat în')).toBe('Monitorul Oficial nr. 5 (Partea I) din January 7, 2020')
   })
@@ -295,7 +295,7 @@ describe('ActDetailHeader — the act\'s facts, each under its name', () => {
   it('leaves out a fact the act does not have, name and all', () => {
     render(<ActDetailHeader act={{ ...act, issuerSlug: null, entryIntoForce: null }} />)
     expect(screen.queryByText('Emitent', { selector: 'dt' })).not.toBeInTheDocument()
-    expect(screen.queryByText('În vigoare din', { selector: 'dt' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Intrare în vigoare', { selector: 'dt' })).not.toBeInTheDocument()
     expect(fact('Tip')).toBe('Lege')
   })
 
