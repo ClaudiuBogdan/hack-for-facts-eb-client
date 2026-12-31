@@ -107,6 +107,14 @@ describe("API observations in the dashboard's query model", () => {
     expect(computeAggregates(processPnrrApiObservations([rows[0]]).projects).markedCompleteCount).toBe(0);
   });
 
+  it("makes no percentage of a finished state: without one there is none, and no signal rests on it", () => {
+    const row = { status: "FINALIZAT", physicalProgressRatio: null, financialProgressRatio: 0.421, euContributionRon: "20000000" };
+    const { projects } = processPnrrApiObservations([makeObservation(row)]);
+
+    expect(projects[0]).toMatchObject({ techProgress: null, finProgress: 42.1, markedComplete: true, anomalies: [] });
+    expect(computeAggregates(projects)).toMatchObject({ markedCompleteCount: 1, completedCount: 0 });
+  });
+
   it("derives no identity from masked beneficiary fields", () => {
     const masked = makeObservation({
       projectKey: "masked-a",

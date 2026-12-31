@@ -321,7 +321,12 @@ export function classifyEntityType(
     NON_PUBLIC_KEYWORDS,
   )
 
-  if (isOfficialPublicCompany || hasPriorityPublicKeyword) {
+  // The registers of public bodies come before the words of a name: Mănăstirea is also a commune.
+  if (
+    isOfficialPublicCompany ||
+    hasPriorityPublicKeyword ||
+    isPublicDirectoryType(directoryType)
+  ) {
     return 'public'
   }
 
@@ -329,11 +334,7 @@ export function classifyEntityType(
     return 'private'
   }
 
-  if (
-    isPublicDirectoryType(directoryType) ||
-    hasPublicKeyword ||
-    hasCountyCouncilName
-  ) {
+  if (hasPublicKeyword || hasCountyCouncilName) {
     return 'public'
   }
 
@@ -977,8 +978,8 @@ function officialProgressInput(
   const numeric = toNumber(value)
   if (numeric !== null) return String(roundProgressValue(numeric * 100))
 
+  // The state "finished" is no percentage: the ministry also gives it to projects at 50%.
   const normalizedStatus = stringValue(status).toUpperCase()
-  if (normalizedStatus.includes('FINALIZAT')) return 'FINALIZAT'
   if (
     normalizedStatus.includes('IMPLEMENTARE') &&
     normalizedStatus.includes('30')

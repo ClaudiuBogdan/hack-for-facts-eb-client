@@ -667,6 +667,23 @@ describe('transformProject', () => {
     expect(placeIn('CLUJ')).toEqual({ county: 'Cluj', locality: '', sirutaCode: null })
   })
 
+  it.each([
+    ['COMUNA MĂNĂSTIREA', '3796853', 'uat'],
+    ['ORAȘUL MĂNĂSTIREA HUMORULUI', '4535597', 'uat'],
+    ['SCOALA GIMNAZIALA "MANASTIREANU MIHAI"', '29026785', 'education'],
+  ] as const)('goes by the public register before the words of a name (%s)', (name, cui, type) => {
+    const p = transformProject(makeRaw({ 'Nume Beneficiar': name, CUI: cui }))
+
+    expect(p.entityType).toBe('public')
+    expect(p.beneficiaryType).toBe(type)
+  })
+
+  it('still reads a monastery that no register holds as religious', () => {
+    const p = transformProject(makeRaw({ 'Nume Beneficiar': 'MĂNĂSTIREA PUTNA', CUI: '99999999' }))
+
+    expect(p).toMatchObject({ entityType: 'private', beneficiaryType: 'religious' })
+  })
+
   it('counts a project published as national as national, wherever its beneficiary sits', () => {
     const p = transformProject(
       makeRaw({
