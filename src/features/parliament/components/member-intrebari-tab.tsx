@@ -1,7 +1,6 @@
 import { i18n } from "@lingui/core";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ExternalLink, Sparkles } from "lucide-react";
 import type { ParliamentMember } from "@/schemas/parliament";
 import { formatMemberName, formatVoteDayLong, getRecordTitle } from "../lib/formatting";
@@ -11,6 +10,7 @@ import { memberDetailNoticeClassName } from "../lib/member-detail-theme";
 import { AiSummaryCard } from "./ai-summary-card";
 import { MemberProfileActivityRow } from "./member-profile-activity-row";
 import { MemberProfileSectionHeader } from "./member-profile-section-header";
+import { MemberTabPending } from "./member-tab-pending";
 import { ParliamentInlineLoadError } from "./parliament-load-error-page";
 
 type Props = {
@@ -36,7 +36,14 @@ export function MemberIntrebariTab({ member }: Props) {
   const intro = t`Întrebările și interpelările adresate de ${memberName} instituțiilor responsabile.`;
 
   if (isPending) {
-    return <Skeleton className="h-48 w-full rounded-none" />;
+    return (
+      <MemberProfileSectionHeader
+        title={title}
+        intro={intro}
+      >
+        <MemberTabPending />
+      </MemberProfileSectionHeader>
+    );
   }
 
   if (isError) {

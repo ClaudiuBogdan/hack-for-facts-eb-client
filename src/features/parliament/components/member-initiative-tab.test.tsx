@@ -93,11 +93,13 @@ describe('member initiative tab — a failed read is not an empty legislative re
     expect(screen.queryByText(NO_RECORDS)).toBeNull()
   })
 
-  it('says nothing about the record while the first read is paused', () => {
+  it('says it waits, and nothing about the record, while the first read is paused', () => {
     // No connection: pending, though nothing is loading.
     useParliamentMemberInitiatives.mockReturnValue({ ...idle, isPending: true })
     render(<MemberInitiativeTab member={member} />)
     expect(screen.queryByText(NO_RECORDS)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Inițiative legislative' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Se încarcă')
   })
 
   it('offers a retry that refetches', () => {

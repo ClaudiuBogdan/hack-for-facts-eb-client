@@ -1,6 +1,5 @@
 import { t } from "@lingui/core/macro";
 import { ExternalLink } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { ParliamentMember } from "@/schemas/parliament";
 import { formatMemberName, formatVoteDayLong } from "../lib/formatting";
 import { useParliamentMemberProfile } from "../hooks/use-parliament-data";
@@ -8,6 +7,7 @@ import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { memberDetailNoticeClassName } from "../lib/member-detail-theme";
 import { MemberProfileActivityRow } from "./member-profile-activity-row";
 import { MemberProfileSectionHeader } from "./member-profile-section-header";
+import { MemberTabPending } from "./member-tab-pending";
 import { ParliamentInlineLoadError } from "./parliament-load-error-page";
 
 type Props = {
@@ -25,7 +25,14 @@ export function MemberIntereseTab({ member }: Props) {
   const intro = t`Declarațiile de interese publicate de ${memberName}, conform procedurilor camerei.`;
 
   if (isPending) {
-    return <Skeleton className="h-48 w-full rounded-none" />;
+    return (
+      <MemberProfileSectionHeader
+        title={title}
+        intro={intro}
+      >
+        <MemberTabPending />
+      </MemberProfileSectionHeader>
+    );
   }
 
   if (isError) {
