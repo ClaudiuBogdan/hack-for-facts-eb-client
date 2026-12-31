@@ -259,7 +259,9 @@
         { "masura": "I5", "finantare": "grant", "titlul_masurii": "I5. Eficientizarea, modernizarea și digitalizarea rețelei naționale de transport a energiei electrice" },
         { "masura": "I6", "finantare": "grant", "titlul_masurii": "I6. Proiect pilot pentru capacitate fotovoltaică flotantă pe infrastructura sistemelor hidroameliorative" },
         { "masura": "I7", "finantare": "grant", "titlul_masurii": "I7. Schema de granturi sub formă de bonuri valorice pentru îmbunătățirea eficienței energetice în gospodării" },
-        { "masura": "I8", "finantare": "grant", "titlul_masurii": "I8. Contracte pentru diferență pentru producerea de energie electrică din surse regenerabile eoliene și solare fotovoltaice" }
+        { "masura": "I8", "finantare": "grant", "titlul_masurii": "I8. Contracte pentru diferență pentru producerea de energie electrică din surse regenerabile eoliene și solare fotovoltaice" },
+        { "masura": "I10", "finantare": "grant", "titlul_masurii": "I10. Asigurarea eficienței energetice în sectorul industrial" },
+        { "masura": "R1", "finantare": "grant", "titlul_masurii": "R1. Crearea unui cadru juridic pentru utilizarea terenurilor aflate în proprietatea statului ca zone de accelerare pentru investițiile în sursele regenerabile de energie" }
       ]
     }
   ]

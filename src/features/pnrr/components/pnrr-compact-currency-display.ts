@@ -1,6 +1,5 @@
 import { getUserLocale } from '@/lib/utils'
-import type { Currency } from '@/schemas/charts'
-import { convertPnrrValue } from '../lib/formatting'
+import { convertPnrrValue, type PnrrCurrencyChoice } from '../lib/formatting'
 
 export type PnrrCompactCurrencyDisplayParts = {
   readonly amount: string
@@ -9,16 +8,18 @@ export type PnrrCompactCurrencyDisplayParts = {
 
 export function formatPnrrCompactCurrencyDisplayParts(
   listedFundingRon: number,
-  _currency: Currency,
+  choice: PnrrCurrencyChoice,
 ): PnrrCompactCurrencyDisplayParts {
+  const { amount: value, currency } = convertPnrrValue(listedFundingRon, choice)
   const locale = getUserLocale() === 'ro' ? 'ro-RO' : 'en-US'
   const parts = new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: 'RON',
+    currency,
+    currencyDisplay: 'code',
     notation: 'compact',
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  }).formatToParts(convertPnrrValue(listedFundingRon, 'RON'))
+  }).formatToParts(value)
   const amount = parts
     .filter((part) =>
       ['minusSign', 'plusSign', 'integer', 'group', 'decimal', 'fraction'].includes(part.type),

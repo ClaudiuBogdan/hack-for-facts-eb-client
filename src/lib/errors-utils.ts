@@ -45,6 +45,7 @@ const UPDATE_ERROR_MARKERS = [
     "expected a javascript module script",
     "non-javascript mime type",
     "unexpected token '<'",
+    "of another app version",
 ];
 
 type ErrorLike = {

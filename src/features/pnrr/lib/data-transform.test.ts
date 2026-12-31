@@ -13,7 +13,7 @@ import {
   processPnrrData,
   processPnrrOfficialIndicators,
 } from './data-transform'
-import type { RawPnrrProject } from '@/schemas/pnrr'
+import type { PnrrComparison, RawPnrrProject } from '@/schemas/pnrr'
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -110,6 +110,12 @@ describe('classifyStatus', () => {
     expect(classifyStatus('under-30-reported')).toBe('under-30')
     expect(classifyStatus('in-implementation')).toBe('in-implementation')
   })
+
+  it("takes finished from the ministry's state, not from a percentage", () => {
+    expect(classifyStatus(40, true)).toBe('completed')
+    expect(classifyStatus(null, true)).toBe('completed')
+    expect(classifyStatus(100, false)).toBe('advanced')
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -125,136 +131,6 @@ describe('normalizeTitle', () => {
 
   it('collapses whitespace', () => {
     expect(normalizeTitle('  Modernizare   CFR  ')).toBe('modernizare cfr')
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Anomaly detection
-// ---------------------------------------------------------------------------
-
-describe('anomaly detection', () => {
-  it('flags financial-overrun when fin > 100%', () => {
-    const raw = makeRaw({ 'Progres Financiar': '150%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toContain('financial-overrun')
-  })
-
-  it('does not flag financial-overrun when fin = 100%', () => {
-    const raw = makeRaw({ 'Progres Financiar': '100%', 'Progres Tehnic': '100%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).not.toContain('financial-overrun')
-  })
-
-  it('flags payment-ahead-delivery when tech=0 and fin>0', () => {
-    const raw = makeRaw({ 'Progres Tehnic': '0%', 'Progres Financiar': '10%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toContain('payment-ahead-delivery')
-  })
-
-  it('does not flag payment-ahead-delivery when tech=0 and fin=0', () => {
-    const raw = makeRaw({ 'Progres Tehnic': '0%', 'Progres Financiar': '0%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).not.toContain('payment-ahead-delivery')
-  })
-
-  it('flags stalled-completion when tech=100 and fin<80', () => {
-    const raw = makeRaw({ 'Progres Tehnic': '100%', 'Progres Financiar': '50%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toContain('stalled-completion')
-    expect(p.anomalies).not.toContain('payment-ahead-delivery')
-  })
-
-  it('does not flag stalled-completion when tech=100 and fin>=80', () => {
-    const raw = makeRaw({ 'Progres Tehnic': '100%', 'Progres Financiar': '85%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).not.toContain('stalled-completion')
-  })
-
-  it('does not flag normal payment pending when tech=100 and fin 80-99%', () => {
-    const raw = makeRaw({ 'Progres Tehnic': '100%', 'Progres Financiar': '85%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toHaveLength(0)
-    expect(p.anomalies).not.toContain('stalled-completion')
-  })
-
-  it('does not flag completed and fully paid projects', () => {
-    const raw = makeRaw({ 'Progres Tehnic': '100%', 'Progres Financiar': '100%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toHaveLength(0)
-    expect(p.anomalies).not.toContain('stalled-completion')
-  })
-
-  it('flags payment-ahead-delivery when financial progress is far ahead', () => {
-    const raw = makeRaw({ 'Progres Tehnic': '30%', 'Progres Financiar': '86%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toContain('payment-ahead-delivery')
-  })
-
-  it('does not flag payment-ahead-delivery when technical progress is far ahead', () => {
-    const raw = makeRaw({ 'Progres Tehnic': '80%', 'Progres Financiar': '10%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).not.toContain('payment-ahead-delivery')
-  })
-
-  it('flags large-low-progress when value>=10M and tech<30', () => {
-    const raw = makeRaw({ 'Valoare (EUR)': 15_000_000, 'Progres Tehnic': '0%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toContain('large-low-progress')
-  })
-
-  it('flags large-low-progress for the explicit under-30 category', () => {
-    const raw = makeRaw({
-      'Valoare (EUR)': 15_000_000,
-      'Progres Tehnic': 'ÎN IMPLEMENTARE (sub 30%)',
-    })
-    const p = transformProject(raw)
-    expect(p.anomalies).toContain('large-low-progress')
-  })
-
-  it('does not invent low progress for a generic in-implementation status', () => {
-    const raw = makeRaw({
-      'Valoare (EUR)': 15_000_000,
-      'Progres Tehnic': 'ÎN IMPLEMENTARE',
-    })
-    const p = transformProject(raw)
-    expect(p.anomalies).not.toContain('large-low-progress')
-  })
-
-  it('does not flag large-low-progress when value<10M', () => {
-    const raw = makeRaw({ 'Valoare (EUR)': 9_999_999, 'Progres Tehnic': '0%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).not.toContain('large-low-progress')
-  })
-
-  it('does not flag loans to private beneficiaries as anomalies', () => {
-    const raw = makeRaw({
-      'Sursă Finanțare': 'loan',
-      'Nume Beneficiar': 'ACME CORPORATION S.R.L.',
-    })
-    const p = transformProject(raw)
-    expect(p.anomalies).toHaveLength(0)
-    expect(p.entityType).toBe('private')
-  })
-
-  it('flags large-missing-financial-progress as data quality', () => {
-    const raw = makeRaw({
-      'Valoare (EUR)': 10_000_000,
-      'Progres Financiar': undefined,
-    })
-    const p = transformProject(raw)
-    expect(p.anomalies).toHaveLength(0)
-    expect(p.dataQualitySignals).toContain('large-missing-financial-progress')
-  })
-
-  it('flags completed-missing-financial-progress as data quality', () => {
-    const raw = makeRaw({
-      'Valoare (EUR)': 1_000_000,
-      'Progres Tehnic': '100%',
-      'Progres Financiar': undefined,
-    })
-    const p = transformProject(raw)
-    expect(p.anomalies).toHaveLength(0)
-    expect(p.dataQualitySignals).toContain('completed-missing-financial-progress')
   })
 })
 
@@ -579,24 +455,6 @@ describe('transformProject', () => {
     expect(p.status).toBe('completed')
   })
 
-  it('flags financial overrun', () => {
-    const raw = makeRaw({ 'Progres Financiar': '150%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toContain('financial-overrun')
-  })
-
-  it('flags payment ahead of delivery', () => {
-    const raw = makeRaw({ 'Progres Tehnic': '0%', 'Progres Financiar': '10%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toContain('payment-ahead-delivery')
-  })
-
-  it('flags large low progress', () => {
-    const raw = makeRaw({ 'Valoare (EUR)': 15_000_000, 'Progres Tehnic': '0%' })
-    const p = transformProject(raw)
-    expect(p.anomalies).toContain('large-low-progress')
-  })
-
   it('assigns UAT from direct local authority CUI', () => {
     const p = transformProject(
       makeRaw({
@@ -626,13 +484,13 @@ describe('transformProject', () => {
     expect(p.locality).toBe('Județul Ilfov')
   })
 
-  it('assigns UAT from a local institution registry address', () => {
+  it('keeps the beneficiary in its own locality when that lies in the published county', () => {
     const p = transformProject(
       makeRaw({
         'Nume Beneficiar': 'UNIVERSITATEA ,, LUCIAN BLAGA  DIN SIBIU',
         CUI: '4480173',
-        'County': 'București',
-        Localitate: 'București',
+        'County': 'SIBIU',
+        Localitate: 'Cisnădie',
       })
     )
 
@@ -641,19 +499,86 @@ describe('transformProject', () => {
     expect(p.locality).toBe('Municipiul Sibiu')
   })
 
-  it('does not assign central ministries to project-row localities', () => {
+  it('counts a project in the published county, without a locality when the beneficiary sits in another', () => {
+    const p = transformProject(
+      makeRaw({
+        'Nume Beneficiar': 'UNIVERSITATEA ,, LUCIAN BLAGA  DIN SIBIU',
+        CUI: '4480173',
+        'County': 'ILFOV',
+        Localitate: 'Balotești',
+      })
+    )
+
+    expect(p.county).toBe('Ilfov')
+    expect(p.locality).toBe('')
+    expect(p.sirutaCode).toBeNull()
+  })
+
+  it('checks a town hall that the directory does not know against the county of its own code', () => {
+    // CUI 2512511 is a commune of Timiș without a directory entry.
+    const placeIn = (county: string) => {
+      const p = transformProject(makeRaw({ 'Nume Beneficiar': 'COMUNA', CUI: '2512511', 'County': county, Localitate: 'X' }))
+      return { county: p.county, locality: p.locality, sirutaCode: p.sirutaCode }
+    }
+
+    expect(placeIn('TIMIȘ')).toMatchObject({ county: 'Timiș', sirutaCode: expect.stringMatching(/^\d+$/) })
+    expect(placeIn('CLUJ')).toEqual({ county: 'Cluj', locality: '', sirutaCode: null })
+  })
+
+  it.each([
+    ['COMUNA MĂNĂSTIREA', '3796853', 'uat'],
+    ['ORAȘUL MĂNĂSTIREA HUMORULUI', '4535597', 'uat'],
+    ['SCOALA GIMNAZIALA "MANASTIREANU MIHAI"', '29026785', 'education'],
+  ] as const)('goes by the public register before the words of a name (%s)', (name, cui, type) => {
+    const p = transformProject(makeRaw({ 'Nume Beneficiar': name, CUI: cui }))
+
+    expect(p.entityType).toBe('public')
+    expect(p.beneficiaryType).toBe(type)
+  })
+
+  it('still reads a monastery that no register holds as religious', () => {
+    const p = transformProject(makeRaw({ 'Nume Beneficiar': 'MĂNĂSTIREA PUTNA', CUI: '99999999' }))
+
+    expect(p).toMatchObject({ entityType: 'private', beneficiaryType: 'religious' })
+  })
+
+  it('counts a project published as national as national, wherever its beneficiary sits', () => {
+    const p = transformProject(
+      makeRaw({
+        'Nume Beneficiar': 'MUNICIPIUL SIBIU',
+        CUI: '4270740',
+        'County': 'NAȚIONAL',
+        Localitate: 'NAȚIONAL',
+      })
+    )
+
+    expect(p.county).toBe('Național')
+    expect(p.locality).toBe('Național')
+    expect(p.sirutaCode).toBeNull()
+  })
+
+  it('falls back to the county of the beneficiary when the ministry publishes none', () => {
+    const p = transformProject(
+      makeRaw({ 'Nume Beneficiar': 'MUNICIPIUL SIBIU', CUI: '4270740', 'County': '', Localitate: '' })
+    )
+
+    expect(p.county).toBe('Sibiu')
+    expect(p.sirutaCode).toBe('143450')
+  })
+
+  it('counts a ministry in the published county, but in none of its localities', () => {
     const p = transformProject(
       makeRaw({
         'Nume Beneficiar': 'MINISTERUL APARARII NATIONALE',
         CUI: '11424532',
-        'County': 'Sibiu',
-        Localitate: 'MUNICIPIUL SIBIU',
+        'County': 'MUNICIPIUL BUCUREȘTI',
+        Localitate: 'SECTORUL 5 AL MUNICIPIULUI BUCUREȘTI',
       })
     )
 
     expect(p.sirutaCode).toBeNull()
-    expect(p.county).toBe('Național')
-    expect(p.locality).toBe('Național')
+    expect(p.county).toBe('București')
+    expect(p.locality).toBe('')
   })
 
   it('does not assign unknown private entities from locality alone', () => {
@@ -797,18 +722,15 @@ describe('computeAggregates', () => {
     expect(agg.loanTotal).toBe(200)
   })
 
-  it('counts risk and data-quality signals separately', () => {
-    const projects = [
-      transformProject(makeRaw({ 'Progres Tehnic': '100%', 'Progres Financiar': '50%', 'Titlu Proiect': 'Stalled' })),
-      transformProject(makeRaw({
-        'Valoare (EUR)': 10_000_000,
-        'Progres Financiar': undefined,
-        'Titlu Proiect': 'Missing',
-      })),
-    ]
-    const agg = computeAggregates(projects)
-    expect(agg.anomalyCounts['stalled-completion'].count).toBe(1)
-    expect(agg.dataQualitySignalCounts['large-missing-financial-progress'].count).toBe(1)
+  it('counts a project once for each comparison and once in all', () => {
+    const { comparisonCounts, comparedProjectCount } = computeAggregates([
+      transformProject(makeRaw({ 'Progres Tehnic': '0%', 'Progres Financiar': '60%', 'Titlu Proiect': 'Two comparisons' })),
+      transformProject(makeRaw({ 'Progres Tehnic': '100%', 'Progres Financiar': '150%', 'Titlu Proiect': 'One' })),
+      transformProject(makeRaw({ 'Progres Tehnic': '50%', 'Progres Financiar': '40%', 'Titlu Proiect': 'None' })),
+    ])
+
+    expect(comparisonCounts).toEqual({ 'low-after-end': 0, 'paid-at-zero': 1, 'over-100-paid': 1, 'paid-far-ahead': 1 })
+    expect(comparedProjectCount).toBe(2)
   })
 
   it('tracks missing financial progress', () => {
@@ -915,8 +837,8 @@ describe('filterProjects', () => {
     expect(result[0].title).toBe('Beta')
   })
 
-  it('keeps UAT and county filters on the same resolved local geography', () => {
-    const sibiuBeneficiaryWithRawBucharestRow = transformProject(
+  it('filters by the published county, and by locality only inside it', () => {
+    const project = transformProject(
       makeRaw({
         'Titlu Proiect': 'NETSIM',
         'Nume Beneficiar': 'UNIVERSITATEA ,, LUCIAN BLAGA  DIN SIBIU',
@@ -926,19 +848,9 @@ describe('filterProjects', () => {
       })
     )
 
-    expect(
-      filterProjects([sibiuBeneficiaryWithRawBucharestRow], {
-        uatSiruta: '143450',
-        counties: ['București'],
-      })
-    ).toHaveLength(0)
-
-    expect(
-      filterProjects([sibiuBeneficiaryWithRawBucharestRow], {
-        uatSiruta: '143450',
-        counties: ['Sibiu'],
-      })
-    ).toHaveLength(1)
+    expect(filterProjects([project], { counties: ['București'] })).toHaveLength(1)
+    expect(filterProjects([project], { counties: ['Sibiu'] })).toHaveLength(0)
+    expect(filterProjects([project], { uatSiruta: '143450' })).toHaveLength(0)
   })
 
   it('keeps Ilfov county council out of the Bucharest county filter', () => {
@@ -974,27 +886,20 @@ describe('filterProjects', () => {
     expect(result).toHaveLength(2)
   })
 
-  it('filters by anomaly', () => {
-    const anomalyProjects = [
-      transformProject(makeRaw({ 'Progres Financiar': '150%' })),
-      transformProject(makeRaw({ 'Titlu Proiect': 'Normal' })),
+  it('filters by the comparisons chosen: a project that matches any of them', () => {
+    const compared = [
+      transformProject(makeRaw({ 'Progres Financiar': '150%', 'Titlu Proiect': 'Over' })),
+      transformProject(makeRaw({ 'Progres Tehnic': '0%', 'Progres Financiar': '10%', 'Titlu Proiect': 'At zero' })),
+      transformProject(makeRaw({ 'Titlu Proiect': 'Plain' })),
     ]
-    const result = filterProjects(anomalyProjects, { onlyAnomalies: true })
-    expect(result).toHaveLength(1)
-    expect(result[0].anomalies).toContain('financial-overrun')
+    const titles = (comparisons: PnrrComparison[]) => filterProjects(compared, { comparisons }).map((project) => project.title)
+
+    expect(titles(['paid-at-zero'])).toEqual(['At zero'])
+    expect(titles(['paid-at-zero', 'over-100-paid'])).toEqual(['Over', 'At zero'])
+    expect(titles([])).toEqual(['Over', 'At zero', 'Plain'])
   })
 
-  it('filters by anomaly type', () => {
-    const anomalyProjects = [
-      transformProject(makeRaw({ 'Progres Financiar': '150%', 'Titlu Proiect': 'A' })),
-      transformProject(makeRaw({ 'Progres Tehnic': '0%', 'Progres Financiar': '10%', 'Titlu Proiect': 'B' })),
-    ]
-    const result = filterProjects(anomalyProjects, { anomalyTypes: ['payment-ahead-delivery'] })
-    expect(result).toHaveLength(1)
-    expect(result[0].title).toBe('B')
-  })
-
-  it('preserves every matching project slice for project-level risk filters', () => {
+  it('keeps every record of a project whose other record raised the comparison', () => {
     const riskRecord = {
       ...transformProject(
         makeRaw({
@@ -1019,67 +924,11 @@ describe('filterProjects', () => {
     }
     const grouped = groupPnrrProjects([riskRecord, normalRecord])
 
-    const [result] = filterProjects(grouped, { onlyAnomalies: true })
+    const [result] = filterProjects(grouped, { comparisons: ['over-100-paid'] })
 
     expect(result.recordCount).toBe(2)
     expect(result.records).toHaveLength(2)
     expect(result.listedFundingTotalRon).toBe(30_000)
-  })
-
-  it('treats selected risk and data-quality signal types as an OR filter', () => {
-    const risk = transformProject(
-      makeRaw({
-        'Titlu Proiect': 'Risk',
-        'Progres Financiar': '150%',
-      }),
-    )
-    const dataQuality = transformProject(
-      makeRaw({
-        'Titlu Proiect': 'Data quality',
-        'Valoare (EUR)': 10_000_000,
-        'Progres Financiar': undefined,
-      }),
-    )
-
-    const result = filterProjects([risk, dataQuality], {
-      anomalyTypes: ['financial-overrun'],
-      dataQualitySignalTypes: ['large-missing-financial-progress'],
-    })
-
-    expect(result.map((project) => project.title).sort()).toEqual([
-      'Data quality',
-      'Risk',
-    ])
-  })
-
-  it('filters by data-quality signal type', () => {
-    const projectsWithDataQuality = [
-      transformProject(makeRaw({
-        'Valoare (EUR)': 10_000_000,
-        'Progres Financiar': undefined,
-        'Titlu Proiect': 'Missing',
-      })),
-      transformProject(makeRaw({ 'Titlu Proiect': 'Normal' })),
-    ]
-    const result = filterProjects(projectsWithDataQuality, {
-      dataQualitySignalTypes: ['large-missing-financial-progress'],
-    })
-    expect(result).toHaveLength(1)
-    expect(result[0].title).toBe('Missing')
-  })
-
-  it('onlyAnomalies ignores projects with only data-quality signals', () => {
-    const projectsWithDataQuality = [
-      transformProject(makeRaw({
-        'Valoare (EUR)': 10_000_000,
-        'Progres Financiar': undefined,
-        'Titlu Proiect': 'Missing',
-      })),
-      transformProject(makeRaw({ 'Progres Financiar': '150%', 'Titlu Proiect': 'Overrun' })),
-    ]
-    const result = filterProjects(projectsWithDataQuality, { onlyAnomalies: true })
-    expect(result).toHaveLength(1)
-    expect(result[0].title).toBe('Overrun')
   })
 
   it('filters by entity type', () => {
@@ -1369,45 +1218,6 @@ describe('processPnrrData', () => {
     expect(projects[0].variantCounts?.fundingSources).toBe(1)
   })
 
-  it('detects duplicate-conflict data-quality signals', () => {
-    const raw = [
-      makeRaw({ 'Titlu Proiect': 'Same Project', 'Progres Tehnic': '50%' }),
-      makeRaw({ 'Titlu Proiect': 'Same Project', 'Progres Tehnic': '60%' }),
-    ]
-    const { projects, projectRecords } = processPnrrData(raw)
-
-    expect(projects).toHaveLength(1)
-    expect(projects[0].records).toHaveLength(2)
-    expect(projectRecords[0].dataQualitySignals).toContain('duplicate-conflict')
-    expect(projectRecords[1].dataQualitySignals).toContain('duplicate-conflict')
-    expect(projects[0].dataQualitySignals).toContain('duplicate-conflict')
-    expect(projects[0].anomalies).not.toContain('financial-overrun')
-  })
-
-  it('does not flag exact duplicate rows as duplicate conflicts', () => {
-    const raw = [
-      makeRaw({ 'Titlu Proiect': 'Same Project' }),
-      makeRaw({ 'Titlu Proiect': 'Same Project' }),
-    ]
-    const { projects, projectRecords } = processPnrrData(raw)
-    expect(projects).toHaveLength(1)
-    expect(projectRecords[0].dataQualitySignals).not.toContain('duplicate-conflict')
-    expect(projectRecords[1].dataQualitySignals).not.toContain('duplicate-conflict')
-    expect(projects[0].dataQualitySignals).not.toContain('duplicate-conflict')
-  })
-
-  it('includes data-quality signals in aggregate counts', () => {
-    const raw = [
-      makeRaw({
-        'Valoare (EUR)': 10_000_000,
-        'Progres Financiar': undefined,
-        'Titlu Proiect': 'P1',
-      }),
-    ]
-    const { projects } = processPnrrData(raw)
-    const aggregates = computeAggregates(projects)
-    expect(aggregates.dataQualitySignalCounts['large-missing-financial-progress'].count).toBe(1)
-  })
 })
 
 // ---------------------------------------------------------------------------

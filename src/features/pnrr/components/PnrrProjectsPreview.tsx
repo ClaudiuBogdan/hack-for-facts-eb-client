@@ -1,6 +1,7 @@
 import { formatNumber } from '@/lib/utils'
 import { Trans } from '@lingui/react/macro'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
+import { getProgressStatusLabel } from '../lib/filter-constants'
 import { formatPnrrCurrency } from '../lib/formatting'
 import type { PnrrProject } from '@/schemas/pnrr'
 import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
@@ -86,6 +87,7 @@ export function PnrrProjectsPreview({
 }
 
 function StatusSquare({ status }: { readonly status: PnrrProject['status'] }) {
+  const label = getProgressStatusLabel(status)
   const color =
     status === 'completed'
       ? 'var(--pnrr-green)'
@@ -103,7 +105,9 @@ function StatusSquare({ status }: { readonly status: PnrrProject['status'] }) {
     <span
       className="h-3 w-3 shrink-0"
       style={{ backgroundColor: color }}
-      title={status}
+      role="img"
+      aria-label={label}
+      title={label}
     />
   )
 }

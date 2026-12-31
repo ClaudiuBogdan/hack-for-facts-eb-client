@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/utils'
 import {
   useMemo,
   useCallback,
@@ -21,7 +22,7 @@ import { ClientOnly } from '@/components/ssr/ClientOnly'
 import { PnrrUatDetailsPanel } from './PnrrUatDetailsPanel'
 import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
-import { formatPnrrCurrency } from '../lib/formatting'
+import { convertPnrrValue, formatPnrrCurrency } from '../lib/formatting'
 import { getPnrrBlueHeatmapColor } from '../lib/map-colors'
 import { buildPnrrMapTooltipHtml } from '../lib/map-tooltip'
 import { ArrowRight } from 'lucide-react'
@@ -312,7 +313,7 @@ export function PnrrMapPreview({ model, filterState }: PnrrMapPreviewProps) {
   const filters = useMemo(
     () => ({
       normalization: 'total' as const,
-      currency: currency as 'RON' | 'EUR' | 'USD',
+      currency: convertPnrrValue(0, currency).currency,
       account_category: 'ch' as const,
     }),
     [currency],
@@ -321,10 +322,10 @@ export function PnrrMapPreview({ model, filterState }: PnrrMapPreviewProps) {
   const activeSeriesValuesBySirutaCode = useMemo(() => {
     const map = new Map<string, number | undefined>()
     for (const d of heatmapData) {
-      map.set(d.siruta_code, d.amount)
+      map.set(d.siruta_code, convertPnrrValue(d.amount, currency).amount)
     }
     return map
-  }, [heatmapData])
+  }, [currency, heatmapData])
 
   const uatProjectCount = model.uatProjectCount
 
@@ -341,7 +342,7 @@ export function PnrrMapPreview({ model, filterState }: PnrrMapPreviewProps) {
             <Trans>UAT map</Trans>
           </h2>
           <span className="hidden text-xs text-muted-foreground sm:inline">
-            {uatProjectCount} <Trans>projects with location</Trans>
+            {formatNumber(uatProjectCount)} <Trans>projects with location</Trans>
           </span>
         </div>
         <button
@@ -393,7 +394,8 @@ export function PnrrMapPreview({ model, filterState }: PnrrMapPreviewProps) {
                 showLabels
                 mapHeight="100%"
                 activeSeriesValuesBySirutaCode={activeSeriesValuesBySirutaCode}
-                activeSeriesUnit={currency}
+                activeSeriesUnit={convertPnrrValue(0, currency).currency}
+                labelMode="active-series"
                 onViewChange={handleMapViewChange}
                 mobilePanMode="pinch-zoom-until-unlocked"
               />
