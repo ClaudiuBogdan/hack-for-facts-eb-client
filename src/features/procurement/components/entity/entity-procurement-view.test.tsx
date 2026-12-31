@@ -132,6 +132,13 @@ describe('EntityProcurementView', () => {
     expect(awards.textContent).toContain('Toate cele 7 din 2025')
   })
 
+  it('leads to the first suppliers, which is what the institution page lists', () => {
+    view(buyerProfile())
+    const link = within(card('de-la-cine')!).getByRole('link', { name: 'Primii furnizori la achizițiile directe' })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/procurement/institutions/4364446'))
+    expect(card('de-la-cine')!.textContent).not.toContain('Toți furnizorii')
+  })
+
   it('promises the whole list of contracts only where the institution page holds them all', async () => {
     const window = { floor: '2018-01-01', from: '2025-01-01', to: '2025-12-31' }
     for (const [total, label] of [[50, 'Toate cele 50 din 2025'], [51, 'Contractele, pe anunțuri']] as const) {
