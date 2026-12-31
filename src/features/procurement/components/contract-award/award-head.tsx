@@ -61,7 +61,7 @@ function Trail({ award }: { readonly award: ContractAward }) {
   )
 }
 
-/** A foreign firm said as such in a sentence („MAKYOL (firmă din Turcia)"); anyone else as the page says them. */
+/** A foreign firm said as such in a sentence („MAKYOL (firmă din Turcia)"), an unnamed partner without its capital; anyone else as the page says them. */
 function WinnerName({ winner, year }: { readonly winner: ContractAward['winners'][number]; readonly year: number | null }) {
   const language = useLinkLanguage()
   const shown = winner.shown
@@ -73,6 +73,7 @@ function WinnerName({ winner, year }: { readonly winner: ContractAward['winners'
       </>
     )
   }
+  if (shown.kind === 'unidentified' && shown.partner) return <Trans>alt partener</Trans>
   return <CaPartyName shown={readerShown(shown)} role="winner" disclosed={winner.disclosed} {...(year === null ? {} : { year })} language={language} />
 }
 
