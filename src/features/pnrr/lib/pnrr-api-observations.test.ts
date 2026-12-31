@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pnrrDashboardObservationSchema } from "@/schemas/pnrr-live";
+import { pnrrDashboardObservationSchema, type PnrrDashboardObservation } from "@/schemas/pnrr-live";
 import {
   buildBeneficiaryPage,
   buildCsv,
@@ -130,6 +130,37 @@ describe("API observations in the dashboard's query model", () => {
     ]);
     // And two beneficiary rows, not one merged "unnamed beneficiary".
     expect(buildBeneficiaryPage(projects, {}).totalCount).toBe(2);
+  });
+
+  describe("the cloud project listed under two measures", () => {
+    const pair = (second: Partial<PnrrDashboardObservation> = {}) => {
+      const row = {
+        contractTitle: "Migrarea aplicațiilor în cloud",
+        componentCode: "C7",
+        euContributionRon: "627154309.33",
+        totalValueRon: "758852781.51",
+      };
+      return processPnrrApiObservations([
+        makeObservation({ ...row, projectKey: "cloud-i2", sourceObservationId: "i2", commitmentBusinessId: "3251628936", measureCode: "I2" }),
+        makeObservation({ ...row, projectKey: "cloud-i17", sourceObservationId: "i17", commitmentBusinessId: "3129458142", measureCode: "I17", ...second }),
+        makeObservation({ ...row, projectKey: "other", sourceObservationId: "o", commitmentBusinessId: "1001" }),
+      ]).projects;
+    };
+    const marks = (projects: ReturnType<typeof pair>) => projects.map((project) => project.possibleDuplicateMeasure);
+
+    it("names the other measure on each, and counts both", () => {
+      expect(marks(pair())).toEqual(["C7-I17", "C7-I2", undefined]);
+      expect(computeAggregates(pair())).toMatchObject({ projectCount: 3, rawTotalValue: 3 * 627_154_309.33 });
+    });
+
+    it.each([
+      ["another amount", { euContributionRon: "627154309.00" }],
+      ["another total", { totalValueRon: "1.00" }],
+      ["another title", { contractTitle: "Altul" }],
+      ["only one of them", { commitmentBusinessId: "2002" }],
+    ])("marks neither with %s", (_name, second) => {
+      expect(marks(pair(second))).toEqual([undefined, undefined, undefined]);
+    });
   });
 
   it("adds up a contract listed twice only once, and still shows both rows", () => {

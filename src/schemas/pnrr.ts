@@ -183,6 +183,8 @@ export type PnrrProjectRecord = {
   readonly sourceValueRon?: number | null
   /** MIPE lists this record's whole contract in another record too, which counts. */
   readonly repeatsOtherRecord?: true
+  /** The measure of another project with the same title and amounts, which may be the same one. Both count. */
+  readonly possibleDuplicateMeasure?: string
   readonly sourceValueEur?: number | null
   readonly totalValueRon?: number | null
   readonly nationalContributionRon?: number | null

@@ -34,6 +34,7 @@ import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { PNRR_TITLE_FLAG_SERVED } from '../../lib/title-flag'
 import { pnrrProjectName } from '../../lib/project-title'
 import { PnrrProjectTitle, PnrrWithheldLegend } from '../PnrrProjectTitle'
+import { PossibleDuplicateSign } from '../possible-duplicate'
 import { PnrrProjectDrawer } from './PnrrProjectDrawer'
 import { usePnrrProjectDetail } from '../../hooks/usePnrrData'
 import type {
@@ -231,6 +232,7 @@ const ProjectRow = memo(function ProjectRow({
             project.dataQualitySignals.length > 0 && (
               <FileWarning className="h-4 w-4 shrink-0 text-[var(--pnrr-blue)]" />
             )}
+          <PossibleDuplicateSign measure={project.possibleDuplicateMeasure} />
           <span
             className="truncate text-sm text-[var(--pnrr-fg)]"
             title={project.title || undefined}
@@ -704,6 +706,7 @@ function PnrrProjectCard({
           project.dataQualitySignals.length > 0 && (
             <FileWarning className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pnrr-blue)]" />
           )}
+        <PossibleDuplicateSign measure={project.possibleDuplicateMeasure} />
         <p className="text-sm font-bold leading-snug line-clamp-2 text-[var(--pnrr-fg)]">
           <PnrrProjectTitle project={project} />
         </p>

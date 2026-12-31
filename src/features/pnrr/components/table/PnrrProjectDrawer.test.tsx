@@ -31,6 +31,21 @@ describe('PnrrProjectDrawer', () => {
     else expect(screen.queryByText('Investment')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['C7-I17', 'Possible duplicate: also listed under measure C7-I17, with the same title and amounts. Both are counted.'],
+    [undefined, null],
+  ])('says under which other measure a project is listed too (%s)', (possibleDuplicateMeasure, text) => {
+    const { projects } = processPnrrApiObservations([makeObservation()])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={{ ...projects[0], possibleDuplicateMeasure }} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+
+    if (text) expect(screen.getByText(text)).toBeInTheDocument()
+    else expect(screen.queryByText(/Possible duplicate/)).not.toBeInTheDocument()
+  })
+
   it('marks the record left out of the total, under its published amount, and no other', () => {
     const { projects } = processPnrrApiObservations([
       { ...makeObservation({ sourceObservationId: 'obs-repeat', euContributionRon: '250000.00' }), repeatsObservationId: 'obs-1' },

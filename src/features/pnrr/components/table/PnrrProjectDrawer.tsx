@@ -42,6 +42,7 @@ import {
 import { cn, formatNumber, getUserLocale } from "@/lib/utils";
 import { PnrrEntityShortcutLinks } from "../PnrrEntityShortcutLinks";
 import { PnrrProjectTitle, PnrrWithheldNote } from "../PnrrProjectTitle";
+import { PossibleDuplicateNote } from "../possible-duplicate";
 import { formatCurrency } from "@/lib/utils";
 import { pnrrSourcePageUrl } from "../../lib/pnrr-source-url";
 import { usePnrrDashboardReleaseId } from "../../lib/pnrr-release-context";
@@ -136,6 +137,8 @@ export function PnrrProjectDrawer({
               color={componentColor}
             />
           </div>
+
+          <PossibleDuplicateNote measure={project.possibleDuplicateMeasure} />
 
           <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
             <ProgressMeter
