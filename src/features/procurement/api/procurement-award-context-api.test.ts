@@ -19,7 +19,9 @@ const series = (points: Record<string, string>, answerability = 'answerable') =>
 
 /** What is read around one contract award: which population, and what an answer without figures means. */
 describe('the reads around a contract award', () => {
-  beforeEach(() => graphqlQuery.mockReset())
+  beforeEach(() => {
+    graphqlQuery.mockReset()
+  })
 
   it('reads the institution’s contracts of the award’s year, and a framework agreement among frameworks', async () => {
     graphqlQuery.mockResolvedValue({ marks: { total: '2', items: [row('a', '9000000'), row(RECORD_ID, '1250000.50')] }, offers: { total: 2, items: [] } })
@@ -82,6 +84,36 @@ describe('the reads around a contract award', () => {
     expect(pair).toMatchObject({ code: '14837428', pair: { contracts: 3, frameworks: 1, direct: 2, directLei: 900.5 } })
     expect(JSON.stringify(variables())).not.toContain('14837429')
     expect(graphqlQuery.mock.calls[0]![0]).toContain('direct0: procurementSeries(scope: $direct0, bucket: year, measure: withValueCount)')
+  })
+
+  it('asks about two winners at a time, the next two once the first are answered, each firm with its own figures', async () => {
+    const counts: Readonly<Record<string, string>> = { '14837428': '5', '14837429': '6', '14837430': '7', '14837431': '8' }
+    const winners = Object.keys(counts).map((fiscalCode, index) => ({ order: index + 1, displayKind: 'company', fiscalCode, name: `FIRMA ${index} TEST SRL`, disclosed: true }))
+    // Every series answers for the firm its own scope names.
+    const answer = (scopes: Readonly<Record<string, { readonly supplierCui: string }>>) =>
+      Object.fromEntries(
+        [0, 1].flatMap((index) =>
+          [['all', 'contracts'], ['frameworks', 'frameworks'], ['direct', 'direct'], ['directLei', 'direct']].map(([alias, scope]) => {
+            const count = counts[scopes[`${scope}${index}`]!.supplierCui]!
+            return [`${alias}${index}`, series(alias === 'frameworks' ? { '2024-01-01': '1' } : { '2024-01-01': count })]
+          }),
+        ),
+      )
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    graphqlQuery.mockImplementation(async (_, scopes) => (await held, answer(scopes as Parameters<typeof answer>[0])))
+    const read = fetchAwardPairs(award({ winnerCount: 4, winners }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(graphqlQuery).toHaveBeenCalledTimes(1)
+    release()
+    const pairs = await read
+    expect(graphqlQuery).toHaveBeenCalledTimes(2)
+    expect(pairs.map(({ code, pair }) => [code, pair.contracts, pair.frameworks, pair.direct, pair.directLei])).toEqual([
+      ['14837428', 4, 1, 5, 5],
+      ['14837429', 5, 1, 6, 6],
+      ['14837430', 6, 1, 7, 7],
+      ['14837431', 7, 1, 8, 8],
+    ])
   })
 
   it('leaves out a firm the API gives no figures for: unknown is never „nothing"', async () => {
