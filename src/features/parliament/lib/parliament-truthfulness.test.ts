@@ -177,6 +177,17 @@ describe("bill event dates render date-only", () => {
 });
 
 describe("historical mandate periods do not say present", () => {
+  it("prints the day of a mandate as the source gives it, west of Romania too", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      expect(formatMemberMandatePeriod("2024-12-21", "2025-12-18")).toBe("21 decembrie 2024 – 18 decembrie 2025");
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it("uses the recorded end date when the start date is unavailable", () => {
     expect(formatMemberMandatePeriod(undefined, "2025-12-18")).toBe(
       "Încheiat la 18 decembrie 2025",
