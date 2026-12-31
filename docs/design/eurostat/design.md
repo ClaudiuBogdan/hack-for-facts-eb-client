@@ -2,7 +2,7 @@
 
 **Decision · 29 December 2026** — Use the [development gallery](../prototyping.md) for a Romanian comparison surface backed by real Eurostat samples. The standalone experiment established that small browser reads worked. This iteration puts them in the client’s actual shell with shareable selections. It creates no public route or backend dependency.
 
-[Go-live plan](launch-plan.md) · [Reader needs](ux.md) · [Explorer behavior and review](features/explorer.md) · [Domain model](../../../src/features/eurostat/) · [Prototype](../../../src/development/prototypes/eurostat/)
+[Full MCP coverage](mcp-coverage.md) · [Go-live plan](launch-plan.md) · [Reader needs](ux.md) · [Explorer behavior and review](features/explorer.md) · [Domain model](../../../src/features/eurostat/) · [Prototype](../../../src/development/prototypes/eurostat/)
 
 ## Preview
 
@@ -23,13 +23,15 @@ Open [the chart](http://127.0.0.1:4617/development/eurostat/explorer) or [the ma
 
 ## How to scale
 
+**Production target** · Follow the [MCP plan](mcp-coverage.md) for queued full-product capture and publication. The browser refresh below is a prototype behavior only.
+
 **Decision for the prototype** · Load the saved comparison data locally. Load the larger index only on demand. Keep refreshed figures in the tab’s query cache. Neither a shared query service nor scheduled ingestion runs here.
 
 **Refresh boundary** · Use the canonical Eurostat request URL as the cache key. The 11 comparisons come from six requests. Refreshing a balance also refreshes debt. Total spending and revenue travel together, as do the four spending functions. Decode all the requested indicators before replacing any of them. A failed retry leaves the previous response available. Restore the whole group together. Switching away from a request cancels an unfinished read if it has no other observer.
 
 **Proposal for promotion** · Fetch the [catalogue](https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-getting-started/catalogue-api) after the two daily update windows. Store the original files and dated source responses, validate them and publish immutable compressed assets. Refresh both data and structure changes. Eurostat [does not retain previous observations as versions](https://ec.europa.eu/eurostat/data/web-services), so retain cited versions separately.
 
-**Proposal for promotion** · Keep occasional bounded queries direct where privacy and browser policy allow. Use a first-party service for SSR, MCP, repeated custom slices and saved citations. Key by dataset, API version, language, canonical dimensions, time filters and revision. Merge identical in-flight requests, serialize misses across replicas, honor backoff and serve a labeled prior result on failure. Avoid an arbitrary URL proxy.
+**Proposal for promotion** · Serve public UI, SSR, MCP and saved citations from the same first-party production publications. Keep browser-direct reads in development. Key by dataset, API version, language, canonical dimensions, time filters and revision. Merge identical in-flight requests, serialize misses across replicas, honor backoff and serve a labeled prior result on failure. Avoid an arbitrary URL proxy.
 
 **Fact** · [Fair use](https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-detailed-guidelines/asynchronous-api) considers concurrency, request count and extraction cost. There is no guaranteed requests-per-second allowance in the guide. Uncached SDMX requests can go asynchronous from 500,000 potential cells and be refused above five million. Statistics can return a deferred-response warning in JSON. Do not treat either as an empty result.
 
