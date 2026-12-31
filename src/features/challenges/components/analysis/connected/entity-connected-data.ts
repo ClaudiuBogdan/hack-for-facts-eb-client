@@ -127,7 +127,7 @@ export function useEntityPnrr(cui: string): ReadState<PnrrModel> {
     kind: 'ready',
     data: {
       projectCount: facets.data.totalCount,
-      statuses: facets.data.statuses.map(({ value, count }) => ({ value, count })),
+      statuses: countStatuses(facets.data, complete ? rows : null),
       asOf: mipeLane?.asOf ?? release?.sourceSnapshotAt ?? null,
       projects: projects.isError ? { kind: 'error', retry: () => void projects.refetch() } : projects.data ? { kind: 'ready', data: { rows, complete } } : { kind: 'loading' },
       value: projects.data && valued.length > 0 ? { value: sumDecimals(valued), covered: valued.length, complete: complete && valued.length === rows.length } : null,
@@ -153,6 +153,23 @@ export function largestProjects(rows: readonly PnrrLiveProject[]): readonly Pnrr
 // ──────────────────────────────────────────────────────────── status ──
 
 export type PnrrTone = 'done' | 'running' | 'early' | 'unknown'
+
+/** The key of the projects whose rows stand in several states: the API gives such a project no state of its own. */
+export const SEVERAL_STATES = 'several'
+
+/**
+ * The projects by state, each counted once. The API's counts put a project under every state that its rows have; when
+ * they add up to more than the projects, the parts come from the list, or stay empty until the whole list is read.
+ */
+function countStatuses(
+  { statuses, totalCount }: { readonly statuses: readonly PnrrStatusCount[]; readonly totalCount: number },
+  rows: readonly PnrrLiveProject[] | null,
+): readonly PnrrStatusCount[] {
+  if (statuses.reduce((sum, { count }) => sum + count, 0) <= totalCount) return statuses.map(({ value, count }) => ({ value, count }))
+  const counts = new Map<string, number>()
+  for (const { status } of rows ?? []) counts.set(status ?? SEVERAL_STATES, (counts.get(status ?? SEVERAL_STATES) ?? 0) + 1)
+  return [...counts].map(([value, count]) => ({ value, count }))
+}
 
 /** MIPE's own status words, in capitals at the source. */
 export function pnrrTone(value: string | null): PnrrTone {
