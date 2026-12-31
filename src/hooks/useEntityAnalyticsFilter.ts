@@ -1,28 +1,12 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { createContext, use, useCallback } from 'react'
-import { z } from 'zod'
 import type { AnalyticsFilterType } from '@/schemas/charts'
 import { Analytics } from '@/lib/analytics'
-import { defaultEntityAnalyticsFilter, entityAnalyticsFilterSchema } from '@/lib/entity-analytics-query'
-
-const viewEnum = z.enum(['table', 'chart', 'line-items'])
+import { defaultEntityAnalyticsFilter, readEntityAnalyticsAddress, type EntityAnalyticsAddressState } from '@/lib/entity-analytics-query'
 
 export { defaultEntityAnalyticsFilter } from '@/lib/entity-analytics-query'
 
-const searchSchema = z.object({
-  view: viewEnum.default('table'),
-  sortBy: z.string().optional(),
-  sortOrder: z.enum(['asc', 'desc']).default('desc'),
-  page: z.coerce.number().default(1),
-  pageSize: z.coerce.number().default(25),
-  filter: entityAnalyticsFilterSchema.default(defaultEntityAnalyticsFilter as AnalyticsFilterType),
-  treemapPrimary: z.enum(['fn', 'ec']).optional(),
-  treemapDepth: z.enum(['chapter', 'subchapter', 'paragraph']).optional(),
-  treemapPath: z.string().optional(),
-  transferFilter: z.enum(['all', 'no-transfers', 'transfers-only']).optional().default('all'),
-})
-
-export type EntityAnalyticsSearch = z.infer<typeof searchSchema>
+export type EntityAnalyticsSearch = EntityAnalyticsAddressState
 
 type SearchRecord = Record<string, unknown>
 
@@ -42,7 +26,7 @@ export function useEntityAnalyticsFilter() {
   const hosted = use(EntityAnalyticsAddressContext)
   const routeNavigate = useNavigate({ from: '/entity-analytics' })
   const routeSearch = useSearch({ from: '/entity-analytics', shouldThrow: false })
-  const search = searchSchema.parse(hosted ? hosted.search : (routeSearch ?? {}))
+  const search = readEntityAnalyticsAddress(hosted ? hosted.search : (routeSearch ?? {}))
   const hostedChange = hosted?.change
 
   const change = useCallback((update: (prev: SearchRecord) => SearchRecord) => {

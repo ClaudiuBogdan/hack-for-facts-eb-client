@@ -227,7 +227,7 @@ export function SittingFoot({ model }: { readonly model: SittingModel }) {
             <span className="font-medium text-foreground">{t`Sursa:`}</span> {sourceSystemLabel(session.sourceSystem)}. {dateNote}
           </p>
           {precision ? <p>{precision}</p> : null}
-          <p>{stenogramAvailabilityDescription(session.availability)}</p>
+          <p>{stenogramAvailabilityDescription(session.availability, session.chamber)}</p>
           {session.title ? <p>{t`Titlul tipărit la sursă: „${session.title}".`}</p> : null}
           {session.sourceUpdatedAt ? <p>{t`Captura sursei, actualizată la ${formatSittingDateShort(session.sourceUpdatedAt.slice(0, 10), locale)}.`}</p> : null}
           <p className="hidden break-all print:block">{session.sourceUrl}</p>

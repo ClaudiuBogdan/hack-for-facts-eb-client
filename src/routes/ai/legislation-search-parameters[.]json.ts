@@ -15,7 +15,7 @@ async function respond(): Promise<Response> {
   const list = (values: readonly string[]) => values.join(', ')
   const described: Readonly<Record<string, string>> = {
     q: 'What to look for: an act by its number (Legea 98/2016, OUG 57/2019), by its name (Codul civil), or words of its text. With no q and at least one filter, the page lists the matching acts by citations.',
-    stare: `One status: ${list(SEARCH_STATUSES)}. Without stare the search leaves out repealed acts; historical=true includes every status.`,
+    stare: `One status: ${list(SEARCH_STATUSES)}. It goes before historical=true. With neither, repealed and out-of-force acts are left out, unless q is exactly one citation with no other filter.`,
     historical: 'true: every status, repealed acts included.',
     tip: `Act types, comma-separated: ${list(SEARCH_TYPES)}.`,
     an: 'The act’s year: 2015, a range 2015-2020, from a year 2015-, or until a year -2010.',

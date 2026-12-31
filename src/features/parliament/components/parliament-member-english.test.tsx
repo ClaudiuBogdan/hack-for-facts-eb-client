@@ -261,7 +261,7 @@ describe('the member profile in English', () => {
 
     expect(screen.getByRole('heading', { name: 'Voting history' })).toBeInTheDocument()
     expect(screen.getByText(/^Ion Popescu's published votes are listed below/u)).toHaveTextContent(
-      "Ion Popescu's published votes are listed below. You can also see the full list of votes in the Chamber of Deputies.",
+      "Ion Popescu's published votes are listed below. You can also see the list of votes in the Chamber of Deputies.",
     )
     expect(screen.getByRole('heading', { name: 'Voting activity' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Filters/u })).toBeInTheDocument()

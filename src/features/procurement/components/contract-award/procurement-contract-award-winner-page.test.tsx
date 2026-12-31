@@ -166,6 +166,16 @@ describe('ProcurementContractAwardWinnerPage', () => {
     await waitFor(() => expect(document.body).toHaveTextContent(/câștigate în 2021, .*\. Contractele atribuite înainte de .*2021 nu sunt încă publicate\./u))
   })
 
+  it('marks the year in progress as incomplete among the years offered', async () => {
+    read.mockResolvedValue(found(rawWinnerAwards({})))
+    render(page())
+    // The years are offered once the list's first day is known.
+    await waitFor(() => expect(document.body).toHaveTextContent('încoace'))
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /Perioada/u }), { key: 'ArrowDown' })
+    const options = (await screen.findAllByRole('option')).map((option) => option.textContent)
+    expect(options.filter((text) => text?.includes('incomplet'))).toEqual([expect.stringMatching(/^2026/u)])
+  })
+
   it('says a year with no awards as such, and writes the order to the URL starting from its first page', async () => {
     read.mockResolvedValue(found(rawWinnerAwards({ rows: [], summary: { recordCount: 0, valuedCount: 0 }, records: { total: 0 } })))
     render(page({ year: 2023, pagina: 2 }))

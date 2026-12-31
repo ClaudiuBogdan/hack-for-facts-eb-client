@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { forgetProcurementCutoff } from '../api/procurement-cutoff'
 import { queryOf } from '../lib/analytics-model'
 import { homeYear } from '../lib/home-model'
-import { resetRecoveredBuilds, useAnswer, useRecords } from './use-procurement-analytics'
+import type { InTurn } from '../lib/in-turn'
+import { AnalyticsSeedContext, resetRecoveredBuilds, seedMap, useAnswer, usePopulationCounts, useRecords } from './use-procurement-analytics'
 import { resetNewestKeyForTests } from '@/lib/disclosure-key'
 import { retryAfterMs } from '@/lib/queryClient'
 vi.mock('../api/procurement-da-release-status', async (importOriginal) => ({
@@ -181,5 +182,51 @@ describe('useRecords', () => {
       expect(records()).toBe(1)
       unmount()
     }
+  })
+})
+
+describe('a page its server could not finish in time', () => {
+  // No place filter: every tab has a count of its own.
+  const strings = { tip: 'directe', dupa: 'cumparator' } as const
+  const question = queryOf(strings)
+  /** The page's own reads: the answer, the tabs' counts and the list, as it opens. */
+  const open = (inTurn: InTurn | null) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { readonly children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <AnalyticsSeedContext value={{ reads: seedMap([]), latest: null, inTurn }}>{children}</AnalyticsSeedContext>
+      </QueryClientProvider>
+    )
+    return renderHook(
+      () => {
+        const answer = useAnswer(question, { topN: 25, years: true })
+        return { answer, counts: usePopulationCounts(strings), records: useRecords(question, answer.cutoff, 'value_desc', 1) }
+      },
+      { wrapper },
+    )
+  }
+
+  it('asks for every missing part through its turn, none beside it', async () => {
+    const waiting: (() => void)[] = []
+    const inTurn: InTurn = (read) => new Promise((resolve, reject) => waiting.push(() => void read().then(resolve, reject)))
+    const { result } = open(inTurn)
+    await waitFor(() => expect(waiting.length).toBeGreaterThan(3))
+    expect(pinned()).toEqual([])
+    expect(result.current.answer.figures).toMatchObject({ data: undefined, isError: false })
+    act(() => waiting.shift()!())
+    await waitFor(() => expect(result.current.answer.figures.data?.now?.records).toBe(13))
+    expect(pinned()).toHaveLength(1)
+    // Each part has its turn, the other tabs' counts and the list among them.
+    const parts = waiting.length
+    act(() => waiting.splice(0).forEach((ask) => ask()))
+    await waitFor(() => expect(result.current.counts).toMatchObject({ contracte: { value: 13 }, acorduri: { value: 13 } }))
+    expect(pinned()).toHaveLength(1 + parts)
+    expect(pinned().map((call) => call.op)).toEqual(expect.arrayContaining(['AnalyticsConcentration', 'AnalyticsRanking', 'AnalyticsSeries', 'AnalyticsRecords']))
+  })
+
+  it('asks at once on any other page', async () => {
+    const { result } = open(null)
+    await waitFor(() => expect(result.current.answer.figures.data?.now?.records).toBe(13))
+    expect(pinned().length).toBeGreaterThan(3)
   })
 })

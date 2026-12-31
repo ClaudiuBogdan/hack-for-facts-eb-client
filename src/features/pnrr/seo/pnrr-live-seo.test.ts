@@ -15,7 +15,6 @@ const facts: PnrrLiveHeadFacts = {
   releaseState: "degraded",
   mipeProjectsAsOf: "2026-10-15T00:00:00Z",
   ordsPaymentsCaptureAsOf: "2026-11-13T06:17:28Z",
-  reportedProjectCount: 21710,
 };
 
 type Head = ReturnType<typeof buildPnrrLiveRouteHead>;
@@ -108,7 +107,7 @@ describe("buildPnrrLiveRouteHead", () => {
 
   it("shows no share card for an abstained release", () => {
     const head = buildPnrrLiveRouteHead({
-      facts: { ...facts, releaseState: "abstained", reportedProjectCount: null },
+      facts: { ...facts, releaseState: "abstained" },
       locale: "ro",
       translator,
       siteUrl: SITE,

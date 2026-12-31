@@ -57,11 +57,13 @@ describe('the day of a record on a member page', () => {
 })
 
 /** No connection when the tab is opened: the first read is pending, though nothing is loading. */
-it('a first read that is paused is not a member without questions or declarations', () => {
+it.each([
+  ['questions', MemberIntrebariTab, 'Întrebări și interpelări'],
+  ['declarations', MemberIntereseTab, 'Declarații de interese'],
+])('a first read that is paused is not a member without %s: the tab keeps its heading and says it waits', (_name, Tab, title) => {
   reads.profile = undefined
-  const questions = render(<MemberIntrebariTab member={member} />)
-  expect(screen.queryByText('Nu există întrebări publicate pentru acest parlamentar.')).not.toBeInTheDocument()
-  questions.unmount()
-  render(<MemberIntereseTab member={member} />)
-  expect(document.body).not.toHaveTextContent(/Nu există/u)
+  render(<Tab member={member} />)
+  expect(screen.queryByText(/Nu există/u)).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Se încarcă')
 })

@@ -5,6 +5,7 @@ import { queryOf, type Query } from '../../lib/analytics-model'
 import { serveForTest } from '../../lib/analytics-served.fixture'
 import type { PlaceFeatures } from '../../lib/analytics-places'
 import type { Namer } from '../../lib/analytics-text'
+import { AddFilter } from './analytics-controls'
 import { FilterPanel } from './analytics-filters'
 
 /**
@@ -193,6 +194,24 @@ describe('FilterPanel', () => {
     fireEvent.keyDown(field, { key: 'ArrowDown' })
     fireEvent.submit(field.closest('form')!)
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('picks none of the last term’s institutions in the quick filter either', () => {
+    search.status = { kind: 'results', stale: true }
+    search.results = [{ id: '1', title: 'Spitalul Județean Sibiu', href: '/entities/4240600', isExternal: false }]
+    search.isCurrent = false
+    const onChange = vi.fn()
+    const { rerender } = render(<AddFilter query={queryOf({})} namer={NAMER} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /Filtru/u }))
+    fireEvent.change(screen.getByPlaceholderText(/^Instituție, firmă/u), { target: { value: 'spital cluj' } })
+    const hit = () => screen.getByRole('option', { name: /Spitalul Județean Sibiu/u })
+    expect(hit()).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(hit())
+    expect(onChange).not.toHaveBeenCalled()
+    search.isCurrent = true
+    rerender(<AddFilter query={queryOf({})} namer={NAMER} onChange={onChange} />)
+    fireEvent.click(hit())
+    expect(onChange).toHaveBeenCalledTimes(1)
   })
 
   it('offers no firm by its registry name as a direct purchase’s supplier, only the CUI typed (D6); contracts still do', () => {

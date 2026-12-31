@@ -1,6 +1,6 @@
 # PROC-002: Hide the analytics page's firm-place filter, which the API refuses
 
-**Status:** fix on branch, awaiting review and push (2026-11-28). **Type:** defect. **Priority:** P2, before the public switch. **Owner:** procurement-da-client
+**Status:** done in the code (checked 31 December 2026): no tab offers or sends the firm's place. **Type:** defect. **Priority:** P2, before the public switch. **Owner:** procurement-da-client
 (root, 28 November 2026: PROC-KB0Z's next small step after step 1). **Related:** PROC-KB0Z (scrapper), TEST-001.
 
 ## Problem

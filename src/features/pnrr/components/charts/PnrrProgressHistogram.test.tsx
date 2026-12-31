@@ -69,4 +69,10 @@ describe('PnrrProgressHistogram', () => {
       /1 of 1 (înregistrări cu date complete|records with complete data)/,
     )
   })
+
+  it('writes the word for the number of records', () => {
+    const one = { ...HISTOGRAM, tech: { ...HISTOGRAM.tech, totalRecordCount: 1 } }
+    const { container } = render(<PnrrProgressHistogram model={one} />)
+    expect(container.textContent?.replace(/\s+/g, ' ')).toContain('1 of 1 record with complete data')
+  })
 })

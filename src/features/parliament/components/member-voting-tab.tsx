@@ -144,8 +144,7 @@ export function MemberVotingTab({ member, search }: Props) {
         <h2 className={memberDetailSectionTitleClassName}>{t`Istoric voturi`}</h2>
         <p className={memberDetailSectionIntroClassName}>
           <Trans>
-            Voturile publicate pentru {memberName} sunt afișate mai jos. Puteți consulta și lista completă de voturi
-            din{' '}
+            Voturile publicate pentru {memberName} sunt afișate mai jos. Puteți consulta și lista de voturi din{' '}
             <Link
               to="/parlament/voturi"
               search={withParliamentSiteKeys({ chamber: member.chamber }) as never}

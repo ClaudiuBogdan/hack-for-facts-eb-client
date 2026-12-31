@@ -9,7 +9,7 @@ import { downloadMapDataCsv } from '@/lib/map-data-csv'
 import { cn } from '@/lib/utils'
 import type { CompanyAnalysisCohortMode, CompanyAnalysisRelease, CompanyAnalysisSeries, CompanyAnalysisSeriesPoint } from '@/schemas/company-analytics'
 import { isReleaseRefused } from '../../api/company-analytics-api'
-import type { ResolvedQuestion } from '../../api/company-analytics-plan'
+import { seriesUnfollowed, type ResolvedQuestion } from '../../api/company-analytics-plan'
 import { useCompanyAnalysisSeries } from '../../hooks/use-company-analytics'
 import { COMPANY_ANALYTICS_CSV_EXPORT, seriesCsv } from '../../lib/company-analytics-export'
 import { compactValueText, localeOf } from '../../lib/company-analytics-format'
@@ -95,10 +95,17 @@ export function AnalyticsEvolution({
     { key: 'REFERENCE_YEAR', label: cohortLabel('REFERENCE_YEAR', question.year) },
     { key: 'EACH_YEAR', label: cohortLabel('EACH_YEAR', question.year) },
   ]
-  const toggle = nonFilers ? null : <IndicatorToggle<CompanyAnalysisCohortMode> label={t`Ce firme urmărește seria`} value={question.cohortMode} onChange={(cohort) => onChange({ ...state, cohort })} options={options} className="grid-flow-row sm:grid-flow-col" />
+  // One choice fits companies without a statement: it is offered only where the address asks for the other.
+  const unfollowed = seriesUnfollowed(question)
+  const toggle = nonFilers && !unfollowed ? null : <IndicatorToggle<CompanyAnalysisCohortMode> label={t`Ce firme urmărește seria`} value={question.cohortMode} onChange={(cohort) => onChange({ ...state, cohort })} options={options} className="grid-flow-row sm:grid-flow-col" />
 
-  if (nonFilers && question.cohortMode === 'REFERENCE_YEAR')
-    return <p className={cn('py-6 text-sm text-muted-foreground', className)}>{t`Seria urmărește firmele selectate într-un an după situația lor din acel an: firmele fără situație nu au ce urmări. Alege „Firmele care îndeplinesc filtrele în fiecare an".`}</p>
+  if (unfollowed)
+    return (
+      <div className={className}>
+        {toggle}
+        <p className="py-6 text-sm text-muted-foreground">{t`Seria urmărește firmele selectate într-un an după situația lor din acel an: firmele fără situație nu au ce urmări. Alege „Firmele care îndeplinesc filtrele în fiecare an".`}</p>
+      </div>
+    )
   if (series.isError && !isReleaseRefused(series.error))
     return (
       <div className={className}>

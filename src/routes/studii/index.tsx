@@ -38,7 +38,7 @@ export const Route = createFileRoute('/studii/')({
         msg`Analize Transparenta.eu pe date publice verificate: unde trăiesc, muncesc și se deplasează românii, cu sursele și metodele fiecărei cifre.`,
       ),
       // Indexed once it lists a published study; a local build listing drafts only is not.
-      indexable: loaderData.studies.some((study) => study.status === 'published') && isBareAddress(match.search),
+      indexable: loaderData.studies.some((study) => study.status === 'published') && isBareAddress('catalogue', match.search),
     })
   },
 })

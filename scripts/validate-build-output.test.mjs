@@ -39,6 +39,20 @@ test("passes when the server's inlined sheet equals an emitted stylesheet", () =
   assert.ok(result.ok, result.output);
 });
 
+test("fails when browser JavaScript holds a look-behind that an older Safari cannot read", () => {
+  const sheet = { "server/_ssr/router.mjs": `${literal(SHEET)}export const own = /(?<=a)b/u;\n`, "public/assets/index-a.css": SHEET };
+  for (const file of ["public/assets/page.js", "public/worker.js"]) {
+    for (const pattern of ["/(?<=a)b/u", "/(?<!a)b/gu"]) {
+      const result = validate({ ...sheet, [file]: `export const mark = ${pattern};\n` });
+      assert.ok(!result.ok);
+      assert.match(result.output, /(page|worker)\.js: \/\(\?<[=!]a\)b/);
+    }
+  }
+  // The server reads it, a pattern in a string is read only when it is used, and these two are no look-behind.
+  const result = validate({ ...sheet, "public/assets/page.js": 'export const later = "(?<=a)b"; export const own = [/[(?<=]/, /\\(?<=/];\n' });
+  assert.ok(result.ok, result.output);
+});
+
 test("fails without the share cards' shapes, or with only some of them", () => {
   const sheet = { "server/_ssr/router.mjs": literal(SHEET), "public/assets/index-a.css": SHEET };
   for (const contents of ["", SHAPES.slice(0, 500), JSON.stringify({ localities: codes(3187) }), JSON.stringify({ localities: codes(12), counties: codes(42) })]) {

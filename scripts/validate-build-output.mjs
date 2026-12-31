@@ -3,6 +3,7 @@
 import { readdirSync, statSync, existsSync, readFileSync } from "node:fs";
 import { basename, join, sep } from "node:path";
 import { spawnSync } from "node:child_process";
+import ts from "typescript";
 
 const outputDir = process.argv[2] ?? ".output";
 const serverEntry = join(outputDir, "server", "index.mjs");
@@ -90,6 +91,30 @@ if (javascriptFiles.length === 0) {
 
 for (const file of outputJavaScriptFiles) {
   checkJavaScriptSyntax(file);
+}
+
+// Safari reads a look-behind in a pattern only from 16.4 (March 2023). An older one, which the build supports
+// (`build.target` in vite.config.ts), refuses the whole file that holds one as a literal: with the first script of a page
+// every button and menu is dead. A pattern put together in a string is read only when it is used, so the text alone is no
+// proof: the file is parsed.
+const lookBehind = /\(\?<[=!]/;
+// An escaped bracket and the characters of a class are no group.
+const holdsLookBehind = (literal) => lookBehind.test(literal.replace(/\\./gsu, "").replace(/\[[^\]]*\]/gu, ""));
+const publicJavaScriptFiles = outputJavaScriptFiles.filter((file) => file.startsWith(join(outputDir, "public") + sep));
+const unreadablePatterns = publicJavaScriptFiles.flatMap((file) => {
+  const contents = readFileSync(file, "utf8");
+  if (!lookBehind.test(contents)) return [];
+  const found = [];
+  const visit = (node) => {
+    if (ts.isRegularExpressionLiteral(node) && holdsLookBehind(node.text)) found.push(`${file}: ${node.text.slice(0, 120)}`);
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(file, contents, ts.ScriptTarget.ESNext, false, ts.ScriptKind.JS));
+  return found;
+});
+
+if (unreadablePatterns.length > 0) {
+  fail(`Browser JavaScript holds a look-behind that Safari before 16.4 cannot read:\n${unreadablePatterns.join("\n")}\nWrite the pattern so that it takes the character before it along, in a group.`);
 }
 
 const scannedFiles = walkFiles(outputDir).filter((file) =>

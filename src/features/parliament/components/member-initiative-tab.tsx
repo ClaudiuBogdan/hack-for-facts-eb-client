@@ -4,7 +4,6 @@ import { t } from '@lingui/core/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
@@ -14,6 +13,7 @@ import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { memberDetailNoticeClassName } from '../lib/member-detail-theme'
 import { MemberProfileActivityRow } from './member-profile-activity-row'
 import { MemberProfileSectionHeader } from './member-profile-section-header'
+import { MemberTabPending } from './member-tab-pending'
 import { ParliamentInlineLoadError } from './parliament-load-error-page'
 import { VotesListPagination } from './votes-list-pagination'
 
@@ -43,7 +43,14 @@ export function MemberInitiativeTab({ member }: Props) {
   const locale = useParliamentLocale()
 
   if (isPending) {
-    return <Skeleton className="h-48 w-full rounded-none" />
+    return (
+      <MemberProfileSectionHeader
+        title={t`Inițiative legislative`}
+        intro={t`Propunerile și proiectele de lege inițiate de ${memberName}, cele mai recente primele.`}
+      >
+        <MemberTabPending />
+      </MemberProfileSectionHeader>
+    )
   }
 
   // A failed read is not an empty legislative record. Guarded on `!data` so a

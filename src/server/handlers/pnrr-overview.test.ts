@@ -209,7 +209,7 @@ describe('the release-backed dashboard answers', () => {
       worker.beneficiaryPage,
     )
     expect(await (await request(search, 'anomalies')).json()).toEqual(
-      worker.anomalyModel,
+      worker.comparisonModel,
     )
     expect(await (await request(search, 'facets')).json()).toEqual(
       worker.filterFacets,
@@ -336,6 +336,20 @@ describe('the release-backed dashboard answers', () => {
     expect(fetchSnapshot).toHaveBeenCalledTimes(2)
   })
 
+  it('answers the bare address, which names no release and no version', async () => {
+    const response = await handlePnrrOverviewRequest(new Request('https://example.test/api/pnrr/overview'), { verifyVisitor })
+
+    expect(response.status).toBe(200)
+  })
+
+  it('gives the page before nothing to read as its own: the header it looks for is gone', async () => {
+    const response = await request({})
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-pnrr-release-id')).toBeNull()
+    expect(response.headers.get(PNRR_DASHBOARD_RELEASE_HEADER)).toBe(FIXTURE_RELEASE_ID)
+  })
+
   it('refuses invalid or oversized input before any read', async () => {
     const send = (query: string) =>
       handlePnrrOverviewRequest(
@@ -345,6 +359,9 @@ describe('the release-backed dashboard answers', () => {
     expect(
       (await send(`fundingSources=${encodeURIComponent('["gift"]')}`)).status,
     ).toBe(400)
+    expect((await send('entityTypes=bogus')).status).toBe(400)
+    expect((await send(`entityTypes=${encodeURIComponent('["private","bogus"]')}`)).status).toBe(400)
+    expect((await send(`comparisons=${encodeURIComponent('["over-100-paid","bogus"]')}`)).status).toBe(400)
     expect((await send('part=raw')).status).toBe(400)
     expect((await send('release=..%2Fetc')).status).toBe(400)
     expect((await send(`part=project&projectId=${'x'.repeat(600)}`)).status).toBe(

@@ -123,34 +123,3 @@ export function procurementHomeCategoriesQuery(): string {
 }
 
 export const procurementHomeCategoriesResponseSchema = z.record(z.string(), breakdown)
-
-// ───────────────────────────────────────────────── records, one per row ──
-
-const party = z.object({ cui: z.string().nullable(), name: z.string().nullable(), displayName: z.string().nullable() })
-const resolvedValue = z.object({ valueAccepted: z.boolean(), valueRonComparable: z.string().nullable() })
-
-export const homeContractItemSchema = z.object({
-  id: z.string(),
-  contractNo: z.string().nullable(),
-  contractDate: z.string().nullable(),
-  title: z.string().nullable(),
-  cpvCode: z.string().nullable(),
-  authority: party,
-  supplier: party,
-  value: resolvedValue,
-})
-
-const PARTY = 'cui name displayName'
-const VALUE = 'valueAccepted valueRonComparable'
-
-export const PROCUREMENT_HOME_CONTRACTS_QUERY = /* GraphQL */ `
-  query ProcurementHomeContracts($filter: ProcurementContractsFilter, $page: Int, $rows: Int) {
-    procurementContracts(filter: $filter, sort: value_desc, page: $page, pageSize: $rows) {
-      items { id contractNo contractDate title cpvCode authority { ${PARTY} } supplier { ${PARTY} } value { ${VALUE} } }
-    }
-  }
-`
-
-export const procurementHomeContractsResponseSchema = z.object({
-  procurementContracts: z.object({ items: z.array(homeContractItemSchema) }),
-})

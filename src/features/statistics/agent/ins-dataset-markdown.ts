@@ -7,7 +7,6 @@ import { parseStatisticsDatasetDetailSearch } from '@/schemas/statistics-search'
 import { insShareView, type InsShareView } from '../lib/ins-share-view'
 import { insTempoDatasetUrl } from '../lib/ins-tempo'
 import { publishedTextPlain } from '../lib/published-text'
-import { parseTerritoryPin } from '../lib/dataset-selection'
 
 /**
  * `/ins/seturi/$cod` for agents, in markdown (owner, 6 Dec 2026: the content "as drafted"; D3: the page's own data).
@@ -58,7 +57,6 @@ export function renderInsDatasetMarkdown(input: InsDatasetMarkdownInput): string
   // The selection the loader read, from the match: the re-encoded query is withheld whole when it holds a CNP.
   const pageSearch = parseStatisticsDatasetDetailSearch(input.matchSearch)
   const view = insShareView({ dataset, latest: loaderData.tier0!.latest, resolved: loaderData.series ?? null, search: pageSearch, locale })
-  const territory = parseTerritoryPin(pageSearch.teritoriu)
   const cadence = view ? (CADENCE as Record<string, string>)[view.cadence] : undefined
   const updated = view?.updated ?? null
 
@@ -71,7 +69,8 @@ export function renderInsDatasetMarkdown(input: InsDatasetMarkdownInput): string
     `canonical: ${JSON.stringify(head.canonical ?? canonicalPage)}`,
     `language: ${locale}`,
     `dataset: ${JSON.stringify(code)}`,
-    ...(territory ? [`territory: ${JSON.stringify(`${territory.kind}:${territory.value}`)}`] : []),
+    // The place whose figures these are, never one the address only brings along; none where there are no figures.
+    ...(view?.state.kind === 'series' && view.territory ? [`territory: ${JSON.stringify(view.territory)}`] : []),
     ...(cadence && view?.state.kind === 'series' ? [`periodicity: ${cadence}`] : []),
     ...(view?.unitName ? [`unit: ${JSON.stringify(view.unitName)}`] : []),
     'source: "INS Tempo"',

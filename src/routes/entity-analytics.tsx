@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
@@ -13,17 +13,21 @@ export type { EntityAnalyticsUrlState } from '@/lib/entity-analytics-query'
 export const Route = createFileRoute('/entity-analytics')({
   // Rendered from the reader's cookies (currency, inflation, language), so kept by no browser or CDN (CACHE-001).
   headers: () => ({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' }),
-  beforeLoad: async ({ context, search }) => {
+  beforeLoad: async ({ context, search, location, abortController }) => {
     const { queryClient } = context
     // Imported here, not at the top: the URL schema is built on the chart
     // schemas, which the route tree must not carry (docs/route-contracts.md).
-    const { entityAnalyticsSearchSchema, entityAnalyticsQueryOptions, resolveEntityAnalyticsFilter } = await import('@/lib/entity-analytics-query')
-    const parsed = entityAnalyticsSearchSchema.parse(search)
+    const { entityAnalyticsAddressWithoutUnread, entityAnalyticsQueryOptions, readEntityAnalyticsAddress, resolveEntityAnalyticsFilter } = await import('@/lib/entity-analytics-query')
+    // A value the page cannot read leaves the address, once, before any read: the figures shown are the address's.
+    const readable = entityAnalyticsAddressWithoutUnread(search)
+    // Unless the reader went elsewhere while it downloaded: that navigation is over, and neither redirects nor reads.
+    if (readable && !abortController.signal.aborted) throw redirect({ to: '/entity-analytics', search: readable as never, hash: location.hash, replace: true })
+    const parsed = readEntityAnalyticsAddress(search)
     const [currency, inflationAdjusted] = await Promise.all([
       readUserCurrencyPreference(), readUserInflationAdjustedPreference(),
     ])
     const entityAnalyticsPreferences = { currency, inflationAdjusted }
-    if (parsed.view === 'table') {
+    if (parsed.view === 'table' && !abortController.signal.aborted) {
       const rows = queryClient.prefetchQuery(entityAnalyticsQueryOptions({
         ...parsed,
         // A later page is a signed-in visitor's (owner, 1 December 2026): the server, and a browser that does

@@ -8,6 +8,7 @@ import {
 } from "../workers/pnrr-query-model";
 import {
   computeAggregates,
+  filterProjects,
   filterProjectsBySearch,
   normalizePnrrApiObservation,
   processPnrrApiObservations,
@@ -88,23 +89,68 @@ describe("API observations in the dashboard's query model", () => {
     expect(computeAggregates(loanOnly).projectCount).toBe(1);
   });
 
-  it("separates reported completion from technical progress and missing from partial reporting", () => {
+  it("takes finished from the ministry's state, for the whole project, and tells missing from partial reporting", () => {
     const rows = [
       makeObservation({ projectKey: "a", physicalProgressRatio: 1, status: "ÎN IMPLEMENTARE", financialProgressRatio: null }),
       makeObservation({ projectKey: "b", physicalProgressRatio: 0.6, status: "FINALIZAT", financialProgressRatio: null }),
-      makeObservation({ projectKey: "c", physicalProgressRatio: 1, status: "FINALIZAT", financialProgressRatio: 0 }),
+      makeObservation({ projectKey: "c", physicalProgressRatio: 1, status: "FINALIZAT", financialProgressRatio: 0, measureCode: "I9" }),
       makeObservation({ projectKey: "c", physicalProgressRatio: 1, status: "ÎN IMPLEMENTARE", financialProgressRatio: null }),
     ].map((row, i) => ({ ...row, sourceObservationId: String(i) }));
     const { projects } = processPnrrApiObservations(rows);
     expect(computeAggregates(projects)).toMatchObject({
       projectCount: 3,
-      completedCount: 2,
+      completedCount: 1,
       markedCompleteCount: 1,
       noFinancialProgressCount: 2,
       missingFinProgressCount: 3,
     });
+    // The filter counts as the headline does, and still does when a filter leaves only the finished record of project c.
+    expect(computeAggregates(filterProjectsBySearch(projects, { measures: ["C12.I9.grant"] }))).toMatchObject({ projectCount: 1, completedCount: 0, markedCompleteCount: 0 });
+    expect(filterProjects(projects, { progressCategories: ["completed"] }).map((project) => project.projectKey)).toEqual(["b"]);
     expect(computeAggregates(processPnrrApiObservations([rows[1]]).projects).markedCompleteCount).toBe(1);
     expect(computeAggregates(processPnrrApiObservations([rows[0]]).projects).markedCompleteCount).toBe(0);
+  });
+
+  it("puts every project on one step of the filter, so that the steps add up", () => {
+    const observation = (projectKey: string, sourceObservationId: string, ratio: number, status = "ÎN IMPLEMENTARE") =>
+      makeObservation({ projectKey, sourceObservationId, physicalProgressRatio: ratio, status });
+    const { projects } = processPnrrApiObservations([
+      observation("apart", "1", 0),
+      { ...observation("apart", "2", 0.8), measureCode: "I9" },
+      observation("half finished", "3", 1, "FINALIZAT"),
+      observation("half finished", "4", 1),
+      observation("advanced", "5", 0.75),
+      observation("advanced", "6", 1),
+      observation("finished", "7", 0.4, "FINALIZAT"),
+    ]);
+    const keys = (step: "completed" | "advanced" | "mid" | "under30" | "in-implementation" | "not-started" | "mixed" | "unknown") =>
+      filterProjectsBySearch(projects, { progressCategories: [step] }).map((project) => project.projectKey);
+
+    expect(keys("mixed")).toEqual(["apart", "half finished"]);
+    expect(keys("advanced")).toEqual(["advanced"]);
+    expect(keys("completed")).toEqual(["finished"]);
+    // Another filter leaves one record of the first project; it stays where it was.
+    const oneMeasure = (step: "mixed" | "advanced") => filterProjectsBySearch(projects, { progressCategories: [step], measures: ["C12.I9.grant"] });
+    expect([oneMeasure("mixed").length, oneMeasure("advanced").length]).toEqual([1, 0]);
+    expect((["mid", "under30", "in-implementation", "not-started", "unknown"] as const).flatMap(keys)).toEqual([]);
+  });
+
+  it("makes no percentage of a finished state: without one there is none, and no comparison rests on it", () => {
+    const row = { status: "FINALIZAT", physicalProgressRatio: null, financialProgressRatio: 0.421, euContributionRon: "20000000" };
+    const { projects } = processPnrrApiObservations([makeObservation(row)]);
+
+    expect(projects[0]).toMatchObject({ techProgress: null, finProgress: 42.1, markedComplete: true, comparisons: [] });
+    expect(computeAggregates(projects)).toMatchObject({ markedCompleteCount: 1, completedCount: 1 });
+  });
+
+  it("compares no record that only repeats another, and holds the end date against the list's day", () => {
+    const late = { physicalProgressRatio: 0, financialProgressRatio: null, status: "ÎN IMPLEMENTARE (sub 30%)", endDate: "2026-10-14" };
+    const compared = (overrides: Partial<PnrrDashboardObservation>) => normalizePnrrApiObservation({ ...makeObservation(late), ...overrides }).comparisons;
+
+    expect(compared({})).toEqual(["low-after-end"]);
+    expect(compared({ snapshotDate: "2026-10-14" })).toEqual([]);
+    expect(compared({ status: "FINALIZAT" })).toEqual([]);
+    expect(compared({ repeatsObservationId: "obs-0" })).toEqual([]);
   });
 
   it("derives no identity from masked beneficiary fields", () => {

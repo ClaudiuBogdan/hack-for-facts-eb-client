@@ -391,7 +391,8 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   // Late on the server it has failed: the page describes the last complete year, and the shared read goes on for the next page.
   const cutoffRead = sideRead(() => readCutoffOutcome(latest), signal).then((outcome) => outcome ?? CUTOFF_UNREAD)
   // `undefined` for a failed or late read: the page names the firm by its own records and says nothing of its status. No period: it starts at once.
-  const registryRead = REGISTRY_CUI.test(cui) ? sideRead(() => fetchPrivateCompanyProfile(cui), signal) : Promise.resolve(null)
+  // Without the company's public money, which this page never shows and which is the slow part of that read.
+  const registryRead = REGISTRY_CUI.test(cui) ? sideRead((limit) => fetchPrivateCompanyProfile(cui, limit, { publicMoney: false }), signal) : Promise.resolve(null)
   // Handled at once: it is awaited only after the cutoff, so a reader who leaves meanwhile would leave its rejection unhandled.
   registryRead.catch(() => undefined)
   // The last twelve months and the year in progress wait for the cutoff, which bounds their reads; a complete year starts at once.

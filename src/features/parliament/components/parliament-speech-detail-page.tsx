@@ -152,7 +152,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
             <p className={stenogramNoticeClassName}>
               <Trans>
                 Linkul vechi duce la această ședință, dar nu am putut stabili
-                care este intervenția. Deschidem stenograma completă, fără să
+                care este intervenția. Deschidem stenograma, fără să
                 evidențiem vreun pasaj.
               </Trans>
             </p>

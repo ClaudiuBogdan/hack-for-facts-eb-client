@@ -9,7 +9,7 @@ import { createDegradedHeaders } from '@/lib/ssr/page-response'
 import { PARLIAMENT_BILLS_LIST_KEYS, PARLIAMENT_MEMBERS_LIST_KEYS, PARLIAMENT_VOTES_LIST_KEYS } from '@/schemas/parliament-search'
 import { COMMITTEES_LIST_KEYS } from '../lib/committees-list-search'
 import { parliamentListSection, type ParliamentListSectionId } from '../lib/parliament-sections'
-import { formatSittingHeadingDay, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
+import { formatSittingHeadingDay, promisesFullText, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
 
 /**
  * The heads of the parliament pages (gsc-duplicates-20261207). Every bill, vote, member, sitting, committee, group and
@@ -184,7 +184,8 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
       // The page's h1, the same message: the served title is English on the Chamber's Romanian page and letter-spaced
       // on the Senate's, so it stays out of the head.
       const name = translator._(sittingHeadingMessage(facts.chamber, formatSittingHeadingDay(facts.date, locale)))
-      const reading = filtered ? msg`Extras cu intervențiile vorbitorilor selectați.` : facts.partial ? msg`Transcriere parțială.` : msg`Textul integral al dezbaterii, pe vorbitori.`
+      const debate = promisesFullText(facts.chamber) ? msg`Textul integral al dezbaterii, pe vorbitori.` : msg`Textul dezbaterii, pe vorbitori.`
+      const reading = filtered ? msg`Extras cu intervențiile vorbitorilor selectați.` : facts.partial ? msg`Transcriere parțială.` : debate
       const counts =
         !filtered && !facts.partial && facts.speeches !== null && facts.speakers !== null
           ? translator._(msg`${formatCount(facts.speeches, locale)} intervenții, ${formatCount(facts.speakers, locale)} vorbitori`)

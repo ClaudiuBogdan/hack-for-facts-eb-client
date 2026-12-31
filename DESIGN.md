@@ -1121,6 +1121,16 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-31 — PNRR says what is worth checking, and never what is wrong.** The tab of
+  the coloured warnings becomes „Ce merită verificat": four comparisons of the ministry's own
+  figures, each with its harmless reason, a count and no sum of money. One picture carries
+  them and every project: what is done (dark) above what is paid (blue), on one scale with a
+  line at 100%; a percentage nobody published is a dashed bar, and the key names the two
+  dates the bars stand for. No red, no word of risk, here or in the panels, the filters and
+  the export. „Finished" is the ministry's state everywhere, not a percentage. The help is
+  one page of short answers in the order a first visitor asks, with the release's figures.
+  *Why:* readers took a count of warnings for a verdict, and could not tell what „paid" was
+  a percentage of, nor of which month.
 - **2026-12-29 — The awarded contract, the institution, the supplier and the front door
   of procurement take their shorter shapes.** The contract's page stands on bands with a
   menu: how it was won, and where it is among its institution's contracts, in its category

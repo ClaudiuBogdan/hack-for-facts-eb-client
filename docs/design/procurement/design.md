@@ -1,10 +1,22 @@
 # Procurement — Domain Design
 
-> Build-ready design decisions for the procurement domain. Pairs with `ux.md` and
-> the per-feature files in `features/`. Labels: **Fact** / **Decision** /
-> **Assumption**. Open questions are blockers only.
->
-> Looking for one page? [`README.md`](README.md) says where each is designed.
+> **This is the dated record of decisions, in the order they were made.** It says why a page is as
+> it is. For how a page works today, start at [`README.md`](README.md). Labels: **Fact** /
+> **Decision** / **Assumption**.
+
+| Section | Read it as | Today |
+| --- | --- | --- |
+| 1 to 11 | the plan of June and July 2026, before the pages existed | [`README.md`](README.md) |
+| 12 Front page | the layout is history; the population it divides by (§12.4) holds | [`features/home-page.md`](features/home-page.md) |
+| 13 Institution, 14 Supplier | the layouts are history; links with the figure's own scope (§13.3), the whole value of a joint award and the limits on comparing with a turnover (§14.3) hold | [`features/profile-pages.md`](features/profile-pages.md) |
+| 15 The last twelve months | the window, the cutoff and the comparisons hold; its first years do not, links into the analysis use `perioada`, and the county's share is gone | [`periods.md`](periods.md) |
+| 16, 20 Direct purchase | the record and its surroundings hold; under the release a line has no share, a refusal says less, and an offer made again is one of the same day or the six after | [`features/direct-purchase.md`](features/direct-purchase.md), §24 |
+| 17 Older contract page, 22 Procedure | history: the pages are hidden | [`PROC-001`](../../issues/PROC-001-legacy-procurement-reads.md) |
+| 18 Analysis | one question in the address, grouping, drilling and the filter sheet hold; **its address keys, its filters and its caching do not** | [`features/analytics.md`](features/analytics.md) |
+| 19 Categories, 21 Controls, 25 Head of the analysis | hold, except that a record is linked only when it has a page, an institution's page has no category bars, and the year menu starts in 2018 or at the first year with awards | [`features/analytics.md`](features/analytics.md) |
+| 23 The test pass | the scope of frameworks, the order and pages of the list, what an export says and the awarded value hold; the rest is history | [`money-and-counts.md`](money-and-counts.md) |
+| 24 Direct purchases, release 1 | holds for publication; what may be kept is in §24.4 to §24.5a, and the HTML of these pages is `no-store` | [`features/direct-purchase.md`](features/direct-purchase.md) |
+| 26 Direct purchases from 2018 | still holds | [`periods.md`](periods.md) |
 
 ---
 
@@ -2064,7 +2076,7 @@ URL keys:
 | Population | `tip` | `directe` (default) · `contracte` · `acorduri` |
 | Period | `perioada` | the last 12 months to the cutoff (default) · `2025` · `2024-01..2025-06` |
 | Who buys | `cumparator` · `regiune` · `judet` · `localitate` | a CUI · a region · a county code · a SIRUTA |
-| Who sells | `firma` · `regiune_firma` · `judet_firma` · `localitate_firma` | the same, for the firm's seat |
+| Who sells | `furnizor` (as planned here: `firma`, which today only groups) · `regiune_firma` · `judet_firma` · `localitate_firma` (not served) | the same, for the firm's seat |
 | What | `cpv` | a digit prefix: 2 = division … 8 = code |
 | How | `procedura` | a SEAP procedure label (contracts, frameworks) |
 | Narrowers | `titlu` · `valoare` | a title substring · `min..max` lei |
@@ -3262,8 +3274,9 @@ fixes, and what they decide:
 - **The records list's order and page are in the address** (`ordine=data`,
   `pagina=N`, defaults left out): a reload, a shared link and Back keep
   them, and a new question starts them over. Phones order by date from the
-  title column's header ("Cele mai noi"). The server reads the page the
-  address holds.
+  title column's header ("Cele mai noi"). Where sign-in is
+  configured the server reads the first page; a later one is read in the
+  browser once the reader is known to be signed in.
 - **Keyboard:** a ranking row's label is a button that drills as the row's
   click does; the collapsed sidebar keeps each link's name for screen
   readers.
@@ -3594,7 +3607,8 @@ the page. The HTML the server sent still carries it, which is the CDN's window.
     it, and it runs whatever the caches hold.
   - Past `UNREADABLE_AFTER_MS` (660 s) the tab is unreadable. It clears the router cache, purges if it holds
     watched answers or seeded pages, refuses every watched read before its request (the roots' query-default
-    `persister`), and shows a notice. The gate and the seed check also test elapsed time themselves, so a tab
+    `persister`), and shows a notice over a page it is about: one with a mounted watched query, or a route the
+    server gave such an answer (`useWatchedPage`). The gate and the seed check also test elapsed time themselves, so a tab
     whose timer has not run yet takes no new seed and starts no watched read past the bound. What it already shows
     stays until the timer runs and purges (a suspended tab, on resuming).
   - A reading whose completion time is after the tab went unreadable restores it, and the page is read afresh.
