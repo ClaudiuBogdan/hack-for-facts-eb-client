@@ -48,7 +48,7 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 | C5 JSON-LD | `WebPage` (with `about` and a breadcrumb) plus the entity, typed by its category (`GovernmentOrganization`, `EducationalOrganization`, `Hospital`… else `Organization`), with the CUI as `taxID`/`identifier`. Indexed pages only; always through `serializeForInlineScript`. | `schemaOrgTypeForEntity`, `buildEntityRouteHead` |
 | C6 body | The h1, the KPI cards, and the chart's data **as a table** in the server's HTML (collapsed `<details>` under the chart). A loading frame says what will load, never only "Se încarcă". | `EntityFinancialTrendsTable`, `MapPreviewSectionFallback` |
 | C7 semantics | One `<main>` (the shell's); the site notice is no heading; charts have an accessible name. | `src/components/app/app-shell.tsx`, `SidebarInset asChild`, `page-notice.tsx` |
-| C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
+| C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url` with every setting the figures were read with, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `report_type`, `evolution_url` and `price_base_year` where constant prices need them, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
 | C9 discovery | `<link rel="describedby" href="/llms.txt">` and `<link rel="alternate" type="text/markdown">`; the same as `Link` headers. | root head; `src/server.ts` |
 | C10 URL state | Every view setting in search params. Parameters published as JSON Schema generated from the route's zod schema, so they cannot drift. | `src/routes/ai/entities-parameters[.]json.ts` |
 | C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts`, `src/features/public-institutions/agent/`, `src/features/legal/agent/legislation-webmcp-tools.ts`, `src/features/procurement/agent/` |
@@ -95,8 +95,11 @@ buildRouteHead({
 
 - **Request routing** (`representation.ts`): a GET or HEAD that prefers `text/markdown`, or a
   `.md` address on a path in `MARKDOWN_PAGE_PATHS`, goes to the router as a marked HTML
-  request. Any other `Accept` gets `text/html;q=0.01` added, except on APIs and server
-  functions. The marker is honoured for GET and HEAD only, and a client cannot set it.
+  request. Any other `Accept` gets `text/html;q=0.01` added, except on the backend proxy.
+  The marker is honoured for GET and HEAD only, and a client cannot set it.
+- **Methods** (`src/server/request-method.ts`): a method an address does not take gets 405
+  with `Allow`, and `OPTIONS` gets 204 with the same list. A route that takes more than GET
+  and HEAD is added to the list there.
 - **Registry** (`markdown-response.ts`): `MARKDOWN_RENDERERS['<routeId>'] = { covers, prepare?, render }`.
   - `covers(loaderData)`: which views have a markdown form; the other tabs answer in HTML.
   - `prepare`: reads made for the markdown only, each under its own deadline, never for a
@@ -139,8 +142,9 @@ buildRouteHead({
   - `get_institutions_ranking` reads the on-screen selection and its reporting coverage. It returns up to
     25 rows from the first public page, using the existing ranking query.
   - `set_institutions_view` changes the visible ranking and returns its first-page address. Row links
-    open the institution's budget page, carrying the year and measure where supported. The budget page
-    reports its own amounts.
+    open the institution's budget page. The addresses the ranking answers with (`url`, `entityPageUrl`)
+    name every setting its rows were read with, so another reader's currency, prices or a later default
+    year change nothing. The budget page reports its own amounts.
 - **Legislation** (`src/features/legal/agent/`; webmcp-law-05, 3 Dec 2026):
   - `/legislation/search`: `search_legislation` writes `q` and every filter key as the page's form and
     panel do (a new history entry); `get_legislation_results` reads the page's own search and resolver

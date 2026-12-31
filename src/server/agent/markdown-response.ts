@@ -216,8 +216,10 @@ function markdownHeaders({
   }
   if (!indexable) headers.set('x-robots-tag', 'noindex')
   headers.set('content-type', 'text/markdown; charset=utf-8')
-  headers.set('vary', 'Accept')
-  headers.set('content-signal', CONTENT_SIGNAL)
+  const vary = headers.get('vary')?.split(',').map((field) => field.trim().toLowerCase()) ?? []
+  if (!vary.includes('*') && !vary.includes('accept')) headers.append('vary', 'Accept')
+  // A closed profile keeps its page policy even on the generic Markdown 404.
+  if (!headers.has('content-signal')) headers.set('content-signal', CONTENT_SIGNAL)
   headers.set('x-markdown-tokens', String(Math.floor(new TextEncoder().encode(body).length / 4)))
   if (html) headers.append('link', html.canonical ? `<${html.url}>; rel="canonical"` : `<${html.url}>; rel="alternate"; type="text/html"`)
   headers.append('link', DESCRIBEDBY_LINK)

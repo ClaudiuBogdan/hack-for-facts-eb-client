@@ -93,6 +93,10 @@ const GUIDE = read('public/api-guide.md')
 const SKILLS = JSON.parse(read('public/.well-known/agent-skills/index.json')).skills as readonly { readonly url: string; readonly digest: string }[]
 
 describe('the agent skills index', () => {
+  it('names both addresses an institution’s Markdown can give, in the guide and in the skill', () => {
+    for (const file of ['public/api-guide.md', 'public/.well-known/agent-skills/compare-municipal-spending/SKILL.md']) expect(read(file), file).toMatch(/`url`[^\n]*`evolution_url`/u)
+  })
+
   it('lists every skill file with the digest of its bytes: an installer refuses any other', () => {
     expect(SKILLS.map(({ url }) => url).sort()).toEqual(globSync('.well-known/agent-skills/*/SKILL.md', { cwd: PUBLIC }).map((file) => `/${file}`).sort())
     for (const { url, digest } of SKILLS) {
