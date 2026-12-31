@@ -74,7 +74,8 @@ export function floorCut(asked: { readonly from: string; readonly to: string }, 
  * - `masked`: a masked name the API gave, with its code when given;
  * - `code`: a code the API gives with no name;
  * - `withheld`: the API names no one and gives no code;
- * - `unidentified`: SEAP gave no usable Romanian code;
+ * - `unidentified`: SEAP gave no usable Romanian code; `partner`: one named only as a joint winner's partner, in the
+ *   bidding documents (`groupPartner`);
  * - `foreign`: a foreign winner (PROC-7MDE; owner, 30 November 2026): its name as published, and its country (ISO
  *   3166-1 alpha-2); never a code, never a link.
  */
@@ -83,7 +84,7 @@ export type CaPartyShown =
   | { readonly kind: 'masked'; readonly name: string; readonly code: string | null }
   | { readonly kind: 'code'; readonly code: string }
   | { readonly kind: 'withheld' }
-  | { readonly kind: 'unidentified' }
+  | { readonly kind: 'unidentified'; readonly partner?: true }
   | { readonly kind: 'foreign'; readonly name: string | null; readonly country: string | null }
 
 const clean = (value: string | null | undefined): string | null => value?.trim() || null
@@ -95,7 +96,7 @@ const servedCode = (value: string | null | undefined): string | null => {
 }
 
 /** A winner as served. A kind the client does not know is withheld: a code or a name under it is not known to be shown. */
-export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalCode' | 'name'> & { readonly country?: string | null }): CaPartyShown {
+export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalCode' | 'name'> & Partial<Pick<RawCaWinner, 'country' | 'groupPartner'>>): CaPartyShown {
   const code = servedCode(winner.fiscalCode)
   const name = clean(winner.name)
   switch (winner.displayKind) {
@@ -106,7 +107,7 @@ export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalC
     case 'code_only':
       return code ? { kind: 'code', code } : { kind: 'withheld' }
     case 'unidentified':
-      return { kind: 'unidentified' }
+      return { kind: 'unidentified', ...(winner.groupPartner === true ? { partner: true as const } : {}) }
     case 'foreign': {
       // Never Romania, never anything but two capitals: anything else is no country to say.
       const country = winner.country && /^[A-Z]{2}$/u.test(winner.country) && winner.country !== 'RO' ? winner.country : null
@@ -166,6 +167,7 @@ export function caPartyLabel(shown: CaPartyShown, role: 'winner' | 'buyer' = 'wi
     case 'withheld':
       return role === 'buyer' ? t`Cumpărător nepublicat` : t`Câștigător nepublicat`
     case 'unidentified':
+      if (shown.partner) return t`Alt partener`
       // Owner, 30 November 2026 (via procurement-prod): most such winners are foreign firms whose own tax numbers fail
       // the Romanian check, so „no valid fiscal code" was wrong for them; „no valid Romanian CUI" is right for both.
       return t`Câștigător fără CUI românesc valid`

@@ -58,6 +58,16 @@ describe('contract-award parties', () => {
     expect(caPartyLabel(caWinnerShown({ displayKind: 'unidentified', fiscalCode: null, name: null }))).toBe('Câștigător fără CUI românesc valid')
   })
 
+  it('calls an unidentified winner a partner only where the API says it is one', () => {
+    const label = (winner: Partial<Parameters<typeof caWinnerShown>[0]>) => caPartyLabel(caWinnerShown({ displayKind: 'unidentified', fiscalCode: null, name: null, ...winner }))
+    expect(label({ groupPartner: true })).toBe('Alt partener')
+    for (const groupPartner of [false, null, undefined]) expect(label({ groupPartner })).toBe('Câștigător fără CUI românesc valid')
+    // A partner the API names, by its name or its code, or withholds, is said as any other winner.
+    expect(label({ displayKind: 'company', fiscalCode: '14837428', name: 'BETA TEST SRL', groupPartner: true })).toBe('BETA TEST SRL')
+    expect(label({ displayKind: 'code_only', fiscalCode: '30111223', groupPartner: true })).toBe('CUI 30111223 (nume nepublicat)')
+    expect(label({ displayKind: 'withheld', groupPartner: true })).toBe('Câștigător nepublicat')
+  })
+
   it('never keeps a 13-digit code, whatever kind serves it: it is no code at all', () => {
     // A code that cannot be a person's (month 99), standing in for one.
     const person = '1809901221140'
