@@ -138,10 +138,10 @@ type MatchLike = {
   readonly params?: Readonly<Record<string, string>>
 }
 
-/** The page's own JSON-LD (the deepest match's head), written after the markdown as a fenced block, as Cloudflare's converter does. */
+/** The page's own JSON-LD (the deepest match's head), written after the markdown, each object in a fenced block of its own. */
 function jsonLdBlock(leaf: MatchLike): string {
-  const blocks = (leaf.headScripts ?? []).filter((script) => script.type === 'application/ld+json' && script.children).map((script) => script.children)
-  return blocks.length > 0 ? `\n\`\`\`json\n${blocks.join('\n')}\n\`\`\`\n` : ''
+  const objects = (leaf.headScripts ?? []).filter((script) => script.type === 'application/ld+json' && script.children)
+  return objects.map((script) => `\n\`\`\`json\n${script.children}\n\`\`\`\n`).join('')
 }
 
 /** Whether the deepest matched route can answer in markdown (the HTML answer then names its alternate). */

@@ -1,3 +1,4 @@
+import { trendAt, valueAt } from '@/components/entities/period-trend'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { AggregatedNode } from '@/components/budget-explorer/budget-transform'
@@ -16,8 +17,6 @@ import {
   toGroupMemberFigures,
   toLineItems,
   transferFigures,
-  trendAt,
-  valueAt,
   type GroupFilterBase,
   type GroupIdentity,
 } from './group-queries'

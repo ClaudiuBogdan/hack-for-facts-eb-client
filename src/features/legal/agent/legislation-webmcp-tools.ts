@@ -46,6 +46,7 @@ import {
   SEARCH_YEAR_MIN,
   finderBrowseQueryKey,
   isSearchFiltered,
+  repealedActsSearched,
   searchArgs,
   searchHitName,
   searchOfFilters,
@@ -227,7 +228,7 @@ export const LegislationSearchInput = z
     status: z
       .enum(FINDER_STATUSES)
       .optional()
-      .describe('Act status as the source reports it. default (when left out): without repealed and out-of-force acts; all: every act; or one status by name.'),
+      .describe('Act status as the source reports it. default (when left out): without repealed and out-of-force acts, unless q is exactly one citation with no other filter; all: every act; or one status by name.'),
     types: z.array(z.enum(SEARCH_TYPES)).min(1).max(SEARCH_TYPES.length).optional().describe('Act types, for example ["lege", "oug"].'),
     yearFrom: z.number().int().min(SEARCH_YEAR_MIN).max(SEARCH_YEAR_MAX).optional().describe('First year of the act, inclusive, for example 2015.'),
     yearTo: z.number().int().min(SEARCH_YEAR_MIN).max(SEARCH_YEAR_MAX).optional().describe('Last year of the act, inclusive; not before yearFrom.'),
@@ -377,7 +378,8 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
         totalMatches: result.actsTotal,
         totalIsLowerBound: result.actsTotal !== null && !result.totalsExhaustive,
         serverCaveats: result.caveats.filter((caveat) => caveat !== LEGAL_SEMANTIC_UNAVAILABLE_CAVEAT),
-        repealedActsIncluded: filters.stare !== 'implicit',
+        // As the page searches: every status asked for, the repealed ones by name, or one citation with no filter.
+        repealedActsIncluded: filters.stare === 'toate' || filters.stare === 'abrogat' || (filters.stare === 'implicit' && repealedActsSearched(q, filters)),
       },
       lead:
         lead === null
@@ -430,7 +432,7 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
       name: 'search_legislation',
       title: 'Search Romanian legislation',
       description:
-        'Sets the question and filters of the legislation finder (/legislation/search), as its search box and filter panel do, and returns the new address. Filters not given are turned off. With filters and no q the page lists the acts they hold, most cited first; with neither it shows examples. status default leaves out repealed and out-of-force acts. Domains, categories and penaltiesMentioned come from automated summaries.',
+        'Sets the question and filters of the legislation finder (/legislation/search), as its search box and filter panel do, and returns the new address. Filters not given are turned off. With filters and no q the page lists the acts they hold, most cited first; with neither it shows examples. status default leaves out repealed and out-of-force acts, unless q is exactly one citation with no other filter. Domains, categories and penaltiesMentioned come from automated summaries.',
       inputSchema: SEARCH_INPUT_SCHEMA,
       execute: async (input) => {
         const asked = parse(LegislationSearchInput, input)

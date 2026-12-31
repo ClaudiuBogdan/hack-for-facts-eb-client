@@ -6,10 +6,11 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
  * like `/ong` itself (owner, 3 December 2026).
  */
 export const Route = createFileRoute('/ong_/$')({
-  beforeLoad: ({ params, location }) => {
-    const rest = (params as { readonly _splat?: string })._splat ?? ''
+  beforeLoad: ({ location }) => {
+    // From the encoded path, never the decoded `_splat`, as in `studies.$.tsx`: an encoded `/`, `?` or `#` stays data.
+    const rest = (location.href.split(/[?#]/u)[0] ?? '').replace(/^\/[^/]*/u, '')
     // This route also answers `/ong` and `/ong/` (an empty rest): those go to `/ngos` itself, never `/ngos/`, which the
     // site would redirect once more.
-    throw redirect({ href: `${rest ? `/ngos/${rest}` : '/ngos'}${location.searchStr ?? ''}`, replace: true, statusCode: 301 })
+    throw redirect({ href: `/ngos${rest === '/' ? '' : rest}${location.searchStr ?? ''}`, replace: true, statusCode: 301 })
   },
 })

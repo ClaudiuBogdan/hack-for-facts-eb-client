@@ -21,6 +21,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
     </a>
   ),
   useLocation: () => ({ pathname: '/achizitii', searchStr: '' }),
+  // `useLinkLanguage`: an English page.
+  useMatches: () => true,
 }))
 
 /** Renders the card and waits for its entrance to settle. */
@@ -156,11 +158,11 @@ describe('ConsentCard', () => {
     before.remove()
   })
 
-  it('links to the full settings at their one address, with the way back in the navigation', () => {
+  it('links to the full settings and the policy in the reader’s language, with the way back in the navigation', () => {
     render(<ConsentCard onGone={vi.fn()} />)
     const settings = screen.getByRole('link', { name: 'Toate setările' })
-    expect(settings).toHaveAttribute('href', '/cookies')
+    expect(settings).toHaveAttribute('href', '/cookies?lang=en')
     expect(JSON.parse(settings.getAttribute('data-state') ?? '{}')).toEqual({ cookiesReturn: '/achizitii' })
-    expect(screen.getByRole('link', { name: 'Politica de cookie-uri' })).toHaveAttribute('href', '/cookie-policy')
+    expect(screen.getByRole('link', { name: 'Politica de cookie-uri' })).toHaveAttribute('href', '/cookie-policy?lang=en')
   })
 })

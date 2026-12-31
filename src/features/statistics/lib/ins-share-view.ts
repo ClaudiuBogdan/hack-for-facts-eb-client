@@ -62,6 +62,8 @@ export type InsShareView = {
   readonly place: string
   /** The locality's SIRUTA code when the rows are a locality's, else null. */
   readonly siruta: string | null
+  /** The same place as an address names it (`siruta:65342`, `cod:DB`, `cod:RO`); null when the rows do not say. */
+  readonly territory: string | null
   /** The non-"Total" classification members the page shows, territorial axes left out. */
   readonly filters: readonly string[]
   /** Every non-territorial axis and its member, "Total" included, as the page's selection rail names them. */
@@ -100,7 +102,7 @@ export function insShareView(input: {
   }
 
   if (getDatasetDataStatus(dataset) === 'catalog-only') {
-    return { ...base, place: t`România`, siruta: null, filters: [], selection: [], unitName: null, unitWord: '', cadence: dataset.periodicity?.[0] ?? 'ANNUAL', state: { kind: 'card', reason: t`Set de date fără observații încărcate` } }
+    return { ...base, place: t`România`, siruta: null, territory: null, filters: [], selection: [], unitName: null, unitWord: '', cadence: dataset.periodicity?.[0] ?? 'ANNUAL', state: { kind: 'card', reason: t`Set de date fără observații încărcate` } }
   }
   if (!resolved || resolved.series === null) return null
 
@@ -160,26 +162,29 @@ export function insShareView(input: {
   }
 }
 
-type ResolvedTerritory = { readonly level?: string; readonly nameRo?: string | null; readonly parentNameRo?: string | null; readonly sirutaCode?: string | null }
+type ResolvedTerritory = { readonly code?: string | null; readonly level?: string; readonly nameRo?: string | null; readonly parentNameRo?: string | null; readonly sirutaCode?: string | null }
 
 /**
  * The place the rows belong to, from their own geography first: a locality pinned through the axes, with no
  * `teritoriu`, is still that locality, and the national row is the country (review finding 2). The address's pin
  * names it only where no row says.
  */
-function placeOf(territory: { readonly kind: string; readonly value: string } | null, sample: InsObservation | null): { place: string; siruta: string | null } {
+function placeOf(territory: { readonly kind: string; readonly value: string } | null, sample: InsObservation | null): { place: string; siruta: string | null; territory: string | null } {
   const resolved = (sample?.dimensions as { readonly geography?: { readonly resolvedTerritory?: ResolvedTerritory | null } } | undefined)?.geography?.resolvedTerritory
   if (resolved?.level) {
-    if (resolved.level === 'NATIONAL') return { place: t`România`, siruta: null }
+    if (resolved.level === 'NATIONAL') return { place: t`România`, siruta: null, territory: 'cod:RO' }
     const place = comparisonPlaceName(resolved.nameRo ?? sample?.territory?.name_ro ?? '').name
     const county = resolved.level === 'LAU' && resolved.parentNameRo ? normalizeRomanianDiacritics(resolved.parentNameRo.trim()) : null
+    // A locality's code is its SIRUTA, also where the row does not say so.
+    const siruta = resolved.level === 'LAU' ? (resolved.sirutaCode ?? sample?.territory?.siruta_code ?? resolved.code ?? null) : null
     return {
       place: county && county !== place ? `${place}, ${county}` : place,
-      siruta: resolved.level === 'LAU' ? (resolved.sirutaCode ?? sample?.territory?.siruta_code ?? null) : null,
+      siruta,
+      territory: siruta ? `siruta:${siruta}` : resolved.level !== 'LAU' && resolved.code ? `cod:${resolved.code}` : null,
     }
   }
-  if (territory === null) return { place: t`România`, siruta: null }
-  return { place: comparisonPlaceName(sample?.territory?.name_ro ?? territory.value).name, siruta: territory.kind === 'siruta' ? territory.value : null }
+  if (territory === null) return { place: t`România`, siruta: null, territory: 'cod:RO' }
+  return { place: comparisonPlaceName(sample?.territory?.name_ro ?? territory.value).name, siruta: territory.kind === 'siruta' ? territory.value : null, territory: `${territory.kind}:${territory.value}` }
 }
 
 /** Each non-territorial axis the page pins and its member, in the page's words; the place says the territorial ones. */

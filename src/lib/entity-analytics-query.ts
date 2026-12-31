@@ -32,6 +32,32 @@ export const entityAnalyticsSearchSchema = z.object({
 
 export type EntityAnalyticsUrlState = z.infer<typeof entityAnalyticsSearchSchema>
 
+/** Every key of the address: the ranking's, and those of the breakdown under it. */
+const entityAnalyticsAddressSchema = entityAnalyticsSearchSchema.extend({
+  treemapPrimary: z.enum(['fn', 'ec']).optional(),
+  treemapDepth: z.enum(['chapter', 'subchapter', 'paragraph']).optional(),
+  treemapPath: z.string().optional(),
+  transferFilter: z.enum(['all', 'no-transfers', 'transfers-only']).optional().default('all'),
+})
+
+export type EntityAnalyticsAddressState = z.infer<typeof entityAnalyticsAddressSchema>
+
+/**
+ * The address without the keys whose value cannot be read (`page=abc`, a link cut inside its `filter`); null when all
+ * can. A filter goes as a whole: without the one condition nobody could read, the rest would be another question.
+ */
+export function entityAnalyticsAddressWithoutUnread(search: Record<string, unknown>): Record<string, unknown> | null {
+  const read = entityAnalyticsAddressSchema.safeParse(search)
+  if (read.success) return null
+  const unread = new Set(read.error.issues.map(({ path }) => String(path[0])))
+  return Object.fromEntries(Object.entries(search).filter(([key]) => !unread.has(key)))
+}
+
+/** The address as the pages read it: a value that cannot be read counts as absent. The routes also move to the address without it. */
+export function readEntityAnalyticsAddress(search: Record<string, unknown>): EntityAnalyticsAddressState {
+  return entityAnalyticsAddressSchema.parse(entityAnalyticsAddressWithoutUnread(search) ?? search)
+}
+
 export function resolveEntityAnalyticsFilter(
   filter: AnalyticsFilterType,
   preferences: { currency: Currency; inflationAdjusted: boolean },

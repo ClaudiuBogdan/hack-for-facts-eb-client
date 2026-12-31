@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { resolveShortLinkCode } from '@/lib/api/shortLinks'
+import { isUnknownShortLink, resolveShortLinkCode } from '@/lib/api/shortLinks'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Button } from '@/components/ui/button'
@@ -8,19 +8,35 @@ import { ArrowLeft, Link2 } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 import { NOINDEX_FOLLOW_HEAD } from '@/lib/page-head'
 import { navigateShareRedirect, shareFallback } from '@/lib/share-redirect'
+import { withDeadline } from '@/lib/ssr/deadline-signal'
+import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
+import { useReadUnreadRecord } from '@/lib/ssr/use-unread-record'
+
+type ShareData =
+  | { readonly redirectUrl: string; readonly fallback: ReturnType<typeof shareFallback> }
+  /** The service could not be asked: the link may be fine, so this is a 503 and the browser asks again. */
+  | (RecordUnread & { readonly redirectUrl?: undefined })
+
+/** How long the server's answer waits for the service: a page that hangs tells nobody anything. */
+const SSR_DEADLINE_MS = 5_000
 
 export const Route = createFileRoute('/share/$code')({
   head: () => NOINDEX_FOLLOW_HEAD,
   headers: () => ({ 'X-Robots-Tag': 'noindex, follow' }),
-  loader: async ({ params, context }) => {
+  loader: async ({ params, context }): Promise<ShareData> => {
     try {
-      const urlFromServer = await resolveShortLinkCode(params.code);
+      const urlFromServer = await resolveShortLinkCode(params.code, shouldBlockLoaderForSsr() ? withDeadline(undefined, SSR_DEADLINE_MS) : undefined);
       if (urlFromServer) {
         const redirectUrl = remapUrlToClientHost(urlFromServer);
         return { redirectUrl, fallback: shareFallback(urlFromServer, context.siteUrl) };
       }
     } catch (error) {
       console.error("Failed to resolve short link:", error);
+      if (!isUnknownShortLink(error)) {
+        if (!shouldBlockLoaderForSsr()) throw error;
+        return markRecordUnread();
+      }
     }
 
     throw notFound();
@@ -32,7 +48,25 @@ export const Route = createFileRoute('/share/$code')({
 });
 
 function ShareRedirector() {
-  const { redirectUrl, fallback } = Route.useLoaderData();
+  const data = Route.useLoaderData();
+  const { code } = Route.useParams();
+  const { locale } = Route.useRouteContext();
+  useReadUnreadRecord('recordUnread' in data ? data : undefined);
+  if (data.redirectUrl !== undefined) return <ShareOpener {...data} />;
+  // Waits as the page does while a link is read. Without JavaScript nothing reads it again: the link asks once more.
+  return (
+    <>
+      <ShareLoading />
+      <noscript>
+        <p className="pb-6 text-center">
+          <a href={`/share/${encodeURIComponent(code)}${locale === 'en' ? '?lang=en' : ''}`} className="underline">{t`Open the shared page`}</a>
+        </p>
+      </noscript>
+    </>
+  );
+}
+
+function ShareOpener({ redirectUrl, fallback }: Extract<ShareData, { readonly redirectUrl: string }>) {
   const navigate = useNavigate({ from: '/share/$code' });
   const router = useRouter();
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readAddressQuery, searchTermFromAddress } from '@/features/landing/lib/address-search-term'
-import { parseAppSearch, stringifyAppSearch } from './router-search-codec'
+import { parseAppSearch, parseRouterSearch, stringifyAppSearch } from './router-search-codec'
 
 /**
  * The router's real codec, as the landing's `/?q=` reads it
@@ -97,5 +97,27 @@ describe('the app search codec, for ?name=', () => {
   it('reads the same values under another key as before, a nested name too', () => {
     expect(parseAppSearch('?q=2e3&a=007&b=true&c=null&d=Zona+Cluj&e=%222024%22&f=1.50')).toEqual({ q: 2000, a: '007', b: true, c: null, d: 'Zona Cluj', e: '2024', f: 1.5 })
     expect(parseAppSearch('?filter=%7B%22name%22:2e3%7D')).toEqual({ filter: { name: 2000 } })
+  })
+})
+
+describe('a key named constructor, as the router reads an address', () => {
+  // The router compares two addresses by asking each value for its `constructor.prototype`: `?constructor=null` made every page a 500.
+  it('is left out, on its own or inside a value; the rest is read as ever', () => {
+    expect(parseRouterSearch('?constructor=null&lang=en')).toEqual({ lang: 'en' })
+    expect(Object.keys(parseRouterSearch('?constructor=1'))).toEqual([])
+    const nested = encodeURIComponent(JSON.stringify({ a: [{ constructor: null, b: 1 }], c: 'constructor' }))
+    expect(parseRouterSearch(`?filter=${nested}`)).toEqual({ filter: { a: [{ b: 1 }], c: 'constructor' } })
+    for (const address of ['', '?lang=en&q=65', '?filter=%7B%22a%22%3A%5B1%2Cnull%5D%7D']) expect(parseRouterSearch(address)).toEqual(parseAppSearch(address))
+  })
+
+  it('stays in the plain reading: the redirect check looks for a personal code in the whole address', () => {
+    expect(Object.keys(parseAppSearch('?constructor=1'))).toEqual(['constructor'])
+  })
+
+  it('reads a value nested as deep, or a list as long, as an address can hold', () => {
+    const deep = `${'['.repeat(6000)}${']'.repeat(6000)}`
+    expect(() => parseRouterSearch(`?a=${deep}`)).not.toThrow()
+    // A compressed value unpacks to far more than the address is long.
+    expect(() => parseRouterSearch(`?a=[${'1,'.repeat(300_000)}1]`)).not.toThrow()
   })
 })
