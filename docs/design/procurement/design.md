@@ -1,10 +1,22 @@
 # Procurement — Domain Design
 
-> Build-ready design decisions for the procurement domain. Pairs with `ux.md` and
-> the per-feature files in `features/`. Labels: **Fact** / **Decision** /
-> **Assumption**. Open questions are blockers only.
->
-> Looking for one page? [`README.md`](README.md) says where each is designed.
+> **This is the dated record of decisions, in the order they were made.** It says why a page is as
+> it is. For how a page works today, start at [`README.md`](README.md). Labels: **Fact** /
+> **Decision** / **Assumption**.
+
+| Section | Read it as | Today |
+| --- | --- | --- |
+| 1 to 11 | the plan of June and July 2026, before the pages existed | [`README.md`](README.md) |
+| 12 Front page | history | [`features/home-page.md`](features/home-page.md) |
+| 13 Institution, 14 Supplier | history | [`features/profile-pages.md`](features/profile-pages.md) |
+| 15 The last twelve months | still holds; its older first years do not | [`periods.md`](periods.md) |
+| 16, 20 Direct purchase | layout and decisions hold; its reads do not | [`features/direct-purchase.md`](features/direct-purchase.md), §24 |
+| 17 Older contract page, 22 Procedure | history: the pages are hidden | [`PROC-001`](../../issues/PROC-001-legacy-procurement-reads.md) |
+| 18 Analysis | history; **its address keys are not today's** | [`features/analytics.md`](features/analytics.md) |
+| 19 Categories, 21 Controls, 25 Head of the analysis | still hold | [`features/analytics.md`](features/analytics.md) |
+| 23 The test pass | history; the scope of frameworks holds | [`money-and-counts.md`](money-and-counts.md) |
+| 24 Direct purchases, release 1 | still holds for publication and what a tab may keep; the HTML of these pages is `no-store` | [`features/direct-purchase.md`](features/direct-purchase.md) |
+| 26 Direct purchases from 2018 | still holds | [`periods.md`](periods.md) |
 
 ---
 
@@ -2064,7 +2076,7 @@ URL keys:
 | Population | `tip` | `directe` (default) · `contracte` · `acorduri` |
 | Period | `perioada` | the last 12 months to the cutoff (default) · `2025` · `2024-01..2025-06` |
 | Who buys | `cumparator` · `regiune` · `judet` · `localitate` | a CUI · a region · a county code · a SIRUTA |
-| Who sells | `firma` · `regiune_firma` · `judet_firma` · `localitate_firma` | the same, for the firm's seat |
+| Who sells | `furnizor` (as planned here: `firma`, which today only groups) · `regiune_firma` · `judet_firma` · `localitate_firma` (not served) | the same, for the firm's seat |
 | What | `cpv` | a digit prefix: 2 = division … 8 = code |
 | How | `procedura` | a SEAP procedure label (contracts, frameworks) |
 | Narrowers | `titlu` · `valoare` | a title substring · `min..max` lei |
@@ -3262,8 +3274,8 @@ fixes, and what they decide:
 - **The records list's order and page are in the address** (`ordine=data`,
   `pagina=N`, defaults left out): a reload, a shared link and Back keep
   them, and a new question starts them over. Phones order by date from the
-  title column's header ("Cele mai noi"). The server reads the page the
-  address holds.
+  title column's header ("Cele mai noi"). The server reads the first page; a
+  later one is read in the browser once the reader is known to be signed in.
 - **Keyboard:** a ranking row's label is a button that drills as the row's
   click does; the collapsed sidebar keeps each link's name for screen
   readers.

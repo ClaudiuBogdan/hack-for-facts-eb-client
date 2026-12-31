@@ -1,6 +1,6 @@
 # PROC-004: Keep the supplier page's award probe within procurement-prod's bound of four when the client scales
 
-**Status:** fix on branch, awaiting push; open until procurement-prod's measurement (2026-11-28). **Type:** risk. **Priority:** P1, before the public switch (root, 28 November 2026: a launch
+**Status:** the client's part is done (one question at a time per pod in production; checked 31 December 2026); open until procurement-prod's measurement. An unanswered question gives a 503 with a retry, not a `noindex` page. **Type:** risk. **Priority:** P1, before the public switch (root, 28 November 2026: a launch
 blocker, on the launch checklist). **Owner:** procurement-da-client. **Related:** PROC-KB0Z (scrapper), D5, CACHE-002.
 
 ## Problem

@@ -6,7 +6,7 @@ import { flowLabel } from '../../lib/company-profile-text'
 
 /**
  * The public-money chart's data as a table, collapsed under it (contract C6, CSEO-012): the same years and sums the
- * bars draw, in the server's HTML, so a reader without JavaScript or an agent reads them too. A year with no payment
+ * bars draw, read in the browser with them; an agent finds them in the page's Markdown. A year with no payment
  * of a kind is a dash, as it has no bar; an incomplete year is marked partial. PNRR commitments stay out, as they stay
  * out of the bars: an obligation, not a payment.
  */

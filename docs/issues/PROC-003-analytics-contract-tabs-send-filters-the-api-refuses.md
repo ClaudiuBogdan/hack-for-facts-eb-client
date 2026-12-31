@@ -1,6 +1,6 @@
 # PROC-003: Stop the analytics contract tabs sending filters the money build refuses
 
-**Status:** fix on branch, awaiting review and push (2026-11-28). **Type:** defect. **Priority:** P2, before the public switch. **Owner:** procurement-da-client.
+**Status:** done in the code (checked 31 December 2026): `REFUSED_FILTERS` holds what each tab leaves out. **Type:** defect. **Priority:** P2, before the public switch. **Owner:** procurement-da-client.
 **Related:** PROC-002 (the supplier place, the same shape), PROC-KB0Z (scrapper), TEST-001, owner 26 Nov: the analytics contract
 and framework tabs are "Decide at launch".
 

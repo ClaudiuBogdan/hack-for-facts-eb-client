@@ -9,6 +9,10 @@
 > figures are retired and every hub figure is the pinned ONRC edition's — see
 > [§ The hub and the profile read the pinned ONRC edition](#the-hub-and-the-profile-read-the-pinned-onrc-edition-2026-10-04).
 > The 23 September record stays below as history.
+>
+> **Today** the hub reads two generated snapshots with different bases: the headline adds the
+> statements read for the year (`lib/hub-snapshot.ts`), the activities' shares use the total of
+> their own analysis release (`lib/hub-activities.ts`). A share is never taken of the headline.
 
 **Status:** promoted, 17 September 2026. The `editorial` variant is live at
 `/companies`; the prototypes under `/development/companies/hub` are deleted
@@ -359,7 +363,9 @@ fewer than four figures over the width and leaves out an empty note.
 
 ### Decisions taken at promotion
 
-1. **The profile renders on the server in full; SEAP names arrive after.**
+1. **The profile renders on the server in full; SEAP names arrive after.** (Since 11 December 2026
+   the public money arrives after too: the server asks for the profile without it, and the browser
+   reads the sums and the procurement part, each on its own.)
    Everything drawn from the profile — head, chart, figures, money totals and
    per-year chart, activities, economy, registry — is in the server HTML. Who
    paid, for what, and the newest records come from the procurement supplier

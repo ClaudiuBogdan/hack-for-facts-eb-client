@@ -174,7 +174,7 @@ Indicators stored in `source_anaf_public.bilant_indicators` (long-tail; last 5 f
 | `I1`, `I2`, `I7` | Assets / liabilities | Balance snippet |
 | `I12`, `I13` | State patrimony | Usually irrelevant for private cos — hide unless non-zero |
 
-Two response shapes: with `i[]` indicators vs empty array (no filing for that year). Show “Nu există bilanț depus” per year, not a hard error.
+Two response shapes: with `i[]` indicators vs empty array (no filing for that year). A gap in a year means no comparable figure is available for it. Do not say that a statement was not filed unless the serving data says so on its own (`src/features/private-companies/lib/financial-qualification.ts`).
 
 ### Entity kinds in same APIs
 
