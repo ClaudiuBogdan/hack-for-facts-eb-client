@@ -16,7 +16,7 @@ function LegalActRoutePage() {
   const router = useRouter()
   const late = loaderData?.ssrStatus === 'timed-out'
   // The address (path and search, never the hash), followed only while the render is late: otherwise the selector
-  // picks a constant, so a move on the page (`?nod=`, the skip link's `#reader-content`) never re-renders the act's
+  // picks a constant, so a move on the page (`?nod=`, the skip link's `#act-text`) never re-renders the act's
   // whole page through this hook, and a jump within the page never counts as a new address.
   const address = useLocation({ select: (location) => (late ? `${location.pathname}${location.searchStr}` : '') })
 

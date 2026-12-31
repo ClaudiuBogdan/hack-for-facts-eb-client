@@ -351,7 +351,13 @@ type SegmentProps = {
 function MarkedSegment({ segment }: SegmentProps) {
   const mark = actionableMark(segment);
   if (mark === null) return <>{segment.text}</>;
-  return <MarkElement mark={mark} text={segment.text} />;
+  const element = <MarkElement mark={mark} text={segment.text} />;
+  // The source's strike stays on the words whatever else they are: a link or an emphasis inside it is struck too.
+  return mark.kind !== "struck" && segment.marks.some((one) => one.kind === "struck") ? (
+    <s className={STRUCK_TEXT_CLASS}>{element}</s>
+  ) : (
+    element
+  );
 }
 
 function MarkElement({
@@ -429,7 +435,8 @@ function RunSpan({
     run.role !== undefined ? RUN_ROLE_CLASS[run.role] : undefined;
   // Role rows fold into runs, so a struck TTL/DEN/BDY arrives here rather
   // than as a block — same visible-strikethrough treatment (2026-08-26).
-  const struckClass = run.struck !== undefined ? STRUCK_TEXT_CLASS : undefined;
+  // A 'partial' one is drawn by its exact marks, as a block's is.
+  const struckClass = run.struck === "full" ? STRUCK_TEXT_CLASS : undefined;
   return (
     <span
       {...(run.role !== undefined && { "data-role": run.role })}

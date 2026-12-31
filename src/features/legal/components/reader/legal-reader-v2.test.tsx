@@ -117,6 +117,14 @@ const readerText = (container: HTMLElement) =>
 const requestedIds = () => vi.mocked(fetchLegalRender).mock.calls.map(([id]) => id)
 
 describe('ActReadingLayout on legal_v2', () => {
+  it('leaves the page its one main part, and leads to the text\'s place also when there is no text', () => {
+    vi.mocked(fetchLegalRender).mockReturnValueOnce(new Promise(() => undefined))
+    const { container } = render(<ActReadingLayout act={legalActDetailV2Fixture} lead={null} fisa={null} />)
+    expect(container.querySelector('main')).toBeNull()
+    const place = container.querySelector(screen.getByRole('link', { name: 'Sari la textul actului' }).getAttribute('href') ?? '')
+    expect(place).toHaveAttribute('tabindex', '-1')
+  })
+
   beforeEach(() => {
     vi.mocked(fetchLegalRender).mockClear()
     vi.mocked(resolveLegalDocument).mockClear()
