@@ -67,7 +67,8 @@ type ChangeRow = Awaited<ReturnType<typeof fetchRecentChangesPage>>['items'][num
  * and the twenty-nine before it). New laws and approved ordinances are left out, as on the Modificări page (owner,
  * 28 November 2026: "Same rule now"). The count is its own read (the server scans for it), so its failure leaves the list.
  * When the newest change is older than the window the count is zero by construction: the sentence says the
- * date instead.
+ * date instead. The two reads can be of different minutes (one failed and was tried again, midnight, acts added in
+ * between): a count that contradicts the dates of the rows is not said.
  */
 export function ChangesBand() {
   const { i18n } = useLingui()
@@ -84,8 +85,13 @@ export function ChangesBand() {
     staleTime: 5 * 60 * 1000,
   })
   const rows = feed.data?.items ?? []
-  const newest = rows.find((row) => row.effectiveDate !== null)?.effectiveDate ?? null
-  const inWindow = count.data ?? null
+  const dates = rows.flatMap((row) => row.effectiveDate ?? [])
+  const newest = dates[0] ?? null
+  const shown = dates.filter((date) => date >= since).length
+  const counted = count.data ?? null
+  // With an older row below them, the rows of the window are all here: the count is then exactly theirs.
+  const isTold = counted !== null && (shown < dates.length ? counted === shown : counted >= shown)
+  const inWindow = isTold ? counted : null
   let lede: ReactNode
   if (inWindow !== null && inWindow > 0) {
     lede = (

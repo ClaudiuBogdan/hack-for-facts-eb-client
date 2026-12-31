@@ -235,7 +235,26 @@ describe('the lists of the legislation hub, read on the server', () => {
     expect(seedOf(await later, hubChangesKey(TODAY))).toBeDefined()
   })
 
-  it('an older count does not stand beside newer rows once its next read failed', async () => {
+  it.each([
+    ['could not be read', () => { throw new Error('down') }],
+    ['name an act that is not in search', null],
+  ])('a render waits for no count when the rows %s', async (_why, feed) => {
+    vi.useFakeTimers()
+    if (feed) api.answers.legislationChangesFeed = feed
+    else api.answers.legislationActsIndexing = (variables) => aliased(variables, (actId) => (actId === '168745' ? { indexing: 'CLOSED', indexingReason: 'REPEALED' } : OPEN))
+    api.answers.legislationChangesCount = () => new Promise(() => undefined)
+    const { readHubListsForSsr } = await freshServer()
+    let seeds: Awaited<ReturnType<typeof readHubListsForSsr>> | null = null
+    void readHubListsForSsr(TODAY).then((read) => void (seeds = read))
+    await vi.advanceTimersByTimeAsync(50)
+    expect(seeds).not.toBeNull()
+    expect(seedOf(seeds ?? [], hubCodesKey)).toBeDefined()
+    expect(seedOf(seeds ?? [], hubChangesKey(TODAY))).toBeUndefined()
+    // The count's own read goes on: it started with the rows.
+    expect(api.calls).toContain('legislationChangesCount')
+  })
+
+  it('a count read more than five minutes before the rows does not stand beside them, as after a failed read of the count', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T08:00:00Z') })
     const { readHubListsForSsr } = await freshServer()
     await readHubListsForSsr(TODAY)
@@ -256,7 +275,7 @@ describe('the lists of the legislation hub, read on the server', () => {
   it.each([
     ['later the same day', '2026-12-24T08:00:00Z', '2026-12-24T08:06:00Z', '2026-12-24', '2026-11-25'],
     ['just after midnight', '2026-12-24T21:58:00Z', '2026-12-24T22:01:00Z', '2026-12-25', '2026-11-26'],
-  ])('a newer count does not stand beside older rows once their next read failed, %s', async (_when, before, after, day, since) => {
+  ])('a count read more than five minutes after the rows, or on the next day, does not stand beside them, as after a failed read of the rows: %s', async (_when, before, after, day, since) => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(before) })
     const { readHubListsForSsr } = await freshServer()
     await readHubListsForSsr(TODAY)

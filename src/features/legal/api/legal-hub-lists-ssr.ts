@@ -98,11 +98,12 @@ async function fetchCount(today: string, signal: AbortSignal | undefined): Promi
 
 /** The bands' reads the server could fill; `today` is the Bucharest day, as the changes band takes it. */
 export async function readHubListsForSsr(today: string): Promise<readonly HubListSeed[]> {
-  const [codes, linked, changes, counted] = await Promise.all([
+  // Started with the rows; waited for, up to the same limit, only where there are rows of today to set it above.
+  const counting = readCount('changes', (signal) => fetchCount(today, signal), { isCurrent: (kept) => kept.today === today })
+  const [codes, linked, changes] = await Promise.all([
     readCodes('codes', fetchCodes),
     readLinkedCodes('codes', (signal) => fetchIndexedActs(CODE_ACTS, signal)),
     readChanges('changes', (signal) => fetchChanges(today, signal), { isCurrent: (kept) => kept.today === today }),
-    readCount('changes', (signal) => fetchCount(today, signal), { isCurrent: (kept) => kept.today === today }),
   ])
   const seeds: HubListSeed[] = []
   if (codes) {
@@ -116,9 +117,10 @@ export async function readHubListsForSsr(today: string): Promise<readonly HubLis
     // browser takes them for old whatever their age. The count is of the last thirty days, so it does not stand.
     const isToday = changes.today === today
     seeds.push({ queryKey: hubChangesKey(until), data: changes.page, readAt: isToday ? changes.readAt : 0 })
-    // Nor does one read much earlier or later than the rows, as after a failed read of either: its sentence and the
-    // rows could contradict each other.
-    if (isToday && counted?.today === today && Math.abs(changes.readAt - counted.readAt) <= CHANGES_KEPT.keepMs) {
+    // Nor does one read much earlier or later than the rows, as after a failed read of either: it could count changes
+    // the rows do not show.
+    const counted = isToday ? await counting : undefined
+    if (counted?.today === today && Math.abs(changes.readAt - counted.readAt) <= CHANGES_KEPT.keepMs) {
       seeds.push({ queryKey: hubChangesCountKey(since, until), data: counted.count, readAt: counted.readAt })
     }
   }
