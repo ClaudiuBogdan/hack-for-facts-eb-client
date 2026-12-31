@@ -36,7 +36,7 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 | D1, variants | The bare URL (and its `?lang=en` twin) is the indexed page. Any of the page's own view-state search keys other than `lang` makes a variant: `noindex,follow`, no canonical, no `og:url`, no hreflang. |
 | D3, markdown | A page answers markdown only from its **own renderer**, written from its loader data. There is no HTML-to-markdown converter. A page without one answers markdown requests with HTML (never TanStack's 500). |
 | D5 | Entities named after a person are treated like any other; nothing beyond what the page prints goes anywhere (C13). |
-| Titles | "Name — Context — Transparenta.eu", using the page heading's casing. |
+| Titles | "Name — Context — Transparenta.eu", using the page heading's casing. The title of a town hall, and of an authority with public enterprises, names its county, "Comuna Izvoarele (Giurgiu) — …", when the name does not already say it by whole words, except in Bucharest (`src/lib/name-with-county.ts`). |
 | Held | Page caching (all pages stay `private, no-store`), generated sitemaps (owner, 1 Dec: approved for every detail type, released step by step; see Discovery files), indexing on Chronos dev, `llms-full.txt`, `/skills/SKILL.md`. |
 
 ## The page contract, and how `/entities/$cui` meets it

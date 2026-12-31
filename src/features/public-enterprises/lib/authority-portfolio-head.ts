@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
 import { serializeForInlineScript } from '@/lib/inline-script-json'
+import { countyOutsideBucharest, nameWithCounty } from '@/lib/name-with-county'
 import { breadcrumbList, localizedPageUrl } from '@/lib/page-head'
 
 /**
@@ -20,6 +21,8 @@ export type AuthorityPortfolioSeo = {
   readonly cui: string
   /** As ANAF's list spells it, else the announcements, else its budget record; null when no source names it (not indexed). */
   readonly name: string | null
+  /** From its budget record; null when it has none. */
+  readonly county: string | null
   /** The enterprises ANAF's list puts under it. */
   readonly listed: number
   /** The enterprises only AMEPIP's selection announcements name it for. */
@@ -47,7 +50,9 @@ export function buildAuthorityPortfolioHead(seo: AuthorityPortfolioSeo, locale: 
   const canonical = english ? englishUrl : romanianUrl
   const { cui, listed, announcedOnly, year } = seo
   const name = seo.name ?? translator._(msg`Autoritatea cu CUI ${cui}`)
-  const title = `${translator._(msg`${name}: întreprinderile publice`)} — Transparenta.eu`
+  // Local councils of one name are told apart in the title. The placeholder keeps the name `name`: it is part of the message's catalogue id.
+  const titleOf = (name: string) => `${translator._(msg`${name}: întreprinderile publice`)} — Transparenta.eu`
+  const title = titleOf(nameWithCounty(name, countyOutsideBucharest(seo.county)))
   const description =
     listed > 0
       ? translator._(msg`Întreprinderile publice pe care lista ANAF le pune sub ${name} (${listed}), cu starea fiecăreia după fiecare sursă și cifrele din ${year}.`)

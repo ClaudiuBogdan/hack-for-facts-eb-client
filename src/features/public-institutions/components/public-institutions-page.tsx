@@ -1,14 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { EntityAnalyticsFilter } from '@/components/filters/EntityAnalyticsFilter'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { keepLanguage } from '@/lib/keep-language'
 import { cn } from '@/lib/utils'
 import { PublicInstitutionsAgentTools } from '../agent/public-institutions-agent-tools'
 import { usePublicInstitutionsPage, type PublicInstitutionsState } from '../hooks/use-public-institutions-page'
-import type { Preferences } from '../lib/public-institutions-selection'
-import { coverageText } from '../lib/public-institutions-text'
+import { figuresQueryOptions } from '../api/public-institutions-queries'
+import { figuresRead, type Preferences } from '../lib/public-institutions-selection'
+import { addsEveryInstitution, coverageText, perInhabitantBaseText, transfersTwiceText } from '../lib/public-institutions-text'
 import { PublicInstitutionsBreakdown } from './public-institutions-breakdown'
 import { PublicInstitutionsBar, PublicInstitutionsFigures } from './public-institutions-figures'
 import { PublicInstitutionsHead } from './public-institutions-head'
@@ -25,6 +30,53 @@ import { PublicInstitutionsRanking } from './public-institutions-ranking'
  * readers make; every other filter is the old page's panel, in a sheet. The
  * address keeps the old page's keys, so its links carry over.
  */
+
+/**
+ * What the figures cover, in words beside them and in the server's answer (a pop-up is drawn only in a browser).
+ * A total of every institution can count twice the money one public budget passes to another: said in two sentences
+ * under that total, the second naming where spending without transfers is, for the same year. Only when the total is
+ * there: not while its read is on its way, after it failed, or when it holds no amount for the year (the figures' own
+ * read, which the server makes for the HTML). The two totals are never set against each other: the page behind the
+ * link says where its own figure comes from. An amount per inhabitant names the population it is divided by, with or
+ * without a total, as long as the ranking has rows. Any other selection gets no line.
+ */
+function FiguresNote({ page }: { readonly page: PublicInstitutionsState }) {
+  const { selection } = page
+  const series = useQuery(figuresQueryOptions(selection))
+  const year = selection.year
+  const total =
+    year == null || figuresRead(selection) == null || series.isError
+      ? null
+      : series.data?.find((one) => one.seriesId === 'total')?.data.find((point) => Number(point.x) === year)?.y
+  const rows = !page.ranking.isError && (page.ranking.data?.nodes.length ?? 0) > 0
+  const said = page.perCapita ? rows : total != null && addsEveryInstitution(selection.filter)
+  if (!said) return null
+  return (
+    <RuledFrame className="border-b py-3">
+      <p role="note" className="text-xs leading-5 text-muted-foreground">
+        {page.perCapita ? (
+          perInhabitantBaseText()
+        ) : (
+          <>
+            {transfersTwiceText()}{' '}
+            <Trans>
+              Cheltuielile publice fără aceste transferuri sunt pe pagina{' '}
+              <Link
+                to="/national-budget"
+                // The same year as the total above: the national budget's bare page opens on its last whole year.
+                search={((previous: Record<string, unknown>) => ({ ...keepLanguage(previous), an: year ?? undefined })) as never}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Bugetul național
+              </Link>
+              .
+            </Trans>
+          </>
+        )}
+      </p>
+    </RuledFrame>
+  )
+}
 
 /** Where the figures come from, once, at the foot. */
 function SourceLine({ page }: { readonly page: PublicInstitutionsState }) {
@@ -93,6 +145,7 @@ export function PublicInstitutionsView({ page }: { readonly page: PublicInstitut
       <PublicInstitutionsHead page={page} onFilters={() => page.setFiltersOpen(true)} />
       <PublicInstitutionsBar page={page} sections={!empty} />
       {empty ? null : <PublicInstitutionsFigures page={page} />}
+      {empty ? null : <FiguresNote page={page} />}
       <RuledFrame className="py-6 sm:py-8">
         <PublicInstitutionsRanking page={page} />
       </RuledFrame>

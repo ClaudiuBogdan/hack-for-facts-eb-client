@@ -88,6 +88,29 @@ describe('buildEntityWebMcpTools', () => {
     expect(JSON.stringify(result)).not.toContain('Not on the page')
   })
 
+  it('names the base of the population it gives: by domicile, on the budget view and on the INS tab', async () => {
+    // No table: Bucharest's sectors, such as this page's own city, are not in INS's table POP107D.
+    const sources = ['Budget execution reports of public entities, published by the Ministry of Finance', 'Population by domicile on 1 January: INS']
+    const budget = tools()
+    const ins = tools({ search: { view: 'ins' }, readDetails: () => undefined, readIdentity: () => ({ uat: { population: 2124150 } as never, annualPopulation: { year: 2025, population: 2124150 } as never }) })
+    for (const { byName, signal } of [budget, ins]) {
+      const result = (await byName('get_entity_summary').execute({}, { signal })) as { readonly sources: readonly string[] }
+      expect(result.sources).toEqual(sources)
+      expect(JSON.stringify(result)).not.toMatch(/resident|POP107D/iu)
+    }
+  })
+
+  it('names that base under the evolution too, when its amounts are per inhabitant', async () => {
+    const perInhabitant = (points: Array<[string, number]>) => ({ ...series(points), yAxis: { name: 'A', type: 'FLOAT' as const, unit: 'RON/capita' } })
+    const details = { cui: '4267117', name: 'MUNICIPIUL BUCURESTI', totalIncome: 100, totalExpenses: 90, budgetBalance: 10, incomeTrend: perInhabitant([['2025', 100]]), expenseTrend: perInhabitant([['2025', 90]]), balanceTrend: perInhabitant([['2025', 10]]) }
+    const { byName, signal } = tools({ search: { year: 2025, normalization: 'per_capita' }, readDetails: () => details as never })
+
+    expect(await byName('get_entity_budget_evolution').execute({}, { signal })).toMatchObject({ unit: 'RON/capita', perInhabitantBase: 'Population by domicile on 1 January: INS' })
+    // In total amounts the answer has no such field.
+    expect(await tools().byName('get_entity_budget_evolution').execute({}, { signal })).not.toHaveProperty('perInhabitantBase')
+    expect(tools().byName('get_entity_budget_evolution').description).toContain('`perInhabitantBase`')
+  })
+
   it('names the tab the page shows, never an unknown word of the address', async () => {
     const { byName, signal } = tools({ search: { view: 'other-word' } })
     const result = await byName('get_entity_summary').execute({}, { signal })

@@ -23,6 +23,28 @@ export type ShareRouter = RouterState & {
 
 export type ShareNavigate = (opts: { href: string; replace?: boolean }) => unknown;
 
+// The no-script link cannot rely on the client router to remap the destination.
+// Return a site-relative path, even when the configured site has another host.
+export function shareFallback(value: string, siteUrl: string | undefined) {
+  if (!siteUrl || !value.trim()) return null;
+  try {
+    const site = new URL(siteUrl);
+    const target = new URL(value, site);
+    if (
+      (target.protocol !== 'https:' && target.protocol !== 'http:') ||
+      target.origin !== site.origin ||
+      target.username || target.password || target.pathname.startsWith('//')
+    ) return null;
+
+    return {
+      href: target.pathname + target.search + target.hash,
+      chart: /^\/charts(?:\/|$)/u.test(target.pathname),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function buildShareRedirectHref(
   router: ShareRouter,
   redirectUrl: string,

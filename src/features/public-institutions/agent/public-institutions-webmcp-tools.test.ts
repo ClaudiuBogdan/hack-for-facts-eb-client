@@ -229,7 +229,61 @@ describe('buildPublicInstitutionsWebMcpTools', () => {
       inflationAdjusted: false,
       language: 'en',
     })
-    expect(result.sources).toContain('Population: INS')
+    // The base is named: local budgets are divided by people with a registered domicile, the national budget by residents.
+    // No table: Bucharest's sectors are not in INS's table POP107D.
+    expect(result.sources).toEqual(['Monthly budget execution reports published by ANAF', 'Population by domicile on 1 January: INS'])
+    expect(JSON.stringify(result)).not.toMatch(/resident|POP107D/iu)
+  })
+
+  it('says where every institution’s expenses are listed that transfers between budgets are in them twice, and where spending without them is', async () => {
+    for (const report_type of [PRINCIPAL_REPORT, DETAILED_REPORT]) {
+      const { transfersCountedTwice } = await read(pageOf({ filter: { ...yearFilter(2024), report_type } }, LEI_NOMINAL))
+      // "Can": of 100 sent, the other budget may have spent 60. The national budget's address is for the same year.
+      expect(transfersCountedTwice, report_type).toBe(
+        `Added up, these amounts are not what the state spent: money that one public budget passes to another (economic titles 51.01 and 51.02) can be in them twice, when it is sent and when it is spent. What the state spent is at ${SITE}/national-budget?an=2024 (the general consolidated budget), another source: never subtract one from the other to find what was counted twice.`,
+      )
+    }
+    // An English reader stays in English there.
+    expect((await read(pageOf({ filter: yearFilter(2024) }, LEI_NOMINAL), 'en')).transfersCountedTwice).toContain(`${SITE}/national-budget?an=2024&lang=en (the general`)
+    // The rows of a span of years are every institution's too: no year in the address, since the selection has none.
+    expect((await read(pageOf({ filter: { ...yearFilter(2024), report_period: yearPeriod(2019, 2023) } }, EURO_ADJUSTED))).transfersCountedTwice).toContain(`${SITE}/national-budget (the general`)
+    // The tool's description sends the reader to it, and says what null means: not checked, never "none".
+    expect(tools().byName('get_institutions_ranking').description).toContain('A sum of rows can count transfers between budgets twice (`transfersCountedTwice`; null: not checked).')
+  })
+
+  it('says nothing of transfers for one institution, a place, a category, a selection that leaves them out, income or amounts per inhabitant', async () => {
+    const quiet: readonly Record<string, unknown>[] = [
+      { entity_cuis: ['4305857'] },
+      { main_creditor_cui: '4267117' },
+      { county_codes: ['CJ'] },
+      { is_uat: true },
+      { functional_prefixes: ['65.'] },
+      { economic_prefixes: ['10.'] },
+      { exclude_transfers: true },
+      { exclude: { economic_prefixes: ['51.01', '51.02'] } },
+      { account_category: 'vn' },
+      { normalization: 'per_capita' },
+      { normalization: 'percent_gdp' },
+      { report_type: SECONDARY_REPORT },
+    ]
+    for (const filter of quiet) expect(await read(pageOf({ filter: { ...yearFilter(2024), ...filter } }, LEI_NOMINAL)), JSON.stringify(filter)).toMatchObject({ transfersCountedTwice: null })
+  })
+
+  it('says nothing of transfers where it returns no rows: the read on its way or failed, no institution found, a later page', async () => {
+    const without: readonly Partial<PublicInstitutionsToolsPage['ranking']>[] = [
+      { data: undefined },
+      { data: undefined, isError: true, error: new Error('503') },
+      { data: { nodes: [], pageInfo: { totalCount: 0, hasNextPage: false, hasPreviousPage: false } } },
+    ]
+    for (const ranking of without) {
+      const shown = pageOf({ filter: yearFilter(2024) }, LEI_NOMINAL)
+      expect(await read({ ...shown, ranking: { ...shown.ranking, ...ranking } })).toMatchObject({ rows: [], transfersCountedTwice: null })
+    }
+    expect(await read(pageOf({ filter: yearFilter(2024), page: 2 }, LEI_NOMINAL))).toMatchObject({ rows: [], transfersCountedTwice: null })
+  })
+
+  it('finds no filtered selection in an older address’s `reporting_years`, which no request sends', async () => {
+    expect((await read(pageOf({ filter: { ...yearFilter(2024), reporting_years: [2024] } }, LEI_NOMINAL))).entityPages.amountsMayDiffer).toEqual([])
   })
 
   it('names why an institution page may show another amount, as the link opens it: a category, a non-annual period, % of GDP', async () => {

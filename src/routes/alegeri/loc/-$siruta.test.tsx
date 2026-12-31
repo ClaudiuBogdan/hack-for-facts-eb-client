@@ -110,6 +110,31 @@ describe('/alegeri/loc/$siruta', () => {
     expect(commune.meta[0]?.['title']).toMatch(/^Sânger \(Mureș\) — /u)
   })
 
+  /** The head's three names of a place: its title, its structured data and the last step of its breadcrumb. */
+  const namesOf = (name: string, countyCode: string, locale: string, shape = 'locality') => {
+    const head = route.head({ params: { siruta: '1' }, loaderData: { siruta: '1', identity: { siruta: '1', name, countyCode, countyName: null, shape } }, match: { context: { locale } } })
+    const [page, trail] = head.scripts.map(({ children }) => JSON.parse(children)) as [{ about: { name: string } }, { itemListElement: { name: string }[] }]
+    return [head.meta[0]?.['title']?.split(' — ')[0], page.about.name, trail.itemListElement[trail.itemListElement.length - 1]?.name]
+  }
+
+  // The six places whose name holds their county's only inside a longer word („Alba" in „Albac").
+  it.each([
+    ['ALBAC', 'AB', 'Albac (Alba)'],
+    ['VĂRĂDIA DE MUREȘ', 'AR', 'Vărădia de Mureș (Arad)'],
+    ['ORAȘ OCNA SIBIULUI', 'SB', 'Oraș Ocna Sibiului (Sibiu)'],
+    ['ORAȘ MIERCUREA SIBIULUI', 'SB', 'Oraș Miercurea Sibiului (Sibiu)'],
+    ['POIANA SIBIULUI', 'SB', 'Poiana Sibiului (Sibiu)'],
+    ['MUNICIPIUL TIMIȘOARA', 'TM', 'Municipiul Timișoara (Timiș)'],
+  ])('says the county of %s everywhere the head names it', (name, countyCode, expected) => {
+    for (const locale of ['ro', 'en']) expect(namesOf(name, countyCode, locale)).toEqual([expected, expected, expected])
+  })
+
+  it('leaves the county out where the name says it as a word, and for the Capital', () => {
+    expect(namesOf('MUNICIPIUL SATU MARE', 'SM', 'ro')[0]).toBe('Municipiul Satu Mare')
+    expect(namesOf('DĂRĂȘTI-ILFOV', 'IF', 'ro')[0]).toBe('Dărăști-Ilfov')
+    for (const locale of ['ro', 'en']) expect(namesOf('MUNICIPIUL BUCUREȘTI', 'B', locale, 'capital')[0]).not.toContain('(')
+  })
+
   it.each([['ro', ''], ['en', '?lang=en']])('gives the page one address in %s: its canonical, its structured data and its breadcrumb', (locale, query) => {
     const head = route.head({ params: { siruta: '54975' }, loaderData: { siruta: '54975', identity: IDENTITY }, match: { context: { locale, siteUrl: 'https://request.example' } } })
     const [page, trail] = head.scripts.map(({ children }) => JSON.parse(children)) as [{ '@type': string; url: string; inLanguage: string }, { itemListElement: { item: string }[] }]

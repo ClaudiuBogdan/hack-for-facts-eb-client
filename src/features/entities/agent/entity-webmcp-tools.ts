@@ -72,6 +72,9 @@ const OpenInput = z.object({ cui: z.string().describe('The entity CUI (fiscal co
 
 const NO_INPUT = z.object({}).strict()
 
+/** The population beside an institution, and under its amounts per inhabitant. No table named: Bucharest's sectors come from other INS publications than POP107D. */
+const POPULATION_SOURCE = 'Population by domicile on 1 January: INS'
+
 function schemaOf(schema: z.ZodType): Readonly<Record<string, unknown>> {
   return z.toJSONSchema(schema, { io: 'input' }) as Readonly<Record<string, unknown>>
 }
@@ -167,7 +170,8 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
       status: showsBudget && !details ? 'loading' : 'ready',
       partialYear: view.period === 'YEAR' && isPartialYear(String(view.year), details),
       executionSource: figures ? { publisher: 'Ministerul Finanțelor', reportsPortal: FOREXEBUG_REPORTS_URL } : null,
-      sources: ['Budget execution reports of public entities, published by the Ministry of Finance', 'Population: INS'],
+      // The header's population on every tab is the year's population by domicile (the API's `annualPopulation`), never residents.
+      sources: ['Budget execution reports of public entities, published by the Ministry of Finance', POPULATION_SOURCE],
       url: entityCiteUrl(cite),
       markdownUrl: showsBudget ? entityCiteUrl({ ...cite, markdown: true }) : null,
     }
@@ -184,9 +188,12 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
     // The chart's axis, gaps included.
     const missing = [...(details?.incomeTrend?.missingPeriods ?? []), ...(details?.expenseTrend?.missingPeriods ?? []), ...(details?.balanceTrend?.missingPeriods ?? [])]
     const periods = [...new Set([...revenue.keys(), ...spending.keys(), ...balance.keys(), ...missing])].sort()
+    const unit = details?.incomeTrend?.yAxis?.unit ?? null
     return {
       status: details ? 'ready' : 'loading',
-      unit: details?.incomeTrend?.yAxis?.unit ?? null,
+      unit,
+      // Amounts per inhabitant (the API's unit says so, „RON/capita”) name the population they are divided by.
+      ...(unit?.includes('/capita') ? { perInhabitantBase: POPULATION_SOURCE } : {}),
       priceBaseYear: adjusted ? (details?.cpiBaseYear ?? null) : null,
       periods: periods.map((period) => ({
         period,
@@ -217,7 +224,7 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
       name: 'get_entity_budget_evolution',
       title: 'Budget evolution',
       description:
-        "The entity's revenue, spending and balance for every period the page's evolution chart shows, in the chart's unit. A year whose twelve months are not all loaded yet is partial (`partial: true`): its reports cover only the months published so far. Cite `url`.",
+        "The entity's revenue, spending and balance for every period the page's evolution chart shows, in the chart's unit; per inhabitant, `perInhabitantBase` names the population. A year whose twelve months are not all loaded yet is partial (`partial: true`): its reports cover only the months published so far. Cite `url`.",
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true },
       execute: async (input: Record<string, unknown>) => {

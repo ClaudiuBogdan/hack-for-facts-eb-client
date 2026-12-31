@@ -17015,7 +17015,7 @@ msgstr "What each party gained"
 
 #: src/features/budget-map/lib/map-page-measures.ts:70
 msgid "Ce a cheltuit primăria în {year}, în lei pe locuitor"
-msgstr "What the city hall spent in {year}, in lei per resident"
+msgstr "What the city hall spent in {year}, in lei per inhabitant"
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:431
 #~ msgid "ce a cumpărat"
@@ -17055,7 +17055,7 @@ msgstr "What the institution bought, according to SEAP: direct purchases and con
 
 #: src/features/budget-map/lib/map-page-measures.ts:67
 msgid "Ce a încasat primăria în {year}, în lei pe locuitor"
-msgstr "What the city hall collected in {year}, in lei per resident"
+msgstr "What the city hall collected in {year}, in lei per inhabitant"
 
 #: src/features/procurement/components/contract/contract-context.tsx:278
 msgid "Ce a mai atribuit {authority} firmei {supplier}, din 2019 încoace."
@@ -17145,7 +17145,7 @@ msgstr "What the map shows"
 
 #: src/features/budget-map/lib/map-page-measures.ts:70
 msgid "Ce au cheltuit primăriile și consiliul județean în {year}, în lei pe locuitor"
-msgstr "What the city halls and the county council spent in {year}, in lei per resident"
+msgstr "What the city halls and the county council spent in {year}, in lei per inhabitant"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:81
 msgid "Ce au hotărât românii la referendumuri, 1991–2019"
@@ -17153,7 +17153,7 @@ msgstr "What Romanians decided in referendums, 1991–2019"
 
 #: src/features/budget-map/lib/map-page-measures.ts:67
 msgid "Ce au încasat primăriile și consiliul județean în {year}, în lei pe locuitor"
-msgstr "What the city halls and the county council collected in {year}, in lei per resident"
+msgstr "What the city halls and the county council collected in {year}, in lei per inhabitant"
 
 #: src/features/national-budget/home/components/person-debt.tsx:257
 #~ msgid "Ce cheltuie statul peste încasări se acoperă din împrumuturi, care se dau înapoi cu dobândă din bugetele anilor următori."
@@ -18680,7 +18680,7 @@ msgstr "Spending by functional chapter"
 
 #: src/features/budget-map/lib/map-page-measures.ts:80
 msgid "Cheltuieli pe locuitor"
-msgstr "Spending per resident"
+msgstr "Spending per inhabitant"
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:733
 #: src/features/national-budget/home/components/person-head.tsx:297
@@ -18752,15 +18752,15 @@ msgstr "The spending by chapter could not be read just now; the page shows it."
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:38
 msgid "Cheltuielile pe locuitor ale instituțiilor publice"
-msgstr "Public institutions' spending per resident"
+msgstr "Public institutions' spending per inhabitant"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:36
 msgid "Cheltuielile pe locuitor ale primăriilor"
-msgstr "Town halls' spending per resident"
+msgstr "Town halls' spending per inhabitant"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:37
 msgid "Cheltuielile pe locuitor ale primăriilor și consiliilor județene"
-msgstr "Town halls' and county councils' spending per resident"
+msgstr "Town halls' and county councils' spending per inhabitant"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:40
 msgid "Cheltuielile primăriilor"
@@ -18774,9 +18774,13 @@ msgstr "Town halls' and county councils' spending"
 msgid "cheltuielile publice"
 msgstr "public spending"
 
+#: src/features/public-institutions/components/public-institutions-page.tsx:61
+msgid "Cheltuielile publice fără aceste transferuri sunt pe pagina <0>Bugetul național</0>."
+msgstr "Public spending without these transfers is on the <0>National budget</0> page."
+
 #: src/routes/public-institutions.tsx:41
 msgid "Cheltuielile și veniturile primăriilor, consiliilor județene, ministerelor, școlilor și spitalelor, an de an, în total sau pe locuitor, din date ANAF."
-msgstr "Spending and revenue of town halls, county councils, ministries, schools and hospitals, year by year, in total or per resident, from ANAF data."
+msgstr "Spending and revenue of town halls, county councils, ministries, schools and hospitals, year by year, in total or per inhabitant, from ANAF data."
 
 #: src/features/landing/lib/landing-groups.ts:64
 #~ msgid "Cheltuielile statului pe capitole, de la minister la linie bugetară."
@@ -35079,7 +35083,7 @@ msgstr "Glosar și note de onestitate a datelor."
 msgid "Go back"
 msgstr "Go back"
 
-#: src/routes/share.$code.tsx:88
+#: src/routes/share.$code.tsx:114
 msgid "Go back home"
 msgstr "Go back home"
 
@@ -35623,7 +35627,7 @@ msgstr "the Government and ministries, Romania's contribution to the EU budget, 
 msgid "Hands-On Activity"
 msgstr "Hands-On Activity"
 
-#: src/routes/share.$code.tsx:65
+#: src/routes/share.$code.tsx:89
 msgid "Hang tight while we resolve and redirect you to the destination."
 msgstr "Hang tight while we resolve and redirect you to the destination."
 
@@ -36918,6 +36922,10 @@ msgstr "in the same place"
 #: src/features/elections/hooks/use-issue-descriptions.ts:26
 msgid "În același proces-verbal apar valori diferite pentru aceeași rubrică de total."
 msgstr "The same report gives different values for the same total."
+
+#: src/features/public-institutions/lib/public-institutions-text.ts:194
+msgid "În acest total, banii trecuți de la un buget public la altul se pot număra de două ori: când sunt trimiși și când sunt cheltuiți."
+msgstr "In this total, money passed from one public budget to another can be counted twice: when it is sent and when it is spent."
 
 #: src/features/procurement/components/contract/contract-block.tsx:524
 msgid "în acordul-cadru cu încă {count}"
@@ -39436,8 +39444,12 @@ msgid "Instituțiile subordonate nu au putut fi citite acum; pagina le arată."
 msgstr "The subordinate institutions could not be read just now; the page shows them."
 
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:57
-msgid "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se numără de două ori."
-msgstr "Institutions send money to other public budgets (for example, from the state budget to local budgets). Added to the spending of those who receive it, the same money is counted twice."
+#~ msgid "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se numără de două ori."
+#~ msgstr "Institutions send money to other public budgets (for example, from the state budget to local budgets). Added to the spending of those who receive it, the same money is counted twice."
+
+#: src/features/public-institutions/components/public-institutions-breakdown.tsx:57
+msgid "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se pot număra de două ori."
+msgstr "Institutions send money to other public budgets (for example, from the state budget to local budgets). Added to the spending of those who receive it, the same money can be counted twice."
 
 #: src/features/procurement/components/home/home-parties-band.tsx:146
 msgid "Instituțiile, de la cea mai mare"
@@ -40000,7 +40012,7 @@ msgstr "Invalid map configuration"
 #~ msgid "Invalid map link"
 #~ msgstr "Invalid map link"
 
-#: src/routes/share.$code.tsx:81
+#: src/routes/share.$code.tsx:106
 msgid "Invalid or expired link"
 msgstr "Invalid or expired link"
 
@@ -51195,6 +51207,10 @@ msgstr "Open the public page"
 msgid "Open the series"
 msgstr "Open the series"
 
+#: src/routes/share.$code.tsx:63
+msgid "Open the shared page"
+msgstr "Open the shared page"
+
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:266
 msgid "Open the UAT page"
 msgstr "Open the UAT page"
@@ -53106,15 +53122,19 @@ msgstr "per resident"
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:274
 #: src/features/public-institutions/lib/public-institutions-text.ts:149
 msgid "Pe locuitor"
-msgstr "Per resident"
+msgstr "Per inhabitant"
 
 #: src/features/public-institutions/components/public-institutions-figures.tsx:80
 msgid "Pe locuitor, toată selecția"
-msgstr "Per resident, whole selection"
+msgstr "Per inhabitant, whole selection"
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:538
 msgid "Pe locuitor: achizițiile directe împărțite la populația unității administrativ-teritoriale (INS), calculat de Transparenta.eu."
 msgstr "Per inhabitant: direct purchases divided by the population of the administrative unit (INS), computed by Transparenta.eu."
+
+#: src/features/public-institutions/lib/public-institutions-text.ts:199
+msgid "Pe locuitor: suma împărțită la populația după domiciliu la 1 ianuarie."
+msgstr "Per inhabitant: the amount divided by the population by domicile on 1 January."
 
 #: src/features/procurement/components/procedure/procedure-block.tsx:358
 msgid "Pe lotul {lotNo}; celelalte loturi au alte ponderi."
@@ -55225,7 +55245,7 @@ msgstr "Preparing map creation..."
 msgid "Preparing new alert…"
 msgstr "Preparing new alert…"
 
-#: src/routes/share.$code.tsx:60
+#: src/routes/share.$code.tsx:84
 msgid "Preparing your share link..."
 msgstr "Preparing your share link..."
 
@@ -62985,6 +63005,10 @@ msgstr "Shareable dataset"
 msgid "Shared datasets will appear here when they are published or unlisted for reuse."
 msgstr "Shared datasets will appear here when they are published or unlisted for reuse."
 
+#: src/routes/share.$code.tsx:56
+msgid "Shared page"
+msgstr "Shared page"
+
 #: src/components/charts/components/series-config/SeriesItemMenu.tsx:43
 msgid "Show"
 msgstr "Show"
@@ -65283,18 +65307,26 @@ msgstr "Suma rambursată/decontată din valoarea contractată, plătită efectiv
 msgid "Sumar metrica"
 msgstr "Sumar metrica"
 
+#: src/features/entities/agent/entity-markdown.ts:245
+msgid "Sume în {currency} pe locuitor (populația după domiciliu), la prețuri constante."
+msgstr "Amounts in {currency} per inhabitant (population by domicile), at constant prices."
+
+#: src/features/entities/agent/entity-markdown.ts:246
+msgid "Sume în {currency} pe locuitor (populația după domiciliu), la prețuri curente."
+msgstr "Amounts in {currency} per inhabitant (population by domicile), at current prices."
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:345
 msgctxt "national budget classification"
 msgid "Sume defalcate din TVA (se scad)"
 msgstr "Amounts split off from VAT (deducted)"
 
 #: src/features/entities/agent/entity-markdown.ts:235
-msgid "Sume în {currency} pe locuitor, la prețuri constante."
-msgstr "Amounts in {currency} per inhabitant, at constant prices."
+#~ msgid "Sume în {currency} pe locuitor, la prețuri constante."
+#~ msgstr "Amounts in {currency} per inhabitant, at constant prices."
 
 #: src/features/entities/agent/entity-markdown.ts:236
-msgid "Sume în {currency} pe locuitor, la prețuri curente."
-msgstr "Amounts in {currency} per inhabitant, at current prices."
+#~ msgid "Sume în {currency} pe locuitor, la prețuri curente."
+#~ msgstr "Amounts in {currency} per inhabitant, at current prices."
 
 #: src/features/entities/agent/entity-markdown.ts:238
 msgid "Sume în {currency}, la prețuri constante."
@@ -67255,7 +67287,7 @@ msgstr "The series' values above zero differ in size by many times over, so the 
 msgid "The series' values differ in size by many times over, all above zero, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much."
 msgstr "The series' values differ in size by many times over, all above zero, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much."
 
-#: src/routes/share.$code.tsx:85
+#: src/routes/share.$code.tsx:110
 msgid "The share link you are trying to access is invalid or no longer available."
 msgstr "The share link you are trying to access is invalid or no longer available."
 
@@ -67525,6 +67557,10 @@ msgstr "This is not an employment rate by age group; it is a general intensity i
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:937
 msgid "This is the person who signs the request on behalf of the association."
 msgstr "This is the person who signs the request on behalf of the association."
+
+#: src/routes/share.$code.tsx:67
+msgid "This link cannot be opened here without JavaScript."
+msgstr "This link cannot be opened here without JavaScript."
 
 #: src/features/map-viewer/page/map-viewer-public-page.tsx:368
 msgid "This map does not exist or is no longer public."
@@ -69566,6 +69602,10 @@ msgstr "Tourism"
 msgid "Turism și alte acțiuni economice"
 msgstr "Tourism and other economic affairs"
 
+#: src/routes/share.$code.tsx:61
+msgid "Turn on JavaScript to see the chart."
+msgstr "Turn on JavaScript to see the chart."
+
 #: src/features/statistics/pages/statistics-hub-page.tsx:417
 msgid "Turismul înainte și după pandemie"
 msgstr "Tourism before and after the pandemic"
@@ -70431,7 +70471,7 @@ msgstr "You are here"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:155
 msgid "Unde se cheltuie cel mai mult pe locuitor"
-msgstr "Where the most is spent per resident"
+msgstr "Where the most is spent per inhabitant"
 
 #: src/features/procurement/lib/analytics-questions.ts:94
 msgid "Unde se cumpără cel mai mult, pe locuitor?"
@@ -70460,7 +70500,7 @@ msgstr "Where your locality stands"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:156
 msgid "Unde sunt cele mai mari venituri pe locuitor"
-msgstr "Where revenue per resident is highest"
+msgstr "Where revenue per inhabitant is highest"
 
 #: src/features/justice/lib/analysis-questions.ts:32
 msgid "Unde sunt cele mai multe dosare la 1.000 de locuitori?"
@@ -72284,7 +72324,7 @@ msgstr "Non-profit revenue in {financeYear}"
 
 #: src/features/budget-map/lib/map-page-measures.ts:80
 msgid "Venituri pe locuitor"
-msgstr "Revenue per resident"
+msgstr "Revenue per inhabitant"
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:1077
 msgid "venituri prevăzute"
@@ -72389,15 +72429,15 @@ msgstr "Public institutions' revenue"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:29
 msgid "Veniturile pe locuitor ale instituțiilor publice"
-msgstr "Public institutions' revenue per resident"
+msgstr "Public institutions' revenue per inhabitant"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:27
 msgid "Veniturile pe locuitor ale primăriilor"
-msgstr "Town halls' revenue per resident"
+msgstr "Town halls' revenue per inhabitant"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:28
 msgid "Veniturile pe locuitor ale primăriilor și consiliilor județene"
-msgstr "Town halls' and county councils' revenue per resident"
+msgstr "Town halls' and county councils' revenue per inhabitant"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:31
 msgid "Veniturile primăriilor"
