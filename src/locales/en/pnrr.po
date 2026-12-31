@@ -649,8 +649,8 @@ msgid "Compare figures only when their source currency and fact type match."
 msgstr "Compare figures only when their source currency and fact type match."
 
 #: src/features/pnrr/components/PnrrMapView.tsx:496
-msgid "Compare the location published for each MIPE project record. National projects and records without an exact geographic match are disclosed separately below the map."
-msgstr "Compare the location published for each MIPE project record. National projects and records without an exact geographic match are disclosed separately below the map."
+#~ msgid "Compare the location published for each MIPE project record. National projects and records without an exact geographic match are disclosed separately below the map."
+#~ msgstr "Compare the location published for each MIPE project record. National projects and records without an exact geographic match are disclosed separately below the map."
 
 #: src/features/pnrr/lib/anomaly-definitions.ts:115
 msgid "Compare variants and identify the current row before calculations about totals, progress, or beneficiary."
@@ -923,6 +923,10 @@ msgstr "Done"
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:622
 msgid "Each card keeps its source grain and currency. The explorer never adds allocation, receipts, payments, commitments, or procurement."
 msgstr "Each card keeps its source grain and currency. The explorer never adds allocation, receipts, payments, commitments, or procurement."
+
+#: src/features/pnrr/components/PnrrMapView.tsx:496
+msgid "Each project appears in the county published by MIPE; by locality, in the beneficiary's own locality. National projects and those without a locality are shown separately below the map."
+msgstr "Each project appears in the county published by MIPE; by locality, in the beneficiary's own locality. National projects and those without a locality are shown separately below the map."
 
 #: src/features/pnrr/lib/filter-constants.ts:83
 msgid "Education"

@@ -494,9 +494,9 @@ export function PnrrMapView({
         </h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[var(--pnrr-muted)]">
           <Trans>
-            Compare the location published for each MIPE project record.
-            National projects and records without an exact geographic match are
-            disclosed separately below the map.
+            Each project appears in the county published by MIPE; by locality, in
+            the beneficiary's own locality. National projects and those without a
+            locality are shown separately below the map.
           </Trans>
         </p>
       </div>

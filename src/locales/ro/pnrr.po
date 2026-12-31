@@ -649,8 +649,8 @@ msgid "Compare figures only when their source currency and fact type match."
 msgstr "Compară cifrele doar când moneda sursă și tipul valorii coincid."
 
 #: src/features/pnrr/components/PnrrMapView.tsx:496
-msgid "Compare the location published for each MIPE project record. National projects and records without an exact geographic match are disclosed separately below the map."
-msgstr "Compară localizarea publicată pentru fiecare înregistrare de proiect MIPE. Proiectele naționale și înregistrările fără o potrivire geografică exactă sunt prezentate separat sub hartă."
+#~ msgid "Compare the location published for each MIPE project record. National projects and records without an exact geographic match are disclosed separately below the map."
+#~ msgstr "Compară localizarea publicată pentru fiecare înregistrare de proiect MIPE. Proiectele naționale și înregistrările fără o potrivire geografică exactă sunt prezentate separat sub hartă."
 
 #: src/features/pnrr/lib/anomaly-definitions.ts:115
 msgid "Compare variants and identify the current row before calculations about totals, progress, or beneficiary."
@@ -923,6 +923,10 @@ msgstr "Gata"
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:622
 msgid "Each card keeps its source grain and currency. The explorer never adds allocation, receipts, payments, commitments, or procurement."
 msgstr "Fiecare indicator păstrează unitatea de raportare și moneda din sursă. Alocările, încasările, plățile, angajamentele și achizițiile sunt afișate separat."
+
+#: src/features/pnrr/components/PnrrMapView.tsx:496
+msgid "Each project appears in the county published by MIPE; by locality, in the beneficiary's own locality. National projects and those without a locality are shown separately below the map."
+msgstr "Fiecare proiect apare în județul publicat de MIPE; pe localități, în localitatea beneficiarului. Proiectele naționale și cele fără localitate sunt prezentate separat sub hartă."
 
 #: src/features/pnrr/lib/filter-constants.ts:83
 msgid "Education"
