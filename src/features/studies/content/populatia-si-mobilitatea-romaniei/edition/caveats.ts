@@ -23,5 +23,5 @@ export function caveatOf(key: Key): string | null {
   const start = CAVEATS[key]
   if (!start) return null
   const note: string = captions[key].note ?? ''
-  return note.split(/(?<=[.!?])\s+/u).find((sentence) => sentence.startsWith(start)) ?? null
+  return note.replace(/([.!?])\s+/gu, '$1\0').split('\0').find((sentence) => sentence.startsWith(start)) ?? null
 }
