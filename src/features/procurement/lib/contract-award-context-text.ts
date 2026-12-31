@@ -41,7 +41,7 @@ export function kindMeaning(kind: string | null): string | null {
 /** The year as the page says it: the one in progress ends where the award data does. */
 export function yearSpan(year: number, awardsAsOf: string | null): string {
   if (awardsAsOf === null || Number(awardsAsOf.slice(0, 4)) !== year) return String(year)
-  const day = dayText(awardsAsOf)
+  const day = dayText(awardsAsOf, 'long')
   return t`${year}, până pe ${day}`
 }
 
