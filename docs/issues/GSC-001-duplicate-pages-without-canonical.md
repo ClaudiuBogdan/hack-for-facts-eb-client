@@ -166,13 +166,6 @@ The owner asked (8 December 2026) for every other issue found to be listed here,
 | T20 | After a click inside the site some record pages (an INS set) have no structured data and no canonical until they are loaded from the server: their loader reads nothing in the browser | the record routes' loaders | Nothing for a crawler, which asks the server. |
 | T21 | A court case's page is `noindex` and still names its own address, from `getSiteUrl()`: on a host without `VITE_SITE_URL` the browser adds a second canonical beside the server's | `src/routes/justice/cases/$code/$.tsx` | Name none, as `buildRouteHead` does for a page kept out of search. |
 
-## Test notes
-
-- `tests/integration/elections-contest.spec.ts` ("a mayor's race shows each other year on its deciding day", and at times
-  the test beside it) fails now and then with "reads not answered from a fixture": the page's "same day" band reads three
-  contests that have no recording (`ElectionResult-d198278f62c6`, `-d21481921201`, `-7f6fee9c0e1d`) when it scrolls into
-  view. Seen on dev before this change too (dfddab010: 7 of 10 runs with three workers, 24 December 2026). To do: record them.
-
 ## Follow-ups
 
 - See "To do" above (T1–T21).
