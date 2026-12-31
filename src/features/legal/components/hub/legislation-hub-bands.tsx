@@ -358,7 +358,7 @@ export function YearsBand() {
         )
       }
       infoLabel={t`Despre ani`}
-      info={<p>{t`Anul e cel al actului. Un an recent crește încă, pe măsură ce actele lui ajung în date.`}</p>}
+      info={<p>{t`Grupăm actele după anul din denumirea lor. Cifrele se actualizează doar când publicăm o nouă analiză. Unele acte din ultimii ani pot lipsi din grafic, chiar dacă apar deja în rezultatele căutării.`}</p>}
     >
       {series.error ? (
         <BandNote error={series.error} onRetry={() => void series.refetch()} />
