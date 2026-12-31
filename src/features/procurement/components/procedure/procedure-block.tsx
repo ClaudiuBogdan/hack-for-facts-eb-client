@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { useProcedureRouteLabel } from '../../hooks/use-procedure-route-label'
 import { contractsCount, criterionText, frameworksCount, monthsCount, namesList, offersCount, offersFate, offersFrom } from '../../lib/contract-text'
 import { dayLong, dayShort, labelText, leiExact, leiShort } from '../../lib/direct-purchase-text'
+import { distinctFirms, listedFirmKey } from '../../lib/firm-merge'
 import type { PrContract, PrLot, PrNoticeRef, ProcedureSheet } from '../../lib/procedure-model'
 import { gapFigure, gapText, lotsCount, noticeDelay, offersTotal, priceWeight, republishedNote, sameCriteria, signedWhen, statusLabel, statusText } from '../../lib/procedure-text'
 import { PartyName } from '../direct-purchase/direct-purchase-head'
@@ -232,7 +233,7 @@ function ProcedureFacts({ sheet, className }: { readonly sheet: ProcedureSheet; 
 
 /** The buyer and the firms that won, beside the facts on a wide screen. */
 function ProcedureParties({ sheet, className }: { readonly sheet: ProcedureSheet; readonly className?: string }) {
-  const firms = [...new Map(sheet.contracts.flatMap((contract) => contract.firms).map((firm) => [firm.cui ?? firm.name, firm])).values()]
+  const firms = distinctFirms(sheet.contracts.flatMap((contract) => contract.firms))
   const shown = firms.slice(0, 4)
   const more = firms.length - shown.length
   return (
@@ -253,8 +254,8 @@ function ProcedureParties({ sheet, className }: { readonly sheet: ProcedureSheet
             <MonoLabel className="text-muted-foreground">{firms.length === 1 ? t`Câștigătorul` : t`Câștigătorii`}</MonoLabel>
           </dt>
           <dd className="mt-2 space-y-2 text-sm font-medium leading-snug">
-            {shown.map((firm) => (
-              <span key={firm.cui ?? firm.name} className="block">
+            {shown.map((firm, position) => (
+              <span key={listedFirmKey(firm, position)} className="block">
                 <PartyName party={firm} role="supplier" year={sheet.year} />
                 {firm.sme ? <MonoLabel className="ml-2 text-muted-foreground">{t`IMM`}</MonoLabel> : null}
               </span>
@@ -276,7 +277,7 @@ function ProcedureParties({ sheet, className }: { readonly sheet: ProcedureSheet
 // ──────────────────────────────────────────────────────────────── lots ──
 
 function lotFirms(lot: PrLot): string {
-  return namesList([...new Set(lot.contracts.flatMap((contract) => contract.firms.map((firm) => firm.name)))])
+  return namesList(distinctFirms(lot.contracts.flatMap((contract) => contract.firms)).map((firm) => firm.name))
 }
 
 /** One lot: its number and title, who won it on how many offers; its value against its estimate. */
