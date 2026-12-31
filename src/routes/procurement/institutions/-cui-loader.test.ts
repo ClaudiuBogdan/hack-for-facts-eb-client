@@ -98,9 +98,9 @@ describe('/procurement/institutions/$cui', () => {
     expect(() => route.params.parse({ cui: 'RO4291620' })).toThrow('not-found')
   })
 
-  it('keeps the year and the two band choices, and drops what it cannot use — an old link’s „Cele mai mari" choice too', async () => {
+  it('keeps the year, the months view and the contracts’ order, and drops what it cannot use — an old link’s choices too', async () => {
     const route = await importRoute()
-    expect(route.validateSearch({ year: '2023', timp: 'luni', ce: 'contracte', mari: 'directe' })).toEqual({ year: 2023, timp: 'luni', ce: 'contracte' })
+    expect(route.validateSearch({ year: '2023', timp: 'luni', ordine: 'valoare', ce: 'contracte', mari: 'directe', pagina: '3' })).toEqual({ year: 2023, timp: 'luni', ordine: 'valoare' })
     expect(route.validateSearch({ year: 'x', timp: 'zile', ce: 'all', mari: 3, cpv: '45', month: '2025-01' })).toEqual({})
   })
 

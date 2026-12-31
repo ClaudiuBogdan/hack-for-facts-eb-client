@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react'
-import { LEGACY_RECORD_PAGES_HIDDEN } from '../../lib/legacy-pages'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
-import type { LinkLanguage } from '@/lib/hooks/use-link-language'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { CategoryFigure } from '../../lib/home-categories'
-import { countText, dayText, firmsCount, moneyText, percentText, unitCount } from '../../lib/home-format'
-import type { HomeGrain, RankedRow, Ranking, RecentRecord } from '../../lib/home-model'
+import { countText, dayText, moneyText, percentText, unitCount } from '../../lib/home-format'
+import type { HomeGrain, RankedRow, Ranking } from '../../lib/home-model'
 import { Bone } from './home-chrome'
 import { caPartyLabel } from '../../lib/contract-award-model'
 import type { HomeAward } from '../../lib/home-awards'
@@ -207,126 +206,37 @@ export function PendingRows({
 /**
  * The reader's categories. Not links: a category gathers several CPV codes,
  * and the explorer filters by one, so any list it opened would count a
- * different population than the row. `byCount` ranks and measures them by
- * their records, for a population whose money is not added up (a supplier's
- * contract awards: PROC-KB0Z step 1).
+ * different population than the row.
  */
 export function CategoryRows({
   rows,
   grain,
-  byCount = false,
-  total,
   plain = false,
   className,
 }: {
   readonly rows: readonly CategoryFigure[]
   readonly grain: HomeGrain
-  readonly byCount?: boolean
-  /** By count: the records the shares are of — every one read, whatever rows are shown, so a share reads the same collapsed or expanded. */
-  readonly total?: number
   readonly plain?: boolean
   readonly className?: string
 }) {
   const { i18n } = useLingui()
-  const top = Math.max(...rows.map((row) => (byCount ? row.count : (row.value ?? 0))), 1)
-  const records = total ?? rows.reduce((sum, row) => sum + row.count, 0)
+  const top = Math.max(...rows.map((row) => row.value ?? 0), 1)
   return (
     <ol className={cn(LIST, className)}>
-      {rows.map((row) => {
-        const share = byCount ? (records > 0 ? row.count / records : null) : row.share
-        return (
-          <li key={row.category.key} className={cn(ROW, 'py-2.5')}>
-            <span className="min-w-0">
-              <span className="block text-sm leading-snug text-foreground">{i18n._(row.category.label)}</span>
-              <Bar fraction={byCount ? row.count / top : fractionOf(row.value, top)} />
-              <RowCaption plain={plain} className="mt-1 block tabular-nums text-muted-foreground">
-                {share !== null ? `${percentText(share)}${byCount ? '' : ' · '}` : ''}
-                {byCount ? '' : unitCount(grain, row.count)}
-              </RowCaption>
-            </span>
-            {/* No published money is unknown, never 0 lei. */}
-            <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">
-              {byCount ? unitCount(grain, row.count) : row.value !== null ? moneyText(row.value) : '—'}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
-function RecordLink({ record, language, className, children }: { readonly record: RecentRecord; readonly language: LinkLanguage; readonly className: string; readonly children: ReactNode }) {
-  // PROC-001: a contract's page is hidden for now (`legacy-pages.ts`); its row stays, unlinked.
-  if (record.grain === 'contract' && LEGACY_RECORD_PAGES_HIDDEN) return <div className={className}>{children}</div>
-  return record.grain === 'contract' ? (
-    <Link to="/procurement/contracts/$id" params={{ id: record.id }} className={className}>
-      {children}
-    </Link>
-  ) : (
-    <Link to="/procurement/direct-acquisitions/$id" params={{ id: record.id }} search={language} className={className}>
-      {children}
-    </Link>
-  )
-}
-
-/**
- * Records one per row, the whole row the record's link. `lead` picks what
- * the row leads with: the winners (who gets the money) or the title (what
- * was bought). The value is the one SEAP published for the record.
- */
-export function RecordRows({
-  records,
-  lead,
-  fallbackTitle,
-  showBuyer = true,
-  plain = false,
-  language,
-  className,
-}: {
-  readonly records: readonly RecentRecord[]
-  readonly lead: 'winners' | 'title'
-  /** What a record with no title is called: its category, when the caller knows it. */
-  readonly fallbackTitle?: (record: RecentRecord) => string | null
-  /** Off on a buyer's own page, where every row would name it. */
-  readonly showBuyer?: boolean
-  readonly plain?: boolean
-  /** The page's language, for the direct purchases' links. */
-  readonly language?: LinkLanguage
-  readonly className?: string
-}) {
-  return (
-    <ol className={cn(LIST, className)}>
-      {records.map((record) => {
-        // D6: a supplier the API does not name is said as what it is.
-        const winners = record.winners.map((winner) => (winner.withheld ? t`Persoană fizică` : winner.name)).join(' · ')
-        const title = record.title ?? fallbackTitle?.(record) ?? t`Fără titlu publicat`
-        return (
-          <li key={`${record.grain}:${record.id}`}>
-            <RecordLink record={record} language={language} className={cn(ROW, ROW_LINK, 'py-3')}>
-              <span className="min-w-0">
-                <span className="line-clamp-2 text-sm font-medium leading-snug text-foreground group-hover:underline group-hover:underline-offset-4">
-                  {lead === 'winners' ? winners : title}
-                </span>
-                <span className="mt-1 block truncate text-xs text-muted-foreground">
-                  {lead === 'winners' ? title : winners}
-                </span>
-                {showBuyer ? (
-                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                    <span className="sr-only">{t`Cumpărător:`} </span>
-                    {record.buyer.name}
-                  </span>
-                ) : null}
-              </span>
-              <span className="text-right">
-                <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{moneyText(record.value)}</span>
-                <RowCaption plain={plain} className="block whitespace-nowrap text-muted-foreground">
-                  {record.winners.length > 1 ? firmsCount(record.winners.length) : record.date ? dayText(record.date) : ''}
-                </RowCaption>
-              </span>
-            </RecordLink>
-          </li>
-        )
-      })}
+      {rows.map((row) => (
+        <li key={row.category.key} className={cn(ROW, 'py-2.5')}>
+          <span className="min-w-0">
+            <span className="block text-sm leading-snug text-foreground">{i18n._(row.category.label)}</span>
+            <Bar fraction={fractionOf(row.value, top)} />
+            <RowCaption plain={plain} className="mt-1 block tabular-nums text-muted-foreground">
+              {row.share !== null ? `${percentText(row.share)} · ` : ''}
+              {unitCount(grain, row.count)}
+            </RowCaption>
+          </span>
+          {/* No published money is unknown, never 0 lei. */}
+          <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">{row.value !== null ? moneyText(row.value) : '—'}</span>
+        </li>
+      ))}
     </ol>
   )
 }
@@ -339,6 +249,7 @@ export function RecordRows({
  * award day under it.
  */
 export function AwardRows({ awards, plain = false, className }: { readonly awards: readonly HomeAward[]; readonly plain?: boolean; readonly className?: string }) {
+  const language = useLinkLanguage()
   return (
     <ol className={cn(LIST, className)}>
       {awards.map((award) => {
@@ -379,7 +290,7 @@ export function AwardRows({ awards, plain = false, className }: { readonly award
         return (
           <li key={award.id}>
             {award.linked ? (
-              <Link to="/procurement/contract-awards/$id" params={{ id: award.id }} className={cn(ROW, ROW_LINK, 'py-3')}>
+              <Link to="/procurement/contract-awards/$id" params={{ id: award.id }} search={language} className={cn(ROW, ROW_LINK, 'py-3')}>
                 {body}
               </Link>
             ) : (

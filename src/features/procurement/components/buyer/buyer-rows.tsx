@@ -2,10 +2,10 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
-import type { LinkLanguage } from '@/lib/hooks/use-link-language'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { institutionLinkOf, linkedSupplierCode, supplierRowName } from '../../lib/buyer-links'
 import type { BuyerProfile, SupplierRanking } from '../../lib/buyer-model'
-import { contractsCount, countText, directPurchasesCount, moneyText, percentText } from '../../lib/home-format'
+import { contractsCount, countText, directPurchasesCount, moneyText, rankShareText } from '../../lib/home-format'
 import type { HomeGrain } from '../../lib/home-model'
 import { caReservedSupplierBucket, isNaturalPersonKey } from '../../lib/withheld-party'
 import { periodLinkSearch } from '../../lib/profile-period'
@@ -36,7 +36,6 @@ export function SupplierRankRows({
   ranking,
   grain,
   limit = SUPPLIERS_SHOWN,
-  language,
   className,
 }: {
   readonly profile: BuyerProfile
@@ -44,9 +43,9 @@ export function SupplierRankRows({
   readonly grain: HomeGrain
   /** Firms shown; the entity page's summary shows fewer. */
   readonly limit?: number
-  readonly language?: LinkLanguage
   readonly className?: string
 }) {
+  const language = useLinkLanguage()
   // The limit counts firms: a reserved group is never cut by it (the contract-award lists' rule, 28 November 2026).
   const firms = ranking.rows.filter((row) => !isReservedRow(grain, row)).slice(0, limit)
   const rows = ranking.rows.filter((row) => isReservedRow(grain, row) || firms.includes(row))
@@ -78,7 +77,7 @@ export function SupplierRankRows({
           figure: ranking.rankedBy === 'value' ? (row.value === null ? '—' : moneyText(row.value)) : countText(row.count),
           meta: (
             <>
-              {[ranking.rankedBy === 'value' ? counted : null, row.share !== null ? percentText(row.share, row.share < 0.1 ? 1 : 0) : null].filter(Boolean).join(' · ')}
+              {[ranking.rankedBy === 'value' ? counted : null, row.share !== null ? rankShareText(row.share) : null].filter(Boolean).join(' · ')}
               {records ? (
                 <span className="mt-1 block">
                   <AnalyticsLink

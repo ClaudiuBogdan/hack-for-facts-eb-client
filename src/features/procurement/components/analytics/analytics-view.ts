@@ -2,6 +2,7 @@ import { daSupplierBucketName, isLinkedSupplierBucket, isNaturalPersonKey, isSho
 import { withoutLeadingZeros } from '../../lib/fiscal-code'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
+import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { holdsOldPortal } from '../../lib/direct-years'
 import { monthText } from '../../lib/home-format'
 import { clippedBucket, comparableFromOf, cpvLevelOf, cpvPrefix, filterParams, POPULATIONS, recordsViewSearch, REFUSED_FILTERS, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
@@ -15,7 +16,7 @@ import {
   degradedNote,
   firmPlaceWithheldText,
   keyLabel,
-  kindSplitNote,
+  openYearNote,
   moneyText,
   percentText,
   recordsCount,
@@ -70,11 +71,11 @@ export function figuresOf(query: Query, answer: Answer): readonly Figure[] | nul
   if (population.money === 'provisional') figures.push({ key: 'money', label: t`Lei, provizoriu`, value: now.money !== null ? moneyText(now.money) : '—', change: null, muted: true })
   if (!query.filters.furnizor && concentration?.unavailable) {
     // D6 enforced, the release off: the API serves no supplier figure for direct purchases — said, never left pending.
-    figures.push({ key: 'firms', label: t`Firme`, value: t`indisponibil`, change: null, muted: true })
-    figures.push({ key: 'top5', label: byValue ? t`Top 5 firme, din lei` : t`Top 5 firme`, value: t`indisponibil`, change: null, muted: true })
+    figures.push({ key: 'firms', label: t`Furnizori`, value: t`indisponibil`, change: null, muted: true })
+    figures.push({ key: 'top5', label: byValue ? t`Top 5 furnizori, din lei` : t`Top 5 furnizori`, value: t`indisponibil`, change: null, muted: true })
   } else if (!query.filters.furnizor) {
-    figures.push({ key: 'firms', label: t`Firme`, value: concentration?.firms != null ? countText(concentration.firms) : '…', change: null })
-    figures.push({ key: 'top5', label: byValue ? t`Top 5 firme, din lei` : t`Top 5 firme`, value: concentration?.top5 != null ? percentText(concentration.top5, 0) : '…', change: null })
+    figures.push({ key: 'firms', label: t`Furnizori`, value: concentration?.firms != null ? countText(concentration.firms) : '…', change: null })
+    figures.push({ key: 'top5', label: byValue ? t`Top 5 furnizori, din lei` : t`Top 5 furnizori`, value: concentration?.top5 != null ? percentText(concentration.top5, 0) : '…', change: null })
   }
   return figures
 }
@@ -105,7 +106,7 @@ export const PROCEDURES = [
  * link a journalist cites must not move with the next month. On the records,
  * the list's order and page go with it.
  */
-export function shareUrl(query: Query, answer: Answer, view: RecordsView | null = null, isNamedDaSupplier: (cui: string) => boolean = () => false): string {
+export function shareUrl(query: Query, answer: Answer, view: RecordsView | null = null, isNamedDaSupplier: (cui: string) => boolean = () => false, language?: LinkLanguage): string {
   // The last twelve months and a year in progress move with the next month; the link carries the months they are today.
   const moving = query.period.kind === 'recent' || (query.period.kind === 'year' && answer.period !== null && !answer.period.to.endsWith('-12'))
   const period = answer.period && moving ? { kind: 'months' as const, from: answer.period.from, to: answer.period.to } : query.period
@@ -115,7 +116,7 @@ export function shareUrl(query: Query, answer: Answer, view: RecordsView | null 
   // A buyer given the same code is the supplier's code too: it goes with it.
   const withoutSupplier = unnamed ? withoutFilter(query, 'furnizor') : query
   const shared = unnamed && withoutSupplier.filters.cumparator?.values.some((cui) => dropped.has(withoutLeadingZeros(cui))) ? withoutFilter(withoutSupplier, 'cumparator') : withoutSupplier
-  const search = { ...searchOf({ ...shared, period }), ...(view && shared.dupa.axis === 'inregistrari' ? recordsViewSearch(view, shared) : {}) }
+  const search = { ...searchOf({ ...shared, period }), ...(view && shared.dupa.axis === 'inregistrari' ? recordsViewSearch(view, shared) : {}), ...language }
   const params = new URLSearchParams(Object.entries(search).flatMap(([key, value]): [string, string][] => (value === undefined ? [] : [[key, String(value)]])))
   return `${window.location.origin}${window.location.pathname}${params.size > 0 ? `?${params.toString()}` : ''}`
 }
@@ -129,7 +130,7 @@ export function shareUrl(query: Query, answer: Answer, view: RecordsView | null 
 export interface ReadoutNotes {
   /** What the address held that the page could not use. */
   readonly unread: string | null
-  /** What the numbers cannot say for this window: before the first year, past the kind split, the API's partial verdict. */
+  /** What the numbers cannot say for this window: before the first year, in the incomplete one, the API's partial verdict. */
   readonly warnings: readonly string[]
   /** The ready question's own warning, when the address is one. */
   readonly trap: string | null
@@ -142,14 +143,17 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
   const population = POPULATIONS[query.tip]
   // A question's warning belongs to its own address, never to a default an unread address fell back to.
   const question = unread.length === 0 ? QUESTIONS.find((item) => questionServed(item) && JSON.stringify(searchOf(item.query)) === JSON.stringify(searchOf(query))) : undefined
-  const split = population.kindSplitUntil
   const now = answer.figures.data?.now ?? null
   const warnings: string[] = []
   // Contracts and frameworks: a window reaching before the floor's own month (not its rounded year); direct purchases: before their first year.
   const floor = population.cutoff === 'contract' ? (answer.cutoff?.contractFloor ?? null) : null
   const firstMonth = floor ? floor.slice(0, 7) : `${comparableFromOf(population, null)}-01`
   if (answer.period && answer.period.from < firstMonth) warnings.push(beforeComparableNote(query.tip, floor))
-  if (split && answer.period && answer.period.to > split) warnings.push(kindSplitNote(query.tip))
+  const own = question?.trap ? i18n._(question.trap) : null
+  const open = answer.period ? openYearNote(query.tip, answer.period.to) : null
+  // The question over quarters says it of its own last ones: its words are the warning, once.
+  const ownIsOpen = open !== null && question?.id === 'trimestre'
+  if (open) warnings.push(ownIsOpen && own ? own : open)
   if (now?.answerability === 'degraded') warnings.push(degradedNote(now.undated, now.undatedMoney))
   if (now?.answerability === 'abstained') warnings.push(t`Sursa nu răspunde pentru această selecție: cifrele lipsesc, nu sunt zero.`)
   return {
@@ -165,7 +169,7 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
             .join(' ')
         : null,
     warnings,
-    trap: question?.trap ? i18n._(question.trap) : null,
+    trap: ownIsOpen ? null : own,
   }
 }
 

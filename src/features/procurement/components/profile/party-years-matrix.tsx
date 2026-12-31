@@ -59,10 +59,11 @@ export function PartyYearsMatrix({
   const [active, setActive] = useState<{ readonly cui: string; readonly year: number } | null>(null)
   const captionId = useId()
   // One tab stop for the cells, kept by institution and year.
-  const keyOf = (cui: string, cellYear: number) => `${cui}:${cellYear}`
-  const keys = new Set(rows.flatMap((row) => row.years.map((point) => keyOf(row.cui, point.year))))
+  // By the row's place, never its code: a cell's key is written in the page, where a code that may not be shown must not be.
+  const keyOf = (row: number, cellYear: number) => `${row}:${cellYear}`
+  const keys = new Set(rows.flatMap((row, index) => row.years.map((point) => keyOf(index, point.year))))
   const firstRow = rows[0]
-  const stops = useGridStops(firstRow?.years[0] ? keyOf(firstRow.cui, firstRow.years[0].year) : '', (key) => keys.has(key))
+  const stops = useGridStops(firstRow?.years[0] ? keyOf(0, firstRow.years[0].year) : '', (key) => keys.has(key))
   if (rows.length === 0) return null
   const max = Math.max(1, ...rows.flatMap((row) => row.years.map((point) => point.value ?? 0)))
   const years = rows[0]?.years.map((point) => point.year) ?? []
@@ -105,7 +106,7 @@ export function PartyYearsMatrix({
           </tr>
         </thead>
         <tbody className="divide-y divide-border/60 border-y border-border/70">
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <tr key={row.cui}>
               <th scope="row" className="py-1.5 pr-2 text-left font-normal">
                 {linked && !linked(row.cui) ? (
@@ -140,7 +141,7 @@ export function PartyYearsMatrix({
                   <td key={point.year} className="p-0">
                     <MarkTip tip={<TipLines value={text} label={`${nameOf(row.cui)}, ${point.year}`} />}>
                       {/* The button is the whole cell, its padding included: no dead strip between two years. */}
-                      <button type="button" aria-label={`${point.year}: ${text}`} {...stops(keyOf(row.cui, point.year))} className="group block w-full p-0.5 outline-none">
+                      <button type="button" aria-label={`${point.year}: ${text}`} {...stops(keyOf(index, point.year))} className="group block w-full p-0.5 outline-none">
                         {mark}
                       </button>
                     </MarkTip>

@@ -13,8 +13,8 @@ import { countyName } from '../../lib/buyer-text'
 import { homeYear } from '../../lib/home-model'
 import { choiceOf, type PeriodChoice } from '../../lib/profile-period'
 import { recentOptionOf } from '../../lib/profile-period-text'
-import type { SupplierView } from '../../lib/supplier-model'
-import { headFacts, headLead, headSentence, type HeadFact } from '../../lib/supplier-text'
+import { countedYearsOf, type SupplierView } from '../../lib/supplier-model'
+import { awardsCount, headFacts, headLead, headSentence, type HeadFact } from '../../lib/supplier-text'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
@@ -34,9 +34,10 @@ import { HEADING } from '../profile/profile-heading'
 
 /** The way back, in plain text (the company profile's rule, not mono capitals). */
 function Kicker({ county }: { readonly county: string | null }) {
+  const language = useLinkLanguage()
   return (
     <nav aria-label={t`Unde se află pagina`} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-      <Link to="/procurement" className="group inline-flex items-center gap-1.5 hover:text-foreground">
+      <Link to="/procurement" search={language} className="group inline-flex items-center gap-1.5 hover:text-foreground">
         <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
         <span>
           <Trans>Achiziții publice</Trans>
@@ -71,15 +72,20 @@ function TopRow({
 }) {
   // The date shows once the read of the period asked has landed.
   const shown = profile && choiceOf(profile.period) === choice ? profile : null
+  const countedYears = profile ? countedYearsOf(profile) : []
   return (
     <ProfileTopRow kicker={<Kicker county={county} />} read={shown}>
       <ProfileYearSelect
-        points={profile ? { direct: profile.directYears, contracts: profile.contractYears } : null}
+        points={profile ? { direct: profile.directYears, contracts: countedYears } : null}
         value={choice}
         latest={profile?.latest ?? homeYear()}
-        recent={recentOptionOf(profile ? { period: profile.period, cutoff: profile.cutoff, directValue: profile.direct.value, contracts: profile.contracts.count } : null)}
+        recent={recentOptionOf(
+          profile ? { period: profile.period, cutoff: profile.cutoff, directValue: profile.direct.value, contracts: profile.contracts.count } : null,
+          awardsCount,
+        )}
+        contractsText={awardsCount}
         emptyLabel={profile?.contractsUnavailable ? t`fără achiziții directe` : t`fără vânzări`}
-        uncovered={profile ? (year) => !profile.contractYearsCovered.has(year) : undefined}
+        uncovered={profile ? (year) => !countedYears.some((point) => point.year === year) : undefined}
         uncoveredLabel={t`fără achiziții directe`}
         onChoice={onChoice}
       />
@@ -90,8 +96,8 @@ function TopRow({
 /**
  * What the firm sold in the period, then what it mostly sells and to whom. The money leads to the direct purchases
  * behind it, the institutions to their ranking, the contracts to their list, the main category to the firms that sell
- * the same (when the category is one CPV code the analysis can filter by; else to the band below), and the largest
- * direct client to what that institution bought from the firm.
+ * the same (when the category is one CPV code the analysis can filter by; else it is plain words: no row of the page's
+ * own band is named so), and the largest direct client to what that institution bought from the firm.
  */
 function SoldSentences({ profile }: { readonly profile: SupplierView }) {
   const { i18n } = useLingui()
@@ -120,13 +126,11 @@ function SoldSentences({ profile }: { readonly profile: SupplierView }) {
           kind: 'head-contracts',
         }
       case 'category':
-        return prefix
-          ? {
-              search: analyticsLinkOf({ tip: 'directe', cpv: prefix, period, dupa: 'firma' }),
-              hint: t`firmele care vând același lucru statului prin achiziții directe, în analiză`,
-              kind: 'head-category',
-            }
-          : { hash: 'ce', hint: t`ce vinde firma, mai jos` }
+        return {
+          search: prefix ? analyticsLinkOf({ tip: 'directe', cpv: prefix, period, dupa: 'firma' }) : null,
+          hint: t`firmele care vând același lucru statului prin achiziții directe, în analiză`,
+          kind: 'head-category',
+        }
       case 'buyer':
         return {
           search: lead?.buyer ? analyticsLinkOf({ tip: 'directe', cumparator: lead.buyer, furnizor, period, dupa: 'inregistrari' }) : null,
@@ -141,7 +145,7 @@ function SoldSentences({ profile }: { readonly profile: SupplierView }) {
       {lead ? (
         <>
           {' '}
-          <LinkedSentence text={lead.text} facts={lead.facts} linkOf={linkOf} />
+          <LinkedSentence text={lead.text} facts={prefix ? lead.facts : lead.facts.filter((fact) => fact.kind !== 'category')} linkOf={linkOf} />
         </>
       ) : null}
     </>

@@ -34,11 +34,11 @@ export function monthSpanText(from: string, through: string): string {
   return `${monthText(from)} – ${monthText(through)}`
 }
 
-/** A period's line in the period list: „4,8 mil. lei · 1 contract"; null for a period with neither. */
-export function periodFiguresText(directValue: number | null, contracts: number, directCount = 0): string | null {
+/** A period's line in the period list: „4,8 mil. lei · 1 contract", the contracts in the page's own words when it gives them; null for a period with neither. */
+export function periodFiguresText(directValue: number | null, contracts: number, directCount = 0, contractsText: (count: number) => string = contractsCount): string | null {
   // Purchases with no published value are purchases still: said by their count, never as a period with none (PROC-001).
   const direct = directValue ? moneyText(directValue) : directCount > 0 ? directPurchasesCount(directCount) : null
-  const parts = [direct, contracts > 0 ? contractsCount(contracts) : null].filter(Boolean)
+  const parts = [direct, contracts > 0 ? contractsText(contracts) : null].filter(Boolean)
   return parts.length > 0 ? parts.join(' · ') : null
 }
 
@@ -49,8 +49,9 @@ export function periodFiguresText(directValue: number | null, contracts: number,
  */
 export function recentOptionOf(
   read: { readonly period: ProfilePeriod; readonly cutoff: Cutoff; readonly directValue: number | null; readonly contracts: number } | null,
+  contractsText?: (count: number) => string,
 ): { readonly from: string; readonly through: string; readonly figures: string | null } | null {
   const window = read ? recentWindow(read.cutoff) : null
   if (!read || !window) return null
-  return { ...window, figures: read.period.kind === 'recent' ? periodFiguresText(read.directValue, read.contracts) : null }
+  return { ...window, figures: read.period.kind === 'recent' ? periodFiguresText(read.directValue, read.contracts, 0, contractsText) : null }
 }

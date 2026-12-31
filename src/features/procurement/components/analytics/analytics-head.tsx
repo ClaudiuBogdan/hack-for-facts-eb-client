@@ -13,6 +13,7 @@ import { countText, dayText } from '@/features/procurement/lib/home-format'
 import { lastDayOf } from '@/features/procurement/lib/profile-period'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { AXIS_ORDER, cpvPath, POPULATION_ORDER, POPULATIONS, withCategory, withoutFilter, withPopulation, withTitle, type AxisId, type PopulationId, type Query } from '../../lib/analytics-model'
 import type { Answer, PopulationCounts } from '../../hooks/use-procurement-analytics'
@@ -20,7 +21,8 @@ import { AddFilter, QuestionsMenu } from './analytics-controls'
 import { PeriodMenu } from './analytics-period-menu'
 import { NotesMarker, ShareIcon } from './analytics-answer'
 import { FiltersButton } from './analytics-filters'
-import { cpvLabel, droppedCountText, headline, headlineParts, kindSplitNote, moneyText, monthsText, buyerFilterLabel, periodText, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
+import { cpvLabel, droppedCountText, headline, headlineParts, moneyText, monthsText, openYearNote, buyerFilterLabel, periodText, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
+import { moneyFact, shareFact } from '../profile/profile-facts'
 import { figuresOf, filterChipLabel, type Figure } from './analytics-view'
 import { OldPortalNote } from '../profile/old-portal-note'
 
@@ -140,6 +142,7 @@ export function AnalyticsHead({
   readonly onChange: (query: Query) => void
   readonly onFilters: () => void
 }) {
+  const language = useLinkLanguage()
   const parts = headlineParts(query, namer)
   const said = new Set<string>(parts.map((part) => part.role))
   // A filter the sentence folds into another (a county under a chosen institution) is still on: a chip says it.
@@ -157,7 +160,7 @@ export function AnalyticsHead({
         {/* Two lines' room on a phone, where the date wraps beside the way back: the headline does not move when it arrives. */}
         <div className="flex min-h-8 items-center justify-between gap-4 sm:min-h-0">
           <MonoLabel className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <Link to="/procurement" className="group inline-flex items-center gap-1.5 whitespace-nowrap hover:text-foreground">
+            <Link to="/procurement" search={language} className="group inline-flex items-center gap-1.5 whitespace-nowrap hover:text-foreground">
               <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
               <span>{t`Achiziții publice`}</span>
             </Link>
@@ -243,12 +246,11 @@ export function AnalyticsHead({
 /**
  * A tab's count, in a slot of its own height: a bone while it is read, the
  * count, or nothing — the bar never moves. Its months on hover (each
- * population counts its own), and the record kinds' caveat marked where its
- * months run past the split, as the population's own page says it.
+ * population counts its own), and the incomplete year said where its months
+ * reach it, as the population's own page says it.
  */
 function TabCount({ tip, count }: { readonly tip: PopulationId; readonly count: PopulationCounts[PopulationId] }) {
-  const split = POPULATIONS[tip].kindSplitUntil
-  const note = split && count.period && count.period.to > split ? kindSplitNote(tip) : null
+  const note = count.period ? openYearNote(tip, count.period.to) : null
   const months = count.period ? monthsText(count.period) : null
   return (
     <span className="flex h-4 items-center text-xs tabular-nums text-muted-foreground" title={count.value != null ? [months, note].filter(Boolean).join(' · ') : undefined}>
@@ -334,13 +336,11 @@ function factOf(figure: Figure, answer: Answer, compared: string | undefined): H
   // A count the API withheld has no figure: the caveats' marker says why.
   if (figure.key === 'records' && now?.records != null) return { key: figure.key, value: now.records, digits: 0, label: figure.label, note, link }
   if (figure.key === 'money' && now?.money != null) {
-    const [scale, unit] = now.money >= 1e9 ? [1e9, t`mld. lei`] : now.money >= 1e6 ? [1e6, t`mil. lei`] : [1, t`lei`]
-    return { key: figure.key, value: now.money / scale, digits: scale === 1 ? 0 : 1, unit, label: figure.label, note, link }
+    return { key: figure.key, ...moneyFact(now.money), label: figure.label, note, link }
   }
   if (figure.key === 'firms' && concentration?.firms != null) return { key: figure.key, value: concentration.firms, digits: 0, label: figure.label, note: null, link }
   if (figure.key === 'top5' && concentration?.top5 != null) {
-    const percent = concentration.top5 * 100
-    return { key: figure.key, value: percent, digits: percent < 10 ? 1 : 0, unit: '%', label: figure.label, note: null, link }
+    return { key: figure.key, ...shareFact(concentration.top5, concentration.top5 < 0.1 ? 1 : 0), label: figure.label, note: null, link }
   }
   return null
 }

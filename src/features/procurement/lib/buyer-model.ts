@@ -1,4 +1,3 @@
-import type { CategoryFigure } from './home-categories'
 import { DIRECT_COMPARABLE_FROM, tidyName, type RecentRecord, type YearPoint } from './home-model'
 import type { ProfilePeriod } from './profile-period'
 import { daCompanyBucketName, daSupplierBucketName } from './withheld-party'
@@ -141,8 +140,6 @@ export interface BuyerProfile {
    */
   readonly directShares: { readonly top1: number | null; readonly top5: number | null } | null
   readonly awardSuppliers: SupplierRanking
-  /** The contract awards'; the direct purchases' are a read of their own (`useProcurementBuyerDirectCategories`). */
-  readonly categories: { readonly contract: readonly CategoryFigure[] }
   /** Direct purchases by the supplier's county. */
   readonly supplierCounties: readonly CountyShare[]
   /** Whether the firms' places were read: not with direct acquisitions release 1, which serves none (the band is then left out). */
@@ -250,10 +247,11 @@ export function hasAnyRecord(profile: BuyerProfile): boolean {
   return [...profile.directYears, ...profile.awardYears].some((point) => (point.count ?? 0) > 0) || (profile.frameworks ?? 0) > 0
 }
 
-/** The period had no record at all: the page says so once instead of seven empty bands. */
+/** The period had no record at all: the page says so once instead of empty bands. */
 export function isEmptyYear(profile: BuyerProfile): boolean {
-  // Contracts unread (the API abstaining) are unknown, not none: such a year is never said empty.
-  return (profile.direct.count ?? 0) === 0 && profile.awards.count === 0 && (profile.frameworks ?? 0) === 0
+  // Unread (the API abstaining, a refused read) is unknown, not none: such a year is never said empty. A year before 2018
+  // reads no direct purchase, as none is published.
+  return (profile.direct.count === 0 || !profile.directPublished) && profile.awards.count === 0 && profile.frameworks === 0
 }
 
 /**

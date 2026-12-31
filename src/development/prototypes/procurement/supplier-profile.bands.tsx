@@ -6,7 +6,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { useInView } from 'react-intersection-observer'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { CountyRows, ProcedureRows } from '@/features/procurement/components/profile/profile-rows'
-import { AwardRecordList, RecordList } from '@/features/procurement/components/supplier/supplier-rows'
+import { LargestPurchases } from '@/features/procurement/components/profile/largest-purchases'
 import { useProcurementSupplierAwardTotals } from '@/features/procurement/hooks/use-procurement-supplier'
 import { takesFilter } from '@/features/procurement/lib/analytics-model'
 import { allCategoriesText } from '@/features/procurement/lib/buyer-text'
@@ -24,7 +24,7 @@ import { HubLoadError, HubPending } from '@/features/statistics/components/hub/h
 import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn, getUserLocale } from '@/lib/utils'
-import type { ProcurementSupplierGrain } from '@/schemas/procurement-supplier'
+import { AwardRecordList, type SupplierGrain } from './supplier-award-list'
 import type { StatisticsHubCountyLayer } from '@/schemas/statistics'
 import { VALUE_BANDS, VALUE_BANDS_FROM, useSupplierValueBands, type SupplierTimeline, type ValueBandKey } from './supplier-profile.data'
 import { analyticsLinkOf, exactPrefixOf, readableCui } from './supplier-profile.links'
@@ -48,7 +48,7 @@ interface ReadState<T> {
   readonly retry: () => void
 }
 
-function GrainToggle({ value, onChange }: { readonly value: ProcurementSupplierGrain; readonly onChange: (value: ProcurementSupplierGrain) => void }) {
+function GrainToggle({ value, onChange }: { readonly value: SupplierGrain; readonly onChange: (value: SupplierGrain) => void }) {
   return (
     <IndicatorToggle
       label={t`Arată`}
@@ -282,11 +282,11 @@ export function HowBand({ view, timeline }: { readonly view: SupplierView; reado
 
 const STRIP_CATEGORIES = 5
 
-export function WhatBand({ view, choice, onChoice }: { readonly view: SupplierView; readonly choice: ProcurementSupplierGrain; readonly onChoice: (choice: ProcurementSupplierGrain) => void }) {
+export function WhatBand({ view, choice, onChoice }: { readonly view: SupplierView; readonly choice: SupplierGrain; readonly onChoice: (choice: SupplierGrain) => void }) {
   const { i18n } = useLingui()
   const [all, setAll] = useState(false)
   const grain = choice === 'directe' ? 'direct' : 'contract'
-  const rows: readonly CategoryFigure[] = grain === 'contract' ? view.categories.contract : view.categories.direct
+  const rows: readonly CategoryFigure[] = grain === 'contract' ? view.contracts.categories : view.directCategories
   const shown = all ? rows : rows.slice(0, CATEGORIES_SHOWN)
   const both = (view.direct.count ?? 0) > 0 && view.contracts.count > 0
   const period = periodText(view.period)
@@ -550,8 +550,8 @@ export function LargestBand({
 }: {
   readonly view: SupplierView
   readonly direct: ReadState<readonly RecentRecord[]>
-  readonly choice: ProcurementSupplierGrain
-  readonly onChoice: (choice: ProcurementSupplierGrain) => void
+  readonly choice: SupplierGrain
+  readonly onChoice: (choice: SupplierGrain) => void
 }) {
   const { i18n } = useLingui()
   const grain = choice === 'directe' ? 'direct' : 'contract'
@@ -586,7 +586,7 @@ export function LargestBand({
         <HubLoadError onRetry={direct.retry} />
       ) : direct.data ? (
         direct.data.length > 0 ? (
-          <RecordList records={direct.data} cui={view.cui} fallbackTitle={fallbackTitle} className={COLUMNS} />
+          <LargestPurchases side="firm" records={direct.data} className={COLUMNS} />
         ) : (
           <p className={EMPTY_CLASS}>
             <Trans>Nicio achiziție directă cu valoare publicată în {period}.</Trans>
