@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { pnrrDashboardObservationSchema } from "@/schemas/pnrr-live";
 import {
   buildBeneficiaryPage,
+  buildCsv,
   buildPnrrWorkerModelFromApiSnapshot,
   findPnrrProject,
 } from "../workers/pnrr-query-model";
@@ -128,6 +130,55 @@ describe("API observations in the dashboard's query model", () => {
     ]);
     // And two beneficiary rows, not one merged "unnamed beneficiary".
     expect(buildBeneficiaryPage(projects, {}).totalCount).toBe(2);
+  });
+
+  it("adds up a contract listed twice only once, and still shows both rows", () => {
+    const row = {
+      projectKey: "project-a7",
+      commitmentBusinessId: "3239556054",
+      vatRon: "1119214525.65",
+    };
+    const observations = [
+      makeObservation({
+        ...row,
+        sourceObservationId: "obs-a7",
+        totalValueRon: "7064254626.16",
+        euContributionRon: "5323694540.96",
+      }),
+      {
+        ...makeObservation({
+          ...row,
+          sourceObservationId: "obs-a7-repeat",
+          totalValueRon: "7063254626.16",
+          euContributionRon: "2026586800.00",
+        }),
+        repeatsObservationId: "obs-a7",
+      },
+    ].map((observation) => pnrrDashboardObservationSchema.parse(observation));
+
+    const { projects } = processPnrrApiObservations(observations);
+    const aggregates = computeAggregates(projects);
+
+    expect(projects).toHaveLength(1);
+    expect(projects[0].listedFundingTotalRon).toBe(5_323_694_540.96);
+    expect(projects[0].records?.map((record) => record.sourceValueRon)).toEqual([
+      5_323_694_540.96, 2_026_586_800,
+    ]);
+    expect(aggregates.rawTotalValue).toBe(5_323_694_540.96);
+    expect(aggregates.repeatedContract).toEqual({
+      engagementId: "3239556054",
+      totalValueRon: 7_064_254_626.16,
+      vatValueRon: 1_119_214_525.65,
+      countedRon: 5_323_694_540.96,
+      leftOutRon: 2_026_586_800,
+    });
+    expect(buildCsv(projects, {}, "release-1")).toContain(",5323694540.96,");
+
+    // The note tells this contract's story: not without its counted row, and not about another contract.
+    const repeat = projects[0].records![1];
+    expect(computeAggregates([repeat])).toMatchObject({ rawTotalValue: 0, repeatedContract: null });
+    const others = projects[0].records!.map((record) => ({ ...record, engagementId: "1001" }));
+    expect(computeAggregates(others)).toMatchObject({ rawTotalValue: 5_323_694_540.96, repeatedContract: null });
   });
 
   it("builds a release model whose figures come from MIPE listed values and program totals", () => {

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { PnrrProject } from '@/schemas/pnrr'
-import { computeAggregates } from '../lib/data-transform'
+import { computeAggregates, flattenPnrrProjectRecords } from '../lib/data-transform'
 import {
   buildAnomalyModel,
   buildBeneficiaryPage,
   buildCsv,
   buildMapModel,
+  buildOverviewSummary,
   buildTopBeneficiaries,
   findBeneficiaryDetail,
 } from './pnrr-query-model'
@@ -269,24 +270,69 @@ describe('buildBeneficiaryPage', () => {
   })
 })
 
+describe('buildOverviewSummary', () => {
+  it('counts exactly 100% in the bar that ends there, and only more than that as over 100%', () => {
+    const projects = [99.99, 100, 100.01].map((progress, index) =>
+      makeProject(index + 1, { techProgress: progress, finProgress: progress }),
+    )
+    projects.push(
+      makeProject(4, { techProgress: 100, finProgress: 0 }),
+      makeProject(5, { techProgress: 100.01, finProgress: 0 }),
+    )
+
+    const records = flattenPnrrProjectRecords(projects)
+    const model: PnrrWorkerModel = {
+      projects,
+      records,
+      beneficiaryPayments: [],
+      indicators: null,
+      projectCount: projects.length,
+      projectRecordCount: records.length,
+    }
+
+    const { histogram } = buildOverviewSummary(
+      model,
+      projects,
+      records,
+      computeAggregates(projects),
+    )
+    const counts = (metric: 'tech' | 'fin' | 'gap') =>
+      Object.fromEntries(histogram[metric].data.map(({ label, count }) => [label, count]))
+
+    expect(counts('tech')).toMatchObject({ '90% -> 100%': 3, '> 100%': 2 })
+    expect(counts('fin')).toMatchObject({ '90% -> 100%': 2, '> 100%': 1 })
+    expect(counts('gap')).toMatchObject({ '50% -> 100%': 1, '> 100%': 1 })
+  })
+})
+
 describe('buildMapModel', () => {
-  it('omits per-capita territories when population is unavailable', () => {
-    const project = makeProject(1, {
-      sirutaCode: '999999999',
+  it('counts a place the locality map cannot draw as unmapped, not as mapped', () => {
+    const cityHall = makeProject(1, {
+      sirutaCode: '179132',
       listedFundingRon: 123_000,
     })
+    const sector = makeProject(2, {
+      sirutaCode: '179141',
+      listedFundingRon: 1_000,
+    })
 
-    const model = buildMapModel([project], {}, 'per-capita', 'uat')
+    for (const seriesId of ['total-value', 'per-capita'] as const) {
+      const model = buildMapModel([cityHall, sector], {}, seriesId, 'uat')
 
-    expect(model.series.data).toHaveLength(0)
-    expect(model.series.coveredUnitCount).toBe(0)
-    expect(model.series.totalUnitCount).toBe(1)
-    expect(model.series.excludedValue).toBe(123_000)
+      expect(model).toMatchObject({
+        unmappedCount: 1,
+        unmappedValue: 123_000,
+        mappedValue: 1_000,
+        uatProjectCount: 1,
+        series: { totalUnitCount: 1, coveredUnitCount: 1, excludedValue: 0 },
+      })
+      expect(model.series.data).toMatchObject([{ siruta_code: '179141' }])
+    }
   })
 
   it('weights implementation progress once per project within a territory', () => {
     const firstSlice = makeProject(1, {
-      sirutaCode: '179132',
+      sirutaCode: '179141',
       techProgress: 0,
     })
     const secondSlice = {
@@ -295,7 +341,7 @@ describe('buildMapModel', () => {
       techProgress: 100,
     }
     const secondProject = makeProject(2, {
-      sirutaCode: '179132',
+      sirutaCode: '179141',
       techProgress: 100,
     })
 

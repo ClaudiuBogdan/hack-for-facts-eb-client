@@ -295,6 +295,7 @@ export const Route = createFileRoute('/entities/$cui')({
                 ...loaderPayload.entitySeoSnapshot,
                 name: identityName,
                 countyName: identity.value.uat?.county_name ?? undefined,
+                ...(identity.value.is_uat ? { townHall: true as const } : {}),
               },
             },
           },

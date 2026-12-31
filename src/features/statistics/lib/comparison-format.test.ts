@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { comparisonPlaceName } from './comparison-format'
+import { comparisonPlaceName, placeNameInTitle } from './comparison-format'
 
 describe('comparisonPlaceName', () => {
   it('sets the legal form INS leads with apart, and writes the capitals in sentence case', () => {
@@ -26,5 +26,16 @@ describe('comparisonPlaceName', () => {
     expect(names.length).toBeGreaterThan(3000)
     // The register itself leaves out the space here.
     expect(names.flatMap((name) => { const written = comparisonPlaceName(name.toLocaleUpperCase('ro')).name; return written === name ? [] : [[name, written]] })).toEqual([['I.C.Brătianu', 'I.C. Brătianu']])
+  })
+})
+
+describe('placeNameInTitle', () => {
+  it('names the county where the place does not say it, by whole words', () => {
+    expect(placeNameInTitle('COMUNA IZVOARELE', 'Giurgiu')).toBe('Izvoarele (Giurgiu)')
+    expect(placeNameInTitle('COMUNA ALBAC', 'Alba')).toBe('Albac (Alba)')
+    expect(placeNameInTitle('MUNICIPIUL CLUJ-NAPOCA', 'Cluj')).toBe('Cluj-Napoca')
+    expect(placeNameInTitle('Municipiul București', 'București')).toBe('București')
+    expect(placeNameInTitle('Sectorul 1', 'București')).toBe('Sectorul 1 (București)')
+    expect(placeNameInTitle('România', null)).toBe('România')
   })
 })

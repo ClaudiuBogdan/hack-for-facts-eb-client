@@ -21,12 +21,15 @@ interface PnrrInfoSheetProps {
   readonly onOpenChange: (open: boolean) => void
   /** The API release the dashboard serves. */
   readonly releaseId?: string | null
+  /** A contract that MIPE lists twice counts once in the totals; the page's last section explains it. */
+  readonly leavesOutRepeatedContract?: boolean
 }
 
 export function PnrrInfoSheet({
   open,
   onOpenChange,
   releaseId = null,
+  leavesOutRepeatedContract = false,
 }: PnrrInfoSheetProps) {
   // Named as in the catalog message, which keeps its existing translations.
   const PNRR_FILESET_ID = releaseId ?? '—'
@@ -123,14 +126,26 @@ export function PnrrInfoSheet({
                   value="listed-value"
                   title={<Trans>Listed / contracted value</Trans>}
                 >
-                  <Trans>
-                    Este suma câmpului valoare_fe din fișierul principal
-                    progres_tehnic_proiecte. Această sumă poate fi mai mică
-                    decât alocarea totală deoarece reprezintă valorile publicate
-                    pe rândurile de proiect, nu întregul buget al planului.
-                    Graficele, filtrele și topurile pe proiecte folosesc această
-                    valoare de rând.
-                  </Trans>
+                  {leavesOutRepeatedContract ? (
+                    <Trans>
+                      Este suma câmpului valoare_fe din fișierul principal
+                      progres_tehnic_proiecte, cu o singură excepție, explicată
+                      în josul paginii. Această sumă poate fi mai mică decât
+                      alocarea totală deoarece reprezintă valorile publicate pe
+                      rândurile de proiect, nu întregul buget al planului.
+                      Graficele, filtrele și topurile pe proiecte folosesc
+                      această valoare de rând.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      Este suma câmpului valoare_fe din fișierul principal
+                      progres_tehnic_proiecte. Această sumă poate fi mai mică
+                      decât alocarea totală deoarece reprezintă valorile
+                      publicate pe rândurile de proiect, nu întregul buget al
+                      planului. Graficele, filtrele și topurile pe proiecte
+                      folosesc această valoare de rând.
+                    </Trans>
+                  )}
                 </InfoAccordionItem>
 
                 <InfoAccordionItem

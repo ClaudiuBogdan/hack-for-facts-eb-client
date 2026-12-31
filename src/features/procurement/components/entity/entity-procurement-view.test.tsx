@@ -132,6 +132,17 @@ describe('EntityProcurementView', () => {
     expect(awards.textContent).toContain('Toate cele 7 din 2025')
   })
 
+  it('promises the whole list of contracts only where the institution page holds them all', async () => {
+    const window = { floor: '2018-01-01', from: '2025-01-01', to: '2025-12-31' }
+    for (const [total, label] of [[50, 'Toate cele 50 din 2025'], [51, 'Contractele, pe anunțuri']] as const) {
+      const rows = Array.from({ length: 6 }, (_, index) => rawRow({ recordId: `e_licitatie:ca:1:${index}` }))
+      awardsRead.mockResolvedValue(mapBuyerContractAwards(rawAwards({ rows, summary: { window, recordCount: total }, records: { window, total } })))
+      view(buyerProfile())
+      expect(await within(card('contracte')!).findByRole('link', { name: label })).toHaveAttribute('href', expect.stringContaining('/procurement/institutions/4364446'))
+      cleanup()
+    }
+  })
+
   it('keeps an English reader in English on the way to a contract', async () => {
     address.locale = 'en'
     const window = { floor: '2018-01-01', from: '2025-01-01', to: '2025-12-31' }
@@ -278,6 +289,17 @@ describe('EntityProcurementView', () => {
     expect(who.textContent).toContain('Câștigătorii contractelor atribuite, după număr, 2025')
     expect(who.textContent).not.toContain('Furnizorii achizițiilor directe')
     expect(within(who).getByRole('link', { name: /Toți câștigătorii contractelor/u })).toBeInTheDocument()
+    // The institution page lists 50, agreements among them: past that, or with an unknown count, the link promises no whole list.
+    for (const [count, frameworks, label] of [
+      [49, 1, 'Toți câștigătorii contractelor'],
+      [50, 1, 'Contractele, pe anunțuri'],
+      [null, 0, 'Contractele, pe anunțuri'],
+      [3, null, 'Contractele, pe anunțuri'],
+    ] as const) {
+      cleanup()
+      view(buyerProfile({ direct: NONE, directPrev: null, directSuppliers: null, awards: { ...base.awards, count }, frameworks }))
+      expect(within(card('de-la-cine')!).getByRole('link', { name: label })).toBeInTheDocument()
+    }
   })
 
   it('shows no direct-purchase figure when their value is not served, never „none"', () => {

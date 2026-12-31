@@ -345,9 +345,14 @@ function ProjectRecordDetail({
           {record.measureFullCode}
         </span>
         <span className="ml-auto text-sm font-black tabular-nums text-[var(--pnrr-fg)]">
-          {formatPnrrCurrency(record.listedFundingRon, currency, "standard")}
+          {formatPnrrCurrency(record.sourceValueRon ?? record.listedFundingRon, currency, "standard")}
         </span>
       </div>
+      {record.repeatsOtherRecord && (
+        <p className="mb-2 text-right text-xs font-bold text-[var(--pnrr-fg)]">
+          <Trans>Not in the total: it repeats the same contract.</Trans>
+        </p>
+      )}
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-[var(--pnrr-muted)]">
         <RecordField label={t`Contract`} value={record.contractNumber ?? "—"} />
         <RecordField

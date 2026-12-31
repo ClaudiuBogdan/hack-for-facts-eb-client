@@ -2,9 +2,12 @@ import { createHash } from 'node:crypto'
 import { globSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { ANALYSIS_SEARCH_KEYS } from '@/features/justice/lib/analysis-codes'
+import { isCourtCode } from '@/features/justice/lib/justice-paths'
 import { SEARCH_STATUSES } from '@/features/legal/lib/search-filters'
 import { parseAdvanced } from '@/features/national-budget/analytics/lib/analytics-state'
-import { POPULATIONS, unreadParams } from '@/features/procurement/lib/analytics-model'
+import { POPULATIONS, queryOf, unreadParams } from '@/features/procurement/lib/analytics-model'
+import { DIRECT_COMPARABLE_FROM } from '@/features/procurement/lib/direct-years'
 import { insShareViewSearch } from '@/features/statistics/lib/ins-share-address'
 import { STUDY_INDEX } from '@/features/studies/registry/study-index'
 import { stripMarkdownSuffix } from './representation'
@@ -323,8 +326,9 @@ describe('api-guide.md', () => {
     expect(suppliers).toMatch(/number of known firms with its own definition/u)
     // Not every list holds one; and only a counted value is known to be in lei without VAT (direct-purchase-value-text.ts).
     expect(whole).toContain('may be among them, unless a value range applies')
-    // Contract awards hold the orders under framework agreements too; whether VAT is in an award is said only by some of their pages (contract-award-text.ts).
-    expect(section).toMatch(/`contracte` for contract awards, which may include orders under framework agreements/u)
+    // Contracts are ordinary contracts and call-offs, never a framework; whether VAT is in an award is said only by some of their pages (contract-award-text.ts).
+    expect(section).toMatch(/`contracte` for ordinary contracts and call-offs \(orders under a framework agreement\), `acorduri` for framework agreements, which are never among the contracts/u)
+    expect(section).not.toMatch(/may include orders under framework agreements/u)
     expect(section).toMatch(/often does not say whether an awarded value or a ceiling includes VAT: report what the record's page says/u)
     expect(section).toMatch(/12 months up to the last one with enough data/u)
     expect(section).toMatch(/counted value of direct purchases is in lei, excluding VAT\.[^\n]*not counted[^\n]*currency[^\n]*not confirmed/u)
@@ -379,6 +383,133 @@ describe('api-guide.md', () => {
 
   it('points to no export it gives no address for', () => {
     expect(GUIDE).not.toMatch(/export/iu)
+  })
+})
+
+/**
+ * What a figure covers, in words (reviews of 30 December 2026): a sum of institutions, an amount per inhabitant, a
+ * town's population, a citation shared by several acts, the votes of two chambers, a court's address, a supplier
+ * group, a value range, the first covered month, a contract won jointly. Each sentence is held here beside the code
+ * it speaks of.
+ */
+describe('what the figures cover, in the agent files', () => {
+  const part = (from: string, to: string) => GUIDE.slice(GUIDE.indexOf(from), GUIDE.indexOf(to))
+  const lineOf = (text: string, start: string) => text.split('\n').find((line) => line.startsWith(start)) ?? ''
+  const institutions = part('## Public institutions', '## Budget Explorer')
+  const procurement = part('## Procurement', '## INS statistics')
+  const skill = read('public/.well-known/agent-skills/compare-municipal-spending/SKILL.md')
+
+  it('says that a total of all institutions can hold transfers between budgets twice, and where what the state spent is', () => {
+    // "Can", never "is": of 100 sent, the other budget may have spent 60. A county's or a category's total can hold them too.
+    expect(institutions).toMatch(
+      /The total of all institutions' expenses is not what the state spent: money that one public budget passes to another \(economic titles 51\.01 and 51\.02\) can be in it twice, when it is sent and when it is spent, as it can be in a county's or a category's total\./u,
+    )
+    expect(institutions).toMatch(/What the state spent is on `\/national-budget\?an=2024` \(the general consolidated budget\)/u)
+    for (const text of [GUIDE, skill]) expect(text).not.toMatch(/(?:is|are) (?:in (?:it|them|both) |counted )twice/u)
+    expect(skill).toMatch(/Do not add up the totals of several institutions[^\n]*can be in both, so it would be counted twice\./u)
+    // A town is not sent to the national budget: its city hall's total, with the scope named.
+    expect(skill).toMatch(/For a town, give its city hall's total and name the scope; the total with the institutions it funds can hold such money twice too\. For the state, use the \[national budget\]\(https:\/\/transparenta\.eu\/national-budget\) page, which leaves these transfers out\./u)
+    // The transfers are the page's own (`isExpenseTransfer`), and the page and its tool say the same beside the figure.
+    expect(read('src/features/public-institutions/lib/public-institutions-selection.ts')).toMatch(/startsWith\('51\.01'\) \|\| code\.startsWith\('51\.02'\)/u)
+    expect(read('src/features/public-institutions/lib/public-institutions-text.ts')).toContain('se pot număra de două ori')
+    expect(read('src/features/public-institutions/components/public-institutions-breakdown.tsx')).toContain('aceiași bani se pot număra de două ori')
+    expect(read('src/features/public-institutions/agent/public-institutions-webmcp-tools.ts')).toContain('transfersCountedTwice')
+    // The consolidated budget is what `/national-budget` shows, for the year its address names (`an`).
+    expect(read('src/features/national-budget/home/components/person-head.tsx')).toContain('Toate bugetele publice, fără transferurile dintre ele.')
+    expect(read('src/routes/national-budget.index.tsx')).toContain('export type NationalBudgetHomeSearch = { readonly an?: number }')
+  })
+
+  it('never offers one total taken from the other as the amount counted twice: the consolidated budget is another source', () => {
+    expect(institutions).toMatch(/\(the general consolidated budget\), another source: never subtract one from the other to find what was counted twice\./u)
+    for (const text of [GUIDE, LLMS, skill]) expect(text).not.toMatch(/difference (?:between [^.\n]*)?(?:is|equals|shows|gives) (?:the|how much)/iu)
+  })
+
+  it('names the population behind an amount per inhabitant: by domicile for local budgets, residents for the national budget', () => {
+    // Once, with each page named: a reader of the Entities section finds its own address here.
+    expect(institutions).toMatch(/Per inhabitant: by domicile \(INS\) on `\/entities\/\{cui\}`, this ranking and the map; by residents \(POP105A\) on `\/national-budget`\. Name the base\./u)
+    expect(GUIDE.match(/POP105A\)/gu)).toHaveLength(1)
+    expect(lineOf(LLMS, '- [Compare municipal spending]')).toContain('also per inhabitant (by domicile).')
+    // No table in the skill: Bucharest's sectors are not in POP107D.
+    expect(skill).toMatch(/amount per inhabitant is divided by people with a registered domicile \(INS\), not by residents/u)
+    // As the code has it: the series the per-inhabitant figures divide by, the map's own words, the national page's table.
+    expect(read('src/lib/population-methodology.ts')).toMatch(/population by domicile at 1 January\), the series per-capita figures divide by\. \*\/\nexport const POPULATION_DATASET_PATH = '\/ins\/seturi\/POP107D'/u)
+    expect(read('src/features/budget-map/components/map-page-legend.tsx')).toContain('populația după domiciliu la 1 ianuarie')
+    expect(read('src/features/national-budget/home/lib/per-resident.ts')).toContain("POPULATION_SOURCE = { name: 'INS, Tempo POP105A'")
+    expect(read('src/features/entities/agent/entity-markdown.ts')).toContain('pe locuitor (populația după domiciliu)')
+  })
+
+  it('says where INS has yearly residents: counties and Bucharest, not other towns, which have them at a census', () => {
+    const line = lineOf(GUIDE, '- [Resident population]')
+    expect(line).toMatch(/INS gives yearly residents only for the country, regions, counties and Bucharest\. Other towns and communes have people by domicile, and census residents\./u)
+    expect(line).not.toMatch(/no yearly/u)
+    // Bucharest is among the counties of the yearly table (POP105A), with its residents: the site's own figures.
+    expect(read('src/features/ngos/hub/registry-summary.ts')).toMatch(/Population: INS POP105A, resident population on 1 January 2025, by county\.[^]*\{ code: 'B', source: 'BUCURESTI', [^}]*residents: 1709191 \}/u)
+    // The study's residents of a town are the 2021 census's.
+    expect(read('src/features/studies/content/populatia-si-mobilitatea-romaniei/index.ts')).toContain("reference: { ro: 'recensământul din 2021' }, measure: { ro: 'populația rezidentă' }")
+  })
+
+  it('finds the act among several of one number: the largest limit, never the issuer in `q`, a short citation', () => {
+    const line = lineOf(GUIDE, '- Without a browser')
+    expect(line).toMatch(/If a caveat counts more acts than are listed, ask again with `limit: 25`\./u)
+    // The API's own caveat asks for the issuer; in `q` an issuer turns the citation into a search by words.
+    expect(line).toMatch(/In `q` write `OUG 57\/2019`, never `Ordonanța de urgență 57\/2019` or an issuer, even if a caveat asks for one: that searches by words, without repealed acts\./u)
+    // The order of the earlier sentences stays: the example, the act to take (by citation and issuer), then what a missing citation means.
+    expect(line.indexOf('Take the act whose citation and issuer')).toBeLessThan(line.indexOf('If a caveat counts'))
+    expect(line.indexOf('If a caveat counts')).toBeLessThan(line.indexOf('When the caveats say'))
+  })
+
+  it('sends a bill’s votes to its own page and says which Parliament lists and rows the server’s answer holds', () => {
+    const section = part('## Parliamentary records', '## Courts')
+    expect(section).toMatch(/\[its votes in the Chamber of Deputies\]\(https:\/\/transparenta\.eu\/parlament\/voturi\?q=555%2F2025\); both chambers' are on the bill's page\./u)
+    expect(section).not.toMatch(/\[its votes\]\(https:\/\/transparenta\.eu\/parlament\/voturi\?q=/u)
+    // The four other lists send their first page only without a filter (`isPageOne` in their loaders).
+    expect(section).toMatch(/The server's answer holds the first page of results; without filters, so do `\/parlament\/grupuri`, `\/parlament\/comisii`, `\/parlament\/agenda` and `\/parlament\/stenograme`\./u)
+    for (const list of ['grupuri', 'comisii', 'agenda', 'stenograme']) expect(read(`src/routes/parlament/_lists/${list}/index.tsx`), list).toMatch(/loaderDeps: \(\{ search \}\) => \(\{ firstPage: isPageOne\(search/u)
+    expect(read('src/features/parliament/seo/parliament-list-loader.ts')).toContain('if (!firstPage || !shouldBlockLoaderForSsr()) return { complete: true }')
+    expect(section).toMatch(/A group's members, the names in a vote and a member's activity are read in the browser: an empty list is not “none”\. MCP samples a member's activity\./u)
+  })
+
+  it('says how to reach a court: by its code, found among a county’s courts', () => {
+    const section = part('## Courts', '## Elections')
+    expect(section).toMatch(/A court's page is `\/justice\/courts\/\{code\}`\. Its code is in the links of `\/justice\/analytics\?judet=CJ`\./u)
+    // A code is the portal's (`TribunalulCLUJ`), and the county's list is grouped by court, each row a link.
+    expect(isCourtCode('TribunalulCLUJ')).toBe(true)
+    expect(ANALYSIS_SEARCH_KEYS).toContain('judet')
+  })
+
+  it('defines a supplier group in words', () => {
+    const suppliers = lineOf(procurement, '- The number of suppliers')
+    expect(suppliers).toMatch(/is a number of groups: each disclosed fiscal code once, all undisclosed suppliers together as one, records without a supplier left out\. It is not a number of firms\./u)
+  })
+
+  it('gives a value range only with an institution or a county, and for direct purchases alone', () => {
+    const line = lineOf(procurement, '- `valoare`')
+    expect(line).toBe("- `valoare`: lei, `1000..5000` or `5000..`, direct purchases only. Add `cumparator` or `judet` (the buyer's county, `CJ`): country-wide the read can fail, which is not zero.")
+    // No figure of a time limit: it is another service's, and moves.
+    expect(line).not.toMatch(/\d+ ?(?:s\b|sec|seconds)/u)
+    // As the page reads them.
+    for (const valoare of ['1000..5000', '5000..']) {
+      expect(unreadParams({ dupa: 'inregistrari', tip: 'directe', judet: 'CJ', valoare })).toEqual([])
+      expect(unreadParams({ dupa: 'inregistrari', tip: 'directe', cumparator: '4305857', valoare })).toEqual([])
+      for (const tip of ['contracte', 'acorduri']) expect(unreadParams({ tip, valoare }).map(({ param }) => param)).toEqual(['valoare'])
+    }
+    expect(queryOf({ tip: 'directe', valoare: '5000..' }).valoare).toEqual({ min: 5000, max: null })
+  })
+
+  it('says when direct purchases begin, and that an earlier period is not zero', () => {
+    const line = lineOf(procurement, '- `perioada`')
+    expect(line).toMatch(new RegExp(`Direct purchases begin in January ${DIRECT_COMPARABLE_FROM}: an earlier period is not covered, not zero\\.`, 'u'))
+    // The page's own words and its question „din 2018".
+    expect(read('src/features/procurement/lib/analytics-text.ts')).toContain('Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}.')
+    expect(read('src/features/procurement/lib/analytics-questions.ts')).toContain(`from: '${DIRECT_COMPARABLE_FROM}-01'`)
+  })
+
+  it('counts a contract won jointly or over several lots once, and credits a joint win to no firm', () => {
+    expect(procurement).toMatch(/A contract won jointly, or one over several lots, is one record\. Its award covers the whole contract, not one member's part, and a ranking by firm \(`dupa=firma`\) credits a joint win to no firm\./u)
+    expect(unreadParams({ tip: 'contracte', dupa: 'firma' })).toEqual([])
+    expect(queryOf({ tip: 'contracte', dupa: 'firma' }).dupa).toEqual({ axis: 'furnizor', level: 'cui' })
+    // Never a framework among the contracts.
+    expect(procurement).not.toMatch(/standalone/iu)
   })
 })
 

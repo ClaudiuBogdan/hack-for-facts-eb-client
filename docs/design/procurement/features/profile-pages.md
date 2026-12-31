@@ -19,6 +19,11 @@ Status: **both chosen by the owner and built, 29 December 2026.**
 | A category cut into its first parties; a one-line ranking; the terms | `components/profile/category-parties.tsx`, `compact-rank.tsx` with `rank-lines.ts`, `glossary.tsx` |
 | Reads, in the browser only | `api/procurement-profile-awards-api.ts`, `api/procurement-category-parties-api.ts`, `hooks/use-profile-reads.ts` |
 
+The categories are the pages' heaviest read: each category's first firms are a ranking of their own. They
+are asked for when the reader is within a screen of the band, two categories in one question and one
+question after another; the band shows all of them at once, or that they could not be read. A new
+publication of the suppliers' names in between ends the read, which then starts again.
+
 The address keeps the year, the months view (`timp`) and the contracts' order (`ordine=valoare`);
 the choices the page no longer has (`ce`, `mari`, `pagina`, the oldest first) are dropped from an
 old link. The profile no longer reads the contracts' categories, which no band shows.
@@ -78,7 +83,7 @@ phone.
 1. The records of one notice (see `contract-award-page.md`): a notice cut by the end of the
    list's page shows only the part that was read.
 2. A category with its first firms in one answer: today it is one read for the categories and
-   one for their firms. For a firm's page, a category with its first institutions: until then
+   up to four for their firms. For a firm's page, a category with its first institutions: until then
    its bars are whole.
 
 ## Decided (owner, 29 December 2026)

@@ -12,6 +12,8 @@ describe('resolveGroupColor — per-party identity', () => {
     const aur = '#111111'
     expect(resolveGroupColor({ name: 'AUR' })).toBe(aur)
     expect(resolveGroupColor({ groupId: 'aur-camera_deputatilor' })).toBe(aur)
+    // The test data writes the chamber the short way, as the app's own chamber names do.
+    expect(resolveGroupColor({ groupId: 'aur-camera' })).toBe(aur)
     expect(resolveGroupColor({ groupId: 'aur-senat' })).toBe(aur)
     expect(resolveGroupColor({ groupId: 'aur-senat', name: 'AUR' })).toBe(aur)
   })
