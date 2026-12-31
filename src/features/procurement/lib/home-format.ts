@@ -83,13 +83,14 @@ export function shortMonthText(month: string): string {
 
 const dayFormatters = new Map<string, Intl.DateTimeFormat>()
 
-/** `2026-05-28` → „28 mai", in the page's language; an unreadable date as written. */
-export function dayText(date: string): string {
+/** `2026-11-28` → „28 nov.", in the page's language; with the month in full where a sentence may end after it. An unreadable date as written. */
+export function dayText(date: string, month: 'short' | 'long' = 'short'): string {
   const locale = hubNumberLocale()
-  let formatter = dayFormatters.get(locale)
+  const key = `${locale} ${month}`
+  let formatter = dayFormatters.get(key)
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
-    dayFormatters.set(locale, formatter)
+    formatter = new Intl.DateTimeFormat(locale, { day: 'numeric', month, timeZone: 'UTC' })
+    dayFormatters.set(key, formatter)
   }
   const parsed = new Date(`${date.slice(0, 10)}T00:00:00Z`)
   return Number.isNaN(parsed.getTime()) ? date : formatter.format(parsed)
