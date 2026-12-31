@@ -80,6 +80,41 @@ describe('PnrrProjectDrawer', () => {
     expect(section?.textContent?.match(/technical progress is below 30%/g)).toHaveLength(1)
   })
 
+  it('dates only what is paid, where a record gives both percentages, and names what is not published', () => {
+    const { projects } = processPnrrApiObservations([
+      makeObservation({ euContributionRon: '900', physicalProgressRatio: 0.87, financialProgressRatio: null }),
+      makeObservation({ sourceObservationId: 'obs-2', euContributionRon: '100', measureCode: 'I9', physicalProgressRatio: 0, financialProgressRatio: 0.1 }),
+    ])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+
+    expect(screen.getByText('Paid: end of October 2025')).toBeInTheDocument()
+    // The largest record has no financial percentage, so no date stands under a bar.
+    expect(screen.queryByText('State at the end of October 2025')).not.toBeInTheDocument()
+    expect(screen.getByText('Financial percentage not published')).toBeInTheDocument()
+    expect(screen.queryByText('Technical percentage not published')).not.toBeInTheDocument()
+  })
+
+  it('names both percentages when neither is published, with a dash in their place', () => {
+    const { projects } = processPnrrApiObservations([makeObservation({ physicalProgressRatio: null, financialProgressRatio: null, status: 'FINALIZAT' })])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+
+    for (const [label, missing] of [
+      ['Reported technical progress', 'Technical percentage not published'],
+      ['Reported financial progress', 'Financial percentage not published'],
+    ] as const) {
+      expect(screen.getByText(label).parentElement).toHaveTextContent(`${label}—`)
+      expect(screen.getByText(missing)).toBeInTheDocument()
+    }
+  })
+
   it('gives beside a comparison the percentages of its own record, not of the largest one', () => {
     const { projects } = processPnrrApiObservations([
       makeObservation({ euContributionRon: '900', physicalProgressRatio: 0.87, financialProgressRatio: 0.8 }),
@@ -92,7 +127,7 @@ describe('PnrrProjectDrawer', () => {
     )
 
     expect(screen.getByRole('heading', { name: 'What is worth checking' }).parentElement).toHaveTextContent(
-      /Payments at 0% done.*Done 0%\. Paid 10% at the end of October 2025\..*State at the end of October 2025for one of the project's 2 records \(measure C12-I9\)$/,
+      /Payments at 0% done.*Done 0%\. Paid 10% at the end of October 2025\..*Paid: end of October 2025for one of the project's 2 records \(measure C12-I9\)$/,
     )
   })
 

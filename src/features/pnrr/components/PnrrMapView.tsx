@@ -6,8 +6,8 @@ import {
   Suspense,
   useRef,
 } from 'react'
-import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { plural, t } from '@lingui/core/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import {
   createHeatmapStyleFunction,
@@ -615,8 +615,7 @@ export function PnrrMapView({
                 className="h-4 w-4 text-[var(--pnrr-fg)]"
                 aria-hidden="true"
               />
-              {formatNumber(nationalCount)}{' '}
-              <Trans>national projects outside the map</Trans>
+              <Plural value={nationalCount} one="# national project outside the map" other="# national projects outside the map" />
               <span className="text-[var(--pnrr-fg)]">
                 · {formatPnrrCurrency(nationalValue, currency)}
                 {mapScopeValue > 0
@@ -631,11 +630,10 @@ export function PnrrMapView({
                 className="h-4 w-4 text-[var(--pnrr-fg)]"
                 aria-hidden="true"
               />
-              {formatNumber(unmappedCount)}{' '}
               {mapGranularity === 'uat' ? (
-                <Trans>projects without UAT mapping</Trans>
+                <Plural value={unmappedCount} one="# project without UAT mapping" other="# projects without UAT mapping" />
               ) : (
-                <Trans>projects without county mapping</Trans>
+                <Plural value={unmappedCount} one="# project without county mapping" other="# projects without county mapping" />
               )}
               <span className="text-[var(--pnrr-fg)]">
                 · {formatPnrrCurrency(unmappedValue, currency)}
@@ -648,13 +646,18 @@ export function PnrrMapView({
                 className="h-4 w-4 text-[var(--pnrr-fg)]"
                 aria-hidden="true"
               />
-              {formatNumber(excludedUnitCount)}{' '}
               {renderedSeriesId === 'per-capita' ? (
-                <Trans>territories omitted because population is unavailable</Trans>
+                <Plural
+                  value={excludedUnitCount}
+                  one="# territory omitted because population is unavailable"
+                  other="# territories omitted because population is unavailable"
+                />
               ) : (
-                <Trans>
-                  territories omitted because exact technical progress is unavailable
-                </Trans>
+                <Plural
+                  value={excludedUnitCount}
+                  one="# territory omitted because exact technical progress is unavailable"
+                  other="# territories omitted because exact technical progress is unavailable"
+                />
               )}
               {(activeSeries.excludedValue ?? 0) > 0 && (
                 <span className="text-[var(--pnrr-fg)]">
@@ -805,7 +808,7 @@ function formatTooltipValue(
     case 'total-value':
       return formatPnrrCurrency(amount, currency)
     case 'project-count':
-      return t`${formatNumber(amount, 'compact')} projects`
+      return plural(amount, { one: '# project', other: '# projects' })
     case 'per-capita':
       return t`${formatPnrrCurrency(amount, currency)} / inhabitant`
     case 'grant-share': {

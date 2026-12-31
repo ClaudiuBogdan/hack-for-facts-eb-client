@@ -21,7 +21,7 @@ export function ComparedRecordNote({
       {withFigures && <DoneAndPaidText done={record.techProgress} paid={record.finProgress} />}
       {withFigures && record.finProgress !== null && (
         <p className="text-[var(--pnrr-muted)]">
-          <Trans>State at the end of {paidMonth}</Trans>
+          <Trans>Paid: end of {paidMonth}</Trans>
         </p>
       )}
       <p className="text-[var(--pnrr-muted)]">

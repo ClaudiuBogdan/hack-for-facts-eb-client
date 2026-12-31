@@ -143,6 +143,7 @@ export function PnrrProjectDrawer({
               label={t`Reported technical progress`}
               value={techVal}
               displayValue={formatProgressForRecord(project.techProgress)}
+              missing={t`Technical percentage not published`}
               isCategorical={typeof project.techProgress === "string"}
               color={componentColor}
             />
@@ -152,6 +153,7 @@ export function PnrrProjectDrawer({
               label={t`Reported financial progress`}
               value={finVal}
               displayValue={formatProgressForRecord(project.finProgress)}
+              missing={t`Financial percentage not published`}
               isCategorical={typeof project.finProgress === "string"}
               color={componentColor}
             />
@@ -530,12 +532,15 @@ function ProgressMeter({
   label,
   value,
   displayValue,
+  missing,
   isCategorical = false,
   color,
 }: {
   readonly label: string;
   readonly value: number | null;
   readonly displayValue: string;
+  /** Said in place of the bar when the ministry gives no percentage. */
+  readonly missing: string;
   readonly isCategorical?: boolean;
   readonly color: string;
 }) {
@@ -546,7 +551,7 @@ function ProgressMeter({
           {label}
         </span>
         <span className="text-sm font-black tabular-nums text-[var(--pnrr-fg)]">
-          {displayValue}
+          {value === null && !isCategorical ? "—" : displayValue}
         </span>
       </div>
       {isCategorical ? (
@@ -557,7 +562,7 @@ function ProgressMeter({
       ) : value == null ? (
         <div className="flex h-9 items-center border-2 border-dashed border-[var(--pnrr-border)] px-3 text-xs font-black uppercase tracking-wide text-[var(--pnrr-muted)]">
           <Database className="mr-2 h-4 w-4" />
-          <Trans>Missing from dataset</Trans>
+          {missing}
         </div>
       ) : (
         <div

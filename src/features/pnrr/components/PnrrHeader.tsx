@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { Trans } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn, formatCurrency, formatNumber } from '@/lib/utils'
 import type { PnrrView } from '@/schemas/pnrr'
@@ -248,7 +248,7 @@ export function PnrrHeader({
                       {formatNumber(projectsCount)}
                     </span>
                     <span className="text-sm font-bold text-current">
-                      <Trans>projects</Trans>
+                      <Plural value={projectsCount} one="project" other="projects" />
                     </span>
                   </div>
                   <div

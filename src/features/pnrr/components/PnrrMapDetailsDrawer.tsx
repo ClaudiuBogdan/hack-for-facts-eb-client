@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { plural, t } from '@lingui/core/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { formatNumber } from '@/lib/utils'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
 import { formatPnrrCurrency, formatPnrrPercentage, type PnrrCurrencyChoice } from '../lib/formatting'
@@ -94,8 +94,7 @@ export function PnrrMapDetailsDrawer({
             </SheetTitle>
             <SheetDescription className="text-left text-base font-medium text-[var(--pnrr-muted)]">
               {description ? `${description} · ` : ''}
-              {formatNumber(stats.projectCount)}{' '}
-              {stats.projectCount === 1 ? t`project` : t`projects`} ·{' '}
+              <Plural value={stats.projectCount} one="# project" other="# projects" /> ·{' '}
               {formatPnrrCurrency(totalValue, currency, 'standard')}
             </SheetDescription>
           </SheetHeader>
@@ -141,8 +140,8 @@ export function PnrrMapDetailsDrawer({
                 subtitle={
                   hasTruncatedProjectList
                     ? onViewProjects
-                      ? t`Showing the ${formatNumber(topProjects.length)} largest of ${formatNumber(stats.projectCount)} projects. Use “View projects” for the complete filtered list.`
-                      : t`Showing the ${formatNumber(topProjects.length)} largest of ${formatNumber(stats.projectCount)} projects.`
+                      ? t`Showing the ${formatNumber(topProjects.length)} largest of ${plural(stats.projectCount, { one: '# project', other: '# projects' })}. Use “View projects” for the complete filtered list.`
+                      : t`Showing the ${formatNumber(topProjects.length)} largest of ${plural(stats.projectCount, { one: '# project', other: '# projects' })}.`
                     : t`Projects are ordered by listed EU funding.`
                 }
               />
@@ -189,8 +188,7 @@ export function PnrrMapDetailsDrawer({
                             {beneficiary.name}
                           </p>
                           <p className="mt-1 text-sm text-[var(--pnrr-muted)]">
-                            {formatNumber(beneficiary.count)}{' '}
-                            {beneficiary.count === 1 ? t`project` : t`projects`}
+                            <Plural value={beneficiary.count} one="# project" other="# projects" />
                             {beneficiary.cui ? ` · CUI ${beneficiary.cui}` : ''}
                           </p>
                         </div>

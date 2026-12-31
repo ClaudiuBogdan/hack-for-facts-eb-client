@@ -718,8 +718,7 @@ function BeneficiaryDrawer({
               <Trans>Loading the complete beneficiary workspace…</Trans>
             ) : (
               <>
-                {formatNumber(displayBeneficiary.count)}{' '}
-                <Trans>PNRR projects</Trans>
+                <Plural value={displayBeneficiary.count} one="# PNRR project" other="# PNRR projects" />
               </>
             )}
             {displayBeneficiary.aliases.length > 0 && (
