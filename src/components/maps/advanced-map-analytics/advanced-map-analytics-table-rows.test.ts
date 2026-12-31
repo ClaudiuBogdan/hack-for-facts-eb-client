@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultAdvancedMapAnalyticsSeries, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics';
 import type { FinancialMapGroupValue, MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
+import { projectGroupedValuesToSiruta } from '@/lib/map-series/grouping';
 import {
   buildAdvancedMapAnalyticsTableRows,
   compareAdvancedMapAnalyticsRowsByNameAndKey,
@@ -395,6 +396,54 @@ describe('advanced map analytics table rows', () => {
 
     expect(result.rows).toEqual([]);
     expect(result.hiddenUngroupedUatCount).toBe(1);
+  });
+
+  it('gives each UAT its own value in UAT rows, never its group’s, so that the rows add up once', () => {
+    const { rows } = buildAdvancedMapAnalyticsTableRows({
+      rowMode: 'uat_rows',
+      activeGroupWorkspace: workspace,
+      seriesColumns,
+      enabledSeries: [sourceSeries, groupedSeries],
+      valuesBySeriesId,
+      mapValuesBySeriesId: valuesBySeriesId,
+      domainsBySeriesId,
+      groupValuesBySirutaCode,
+      uatMetadataBySirutaCode,
+      activeSeriesId: sourceSeries.id,
+      showMemberValues: true,
+      unknownCountyLabel: 'Unknown county',
+    });
+
+    expect(rows.map((row) => [row.sirutaCode, row.valuesBySeriesId])).toEqual([
+      ['1001', { source: '10', grouped: '10' }],
+      ['1002', { source: '15', grouped: '15' }],
+      ['9999', { source: '99', grouped: '99' }],
+    ]);
+  });
+
+  it.each(['uat_rows', 'group_rows_with_members'] as const)('keeps the members of a group whose total is missing, with their own values (%s)', (rowMode) => {
+    const build = (groupedValues: Map<string, string | undefined>) => {
+      const values: MapSeriesVectorCache = new Map([[sourceSeries.id, valuesBySeriesId.get(sourceSeries.id)!], [groupedSeries.id, groupedValues]]);
+      return buildAdvancedMapAnalyticsTableRows({
+        rowMode,
+        activeGroupWorkspace: workspace,
+        seriesColumns: [{ id: groupedSeries.id, label: 'Grouped' }],
+        // The source is switched off: its values are there, the series is not among the enabled ones.
+        enabledSeries: [groupedSeries],
+        valuesBySeriesId: values,
+        mapValuesBySeriesId: projectGroupedValuesToSiruta({ valuesBySeriesId: values, domainsBySeriesId, groupWorkspaces: [workspace] }),
+        domainsBySeriesId,
+        groupValuesBySirutaCode,
+        uatMetadataBySirutaCode,
+        activeSeriesId: groupedSeries.id,
+        showMemberValues: true,
+        unknownCountyLabel: 'Unknown county',
+      }).rows.filter((row) => row.kind !== 'group').map((row) => [row.sirutaCode, row.valuesBySeriesId.grouped]).sort();
+    };
+
+    expect(build(new Map([['grp_1', undefined]]))).toEqual([['1001', '10'], ['1002', '15']]);
+    // The map's filters took the group out: its members go with it.
+    expect(build(new Map())).toEqual([]);
   });
 
   it('sorts UAT rows by base-sensitive names with row id fallback', () => {
