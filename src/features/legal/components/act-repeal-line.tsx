@@ -7,6 +7,7 @@ import { repealSaid } from '../lib/act-repeal'
 import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { formatLegalDate } from '../lib/legal-format'
 import { ACT_LINK } from './reader/act-page-grid'
+import { keepLanguage } from '@/lib/keep-language'
 
 type Props = {
   readonly repeal: LegalActRepeal | null | undefined
@@ -29,7 +30,7 @@ export function ActRepealLine({ repeal, status, className, linkClassName = ACT_L
 
   const { name } = law
   // A number stays whole at the end of a line; a long title may break.
-  const link = { to: '/legislation/acts/$actId', params: { actId: law.actId }, className: cn(linkClassName, /\d\/\d{4}$/u.test(name) && 'whitespace-nowrap') } as const
+  const link = { to: '/legislation/acts/$actId', params: { actId: law.actId }, search: keepLanguage as never, className: cn(linkClassName, /\d\/\d{4}$/u.test(name) && 'whitespace-nowrap') } as const
   return (
     <p className={className}>
       {said === 'happened' ? (
@@ -52,7 +53,7 @@ export function ActRejectedLine({ law, className, linkClassName = ACT_LINK }: { 
     <p className={className}>
       <Trans>
         Respinsă prin{' '}
-        <Link to="/legislation/acts/$actId" params={{ actId }} className={cn(linkClassName, 'whitespace-nowrap')}>
+        <Link to="/legislation/acts/$actId" params={{ actId }} search={keepLanguage as never} className={cn(linkClassName, 'whitespace-nowrap')}>
           {name}
         </Link>
         .

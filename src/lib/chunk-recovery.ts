@@ -3,10 +3,10 @@ import { quietLoads } from "@/lib/quiet-chunk-load";
 
 export { quietChunkLoad, quietImport } from "@/lib/quiet-chunk-load";
 
-const RELOAD_QUERY_PARAM = "__reload";
-const RELOAD_STATE_KEY = "app:chunk-reload";
+export const RELOAD_QUERY_PARAM = "__reload";
+export const RELOAD_STATE_KEY = "app:chunk-reload";
 const MAX_RELOAD_ATTEMPTS = 1;
-const RESET_AFTER_MS = 5 * 60 * 1000;
+export const RESET_AFTER_MS = 5 * 60 * 1000;
 
 type ReloadState = {
   count: number;

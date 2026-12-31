@@ -8,6 +8,7 @@ import { legalRelationLabel } from '../lib/legal-vocabulary'
 import { ListStatusBadge } from './list-status-badge'
 import { ActAccordionItem } from './act-accordion'
 import { ACT_LINK, ACT_RECORD_LINE } from './reader/act-page-grid'
+import { keepLanguage } from '@/lib/keep-language'
 
 type Props = {
   /** Null when the links are not available for this act (bridged on legal_v2). */
@@ -139,6 +140,7 @@ function ReferenceRow({ reference }: { readonly reference: LegalReference }) {
           <Link
             to="/legislation/acts/$actId"
             params={{ actId: reference.act.actId }}
+            search={keepLanguage as never}
             className={ACT_LINK}
           >
             {reference.act.displayCitation}

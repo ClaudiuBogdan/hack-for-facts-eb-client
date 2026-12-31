@@ -88,6 +88,16 @@ describe('fetchContractAward', () => {
     expect((graphqlQuery.mock.calls[0]?.[0] as string).replace(/\s+/gu, ' ')).toContain('award: procurementContractAward(recordId: $recordId) { awardsAsOf ')
   })
 
+  it('asks which winners are only partners of a joint win, and reads an answer without that field too', async () => {
+    for (const [groupPartner, shown] of [[true, { kind: 'unidentified', partner: true }], [false, { kind: 'unidentified' }], [null, { kind: 'unidentified' }], [undefined, { kind: 'unidentified' }]] as const) {
+      const winner = { order: 1, displayKind: 'unidentified', fiscalCode: null, name: null, disclosed: null, ...(groupPartner === undefined ? {} : { groupPartner }) }
+      graphqlQuery.mockResolvedValueOnce(rawAward({ record: { winners: [winner] } }))
+      const read = await fetchContractAward(RECORD_ID)
+      expect(read.kind === 'found' && read.award.winners.map((entry) => entry.shown)).toEqual([shown])
+    }
+    expect(graphqlQuery.mock.calls[0]?.[0]).toMatch(/winners \{[^}]*\bgroupPartner\b/u)
+  })
+
   it('reads an award, and says when the API resolved an earlier build’s id', async () => {
     graphqlQuery.mockResolvedValueOnce(rawAward())
     await expect(fetchContractAward(RECORD_ID)).resolves.toMatchObject({ kind: 'found', reanchored: false, award: { recordId: RECORD_ID } })
@@ -112,6 +122,28 @@ describe('fetchContractAward', () => {
     await expect(fetchContractAward(RECORD_ID)).resolves.toEqual({ kind: 'missing' })
     graphqlQuery.mockRejectedValueOnce(refused('SERVICE_UNAVAILABLE'))
     await expect(fetchContractAward(RECORD_ID)).rejects.toBeInstanceOf(CaRecordsOffError)
+  })
+
+  it('asks once for the official names of the award’s category and of its untitled lots’, by the code without its check digit (PROC-008)', async () => {
+    const lot = rawAward().award.lots[0]!
+    const raw = rawAward({ record: { cpvCode: '66113000-5' }, lots: [{ ...lot, title: null, cpvCode: '43325000-7' }, { ...lot, lotOrder: 2, title: null, cpvCode: '66113000-5' }, { ...lot, lotOrder: 3, cpvCode: '45214200-2' }] })
+    graphqlQuery.mockResolvedValueOnce(raw).mockResolvedValueOnce({ names: [{ cpvCode: '66113000', labelRo: 'Servicii de acordare de credit', labelEn: 'Credit granting services' }] })
+    await expect(fetchContractAward(RECORD_ID)).resolves.toMatchObject({
+      award: { cpvName: { ro: 'Servicii de acordare de credit', en: 'Credit granting services' }, lots: [{ cpvName: null }, { cpvName: { ro: 'Servicii de acordare de credit' } }, { cpvName: null }] },
+    })
+    expect(graphqlQuery).toHaveBeenCalledTimes(2)
+    expect(graphqlQuery.mock.calls[1]?.[1]).toEqual({ codes: ['66113000', '43325000'] })
+  })
+
+  it('shows the award without its category’s name when the names cannot be read, and gives up with its reader', async () => {
+    graphqlQuery.mockResolvedValueOnce(rawAward()).mockRejectedValueOnce(refused('INTERNAL_ERROR'))
+    await expect(fetchContractAward(RECORD_ID)).resolves.toMatchObject({ kind: 'found', award: { cpvName: null } })
+    const reader = new AbortController()
+    graphqlQuery.mockResolvedValueOnce(rawAward()).mockImplementationOnce(() => {
+      reader.abort()
+      return Promise.reject(new DOMException('left', 'AbortError'))
+    })
+    await expect(fetchContractAward(RECORD_ID, reader.signal)).rejects.toMatchObject({ name: 'AbortError' })
   })
 
   it('asks nothing for an id that is no award’s', async () => {

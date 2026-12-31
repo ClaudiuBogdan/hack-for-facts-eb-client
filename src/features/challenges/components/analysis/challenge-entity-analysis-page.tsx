@@ -66,6 +66,7 @@ import type { MapEntitySelection } from '@/features/advanced-map-analytics/types
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics'
 import { ChallengeEntityAnalysisLoadingShell } from './challenge-entity-analysis-loading-shell'
 import { ChallengeEntityAnalysisExplainer } from './challenge-entity-analysis-explainer'
+import type { ExplainerSubject } from './challenge-entity-analysis-explainer-copy'
 import { CourtCodesLine } from './court-codes-line'
 import { ChallengeCommitmentsExplainer } from './challenge-commitments-explainer'
 import { EntityBudgetDistributionSection } from './entity-budget-distribution-section'
@@ -1242,7 +1243,7 @@ export function ChallengeEntityAnalysisPage({
   // The report the institution itself makes, whichever one is shown: from the view's own read, else from the route's
   // (which names it apart only when it showed another one).
   const institutionReportType = toChallengeEntityReportType(
-    entityDetailsQuery.data?.entity_report_type ??
+    overviewEntity?.entity_report_type ??
     ((ssrLoaderPayload?.entitySeoSnapshot?.ownReportType ?? ssrLoaderPayload?.entitySeoSnapshot?.defaultReportType) as GqlReportType | null | undefined),
   )
   const isSecondaryCreditorEntity =
@@ -1282,11 +1283,18 @@ export function ChallengeEntityAnalysisPage({
       : selectedReportType === 'DETAILED'
         ? rememberedAggregateReportType
         : 'PRINCIPAL_AGGREGATED'
+  // Of the shown totals, and for an institution's own figures of the totals they are part of.
+  const explainedReportType = selectedReportType === CHALLENGE_ENTITY_DETAILED_REPORT_TYPE ? aggregateReportType : selectedReportType
+  const explainerSubject: ExplainerSubject =
+    explainedReportType === 'SECONDARY_AGGREGATED' ? 'secondary-creditor' : isUatEntity ? 'city-hall' : 'entity'
   const reportTypeOptions = useMemo(
     () => [aggregateReportType, CHALLENGE_ENTITY_DETAILED_REPORT_TYPE] as const,
     [aggregateReportType],
   )
-  const canChangeReportType = !shouldForceDetailedForParentMainCreditorSection
+  // An institution that funds no other makes only the detailed report: a switch from it would open an empty page.
+  const showsItsOnlyReport =
+    selectedReportType === CHALLENGE_ENTITY_DETAILED_REPORT_TYPE && institutionReportType === CHALLENGE_ENTITY_DETAILED_REPORT_TYPE
+  const canChangeReportType = !shouldForceDetailedForParentMainCreditorSection && !showsItsOnlyReport
   useEffect(() => {
     if (isIndependentNativeView) return
     rememberedAggregateReportTypeRef.current = {
@@ -2492,7 +2500,7 @@ export function ChallengeEntityAnalysisPage({
                 <ChallengeCommitmentsExplainer
                   periodMovements={isRedesignOnlyApi && reportPeriod.type !== "YEAR"}
                   locale={locale}
-                  subject={isUatEntity ? 'city-hall' : 'entity'}
+                  subject={explainerSubject}
                   reportType={selectedReportType}
                   inflationAdjusted={appliedInflationAdjusted}
                   isPerCapita={normalizationMode === 'per_capita'}
@@ -2569,7 +2577,8 @@ export function ChallengeEntityAnalysisPage({
               realBaseYear={cpiBaseYear}
               notAdjustedYear={notAdjustedYear}
               onShowNominal={canChangeInflation ? showNominalValues : undefined}
-              copyVariant={isUatEntity ? 'city-hall' : 'entity'}
+              copyVariant={explainerSubject}
+              onlyReport={showsItsOnlyReport}
               courtLine={entity.courtCostsCounterpart ? <CourtCodesLine counterpart={entity.courtCostsCounterpart} /> : null}
               reportLine={transfersView.reportLine}
               transfersLine={transfersView.transfersLine}

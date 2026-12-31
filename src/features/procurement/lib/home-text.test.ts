@@ -13,7 +13,7 @@ const i18n = { _: (message: unknown) => (typeof message === 'string' ? message :
 describe('whatLede', () => {
   it('says where most contract money went, what follows, and what leads direct purchases', () => {
     expect(whatLede(categoriesRead(), 2025, i18n)).toBe(
-      'La drumuri, poduri și autostrăzi a mers 37% din valoarea contractelor atribuite în 2025, 38,0\u00a0mld.\u00a0lei. Urmează construcția și renovarea clădirilor, cu 14%. La achizițiile directe, cei mai mulți bani merg pe proiectare și inginerie (12%).',
+      'La drumuri, poduri și autostrăzi a mers 37% din valoarea contractelor atribuite în 2025, 38,0\u00a0mld.\u00a0lei. Urmează lucrări la clădiri și instalații, cu 14%. La achizițiile directe, cei mai mulți bani merg pe proiectare și inginerie (12%).',
     )
   })
 

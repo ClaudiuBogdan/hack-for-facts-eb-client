@@ -19,7 +19,7 @@ import { clientSourceUrlSchema } from '@/lib/outside-source-url-schema'
  */
 
 const BUYER_FIELDS = 'fiscalCode displayKind name nameSource'
-export const CA_WINNER_FIELDS = 'order displayKind fiscalCode name disclosed country'
+export const CA_WINNER_FIELDS = 'order displayKind fiscalCode name disclosed country groupPartner'
 const WINNER_FIELDS = CA_WINNER_FIELDS
 export const CA_ROW_FIELDS = `recordId contractKind valueKind additive status amountLei nativeAmount currency flags awardDay title cpvCode winnerCount winners { ${WINNER_FIELDS} }`
 const ROW_FIELDS = CA_ROW_FIELDS
@@ -121,6 +121,15 @@ export const PROCUREMENT_CONTRACT_AWARD_QUERY = /* GraphQL */ `
   }
 `
 
+/** The official names of CPV codes, by their eight digits (no check digit): one read for the page, its lots included. */
+export const PROCUREMENT_CPV_NAMES_QUERY = /* GraphQL */ `
+  query ProcurementCpvNames($codes: [String!]!) {
+    names: procurementCpvCodes(codes: $codes) { cpvCode labelRo labelEn }
+  }
+`
+
+export const cpvNamesResponseSchema = z.object({ names: z.array(z.object({ cpvCode: z.string(), labelRo: z.string().nullable(), labelEn: z.string().nullable() })) })
+
 export const caWindowSchema = z.object({ floor: z.string(), from: z.string(), to: z.string().nullable() })
 
 export const caBuyerSchema = z.object({
@@ -141,6 +150,8 @@ export const caWinnerSchema = z.object({
   disclosed: z.boolean().nullable(),
   /** A foreign winner's country (ISO 3166-1 alpha-2; PROC-7MDE): read once the API serves the field, absent until then. */
   country: z.string().nullish(),
+  /** Named only as a partner in a joint winner's bidding documents; null or absent: not known to be one. */
+  groupPartner: z.boolean().nullish(),
 })
 
 export const caRowSchema = z.object({

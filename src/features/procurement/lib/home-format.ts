@@ -1,5 +1,5 @@
 import { plural, t } from '@lingui/core/macro'
-import { formatHubMonth, formatHubNumber, formatHubValue, hubNumberLocale } from '@/features/private-companies/lib/hub-format'
+import { formatHubMonth, formatHubNumber, formatHubValue, hubNumberLocale, hubUnitWord } from '@/features/private-companies/lib/hub-format'
 import type { HomeGrain } from './home-model'
 
 /**
@@ -21,24 +21,39 @@ export function lowerFirst(text: string): string {
   return text.charAt(0).toLocaleLowerCase('ro-RO') + text.slice(1)
 }
 
-/** „18,0 mld. lei", „93,9 mil. lei", „8.948 lei". */
+/** „18,0 mld. lei", „93,9 mil. lei", „8.948 lei", „0,01 lei". */
 export function moneyText(value: number): string {
-  const formatted = formatHubValue(value, 'lei')
-  return `${formatted.value}${NBSP}${formatted.unit}`
+  return `${moneyFigure(value)}${NBSP}${hubUnitWord('lei')}`
 }
 
-/** The figure alone, for a label on a chart whose unit is said once: „18,0 mld.". */
+/** The figure alone, for a label on a chart whose unit is said once: „18,0 mld.". Under one leu the bani are the amount, never „0". */
 export function moneyFigure(value: number): string {
-  return formatHubValue(value, 'lei').value
+  return value > 0 && value < 1 ? formatHubNumber(value, { digits: 2 }) : formatHubValue(value, 'lei').value
 }
 
 export function countText(value: number): string {
   return formatHubNumber(value)
 }
 
+/**
+ * A share as a percentage and its decimals. A part never rounds up to the whole: 99,6 where 100 would stand, and 99,9 at
+ * most. „All" is never decided from a share (a floating-point 0,9999999995 is not all): the callers compare counts.
+ */
+export function percentFigure(fraction: number, digits = 1): { readonly value: number; readonly digits: number } {
+  const scale = 10 ** digits
+  const value = Math.round(fraction * 100 * scale) / scale
+  return fraction < 1 && value >= 100 ? { value: Math.min(Math.floor(fraction * 1000) / 10, 99.9), digits: 1 } : { value, digits }
+}
+
 /** One decimal by default: „36,7%". */
 export function percentText(fraction: number, digits = 1): string {
-  return `${formatHubNumber(fraction * 100, { digits })}%`
+  const figure = percentFigure(fraction, digits)
+  return `${formatHubNumber(figure.value, { digits: figure.digits })}%`
+}
+
+/** A share in a ranking: a decimal under a tenth, none from there up: „8,1%", „12%". */
+export function rankShareText(fraction: number): string {
+  return percentText(fraction, fraction < 0.1 ? 1 : 0)
 }
 
 /** A count past a million as „2,01 mil.", the whole figure below it. */
@@ -68,13 +83,14 @@ export function shortMonthText(month: string): string {
 
 const dayFormatters = new Map<string, Intl.DateTimeFormat>()
 
-/** `2026-05-28` → „28 mai", in the page's language; an unreadable date as written. */
-export function dayText(date: string): string {
+/** `2026-11-28` → „28 nov.", in the page's language; with the month in full where a sentence may end after it. An unreadable date as written. */
+export function dayText(date: string, month: 'short' | 'long' = 'short'): string {
   const locale = hubNumberLocale()
-  let formatter = dayFormatters.get(locale)
+  const key = `${locale} ${month}`
+  let formatter = dayFormatters.get(key)
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
-    dayFormatters.set(locale, formatter)
+    formatter = new Intl.DateTimeFormat(locale, { day: 'numeric', month, timeZone: 'UTC' })
+    dayFormatters.set(key, formatter)
   }
   const parsed = new Date(`${date.slice(0, 10)}T00:00:00Z`)
   return Number.isNaN(parsed.getTime()) ? date : formatter.format(parsed)

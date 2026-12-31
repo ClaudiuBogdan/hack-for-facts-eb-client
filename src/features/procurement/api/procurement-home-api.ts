@@ -13,10 +13,10 @@ import { daSupplierReads } from './procurement-da-release-status'
 import { z } from 'zod'
 import { readRecords } from './procurement-analytics-api'
 import { CA_WINNER_FIELDS, caBuyerSchema, caWinnerSchema } from './graphql/procurement-contract-award-queries'
+import type { AwardMarks } from '../lib/award-marks'
 import { awardsToRead, homeAwardsOf, type AwardParties, type HomeAwards } from '../lib/home-awards'
 import { newestKey } from '@/lib/disclosure-key'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
-import { readLargestDirect } from './procurement-direct-records'
 import { partyOf } from '../lib/home-party'
 import { daSupplierBucketName, isShownDaSupplierBucket, scrubDaSupplierBucket } from '../lib/withheld-party'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
@@ -200,7 +200,6 @@ export function mapProcurementHomeNational(raw: RawProcurementHomeNational, year
           (key, bucket) => (isShownDaSupplierBucket(bucket) ? daSupplierBucketName(bucket) : key),
         )
       : null,
-    contractBuyersRest: first(raw.awardsBuyers)?.buckets?.find((bucket) => bucket.kind === 'other')?.shareOfScope ?? null,
     counties: { contract: counties(raw.awardsCounties), direct: counties(raw.directCounties) },
     directYears: truncatePartYear(years(raw.directYearValue, raw.directYearCount), directMonths, year + 1, directCutoff),
     cutoff: {
@@ -334,16 +333,6 @@ export async function fetchGroupedContracts(filter: Record<string, unknown>, lim
   throw new Error(`${operationName}: no contract is whole after ${MAX_CONTRACT_PAGES} pages`)
 }
 
-/**
- * The largest direct purchases finalized in one month, from the analysis's
- * own records (`procurement-direct-records.ts`): ranked by the value its
- * figures sum, and dated by finalization, as the analysis dates them.
- */
-export async function fetchProcurementHomeRecentDirect(month: string, limit: number, signal?: AbortSignal): Promise<readonly RecentRecord[]> {
-  // The analysis's records of the month, by the value its figures sum (with release 1, the counted value).
-  return readLargestDirect({ from: month, to: month }, limit, 'ProcurementHomeRecentDirect', signal)
-}
-
 // ──────────────────────────────────────────────────── contract awards ──
 
 /** Contract awards, as the analytics page's „Contracte" tab scopes them: framework agreements apart. */
@@ -406,4 +395,14 @@ async function readAwardParties(ids: readonly string[], signal?: AbortSignal): P
 export async function fetchProcurementHomeAwards(months: { readonly from: string; readonly to: string }, limit: number, signal?: AbortSignal): Promise<HomeAwards> {
   const records = await readRecords({ ...AWARD_RECORDS, from: months.from, to: months.to }, null, 'value_desc', 1, signal ?? new AbortController().signal, null, limit)
   return homeAwardsOf(records, await readAwardParties(awardsToRead(records), signal))
+}
+
+/** A list's first page: the most a reader who is not signed in is given. */
+const MARKS = 50
+
+/** The year's largest contract awards as marks of a drawing, up to 50, with how many the year has; null when the API abstains or gives no order by value. */
+export async function fetchProcurementHomeMarks(year: number, signal?: AbortSignal): Promise<AwardMarks | null> {
+  const records = await readRecords({ ...AWARD_RECORDS, from: `${year}-01`, to: `${year}-12` }, null, 'value_desc', 1, signal ?? new AbortController().signal, null, MARKS)
+  if (records.abstained || records.valueOrderWithheld || records.total === null) return null
+  return { total: records.total, rows: records.rows.map((row) => ({ id: row.id, day: row.date, title: row.title, amount: row.value, ...(row.detailsPending ? { unlinked: true as const } : {}) })) }
 }

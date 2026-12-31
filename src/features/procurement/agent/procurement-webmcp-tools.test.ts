@@ -249,6 +249,17 @@ describe('get_procurement_record', () => {
     })
   })
 
+  it('says that the offers are for all the lots only beside a number of them', async () => {
+    const lots = [1, 2].map((lotOrder) => ({ ...rawAward().award.lots[0]!, lotOrder }))
+    const read = (offersReceived: number | null) =>
+      run(
+        buildProcurementRecordTools(recordContext({ kind: 'contract-award', read: { status: 'ready', award: mapContractAward(rawAward({ record: { offersReceived }, lots }).award) } })),
+        'get_procurement_record',
+      )
+    expect(await read(38)).toMatchObject({ offersReceived: 38, offersNote: 'Numărul e pentru toate loturile împreună.' })
+    expect(await read(null)).toMatchObject({ offersReceived: null, offersNote: null })
+  })
+
   it('reads a framework agreement’s amount as its ceiling, a consortium’s whole, and a masked winner by the label the page prints', async () => {
     const out = await run(buildProcurementRecordTools(recordContext({ kind: 'contract-award', read: { status: 'ready', award: CEILING_AWARD } })), 'get_procurement_record')
     expect(out).toMatchObject({

@@ -306,23 +306,33 @@ describe('buildOverviewSummary', () => {
 })
 
 describe('buildMapModel', () => {
-  it('omits per-capita territories when population is unavailable', () => {
-    const project = makeProject(1, {
-      sirutaCode: '999999999',
+  it('counts a place the locality map cannot draw as unmapped, not as mapped', () => {
+    const cityHall = makeProject(1, {
+      sirutaCode: '179132',
       listedFundingRon: 123_000,
     })
+    const sector = makeProject(2, {
+      sirutaCode: '179141',
+      listedFundingRon: 1_000,
+    })
 
-    const model = buildMapModel([project], {}, 'per-capita', 'uat')
+    for (const seriesId of ['total-value', 'per-capita'] as const) {
+      const model = buildMapModel([cityHall, sector], {}, seriesId, 'uat')
 
-    expect(model.series.data).toHaveLength(0)
-    expect(model.series.coveredUnitCount).toBe(0)
-    expect(model.series.totalUnitCount).toBe(1)
-    expect(model.series.excludedValue).toBe(123_000)
+      expect(model).toMatchObject({
+        unmappedCount: 1,
+        unmappedValue: 123_000,
+        mappedValue: 1_000,
+        uatProjectCount: 1,
+        series: { totalUnitCount: 1, coveredUnitCount: 1, excludedValue: 0 },
+      })
+      expect(model.series.data).toMatchObject([{ siruta_code: '179141' }])
+    }
   })
 
   it('weights implementation progress once per project within a territory', () => {
     const firstSlice = makeProject(1, {
-      sirutaCode: '179132',
+      sirutaCode: '179141',
       techProgress: 0,
     })
     const secondSlice = {
@@ -331,7 +341,7 @@ describe('buildMapModel', () => {
       techProgress: 100,
     }
     const secondProject = makeProject(2, {
-      sirutaCode: '179132',
+      sirutaCode: '179141',
       techProgress: 100,
     })
 

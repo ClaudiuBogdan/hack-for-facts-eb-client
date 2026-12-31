@@ -11,13 +11,13 @@ import { bucketStart, comparableFromOf, POPULATIONS, type Measure, type Populati
 import type { Point } from '../../api/procurement-analytics-api'
 import type { Answer } from '../../hooks/use-procurement-analytics'
 import { holdsOldPortal } from '../../lib/direct-years'
-import { changeText, measureLabel, moneyText, recordsCount } from '../../lib/analytics-text'
+import { changeText, measureLabel, moneyText, openYearNote, recordsCount } from '../../lib/analytics-text'
 import { OldPortalNote } from '../profile/old-portal-note'
 
 /**
  * The selection's years, in a band of its own: a bar a year with
  * its figure on it, the unit said once above; the page's window solid, a year
- * the data does not finish (or whose sources mix) dashed. Pointing at a year,
+ * SEAP does not hold whole yet dashed. Pointing at a year,
  * or focusing it, gives its figures — the count, the lei, the change on the
  * year before — and a click makes it the page's year. On a touch screen the
  * first tap shows the figures and the second takes the year.
@@ -99,8 +99,7 @@ function YearsChart({
   const cutoff = answer.cutoff?.[population.cutoff] ?? null
   const partYear = cutoff !== null && !cutoff.endsWith('-12') ? cutoff.slice(0, 4) : null
   const partMonth = cutoff ? (monthText(cutoff).split(/\s/u)[0] ?? cutoff) : ''
-  const split = population.kindSplitUntil
-  const mixed = (year: string) => split !== undefined && bucketStart(year) > split
+  const open = (year: string) => population.openFrom !== undefined && bucketStart(year) >= population.openFrom
   const period = answer.period
   const inWindow = (year: string) => period !== null && period.from.slice(0, 4) <= year && period.to.slice(0, 4) >= year
   const pageYear = query.period.kind === 'year' && period && !period.replaced ? String(query.period.year) : null
@@ -141,7 +140,7 @@ function YearsChart({
           const isActive = active === point.bucket
           const solid = inWindow(point.bucket)
           const part = point.bucket === partYear
-          const dashed = part || mixed(point.bucket)
+          const dashed = part || open(point.bucket)
           const value = figure(point)
           const money = moneyLine(point)
           const change = changeLine(index)
@@ -150,7 +149,7 @@ function YearsChart({
               <button
                 type="button"
                 aria-pressed={point.bucket === pageYear}
-                aria-label={[`${point.bucket}: ${recordsCount(query.tip, point.count ?? 0)}`, money, change, part ? t`până în ${partMonth}` : null].filter(Boolean).join(', ')}
+                aria-label={[`${point.bucket}: ${recordsCount(query.tip, point.count ?? 0)}`, money, change, part ? t`până în ${partMonth}` : null, open(point.bucket) ? openYearNote(query.tip, `${point.bucket}-12`) : null].filter(Boolean).join(', ')}
                 onPointerEnter={(event) => {
                   if (event.pointerType === 'touch') return
                   setTapped(false)
@@ -208,8 +207,8 @@ function YearsChart({
                   {byValue && oldPortal(point.bucket) ? <OldPortalNote from={point.bucket} /> : null}
                   {money ? <p className="tabular-nums">{money}</p> : null}
                   {change ? <p className="tabular-nums text-muted-foreground">{change}</p> : null}
-                  {mixed(point.bucket) ? (
-                    <p className="text-amber-700 dark:text-amber-400">{t`Mai ales din e-licitație: comparați cu grijă.`}</p>
+                  {open(point.bucket) ? (
+                    <p className="text-amber-700 dark:text-amber-400">{openYearNote(query.tip, `${point.bucket}-12`)}</p>
                   ) : null}
                   <p className="border-t pt-1 text-muted-foreground">
                     {point.bucket === pageYear ? t`Anul ales` : tapped ? t`Atinge iar: doar ${point.bucket}` : t`Clic: doar ${point.bucket}`}

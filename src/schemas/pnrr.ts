@@ -177,8 +177,12 @@ export type PnrrProjectRecord = {
   readonly county: string
   readonly locality: string
   readonly fundingSource: 'grant' | 'loan' | 'grant/loan'
+  /** What the record adds to every total: 0 when it lists another record's contract again. */
   readonly listedFundingRon: number
+  /** The EU funding as published. */
   readonly sourceValueRon?: number | null
+  /** MIPE lists this record's whole contract in another record too, which counts. */
+  readonly repeatsOtherRecord?: true
   readonly sourceValueEur?: number | null
   readonly totalValueRon?: number | null
   readonly nationalContributionRon?: number | null
@@ -256,7 +260,19 @@ export type PnrrOfficialIndicators = {
   readonly nationalImpactProjectCount: number | null
 }
 
+/** A contract that MIPE lists twice with its whole value: the counted record's amounts, and what is left out. */
+export type PnrrRepeatedContract = {
+  readonly engagementId: string
+  /** Opens the project's panel, which shows both rows with their amounts. */
+  readonly projectId: string
+  readonly totalValueRon: number | null
+  readonly vatValueRon: number | null
+  readonly countedRon: number
+  readonly leftOutRon: number
+}
+
 export type PnrrAggregates = {
+  readonly repeatedContract?: PnrrRepeatedContract | null
   readonly rawTotalValue: number
   readonly deduplicatedTotalValue: number
   readonly projectCount: number

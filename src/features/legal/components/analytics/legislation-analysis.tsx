@@ -99,7 +99,7 @@ export function LegislationAnalysis({
   const warnings: string[] = []
   const undated = years.data?.data.unknownYear ?? 0
   const undatedActs = actsCount(undated)
-  if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${undatedActs} fără an din această selecție.`)
+  if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${undatedActs} fără număr sau an din această selecție.`)
   if (q.an && partial && q.an.from <= partial.year && partial.year <= q.an.to) warnings.push(t`${year} e un an incomplet (strat calculat pe ${computed}).`)
   const notes = [...analyticsNotes(h, q.populatie), ...disclosedLimits(h?.rules['felul'])]
   return (

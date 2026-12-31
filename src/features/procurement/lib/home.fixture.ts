@@ -32,7 +32,6 @@ export function nationalRead(overrides: Partial<NationalRead> = {}): NationalRea
       },
     },
     directSellers: { rankedBy: 'value', rows: [{ ...row('11805367', 'Selgros Cash & Carry SRL', 44_181, 68_800_000, 0.004), displayKind: 'company', displayName: 'Selgros Cash & Carry SRL' }] },
-    contractBuyersRest: 0.547,
     counties: {
       contract: [
         { code: 'B', value: 60_260_000_000, count: 10_729 },
@@ -157,7 +156,8 @@ export function sellersRanking() {
     buckets: [
       bucket('joint', 'joint', null, 1_204, 116_700_000_000, 0.635),
       bucket('14273221', 'company', 'Porr Construct SRL', 14, 3_100_000_000, 0.017),
-      { key: null, kind: 'other' as const, displayKind: null, displayName: null, count: 100_000, valued: 100_000, money: 60_000_000_000, share: 0.33 },
+      bucket('withheld', 'withheld', null, 2_100, 4_400_000_000, 0.024),
+      { key: null, kind: 'other' as const, displayKind: null, displayName: null, count: 97_900, valued: 97_900, money: 55_600_000_000, share: 0.306 },
     ],
     withheld: null,
   }

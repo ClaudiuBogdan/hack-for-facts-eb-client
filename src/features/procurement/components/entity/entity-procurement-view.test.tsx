@@ -17,6 +17,7 @@ import { EntityProcurement, EntityProcurementView } from './entity-procurement-v
  * person's code anywhere), and the states said once.
  */
 
+const address = vi.hoisted(() => ({ locale: 'ro' }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
@@ -42,6 +43,7 @@ vi.mock('@tanstack/react-router', () => ({
       </a>
     )
   },
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: address }]),
 }))
 
 const profileRead = vi.hoisted(() => vi.fn())
@@ -80,6 +82,7 @@ const NONE = { count: 0, valued: 0, value: null, suppliers: 0 }
 
 describe('EntityProcurementView', () => {
   beforeEach(() => {
+    address.locale = 'ro'
     profileRead.mockReset()
     profileRead.mockImplementation(() => new Promise(() => undefined))
     awardsRead.mockReset()
@@ -92,7 +95,7 @@ describe('EntityProcurementView', () => {
     expect(doorsOf(card('cifre')!)).toEqual([{ href: page, hash: '', search: { year: 2025 } }])
     expect(doorsOf(card('ani')!)).toEqual([{ href: page, hash: 'ani', search: { year: 2025, timp: 'luni' } }])
     expect(doorsOf(card('de-la-cine')!)).toEqual([{ href: page, hash: 'de-la-cine', search: { year: 2025 } }])
-    expect(doorsOf(card('mai-mult')!).map((door) => door.hash)).toEqual(['cum', 'ce', 'cele-mai-mari', 'despre'])
+    expect(doorsOf(card('mai-mult')!).map((door) => door.hash)).toEqual(['ce', 'contracte', 'cele-mai-mari', 'despre'])
     expect(doorsOf(card('mai-mult')!).every((door) => door.href === page && door.search.year === 2025)).toBe(true)
     // The analysis: always on the institution, its figures on the year shown.
     const searches = analyticsSearches()
@@ -104,6 +107,13 @@ describe('EntityProcurementView', () => {
       // By firm: the analysis's default grouping, left out of the address.
       { cumparator: 4364446, perioada: 2025 },
     ])
+  })
+
+  it('leads a period with contracts only to the parts the institution page has for it', () => {
+    const none = { count: 0, valued: 0, value: null, suppliers: 0 }
+    view(buyerProfile({ direct: none, directSuppliers: { rankedBy: 'value', rows: [] } }))
+    expect(doorsOf(card('mai-mult')!).map((door) => door.hash)).toEqual(['contracte', 'despre'])
+    expect(doorsOf(card('de-la-cine')!).map((door) => door.hash)).toEqual(['contracte'])
   })
 
   it('lists the newest five contract awards, with the whole list and the largest behind their doors', async () => {
@@ -122,6 +132,32 @@ describe('EntityProcurementView', () => {
     expect(awards.textContent).toContain('Toate cele 7 din 2025')
   })
 
+  it('leads to the first suppliers, which is what the institution page lists', () => {
+    view(buyerProfile())
+    const link = within(card('de-la-cine')!).getByRole('link', { name: 'Primii furnizori la achizițiile directe' })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/procurement/institutions/4364446'))
+    expect(card('de-la-cine')!.textContent).not.toContain('Toți furnizorii')
+  })
+
+  it('promises the whole list of contracts only where the institution page holds them all', async () => {
+    const window = { floor: '2018-01-01', from: '2025-01-01', to: '2025-12-31' }
+    for (const [total, label] of [[50, 'Toate cele 50 din 2025'], [51, 'Contractele, pe anunțuri']] as const) {
+      const rows = Array.from({ length: 6 }, (_, index) => rawRow({ recordId: `e_licitatie:ca:1:${index}` }))
+      awardsRead.mockResolvedValue(mapBuyerContractAwards(rawAwards({ rows, summary: { window, recordCount: total }, records: { window, total } })))
+      view(buyerProfile())
+      expect(await within(card('contracte')!).findByRole('link', { name: label })).toHaveAttribute('href', expect.stringContaining('/procurement/institutions/4364446'))
+      cleanup()
+    }
+  })
+
+  it('keeps an English reader in English on the way to a contract', async () => {
+    address.locale = 'en'
+    const window = { floor: '2018-01-01', from: '2025-01-01', to: '2025-12-31' }
+    awardsRead.mockResolvedValue(mapBuyerContractAwards(rawAwards({ rows: [rawRow({ title: 'Contract 1' })], summary: { window }, records: { window } })))
+    view(buyerProfile())
+    expect(await within(card('contracte')!).findByRole('link', { name: 'Contract 1' })).toHaveAttribute('data-search', '{"lang":"en"}')
+  })
+
   it('shows five firms by direct purchases, a reserved group kept, unnamed and unlinked, never counted as a firm', () => {
     const base = buyerProfile()
     const firm = (cui: string, name: string, value: number) => ({ cui, count: 2, value, share: 0.05, displayKind: 'company', displayName: name })
@@ -137,6 +173,23 @@ describe('EntityProcurementView', () => {
     expect([...who.querySelectorAll('a[href^="/procurement/suppliers/"]')]).toHaveLength(5)
     // The institution page's sentence: nothing about „the first" when a reserved group leads.
     expect(who.textContent).not.toMatch(/Primul furnizor|primii/u)
+  })
+
+  it('keeps an English reader in English on the way to a supplier, and to what was bought from it', () => {
+    address.locale = 'en'
+    view(buyerProfile())
+    const list = within(card('de-la-cine')!).getByRole('list', { name: /Furnizorii achizițiilor directe/u })
+    const links = within(list).getAllByRole('link')
+    expect(links.filter((link) => link.getAttribute('href')?.startsWith('/procurement/suppliers/'))).toHaveLength(5)
+    expect(links.filter((link) => !link.getAttribute('data-search')?.includes('"lang":"en"')).map((link) => link.getAttribute('href'))).toEqual([])
+  })
+
+  it('keeps an English reader in English at every door to the institution’s own page', () => {
+    address.locale = 'en'
+    view(buyerProfile())
+    const doors = [...document.querySelectorAll('a[href^="/procurement/institutions/"]')]
+    expect(doors.length).toBeGreaterThan(3)
+    expect(doors.filter((door) => !door.getAttribute('data-search')?.includes('"lang":"en"')).map((door) => door.textContent)).toEqual([])
   })
 
   it('never names, prints or links a person’s code: through the profile’s and the contract awards’ own mapping', async () => {
@@ -243,6 +296,17 @@ describe('EntityProcurementView', () => {
     expect(who.textContent).toContain('Câștigătorii contractelor atribuite, după număr, 2025')
     expect(who.textContent).not.toContain('Furnizorii achizițiilor directe')
     expect(within(who).getByRole('link', { name: /Toți câștigătorii contractelor/u })).toBeInTheDocument()
+    // The institution page lists 50, agreements among them: past that, or with an unknown count, the link promises no whole list.
+    for (const [count, frameworks, label] of [
+      [49, 1, 'Toți câștigătorii contractelor'],
+      [50, 1, 'Contractele, pe anunțuri'],
+      [null, 0, 'Contractele, pe anunțuri'],
+      [3, null, 'Contractele, pe anunțuri'],
+    ] as const) {
+      cleanup()
+      view(buyerProfile({ direct: NONE, directPrev: null, directSuppliers: null, awards: { ...base.awards, count }, frameworks }))
+      expect(within(card('de-la-cine')!).getByRole('link', { name: label })).toBeInTheDocument()
+    }
   })
 
   it('shows no direct-purchase figure when their value is not served, never „none"', () => {

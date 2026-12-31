@@ -175,10 +175,10 @@ describe('fetchProcurementBuyer', () => {
     expect(profile.supplierPlaces).toBe(true)
   })
 
-  it('reads the profile as four requests side by side and the identity in its own, each with only its own fields', async () => {
+  it('reads the profile as three requests side by side and the identity in its own, each with only its own fields', async () => {
     answer(otopeni(), () => Promise.resolve(extras()))
     await fetchProcurementBuyer('4364446', 2025)
-    const [keys, figures, frameworks, categories, identity] = ['ProcurementBuyerKeys', 'ProcurementBuyerFigures', 'ProcurementBuyerFrameworks', 'ProcurementBuyerCategories', 'ProcurementBuyerIdentity'].map((name) =>
+    const [keys, figures, frameworks, identity] = ['ProcurementBuyerKeys', 'ProcurementBuyerFigures', 'ProcurementBuyerFrameworks', 'ProcurementBuyerIdentity'].map((name) =>
       callOf(name),
     )
     expect(Object.keys(keys?.[1] ?? {}).sort()).toEqual(['awardSuppliers', 'buyerCounty', 'directSuppliers', 'spanSuppliers'])
@@ -200,9 +200,8 @@ describe('fetchProcurementBuyer', () => {
     expect(figures?.[1]).not.toHaveProperty('modifications')
     expect(figures?.[1]).not.toHaveProperty('directDivisions')
     expect(figures?.[0]).not.toContain('entity(')
-    // The direct purchases' CPV levels are their own read: the profile neither waits for them nor fails with them (owner, 23 November 2026).
-    expect(Object.keys(categories?.[1] ?? {}).sort()).toEqual(['awardsCategories', 'awardsClasses', 'awardsDivisions', 'awardsGroups'])
-    for (const call of graphqlQuery.mock.calls) expect(String(call[0])).not.toMatch(/\bdirect(Divisions|Groups|Classes|Categories)\b/)
+    // No CPV level: the page's categories are a read of their own, which the profile neither waits for nor fails with.
+    for (const call of graphqlQuery.mock.calls) expect(String(call[0])).not.toMatch(/(Divisions|Groups|Classes|Categories)\b/)
   })
 
   describe('when the API refuses the framework read (legacy procurement off)', () => {
@@ -254,8 +253,8 @@ describe('fetchProcurementBuyer', () => {
   it('names its firms and reads their years and the county once the keys land', async () => {
     answer(otopeni(), () => Promise.resolve(extras()))
     const profile = await fetchProcurementBuyer('4364446', 2025)
-    // The profile's three, the frameworks, the identity, the follow-up and the firms per year.
-    expect(graphqlQuery).toHaveBeenCalledTimes(7)
+    // The profile's two, the frameworks, the identity, the follow-up and the firms per year.
+    expect(graphqlQuery).toHaveBeenCalledTimes(6)
 
     expect(profile.identity).toMatchObject({ name: 'Orașul Otopeni', isTownHall: true, hasBudget: true, population: { year: 2025, value: 22_660 } })
     expect(profile.identity.address).toBe('Orasul Otopeni, Str. 23 August, nr. 10, 75100')
@@ -665,7 +664,7 @@ describe('fetchProcurementBuyer', () => {
       expect((await reading).identity.name).toBe('Orasul Otopeni')
     })
 
-    it.each(['ProcurementBuyerKeys', 'ProcurementBuyerFigures', 'ProcurementBuyerCategories', 'ProcurementBuyerFrameworks'])(
+    it.each(['ProcurementBuyerKeys', 'ProcurementBuyerFigures', 'ProcurementBuyerFrameworks'])(
       'says who the buyer is when %s cannot be read, by its budget record alone: a label is no sign of a buyer',
       async (operationName) => {
         for (const [raw, name] of [[otopeni(), 'Orașul Otopeni'], [{ ...otopeni(), entity: null }, null]] as const) {
@@ -692,7 +691,7 @@ describe('fetchProcurementBuyer', () => {
   it('reads the follow-up once more, then shows CUIs rather than failing the page', async () => {
     answer(otopeni(), () => Promise.reject(new Error('down')), () => Promise.reject(new Error('down')))
     const profile = await fetchProcurementBuyer('4364446', 2025)
-    expect(graphqlQuery).toHaveBeenCalledTimes(8)
+    expect(graphqlQuery).toHaveBeenCalledTimes(7)
     expect(profile).toMatchObject({ partial: true, namesUnread: true, supplierYears: [], countyShare: null })
     expect(profile.names.size).toBe(0)
   })

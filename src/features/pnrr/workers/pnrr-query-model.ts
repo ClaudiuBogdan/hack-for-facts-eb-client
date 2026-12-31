@@ -1072,6 +1072,14 @@ function buildCountySeries(
   return makeMapSeries(seriesId, data, agg.size, excludedValue)
 }
 
+/**
+ * Whether the locality map draws this place. The city hall of Bucharest has no
+ * shape of its own: the map shows the six sectors.
+ */
+function isDrawnLocality(sirutaCode: string | null): sirutaCode is string {
+  return sirutaCode !== null && sirutaCode in UAT_POPULATIONS
+}
+
 function buildUatSeries(
   records: readonly PnrrProjectRecord[],
   seriesId: PnrrMapSeriesId,
@@ -1089,7 +1097,7 @@ function buildUatSeries(
   >()
 
   for (const p of records) {
-    if (!p.sirutaCode) continue
+    if (!isDrawnLocality(p.sirutaCode)) continue
     const existing = agg.get(p.sirutaCode)
     const techProgress = getTechnicalProgressValue(p.techProgress)
     const projectId = getProjectIdentity(p)
@@ -1231,12 +1239,12 @@ export function buildMapModel(
   )
   const mappedRecords = records.filter((record) => {
     if (record.county === 'Național') return false
-    if (granularity === 'uat') return record.sirutaCode !== null
+    if (granularity === 'uat') return isDrawnLocality(record.sirutaCode)
     return Boolean(COUNTY_NAME_TO_MNEMONIC[record.county])
   })
   const unmappedRecords = records.filter((record) => {
     if (record.county === 'Național') return false
-    if (granularity === 'uat') return record.sirutaCode === null
+    if (granularity === 'uat') return !isDrawnLocality(record.sirutaCode)
     return !COUNTY_NAME_TO_MNEMONIC[record.county]
   })
 
@@ -1260,7 +1268,7 @@ export function buildMapModel(
     ),
     uatProjectCount: new Set(
       records
-        .filter((record) => record.sirutaCode !== null)
+        .filter((record) => isDrawnLocality(record.sirutaCode))
         .map((record) => getProjectIdentity(record)),
     ).size,
     selectedUat,
@@ -1525,10 +1533,7 @@ export function buildCsv(
     project.cri,
     project.criName ?? '',
     project.fundingSource,
-    (project.records ?? [project]).reduce(
-      (sum, record) => sum + (record.sourceValueRon ?? 0),
-      0,
-    ),
+    project.listedFundingRon,
     project.commitmentDate ?? '',
     project.startDate ?? '',
     project.endDate ?? '',

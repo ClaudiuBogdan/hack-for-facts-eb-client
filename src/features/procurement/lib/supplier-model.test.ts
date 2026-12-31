@@ -113,7 +113,8 @@ describe('the profile helpers', () => {
 })
 
 describe('seasonalityOf', () => {
-  const month = (key: string, value: number | null) => ({ month: key, value, count: value ? 1 : 0 })
+  // Enough purchases in each month for its year to say something.
+  const month = (key: string, value: number | null, count: number | null = value ? 24 : 0) => ({ month: key, value, count })
 
   it('averages each month’s share of its own year over the complete years, so a large year does not speak for the small ones', () => {
     // 2024: all in December. 2025, ten times smaller: half in March, half in December.
@@ -130,6 +131,20 @@ describe('seasonalityOf', () => {
     expect(seasonalityOf(months, 2025, '2026-01')?.years).toEqual([2024, 2025])
     expect(seasonalityOf(months, 2025, '2026-01')?.shares[0]).toBe(0)
     expect(seasonalityOf([month('2025-06', 100), month('2026-01', 100)], 2025, '2026-01')).toBeNull()
+  })
+
+  it('says no typical year for a firm that sells a handful of times a year', () => {
+    // Eight whole years of 4 to 17 purchases, about eleven a year: one of them makes a „largest month".
+    const few = [8, 16, 17, 6, 7, 4, 17, 12].map((count, index) => month(`${2018 + index}-03`, 1_000_000, count))
+    expect(seasonalityOf(few, 2025, '2026-10')).toBeNull()
+    // The average of the whole years decides, not each year: a slow year stays in.
+    const enough = [month('2024-03', 100, 40), month('2025-03', 100, 8)]
+    expect(seasonalityOf(enough, 2025, '2026-10')?.years).toEqual([2024, 2025])
+    expect(seasonalityOf([month('2024-03', 100, 40), month('2025-03', 100, 7)], 2025, '2026-10')).toBeNull()
+    // The year in progress adds nothing to it.
+    expect(seasonalityOf([...few, month('2026-01', 100, 900)], 2025, '2026-01')).toBeNull()
+    // A number of purchases not given is unknown, never few.
+    expect(seasonalityOf([month('2024-03', 100, null), month('2025-03', 100, 1)], 2025, '2026-10')?.years).toEqual([2024, 2025])
   })
 
   it('counts a year only when the data’s cutoff covers its December', () => {

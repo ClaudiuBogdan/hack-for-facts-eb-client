@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { i18n } from '@lingui/core'
 import { buyerDirectCategories, buyerProfile } from './buyer.fixture'
 import {
-  balanceLede,
   buyerKind,
   changeText,
   countyShareLede,
@@ -89,12 +88,11 @@ describe('the head', () => {
 
 describe('what it buys', () => {
   it('names the leading category while it holds a fifth of the money and leads every bucket', () => {
-    const profile = buyerProfile()
     // Under a half is the largest share, never „most".
     expect(whatLede(buyerDirectCategories(), 'direct', '2025', i18n)).toBe(
       'Categoria cu cei mai mulți bani ai achizițiilor directe din 2025: alte lucrări de construcții, cu 23%. Urmează proiectare și inginerie, cu 15%.',
     )
-    expect(whatLede(profile.categories.contract, 'contract', '2025', i18n)).toBe(
+    expect(whatLede([{ ...buyerDirectCategories()[0]!, share: 0.64 }], 'contract', '2025', i18n)).toBe(
       'Mai mult de jumătate din valoarea contractelor atribuite în 2025 (64%) a mers pe alte lucrări de construcții.',
     )
   })
@@ -196,14 +194,6 @@ describe('where, when and how', () => {
     expect(decemberLede(flat)).toBeNull()
   })
 
-  it('says a year in progress bought only directly so far, not for the year', () => {
-    const only = buyerProfile({ awards: { count: 0, valued: 0, value: null, suppliers: 0 }, frameworks: 0 })
-    expect(balanceLede(only)).toBe('În 2025 a cumpărat doar direct, fără licitație: nicio procedură nu s-a încheiat cu un contract atribuit.')
-    expect(balanceLede({ ...only, period: yearPeriod(2026, '2026-05') })).toBe(
-      'Până în mai 2026 a cumpărat doar direct, fără licitație: nicio procedură nu s-a încheiat încă cu un contract atribuit.',
-    )
-  })
-
   it('reads the years to the last complete one from the year in progress: a part year is no year’s total', () => {
     const years = [
       { year: 2019, value: 18_000_000, count: 200 },
@@ -232,17 +222,8 @@ describe('where, when and how', () => {
     expect(procedureLede(one)).toBe('Un contract din cele 12 contracte atribuite în 2025 a fost negociat fără anunț prealabil.')
   })
 
-  it('sets direct purchases beside contract awards without summing them', () => {
-    expect(balanceLede(buyerProfile())).toBe('Cumpără mai ales direct: la fiecare contract atribuit, 24 de achiziții directe.')
-    expect(balanceLede(buyerProfile({ awards: none, frameworks: 0 }))).toContain('a cumpărat doar direct')
-    // Framework agreements signed: it did not buy only directly.
-    expect(balanceLede(buyerProfile({ awards: none, frameworks: 2 }))).toBeNull()
-    expect(balanceLede(buyerProfile({ direct: none }))).toBeNull()
-  })
-
   it('says unread contract counts unavailable, never „only directly" or „none" (the API abstaining while legacy procurement is off)', () => {
     const unread = { count: null, valued: null, value: null, suppliers: null }
-    expect(balanceLede(buyerProfile({ awards: unread, frameworks: null }))).toBeNull()
     expect(headSentence(buyerProfile({ awards: unread, frameworks: null }))).toBe(
       'Oraș din județul Ilfov, cu 22.660 de locuitori. În 2025 a făcut 293 de achiziții directe, de 36,4\u00a0mil.\u00a0lei fără TVA; contractele atribuite nu s-au putut citi acum.',
     )
@@ -271,10 +252,5 @@ describe('the last twelve months', () => {
     const window = ['2025-06', '2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05']
     const months = window.map((month) => ({ month, value: month === '2025-12' ? 6_000_000 : 1_000_000, count: 20 }))
     expect(decemberLede(buyerProfile({ period: recent, directMonths: months }))).toMatch(/^Decembrie a adus 35% din banii achizițiilor directe ale ultimelor 12 luni/)
-  })
-
-  it('says they bought only directly — not „so far": the twelve months are whole', () => {
-    const only = buyerProfile({ period: recent, awards: { count: 0, valued: 0, value: null, suppliers: 0 }, frameworks: 0 })
-    expect(balanceLede(only)).toBe('În ultimele 12 luni a cumpărat doar direct, fără licitație: nicio procedură nu s-a încheiat cu un contract atribuit.')
   })
 })

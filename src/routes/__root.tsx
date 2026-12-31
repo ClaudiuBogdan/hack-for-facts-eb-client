@@ -22,6 +22,7 @@ import {
 import { AppShell } from "@/components/app/app-shell";
 import { AppHeadContent } from "@/components/app/app-head-content";
 import { ScriptChainPreloads } from "@/components/app/script-chain-preloads";
+import { StartRecoveryScript } from "@/components/app/start-recovery-script";
 import {
   THEME_COOKIE_NAME,
   type ResolvedTheme,
@@ -106,6 +107,7 @@ function RootDocument({ children }: { readonly children: ReactNode }) {
       </head>
       <body>
         {children}
+        <StartRecoveryScript />
         {/* After the page, so the stylesheet is in before the preloads start (`script-chain.ts`). */}
         <ScriptChainPreloads />
         <Scripts />

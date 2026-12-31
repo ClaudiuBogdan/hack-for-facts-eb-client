@@ -502,6 +502,8 @@ export const pnrrDashboardObservationSchema = pnrrProjectSchema.pick({
 }).extend({
   beneficiaryGroupKey: z.string().min(1).optional(),
   beneficiaryNormalizedGroupKey: z.string().min(1).optional(),
+  /** Only on a row that lists another row's contract again: that row's id. */
+  repeatsObservationId: z.string().min(1).optional(),
 });
 
 export const pnrrDashboardSnapshotSchema = z.object({

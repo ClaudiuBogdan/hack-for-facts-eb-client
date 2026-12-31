@@ -76,7 +76,7 @@ export function AnalysisFilterSheet({
             <Row label={t`Până la`}>
               <YearSelect label={t`Până la`} years={years} value={q.an?.to ?? last} onChange={(to) => move({ ...q, an: { from: Math.min(to, q.an?.from ?? first), to } })} />
             </Row>
-            <p className="text-xs text-muted-foreground">{t`O perioadă lasă deoparte actele fără an.`}</p>
+            <p className="text-xs text-muted-foreground">{t`O perioadă lasă deoparte actele fără număr sau an.`}</p>
           </Group>
           <Group title={t`Ce`}>
             <Row label={t`Tip`}>
