@@ -239,10 +239,11 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const yearLabel = (label: string) => (isPartialYear(label) ? t._(msg`${label} (parțial)`) : label)
   const periodLabel =
     period === 'QUARTER' && quarter ? `${quarter} ${year}` : period === 'MONTH' && month ? `${month}.${year}` : yearLabel(String(year))
+  // Per inhabitant the base is named where the figure is: the population by domicile (INS POP107D, linked under the sources), not residents.
   const unitLine = (constantPrices: boolean) => perCapita
     ? constantPrices
-      ? t._(msg`Sume în ${currency} pe locuitor, la prețuri constante.`)
-      : t._(msg`Sume în ${currency} pe locuitor, la prețuri curente.`)
+      ? t._(msg`Sume în ${currency} pe locuitor (populația după domiciliu), la prețuri constante.`)
+      : t._(msg`Sume în ${currency} pe locuitor (populația după domiciliu), la prețuri curente.`)
     : constantPrices
       ? t._(msg`Sume în ${currency}, la prețuri constante.`)
       : t._(msg`Sume în ${currency}, la prețuri curente.`)

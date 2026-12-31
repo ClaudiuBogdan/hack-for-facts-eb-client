@@ -29,9 +29,12 @@ For [municipal comparisons](https://transparenta.eu/.well-known/agent-skills/com
 
 `/public-institutions` ranks institutions by expenses or income, each linked to its budget page. That page shows the institution's budget on its own reporting basis. The [map](https://transparenta.eu/map) shows local budgets and is drawn only in a browser. The ranking's address can give a reporting period, a measure, filters, and the sort order. [Parameter schema](https://transparenta.eu/ai/entities-analytics-parameters.json)
 
+- The total of all institutions' expenses is not what the state spent: money that one public budget passes to another (economic titles 51.01 and 51.02) can be in it twice, when it is sent and when it is spent, as it can be in a county's or a category's total. What the state spent is on `/national-budget?an=2024` (the general consolidated budget), another source: never subtract one from the other to find what was counted twice.
+- Per inhabitant: by domicile (INS) on `/entities/{cui}`, this ranking and the map; by residents (POP105A) on `/national-budget`. Name the base.
+
 ## Budget Explorer
 
-- Without an explorer option, `/budget-explorer` redirects to `/national-budget`. A valid `year` becomes `an`, and the redirect drops `accountCategory`. For example, `/budget-explorer?year=2024` goes to `/national-budget?an=2024`.
+- Without an explorer option, `/budget-explorer` redirects to `/national-budget`. A valid `year` becomes `an`, and the redirect drops `accountCategory`.
 - To open the explorer, include at least one of `view`, `primary`, `depth`, `transferFilter`, `search`, `filter`, `treemapPrimary` or `treemapPath`. For example, `/budget-explorer?view=treemap&primary=fn`.
 - `view` (`overview` | `treemap` | `sankey` | `list`)
 - `primary` (`fn` | `ec`), `depth` (`chapter` | `subchapter` | `paragraph`)
@@ -50,7 +53,8 @@ Open `/procurement/analytics` with `dupa=inregistrari` for the records list. The
 
 - `tip`: `directe` for direct purchases, `contracte` for contract awards, which may include orders under framework agreements, `acorduri` for framework agreements
 - `cumparator`: the buyer's fiscal code; `furnizor`: the supplier's
-- `perioada`: a year or a range such as `2024-01..2024-06`. Without it the list covers the 12 months up to the last one with enough data. So does a period that lies wholly after that month.
+- `perioada`: a year or a range such as `2024-01..2024-06`. Without it the list covers the 12 months up to the last one with enough data. So does a period that lies wholly after that month. Direct purchases begin in January 2018: an earlier period is not covered, not zero.
+- `valoare`: lei, `1000..5000` or `5000..`, direct purchases only. Add `cumparator` or `judet` (the buyer's county, `CJ`): country-wide the read can fail, which is not zero.
 - `ordine`: `data` for newest first, `valoare` for largest first where amounts are listed
 - Example: the [largest direct purchases of one institution in 2025](https://transparenta.eu/procurement/analytics?dupa=inregistrari&tip=directe&cumparator=4305857&perioada=2025&ordine=valoare)
 
@@ -81,12 +85,12 @@ Open `/ins/seturi/{cod}` with an INS Tempo code from the [list of datasets](http
 - Examples: [population by domicile in Cluj-Napoca on 1 January 2026](https://transparenta.eu/ins/seturi/POP107D.md?teritoriu=siruta%3A54975&din=2026&pana=2026) and [the registered unemployment rate in Cluj county, month by month](https://transparenta.eu/ins/seturi/SOM103B.md?teritoriu=cod%3ACJ&frecventa=MONTHLY).
 - For each figure cite the `url` of the answer that shows it, with its place and years, for Romania too, as in `teritoriu=cod%3ARO&din=2025&pana=2025`. Its `canonical` is the dataset without your selection and can open another figure.
 - Name INS as the publisher, with the unit, the period and `source_updated` where the answer has it. INS revises its figures, so a later release can differ.
-- [Resident population](https://transparenta.eu/ins/seturi/POP105A.md) counts the people who usually live in Romania. [Population by domicile](https://transparenta.eu/ins/seturi/POP107D.md) counts Romanian citizens with a registered address there, including many who live abroad.
+- [Resident population](https://transparenta.eu/ins/seturi/POP105A.md) counts the people who usually live in Romania. [Population by domicile](https://transparenta.eu/ins/seturi/POP107D.md) counts Romanian citizens with a registered address there, including many who live abroad. INS gives yearly residents only for the country, regions, counties and Bucharest. Other towns and communes have people by domicile, and census residents.
 
 ## Legislation
 
 - Pages: the hub `/legislation` (the main codes first), the finder `/legislation/search`, the changes `/legislation/changes` (what changed in which act, by which act and from when, where known) and the counts `/legislation/analytics`. The rows of the finder and of the changes are read in the browser.
-- Without a browser the finder lists nothing. Find an act by its citation with the MCP tool `search_legal_acts` or the public GraphQL endpoint, `{"query":"{ legalSearch(q: \"Legea 47/1992\", limit: 5) { acts { act { actId displayCitation issuerSlug status } } caveats } }"}`. Take the act whose citation and issuer are the ones asked for, then open `/legislation/acts/{actId}` for the facts and their limits. When the caveats say that the citation was not found, the acts listed only match its text: say that the search did not find the act by that citation, which does not prove that it does not exist.
+- Without a browser the finder lists nothing. Find an act by its citation with the MCP tool `search_legal_acts` or the public GraphQL endpoint, `{"query":"{ legalSearch(q: \"Legea 47/1992\", limit: 5) { acts { act { actId displayCitation issuerSlug status } } caveats } }"}`. Take the act whose citation and issuer are the ones asked for, then open `/legislation/acts/{actId}` for the facts and their limits. If a caveat counts more acts than are listed, ask again with `limit: 25`. In `q` write `OUG 57/2019`, never `Ordonanța de urgență 57/2019` or an issuer, even if a caveat asks for one: that searches by words, without repealed acts. When the caveats say that the citation was not found, the acts listed only match its text: say that the search did not find the act by that citation, which does not prove that it does not exist.
 - Finder: `/legislation/search`
   - `q`: a citation (`Legea 98/2016`), a name (`Codul civil`) or words from the text
   - `stare` (one status: `in-vigoare` | `modificat` | `abrogat-partial` | `abrogat` | `suspendat` | `iesit-din-vigoare` | `necunoscut`) or `historical=true` (every status); with neither, repealed and out-of-force acts are left out, unless `q` is exactly one citation with no other filter
@@ -104,9 +108,14 @@ Open `/ins/seturi/{cod}` with an INS Tempo code from the [list of datasets](http
 
 ## Parliamentary records
 
-Follow a [bill](https://transparenta.eu/parlament/proiecte/21971) to its [votes](https://transparenta.eu/parlament/proiecte/21971/voturi), then follow the chamber and vote ID in the [record link](https://transparenta.eu/parlament/voturi/camera/cdep%3A37078). These are HTML pages. Read the subject before treating a vote as the final decision.
+Follow a [bill](https://transparenta.eu/parlament/proiecte/21971) to its [votes](https://transparenta.eu/parlament/proiecte/21971/voturi), then follow the chamber and vote ID in the [record link](https://transparenta.eu/parlament/voturi/camera/cdep%3A37078). Read the subject before treating a vote as the final decision.
 
-- Search by number or by words with `q`: [bill 555/2025](https://transparenta.eu/parlament/proiecte?q=555%2F2025) and [its votes](https://transparenta.eu/parlament/voturi?q=555%2F2025). The server's answer holds the first page of results. A bill's own address has the site's number, not the bill's.
+- Search by number or by words with `q`: [bill 555/2025](https://transparenta.eu/parlament/proiecte?q=555%2F2025) and [its votes in the Chamber of Deputies](https://transparenta.eu/parlament/voturi?q=555%2F2025); both chambers' are on the bill's page. The server's answer holds the first page of results; without filters, so do `/parlament/grupuri`, `/parlament/comisii`, `/parlament/agenda` and `/parlament/stenograme`. A bill's own address has the site's number, not the bill's.
+- A group's members, the names in a vote and a member's activity are read in the browser: an empty list is not “none”. MCP samples a member's activity.
+
+## Courts
+
+A court's page is `/justice/courts/{code}`. Its code is in the links of `/justice/analytics?judet=CJ`.
 
 ## Elections
 

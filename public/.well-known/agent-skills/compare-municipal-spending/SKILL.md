@@ -17,3 +17,8 @@ description: Compare Romanian municipalities' reported spending through Transpar
 2. For each municipality read `https://transparenta.eu/entities/{cui}.md?year={year}&report_type=DETAILED` for city hall alone, or `report_type=PRINCIPAL_AGGREGATED` for the total with the institutions it funds. Use the same scope and year for all of them.
 3. Check `period`, `currency` and `report_type` in the header of the answer, then take spending from its budget execution table. A missing table is not zero. Flag a partial year.
 4. Cite the `url` in the header, with all its parameters, or `evolution_url`, where the header has it, for the evolution table. Credit the Ministry of Finance, named under the sources.
+
+## What the totals cover
+
+- Do not add up the totals of several institutions to say what a town, a county or the state spent: money that one public budget passes to another can be in both, so it would be counted twice. For a town, give its city hall's total and name the scope; the total with the institutions it funds can hold such money twice too. For the state, use the [national budget](https://transparenta.eu/national-budget) page, which leaves these transfers out.
+- On an institution's page and in its Markdown, an amount per inhabitant is divided by people with a registered domicile (INS), not by residents. Name that base beside the figure.

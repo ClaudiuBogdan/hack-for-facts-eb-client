@@ -2,7 +2,20 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { i18n } from '@lingui/core'
 import { getClassificationName } from '@/lib/classifications'
 import type { AnalyticsFilterType } from '@/schemas/charts'
-import { chapterWords, chipsOf, coverageText, readyQuestions, sentenceOf, subjectOf, topicOf, whoOf } from './public-institutions-text'
+import { DETAILED_REPORT, PRINCIPAL_REPORT, SECONDARY_REPORT, yearPeriod } from './public-institutions-selection'
+import {
+  addsEveryInstitution,
+  chapterWords,
+  chipsOf,
+  coverageText,
+  perInhabitantBaseText,
+  readyQuestions,
+  sentenceOf,
+  subjectOf,
+  topicOf,
+  transfersTwiceText,
+  whoOf,
+} from './public-institutions-text'
 
 /**
  * The page's words, from the selection: whose money and how it is measured,
@@ -71,6 +84,75 @@ describe('the chips', () => {
   it('count the exclusions as one chip', () => {
     const chips = chipsOf({ ...FILTER, exclude: { entity_cuis: ['1'], county_codes: ['SB'] } }, null, false)
     expect(chips.map((chip) => [chip.key, chip.text])).toEqual([['exclude', '2 excluderi']])
+  })
+})
+
+describe('a total of every institution', () => {
+  const report = (report_type: string) => ({ ...FILTER, report_type }) as AnalyticsFilterType
+
+  it('is the expenses in total amounts with nothing that chooses institutions or a part of their budgets', () => {
+    expect(addsEveryInstitution(FILTER)).toBe(true)
+    expect(addsEveryInstitution({} as AnalyticsFilterType)).toBe(true)
+    // How the amounts are measured chooses nothing; nor does an empty list, an empty exclusion, or the transfers' switch left off.
+    const measured = {
+      ...FILTER,
+      report_period: yearPeriod(2025, 2025),
+      currency: 'EUR',
+      inflation_adjusted: true,
+      show_period_growth: undefined,
+      county_codes: [],
+      exclude: { economic_prefixes: [] },
+      exclude_transfers: false,
+    }
+    expect(addsEveryInstitution(measured as AnalyticsFilterType)).toBe(true)
+    // An older address's years: the request drops them, so they choose nothing.
+    expect(addsEveryInstitution({ ...FILTER, reporting_years: [2024, 2025] } as AnalyticsFilterType)).toBe(true)
+    for (const type of [PRINCIPAL_REPORT, DETAILED_REPORT]) expect(addsEveryInstitution(report(type)), type).toBe(true)
+  })
+
+  it('is not the income, an amount per inhabitant or a share of GDP', () => {
+    expect(addsEveryInstitution({ ...FILTER, account_category: 'vn' })).toBe(false)
+    for (const normalization of ['per_capita', 'per_capita_euro', 'percent_gdp'])
+      expect(addsEveryInstitution({ ...FILTER, normalization } as AnalyticsFilterType), normalization).toBe(false)
+  })
+
+  it('is not one institution, a place, a kind of institution, a category, or a selection that leaves the transfers out', () => {
+    const narrowed: readonly Record<string, unknown>[] = [
+      { entity_cuis: ['4267117'] },
+      { main_creditor_cui: '4267117' },
+      { uat_ids: ['1'] },
+      { county_codes: ['CJ'] },
+      { regions: ['Nord-Vest'] },
+      { is_uat: true },
+      { is_uat: false },
+      { is_territorial_executive: true },
+      { entity_types: ['admin_county_council'] },
+      { functional_prefixes: ['65'] },
+      { economic_prefixes: ['10'] },
+      { expense_types: ['dezvoltare'] },
+      { aggregate_min_amount: 1000 },
+      { item_min_amount: 10 },
+      { min_population: 10_000 },
+      { exclude: { economic_prefixes: ['51.01', '51.02'] } },
+      { exclude_transfers: true },
+      // A key this list does not know chooses something too: the sentence is never said by default.
+      { a_filter_added_later: 'x' },
+    ]
+    for (const filter of narrowed) expect(addsEveryInstitution({ ...FILTER, ...filter } as AnalyticsFilterType), JSON.stringify(filter)).toBe(false)
+    // The secondary officers' reports leave the principal ones' own spending out.
+    expect(addsEveryInstitution(report(SECONDARY_REPORT))).toBe(false)
+  })
+
+  it('is said with where the spending without transfers is, and never as a difference between two totals', () => {
+    // "Can": of 100 sent, the other budget may have spent 60, and the total holds 160.
+    expect(transfersTwiceText()).toBe('În acest total, banii trecuți de la un buget public la altul se pot număra de două ori: când sunt trimiși și când sunt cheltuiți.')
+  })
+})
+
+describe('an amount per inhabitant', () => {
+  it('names the population it is divided by', () => {
+    // „la 1 ianuarie", as on the map: „de la" reads as "since".
+    expect(perInhabitantBaseText()).toBe('Pe locuitor: suma împărțită la populația după domiciliu la 1 ianuarie.')
   })
 })
 
