@@ -121,6 +121,7 @@ export function buildEntityPageSeoSnapshot(params: {
     ...baseSnapshot,
     name: params.entity.name,
     entityType: params.entity.entity_type,
+    ...(params.entity.is_uat ? { townHall: true as const } : {}),
     ...(params.entity.unlisted ? { unlisted: true as const } : {}),
     ...(params.entity.stands_alone ? { standsAlone: true as const } : {}),
     defaultReportType: params.entity.default_report_type,

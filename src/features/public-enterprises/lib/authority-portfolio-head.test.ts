@@ -1,9 +1,25 @@
 import { describe, expect, it, vi } from 'vitest'
 
-// Under Vitest the `msg` macro compiles to its interpolated text.
-const { translatorFor } = vi.hoisted(() => ({
-  translatorFor: vi.fn((_locale: string) => ({ _: (message: string | { readonly message?: string; readonly id: string }) => (typeof message === 'string' ? message : (message.message ?? message.id)) })),
-}))
+// Under Vitest the `msg` macro compiles to its text with the values in it. English is the catalogue's own sentence with the same values.
+const { translatorFor } = await vi.hoisted(async () => {
+  const { readFileSync } = await import('node:fs')
+  const messages = readFileSync('src/locales/en/messages.po', 'utf8')
+    .split('\n\n')
+    .filter((entry) => entry.includes('/authority-portfolio-head.ts'))
+    .map((entry) => {
+      const [source, english] = ['msgid', 'msgstr'].map((key) => JSON.parse(new RegExp(`^${key} (".*")$`, 'mu').exec(entry)![1]!) as string)
+      const pattern = source!.replace(/[.*+?^$()|[\]\\]/gu, '\\$&').replace(/\{(\w+)\}/gu, '(?<$1>.+)')
+      return { source: new RegExp(`^${pattern}$`, 'u'), english: english! }
+    })
+  const inEnglish = (text: string) => {
+    for (const { source, english } of messages) {
+      const match = source.exec(text)
+      if (match) return english.replace(/\{(\w+)\}/gu, (_, value: string) => match.groups![value]!)
+    }
+    throw new Error(`No English text for: ${text}`)
+  }
+  return { translatorFor: vi.fn((locale: string) => ({ _: (text: string) => (locale === 'en' ? inEnglish(text) : text) })) }
+})
 vi.mock('@/lib/i18n', () => ({ translatorFor }))
 vi.mock('@/config/env', () => ({ getSiteUrl: () => 'https://transparenta.eu' }))
 
@@ -18,8 +34,15 @@ const meta = (head: ReturnType<typeof buildAuthorityPortfolioHead>, key: string)
 
 describe('the authority portfolio’s head', () => {
   it('works out what the head says from the portfolio', () => {
-    expect(authorityPortfolioSeo(portfolioFixture('4374474'))).toEqual({ cui: '4374474', name: 'Consiliul Judetean Hunedoara', listed: 3, announcedOnly: 2, year: 2024 })
-    expect(authorityPortfolioSeo(portfolioFixture('45699112'))).toMatchObject({ listed: 0, announcedOnly: 1 })
+    expect(authorityPortfolioSeo(portfolioFixture('4374474'))).toEqual({
+      cui: '4374474',
+      name: 'Consiliul Judetean Hunedoara',
+      county: 'Hunedoara',
+      listed: 3,
+      announcedOnly: 2,
+      year: 2024,
+    })
+    expect(authorityPortfolioSeo(portfolioFixture('45699112'))).toMatchObject({ county: null, listed: 0, announcedOnly: 1 })
   })
 
   it('names the authority and what ANAF’s list gives it, in the request’s language', () => {
@@ -41,9 +64,41 @@ describe('the authority portfolio’s head', () => {
     const head = buildAuthorityPortfolioHead(authorityPortfolioSeo(portfolioFixture('45699112')), 'en')
     expect(translatorFor).toHaveBeenCalledWith('en', '/public-enterprises/authorities/45699112')
     expect(meta(head, 'description')).toBe(
-      'Întreprinderile publice pentru care anunțurile de selecție AMEPIP numesc autoritatea Asociatia de Dezvoltare Intercomunitara Transport Metropolitan Sibiu (1), cu starea fiecăreia după fiecare sursă și cifrele din 2024.',
+      'The public enterprises for which AMEPIP’s selection announcements name Asociatia de Dezvoltare Intercomunitara Transport Metropolitan Sibiu as the authority (1), with each one’s status by every source and its 2024 figures.',
     )
     expect(head.links?.[0]).toEqual({ rel: 'canonical', href: 'https://transparenta.eu/public-enterprises/authorities/45699112?lang=en' })
+  })
+
+  it.each([
+    ['CONSILIUL LOCAL IZVOARELE', 'GIURGIU', 'Consiliul Local Izvoarele (Giurgiu)'],
+    ['CONSILIUL LOCAL IZVOARELE', 'TELEORMAN', 'Consiliul Local Izvoarele (Teleorman)'],
+    ['CONSILIUL LOCAL IZVOARELE', 'TULCEA', 'Consiliul Local Izvoarele (Tulcea)'],
+    ['CONSILIUL LOCAL ALBAC', 'ALBA', 'Consiliul Local Albac (Alba)'],
+    ['CONSILIUL LOCAL BALS', 'OLT', 'Consiliul Local Bals (Olt)'],
+    ['CONSILIUL LOCAL CLUJ-NAPOCA', 'CLUJ', 'Consiliul Local Cluj-Napoca'],
+    ['CONSILIUL GENERAL AL MUNICIPIULUI BUCURESTI', 'MUNICIPIUL BUCUREȘTI', 'Consiliul General al Municipiului Bucuresti'],
+    ['MINISTERUL FINANTELOR', 'MUNICIPIUL BUCUREȘTI', 'Ministerul Finantelor'],
+    ['CONSILIUL LOCAL SECTORUL', 'MUNICIPIUL BUCUREȘTI', 'Consiliul Local Sectorul'],
+    ['CONSILIUL JUDETEAN HUNEDOARA', 'HUNEDOARA', 'Consiliul Judetean Hunedoara'],
+    ['CONSILIUL LOCAL IZVOARELE', null, 'Consiliul Local Izvoarele'],
+  ])('tells namesakes apart: %s of %s, in both languages', (name, county, inTitle) => {
+    const portfolio = portfolioFixture('4270740')
+    for (const announcedOnly of [false, true]) {
+      const seo = authorityPortfolioSeo({ ...portfolio, authority: { ...portfolio.authority, name, county, ...(announcedOnly ? { s1001: [], jsonApt: ['2684932'] } : {}) } })
+      // The description names no county, as before.
+      const own = inTitle.replace(/ \([^)]*\)$/u, '')
+      for (const [locale, titled, described] of [
+        ['ro', 'întreprinderile publice', announcedOnly ? ` autoritatea ${own} (1), cu starea ` : ` sub ${own} (4), cu starea `],
+        ['en', 'its public enterprises', announcedOnly ? ` name ${own} as the authority (1), with ` : ` under ${own} (4), with `],
+      ] as const) {
+        const head = buildAuthorityPortfolioHead(seo, locale)
+        const title = `${inTitle}: ${titled} — Transparenta.eu`
+        expect(head.meta[0]).toEqual({ title })
+        expect([meta(head, 'og:title'), meta(head, 'twitter:title')]).toEqual([title, title])
+        expect(meta(head, 'description')).toContain(described)
+        expect([meta(head, 'og:description'), meta(head, 'twitter:description')]).toEqual([meta(head, 'description'), meta(head, 'description')])
+      }
+    }
   })
 
   it('does not index an authority no source names, nor put its CUI forward as a name', () => {
