@@ -1,9 +1,8 @@
 import { t } from "@lingui/core/macro";
 import { ExternalLink } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { SupportedLocale } from "@/lib/i18n";
 import type { ParliamentMember } from "@/schemas/parliament";
-import { formatMemberName, parliamentIntlLocale } from "../lib/formatting";
+import { formatMemberName, formatVoteDayLong } from "../lib/formatting";
 import { useParliamentMemberProfile } from "../hooks/use-parliament-data";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { memberDetailNoticeClassName } from "../lib/member-detail-theme";
@@ -15,17 +14,9 @@ type Props = {
   readonly member: ParliamentMember;
 };
 
-function formatActivityDate(isoDate: string, locale: SupportedLocale): string {
-  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(isoDate));
-}
-
 /** Registered interests tab */
 export function MemberIntereseTab({ member }: Props) {
-  const { data, isLoading, isError, refetch } = useParliamentMemberProfile(
+  const { data, isPending, isError, refetch } = useParliamentMemberProfile(
     member.memberId,
   );
   const memberName = formatMemberName(member.firstName, member.lastName);
@@ -33,7 +24,7 @@ export function MemberIntereseTab({ member }: Props) {
   const title = t`Declarații de interese`;
   const intro = t`Declarațiile de interese publicate de ${memberName}, conform procedurilor camerei.`;
 
-  if (isLoading) {
+  if (isPending) {
     return <Skeleton className="h-48 w-full rounded-none" />;
   }
 
@@ -68,7 +59,7 @@ export function MemberIntereseTab({ member }: Props) {
       <div className="space-y-4">
         {declarations.length > 0 ? (
           declarations.map((entry) => {
-            const registered = entry.registeredAt ? formatActivityDate(entry.registeredAt, locale) : undefined;
+            const registered = entry.registeredAt ? formatVoteDayLong(entry.registeredAt, locale) : undefined;
             return (
             <div key={entry.declarationId} className="space-y-2">
               <MemberProfileActivityRow
