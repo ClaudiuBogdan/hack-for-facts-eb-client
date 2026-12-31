@@ -74,7 +74,7 @@ msgstr "{0} marked complete by MIPE ({1}%)"
 
 #. placeholder {0}: formatNumber(decemberComparison.absent)
 #. placeholder {1}: formatNumber(decemberComparison.added)
-#: src/features/pnrr/components/pnrr-headlines.tsx:281
+#: src/features/pnrr/components/pnrr-headlines.tsx:289
 msgid "{0} no longer appear and {1} were added. Absence from the list does not confirm cancellation."
 msgstr "{0} no longer appear and {1} were added. Absence from the list does not confirm cancellation."
 
@@ -102,7 +102,7 @@ msgstr "{0} projects"
 #~ msgstr "{0} projects marked as completed from {1}"
 
 #. placeholder {0}: formatNumber(missingFinProgressCount)
-#: src/features/pnrr/components/pnrr-headlines.tsx:295
+#: src/features/pnrr/components/pnrr-headlines.tsx:303
 msgid "{0} projects with at least one missing financial progress value"
 msgstr "{0} projects with at least one missing financial progress value"
 
@@ -113,7 +113,7 @@ msgstr "{0} projects with at least one missing financial progress value"
 
 #. placeholder {0}: formatNumber(noFinancialProgressCount)
 #. placeholder {1}: formatNumber(missingFinProgressCount - noFinancialProgressCount)
-#: src/features/pnrr/components/pnrr-headlines.tsx:296
+#: src/features/pnrr/components/pnrr-headlines.tsx:304
 msgid "{0} projects without reported financial progress and {1} with partial data."
 msgstr "{0} projects without reported financial progress and {1} with partial data."
 
@@ -218,7 +218,7 @@ msgstr "{grants}% grants"
 #~ msgid "{listed} in listed EU funding"
 #~ msgstr "{listed} in listed EU funding"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:287
+#: src/features/pnrr/components/pnrr-headlines.tsx:295
 msgid "{listed} in listed EU funding · {records} records"
 msgstr "{listed} in listed EU funding · {records} records"
 
@@ -244,7 +244,7 @@ msgstr "100% technical, but under 80% financial"
 
 #. placeholder {0}: formatNumber(decemberComparison.previous)
 #. placeholder {1}: formatNumber(projectCount)
-#: src/features/pnrr/components/pnrr-headlines.tsx:280
+#: src/features/pnrr/components/pnrr-headlines.tsx:288
 msgid "15 October 2026: {0} projects · Current list: {1}"
 msgstr "15 October 2026: {0} projects · Current list: {1}"
 
@@ -507,7 +507,7 @@ msgstr "Check if financial reporting is missing from the dataset, if the project
 msgid "Check if there are contractual advances, partial receptions, accepted deliverables, or delayed technical updates."
 msgstr "Check if there are contractual advances, partial receptions, accepted deliverables, or delayed technical updates."
 
-#: src/features/pnrr/components/PnrrDashboard.tsx:491
+#: src/features/pnrr/components/PnrrDashboard.tsx:502
 msgid "Check the connection and try again."
 msgstr "Check the connection and try again."
 
@@ -717,7 +717,7 @@ msgstr "Contracts won"
 msgid "Copy CUI"
 msgstr "Copy CUI"
 
-#: src/features/pnrr/components/PnrrDashboard.tsx:488
+#: src/features/pnrr/components/PnrrDashboard.tsx:499
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:351
 msgid "Could not load PNRR data"
 msgstr "Could not load PNRR data"
@@ -821,7 +821,7 @@ msgstr "Data comes from the Ministry of Investments and European Projects (MIPE)
 msgid "Data dimensions"
 msgstr "Data dimensions"
 
-#: src/features/pnrr/components/PnrrDashboard.tsx:276
+#: src/features/pnrr/components/PnrrDashboard.tsx:277
 msgid "Data information"
 msgstr "Data information"
 
@@ -838,7 +838,7 @@ msgid "Data quality signal"
 msgstr "Data quality signal"
 
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:462
-#: src/features/pnrr/components/PnrrDashboard.tsx:389
+#: src/features/pnrr/components/PnrrDashboard.tsx:400
 msgid "Data source"
 msgstr "Data source"
 
@@ -965,7 +965,7 @@ msgstr "End date before start date"
 msgid "Entity"
 msgstr "Entity"
 
-#: src/features/pnrr/components/PnrrDashboard.tsx:476
+#: src/features/pnrr/components/PnrrDashboard.tsx:487
 msgid "Error loading data"
 msgstr "Error loading data"
 
@@ -1141,7 +1141,7 @@ msgstr "Financial progress well above technical progress"
 msgid "Financial reported"
 msgstr "Financial reported"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:292
+#: src/features/pnrr/components/pnrr-headlines.tsx:300
 msgid "Financial reporting"
 msgstr "Financial reporting"
 
@@ -1263,7 +1263,7 @@ msgstr "Grants (minimum)"
 #. placeholder {0}: formatPnrrCurrency(stats.grantTotal, currency)
 #. placeholder {1}: formatPnrrCurrency(stats.loanTotal, currency)
 #. placeholder {2}: formatPnrrCurrency(stats.mixedTotal, currency)
-#: src/features/pnrr/components/pnrr-headlines.tsx:288
+#: src/features/pnrr/components/pnrr-headlines.tsx:296
 msgid "Grants {0} · Loans {1} · Mixed {2}"
 msgstr "Grants {0} · Loans {1} · Mixed {2}"
 
@@ -1429,7 +1429,7 @@ msgstr "Legal revisions remain distinct. A proposal is not treated as the adopte
 msgid "Listed / contracted value"
 msgstr "Listed / contracted value"
 
-#: src/features/pnrr/components/PnrrDashboard.tsx:259
+#: src/features/pnrr/components/PnrrDashboard.tsx:260
 #: src/features/pnrr/components/PnrrHeader.tsx:100
 msgid "listed EU funding"
 msgstr "listed EU funding"
@@ -1510,7 +1510,7 @@ msgstr "Location"
 msgid "Map"
 msgstr "Map"
 
-#: src/features/pnrr/components/PnrrMapPreview.tsx:406
+#: src/features/pnrr/components/PnrrMapPreview.tsx:407
 #: src/features/pnrr/components/PnrrMapView.tsx:591
 msgid "Map geometry not available."
 msgstr "Map geometry not available."
@@ -1562,7 +1562,7 @@ msgstr "Ministries"
 msgid "Ministries and central institutions without local UAT"
 msgstr "Ministries and central institutions without local UAT"
 
-#: src/features/pnrr/components/PnrrDashboard.tsx:396
+#: src/features/pnrr/components/PnrrDashboard.tsx:407
 msgid "Ministry of Investments and European Projects"
 msgstr "Ministry of Investments and European Projects"
 
@@ -1596,7 +1596,7 @@ msgid "MIPE PNRR project file set {PNRR_FILESET_ID}. This identifier does not cl
 msgstr "MIPE PNRR project file set {PNRR_FILESET_ID}. This identifier does not claim a source observation date. The official record cards preserve the source unit and the published variants."
 
 #. placeholder {0}: formatPnrrSourceDate(source)
-#: src/features/pnrr/components/pnrr-headlines.tsx:276
+#: src/features/pnrr/components/pnrr-headlines.tsx:284
 msgid "MIPE project list dated {0}"
 msgstr "MIPE project list dated {0}"
 
@@ -2204,7 +2204,7 @@ msgstr "Project at a glance"
 msgid "Project count"
 msgstr "Project count"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:258
+#: src/features/pnrr/components/pnrr-headlines.tsx:266
 msgid "Project data details"
 msgstr "Project data details"
 
@@ -2553,7 +2553,7 @@ msgstr "results"
 msgid "Retrieved at"
 msgstr "Retrieved at"
 
-#: src/features/pnrr/components/PnrrDashboard.tsx:505
+#: src/features/pnrr/components/PnrrDashboard.tsx:516
 msgid "Retry"
 msgstr "Retry"
 
@@ -3103,7 +3103,7 @@ msgstr "Top projects by value"
 msgid "Total"
 msgstr "Total"
 
-#: src/features/pnrr/components/PnrrDashboard.tsx:259
+#: src/features/pnrr/components/PnrrDashboard.tsx:260
 msgid "total allocated"
 msgstr "total allocated"
 
@@ -3183,7 +3183,7 @@ msgstr "Update history loads independently"
 msgid "Updated"
 msgstr "Updated"
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:265
+#: src/features/pnrr/components/pnrr-headlines.tsx:273
 msgid "Updated on {localTime} (Bucharest time)"
 msgstr "Updated on {localTime} (Bucharest time)"
 
@@ -3271,7 +3271,7 @@ msgstr "View projects in UAT"
 msgid "We count a project once when all its records are marked FINALIZAT. Physical progress can reach 100% while the project is still in implementation."
 msgstr "We count a project once when all its records are marked FINALIZAT. Physical progress can reach 100% while the project is still in implementation."
 
-#: src/features/pnrr/components/pnrr-headlines.tsx:258
+#: src/features/pnrr/components/pnrr-headlines.tsx:266
 msgid "What changed"
 msgstr "What changed"
 

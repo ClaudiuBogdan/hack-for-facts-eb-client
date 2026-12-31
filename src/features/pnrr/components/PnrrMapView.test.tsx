@@ -405,7 +405,10 @@ describe('PnrrMapView', () => {
       const props = mockState.interactiveMapProps[mockState.interactiveMapProps.length - 1] as {
         readonly activeSeriesUnit: string
         readonly activeSeriesValuesBySirutaCode: ReadonlyMap<string, number>
+        readonly labelMode: string
       }
+      // The map writes these values only in this mode; its default one prints the source amounts.
+      expect(props.labelMode).toBe('active-series')
       expect(props.activeSeriesValuesBySirutaCode.get('123')).toBe(amount)
       expect(props.activeSeriesUnit).toBe(unit)
       unmount()

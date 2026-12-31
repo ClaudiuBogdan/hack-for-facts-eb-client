@@ -394,6 +394,7 @@ export function PnrrMapPreview({ model, filterState }: PnrrMapPreviewProps) {
                 mapHeight="100%"
                 activeSeriesValuesBySirutaCode={activeSeriesValuesBySirutaCode}
                 activeSeriesUnit={convertPnrrValue(0, currency).currency}
+                labelMode="active-series"
                 onViewChange={handleMapViewChange}
                 mobilePanMode="pinch-zoom-until-unlocked"
               />

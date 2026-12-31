@@ -85,9 +85,10 @@ export function readPnrrPopulations(
         error: error instanceof Error ? error.message : String(error),
       })
     }
-    slot.pending = null
     return slot.value
   }
-  slot.pending = read()
+  slot.pending = read().finally(() => {
+    slot.pending = null
+  })
   return slot.pending
 }

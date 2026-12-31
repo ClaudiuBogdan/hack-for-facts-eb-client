@@ -71,6 +71,17 @@ describe('the population of the per-resident map', () => {
     expect((await read(model))?.county.byTerritory.size).toBe(2)
   })
 
+  it('is read again after a pause also when the list has no date yet', async () => {
+    const release = makeFixtureRelease()
+    const lanes = release.lanes.map((lane) => ({ ...lane, asOf: null as string | null }))
+    const model = { releaseId: 'r', release: { ...release, lanes } } as unknown as PnrrReleaseModel
+
+    expect(await read(model)).toBeNull()
+    for (const lane of lanes) lane.asOf = '2026-10-15'
+    now = 31_000
+    expect(await read(model)).not.toBeNull()
+  })
+
   it('is missing when no recent year has values', async () => {
     vi.mocked(fetchMapPopulation).mockResolvedValue([cell('B', null)])
 

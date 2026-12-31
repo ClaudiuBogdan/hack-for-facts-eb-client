@@ -553,7 +553,7 @@ describe("PnrrDashboard", () => {
     expect(screen.getByTestId("pnrr-header-total")).toHaveAttribute("data-unit", "RON");
   });
 
-  it("holds a tab until the overview has brought the rates, and shows it if the overview fails", () => {
+  it("holds a tab until the overview has brought the rates, and shows it if the overview fails", async () => {
     vi.mocked(usePnrrFilterState).mockReturnValue(withView("map"));
     vi.mocked(usePnrrMapModel).mockReturnValue(queryResult({ data: { mapModel: {} } }));
     vi.mocked(usePnrrServerOverview).mockReturnValue(queryResult({ isLoading: true }));
@@ -563,8 +563,7 @@ describe("PnrrDashboard", () => {
 
     vi.mocked(usePnrrServerOverview).mockReturnValue(queryResult({ error: new Error("down") }));
     rerender(<PnrrDashboard />);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /try again|retry/i })).not.toBeInTheDocument();
+    expect(await screen.findByTestId("pnrr-map")).toBeInTheDocument();
   });
 
   it.each(["projects", "map", "beneficiaries", "anomalies"] as const)(

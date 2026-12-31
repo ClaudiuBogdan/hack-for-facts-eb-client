@@ -656,6 +656,17 @@ describe('transformProject', () => {
     expect(p.sirutaCode).toBeNull()
   })
 
+  it('checks a town hall that the directory does not know against the county of its own code', () => {
+    // CUI 2512511 is a commune of Timiș without a directory entry.
+    const placeIn = (county: string) => {
+      const p = transformProject(makeRaw({ 'Nume Beneficiar': 'COMUNA', CUI: '2512511', 'County': county, Localitate: 'X' }))
+      return { county: p.county, locality: p.locality, sirutaCode: p.sirutaCode }
+    }
+
+    expect(placeIn('TIMIȘ')).toMatchObject({ county: 'Timiș', sirutaCode: expect.stringMatching(/^\d+$/) })
+    expect(placeIn('CLUJ')).toEqual({ county: 'Cluj', locality: '', sirutaCode: null })
+  })
+
   it('counts a project published as national as national, wherever its beneficiary sits', () => {
     const p = transformProject(
       makeRaw({

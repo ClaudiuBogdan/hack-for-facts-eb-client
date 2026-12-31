@@ -299,6 +299,14 @@ function formatCountyCouncilLocality(county: string | null): string | null {
   return county ? `Județul ${county}` : null
 }
 
+/** The county each locality code lies in, for the town halls that the directory does not know. */
+const COUNTY_BY_NATCODE = new Map(
+  Object.entries(UAT_LOCALITY_TO_NATCODE).map(([key, natcode]) => [
+    natcode,
+    CANONICAL_COUNTY_BY_NORMALIZED[key.split('|')[1]],
+  ]),
+)
+
 function getUatNatcodeByCui(cui: string): string | undefined {
   if (cui === BUCHAREST_MUNICIPALITY_CUI) return BUCHAREST_MUNICIPALITY_NATCODE
   return UAT_CUI_TO_NATCODE[cui]
@@ -379,7 +387,7 @@ function resolveBeneficiaryPlace(input: ProjectSirutaInput): ProjectLocationAssi
     return {
       sirutaCode: directAssignment,
       locality: formatLocalityDisplay(entity?.l) ?? input.locality,
-      county: formatCountyDisplay(entity?.c) ?? input.county,
+      county: formatCountyDisplay(entity?.c) ?? COUNTY_BY_NATCODE.get(directAssignment) ?? input.county,
     }
   }
 

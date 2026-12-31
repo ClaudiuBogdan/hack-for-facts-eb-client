@@ -60,6 +60,7 @@ export class PnrrDashboardReleaseMismatchError extends Error {
 }
 
 const DASHBOARD_RETRY_COUNT = 1
+const INCOMPLETE_ANSWER_RETRY_MS = 30_000
 
 /** Never a release mismatch (the release is re-read) nor a page refused for want of sign-in (the same visitor gets the same answer). */
 function retryUnlessReleaseMismatch(failureCount: number, error: unknown) {
@@ -136,7 +137,7 @@ type PartOptions<TResult> = {
   readonly enabled: boolean
   readonly params?: PnrrOverviewPartParams
   readonly keepPrevious?: boolean
-  /** An answer that lacks something is asked for again the next time it is shown. */
+  /** An answer that lacks something is asked for again, now and then while it is shown. */
   readonly isComplete?: (data: TResult) => boolean
 }
 
@@ -154,6 +155,9 @@ function usePnrrDashboardPart<TResult>(
     buildPnrrDashboardPartSearch(part, search),
   )
 
+  const isIncomplete = (data: TResult | undefined) =>
+    data !== undefined && options.isComplete?.(data) === false
+
   return useQuery<TResult>({
     queryKey: pnrrDashboardPartQueryKey(releaseId, part, partKey),
     ...(laterPage ? { meta: AUTH_SCOPED_META } : {}),
@@ -170,8 +174,8 @@ function usePnrrDashboardPart<TResult>(
       ),
     enabled: options.enabled && releaseId !== null,
     // A complete release-pinned answer never changes.
-    staleTime: ({ state }) =>
-      state.data !== undefined && options.isComplete?.(state.data) === false ? 0 : Infinity,
+    staleTime: ({ state }) => (isIncomplete(state.data) ? 0 : Infinity),
+    refetchInterval: ({ state }) => (isIncomplete(state.data) ? INCOMPLETE_ANSWER_RETRY_MS : false),
     retry: retryUnlessReleaseMismatch,
     placeholderData:
       options.keepPrevious === false
