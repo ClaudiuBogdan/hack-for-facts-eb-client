@@ -380,7 +380,7 @@ export function YearsBand() {
                   few: `Nu sunt pe grafic: # acte dinainte de ${YEARS_FROM}`,
                   other: `Nu sunt pe grafic: # de acte dinainte de ${YEARS_FROM}`,
                 })}{' '}
-                {plural(s.unknownYear, { one: 'și # act fără an.', few: 'și # acte fără an.', other: 'și # de acte fără an.' })}
+                {plural(s.unknownYear, { one: 'și # act fără număr sau an.', few: 'și # acte fără număr sau an.', other: 'și # de acte fără număr sau an.' })}
                 {chart.later > 0 ? <> {plural(chart.later, { one: 'Nici # act cu un an după 2100.', few: 'Nici # acte cu un an după 2100.', other: 'Nici # de acte cu un an după 2100.' })}</> : null}
               </>
             }

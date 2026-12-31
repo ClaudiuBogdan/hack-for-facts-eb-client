@@ -11,9 +11,9 @@ vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typ
 describe('the counts of acts left off', () => {
   it('agree with one act, a few and many', () => {
     expect([1, 2, 20].map(actsWithoutYearOffChart)).toEqual([
-      '1 act fără an nu e pe grafic.',
-      '2 acte fără an nu sunt pe grafic.',
-      '20 de acte fără an nu sunt pe grafic.',
+      '1 act fără număr sau an nu e pe grafic.',
+      '2 acte fără număr sau an nu sunt pe grafic.',
+      '20 de acte fără număr sau an nu sunt pe grafic.',
     ])
     expect([1, 2, 300].map((n) => actsBeforeOffChart(n, 1990))).toEqual([
       '1 act dinainte de 1990 nu e pe grafic.',

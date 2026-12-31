@@ -80,7 +80,7 @@ export function PeriodMenu({ q, move, head }: { readonly q: Question; readonly m
             <YearSelect label={t`Până la`} years={years} value={q.an?.to ?? last} onChange={(to) => move({ ...q, an: { from: Math.min(to, q.an?.from ?? first), to } })} />
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">{t`O perioadă lasă deoparte actele fără an.`}</p>
+        <p className="text-xs text-muted-foreground">{t`O perioadă lasă deoparte actele fără număr sau an.`}</p>
       </PopoverContent>
     </Popover>
   )
