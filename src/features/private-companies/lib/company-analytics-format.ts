@@ -67,8 +67,3 @@ export function shareText(part: string, whole: string, locale: DecimalLocale): s
   const percent = percentOf(part, whole, 1)
   return percent === null ? null : `${formatDecimal(percent, locale, 1)}%`
 }
-
-/** A value for a file a reader downloads: the API's digits, untouched. */
-export function exportValue(value: string | null): string {
-  return value ?? ''
-}

@@ -28439,16 +28439,16 @@ msgid "Dovezi"
 msgstr "Dovezi"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:308
-msgid "dovezi complete"
-msgstr "complete evidence"
+#~ msgid "dovezi complete"
+#~ msgstr "complete evidence"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:310
-msgid "dovezi complete, fără coduri"
-msgstr "complete evidence, no codes"
+#~ msgid "dovezi complete, fără coduri"
+#~ msgstr "complete evidence, no codes"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:312
-msgid "dovezi incomplete"
-msgstr "incomplete evidence"
+#~ msgid "dovezi incomplete"
+#~ msgstr "incomplete evidence"
 
 #: src/features/ngos/components/ngo-landing-page.tsx:121
 #~ msgid "Dovezi sursa"
@@ -37291,7 +37291,7 @@ msgstr "Try another legislature, another chamber or another committee type."
 #: src/features/legal/components/reader/legal-reader-page.tsx:900
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:443
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:90
-#: src/features/ngos/organization/components/public-money-band.tsx:75
+#: src/features/ngos/organization/components/public-money-band.tsx:76
 #: src/features/ngos/registry/components/filter-parts.tsx:165
 #: src/features/ngos/registry/components/registry-answer.tsx:431
 #: src/features/parliament/components/agenda-list-ledger.tsx:130
@@ -45959,8 +45959,7 @@ msgstr "no company in the selection, or among “other”"
 msgid "Nicio firmă în această selecție."
 msgstr "No company in this selection."
 
-#: src/features/private-companies/components/analytics/analytics-answer.tsx:93
-#: src/features/private-companies/lib/company-analytics-view.ts:63
+#: src/features/private-companies/components/analytics/analytics-answer.tsx:98
 msgid "nicio firmă nu a raportat o valoare"
 msgstr "no company reported a value"
 
@@ -56883,8 +56882,7 @@ msgstr "Reported by"
 
 #. placeholder {0}: companiesCountText(aggregate.contributors, locale)
 #. placeholder {0}: companiesCountText(selected.contributors, locale)
-#: src/features/private-companies/components/analytics/analytics-answer.tsx:102
-#: src/features/private-companies/lib/company-analytics-view.ts:70
+#: src/features/private-companies/components/analytics/analytics-answer.tsx:107
 msgid "raportat de {0}"
 msgstr "reported by {0}"
 

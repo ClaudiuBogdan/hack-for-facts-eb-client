@@ -28,7 +28,7 @@ import type { ResolvedQuestion } from '../../api/company-analytics-plan'
 import { useCompanyAnalysisOptions } from '../../hooks/use-company-analytics'
 import { useCompanyNameSuggestions } from '../../hooks/use-company-name-suggestions'
 import { useCompanyRegistryScope } from '../../hooks/use-company-registry-scope'
-import type { UatIndex } from '../../hooks/use-uat-index'
+import { useUatIndex } from '../../hooks/use-uat-index'
 import { activityBasisLabel, activitySelectorText } from '../../lib/company-activity-text'
 import { amongFilers, boundOf, keyToggled, toggled, withFiling } from '../../lib/company-analytics-filter-model'
 import { localeOf } from '../../lib/company-analytics-format'
@@ -377,9 +377,12 @@ export function CountyField({ scope, onChange }: { readonly scope: CompanyAnalys
   )
 }
 
-export function UatField({ scope, uats, onChange }: { readonly scope: CompanyAnalysisScope; readonly uats: UatIndex; readonly onChange: ScopeChange }) {
+export function UatField({ scope, onChange }: { readonly scope: CompanyAnalysisScope; readonly onChange: ScopeChange }) {
   const [term, setTerm] = useState('')
+  const [reached, setReached] = useState(false)
   const selected = scope.uat?.in ?? []
+  // The map's files name the localities: read once the reader reaches this field, not for every opened panel.
+  const uats = useUatIndex(reached || selected.length > 0)
   const counties = scope.county?.in ?? []
   const asked = placeKey(term).length >= 2
   // Within the one county picked, when there is one.
@@ -391,10 +394,12 @@ export function UatField({ scope, uats, onChange }: { readonly scope: CompanyAna
       {selected.map((code) => (
         <Chip key={code} label={consensusChip('UAT', code, (siruta) => uats.names.get(siruta) ?? t`SIRUTA ${siruta}`)} onClear={() => onChange({ ...scope, uat: keyToggled(scope.uat, code) })} />
       ))}
-      <PickField label={t`Adaugă o localitate`} placeholder={t`„Sibiu", „Florești"`} term={term} onTerm={setTerm} options={options} state={state} onRetry={uats.retry} onPick={(code) => {
-        setTerm('')
-        onChange({ ...scope, uat: keyToggled(scope.uat, code) })
-      }} />
+      <div onFocus={() => setReached(true)}>
+        <PickField label={t`Adaugă o localitate`} placeholder={t`„Sibiu", „Florești"`} term={term} onTerm={setTerm} options={options} state={state} onRetry={uats.retry} onPick={(code) => {
+          setTerm('')
+          onChange({ ...scope, uat: keyToggled(scope.uat, code) })
+        }} />
+      </div>
       <Toggle pressed={Boolean(scope.uat?.includeUnknown)} onClick={() => onChange({ ...scope, uat: keyToggled(scope.uat, null) })} className="w-full">
         {t`Și firmele fără o localitate comună (orice motiv)`}
       </Toggle>
