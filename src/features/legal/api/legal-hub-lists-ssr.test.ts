@@ -253,6 +253,26 @@ describe('the lists of the legislation hub, read on the server', () => {
     })
   })
 
+  it.each([
+    ['later the same day', '2026-12-24T08:00:00Z', '2026-12-24T08:06:00Z', '2026-12-24', '2026-11-25'],
+    ['just after midnight', '2026-12-24T21:58:00Z', '2026-12-24T22:01:00Z', '2026-12-25', '2026-11-26'],
+  ])('a newer count does not stand beside older rows once their next read failed, %s', async (_when, before, after, day, since) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(before) })
+    const { readHubListsForSsr } = await freshServer()
+    await readHubListsForSsr(TODAY)
+    api.answers.legislationChangesFeed = () => {
+      throw new Error('down')
+    }
+    vi.setSystemTime(new Date(after))
+    // Starts the next reads behind the kept answers; the count's is here after it.
+    await readHubListsForSsr(day)
+    await vi.waitFor(() => expect(api.calls.filter((name) => name === 'legislationChangesCount')).toHaveLength(2))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const seeds = await readHubListsForSsr(day)
+    expect(seedOf(seeds, hubChangesKey(day))).toBeDefined()
+    expect(seedOf(seeds, hubChangesCountKey(since, day))).toBeUndefined()
+  })
+
   it('lets the dated rows of the day before stand while the new day\'s are read, without the count of its last thirty days', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T21:58:00Z') })
     const { readHubListsForSsr } = await freshServer()
