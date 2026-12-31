@@ -369,11 +369,13 @@ export function partnersLede(profile: SupplierView): string | null {
       : together === 1
         ? t`Unul din cele ${all} a fost câștigat împreună cu alți câștigători, în asociere.`
         : t`${together} din cele ${all} au fost câștigate împreună cu alți câștigători, în asociere.`
-  const firms = firmsCount(contracts.partners.length)
+  // A foreign partner is told apart by its name (`partnersOf`): it has no Romanian code.
+  const coded = contracts.partners.filter((partner) => !partner.key.startsWith('foreign:')).length
+  const firms = firmsCount(coded)
   const partner =
     first && first.contracts > 1
       ? t`Cel mai des, cu ${first.label}: ${timesCount(first.contracts)}.`
-      : contracts.partners.length > 1
+      : coded > 1
         ? t`Partenerii cu cod fiscal sunt ${firms}, fiecare o singură dată.`
         : null
   return [opening, partner].filter(Boolean).join(' ')
