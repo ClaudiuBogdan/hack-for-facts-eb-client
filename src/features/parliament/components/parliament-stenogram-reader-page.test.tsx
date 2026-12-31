@@ -299,6 +299,14 @@ describe('the transcript', () => {
     expect(within(document.getElementById(segmentDomId(0))!).getByText('10.00')).toBeInTheDocument()
   })
 
+  it('shows who took the chair after a pause, not only to a screen reader', () => {
+    mockTranscript()
+    renderReader()
+    const pause = document.getElementById(segmentDomId(3))!
+    const presiding = within(pause).getByText('(Lucrările continuă.)')
+    expect(presiding.closest('.sr-only')).toBeNull()
+  })
+
   it('keeps long sittings cheap and print whole: content-visibility on screen, off on paper', () => {
     mockTranscript()
     renderReader()
@@ -630,6 +638,16 @@ it('does not highlight a redirect without a public segment or promise full text 
   expect(document.getElementById(segmentDomId(4))).not.toHaveAttribute('aria-current')
   expect(screen.getByText(/Nu am putut localiza/)).not.toHaveTextContent('Textul integral')
   expect(screen.getByText(/Extras cu intervențiile/)).toBeInTheDocument()
+})
+
+it('says „the full text" at the foot of a whole sitting, not of an excerpt', () => {
+  mockTranscript()
+  const whole = renderReader()
+  expect(document.querySelector('[data-sitting-provenance]')).toHaveTextContent('Textul integral al ședinței')
+  whole.unmount()
+  renderReader({ vorbitori: ['Alexandru Nazare'] })
+  expect(document.querySelector('[data-sitting-provenance]')).not.toHaveTextContent('Textul integral')
+  expect(document.querySelector('[data-sitting-provenance]')).toHaveTextContent('Sursă')
 })
 
 it('qualifies partial text and never claims a missing plan without a date', () => {
