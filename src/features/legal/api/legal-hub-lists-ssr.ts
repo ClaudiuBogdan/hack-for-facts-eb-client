@@ -66,33 +66,43 @@ type ChangesRead = {
   readonly today: string
   /** Null when an act the rows name is not in search. */
   readonly page: LegalChangesPage | null
-  /** Null when the API gives none; `undefined` when this read failed: the rows stand without it. */
-  readonly count: number | null | undefined
+}
+type CountRead = {
+  readonly readAt: number
+  /** The Bucharest day its thirty days end with. */
+  readonly today: string
+  /** Null when the API gives none. */
+  readonly count: number | null
 }
 
 const readChanges = createKeptSideRead<ChangesRead>(CHANGES_KEPT)
+/** The count of the last thirty days, read and kept apart from the rows: they and their links stand without it. */
+const readCount = createKeptSideRead<CountRead>(CHANGES_KEPT)
 
 async function fetchChanges(today: string, signal: AbortSignal | undefined): Promise<ChangesRead> {
   const readAt = Date.now()
-  const { since, until } = changesWindow(today)
-  const [page, count] = await Promise.all([
-    fetchRecentChangesPage({ kinds: CHANGE_KINDS, until }, { first: CHANGES_SHOWN, signal }),
-    fetchRecentChangesCount({ kinds: CHANGE_KINDS, since, until }, { signal }).catch(() => undefined),
-  ])
+  const page = await fetchRecentChangesPage({ kinds: CHANGE_KINDS, until: changesWindow(today).until }, { first: CHANGES_SHOWN, signal })
   const named = [...new Set(page.items.flatMap((row) => (row.sourceAct ? [row.actId, row.sourceAct.actId] : [row.actId])))]
   const indexed = await fetchIndexedActs(named, signal)
-  if (!named.every((actId) => indexed.has(actId))) return { readAt, today, page: null, count: undefined }
+  if (!named.every((actId) => indexed.has(actId))) return { readAt, today, page: null }
   // The band shows no summary: none goes out with the page.
   const items = page.items.map((row) => (row.sourceAct ? { ...row, sourceAct: { ...row.sourceAct, description: null } } : row))
-  return { readAt, today, page: { ...page, items }, count }
+  return { readAt, today, page: { ...page, items } }
+}
+
+async function fetchCount(today: string, signal: AbortSignal | undefined): Promise<CountRead> {
+  const readAt = Date.now()
+  const { since, until } = changesWindow(today)
+  return { readAt, today, count: await fetchRecentChangesCount({ kinds: CHANGE_KINDS, since, until }, { signal }) }
 }
 
 /** The bands' reads the server could fill; `today` is the Bucharest day, as the changes band takes it. */
 export async function readHubListsForSsr(today: string): Promise<readonly HubListSeed[]> {
-  const [codes, linked, changes] = await Promise.all([
+  const [codes, linked, changes, counted] = await Promise.all([
     readCodes('codes', fetchCodes),
     readLinkedCodes('codes', (signal) => fetchIndexedActs(CODE_ACTS, signal)),
     readChanges('changes', (signal) => fetchChanges(today, signal), { isCurrent: (kept) => kept.today === today }),
+    readCount('changes', (signal) => fetchCount(today, signal), { isCurrent: (kept) => kept.today === today }),
   ])
   const seeds: HubListSeed[] = []
   if (codes) {
@@ -106,7 +116,11 @@ export async function readHubListsForSsr(today: string): Promise<readonly HubLis
     // browser takes them for old whatever their age. The count is of the last thirty days, so it does not stand.
     const isToday = changes.today === today
     seeds.push({ queryKey: hubChangesKey(until), data: changes.page, readAt: isToday ? changes.readAt : 0 })
-    if (isToday && changes.count !== undefined) seeds.push({ queryKey: hubChangesCountKey(since, until), data: changes.count, readAt: changes.readAt })
+    // Nor does one read much earlier or later than the rows, as after a failed read of either: its sentence and the
+    // rows could contradict each other.
+    if (isToday && counted?.today === today && Math.abs(changes.readAt - counted.readAt) <= CHANGES_KEPT.keepMs) {
+      seeds.push({ queryKey: hubChangesCountKey(since, until), data: counted.count, readAt: counted.readAt })
+    }
   }
   return seeds
 }
