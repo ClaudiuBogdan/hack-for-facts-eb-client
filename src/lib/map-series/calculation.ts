@@ -1,5 +1,5 @@
 import { isFinancialPerCapita } from './financial-groups';
-import { seriesGroupAggregation } from './group-aggregate';
+import { scaledOperand, seriesGroupAggregation } from './group-aggregate';
 import { MapDecimal, readMapDecimal } from './decimal';
 import type { Calculation, Operand } from '@/schemas/charts';
 import type { MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics';
@@ -270,29 +270,16 @@ export function calculateMapSeriesValues(
       return emptyVector;
     }
 
-    const dependencyUnits = referencedSeriesIds
-      .map((referenceId) => unitsBySeriesId.get(referenceId))
-      .filter((unit): unit is string => !!unit && unit.trim().length > 0);
-    const uniqueDependencyUnits = Array.from(new Set(dependencyUnits));
-
-    if (!series.unit && uniqueDependencyUnits.length > 1) {
-      pushWarning({
+    unitsBySeriesId.set(series.id, series.unit || calculationUnit(
+      series.calculation,
+      (id) => unitsBySeriesId.get(id),
+      (units) => pushWarning({
         type: 'mixed_unit',
         seriesId,
         message: `Calculation series ${series.label || series.id} mixes incompatible units`,
-        details: {
-          units: uniqueDependencyUnits,
-        },
-      });
-    }
-
-    if (!series.unit && uniqueDependencyUnits.length > 0) {
-      unitsBySeriesId.set(series.id, uniqueDependencyUnits[0]);
-    }
-
-    if (series.unit) {
-      unitsBySeriesId.set(series.id, series.unit);
-    }
+        details: { units },
+      })
+    ));
 
     const vector = new Map<string, string | undefined>();
     const calculationKeys = dependencyKeys.size > 0
@@ -330,6 +317,27 @@ export function calculateMapSeriesValues(
     domainsBySeriesId,
     warnings,
   };
+}
+
+/**
+ * The unit of a calculation's result: its parts' for a sum or a difference (none, and a mistake to report, when they
+ * differ), the scaled part's for a product or a quotient by plain numbers, none for a product or a ratio of series.
+ */
+function calculationUnit(
+  operand: Operand,
+  unitOf: (seriesId: string) => string | undefined,
+  onMixedUnits: (units: string[]) => void
+): string | undefined {
+  if (typeof operand === 'number') return undefined;
+  if (typeof operand === 'string') return unitOf(operand)?.trim() || undefined;
+  const partUnits = operand.args.map((arg) => calculationUnit(arg, unitOf, onMixedUnits));
+  if (operand.op === 'multiply' || operand.op === 'divide') {
+    const scaled = scaledOperand(operand);
+    return scaled === undefined ? undefined : partUnits[operand.args.indexOf(scaled)];
+  }
+  const units = [...new Set(partUnits.filter((unit) => unit !== undefined))];
+  if (units.length > 1) onMixedUnits(units);
+  return units.length === 1 ? units[0] : undefined;
 }
 
 function inferCalculationDomain(params: {

@@ -1,5 +1,6 @@
 import type { Decimal } from 'decimal.js';
 import type { MapSupportedSeries } from '@/schemas/advanced-map-analytics';
+import type { Operand } from '@/schemas/charts';
 import { MapDecimal, readMapDecimal } from './decimal';
 import { isFinancialPerCapita } from './financial-groups';
 import type { MapSeriesVector } from './interfaces';
@@ -44,15 +45,35 @@ function ownUnit(series: MapSupportedSeries | undefined): string | undefined {
   return typeof unit === 'string' && unit.trim() ? unit : undefined;
 }
 
+/** Whether an operand is only plain numbers: it scales a series and carries no unit. */
+function isPlainNumber(operand: Operand): boolean {
+  return typeof operand === 'number' || (typeof operand === 'object' && operand.args.length > 0 && operand.args.every(isPlainNumber));
+}
+
+/** The one part a product or a quotient scales by plain numbers; none for a product or a ratio of two series. */
+export function scaledOperand({ op, args }: Exclude<Operand, string | number>): Operand | undefined {
+  const [scaled, ...others] = args.filter((arg) => !isPlainNumber(arg));
+  return others.length === 0 && (op === 'multiply' || scaled === args[0]) ? scaled : undefined;
+}
+
+/** Sums, differences and scaled values of series add up over a group; a product or a ratio of series does not. */
+function addsUp(operand: Operand): boolean {
+  if (typeof operand !== 'object') return typeof operand === 'string';
+  if (operand.op === 'sum' || operand.op === 'subtract') return operand.args.every((arg) => isPlainNumber(arg) || addsUp(arg));
+  const scaled = scaledOperand(operand);
+  return scaled !== undefined && addsUp(scaled);
+}
+
 /**
  * How a series' UAT values add up to a group, for every kind of series (calculations included): per-inhabitant
- * financial values come from the server; a percentage, a rate or a density is not added up. `resolvedUnit` (the unit
- * the data came with) decides only when the series has no unit of its own.
+ * financial values come from the server; a percentage, a rate, a density or a ratio of series is not added up.
+ * `resolvedUnit` (the unit the data came with) decides only when the series has no unit of its own.
  */
 export function seriesGroupAggregation(series: MapSupportedSeries | undefined, resolvedUnit?: string): GroupAggregation {
   if (isFinancialPerCapita(series)) return 'server';
   if (isFinancialShareOfGdp(series)) return 'sum';
   if (isNotAdditiveUnit(ownUnit(series) ?? resolvedUnit)) return 'not_additive';
+  if (series?.type === 'aggregated-series-calculation' && !addsUp(series.calculation)) return 'not_additive';
   return 'sum';
 }
 
