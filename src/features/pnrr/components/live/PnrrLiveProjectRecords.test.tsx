@@ -26,8 +26,21 @@ describe('PnrrLiveProjectPage', () => {
     render(<PnrrLiveProjectPage projectKey={row.projectKey} />)
 
     expect(screen.getAllByText('2 records')).toHaveLength(2)
-    expect(screen.queryByText(/2 .*updates/)).not.toBeInTheDocument()
+    expect(screen.getByRole('table', { name: "MIPE's records of this project" })).toBeInTheDocument()
+    expect(screen.queryByText(/updates/)).not.toBeInTheDocument()
     expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()
+  })
+
+  it('speaks of records also before they are read', () => {
+    const row = makeObservation()
+    vi.mocked(usePnrrLiveStatus).mockReturnValue(settled({ pnrrCurrentRelease: makeFixtureRelease(), pnrrCapabilities: [] }))
+    vi.mocked(usePnrrLiveProject).mockReturnValue(settled(row))
+    vi.mocked(usePnrrLiveProjectHistory).mockReturnValue({ data: undefined, isLoading: true, isSuccess: false, error: null } as never)
+    render(<PnrrLiveProjectPage projectKey={row.projectKey} />)
+
+    expect(screen.getByText('The records load separately')).toBeInTheDocument()
+    expect(screen.getByText('Open to see the records')).toBeInTheDocument()
+    expect(screen.queryByText(/updates/)).not.toBeInTheDocument()
   })
 })
