@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils'
 import {
   Search,
   Banknote,
-  GitCompareArrows,
   Building2,
   Clock,
   TrendingUp,
@@ -51,16 +50,6 @@ const PRESETS = [
     apply: (fs: ReturnType<typeof usePnrrFilterState>) => {
       fs.clearFilters({
         anomalyTypes: ['stalled-completion'],
-      })
-    },
-  },
-  {
-    id: 'suspect-duplicates',
-    label: t`Posibile duplicate`,
-    icon: GitCompareArrows,
-    apply: (fs: ReturnType<typeof usePnrrFilterState>) => {
-      fs.clearFilters({
-        dataQualitySignalTypes: ['duplicate-conflict'],
       })
     },
   },

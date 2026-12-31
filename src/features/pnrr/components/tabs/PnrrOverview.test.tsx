@@ -406,7 +406,7 @@ describe('PnrrOverview', () => {
           'DIRECTIA GENERALA DE ASISTENTA SOCIALA SI PROTECTIA COPILULUI',
         ),
       ).toHaveLength(2)
-      expect(screen.getAllByText(/1 projects/)).toHaveLength(2)
+      expect(screen.getAllByText('1 project', { normalizer: (text) => text.trim() })).toHaveLength(2)
       expect(
         consoleError.mock.calls.some((call) =>
           call.some((argument) =>

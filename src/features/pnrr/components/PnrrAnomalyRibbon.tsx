@@ -76,7 +76,7 @@ export function PnrrAnomalyRibbon({
         <div>
           <div className="mb-3 flex items-center gap-3">
             <h4 className="shrink-0 text-lg font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
-              <Trans>Semnale de risc</Trans>
+              <Trans>Risk signals</Trans>
             </h4>
             <span className="h-0.5 flex-1 bg-[var(--pnrr-border)]" />
           </div>

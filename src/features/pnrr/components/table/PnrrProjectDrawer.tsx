@@ -133,7 +133,9 @@ export function PnrrProjectDrawer({
             <MetricBox
               icon={Gauge}
               label={t`Funding`}
-              value={getFundingLabel(project.fundingSource)}
+              value={(project.fundingSources ?? [project.fundingSource])
+                .map(getFundingLabel)
+                .join(" · ")}
               color={componentColor}
             />
           </div>
@@ -504,7 +506,7 @@ function MetricBox({
         <Icon className="h-4 w-4" style={{ color }} />
         {label}
       </div>
-      <div className="text-2xl font-black leading-tight text-[var(--pnrr-fg)]">
+      <div className="text-xl font-black leading-tight text-[var(--pnrr-fg)] [overflow-wrap:anywhere]">
         {value}
       </div>
     </div>

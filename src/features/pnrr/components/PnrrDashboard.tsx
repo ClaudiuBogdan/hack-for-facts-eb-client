@@ -18,6 +18,7 @@ import {
   getActiveFilterCount,
   hasPnrrDataFilters,
 } from "../lib/active-filters";
+import { getPnrrExportSearch } from "../lib/export-search";
 import { PnrrCurrencyProvider } from "../lib/PnrrCurrencyProvider";
 import { convertPnrrValue } from "../lib/formatting";
 import { PnrrCurrencyNote } from "./pnrr-currency-note";
@@ -284,7 +285,7 @@ function PnrrDashboardContent({
             />
 
             <div className="hidden sm:block">
-              <PnrrExportButton search={search} releaseId={releaseId} />
+              <PnrrExportButton search={getPnrrExportSearch(search)} releaseId={releaseId} />
             </div>
           </div>
         }

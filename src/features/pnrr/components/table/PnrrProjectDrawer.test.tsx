@@ -46,6 +46,20 @@ describe('PnrrProjectDrawer', () => {
     else expect(screen.queryByText(/Possible duplicate/)).not.toBeInTheDocument()
   })
 
+  it('names every funding source of a project whose records differ', () => {
+    const { projects } = processPnrrApiObservations([
+      makeObservation({ financingSource: 'grant', euContributionRon: '900000.00' }),
+      makeObservation({ sourceObservationId: 'obs-loan', financingSource: 'loan', euContributionRon: '1000.00' }),
+    ])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+
+    expect(screen.getByText('Grant · Loan')).toBeInTheDocument()
+  })
+
   it('marks the record left out of the total, under its published amount, and no other', () => {
     const { projects } = processPnrrApiObservations([
       { ...makeObservation({ sourceObservationId: 'obs-repeat', euContributionRon: '250000.00' }), repeatsObservationId: 'obs-1' },

@@ -547,14 +547,14 @@ function BeneficiaryValueCard({
                         ·
                       </span>
                       <span className="whitespace-nowrap">
-                        {formatNumber(item.count)} <Trans>projects</Trans>
+                        {formatNumber(item.count)} {item.count === 1 ? <Trans>project</Trans> : <Trans>projects</Trans>}
                       </span>
                     </>
                   )}
                 </span>
               ) : item.count > 0 ? (
                 <span className="mt-1 block whitespace-nowrap text-xs font-semibold tabular-nums text-[var(--pnrr-muted)]">
-                  {formatNumber(item.count)} <Trans>projects</Trans>
+                  {formatNumber(item.count)} {item.count === 1 ? <Trans>project</Trans> : <Trans>projects</Trans>}
                 </span>
               ) : (
                 null
@@ -747,7 +747,7 @@ function RankedListCard({
             {/* Count + Pct — right-aligned, before value */}
             <div className="relative z-10 col-start-2 flex min-w-0 items-baseline gap-2 text-left sm:col-start-auto sm:flex-col sm:items-end sm:gap-0 sm:text-right">
               <span className="whitespace-nowrap text-sm font-medium text-[var(--pnrr-muted)]">
-                {formatNumber(item.count)} <Trans>projects</Trans>
+                {formatNumber(item.count)} {item.count === 1 ? <Trans>project</Trans> : <Trans>projects</Trans>}
               </span>
               <span
                 className={cn(
