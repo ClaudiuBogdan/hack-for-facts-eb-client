@@ -56821,6 +56821,7 @@ msgid "Primii furnizori ai achizițiilor directe, de la cel mai mare"
 msgstr "Top suppliers of the direct purchases, largest first"
 
 #: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx:40
+#: src/features/procurement/components/entity/entity-procurement-cards.tsx:319
 msgid "Primii furnizori la achizițiile directe"
 msgstr "Top suppliers in direct purchases"
 
@@ -70170,8 +70171,8 @@ msgstr "All {0} suppliers below have sold to it almost every year since {DIRECT_
 #~ msgstr "All suppliers and contract winners"
 
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:316
-msgid "Toți furnizorii, an de an"
-msgstr "All suppliers, year by year"
+#~ msgid "Toți furnizorii, an de an"
+#~ msgstr "All suppliers, year by year"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:917
 #~ msgid "Toți indicatorii"

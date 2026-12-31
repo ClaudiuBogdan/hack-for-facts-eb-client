@@ -35,6 +35,8 @@ import { readConsistent } from './procurement-contract-award-api'
 const PAGE = 50
 /** The firms of a joint win the page compares. */
 const PAIRS_MAX = 4
+/** Firms in one question; the next ones are asked about once it is answered. */
+const PAIRS_ASKED_TOGETHER = 2
 
 /** An amount as served; none is null, never zero. */
 const amountOf = (text: string | null): number | null => (text === null || !Number.isFinite(Number(text)) ? null : Number(text))
@@ -106,13 +108,21 @@ export interface AwardPair {
 /** The winners compared: the ones whose supplier page is shown, the first few of a large group. */
 export const comparedWinners = (award: ContractAward) => readableWinners(award).slice(0, PAIRS_MAX)
 
-/** Each such winner's dealings with the institution since 2018, by year; a winner the API gives no figures for is left out. */
+/** Each such winner's dealings with the institution since 2018, by year; a winner the API gives no figures for is left out. A few winners a question, one question after another. */
 export async function fetchAwardPairs(award: ContractAward, signal?: AbortSignal): Promise<readonly AwardPair[]> {
   const cui = buyerCodeOf(award)
   const winners = comparedWinners(award)
   if (cui === null || winners.length === 0) return []
   // D6: the read sends the winners' codes; it is not sent once a newer publication than the one they were read under is seen.
   const seen = newestKey()
+  const pairs: AwardPair[] = []
+  for (let from = 0; from < winners.length; from += PAIRS_ASKED_TOGETHER) {
+    pairs.push(...(await readPairs(award, cui, winners.slice(from, from + PAIRS_ASKED_TOGETHER), seen, signal)))
+  }
+  return pairs
+}
+
+async function readPairs(award: ContractAward, cui: string, winners: ReturnType<typeof comparedWinners>, seen: string | null, signal?: AbortSignal): Promise<readonly AwardPair[]> {
   const variables = Object.fromEntries(
     winners.flatMap(({ code }, index) => [
       [`contracts${index}`, { grain: 'contract', frameworkRole: 'all', authorityCui: cui, supplierCui: code }],

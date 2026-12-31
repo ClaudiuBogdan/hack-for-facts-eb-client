@@ -16,7 +16,7 @@ import { ownScope, scopeOfPeriod } from './procurement-profile-awards-api'
 
 const CATEGORIES = 8
 const PARTIES = 3
-/** Each division's suppliers are a ranking of their own: eight in one question would keep the API busy for one reader. */
+/** Divisions in one question, each with a ranking of its own; the next ones are asked about once it is answered. */
 const ASKED_TOGETHER = 2
 
 /** No block is no answer, as an abstained one: unknown, never „none". */

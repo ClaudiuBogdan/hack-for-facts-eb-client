@@ -20,7 +20,8 @@ API does not serve yet (see „What the API should add").
 
 The award is read by the server and the browser, as before; what stands around it, by the
 browser alone, each part on its own. A band with nothing to show is neither on the page nor in
-its menu; a failed read says so in its band and the award stands.
+its menu; a failed read says so in its band and the award stands. The firms of a joint win are asked
+about two at a time.
 
 ## What the page lacked
 

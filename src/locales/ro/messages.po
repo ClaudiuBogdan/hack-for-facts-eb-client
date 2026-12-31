@@ -56817,6 +56817,7 @@ msgid "Primii furnizori ai achizițiilor directe, de la cel mai mare"
 msgstr "Primii furnizori ai achizițiilor directe, de la cel mai mare"
 
 #: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx:40
+#: src/features/procurement/components/entity/entity-procurement-cards.tsx:319
 msgid "Primii furnizori la achizițiile directe"
 msgstr "Primii furnizori la achizițiile directe"
 
@@ -70166,8 +70167,8 @@ msgstr "Toți cei {0} furnizori de mai jos i-au vândut aproape în fiecare an d
 #~ msgstr "Toți furnizorii și câștigătorii contractelor"
 
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:316
-msgid "Toți furnizorii, an de an"
-msgstr "Toți furnizorii, an de an"
+#~ msgid "Toți furnizorii, an de an"
+#~ msgstr "Toți furnizorii, an de an"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:917
 #~ msgid "Toți indicatorii"

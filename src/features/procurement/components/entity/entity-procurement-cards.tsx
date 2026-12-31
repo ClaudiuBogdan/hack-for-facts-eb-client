@@ -316,7 +316,7 @@ export function WhoCard({ profile }: { readonly profile: BuyerProfile }) {
         <>
           {/* The page's „De la cine" lists the direct purchases' firms; the contracts' winners stand with the contracts. */}
           <Door profile={profile} hash={direct ? 'de-la-cine' : 'contracte'}>
-            {direct ? <Trans>Toți furnizorii, an de an</Trans> : listsAll ? <Trans>Toți câștigătorii contractelor</Trans> : <Trans>Contractele, pe anunțuri</Trans>}
+            {direct ? <Trans>Primii furnizori la achizițiile directe</Trans> : listsAll ? <Trans>Toți câștigătorii contractelor</Trans> : <Trans>Contractele, pe anunțuri</Trans>}
           </Door>
           <AnalyticsLink
             search={institutionLinkOf(cui, { tip: direct ? 'directe' : 'contracte', period: profile.period, dupa: 'firma' })}
