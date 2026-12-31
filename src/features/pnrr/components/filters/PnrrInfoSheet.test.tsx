@@ -27,4 +27,10 @@ describe('PnrrInfoSheet', () => {
     expect(screen.getByText(/progres_tehnic_proiecte\. Această sumă/)).toBeInTheDocument()
     expect(screen.queryByText(EXCEPTION)).not.toBeInTheDocument()
   })
+
+  it('says of the payments only what a source confirms', () => {
+    render(<PnrrInfoSheet open onOpenChange={() => {}} leavesOutRepeatedContract={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Amounts received and payments' }))
+    expect(screen.getByText(/^Receipts are funds Romania received from the EU\. These totals cover Romania/)).toBeInTheDocument()
+  })
 })

@@ -166,7 +166,7 @@ export function PnrrInfoSheet({
                   title={<Trans>Amounts received and payments</Trans>}
                 >
                   <Trans>
-                    Receipts are funds Romania received from the EU. MIPE reports payments for both active and withdrawn projects. These totals cover Romania and do not change with project filters. Beneficiary payments require separate payment records and cannot be inferred from financial progress.
+                    Receipts are funds Romania received from the EU. These totals cover Romania and do not change with project filters. Beneficiary payments require separate payment records and cannot be inferred from financial progress.
                   </Trans>
                 </InfoAccordionItem>
 
