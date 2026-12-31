@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { fetchCompanyRegistry } from '@/features/private-companies/api/company-registry-api'
+import { scopedCompanyRecordQueryKey } from '@/features/private-companies/hooks/use-scoped-company-record'
 import type { AuthContextValue } from '@/lib/auth/auth-store'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { createQueryClient } from '@/lib/queryClient'
@@ -1073,7 +1074,7 @@ describe('ProcurementSupplierPage — the firm’s registry facts under the pinn
     registry.company.mockResolvedValue(companyUnder(MOVED))
     fireEvent.click(screen.getByRole('button', { name: 'Arată datele actuale' }))
     await vi.waitFor(() => expect(headLine()).toContain(FIRM_SENTENCE))
-    expect(registry.company).toHaveBeenCalledWith('9813902')
+    expect(registry.company).toHaveBeenCalledWith('9813902', undefined, { publicMoney: false })
     expect(screen.queryByTestId('company-registry-moved')).toBeNull()
   })
 
@@ -1173,7 +1174,7 @@ describe('ProcurementSupplierPage — the firm’s registry facts under the pinn
     registry.capabilities = movedCapabilities(MOVED)
     registry.company.mockResolvedValue(companyUnder(MOVED))
     render(page())
-    await vi.waitFor(() => expect(registry.company).toHaveBeenCalledWith('9813902'))
+    await vi.waitFor(() => expect(registry.company).toHaveBeenCalledWith('9813902', undefined, { publicMoney: false }))
     await vi.waitFor(() => expect(headLine()).toContain(FIRM_SENTENCE))
     expect(screen.queryByTestId('company-registry-moved')).toBeNull()
   })
@@ -1212,7 +1213,7 @@ describe('ProcurementSupplierPage — the company page’s read failing after it
 
   async function readCompanyAgain() {
     await act(async () => {
-      await client.refetchQueries({ queryKey: ['private-company', COMPANY], exact: true })
+      await client.refetchQueries({ queryKey: scopedCompanyRecordQueryKey(COMPANY), exact: true })
     })
   }
 
@@ -1288,7 +1289,7 @@ describe('ProcurementSupplierPage — the company page’s read failing after it
     render(page({}, INITIAL, COMPANY, appQueryClient()))
     // A null is shown silently, like a record being checked: wait for the answer itself and for the registry reads
     // to settle, so the next read is a refetch of an answered query, not a read merged into the first one.
-    await vi.waitFor(() => expect(client.getQueryState(['private-company', COMPANY])?.status).toBe('success'))
+    await vi.waitFor(() => expect(client.getQueryState(scopedCompanyRecordQueryKey(COMPANY))?.status).toBe('success'))
     await vi.waitFor(() => expect(client.isFetching({ queryKey: ['company-registry'] })).toBe(0))
     await act(async () => {})
     expect(headLine()).toMatch(/^În 2025 a vândut direct/u)
