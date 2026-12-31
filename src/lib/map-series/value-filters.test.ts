@@ -122,6 +122,23 @@ describe('applyAdvancedMapAnalyticsValueFilters', () => {
     expect(filteredVector?.size).toBe(4);
   });
 
+  it('numbers a failed rule as the list does, the switched-off rules before it included', () => {
+    const valuesBySeriesId = createVectorCache({ active: { s1: 5, s2: 5 } });
+    const switchedOff = createDefaultAdvancedMapAnalyticsValueFilterRule();
+    switchedOff.enabled = false;
+    const zscoreRule = createDefaultAdvancedMapAnalyticsStatsValueFilterRule('zscore');
+
+    const { warnings } = applyAdvancedMapAnalyticsValueFilters({
+      allValuesBySeriesId: valuesBySeriesId,
+      displayValuesBySeriesId: valuesBySeriesId,
+      activeSeriesId: 'active',
+      rules: [switchedOff, zscoreRule],
+    });
+
+    expect(warnings.map((warning) => warning.type)).toContain('value_filter_invalid_rule');
+    expect(warnings.map((warning) => warning.details?.ruleIndex)).toEqual(warnings.map(() => 1));
+  });
+
   it('skips disabled rules', () => {
     const valuesBySeriesId = createVectorCache({
       active: {

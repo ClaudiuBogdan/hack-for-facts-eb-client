@@ -146,7 +146,7 @@ export function GroupsSection({ workspaceLabel, rows, unit, memberUnit, valueLab
           const isOpen = open.has(row.id)
           const members = membersText(row)
           // A „first member” value is one member's: missing others do not change it, a missing first member does.
-          const standIn = !showPartial && row.firstMemberMissing === true
+          const standIn = !showPartial && row.firstMemberMissing === true && row.value !== undefined
           const partial = showPartial ? row.status === 'partial' : standIn
           const standInText = t`The first member has no value: another member’s value stands in.`
           return (

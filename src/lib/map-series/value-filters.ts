@@ -68,21 +68,13 @@ function applyDomainValueFilters(
   input: ApplyAdvancedMapAnalyticsValueFiltersInput
 ): ApplyAdvancedMapAnalyticsValueFiltersResult {
   const warnings: MapSeriesWarning[] = [];
-  const enabledRules = input.rules.filter((rule) => rule.enabled);
-  if (enabledRules.length === 0) {
-    return {
-      valuesBySeriesId: cloneVectorCache(input.displayValuesBySeriesId),
-      warnings,
-    };
-  }
-
   let currentBand: Set<string> | undefined;
   let filterDomain: MapSeriesDomain | undefined;
   let hasValidRule = false;
 
-  for (let index = 0; index < enabledRules.length; index += 1) {
-    const rule = enabledRules[index];
-    if (!rule) {
+  // Every rule keeps its number in the author's list, a switched-off one before it included.
+  for (const [index, rule] of input.rules.entries()) {
+    if (!rule.enabled) {
       continue;
     }
 

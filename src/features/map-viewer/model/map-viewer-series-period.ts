@@ -30,8 +30,8 @@ function periodOf(series: MapSupportedSeries): string | undefined {
   }
   if (series.type === 'ins-series') return periodText((series as { period?: unknown }).period)
   if (series.type === 'geojson-dataset-series') {
-    const { year } = series as { year?: unknown }
-    return typeof year === 'number' ? String(year) : undefined
+    // Only the annual population is of a chosen year: a census series can still hold the year of an earlier choice.
+    return series.datasetKey === 'annualPopulation' && series.year !== undefined ? String(series.year) : undefined
   }
   return undefined
 }
