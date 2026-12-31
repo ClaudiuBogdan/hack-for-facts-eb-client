@@ -112,7 +112,7 @@ spec:
             - containerPort: 3000
               protocol: TCP
           readinessProbe:
-            failureThreshold: 2
+            failureThreshold: 6
             httpGet:
               path: /readyz
               port: 3000
