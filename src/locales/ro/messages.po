@@ -1288,8 +1288,8 @@ msgstr "{0, plural, one {ședință} other {ședințe}}"
 
 #. placeholder {0}: s.unknownYear
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:377
-msgid "{0, plural, one {și # act fără an.} few {și # acte fără an.} other {și # de acte fără an.}}"
-msgstr "{0, plural, one {și # act fără an.} few {și # acte fără an.} other {și # de acte fără an.}}"
+msgid "{0, plural, one {și # act fără număr sau an.} few {și # acte fără număr sau an.} other {și # de acte fără număr sau an.}}"
+msgstr "{0, plural, one {și # act fără număr sau an.} few {și # acte fără număr sau an.} other {și # de acte fără număr sau an.}}"
 
 #. placeholder {0}: largest.firms
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:319
@@ -4972,8 +4972,8 @@ msgid "{n, plural, one {{count} act dinainte de {start} nu e pe grafic.} few {{c
 msgstr "{n, plural, one {{count} act dinainte de {start} nu e pe grafic.} few {{count} acte dinainte de {start} nu sunt pe grafic.} other {{count} de acte dinainte de {start} nu sunt pe grafic.}}"
 
 #: src/features/legal/lib/analytics-counts.ts:13
-msgid "{n, plural, one {{count} act fără an nu e pe grafic.} few {{count} acte fără an nu sunt pe grafic.} other {{count} de acte fără an nu sunt pe grafic.}}"
-msgstr "{n, plural, one {{count} act fără an nu e pe grafic.} few {{count} acte fără an nu sunt pe grafic.} other {{count} de acte fără an nu sunt pe grafic.}}"
+msgid "{n, plural, one {{count} act fără număr sau an nu e pe grafic.} few {{count} acte fără număr sau an nu sunt pe grafic.} other {{count} de acte fără număr sau an nu sunt pe grafic.}}"
+msgstr "{n, plural, one {{count} act fără număr sau an nu e pe grafic.} few {{count} acte fără număr sau an nu sunt pe grafic.} other {{count} de acte fără număr sau an nu sunt pe grafic.}}"
 
 #: src/features/legal/lib/analytics-years-band.ts:27
 msgid "{n, plural, one {{count} act} few {{count} acte} other {{count} de acte}}"
@@ -8740,8 +8740,8 @@ msgstr "Actele după fel"
 #~ msgstr "Actele emise de Guvern: ce fac."
 
 #: src/features/legal/lib/analytics-notes-text.ts:77
-msgid "Actele fără an nu intră când alegi o perioadă; fiecare grafic în timp spune câte sunt."
-msgstr "Actele fără an nu intră când alegi o perioadă; fiecare grafic în timp spune câte sunt."
+msgid "Actele fără număr sau an nu intră când alegi o perioadă; fiecare grafic în timp spune câte sunt."
+msgstr "Actele fără număr sau an nu intră când alegi o perioadă; fiecare grafic în timp spune câte sunt."
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:349
 msgid "Actele fiecărui an, după felul lor."
@@ -11962,8 +11962,8 @@ msgid "Anul actului"
 msgstr "Anul actului"
 
 #: src/features/legal/components/legislation-search-filters.tsx:334
-msgid "Anul actului. O perioadă lasă deoparte actele fără an."
-msgstr "Anul actului. O perioadă lasă deoparte actele fără an."
+msgid "Anul actului. O perioadă lasă deoparte actele fără număr sau an."
+msgstr "Anul actului. O perioadă lasă deoparte actele fără număr sau an."
 
 #: src/features/justice/components/analysis/analysis-years.tsx:147
 #: src/features/procurement/components/analytics/analytics-years.tsx:209
@@ -11995,10 +11995,6 @@ msgstr "Anul descris"
 #: src/features/procurement/components/analytics/analytics-period-menu.tsx:82
 msgid "Anul dinainte"
 msgstr "Anul dinainte"
-
-#: src/features/legal/components/hub/legislation-hub-bands.tsx:355
-msgid "Anul e cel al actului. Un an recent crește încă, pe măsură ce actele lui ajung în date."
-msgstr "Anul e cel al actului. Un an recent crește încă, pe măsură ce actele lui ajung în date."
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:420
 msgid "Anul e cel în care firma a fost înregistrată la ONRC, din registru: nu neapărat anul înființării. Codurile compacte emise din septembrie 2024 nu poartă o dată: anul lor e cel din codul de înregistrare."
@@ -27368,6 +27364,7 @@ msgstr "Din {from}, SEAP numește firma câștigătoare în {awards}."
 msgid "Din {from}."
 msgstr "Din {from}."
 
+#: src/features/legal/components/act-detail-header.tsx:112
 #: src/features/ngos/organization/components/service-lists.tsx:108
 msgid "din {issued}"
 msgstr "din {issued}"
@@ -35509,6 +35506,10 @@ msgstr "Grup: {0}"
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:101
 msgid "Grupa"
 msgstr ""
+
+#: src/features/legal/components/hub/legislation-hub-bands.tsx:361
+msgid "Grupăm actele după anul din denumirea lor. Cifrele se actualizează doar când publicăm o nouă analiză. Unele acte din ultimii ani pot lipsi din grafic, chiar dacă apar deja în rezultatele căutării."
+msgstr "Grupăm actele după anul din denumirea lor. Cifrele se actualizează doar când publicăm o nouă analiză. Unele acte din ultimii ani pot lipsi din grafic, chiar dacă apar deja în rezultatele căutării."
 
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:114
 msgid "Grupare"
@@ -48507,6 +48508,8 @@ msgstr "Acum"
 
 #. placeholder {0}: publication.issueNumber
 #. placeholder {0}: row.no
+#. placeholder {0}: String(publication.issueNumber)
+#: src/features/legal/components/act-detail-header.tsx:108
 #: src/features/legal/components/act-publication-band.tsx:115
 #: src/features/procurement/components/procedure/procedure-block.tsx:660
 msgid "nr. {0}"
@@ -50407,8 +50410,8 @@ msgstr "O parte din datele SEAP nu s-a încărcat."
 
 #: src/features/legal/components/analytics/analysis-controls.tsx:83
 #: src/features/legal/components/analytics/analysis-filter-sheet.tsx:79
-msgid "O perioadă lasă deoparte actele fără an."
-msgstr "O perioadă lasă deoparte actele fără an."
+msgid "O perioadă lasă deoparte actele fără număr sau an."
+msgstr "O perioadă lasă deoparte actele fără număr sau an."
 
 #: src/routes/procurement/direct-acquisitions/$id.tsx:68
 #~ msgid "o persoană fizică"
@@ -53746,8 +53749,8 @@ msgid "Perioada de vot"
 msgstr "Perioada de vot"
 
 #: src/features/legal/components/analytics/legislation-analysis.tsx:103
-msgid "Perioada lasă deoparte {undatedActs} fără an din această selecție."
-msgstr "Perioada lasă deoparte {undatedActs} fără an din această selecție."
+msgid "Perioada lasă deoparte {undatedActs} fără număr sau an din această selecție."
+msgstr "Perioada lasă deoparte {undatedActs} fără număr sau an din această selecție."
 
 #: src/features/statistics/components/detail/freshness-badge.tsx:11
 #~ msgid "Perioadă necunoscută"
@@ -66589,6 +66592,10 @@ msgstr "Textul de aici poate să nu fie complet sau la zi."
 #: src/features/parliament/components/stenograme-list-parts.tsx:34
 msgid "Textul disponibil urmează ordinea din stenograma oficială. Treci la intervenții dacă te interesează cine a spus ceva anume, indiferent de ședință."
 msgstr "Textul disponibil urmează ordinea din stenograma oficială. Treci la intervenții dacă te interesează cine a spus ceva anume, indiferent de ședință."
+
+#: src/features/legal/components/legislation-act-finder.tsx:317
+msgid "Textul este prea lung pentru căutare. Caută după numărul actului sau după câteva cuvinte din titlu."
+msgstr "Textul este prea lung pentru căutare. Caută după numărul actului sau după câteva cuvinte din titlu."
 
 #: src/features/parliament/seo/parliament-head.ts:167
 msgid "Textul integral al dezbaterii, pe vorbitori."

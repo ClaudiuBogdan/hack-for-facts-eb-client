@@ -184,6 +184,8 @@ export type LegislationFinderToolsContext = {
   /** The question in the address, trimmed ('' for none). */
   readonly q: string
   readonly filters: SearchFilters
+  /** The box holds a text longer than a question can be: the page says so in the place of any answer or list. */
+  readonly textTooLong?: boolean
   readonly answer: FinderAnswerRead
   readonly resolveHits: readonly LegalResolveHit[]
   /** The resolver has not answered this question yet and the page still waits for it. */
@@ -457,6 +459,7 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
           filters: filtersOut(filters),
           filtersUseAutomatedSummaries: usesSummaries(filters),
         }
+        if (context.textTooLong) return { ...base, question: null, mode: 'none', status: 'text-too-long' }
         if (q.length > 0) return { ...base, mode: 'search', ...searchAnswer() }
         if (isSearchFiltered(filters)) return { ...base, mode: 'filtered-act-list', ...browseAnswer() }
         return { ...base, mode: 'none', status: 'no-question' }

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -7,6 +8,7 @@ import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { fmt, pct } from '../../lib/analytics-format'
 import { linkKindLabel, linkNoteLabel, typeBandLabel } from '../../lib/analytics-labels'
 import { AnalyticsProblem } from './analytics-notes'
+import { keepLanguage } from '@/lib/keep-language'
 
 /**
  * The analysis page's „Legături" tab: who amends what, the most amended, the most named by a court, and the links
@@ -114,14 +116,18 @@ function LinkList({
       <ol className="mt-3 divide-y border-y">
         {rows.slice(0, 15).map((r, j) => (
           <li key={r.target.actId}>
-            <a
-              href={`/legislation/acts/${r.target.actId}`}
+            <Link
+              to="/legislation/acts/$actId"
+              params={{ actId: r.target.actId }}
+              search={keepLanguage as never}
+              preload={false}
+              reloadDocument
               className="grid min-h-11 w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2 py-1.5 text-left text-sm hover:bg-muted/50"
             >
               <span className="font-mono text-xs tabular-nums text-muted-foreground">{j + 1}</span>
               <span className="line-clamp-2">{r.target.title ?? r.target.citation}</span>
               <span className="tabular-nums">{fmt(r.links)}</span>
-            </a>
+            </Link>
           </li>
         ))}
       </ol>

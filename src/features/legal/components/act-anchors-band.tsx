@@ -7,6 +7,7 @@ import { formatLegalNumber } from '../lib/legal-format'
 import { ListStatusBadge } from './list-status-badge'
 import { ActAccordionItem } from './act-accordion'
 import { ACT_LINK, ACT_RECORD_LINE } from './reader/act-page-grid'
+import { keepLanguage } from '@/lib/keep-language'
 
 type Props = {
   /** Null when the anchors are not available for this act (bridged on legal_v2). */
@@ -111,6 +112,7 @@ function AnchorRow({ anchor }: { readonly anchor: LegalIncomingAnchor }) {
             <Link
               to="/legislation/acts/$actId"
               params={{ actId: anchor.sourceAct.actId }}
+              search={keepLanguage as never}
               className={ACT_LINK}
             >
               {anchor.sourceAct.displayCitation}

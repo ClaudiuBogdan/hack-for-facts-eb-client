@@ -32,6 +32,7 @@ import {
   type LinkKind,
 } from './legislation-hub-lib'
 import { Band, BandNote, BarRows, CAPTION_CLASS, Figure, MORE_LINK_CLASS, PendingBar, PendingRows, TwoColumns, type BarRow } from './legislation-hub-parts'
+import { inReadersLanguage } from '../../lib/link-language'
 
 /**
  * The legislation hub's sections, drawn as the companies hub draws its own (owner, 25 November 2026): no
@@ -67,7 +68,8 @@ type ChangeRow = Awaited<ReturnType<typeof fetchRecentChangesPage>>['items'][num
  * and the twenty-nine before it). New laws and approved ordinances are left out, as on the Modificări page (owner,
  * 28 November 2026: "Same rule now"). The count is its own read (the server scans for it), so its failure leaves the list.
  * When the newest change is older than the window the count is zero by construction: the sentence says the
- * date instead.
+ * date instead. The two reads can be of different minutes (one failed and was tried again, midnight, acts added in
+ * between): a count that contradicts the dates of the rows is not said.
  */
 export function ChangesBand() {
   const { i18n } = useLingui()
@@ -84,8 +86,13 @@ export function ChangesBand() {
     staleTime: 5 * 60 * 1000,
   })
   const rows = feed.data?.items ?? []
-  const newest = rows.find((row) => row.effectiveDate !== null)?.effectiveDate ?? null
-  const inWindow = count.data ?? null
+  const dates = rows.flatMap((row) => row.effectiveDate ?? [])
+  const newest = dates[0] ?? null
+  const shown = dates.filter((date) => date >= since).length
+  const counted = count.data ?? null
+  // With an older row below them, the rows of the window are all here: the count is then exactly theirs.
+  const isTold = counted !== null && (shown < dates.length ? counted === shown : counted >= shown)
+  const inWindow = isTold ? counted : null
   let lede: ReactNode
   if (inWindow !== null && inWindow > 0) {
     lede = (
@@ -160,7 +167,7 @@ export function ChangesBand() {
       ) : (
         <PendingRows rows={CHANGES_SHOWN / 2} />
       )}
-      <Link to="/legislation/changes" className={MORE_LINK_CLASS}>
+      <Link to="/legislation/changes" search={keepLanguage as never} className={MORE_LINK_CLASS}>
         <Trans>Toate modificările</Trans> →
       </Link>
     </Band>
@@ -188,7 +195,7 @@ export function FelulBand() {
       key === null
         ? undefined
         : (children, className) => (
-            <Link to="/legislation/analytics" search={analysisSearch({ felul: key })} className={className}>
+            <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ felul: key }))} className={className}>
               {children}
             </Link>
           ),
@@ -237,7 +244,7 @@ export function FelulBand() {
         <PendingRows rows={6} />
       )}
       <div className="flex flex-wrap gap-x-6">
-        <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'felul' })} className={MORE_LINK_CLASS}>
+        <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ vedere: 'felul' }))} className={MORE_LINK_CLASS}>
           <Trans>Deschide în analiză, după felul actului</Trans> →
         </Link>
       </div>
@@ -267,7 +274,7 @@ export function IssuersBand() {
     label: r.key,
     acts: r.acts,
     link: (children, className) => (
-      <Link to="/legislation/analytics" search={analysisSearch({ emitent: r.key })} className={className}>
+      <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ emitent: r.key }))} className={className}>
         {children}
       </Link>
     ),
@@ -317,7 +324,7 @@ export function IssuersBand() {
       ) : (
         <PendingRows rows={ISSUERS_SHOWN / 2} />
       )}
-      <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'emitent' })} className={MORE_LINK_CLASS}>
+      <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ vedere: 'emitent' }))} className={MORE_LINK_CLASS}>
         <Trans>Deschide în analiză, după emitent</Trans> →
       </Link>
     </Band>
@@ -352,7 +359,7 @@ export function YearsBand() {
         )
       }
       infoLabel={t`Despre ani`}
-      info={<p>{t`Anul e cel al actului. Un an recent crește încă, pe măsură ce actele lui ajung în date.`}</p>}
+      info={<p>{t`Grupăm actele după anul din denumirea lor. Cifrele se actualizează doar când publicăm o nouă analiză. Unele acte din ultimii ani pot lipsi din grafic, chiar dacă apar deja în rezultatele căutării.`}</p>}
     >
       {series.error ? (
         <BandNote error={series.error} onRetry={() => void series.refetch()} />
@@ -374,7 +381,7 @@ export function YearsBand() {
                   few: `Nu sunt pe grafic: # acte dinainte de ${YEARS_FROM}`,
                   other: `Nu sunt pe grafic: # de acte dinainte de ${YEARS_FROM}`,
                 })}{' '}
-                {plural(s.unknownYear, { one: 'și # act fără an.', few: 'și # acte fără an.', other: 'și # de acte fără an.' })}
+                {plural(s.unknownYear, { one: 'și # act fără număr sau an.', few: 'și # acte fără număr sau an.', other: 'și # de acte fără număr sau an.' })}
                 {chart.later > 0 ? <> {plural(chart.later, { one: 'Nici # act cu un an după 2100.', few: 'Nici # acte cu un an după 2100.', other: 'Nici # de acte cu un an după 2100.' })}</> : null}
               </>
             }
@@ -383,7 +390,7 @@ export function YearsBand() {
       ) : (
         <div className="h-60 animate-pulse bg-muted/40 motion-reduce:animate-none sm:h-72" aria-hidden="true" />
       )}
-      <Link to="/legislation/analytics" search={analysisSearch({ forma: 'timp' })} className={MORE_LINK_CLASS}>
+      <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ forma: 'timp' }))} className={MORE_LINK_CLASS}>
         <Trans>Deschide în analiză, în timp</Trans> →
       </Link>
     </Band>
@@ -499,7 +506,7 @@ export function LinksBand() {
       ) : (
         <PendingRows rows={3} />
       )}
-      <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'legaturi' })} className={MORE_LINK_CLASS}>
+      <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ vedere: 'legaturi' }))} className={MORE_LINK_CLASS}>
         <Trans>Deschide în analiză, legăturile</Trans> →
       </Link>
     </Band>
