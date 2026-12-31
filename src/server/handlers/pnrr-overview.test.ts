@@ -336,6 +336,20 @@ describe('the release-backed dashboard answers', () => {
     expect(fetchSnapshot).toHaveBeenCalledTimes(2)
   })
 
+  it('answers the bare address, which names no release and no version', async () => {
+    const response = await handlePnrrOverviewRequest(new Request('https://example.test/api/pnrr/overview'), { verifyVisitor })
+
+    expect(response.status).toBe(200)
+  })
+
+  it('gives the page before nothing to read as its own: the header it looks for is gone', async () => {
+    const response = await request({})
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-pnrr-release-id')).toBeNull()
+    expect(response.headers.get(PNRR_DASHBOARD_RELEASE_HEADER)).toBe(FIXTURE_RELEASE_ID)
+  })
+
   it('refuses invalid or oversized input before any read', async () => {
     const send = (query: string) =>
       handlePnrrOverviewRequest(

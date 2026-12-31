@@ -10,6 +10,7 @@ import {
   pickPnrrOverviewMapSelection,
   pnrrDashboardPartQueryKey,
   pnrrOverviewQueryKey,
+  PNRR_ANSWERS_VERSION,
   PNRR_RELEASE_ID_PATTERN,
 } from './pnrr-overview-request'
 
@@ -48,6 +49,8 @@ describe('buildPnrrOverviewRequestPath', () => {
     expect(path.startsWith('/api/pnrr/overview?')).toBe(true)
     expect(params.get('release')).toBe(RELEASE_ID)
     expect(params.has('v')).toBe(false)
+    // A browser or a CDN never gives this page an answer kept for a page of another version.
+    expect(params.get('answers')).toBe(PNRR_ANSWERS_VERSION)
     expect(params.has('part')).toBe(false)
     expect(normalizePnrrSeoSnapshotSearch(search)).toEqual(
       normalizePnrrSeoSnapshotSearch(FILTERED_SEARCH),
@@ -175,9 +178,9 @@ describe('dashboard parts', () => {
       }),
     )
 
-    expect([...facets.params.keys()].sort()).toEqual(['part', 'release'])
+    expect([...facets.params.keys()].sort()).toEqual(['answers', 'part', 'release'])
     expect([...project.params.keys()].sort()).toEqual([
-      'part',
+      'answers', 'part',
       'projectId',
       'release',
     ])

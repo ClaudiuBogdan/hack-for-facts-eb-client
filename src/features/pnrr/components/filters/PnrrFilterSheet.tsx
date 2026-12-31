@@ -144,7 +144,7 @@ export function PnrrFilterSheet({
   const setSearch = filterState.setSearch
   const setBeneficiarySearch = filterState.setBeneficiarySearch
   const setBeneficiaryCui = filterState.setBeneficiaryCui
-  const { currency: selectedCurrency } = usePnrrCurrency()
+  const { currency: selectedCurrency, rates } = usePnrrCurrency()
 
   // Local debounced state for search inputs
   const globalSearch = search.search ?? ''
@@ -330,52 +330,57 @@ export function PnrrFilterSheet({
 
           <ScrollArea className="flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block [&_[data-radix-scroll-area-viewport]>div]:!max-w-full [&_[data-radix-scroll-area-viewport]>div]:!w-full">
             <div className="w-full min-w-0 max-w-full space-y-6 overflow-x-hidden p-4 sm:p-6">
-              <section className="space-y-2">
-                <Label className={FILTER_LABEL_CLASS}>
-                  <Trans>Currency</Trans>
-                </Label>
-                <ToggleGroup
-                  type="single"
-                  value={selectedCurrency}
-                  onValueChange={(value) => {
-                    if (value === 'RON' || value === 'EUR' || value === 'USD') {
-                      filterState.setCurrency(value)
-                    }
-                  }}
-                  aria-describedby="pnrr-currency-estimate-help"
-                  className="grid w-full grid-cols-3 gap-2"
-                >
-                  <ToggleGroupItem
-                    value="RON"
-                    className={FILTER_TOGGLE_ITEM_CLASS}
-                    aria-label={t`Display values in RON`}
-                  >
-                    RON
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="EUR"
-                    className={FILTER_TOGGLE_ITEM_CLASS}
-                    aria-label={t`Display values in EUR`}
-                  >
-                    EUR
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="USD"
-                    className={FILTER_TOGGLE_ITEM_CLASS}
-                    aria-label={t`Display estimated values in USD`}
-                  >
-                    USD
-                  </ToggleGroupItem>
-                </ToggleGroup>
-                <p
-                  id="pnrr-currency-estimate-help"
-                  className="text-xs leading-relaxed text-[var(--pnrr-muted)]"
-                >
-                  <PnrrCurrencyNote />
-                </p>
-              </section>
+              {/* Without the API's rates every amount stays as published: there is nothing to choose. */}
+              {rates && (
+                <>
+                  <section className="space-y-2">
+                    <Label className={FILTER_LABEL_CLASS}>
+                      <Trans>Currency</Trans>
+                    </Label>
+                    <ToggleGroup
+                      type="single"
+                      value={selectedCurrency}
+                      onValueChange={(value) => {
+                        if (value === 'RON' || value === 'EUR' || value === 'USD') {
+                          filterState.setCurrency(value)
+                        }
+                      }}
+                      aria-describedby="pnrr-currency-estimate-help"
+                      className="grid w-full grid-cols-3 gap-2"
+                    >
+                      <ToggleGroupItem
+                        value="RON"
+                        className={FILTER_TOGGLE_ITEM_CLASS}
+                        aria-label={t`Display values in RON`}
+                      >
+                        RON
+                      </ToggleGroupItem>
+                      <ToggleGroupItem
+                        value="EUR"
+                        className={FILTER_TOGGLE_ITEM_CLASS}
+                        aria-label={t`Display values in EUR`}
+                      >
+                        EUR
+                      </ToggleGroupItem>
+                      <ToggleGroupItem
+                        value="USD"
+                        className={FILTER_TOGGLE_ITEM_CLASS}
+                        aria-label={t`Display estimated values in USD`}
+                      >
+                        USD
+                      </ToggleGroupItem>
+                    </ToggleGroup>
+                    <p
+                      id="pnrr-currency-estimate-help"
+                      className="text-xs leading-relaxed text-[var(--pnrr-muted)]"
+                    >
+                      <PnrrCurrencyNote />
+                    </p>
+                  </section>
 
-              <div className="border-t-2 border-[var(--pnrr-border)]" />
+                  <div className="border-t-2 border-[var(--pnrr-border)]" />
+                </>
+              )}
 
               <section className="space-y-5">
                 <div className="space-y-2">

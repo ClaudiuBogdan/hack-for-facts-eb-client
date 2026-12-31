@@ -526,7 +526,7 @@ msgstr "Beneficiary and place"
 #~ msgstr "Beneficiary classification"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:74
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:444
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:449
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1168
 msgid "Beneficiary CUI"
 msgstr "Beneficiary CUI"
@@ -536,7 +536,7 @@ msgstr "Beneficiary CUI"
 msgid "Beneficiary CUI: {0}"
 msgstr "Beneficiary CUI: {0}"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:480
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:485
 msgid "Beneficiary name..."
 msgstr "Beneficiary name..."
 
@@ -549,13 +549,13 @@ msgstr "Beneficiary not reported"
 msgid "Beneficiary payment net"
 msgstr "Beneficiary payment net"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:475
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:480
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:339
 msgid "Beneficiary search"
 msgstr "Beneficiary search"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:200
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:505
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:510
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1828
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:211
 msgid "Beneficiary type"
@@ -634,19 +634,19 @@ msgstr "Check the connection and try again."
 #~ msgid "Check the updated project value, additional acts, and recent reports before drawing conclusions about payments."
 #~ msgstr "Check the updated project value, additional acts, and recent reports before drawing conclusions about payments."
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:513
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:518
 msgid "Choose beneficiary type..."
 msgstr "Choose beneficiary type..."
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:628
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:633
 msgid "Choose comparisons..."
 msgstr "Choose comparisons..."
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:530
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:535
 msgid "Choose components..."
 msgstr "Choose components..."
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:402
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:407
 msgid "Choose counties..."
 msgstr "Choose counties..."
 
@@ -654,11 +654,11 @@ msgstr "Choose counties..."
 #~ msgid "Choose data anomalies..."
 #~ msgstr "Choose data anomalies..."
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:558
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:563
 msgid "Choose institutions..."
 msgstr "Choose institutions..."
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:544
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:549
 msgid "Choose measures..."
 msgstr "Choose measures..."
 
@@ -666,11 +666,11 @@ msgstr "Choose measures..."
 #~ msgid "Choose risk type..."
 #~ msgstr "Choose risk type..."
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:613
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:618
 msgid "Choose status..."
 msgstr "Choose status..."
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:389
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:394
 msgid "Choose UAT..."
 msgstr "Choose UAT..."
 
@@ -692,7 +692,7 @@ msgstr "Clear"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:298
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:341
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:681
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:686
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1096
 msgid "Clear all"
 msgstr "Clear all"
@@ -705,9 +705,9 @@ msgstr "Clear all filters"
 msgid "Clear filters"
 msgstr "Clear filters"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:433
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:464
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:495
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:438
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:469
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:500
 #: src/features/pnrr/components/filters/PnrrProjectSearchInput.tsx:73
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:357
 msgid "Clear search"
@@ -871,7 +871,7 @@ msgstr "count only"
 msgid "Count only; the source label is not treated as a resolved UAT"
 msgstr "Count only; the source label is not treated as a resolved UAT"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:396
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:401
 msgid "Counties"
 msgstr "Counties"
 
@@ -932,7 +932,7 @@ msgstr "CUI"
 msgid "Culture"
 msgstr "Culture"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:335
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:338
 msgid "Currency"
 msgstr "Currency"
 
@@ -1032,15 +1032,15 @@ msgstr "Difference"
 #~ msgid "Display estimated values in EUR"
 #~ msgstr "Display estimated values in EUR"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:365
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:368
 msgid "Display estimated values in USD"
 msgstr "Display estimated values in USD"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:358
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:361
 msgid "Display values in EUR"
 msgstr "Display values in EUR"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:351
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:354
 msgid "Display values in RON"
 msgstr "Display values in RON"
 
@@ -1067,7 +1067,7 @@ msgstr "Documents: {0} · text available: {1} · need OCR: {2}"
 msgid "done"
 msgstr "done"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:687
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:692
 msgid "Done"
 msgstr "Done"
 
@@ -1156,7 +1156,7 @@ msgstr "EU funds (RON)"
 msgid "EU receipts"
 msgstr "EU receipts"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:450
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:455
 msgid "Exact CUI..."
 msgstr "Exact CUI..."
 
@@ -1245,12 +1245,12 @@ msgstr "Field-level coverage for the current PNRR verification answer"
 msgid "file resource"
 msgstr "file resource"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:712
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:717
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:722
 msgid "Filter data"
 msgstr "Filter data"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:711
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:716
 msgid "Filter data, {activeCount} active filters"
 msgstr "Filter data, {activeCount} active filters"
 
@@ -1258,7 +1258,7 @@ msgstr "Filter data, {activeCount} active filters"
 msgid "Filters"
 msgstr "Filters"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:671
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:676
 msgid "Filters apply immediately and are saved in the page URL."
 msgstr "Filters apply immediately and are saved in the page URL."
 
@@ -1399,7 +1399,7 @@ msgstr "Funding calls"
 #~ msgstr "Funding from the loan component"
 
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:69
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:569
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:574
 msgid "Funding source"
 msgstr "Funding source"
 
@@ -1416,7 +1416,7 @@ msgid "Go to project page {item}"
 msgstr "Go to project page {item}"
 
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:42
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:585
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:590
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:164
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:608
 #: src/features/pnrr/lib/filter-constants.ts:69
@@ -1436,7 +1436,7 @@ msgstr "Grant / Loan / Mixt"
 #~ msgstr "Grant %"
 
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:54
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:597
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:602
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:610
 #: src/features/pnrr/lib/filter-constants.ts:71
 msgid "Grant + loan"
@@ -1537,7 +1537,7 @@ msgstr "Implementation commitments"
 msgid "Implementation period"
 msgstr "Implementation period"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:605
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:610
 msgid "Implementation status"
 msgstr "Implementation status"
 
@@ -1574,7 +1574,7 @@ msgstr "in total"
 msgid "Inactive"
 msgstr "Inactive"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:656
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:661
 msgid "Include national projects"
 msgstr "Include national projects"
 
@@ -1711,7 +1711,7 @@ msgid "Loading…"
 msgstr "Loading…"
 
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:48
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:591
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:596
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:163
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:609
 #: src/features/pnrr/lib/filter-constants.ts:70
@@ -1755,7 +1755,7 @@ msgstr "Marked as completed"
 msgid "Measure"
 msgstr "Measure"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:538
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:543
 msgid "Measure code"
 msgstr "Measure code"
 
@@ -2340,7 +2340,7 @@ msgstr "PNRR by county"
 #~ msgid "PNRR Component"
 #~ msgstr "PNRR Component"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:524
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:529
 msgid "PNRR components"
 msgstr "PNRR components"
 
@@ -2528,7 +2528,7 @@ msgstr "Project portfolio"
 msgid "Project reported by MIPE"
 msgstr "Project reported by MIPE"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:413
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:418
 #: src/features/pnrr/components/filters/PnrrProjectSearchInput.tsx:45
 #: src/features/pnrr/components/filters/PnrrProjectSearchInput.tsx:58
 msgid "Project search"
@@ -2827,7 +2827,7 @@ msgstr "Reproducible rules over the current release. Counts describe what needs 
 msgid "Responsible institution"
 msgstr "Responsible institution"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:552
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:557
 msgid "Responsible institutions (CRI)"
 msgstr "Responsible institutions (CRI)"
 
@@ -3436,7 +3436,7 @@ msgstr "This view has partial coverage"
 msgid "Tick one or more comparisons to see only their projects. The bars here are examples."
 msgstr "Tick one or more comparisons to see only their projects. The bars here are examples."
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:418
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:423
 #: src/features/pnrr/components/filters/PnrrProjectSearchInput.tsx:59
 msgid "Title, beneficiary, CUI, or locality..."
 msgstr "Title, beneficiary, CUI, or locality..."
@@ -3508,7 +3508,7 @@ msgstr "Try changing the filters or searching for something else."
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:85
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:94
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:383
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:388
 #: src/features/pnrr/components/PnrrMapView.tsx:753
 #: src/features/pnrr/components/PnrrUatDetailsPanel.tsx:47
 #: src/features/pnrr/lib/filter-constants.ts:96
@@ -3683,7 +3683,7 @@ msgstr "What does a project's amount show?"
 msgid "What is a project?"
 msgstr "What is a project?"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:622
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:627
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:246
 #: src/features/pnrr/components/PnrrTabNav.tsx:24
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:305
@@ -3712,7 +3712,7 @@ msgstr "Whether anything is wrong with a project. The comparisons only show what
 msgid "Without micro-projects"
 msgstr "Without micro-projects"
 
-#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:642
+#: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:647
 msgid "Without micro-projects (<€5k)"
 msgstr "Without micro-projects (<€5k)"
 
