@@ -47,7 +47,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   Link: ({ children, to }: { readonly children: ReactNode; readonly to: string }) => (
     <a href={to}>{children}</a>
   ),
-  useNavigate: () => navigateMock,
+  // The search as the router would write it over an English address at a provision of the text left.
+  useNavigate: () => (options: { readonly search: (previous: Record<string, unknown>) => unknown }) => navigateMock({ ...options, search: options.search({ lang: 'en', nod: 'r10' }) }),
 }))
 
 vi.mock('../../api/legal-outline-api', () => ({
@@ -297,11 +298,11 @@ describe('ActReadingLayout on legal_v2', () => {
 
     fireEvent.change(select, { target: { value: 'f900011' } })
     expect(navigateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ search: { doc: 'f900011' }, hash: 'act-text' }),
+      expect.objectContaining({ search: { doc: 'f900011', lang: 'en' }, hash: 'act-text' }),
     )
     fireEvent.change(select, { target: { value: 'f900012' } })
     expect(navigateMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: {}, hash: 'act-text' }),
+      expect.objectContaining({ search: { lang: 'en' }, hash: 'act-text' }),
     )
   })
 
@@ -350,7 +351,7 @@ describe('ActReadingLayout on legal_v2', () => {
     fireEvent.change(select, { target: { value: 'f900011' } })
     expect(navigateMock).toHaveBeenLastCalledWith({
       to: '.',
-      search: { doc: 'f900011' },
+      search: { doc: 'f900011', lang: 'en' },
       hash: 'act-text',
       replace: true,
       resetScroll: false,
@@ -499,7 +500,7 @@ describe('ActReadingLayout on legal_v2', () => {
       // Choosing the default reading clears ?doc=.
       fireEvent.change(select, { target: { value: 'f900011' } })
       fireEvent.change(select, { target: { value: 'f900012' } })
-      expect(navigateMock).toHaveBeenLastCalledWith(expect.objectContaining({ search: {} }))
+      expect(navigateMock).toHaveBeenLastCalledWith(expect.objectContaining({ search: { lang: 'en' } }))
     })
 
     it("dates the consolidation it shows by the Portal's own date, not the list's ordering date", async () => {

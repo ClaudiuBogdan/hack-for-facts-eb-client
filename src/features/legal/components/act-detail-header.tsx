@@ -21,6 +21,7 @@ import {
 import { ActRejectedLine, ActRepealNote } from './act-repeal-line'
 import { LegalStatusBadge } from './legal-status-badge'
 import { ACT_COLUMN, ACT_GRID, ACT_GRID_THREE, ACT_LINK, ACT_TITLE_ID } from './reader/act-page-grid'
+import { keepLanguage } from '@/lib/keep-language'
 
 /** A page where a fact can be read at its source. */
 type Source = { readonly href: string; readonly label: string }
@@ -149,6 +150,7 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
     <header className={cn(ACT_GRID, ACT_GRID_THREE, 'bg-background pb-7 pt-4 sm:pb-9 lg:pt-8')}>
       <Link
         to="/legislation"
+        search={keepLanguage as never}
         className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground justify-self-start sm:min-h-10 lg:col-start-1 lg:row-start-1 lg:-mt-2.5"
       >
         <ArrowLeft className="size-4" aria-hidden />

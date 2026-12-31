@@ -20,12 +20,12 @@ vi.mock('@tanstack/react-router', () => ({
     readonly children: ReactNode
     readonly to: string
     readonly params?: Record<string, string>
-    readonly search?: Record<string, string>
+    readonly search?: (previous: Record<string, unknown>) => Record<string, string>
     readonly hash?: string
   }) => (
     <a
       href={`${params?.actId ? to.replace('$actId', params.actId) : to}${
-        search?.doc !== undefined ? `?doc=${search.doc}` : ''
+        search?.({}).doc !== undefined ? `?doc=${search({}).doc}` : ''
       }${hash !== undefined ? `#${hash}` : ''}`}
     >
       {children}
