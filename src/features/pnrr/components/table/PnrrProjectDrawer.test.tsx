@@ -14,6 +14,23 @@ vi.mock('../PnrrEntityShortcutLinks', () => ({ PnrrEntityShortcutLinks: () => nu
 const MARK = 'Not in the total: it repeats the same contract.'
 
 describe('PnrrProjectDrawer', () => {
+  it.each([
+    ['C16', 'R1', /^C16-R1 · R1\. Crearea unui cadru juridic/, 'Reform'],
+    ['C12', 'I4', /^C12-I4 · Investiția 4\. Modernizarea asistenței medicale de urgență$/, 'Investment'],
+    ['C4', 'I5', /^C4-I5$/, null],
+  ])('names the measure of a project, or shows its code alone (%s-%s)', (componentCode, measureCode, line, kind) => {
+    const { projects } = processPnrrApiObservations([makeObservation({ componentCode, measureCode })])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+
+    expect(screen.getAllByText(line)).not.toHaveLength(0)
+    if (kind) expect(screen.getByText(kind)).toBeInTheDocument()
+    else expect(screen.queryByText('Investment')).not.toBeInTheDocument()
+  })
+
   it('marks the record left out of the total, under its published amount, and no other', () => {
     const { projects } = processPnrrApiObservations([
       { ...makeObservation({ sourceObservationId: 'obs-repeat', euContributionRon: '250000.00' }), repeatsObservationId: 'obs-1' },

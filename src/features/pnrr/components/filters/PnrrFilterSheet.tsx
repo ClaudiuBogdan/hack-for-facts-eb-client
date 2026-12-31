@@ -32,7 +32,7 @@ import {
 } from './PnrrStyledMultiSelect'
 import { PNRR_COMPONENTS } from '../../data/component-definitions'
 import { PNRR_CRIS } from '../../data/cri-definitions'
-import { getAllMeasureOptions } from '../../lib/allocations'
+import { getMeasureOptions } from '../../lib/allocations'
 import {
   ANOMALY_CONFIG,
   DATA_QUALITY_SIGNAL_CONFIG,
@@ -307,16 +307,12 @@ export function PnrrFilterSheet({
   }, [facets?.uats])
 
   const measureOptions = useMemo(() => {
-    const measureValues = new Set(facets?.measures ?? [])
     const selectedComponents = new Set(search.components ?? [])
-    return getAllMeasureOptions()
-      .filter((opt) => measureValues.has(opt.value))
-      .filter(
-        (opt) =>
-          selectedComponents.size === 0 ||
-          selectedComponents.has(opt.value.split('.')[0] ?? ''),
-      )
-      .map<Option>((opt) => ({ value: opt.value, label: opt.label }))
+    return getMeasureOptions(facets?.measures ?? []).filter(
+      (opt) =>
+        selectedComponents.size === 0 ||
+        selectedComponents.has(opt.value.split('.')[0] ?? ''),
+    )
   }, [facets?.measures, search.components])
 
   const criOptions = useMemo(() => {
