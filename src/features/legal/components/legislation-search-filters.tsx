@@ -273,8 +273,8 @@ export function LegislationFilterPanel({
   /** Where the focus goes when the panel closes: the button that opened it (the panel has no trigger of its own). */
   readonly returnFocus?: () => void
   /**
-   * Whether a question is asked: without one, closing the panel shows the ways to ask, not results, and the phone's
-   * bar says „Gata". Unsaid, it is taken as asked.
+   * Whether closing the panel shows results: with no question and no filter it shows the ways to ask, and under a text
+   * too long a sentence; the phone's bar then says „Gata". Unsaid, it is taken as asked.
    */
   readonly asked?: boolean
 }) {

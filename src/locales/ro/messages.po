@@ -65767,6 +65767,10 @@ msgstr "Textul de aici poate să nu fie complet sau la zi."
 msgid "Textul disponibil urmează ordinea din stenograma oficială. Treci la intervenții dacă te interesează cine a spus ceva anume, indiferent de ședință."
 msgstr "Textul disponibil urmează ordinea din stenograma oficială. Treci la intervenții dacă te interesează cine a spus ceva anume, indiferent de ședință."
 
+#: src/features/legal/components/legislation-act-finder.tsx:317
+msgid "Textul este prea lung pentru căutare. Caută după numărul actului sau după câteva cuvinte din titlu."
+msgstr "Textul este prea lung pentru căutare. Caută după numărul actului sau după câteva cuvinte din titlu."
+
 #: src/features/parliament/seo/parliament-head.ts:167
 msgid "Textul integral al dezbaterii, pe vorbitori."
 msgstr "Textul integral al dezbaterii, pe vorbitori."

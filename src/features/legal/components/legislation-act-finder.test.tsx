@@ -8,6 +8,7 @@ import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import type { AuthContextValue } from '@/lib/auth/auth-store'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
 import type { LegalSearchResultData } from '@/schemas/legal'
+import { legalFinderSearchSchema } from '@/schemas/legal-search'
 import { LegislationActFinder } from './legislation-act-finder'
 
 const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user-1' }, signOut: async () => {} }
@@ -489,6 +490,113 @@ describe('LegislationActFinder', () => {
     expect(navigateMock).toHaveBeenCalledTimes(1)
     expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ replace: true }))
     expect(sentSearch(0)).toEqual({ q: 'codul m' })
+  })
+
+  describe('a text longer than the search takes (owner, 31 December 2026)', () => {
+    const LONG = 'privind '.repeat(51).trim()
+    const SENTENCE = 'Textul este prea lung pentru căutare. Caută după numărul actului sau după câteva cuvinte din titlu.'
+    const box = () => screen.getByRole('textbox', { name: /Caută în legislație/ })
+    const pause = () => act(() => void vi.advanceTimersByTime(1000))
+
+    it('is said in the place of the answer, and the text stays in the box', async () => {
+      vi.useFakeTimers()
+      const { fetchLegalSearch } = await import('../api/legal-search-api')
+      expect(LONG.length).toBeGreaterThan(400)
+      render(<LegislationActFinder search={{}} />)
+      fireEvent.change(box(), { target: { value: LONG } })
+      expect(screen.getByRole('status')).toHaveTextContent(SENTENCE)
+      expect(screen.queryByRole('region', { name: 'Ce poți căuta' })).not.toBeInTheDocument()
+      pause()
+      fireEvent.submit(screen.getByRole('search', { name: /Caută în legislație/ }))
+      expect(navigateMock).not.toHaveBeenCalled()
+      expect(fetchLegalSearch).not.toHaveBeenCalled()
+      expect(box()).toHaveValue(LONG)
+    })
+
+    it('after an earlier search, takes its answer and its question away at once and keeps the text', async () => {
+      const { fetchLegalSearch } = await import('../api/legal-search-api')
+      vi.mocked(fetchLegalSearch).mockResolvedValueOnce(answer([actHit('48', 'Legea nr. 53/2003', 'lege', 'parlamentul-romaniei')]))
+      const { rerender } = render(<LegislationActFinder search={{ q: 'codul', tip: 'lege' }} />)
+      const found = await screen.findByRole('link', { name: /53\/2003/ })
+      vi.useFakeTimers()
+      fireEvent.change(box(), { target: { value: LONG } })
+      expect(found).not.toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent(SENTENCE)
+      // At once, not after the typing pause.
+      act(() => void vi.advanceTimersByTime(0))
+      expect(navigateMock).toHaveBeenCalledTimes(1)
+      expect(sentSearch(0, { q: 'codul', tip: 'lege' })).toEqual({ q: undefined, tip: 'lege' })
+      rerender(<LegislationActFinder search={{ tip: 'lege' }} />)
+      pause()
+      expect(box()).toHaveValue(LONG)
+      expect(screen.getByRole('status')).toHaveTextContent(SENTENCE)
+      expect(navigateMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('is not lost, nor the earlier question asked again, when a filter is taken off before that question has left the address', async () => {
+      const { fetchLegalSearch } = await import('../api/legal-search-api')
+      vi.useFakeTimers()
+      const { rerender } = render(<LegislationActFinder search={{ q: 'codul', tip: 'lege' }} />)
+      fireEvent.change(box(), { target: { value: LONG } })
+      vi.mocked(fetchLegalSearch).mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'Scoate Lege' }))
+      expect(sentSearch(0, { q: 'codul', tip: 'lege', lang: 'en' })).toEqual({ ...NO_KEYS, q: undefined, lang: 'en' })
+      // An address that still says the question, as a navigation begun before the paste could leave for a moment.
+      rerender(<LegislationActFinder search={{ q: 'codul' }} />)
+      expect(fetchLegalSearch).not.toHaveBeenCalled()
+      rerender(<LegislationActFinder search={{}} />)
+      pause()
+      expect(navigateMock).toHaveBeenCalledTimes(1)
+      expect(box()).toHaveValue(LONG)
+      expect(screen.getByRole('status')).toHaveTextContent(SENTENCE)
+    })
+
+    it('promises no results on the phone\'s bar of the filters', async () => {
+      render(<LegislationActFinder search={{ tip: 'lege' }} />)
+      fireEvent.change(box(), { target: { value: LONG } })
+      fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
+      const panel = await screen.findByRole('dialog', { name: 'Filtre' })
+      expect(within(panel).getByRole('button', { name: 'Gata' })).toBeInTheDocument()
+      expect(within(panel).queryByRole('button', { name: 'Vezi rezultatele' })).not.toBeInTheDocument()
+    })
+
+    it('is told to the page\'s agent tools, and leaves the box for the question they set, the same address included', async () => {
+      const tools = new Map<string, WebMcpTool>()
+      const original = Object.getOwnPropertyDescriptor(document, 'modelContext')
+      Object.defineProperty(document, 'modelContext', { configurable: true, value: { registerTool: async (tool: WebMcpTool) => void tools.set(tool.name, tool) } })
+      const run = (name: string, input: Record<string, unknown>) => tools.get(name)?.execute(input, { signal: new AbortController().signal })
+      try {
+        render(<LegislationActFinder search={{ tip: 'lege' }} />)
+        await waitFor(() => expect(tools.has('search_legislation')).toBe(true))
+        fireEvent.change(box(), { target: { value: LONG } })
+        expect(JSON.stringify(await run('get_legislation_results', {}))).toContain('text-too-long')
+        await act(async () => void (await run('search_legislation', { types: ['lege'] })))
+        expect(box()).toHaveValue('')
+        expect(screen.queryByText(SENTENCE)).not.toBeInTheDocument()
+        expect(JSON.stringify(await run('get_legislation_results', {}))).toContain('filtered-act-list')
+        fireEvent.change(box(), { target: { value: LONG } })
+        await act(async () => void (await run('search_legislation', { q: 'Legea 98/2016', types: ['lege'] })))
+        expect(box()).toHaveValue('Legea 98/2016')
+      } finally {
+        if (original) Object.defineProperty(document, 'modelContext', original)
+        else Reflect.deleteProperty(document, 'modelContext')
+      }
+    })
+
+    it('is gone once the text is short enough, which is then searched; 400 characters still are', async () => {
+      vi.useFakeTimers()
+      const { fetchLegalSearch } = await import('../api/legal-search-api')
+      const { rerender } = render(<LegislationActFinder search={{}} />)
+      fireEvent.change(box(), { target: { value: 'a'.repeat(401) } })
+      expect(screen.getByRole('status')).toBeInTheDocument()
+      fireEvent.change(box(), { target: { value: ` ${'a'.repeat(400)} ` } })
+      expect(screen.queryByText(SENTENCE)).not.toBeInTheDocument()
+      pause()
+      expect(sentSearch(0)).toEqual({ q: 'a'.repeat(400) })
+      // As the route reads the address the page wrote.
+      rerender(<LegislationActFinder search={legalFinderSearchSchema.parse(sentSearch(0))} />)
+      expect(fetchLegalSearch).toHaveBeenCalledWith('a'.repeat(400), expect.anything())
+    })
   })
 
   describe('the typing pause (astra-client-11)', () => {
