@@ -27,6 +27,7 @@ describe('ParliamentStenogramFailureNotice — four states, four sentences', () 
   it('a not-found says the address matches nothing we serve', () => {
     renderFailure({ kind: 'not_found', message: 'gone', retryable: false })
     expect(screen.getByText(/Nu am găsit această ședință/)).toBeInTheDocument()
+    expect(screen.getByText(/caută ședința după dată în listă\.$/u)).toBeInTheDocument()
     expect(screen.queryByText(/Nu am putut contacta serverul/)).toBeNull()
   })
 

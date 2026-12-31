@@ -120,7 +120,7 @@ export function StenogrameSpeechGroups({ speeches }: { readonly speeches: readon
                   search={withParliamentSiteKeys({})}
                   className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline"
                 >
-                  <Trans>Toată ședința</Trans>
+                  <Trans>Ședința</Trans>
                   <span aria-hidden="true">&nbsp;→</span>
                 </Link>
               ) : null}

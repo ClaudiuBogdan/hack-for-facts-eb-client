@@ -5,6 +5,7 @@ import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import type { ParliamentStenogramReaderSearch } from '@/schemas/parliament'
 import { useStenogramSitting, type StenogramSittingModel } from '../hooks/use-stenogram-sitting'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
+import { promisesFullText } from '../lib/stenogram-sitting-heading'
 import { ParliamentStenogramFilterNotice } from './parliament-stenogram-filter-notice'
 import { ParliamentToTopButton } from './parliament-to-top-button'
 import { StenogramSittingDayCard } from './stenogram-sitting-day-card'
@@ -65,7 +66,9 @@ function SittingReading({ model }: { readonly model: StenogramSittingModel }) {
                   ? t`Extras cu intervențiile vorbitorilor selectați.`
                   : session.availability === 'PARTIAL'
                     ? t`Transcriere parțială, în ordinea din stenograma oficială.`
-                    : t`Textul integral, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei.`}
+                    : promisesFullText(session.chamber)
+                      ? t`Textul integral, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei.`
+                      : t`Textul, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei.`}
               />
             </div>
             <div className="mt-6 print:mt-0">

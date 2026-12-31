@@ -15,6 +15,7 @@ import type {
   ParliamentStenogramSegmentKind,
   ParliamentStenogramSession,
 } from '@/schemas/parliament'
+import { promisesFullText } from './stenogram-sitting-heading'
 
 /** The GraphQL chamber token → the printed assembly name. */
 export function stenogramChamberLabel(chamber: string | undefined): string {
@@ -38,7 +39,7 @@ export function stenogramAvailabilityLabel(
 ): string {
   switch (availability) {
     case 'COMPLETE':
-      return t`Transcriere completă`
+      return t`Transcriere`
     case 'PARTIAL':
       return t`Transcriere parțială`
     case 'SOURCE_ONLY':
@@ -54,10 +55,13 @@ export function stenogramAvailabilityLabel(
  */
 export function stenogramAvailabilityDescription(
   availability: ParliamentStenogramAvailability,
+  chamber: string | undefined,
 ): string {
   switch (availability) {
     case 'COMPLETE':
-      return t`Textul integral al ședinței, în ordinea din stenograma oficială.`
+      return promisesFullText(chamber)
+        ? t`Textul integral al ședinței, în ordinea din stenograma oficială.`
+        : t`Textul ședinței, în ordinea din stenograma oficială.`
     case 'PARTIAL':
       return t`Textul ședinței este disponibil, dar sursa nu a tipărit numele vorbitorilor pentru toate blocurile.`
     case 'SOURCE_ONLY':
