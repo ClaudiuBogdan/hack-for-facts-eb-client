@@ -102,6 +102,13 @@ describe('MemberSpeechesSearchSchema', () => {
     })
   })
 
+  it('reads a number in the address as the text typed', () => {
+    // The router reads `?q=2024` as the number 2024.
+    expect(MemberSpeechesSearchSchema.parse({ q: 2024 }).q).toBe('2024')
+    expect(MemberSpeechesSearchSchema.parse({ q: {} }).q).toBeUndefined()
+    expect(MemberSpeechesSearchSchema.parse({}).q).toBeUndefined()
+  })
+
   it('drops non-YYYY-MM-DD dates and junk session (would crash formatters)', () => {
     const parsed = MemberSpeechesSearchSchema.parse({
       from: 'abc',

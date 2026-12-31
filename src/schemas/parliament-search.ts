@@ -348,7 +348,8 @@ export const MemberSpeechesSearchSchema = lazySchema(() =>
     session: z.enum(["proprie", "comun"]).optional().catch(undefined),
     // Trimmed free-text; empty/oversized junk collapses to undefined so it never
     // reaches the query arg or the chip formatter.
-    q: z.string().trim().min(1).max(200).optional().catch(undefined),
+    // The router reads `q=2024` as a number: it is still the words typed.
+    q: typedText(z.string().trim().min(1).max(200)),
     an: z.coerce.number().int().optional().catch(undefined),
   }),
 );

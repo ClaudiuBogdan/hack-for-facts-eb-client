@@ -7,7 +7,6 @@ import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { isAuthRequired } from '@/lib/api/auth-required'
 import { cn } from '@/lib/utils'
 import type { MemberSpeechesSearch, ParliamentMember } from '@/schemas/parliament'
 import { parliamentSiteKeys, withParliamentSiteKeys } from '../lib/parliament-list-address'
@@ -17,6 +16,7 @@ import {
 } from '../hooks/use-parliament-data'
 import { useTranscriptGaps } from '../hooks/use-transcript-gaps'
 import { formatMemberName, getChamberLabel } from '../lib/formatting'
+import { listReadFailure } from '../lib/list-read-failure'
 import {
   buildMemberSpeechesFilter,
   countActiveMemberSpeechFilters,
@@ -38,6 +38,7 @@ import {
   stenogramMutedTextClassName,
   stenogramNoticeClassName,
 } from '../lib/stenogram-theme'
+import { ListLaterPageFailed } from './list-later-page-failed'
 import { MemberSpeechActivityHeatmap } from './member-speech-activity-heatmap'
 import { MemberSpeechRecordCard } from './member-speech-record-card'
 import { ParliamentDebouncedSearchInput } from './parliament-debounced-search-input'
@@ -119,9 +120,11 @@ export function MemberInterventiiTab({ member, search }: Props) {
 
   const {
     data,
-    isLoading,
+    isPending,
     isError,
     error,
+    isFetchNextPageError,
+    isRefetching,
     refetch,
     hasNextPage,
     isFetchingNextPage,
@@ -143,6 +146,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
   // past it, and when the API refuses the next page, the interventions stay
   // and the sign-in control takes the place of "load more".
   const gate = usePagingGate({ hasMore: hasNextPage, error })
+  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, isRefetching, rowCount: speeches.length })
   // Only for a seat still held: who left has nothing missing since. The joint sittings are neither chamber's.
   const gaps = transcriptGapsInView(useTranscriptGaps(member.isCurrent === true), {
     chambers: search.session === 'comun' ? [] : [member.chamber],
@@ -275,7 +279,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
         </Trans>
       </p>
 
-      {isLoading ? (
+      {isPending ? (
         <div
           className="space-y-4"
           aria-busy="true"
@@ -286,8 +290,9 @@ export function MemberInterventiiTab({ member, search }: Props) {
           ))}
         </div>
       ) : /* A refused next page is no failure: the interventions stay on
-             screen, and the sign-in control takes the place of "load more". */
-      isError && !(isAuthRequired(error) && speeches.length > 0) ? (
+             screen, and the sign-in control takes the place of "load more".
+             After a failed next page they stay too, with its own retry. */
+      readFailure === 'list' ? (
         <ParliamentStenogramFailureNotice
           failure={classifyStenogramFailure(error)}
           onRetry={() => void refetch()}
@@ -346,7 +351,9 @@ export function MemberInterventiiTab({ member, search }: Props) {
             </section>
           ))}
 
-          {gate === 'sign-in' || gate === 'renew' ? (
+          {readFailure === 'later-page' ? (
+            <ListLaterPageFailed className="pt-2" onRetry={() => void fetchNextPage()} isRetrying={isFetchingNextPage} />
+          ) : gate === 'sign-in' || gate === 'renew' ? (
             <SignInToSeeMore state={gate} className="pt-2" />
           ) : hasNextPage ? (
             <div className="pt-2">

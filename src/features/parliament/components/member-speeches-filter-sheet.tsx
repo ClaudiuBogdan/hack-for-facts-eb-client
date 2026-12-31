@@ -156,13 +156,13 @@ export function MemberSpeechesFilterSheet({
 
           <section className="space-y-2">
             <Label
-              htmlFor="member-speeches-q"
+              htmlFor="member-speeches-panel-q"
               className={memberFilterSectionLabelClassName}
             >
               {t`Căutare în intervenții`}
             </Label>
             <input
-              id="member-speeches-q"
+              id="member-speeches-panel-q"
               type="search"
               inputMode="search"
               placeholder={t`Caută în titlu, rezumat și transcriere…`}
