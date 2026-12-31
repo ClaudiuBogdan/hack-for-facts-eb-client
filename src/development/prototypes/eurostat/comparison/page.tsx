@@ -1,10 +1,10 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { MetricId } from '@/features/eurostat/model'
-import { cn } from '@/lib/utils'
 import type { Destination } from '../chart/opening'
 import { CsvButton, SourceActions } from '../explorer.source'
 import { useExplorer } from '../explorer.state'
@@ -23,10 +23,9 @@ const loadMap = () => import('../atlas/map')
 const EuropeMap = lazy(async () => ({ default: (await loadMap()).EuropeMap }))
 
 type DetailId = 'rank' | 'evolution' | 'table' | 'source' | 'indicators'
-/** `takesFocus` when it was opened from above: the reader's place moves to it. From its own row, the focus stays there. */
-type Detail = { readonly id: DetailId; readonly takesFocus: boolean }
 
-const PANEL = 'eurostat-detail'
+/** The least height keeps the page from shrinking under the tabs when a short detail follows a long one. */
+const PANEL = 'mt-5 min-h-80'
 
 /** Focuses a part of the result, with the source and the search above it still in view. */
 function showResult(part: HTMLElement | null, bar: HTMLElement | null) {
@@ -35,9 +34,8 @@ function showResult(part: HTMLElement | null, bar: HTMLElement | null) {
 }
 
 /**
- * One result at a time: the indicator, two figures and one graphic. Everything that explains or extends it waits in a
- * row of details below, one open at a time. The chart and the map share the selection; hovering previews a year
- * without editing the URL.
+ * One result at a time: the indicator, two figures and one graphic. Everything that explains or extends it is in the
+ * tabs below, the ranking first. The chart and the map share the selection.
  */
 export function ExplorerPage() {
   const {
@@ -57,19 +55,16 @@ export function ExplorerPage() {
     setView,
     live,
   } = useExplorer()
-  const [hover, setHover] = useState<number | null>(null)
   // Kept here, so a look at the map does not undo it.
   const [choice, setChoice] = useState<Choice | null>(null)
-  const [detail, setDetail] = useState<Detail | null>(null)
+  const [detail, setDetail] = useState<DetailId>('rank')
   const bar = useRef<HTMLDivElement>(null)
   const top = useRef<HTMLElement>(null)
   const answer = useRef<HTMLDivElement>(null)
-  const details = useRef<HTMLElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
+  const details = useRef<HTMLDivElement>(null)
+  const rankPanel = useRef<HTMLDivElement>(null)
   const isOpening = useRef(false)
 
-  // Only the chart previews a year, and a year under the pointer can outlive the series it belongs to.
-  const shown = view === 'chart' && hover !== null && years.includes(hover) ? hover : year
   const retrieved = formatDay(series.retrieved)
   const { title } = metric
   const peerName = countryName(peer)
@@ -77,16 +72,17 @@ export function ExplorerPage() {
   const shared = { series, peer, metric }
   const destination: Destination = { peer, year: pinnedYear, isLive: live.shown }
 
-  // `nearest` moves a short detail just into view and starts a tall one at the top, both with the row that opens them.
-  useEffect(() => {
-    if (!detail) return
-    if (detail.takesFocus) panel.current?.focus({ preventScroll: true })
+  // The place in the ranking, above, leads to the whole ranking.
+  const openRank = () => {
+    // Rendered at once: a hidden panel can neither take the focus nor be measured.
+    flushSync(() => setDetail('rank'))
+    rankPanel.current?.focus({ preventScroll: true })
+    // `nearest` moves a short ranking just into view and starts a tall one at the top, both with the tabs.
     details.current?.scrollIntoView({ block: 'nearest' })
-  }, [detail])
+  }
 
-  // A choice made in a detail changes the result above, so the detail closes and the reader is taken back there.
+  // A choice made in a detail changes the result above, so the reader is taken back there. The tab stays open.
   const openFromIndex = (id: MetricId) => {
-    setDetail(null)
     if (id === metric.id) showResult(top.current, bar.current)
     else isOpening.current = true
     setMetric(id)
@@ -99,12 +95,10 @@ export function ExplorerPage() {
   }, [metric.id])
 
   const pickPeer = (geo: string) => {
-    setDetail(null)
     setPeer(geo)
     showResult(answer.current, bar.current)
   }
   const pickYear = (next: number) => {
-    setDetail(null)
     setYear(next)
     showResult(answer.current, bar.current)
   }
@@ -221,15 +215,7 @@ export function ExplorerPage() {
           </div>
         )}
 
-        <Answer
-          {...shared}
-          ref={answer}
-          year={shown}
-          settled={hover === null}
-          onPeer={setPeer}
-          onYear={setYear}
-          onRank={() => setDetail({ id: 'rank', takesFocus: true })}
-        />
+        <Answer {...shared} ref={answer} year={year} onPeer={setPeer} onYear={setYear} onRank={openRank} />
 
         <div className="mt-3 min-w-0 @3xl/comparison:mt-5">
           {view === 'map' ? (
@@ -243,15 +229,7 @@ export function ExplorerPage() {
               <EuropeMap {...shared} year={year} onPeer={setPeer} />
             </Suspense>
           ) : (
-            <Graphic
-              {...shared}
-              year={year}
-              shown={shown}
-              choice={choice}
-              onChoice={setChoice}
-              onYear={setYear}
-              onHover={setHover}
-            />
+            <Graphic {...shared} year={year} choice={choice} onChoice={setChoice} onYear={setYear} />
           )}
         </div>
 
@@ -264,58 +242,53 @@ export function ExplorerPage() {
           </div>
         ) : null}
 
-        {/* The scroll margins keep an opened detail clear of the phone's dock and of the Feedback button. */}
-        <section ref={details} aria-label={t`Detalii`} className="mt-6 scroll-mb-28 scroll-mt-2 border-t">
-          <div className="-mx-1.5 flex flex-wrap justify-between @xl/comparison:mx-0 @xl/comparison:justify-start @xl/comparison:gap-x-6">
-            {entries.map(({ id, label, wideLabel }) => {
-              const open = detail?.id === id
-              return (
-                <button
+        {/* The scroll margins keep the ranking clear of the phone's dock and of the Feedback button. */}
+        <Tabs
+          ref={details}
+          value={detail}
+          onValueChange={(value) => {
+            const picked = entries.find(({ id }) => id === value)
+            if (picked) setDetail(picked.id)
+          }}
+          className="mt-6 scroll-mb-28 scroll-mt-2"
+        >
+          {/* The line keeps to the page's margins; on a phone the tabs reach past them for wider targets. */}
+          <div className="border-b">
+            <TabsList
+              aria-label={t`Detalii`}
+              className="-mx-1.5 -mb-px flex h-auto flex-wrap justify-between rounded-none bg-transparent p-0 @xl/comparison:mx-0 @xl/comparison:justify-start @xl/comparison:gap-x-6"
+            >
+              {entries.map(({ id, label, wideLabel }) => (
+                <TabsTrigger
                   key={id}
-                  type="button"
-                  aria-expanded={open}
-                  aria-controls={open ? PANEL : undefined}
-                  onClick={() => setDetail(open ? null : { id, takesFocus: false })}
-                  className={cn(
-                    'flex h-11 shrink-0 items-center gap-1 border-b-2 px-1.5 text-[13px] font-medium hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @max-[23rem]/comparison:px-1 @max-[23rem]/comparison:text-xs @xl/comparison:px-0 @xl/comparison:text-sm',
-                    open ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'
-                  )}
+                  value={id}
+                  className="h-11 shrink-0 rounded-none border-b-2 border-transparent px-1.5 text-[13px] transition-colors hover:text-primary focus-visible:ring-offset-0 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none @max-[23rem]/comparison:px-1 @max-[23rem]/comparison:text-xs @xl/comparison:px-0 @xl/comparison:text-sm"
                 >
                   <span className={wideLabel && '@xl/comparison:hidden'}>{label}</span>
                   {wideLabel ? <span className="hidden @xl/comparison:inline">{wideLabel}</span> : null}
-                  <ChevronDown
-                    className={cn('hidden size-3.5 @xl/comparison:block', open && 'rotate-180')}
-                    aria-hidden="true"
-                  />
-                </button>
-              )
-            })}
+                </TabsTrigger>
+              ))}
+            </TabsList>
           </div>
 
-          {detail === null ? null : (
-            <div
-              ref={panel}
-              id={PANEL}
-              role="region"
-              tabIndex={-1}
-              aria-label={entries.find(({ id }) => id === detail.id)?.label}
-              className="pt-5 focus:outline-none"
-            >
-              {detail.id === 'rank' ? (
-                <>
-                  <CountryList {...shared} year={year} onPeer={pickPeer} />
-                  <RankCaveat series={series} year={year} />
-                </>
-              ) : null}
-              {detail.id === 'evolution' ? <Evolution {...shared} year={year} onYear={pickYear} /> : null}
-              {detail.id === 'table' ? <DataTable {...shared} year={year} isLive={live.shown} /> : null}
-              {detail.id === 'source' ? <SourceActions metric={metric} series={series} live={live} /> : null}
-              {detail.id === 'indicators' ? (
-                <Indicators current={metric.id} destination={destination} onSelect={openFromIndex} />
-              ) : null}
-            </div>
-          )}
-        </section>
+          {/* From `md`, where the fixed Feedback button appears, its width stays free beside the last column's values. */}
+          <TabsContent ref={rankPanel} value="rank" className={`${PANEL} md:max-w-[calc(100%-11rem)]`}>
+            <CountryList {...shared} year={year} onPeer={pickPeer} />
+            <RankCaveat series={series} year={year} />
+          </TabsContent>
+          <TabsContent value="evolution" className={PANEL}>
+            <Evolution {...shared} year={year} onYear={pickYear} />
+          </TabsContent>
+          <TabsContent value="table" className={PANEL}>
+            <DataTable {...shared} year={year} isLive={live.shown} />
+          </TabsContent>
+          <TabsContent value="source" className={PANEL}>
+            <SourceActions metric={metric} series={series} live={live} />
+          </TabsContent>
+          <TabsContent value="indicators" className={PANEL}>
+            <Indicators current={metric.id} destination={destination} onSelect={openFromIndex} />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   )

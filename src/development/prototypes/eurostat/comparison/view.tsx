@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { ChartLine, ChevronDown, ChevronLeft, ChevronRight, Map as MapIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import type { View } from '../explorer.state'
 
@@ -45,6 +46,10 @@ type SwitchProps = {
   readonly onApproachMap: () => void
 }
 
+// The look of the switch on /map: square, a quiet border, the chosen option filled in the text's colour.
+const SEGMENT =
+  'h-11 min-w-11 gap-1.5 rounded-none border-foreground/25 bg-background px-3 text-sm font-normal text-muted-foreground shadow-none hover:bg-background hover:text-foreground focus-visible:z-10 data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground data-[state=on]:hover:text-background @3xl/comparison:h-10'
+
 /** The same data as lines over the years or as a map of one year. */
 export function ViewSwitch({ view, onView, onApproachMap }: SwitchProps) {
   const options = [
@@ -52,30 +57,33 @@ export function ViewSwitch({ view, onView, onApproachMap }: SwitchProps) {
     { id: 'map', label: t`Hartă`, Icon: MapIcon, onApproach: onApproachMap },
   ] as const
   return (
-    <div
-      role="group"
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      value={view}
+      // Pressing the chosen option again sends an empty value: one view always stays on.
+      onValueChange={(value) => {
+        const picked = options.find(({ id }) => id === value)
+        if (picked) onView(picked.id)
+      }}
       aria-label={t`Mod de afișare`}
-      className="flex h-11 gap-0.5 rounded-md bg-muted p-1 @3xl/comparison:h-10"
+      className="gap-0"
     >
-      {options.map(({ id, label, Icon, onApproach }) => (
-        <Button
+      {options.map(({ id, label, Icon, onApproach }, index) => (
+        <ToggleGroupItem
           key={id}
-          type="button"
-          variant="ghost"
-          aria-pressed={view === id}
-          onClick={() => onView(id)}
+          value={id}
+          aria-label={label}
           onPointerEnter={onApproach}
           onFocus={onApproach}
-          className={cn(
-            'h-full gap-1.5 rounded-sm px-2.5 text-sm @max-[23rem]/comparison:px-1.5',
-            view === id ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground'
-          )}
+          className={cn(SEGMENT, index > 0 && '-ml-px')}
         >
-          <Icon className="size-4 @max-[23rem]/comparison:hidden" aria-hidden="true" />
-          {label}
-        </Button>
+          <Icon className="size-4" aria-hidden="true" />
+          {/* On a phone the icon stands alone, as on /map. */}
+          <span className="hidden @xl/comparison:inline">{label}</span>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   )
 }
 
@@ -92,7 +100,7 @@ export function YearControl({ year, years, onYear }: YearProps) {
     <div
       role="group"
       aria-label={t`Anul`}
-      className="flex h-11 items-stretch rounded-md border @3xl/comparison:h-10"
+      className="flex h-11 items-stretch border border-foreground/25 @3xl/comparison:h-10"
     >
       <Step target={years[at - 1]} back onYear={onYear} />
       <Picker
@@ -147,7 +155,7 @@ function Step({ target, back = false, onYear }: StepProps) {
       onClick={() => {
         if (target !== undefined) onYear(target)
       }}
-      className={cn('h-full w-11', target === undefined && 'cursor-default opacity-40')}
+      className={cn('h-full w-11 rounded-none', target === undefined && 'cursor-default opacity-40')}
     >
       <Icon className="size-4" aria-hidden="true" />
     </Button>

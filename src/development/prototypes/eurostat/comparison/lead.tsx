@@ -179,15 +179,13 @@ function Figure({ point, metric }: { readonly point: Observation; readonly metri
 
 type AnswerProps = ComparisonProps & {
   readonly ref?: Ref<HTMLDivElement>
-  /** False while the pointer only passes over the years: nothing is announced then. */
-  readonly settled: boolean
   readonly onPeer: (geo: string) => void
   readonly onYear: (year: number) => void
   readonly onRank: () => void
 }
 
 /** The year in two figures and one sentence. The peer's figure is also where the peer is chosen. */
-export function Answer({ ref, series, peer, year, metric, settled, onPeer, onYear, onRank }: AnswerProps) {
+export function Answer({ ref, series, peer, year, metric, onPeer, onYear, onRank }: AnswerProps) {
   const { ranked, total } = rankingOf(series, year)
   const place = ranked.find(({ geo }) => geo === HOME)
   const rank = place?.rank
@@ -216,7 +214,7 @@ export function Answer({ ref, series, peer, year, metric, settled, onPeer, onYea
       ref={ref}
       data-answer=""
       tabIndex={-1}
-      aria-live={settled ? 'polite' : 'off'}
+      aria-live="polite"
       className="mt-2 focus:outline-none @3xl/comparison:mt-3 @3xl/comparison:flex @3xl/comparison:items-end @3xl/comparison:gap-x-8"
     >
       <div className="grid grid-cols-2 gap-x-4 @3xl/comparison:flex @3xl/comparison:shrink-0 @3xl/comparison:gap-x-8">

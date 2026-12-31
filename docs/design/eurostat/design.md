@@ -16,7 +16,7 @@ Open [the chart](http://127.0.0.1:4617/development/eurostat/explorer) or [the ma
 
 ## Design choices
 
-- **Decision** · Start with the indicator, year and pair of values above a single chart or geographic map. The peer selector sits beside the comparison. Open the ranking, interpretation, data and sources as needed.
+- **Decision** · Start with the indicator, year and pair of values above a single chart or geographic map. The peer selector sits beside the comparison. Show the ranking below the visual by default. Keep interpretation, data, sources and other indicators in adjacent tabs.
 - **Decision** · Use the client’s controls and semantic colors. Pair color with series names and labels. Keep exact values and flags available without hovering. Use a focused catalogue dialog for discovery, leaving the comparison in place.
 - **Decision** · Share the source-specific domain under `src/features/eurostat`. Keep UI experiments, the six sample payloads and catalogue in `src/development`. Do not route European series through INS conventions for territory, status or units.
 - **Fact** · The [Statistics API](https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-detailed-guidelines/api-statistics) supplies JSON-stat. On 29 December Chromium could read a filtered result and a constraint document. The English catalogue TXT lacked the required CORS header. These observations are endpoint-specific.
