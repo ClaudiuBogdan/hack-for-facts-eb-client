@@ -2,7 +2,7 @@
 
 **Decision · 29 December 2026** — Use the [development gallery](../prototyping.md) for a Romanian comparison surface backed by real Eurostat samples. The standalone experiment established that small browser reads worked. This iteration puts them in the client’s actual shell with shareable selections. It creates no public route or backend dependency.
 
-[Reader needs](ux.md) · [Explorer behavior and review](features/explorer.md) · [Domain model](../../../src/features/eurostat/) · [Prototype](../../../src/development/prototypes/eurostat/)
+[Go-live plan](launch-plan.md) · [Reader needs](ux.md) · [Explorer behavior and review](features/explorer.md) · [Domain model](../../../src/features/eurostat/) · [Prototype](../../../src/development/prototypes/eurostat/)
 
 ## Preview
 
