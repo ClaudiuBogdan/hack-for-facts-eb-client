@@ -797,6 +797,15 @@ function buildEmblematicRows(
   return matched.slice(0, 9).map(projectToRow)
 }
 
+/** Exactly 100% counts in the bar that ends there; "> 100%" holds only more. */
+function isInBucket(
+  value: number,
+  bucket: { readonly min: number; readonly max: number },
+): boolean {
+  if (value === 100) return bucket.max === 100
+  return value >= bucket.min && value < bucket.max
+}
+
 function buildHistogramMetric(
   records: readonly PnrrProjectRecord[],
   metric: 'tech' | 'fin' | 'gap',
@@ -815,7 +824,7 @@ function buildHistogramMetric(
       data: GAP_BUCKETS.map((bucket) => {
         const matches = valid.filter((p) => {
           const gap = (p.techProgress as number) - (p.finProgress as number)
-          return gap >= bucket.min && gap < bucket.max
+          return isInBucket(gap, bucket)
         })
         return {
           label: bucket.label,
@@ -841,10 +850,7 @@ function buildHistogramMetric(
 
   return {
     data: PROGRESS_BUCKETS.map((bucket) => {
-      const matches = valid.filter((p) => {
-        const value = p[key] as number
-        return value >= bucket.min && value < bucket.max
-      })
+      const matches = valid.filter((p) => isInBucket(p[key] as number, bucket))
       return {
         label: bucket.label,
         count: matches.length,

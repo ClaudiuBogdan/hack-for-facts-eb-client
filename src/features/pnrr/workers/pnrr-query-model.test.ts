@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { PnrrProject } from '@/schemas/pnrr'
-import { computeAggregates } from '../lib/data-transform'
+import { computeAggregates, flattenPnrrProjectRecords } from '../lib/data-transform'
 import {
   buildAnomalyModel,
   buildBeneficiaryPage,
   buildCsv,
   buildMapModel,
+  buildOverviewSummary,
   buildTopBeneficiaries,
   findBeneficiaryDetail,
 } from './pnrr-query-model'
@@ -266,6 +267,41 @@ describe('buildBeneficiaryPage', () => {
     expect(detail?.projects).toHaveLength(100)
     expect(detail?.riskProjectCount).toBe(101)
     expect(detail?.dataQualityProjectCount).toBe(101)
+  })
+})
+
+describe('buildOverviewSummary', () => {
+  it('counts exactly 100% in the bar that ends there, and only more than that as over 100%', () => {
+    const projects = [99.99, 100, 100.01].map((progress, index) =>
+      makeProject(index + 1, { techProgress: progress, finProgress: progress }),
+    )
+    projects.push(
+      makeProject(4, { techProgress: 100, finProgress: 0 }),
+      makeProject(5, { techProgress: 100.01, finProgress: 0 }),
+    )
+
+    const records = flattenPnrrProjectRecords(projects)
+    const model: PnrrWorkerModel = {
+      projects,
+      records,
+      beneficiaryPayments: [],
+      indicators: null,
+      projectCount: projects.length,
+      projectRecordCount: records.length,
+    }
+
+    const { histogram } = buildOverviewSummary(
+      model,
+      projects,
+      records,
+      computeAggregates(projects),
+    )
+    const counts = (metric: 'tech' | 'fin' | 'gap') =>
+      Object.fromEntries(histogram[metric].data.map(({ label, count }) => [label, count]))
+
+    expect(counts('tech')).toMatchObject({ '90% -> 100%': 3, '> 100%': 2 })
+    expect(counts('fin')).toMatchObject({ '90% -> 100%': 2, '> 100%': 1 })
+    expect(counts('gap')).toMatchObject({ '50% -> 100%': 1, '> 100%': 1 })
   })
 })
 
