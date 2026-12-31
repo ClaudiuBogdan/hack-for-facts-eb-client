@@ -114,9 +114,11 @@ export async function readHubListsForSsr(today: string): Promise<readonly HubLis
     const { since, until } = changesWindow(today)
     // After midnight the rows of the day before stand, each with its own date, until the new day's are read; the
     // browser takes them for old whatever their age. The count is of the last thirty days, so it does not stand.
-    seeds.push({ queryKey: hubChangesKey(until), data: changes.page, readAt: changes.today === today ? changes.readAt : 0 })
-    // Nor beside rows read much later: a count whose next read failed could say "none" above a new row.
-    if (counted?.today === today && changes.readAt - counted.readAt <= CHANGES_KEPT.keepMs) {
+    const isToday = changes.today === today
+    seeds.push({ queryKey: hubChangesKey(until), data: changes.page, readAt: isToday ? changes.readAt : 0 })
+    // Nor does one read much earlier or later than the rows, as after a failed read of either: its sentence and the
+    // rows could contradict each other.
+    if (isToday && counted?.today === today && Math.abs(changes.readAt - counted.readAt) <= CHANGES_KEPT.keepMs) {
       seeds.push({ queryKey: hubChangesCountKey(since, until), data: counted.count, readAt: counted.readAt })
     }
   }
