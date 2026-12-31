@@ -528,6 +528,8 @@ export type LegalActToolsContext = {
   readonly outline: { readonly status: 'loading' | 'ready' | 'failed'; readonly entries: readonly LegalOutlineEntry[] }
   /** The page says the `?nod=` it was given is not in this text. */
   readonly nodMissed: boolean
+  /** The act is open to quoting (`legalActAccess`): the provision tool is offered on no other. */
+  readonly quotable: boolean
   /** The words of the block at a path in the text on screen; null when that block is not rendered. */
   readonly readRendered: (path: string) => RenderedProvision | null
 }
@@ -777,14 +779,14 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
         return actFacts()
       },
     },
-    {
+    ...(context.quotable ? [{
       name: 'get_act_provision',
       title: 'Provision of the edition shown',
       description:
         'Quotes one provision of the edition shown, by article number ("5", "8^1") or ?nod= path: its label if it is a heading, the headings above it, a link pinned to edition and provision, its words (cut after 2,000 characters; Portal amendment notes left out). repealMark is whole, in-part (passages in [repealed]…[/repealed]) or no-mark, which does not mean in force. Both are null until loaded. A number used twice returns its places. A refused ?doc= and an unverified edition or path are not quoted.',
       inputSchema: PROVISION_INPUT_SCHEMA,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
-      execute: async (input) => provision(parse(ActProvisionInput, input)),
-    },
+      execute: async (input: unknown) => provision(parse(ActProvisionInput, input)),
+    }] : []),
   ]
 }
