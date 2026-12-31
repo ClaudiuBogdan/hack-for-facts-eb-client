@@ -95,6 +95,7 @@ let campaignNotificationsState: {
 }
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: () => false,
   Link: ({
     children,
     to,

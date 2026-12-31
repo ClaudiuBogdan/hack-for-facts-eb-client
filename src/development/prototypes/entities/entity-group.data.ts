@@ -12,6 +12,7 @@ import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { getPeriodLabels } from '@/lib/period-utils'
 import type { AnalyticsSeries } from '@/schemas/charts'
 import type { ReportPeriodInput } from '@/schemas/reporting'
+import { periodAnchor, valueAt } from '@/components/entities/period-trend'
 import {
   answeredPoints,
   combinedPopulation,
@@ -19,10 +20,8 @@ import {
   groupFilter,
   groupIdentityVariables,
   parseGroupIdentities,
-  periodAnchor,
   shapeSeries,
   toGroupMemberAmounts,
-  valueAt,
   type GroupFilterBase,
   type GroupIdentity,
   type GroupMemberAmount,
@@ -30,7 +29,8 @@ import {
 import { MAX_GROUP_MEMBERS } from '@/features/entity-groups/lib/group-address'
 
 // The pure parts are the real page's (one copy); the prototype keeps its own hooks, which pass no abort signal.
-export { groupFilter, isTransferRow, periodAnchor, toLineItems, transferFigures, trendAt, valueAt } from '@/features/entity-groups/api/group-queries'
+export { groupFilter, isTransferRow, toLineItems, transferFigures } from '@/features/entity-groups/api/group-queries'
+export { periodAnchor, trendAt, valueAt } from '@/components/entities/period-trend'
 export type { GroupFilterBase, GroupIdentity, GroupMemberAmount } from '@/features/entity-groups/api/group-queries'
 
 export { PROTOTYPE_MARKER } from './entity-group.state'

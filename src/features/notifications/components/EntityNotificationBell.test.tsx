@@ -15,6 +15,7 @@ const notificationQuickMenuMock = vi.fn((props?: unknown) => {
 })
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: () => false,
   Link: ({
     children,
     to,

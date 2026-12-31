@@ -66,6 +66,12 @@ describe('sanitizeRedirect', () => {
     expect(sanitizeRedirect(`/?q=${'59901014'}e5`)).toBeUndefined()
   })
 
+  it('refuses a code under a key that the router itself leaves out of an address', () => {
+    const digits = ['59901', '01412', '345'].join('')
+    expect(sanitizeRedirect(`/public-institutions?filter=${encodeURIComponent(`{"constructor":{"a":"${digits}"}}`)}`)).toBeUndefined()
+    expect(sanitizeRedirect(`/public-institutions?filter=${encodeURIComponent('{"constructor":59901014e5}')}`)).toBeUndefined()
+  })
+
   it('treats a group’s ?name= as the text it is, and still refuses a code in it', () => {
     const group = '/entities/group/4267117-4505359'
     expect(sanitizeRedirect(`${group}?name=Zona%20Cluj&year=2024`)).toBe(`${group}?name=Zona%20Cluj&year=2024`)

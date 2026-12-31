@@ -77,6 +77,17 @@ describe('AppFooter', () => {
     expect(screen.getByRole('link', { name: 'Transparenta MCP' })).toHaveAttribute('href', '/connect/mcp?lang=en')
   })
 
+  it('keeps an English reader in English on every page of the site it links, and a Romanian address bare', async () => {
+    const { AppFooter } = await import('./AppFooter')
+    const ours = () => screen.getAllByRole('link').map((link) => link.getAttribute('href') ?? '').filter((href) => href.startsWith('/')).sort()
+    const { unmount } = render(<AppFooter />)
+    expect(ours()).toEqual(['/connect/mcp', '/cookie-policy', '/cookies', '/privacy', '/terms'])
+    unmount()
+    state.english = true
+    render(<AppFooter />)
+    expect(ours()).toEqual(['/connect/mcp?lang=en', '/cookie-policy?lang=en', '/cookies?lang=en', '/privacy?lang=en', '/terms?lang=en'])
+  })
+
   it('waits for visible artwork on a public map and restores the normal margin on navigation', async () => {
     const { AppFooter } = await import('./AppFooter')
     const margins: string[] = []

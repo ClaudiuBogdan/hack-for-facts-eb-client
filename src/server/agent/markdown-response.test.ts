@@ -210,6 +210,14 @@ describe('respondWithMarkdown', () => {
     expect(body).toMatch(/```json\n\{"@context":"https:\/\/schema\.org","@graph":\[\]\}\n```\n$/u)
   })
 
+  it('gives each of the page’s JSON-LD objects a block of its own: two in one are no JSON', async () => {
+    const objects = [{ '@type': 'Dataset', name: 'A' }, { '@type': 'BreadcrumbList', itemListElement: [] }]
+    const leaf = { ...ENTITY_LEAF, headScripts: objects.map((object) => ({ type: 'application/ld+json', children: JSON.stringify(object) })) }
+    const body = (await (await respond(leaf))?.text()) ?? ''
+
+    expect([...body.matchAll(/```json\n(.*?)\n```/gsu)].map(([, block]) => JSON.parse(block!))).toEqual(objects)
+  })
+
   it('keeps the degraded 503 (past the SSR deadline) as a 503, with its Retry-After', async () => {
     const response = await respondWithMarkdown({
       router: routerWith(ENTITY_LEAF),

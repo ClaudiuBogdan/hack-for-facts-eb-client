@@ -147,7 +147,7 @@ export function AppFooter(): ReactElement {
                     {column.links.map((link) => (
                       <li key={'to' in link ? link.to : link.href}>
                         {'to' in link ? (
-                          <Link to={link.to} search={link.to === '/connect/mcp' ? language : undefined} className={LINK_CLASS}>
+                          <Link to={link.to} search={language} className={LINK_CLASS}>
                             {i18n._(link.label)}
                           </Link>
                         ) : (

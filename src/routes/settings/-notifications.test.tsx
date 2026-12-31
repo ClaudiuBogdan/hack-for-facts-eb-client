@@ -46,6 +46,7 @@ vi.mock('@tanstack/react-router', () => ({
     const nextHref = query ? `${href}?${query}` : href
     return <a href={nextHref} {...props}>{children}</a>
   },
+  useMatches: () => false,
 }))
 
 vi.mock('@/features/notifications/components/NotificationList', () => ({
