@@ -211,6 +211,48 @@ describe('the lists of the legislation hub, read on the server', () => {
     expect(seedOf(seeds, hubChangesCountKey('2026-11-25', TODAY))).toBeUndefined()
   })
 
+  it('a count slower than a render waits leaves the rows of the changes in place, and is there for a later page', async () => {
+    vi.useFakeTimers()
+    api.answers.legislationChangesCount = () => new Promise((resolve) => setTimeout(() => resolve({ legalRecentChanges: { totalCount: 7 } }), 3_400))
+    const { readHubListsForSsr } = await freshServer()
+    const first = readHubListsForSsr(TODAY)
+    await vi.advanceTimersByTimeAsync(2_500)
+    expect(seedOf(await first, hubChangesKey(TODAY))).toBeDefined()
+    expect(seedOf(await first, hubChangesCountKey('2026-11-25', TODAY))).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(seedOf(await readHubListsForSsr(TODAY), hubChangesCountKey('2026-11-25', TODAY))?.data).toBe(7)
+  })
+
+  it('a count that never answers costs no later page its rows', async () => {
+    vi.useFakeTimers()
+    api.answers.legislationChangesCount = () => new Promise(() => undefined)
+    const { readHubListsForSsr } = await freshServer()
+    void readHubListsForSsr(TODAY)
+    // Past the limit of a read itself.
+    await vi.advanceTimersByTimeAsync(11_000)
+    const later = readHubListsForSsr(TODAY)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(seedOf(await later, hubChangesKey(TODAY))).toBeDefined()
+  })
+
+  it('an older count does not stand beside newer rows once its next read failed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T08:00:00Z') })
+    const { readHubListsForSsr } = await freshServer()
+    await readHubListsForSsr(TODAY)
+    api.answers.legislationChangesCount = () => {
+      throw new Error('down')
+    }
+    const later = new Date('2026-12-24T08:06:00Z').getTime()
+    vi.setSystemTime(later)
+    // Starts the next reads behind the kept answers.
+    await readHubListsForSsr(TODAY)
+    await vi.waitFor(async () => {
+      const seeds = await readHubListsForSsr(TODAY)
+      expect(seedOf(seeds, hubChangesKey(TODAY))?.readAt).toBe(later)
+      expect(seedOf(seeds, hubChangesCountKey('2026-11-25', TODAY))).toBeUndefined()
+    })
+  })
+
   it('lets the dated rows of the day before stand while the new day\'s are read, without the count of its last thirty days', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T21:58:00Z') })
     const { readHubListsForSsr } = await freshServer()
