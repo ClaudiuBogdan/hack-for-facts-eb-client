@@ -644,11 +644,11 @@ describe('fix pass 2 (review B4–B9)', () => {
 })
 
 describe('the interventions', () => {
-  it('groups turns under their sitting, with the way into the whole sitting', () => {
+  it('groups turns under their sitting, with the way into the sitting', () => {
     useStenogrameSpeeches.mockReturnValue(speechesAnswer([speech(), speech({ speechKey: 'canon:cdep:9094#00002', speaker: null, speakerName: 'Domnul Prim-Ministru' })]))
     renderPage({ view: 'interventii' })
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
-    expect(screen.getByRole('link', { name: /Toată ședința/u })).toHaveAttribute('href', '/parlament/stenograme/sedinte/cdep:9094')
+    expect(screen.getByRole('link', { name: /^Ședința/u })).toHaveAttribute('href', '/parlament/stenograme/sedinte/cdep:9094')
     expect(screen.getByRole('link', { name: 'Ana Exemplu' })).toHaveAttribute('href', '/parlament/membri/2:2024:1/interventii')
     expect(screen.getByText('Domnul Prim-Ministru')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Dezbatere despre bugetul/u })[0]).toHaveAttribute(

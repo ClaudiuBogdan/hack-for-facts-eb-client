@@ -61,7 +61,7 @@ export function ParliamentStenogramFilterNotice({
       <p className="mt-1">
         <Trans>
           Ordinea de zi, intervențiile celorlalți vorbitori și notările din sală
-          nu sunt afișate. Textul complet și oficial rămâne stenograma integrală.
+          nu sunt afișate.
         </Trans>
       </p>
       {linkedOutsideExcerpt ? (
@@ -79,7 +79,7 @@ export function ParliamentStenogramFilterNotice({
         onClick={() => onClear()}
       >
         <X className="mr-2 h-4 w-4 shrink-0" aria-hidden />
-        <Trans>Arată stenograma integrală</Trans>
+        <Trans>Arată stenograma</Trans>
       </Button>
     </div>
   )
