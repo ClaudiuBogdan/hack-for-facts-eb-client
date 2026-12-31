@@ -32,7 +32,16 @@ import {
 
 const logger = createLogger("pnrr-dashboard-route-loader");
 
-export type PnrrDashboardRouteLoaderData = PnrrLiveRouteLoaderData;
+/**
+ * When a crawler may come back after the 503. The figures were there 6 to 21 seconds after a server's start (30 and 31
+ * December 2026), and a read of them that failed is tried again after 30 seconds.
+ */
+const OVERVIEW_RETRY_AFTER_SECONDS = 30;
+
+export type PnrrDashboardRouteLoaderData = PnrrLiveRouteLoaderData & {
+  /** With a 503 only: its `Retry-After`. */
+  readonly retryAfterSeconds?: number;
+};
 
 type ServerOverviewInput = {
   readonly search: Partial<PnrrSearchState>;
@@ -72,12 +81,13 @@ export async function loadPnrrDashboardRoute({
 }): Promise<PnrrDashboardRouteLoaderData> {
   const live = await loadPnrrLiveOverviewRoute({ queryClient, blockForSsr });
   if (!blockForSsr || !includeOverview) return live;
-  if (!live.head) await markResponseDegraded();
+  if (!live.head) {
+    await markResponseDegraded();
+    return { ...live, retryAfterSeconds: OVERVIEW_RETRY_AFTER_SECONDS };
+  }
 
   const releaseId =
-    live.head && live.head.releaseState !== "abstained"
-      ? live.head.releaseId
-      : null;
+    live.head.releaseState !== "abstained" ? live.head.releaseId : null;
 
   if (!releaseId) return live;
 
@@ -93,7 +103,7 @@ export async function loadPnrrDashboardRoute({
   // Built from another release, it must not be shown under this one.
   if (!overview || overview.fileSetId !== releaseId) {
     await markResponseDegraded();
-    return { ...live, seeded: false };
+    return { ...live, seeded: false, retryAfterSeconds: OVERVIEW_RETRY_AFTER_SECONDS };
   }
 
   queryClient.setQueryData(
