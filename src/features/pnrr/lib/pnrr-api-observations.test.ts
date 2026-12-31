@@ -173,7 +173,12 @@ describe("API observations in the dashboard's query model", () => {
       leftOutRon: 2_026_586_800,
     });
     expect(buildCsv(projects, {}, "release-1")).toContain(",5323694540.96,");
-    expect(computeAggregates([]).repeatedContract).toBeNull();
+
+    // The note tells this contract's story: not without its counted row, and not about another contract.
+    const repeat = projects[0].records![1];
+    expect(computeAggregates([repeat])).toMatchObject({ rawTotalValue: 0, repeatedContract: null });
+    const others = projects[0].records!.map((record) => ({ ...record, engagementId: "1001" }));
+    expect(computeAggregates(others)).toMatchObject({ rawTotalValue: 5_323_694_540.96, repeatedContract: null });
   });
 
   it("builds a release model whose figures come from MIPE listed values and program totals", () => {

@@ -6,8 +6,8 @@ import { PnrrCurrencyProvider } from '../lib/PnrrCurrencyProvider'
 import { PnrrOverviewDetails } from './pnrr-headlines'
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, params }: { readonly children: ReactNode; readonly params: { readonly projectKey: string } }) => (
-    <a href={`/pnrr/proiecte/${params.projectKey}`}>{children}</a>
+  Link: ({ children, to, params }: { readonly children: ReactNode; readonly to: string; readonly params: { readonly projectKey: string } }) => (
+    <a href={to.replace('$projectKey', params.projectKey)}>{children}</a>
   ),
 }))
 
@@ -40,11 +40,6 @@ describe('PnrrOverviewDetails', () => {
 
   it('says nothing about it when no row is left out', () => {
     openDetails(null)
-    expect(screen.queryByText('One contract counted once')).not.toBeInTheDocument()
-  })
-
-  it('does not tell the story of this contract about another one', () => {
-    openDetails({ ...REPEATED_CONTRACT, engagementId: '1001' })
     expect(screen.queryByText('One contract counted once')).not.toBeInTheDocument()
   })
 })
