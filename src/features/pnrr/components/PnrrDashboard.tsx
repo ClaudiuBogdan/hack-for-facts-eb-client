@@ -396,6 +396,7 @@ function PnrrDashboardContent({
         open={infoSheetOpen}
         onOpenChange={onInfoSheetOpenChange}
         releaseId={releaseId}
+        leavesOutRepeatedContract={filteredAggregates?.repeatedContract != null}
       />
       {filterSheetOpen && (
         <PnrrFilterSheet

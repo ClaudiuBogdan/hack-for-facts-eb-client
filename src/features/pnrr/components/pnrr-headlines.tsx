@@ -28,9 +28,6 @@ export type PnrrOverviewMetricStats = Pick<
 > &
   Partial<Pick<PnrrAggregates, 'grantTotal' | 'mixedTotal' | 'repeatedContract'>>
 
-// The contract that MIPE lists twice (PNRR-RBCZ). The note below tells this contract's story and no other's.
-const A7_CONTRACT = '3239556054'
-
 // Reviewed MIPE comparison (PNRR-SVVW). Only this publication has a verified
 // comparison to our previous release. Never carry it forward to a new snapshot.
 const decemberComparison = {
@@ -191,6 +188,7 @@ function RepeatedContractNote({ contract }: { readonly contract: PnrrRepeatedCon
   const vat = formatNumber(contract.vatValueRon)
   const counted = formatNumber(contract.countedRon / 1e9)
   const leftOut = formatNumber(contract.leftOutRon / 1e9)
+  const projectNumber = contract.engagementId
 
   return (
     <div className="space-y-1 sm:col-span-2">
@@ -203,10 +201,10 @@ function RepeatedContractNote({ contract }: { readonly contract: PnrrRepeatedCon
           totals. Check it in project{' '}
           <Link
             to="/pnrr/proiecte/$projectKey"
-            params={{ projectKey: `mipe-engagement:${A7_CONTRACT}` }}
+            params={{ projectKey: `mipe-engagement:${projectNumber}` }}
             className="font-bold underline underline-offset-4"
           >
-            {A7_CONTRACT}
+            {projectNumber}
           </Link>
           .
         </Trans>
@@ -284,9 +282,7 @@ export function PnrrOverviewDetails({
               <p>{t`${formatNumber(decemberComparison.absent)} no longer appear and ${formatNumber(decemberComparison.added)} were added. Absence from the list does not confirm cancellation.`}</p>
             </div>
           )}
-          {stats.repeatedContract?.engagementId === A7_CONTRACT && (
-            <RepeatedContractNote contract={stats.repeatedContract} />
-          )}
+          {stats.repeatedContract && <RepeatedContractNote contract={stats.repeatedContract} />}
           {stats.grantTotal != null && stats.mixedTotal != null && (
             <div className="space-y-1">
               <h3 className="font-bold">{t`${listed} in listed EU funding · ${records} records`}</h3>

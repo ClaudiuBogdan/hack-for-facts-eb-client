@@ -1441,10 +1441,15 @@ export function computeAggregates(
   }
 }
 
+/** The contract that MIPE lists twice (PNRR-RBCZ). The page's note tells this contract's story and no other's. */
+const A7_CONTRACT = '3239556054'
+
 function findRepeatedContract(
   records: readonly PnrrProjectRecord[],
 ): PnrrRepeatedContract | null {
-  const repeated = records.find((record) => record.repeatsOtherRecord)
+  const repeated = records.find(
+    (record) => record.repeatsOtherRecord && record.engagementId === A7_CONTRACT,
+  )
   if (!repeated) return null
   const project = getProjectIdentity(repeated)
   const counted = records.find(
@@ -1454,7 +1459,7 @@ function findRepeatedContract(
   if (!counted) return null
 
   return {
-    engagementId: counted.engagementId,
+    engagementId: A7_CONTRACT,
     totalValueRon: counted.totalValueRon ?? null,
     vatValueRon: counted.vatValueRon ?? null,
     countedRon: counted.listedFundingRon,
