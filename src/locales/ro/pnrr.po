@@ -22,7 +22,7 @@ msgid " · complete"
 msgstr " · listă completă"
 
 #. placeholder {0}: formatSourceDate(node.effectiveDate)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2893
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2892
 msgid " · effective {0}"
 msgstr " · în vigoare din {0}"
 
@@ -36,7 +36,7 @@ msgstr "„Instantaneu de la” nu poate fi după „Instantaneu până la”."
 
 #. placeholder {0}: formatExactMoney(place.paymentNetRon, "RON")
 #. placeholder {1}: formatInteger(place.paymentCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2631
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2630
 msgid "{0} · {1} rows"
 msgstr "{0} · {1} înregistrări"
 
@@ -44,14 +44,14 @@ msgstr "{0} · {1} înregistrări"
 #. placeholder {1}: formatInteger(commitments.additive)
 #. placeholder {2}: formatInteger(commitments.total)
 #. placeholder {3}: formatInteger(commitments.unresolved)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2639
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2638
 msgid "{0} · {1}/{2} additive · {3} unresolved"
 msgstr "{0} · {1}/{2} pot fi însumate · {3} neclarificate"
 
 #. placeholder {0}: verification.data.ruleSetVersion
 #. placeholder {1}: answerStateLabel(verification.data.meta.state)
 #. placeholder {2}: answerStateLabel(verification.data.meta.release.state)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3202
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3201
 msgid "{0} · answer: {1} · release: {2}"
 msgstr "{0} · răspuns: {1} · versiune: {2}"
 
@@ -79,7 +79,7 @@ msgid "{0} no longer appear and {1} were added. Absence from the list does not c
 msgstr "{0} nu mai apar, iar {1} au fost adăugate. Absența din listă nu confirmă anularea unui proiect."
 
 #. placeholder {0}: formatInteger(placePaymentCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2525
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2524
 msgid "{0} payment rows"
 msgstr "{0} înregistrări de plată"
 
@@ -128,12 +128,12 @@ msgid "{0} reported at or above completion"
 msgstr "{0} raportate la cel puțin 100%"
 
 #. placeholder {0}: formatInteger(place.paymentCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2710
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2709
 msgid "{0} reported-county rows"
 msgstr "{0} înregistrări cu județul raportat"
 
 #. placeholder {0}: formatInteger(place.sourceLocalityLabelCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2648
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2647
 msgid "{0} rows · count only"
 msgstr "{0} înregistrări · doar număr de cazuri"
 
@@ -154,14 +154,14 @@ msgstr "{0} înregistrări de plată din sursă"
 
 #. placeholder {0}: formatInteger(placeCommitmentCounts.additive)
 #. placeholder {1}: formatInteger(placeCommitmentCounts.total)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2538
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2537
 msgid "{0}/{1} additive"
 msgstr "{0}/{1} pot fi însumate"
 
 #. placeholder {0}: formatInteger(commitments.additive)
 #. placeholder {1}: formatInteger(commitments.total)
 #. placeholder {2}: formatInteger(commitments.unresolved)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2732
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2731
 msgid "{0}/{1} additive · {2} unresolved"
 msgstr "{0}/{1} pot fi însumate · {2} neclarificate"
 
@@ -206,7 +206,7 @@ msgid "{count, plural, one {# record} other {# records}}"
 msgstr "{count, plural, one {# înregistrare} few {# înregistrări} other {# de înregistrări}}"
 
 #. placeholder {0}: verification.data.ruleSetVersion
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3222
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3221
 msgid "{explanation} · {0} · review state unavailable"
 msgstr "{explanation} · {0} · stadiul verificării este indisponibil"
 
@@ -248,15 +248,15 @@ msgstr "100% tehnic, dar sub 80% financiar"
 msgid "15 October 2026: {0} projects · Current list: {1}"
 msgstr "15 octombrie 2026: {0} proiecte · Lista actuală: {1}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2793
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2792
 msgid "A release identifies a validated serving projection. Each source lane reports its own freshness and suspension state; suspended or legacy-unversioned lanes are never presented as fully served."
 msgstr "O versiune publicată identifică un set de date validat. Pentru fiecare sursă sunt afișate ultima actualizare și starea actualizărilor. Sursele suspendate sau fără versiune au acoperire parțială."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3165
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3164
 msgid "A source-reported physical or financial ratio is greater than 1; the value is retained, not silently clamped."
 msgstr "Progresul fizic sau financiar raportat depășește 100%. Valoarea este păstrată așa cum apare în sursă."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2357
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2356
 msgid "Active"
 msgstr "Activă"
 
@@ -268,7 +268,7 @@ msgstr "Înregistrările suplimentare nu au putut fi încărcate. Înregistrări
 msgid "Advanced filters"
 msgstr "Filtre avansate"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2113
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2112
 msgid "Aggregation state"
 msgstr "Starea agregării"
 
@@ -324,7 +324,7 @@ msgstr "Sumele în dolari sunt calculate la cursurile medii BNR din {period}: {e
 msgid "Amounts received and payments"
 msgstr "Sume primite și plăți"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2467
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2466
 msgid "ANAF registry"
 msgstr "Registrul ANAF"
 
@@ -345,7 +345,7 @@ msgstr "Solicitant"
 msgid "Apply"
 msgstr "Aplică"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2813
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2812
 msgid "As of"
 msgstr "Data de referință"
 
@@ -394,7 +394,7 @@ msgstr "Beneficiari, solicitanți și participanți la achiziții identificați 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:66
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:836
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1824
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2457
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2456
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:160
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:484
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:400
@@ -447,15 +447,15 @@ msgid "Beneficiary type"
 msgstr "Tip beneficiar"
 
 #. placeholder {0}: formatExactMoney(node.budgetRon, "RON")
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2947
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2946
 msgid "Budget {0}"
 msgstr "Buget {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2350
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2349
 msgid "CAEN code"
 msgstr "Cod CAEN"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2103
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2102
 msgid "Candidate commitment"
 msgstr "Angajament posibil asociat"
 
@@ -463,11 +463,11 @@ msgstr "Angajament posibil asociat"
 msgid "Candidate link — not confirmed"
 msgstr "Legătură posibilă — neconfirmată"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2107
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2106
 msgid "Candidate relationship"
 msgstr "Relație posibilă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2601
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2600
 msgid "Canonical counties provide the index. Each measure keeps its original geography role instead of implying that all facts describe the same location."
 msgstr "Datele sunt grupate după nomenclatorul oficial al județelor. Fiecare indicator păstrează semnificația geografică din sursă."
 
@@ -559,11 +559,11 @@ msgstr "Alege UAT..."
 msgid "City halls, municipalities, towns, and communes"
 msgstr "Primării, municipii, orașe și comune"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3060
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3059
 msgid "CKAN datastore active"
 msgstr "Date disponibile prin CKAN DataStore"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3035
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3034
 msgid "CKAN resources are discovery and provenance evidence until a workbook family is explicitly conformed into facts."
 msgstr "Resursele CKAN ajută la găsirea și verificarea surselor până când fișierele tabelare sunt prelucrate și validate."
 
@@ -615,7 +615,7 @@ msgstr "Închide detaliile"
 msgid "Color scale clipped to the 5th–95th percentile"
 msgstr "Scara de culori este limitată la percentilele 5–95"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2099
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2098
 msgid "Commitment business ID"
 msgstr "Identificator angajament"
 
@@ -626,7 +626,7 @@ msgstr "Data angajamentului"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:671
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:680
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2671
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2670
 msgid "Commitment envelopes"
 msgstr "Angajamente"
 
@@ -648,7 +648,7 @@ msgid "Company profile"
 msgstr "Profilul firmei"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:863
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2465
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2464
 msgid "Company registry"
 msgstr "Registrul companiilor"
 
@@ -683,7 +683,7 @@ msgstr "Componente"
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1397
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1472
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1748
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2301
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2300
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:360
 msgid "Contract"
 msgstr "Contract"
@@ -722,11 +722,11 @@ msgstr "Copiază CUI"
 msgid "Could not load PNRR data"
 msgstr "Nu am putut încărca datele PNRR"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2748
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2747
 msgid "count only"
 msgstr "doar număr de cazuri"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2549
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2548
 msgid "Count only; the source label is not treated as a resolved UAT"
 msgstr "Se afișează numărul de cazuri. Denumirea din sursă nu identifică o UAT confirmată."
 
@@ -737,7 +737,7 @@ msgstr "Județe"
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:123
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:286
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1153
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2665
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2664
 #: src/features/pnrr/components/PnrrCountyDetailsPanel.tsx:42
 #: src/features/pnrr/components/PnrrMapView.tsx:749
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:367
@@ -745,7 +745,7 @@ msgstr "Județe"
 msgid "County"
 msgstr "Județ"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2511
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2510
 msgid "County {countySiruta}"
 msgstr "Județul {countySiruta}"
 
@@ -753,7 +753,7 @@ msgstr "Județul {countySiruta}"
 msgid "County councils"
 msgstr "Consilii județene"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2496
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2495
 msgid "County not found in the canonical territory directory."
 msgstr "Județul nu a fost găsit în nomenclatorul teritorial."
 
@@ -762,11 +762,11 @@ msgstr "Județul nu a fost găsit în nomenclatorul teritorial."
 msgid "County: {0}"
 msgstr "Județ: {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3251
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3250
 msgid "Coverage"
 msgstr "Acoperire"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3245
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3244
 msgid "Covered"
 msgstr "Cu date disponibile"
 
@@ -796,7 +796,7 @@ msgstr "Cultură"
 msgid "Currency"
 msgstr "Monedă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2890
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2889
 msgid "Current adopted revision"
 msgstr "Versiunea adoptată în vigoare"
 
@@ -848,12 +848,12 @@ msgstr "Date indisponibile"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:472
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:682
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2524
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2537
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2630
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2638
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2704
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2721
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2523
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2536
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2629
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2637
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2703
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2720
 msgid "Data unavailable for this release"
 msgstr "Date indisponibile pentru această publicare"
 
@@ -873,7 +873,7 @@ msgstr "Detalii despre {label}"
 msgid "Detection rule"
 msgstr "Regulă de detecție"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3150
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3149
 msgid "Deterministic candidate groups still require a stratified review before payment totals are promoted."
 msgstr "Grupurile semnalate trebuie verificate pe un eșantion stratificat înainte de publicarea totalurilor plăților."
 
@@ -909,18 +909,18 @@ msgstr "Afișează valorile în RON"
 msgid "Distribution"
 msgstr "Distribuție"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3104
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3103
 msgid "document"
 msgstr "document"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3078
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3077
 msgid "Document references"
 msgstr "Referințe la documente"
 
 #. placeholder {0}: formatInteger(node.documentCount)
 #. placeholder {1}: formatInteger(node.textReadyDocumentCount)
 #. placeholder {2}: formatInteger(node.ocrRequiredDocumentCount)
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2901
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2900
 msgid "Documents: {0} · text available: {1} · need OCR: {2}"
 msgstr "Documente: {0} · text disponibil: {1} · necesită OCR: {2}"
 
@@ -941,7 +941,7 @@ msgid "Education"
 msgstr "Educație"
 
 #. placeholder {0}: formatExactMoney(node.totalEligibleValueRon, "RON")
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2952
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2951
 msgid "Eligible envelope: {0}"
 msgstr "Valoare eligibilă {0}"
 
@@ -949,7 +949,7 @@ msgstr "Valoare eligibilă {0}"
 msgid "Emblematic Projects"
 msgstr "Proiecte Emblematice"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2818
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2817
 msgid "Enabled"
 msgstr "Activat"
 
@@ -957,7 +957,7 @@ msgstr "Activat"
 msgid "End date"
 msgstr "Data finalizării"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3158
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3157
 msgid "End date before start date"
 msgstr "Data de finalizare precedă data de început"
 
@@ -1038,7 +1038,7 @@ msgstr "Selecție de explorare: progres tehnic raportat = 100%, finanțare UE li
 msgid "Explore loan-funded non-public beneficiaries"
 msgstr "Explorează beneficiarii nepublici finanțați prin împrumut"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2038
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2037
 msgid "Explore the beneficiary’s PNRR portfolio"
 msgstr "Explorează portofoliul PNRR al beneficiarului"
 
@@ -1050,7 +1050,7 @@ msgstr "Explorează proiectele publicate în acest instantaneu MIPE, distribuire
 msgid "Explore the projects reported by MIPE, then open a profile for progress, dates, beneficiary, location, and source evidence."
 msgstr "Explorează proiectele raportate de MIPE, apoi deschide un profil pentru progres, date, beneficiar, localizare și dovezi din sursă."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2557
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2556
 msgid "Explore this county’s project observations"
 msgstr "Vezi datele raportate pentru proiectele din acest județ"
 
@@ -1059,7 +1059,7 @@ msgstr "Vezi datele raportate pentru proiectele din acest județ"
 msgid "Export CSV"
 msgstr "Exportă CSV"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3213
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3212
 msgid "Export signals"
 msgstr "Exportă semnalele"
 
@@ -1067,19 +1067,19 @@ msgstr "Exportă semnalele"
 msgid "Export this page"
 msgstr "Exportă această pagină"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3242
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3241
 msgid "Field"
 msgstr "Câmp"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3229
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3228
 msgid "Field coverage"
 msgstr "Acoperirea câmpurilor"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3234
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3233
 msgid "Field-level coverage for the current PNRR verification answer"
 msgstr "Acoperirea fiecărui câmp în rezultatul curent al verificării PNRR"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3061
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3060
 msgid "file resource"
 msgstr "resursă disponibilă ca fișier"
 
@@ -1107,7 +1107,7 @@ msgstr "Filtrele sunt calculate automat din date raportate. Ajută la prioritiza
 #: src/features/pnrr/components/charts/PnrrProgressHistogram.tsx:37
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1442
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1522
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1999
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1998
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:415
 msgid "Financial"
 msgstr "Financiar"
@@ -1159,7 +1159,7 @@ msgstr "Financiar raportat"
 msgid "Financing source"
 msgstr "Sursa finanțării"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2380
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2379
 msgid "First observed source"
 msgstr "Prima sursă observată"
 
@@ -1187,15 +1187,15 @@ msgstr "Finanțare"
 #~ msgid "Funding and data quality"
 #~ msgstr "Finanțare și calitatea datelor"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2458
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2457
 msgid "Funding applicant"
 msgstr "Solicitantul finanțării"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2969
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2968
 msgid "Funding application listings"
 msgstr "Liste de cereri de finanțare"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2923
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2922
 msgid "Funding calls"
 msgstr "Apeluri de finanțare"
 
@@ -1296,7 +1296,7 @@ msgstr "Cum interpretăm filtrele"
 msgid "Identical title, CUI, component, and measure, but different value, progress, locality, funding, beneficiary, or CRI"
 msgstr "Titlu, CUI, componentă și măsură identice, dar valoare, progres, localitate, finanțare, beneficiar sau CRI diferite"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2064
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2063
 msgid "Identifiers and provenance"
 msgstr "Identificatori și proveniență"
 
@@ -1314,8 +1314,8 @@ msgstr "Dacă selectezi mai multe filtre, tabelul arată proiectele care se potr
 msgid "Impact"
 msgstr "Impact"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2529
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2635
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2528
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2634
 msgid "Implementation commitments"
 msgstr "Angajamente de implementare"
 
@@ -1352,7 +1352,7 @@ msgstr "Pe scurt"
 msgid "in total"
 msgstr "în total"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2358
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2357
 msgid "Inactive"
 msgstr "Inactivă"
 
@@ -1421,7 +1421,7 @@ msgstr "Ultima actualizare MIPE"
 msgid "Legacy source value (EUR)"
 msgstr "Valoare din sursa anterioară (EUR)"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2860
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2859
 msgid "Legal revisions remain distinct. A proposal is not treated as the adopted plan merely because it is available. The last proven adopted revision and any newer pending Council amendment are shown separately."
 msgstr "Versiunile juridice sunt afișate separat. Lista distinge ultima versiune confirmată ca adoptată de eventualele modificări ulterioare aflate în așteptare la Consiliu."
 
@@ -1546,7 +1546,7 @@ msgstr "Măsură: {0}"
 msgid "Measures can be investments (I) or reforms (R), each shown with the dated reference labels bundled with this client. These labels are navigation aids and are not a claim that this snapshot contains the latest adopted legal revision of the plan."
 msgstr "Măsurile pot fi investiții (I) sau reforme (R), fiecare afișată cu etichetele de referință datate incluse în acest client. Aceste etichete ajută navigarea și nu afirmă că instantaneul conține cea mai recentă revizie legală adoptată a planului."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3081
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3080
 msgid "Metadata and extraction state only. Document text, claims, and OCR output remain unavailable until custody, quality, and PII gates are complete."
 msgstr "Sunt afișate metadatele și stadiul extragerii. Textul, informațiile extrase și rezultatele OCR sunt publicate după verificarea păstrării originalului, a calității și a protecției datelor personale."
 
@@ -1566,11 +1566,11 @@ msgstr "Ministere și instituții centrale fără UAT local"
 msgid "Ministry of Investments and European Projects"
 msgstr "Ministerul Investițiilor și Proiectelor Europene"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2468
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2467
 msgid "MIPE data service"
 msgstr "Serviciul de date MIPE"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2087
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2086
 msgid "MIPE endpoint"
 msgstr "Set de date MIPE"
 
@@ -1600,9 +1600,9 @@ msgstr "Setul de fișiere MIPE pentru proiectele PNRR {PNRR_FILESET_ID}. Acest i
 msgid "MIPE project list dated {0}"
 msgstr "Lista MIPE din {0}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2542
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2643
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2674
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2541
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2642
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2673
 msgid "MIPE project observations"
 msgstr "Înregistrări MIPE despre proiecte"
 
@@ -1648,23 +1648,27 @@ msgstr "MIPE publică valorile proiectelor în lei. Totalurile naționale sunt c
 #~ msgstr "MIPE publică valorile proiectelor în RON. Totalurile naționale sunt convertite la un curs estimativ de {euro} RON pentru 1 EUR."
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1982
-msgid "MIPE source updates associated with this project observation"
-msgstr "Actualizări MIPE asociate acestei observații de proiect"
+#~ msgid "MIPE source updates associated with this project observation"
+#~ msgstr "Actualizări MIPE asociate acestei observații de proiect"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:651
 msgid "MIPE-reported national aggregate; distinct from accepted ORDS beneficiary payments"
 msgstr "Total național raportat de MIPE, afișat separat de plățile ORDS către beneficiari"
 
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1982
+msgid "MIPE's records of this project"
+msgstr "Înregistrările MIPE ale acestui proiect"
+
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3006
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:3007
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3008
 msgid "missing"
 msgstr "lipsește"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3168
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3167
 msgid "Missing accepted progress link"
 msgstr "Lipsește legătura validată cu un angajament"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3153
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3152
 msgid "Missing commitment source URL"
 msgstr "Lipsește adresa sursei pentru angajament"
 
@@ -1680,7 +1684,7 @@ msgstr "Lipsă în dataset"
 msgid "Missing published financial progress does not mean zero payments."
 msgstr "Lipsa progresului financiar publicat nu înseamnă zero plăți."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3145
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3144
 msgid "Multiple or conflicting source observations cannot yet be summed as one commitment value."
 msgstr "Înregistrările multiple sau contradictorii împiedică stabilirea valorii angajamentului."
 
@@ -1691,7 +1695,7 @@ msgstr "Înregistrările multiple sau contradictorii împiedică stabilirea valo
 msgid "N/A"
 msgstr "N/A"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2372
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2371
 msgid "Name source"
 msgstr "Sursa denumirii"
 
@@ -1741,7 +1745,7 @@ msgstr "Contribuție publică națională"
 msgid "National ranking from the dedicated MIPE beneficiary-payment files."
 msgstr "Clasament național din fișierele MIPE dedicate plăților către beneficiari."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2417
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2416
 msgid "Net payments reported for the beneficiary"
 msgstr "Plăți nete raportate pentru beneficiar"
 
@@ -1767,7 +1771,7 @@ msgstr "Profilul ONG"
 msgid "NGOs / associations"
 msgstr "ONG / asociații"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2846
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2845
 msgid "No additional limitation."
 msgstr "Nu există alte limitări."
 
@@ -1807,7 +1811,7 @@ msgstr "Niciun proiect găsit"
 msgid "No projects match these filters."
 msgstr "Nu există proiecte care să corespundă acestor filtre."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2320
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2319
 msgid "No public MIPE project is available for this CUI."
 msgstr "Nu există niciun proiect MIPE public pentru acest CUI."
 
@@ -1815,7 +1819,7 @@ msgstr "Nu există niciun proiect MIPE public pentru acest CUI."
 msgid "No public organizations match this filter."
 msgstr "Nicio organizație din registrul public nu corespunde filtrului."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2849
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2848
 msgid "no reason code"
 msgstr "niciun cod explicativ"
 
@@ -1823,8 +1827,8 @@ msgstr "niciun cod explicativ"
 msgid "No signal detected in the current data."
 msgstr "Niciun semnal detectat în datele curente."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2822
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3205
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2821
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3204
 msgid "None"
 msgstr "Niciunul"
 
@@ -1836,11 +1840,11 @@ msgstr "Nu intră în total: repetă același contract."
 msgid "Not started"
 msgstr "Neînceput"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2891
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2890
 msgid "Not the current adopted revision"
 msgstr "Altă versiune decât cea adoptată în vigoare"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2368
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2367
 msgid "Not VAT registered"
 msgstr "Neînregistrată în scopuri de TVA"
 
@@ -1848,7 +1852,7 @@ msgstr "Neînregistrată în scopuri de TVA"
 msgid "Note about data"
 msgstr "Notă despre date"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3107
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3106
 msgid "object custody recorded"
 msgstr "copia documentului este păstrată"
 
@@ -1901,7 +1905,7 @@ msgstr "Deschide detaliile proiectului: {0}"
 msgid "Open the complete project page"
 msgstr "Deschide pagina completă a proiectului"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2124
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2123
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:292
 msgid "Open the official MIPE dashboard"
 msgstr "Deschide tabloul de bord oficial MIPE"
@@ -1910,10 +1914,14 @@ msgstr "Deschide tabloul de bord oficial MIPE"
 #~ msgstr "Deschide observația în sursa originală"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1962
-msgid "Open to inspect source updates"
-msgstr "Deschide pentru a vedea actualizările din sursă"
+#~ msgid "Open to inspect source updates"
+#~ msgstr "Deschide pentru a vedea actualizările din sursă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3032
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1962
+msgid "Open to see the records"
+msgstr "Deschide pentru a vedea înregistrările"
+
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3031
 msgid "Open-data catalog evidence"
 msgstr "Surse din catalogul de date deschise"
 
@@ -1921,7 +1929,7 @@ msgstr "Surse din catalogul de date deschise"
 msgid "ORDS payments capture"
 msgstr "Data capturii plăților ORDS"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2341
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2340
 msgid "Organization details"
 msgstr "Detalii despre organizație"
 
@@ -1929,19 +1937,19 @@ msgstr "Detalii despre organizație"
 msgid "Organization name"
 msgstr "Numele organizației"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2226
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2225
 msgid "Organization not found"
 msgstr "Organizația nu a fost găsită"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2352
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2351
 msgid "Organization status"
 msgstr "Starea organizației"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2397
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2396
 msgid "Organization-level payments and procurement context. These records are not attributed to a specific project."
 msgstr "Plăți și context de achiziții la nivelul organizației. Aceste înregistrări nu sunt atribuite unui proiect anume."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2394
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2393
 msgid "Other PNRR activity"
 msgstr "Alte activități PNRR"
 
@@ -1972,23 +1980,23 @@ msgstr "Acoperire parțială"
 
 #. placeholder {0}: node.callId ?? t`missing`
 #. placeholder {1}: node.sourceRequestCallId ?? t`missing`
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3006
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3005
 msgid "Payload call {0} · request call {1}"
 msgstr "Apel din răspuns: {0} · apel din cerere: {1}"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2506
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2505
 msgid "Payment county and commitment implementation county are separate source roles."
 msgstr "Județul raportat la plată și județul de implementare din angajament sunt câmpuri distincte."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2593
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2592
 msgid "Payment county, commitment implementation county, and MIPE source locality labels are different source roles."
 msgstr "Județul plății, județul de implementare din angajament și denumirea localității din sursa MIPE sunt câmpuri distincte."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2668
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2667
 msgid "Payment facts"
 msgstr "Înregistrări de plată"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2413
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2412
 msgid "Payment observations"
 msgstr "Observații privind plățile"
 
@@ -1996,7 +2004,7 @@ msgstr "Observații privind plățile"
 msgid "Payment totals are unavailable for this release."
 msgstr "Totalurile plăților sunt indisponibile pentru această versiune."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2438
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2437
 msgid "Payment totals remain subject to duplicate review. Procurement is shown as relationship counts only because participant-level money is not available."
 msgstr "Totalurile plăților rămân supuse verificării duplicatelor. Achizițiile sunt afișate doar ca număr de relații, deoarece sumele la nivel de participant nu sunt disponibile."
 
@@ -2010,7 +2018,7 @@ msgstr "Procentele peste 100% vin din datele raportate. Ele pot apărea din schi
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1438
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1518
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1996
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1995
 msgid "Physical"
 msgstr "Fizic"
 
@@ -2031,7 +2039,7 @@ msgstr "Alocarea planului"
 msgid "Planned end"
 msgstr "Finalizare planificată"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2972
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2971
 msgid "Platform listings preserve both the payload call ID and the request call ID so mismatches remain visible."
 msgstr "Listele păstrează atât identificatorul apelului din răspunsul platformei, cât și pe cel din cerere, pentru a evidenția diferențele."
 
@@ -2048,12 +2056,12 @@ msgstr "PNRR"
 msgid "PNRR - National Recovery and Resilience Plan | Transparenta.eu"
 msgstr "PNRR - Planul Național de Redresare și Reziliență | Transparenta.eu"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2239
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2238
 #: src/routes/pnrr_.organizatii_.$cui.tsx:31
 msgid "PNRR beneficiary"
 msgstr "Beneficiar PNRR"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2598
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2597
 msgid "PNRR by county"
 msgstr "PNRR pe județe"
 
@@ -2125,7 +2133,7 @@ msgstr "Posibile duplicate"
 msgid "Possible duplicates with different data"
 msgstr "Posibile duplicate cu date diferite"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3148
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3147
 msgid "Potential duplicate payment groups"
 msgstr "Grupuri de plăți posibil duplicate"
 
@@ -2149,11 +2157,11 @@ msgstr "Pagina anterioară de proiecte"
 msgid "Private / non-public"
 msgstr "Privat / non-public"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2459
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2458
 msgid "Procurement participant"
 msgstr "Participant la achiziție"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2424
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2423
 msgid "Procurement participant relationships"
 msgstr "Relații între participanții la achiziții"
 
@@ -2165,7 +2173,7 @@ msgstr "Marcat ca ofertant câștigător"
 msgid "Program and status"
 msgstr "Program și stare"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2857
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2856
 msgid "Program revisions"
 msgstr "Versiunile planului"
 
@@ -2208,11 +2216,11 @@ msgstr "Număr proiecte"
 msgid "Project data details"
 msgstr "Detalii despre proiecte"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2076
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2075
 msgid "Project key"
 msgstr "Cheie proiect"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2078
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2077
 msgid "Project key version"
 msgstr "Versiunea cheii proiectului"
 
@@ -2233,7 +2241,7 @@ msgstr "Pagini de proiecte"
 msgid "Project payments"
 msgstr "Plăți pentru proiecte"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2262
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2261
 msgid "Project portfolio"
 msgstr "Portofoliu de proiecte"
 
@@ -2290,7 +2298,7 @@ msgstr "Proiecte"
 msgid "Projects are ordered by listed EU funding."
 msgstr "Proiectele sunt ordonate după finanțarea UE listată."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2268
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2267
 msgid "Projects are taken from the MIPE dashboard and linked by the beneficiary’s CUI. Open any project for its dates, value breakdown and progress history."
 msgstr "Proiectele provin din tabloul de bord MIPE și sunt asociate prin CUI-ul beneficiarului. Deschide un proiect pentru perioadă, defalcarea valorii și istoricul progresului."
 
@@ -2306,7 +2314,7 @@ msgstr "Proiecte marcate de MIPE ca finalizate"
 msgid "Projects per page"
 msgstr "Proiecte pe pagină"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2265
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2264
 msgid "Projects reported for this beneficiary"
 msgstr "Proiecte raportate pentru acest beneficiar"
 
@@ -2343,7 +2351,7 @@ msgid "Public companies"
 msgstr "Companii publice"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:860
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2466
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2465
 msgid "Public entity registry"
 msgstr "Registrul entităților publice"
 
@@ -2364,13 +2372,13 @@ msgstr "Achiziții publice"
 msgid "Quick analytical views. A preset is not, by itself, evidence of a problem."
 msgstr "Vederi analitice rapide. O selecție predefinită nu este, în sine, dovada unei probleme."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2821
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2820
 msgid "Reason codes"
 msgstr "Coduri explicative"
 
 #. placeholder {0}: verification.data.meta.reasonCodes.join(", ") || t`None`
 #. placeholder {1}: verification.data.meta.provenance.join(", ") || t`Unavailable`
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3205
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3204
 msgid "Reason codes: {0} · provenance: {1}"
 msgstr "Coduri explicative: {0} · proveniență: {1}"
 
@@ -2421,15 +2429,15 @@ msgstr "Reformă"
 msgid "Reform/Investment Coordinator (CRI)"
 msgstr "Coordonator de reformă/investiție (CRI)"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2817
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2816
 msgid "Refresh"
 msgstr "Actualizare"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2345
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2344
 msgid "Registry evidence"
 msgstr "Date din registru"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2035
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2034
 msgid "Related organization context"
 msgstr "Context despre organizație"
 
@@ -2437,7 +2445,7 @@ msgstr "Context despre organizație"
 msgid "Release status could not be refreshed. Cached abstention remains in force, so no facts are displayed."
 msgstr "Starea publicării nu a putut fi actualizată. Decizia de abținere păstrată în cache rămâne în vigoare, astfel încât nu sunt afișate fapte."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2544
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2543
 msgid "Release-scoped project observations with this source county role"
 msgstr "Înregistrări despre proiecte din versiunea publicată, după județul raportat"
 
@@ -2504,7 +2512,7 @@ msgstr "Diferență de progres raportat"
 msgid "Reported progress history"
 msgstr "Istoricul progresului raportat"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3163
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3162
 msgid "Reported progress over 100%"
 msgstr "Progres raportat peste 100%"
 
@@ -2528,12 +2536,12 @@ msgstr "Progres tehnic raportat = 100% și progres financiar raportat < 80%"
 msgid "Reported value"
 msgstr "Valoare raportată"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2516
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2627
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2515
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2626
 msgid "Reported-county payments"
 msgstr "Plăți după județul raportat"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3195
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3194
 msgid "Reproducible rules over the current release. Counts describe what needs interpretation; they do not assign fault or intent."
 msgstr "Reguli reproductibile aplicate versiunii curente. Numărul de cazuri indică unde este nevoie de verificare."
 
@@ -2549,7 +2557,7 @@ msgstr "Instituții responsabile (CRI)"
 msgid "results"
 msgstr "rezultate"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2095
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2094
 msgid "Retrieved at"
 msgstr "Preluat la"
 
@@ -2618,11 +2626,11 @@ msgstr "Valorile în RON și EUR rămân separate și nu sunt convertite sau adu
 msgid "RON reported by MIPE; not added to payments or procurement"
 msgstr "RON raportați de MIPE; valoarea nu este adunată cu plățile sau achizițiile"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2547
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2546
 msgid "Rows with a source locality label"
 msgstr "Înregistrări cu localitate menționată în sursă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2677
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2676
 msgid "Rows with locality label"
 msgstr "Înregistrări cu localitate menționată"
 
@@ -2638,7 +2646,7 @@ msgstr "Caută proiect..."
 msgid "Search the resolved public name"
 msgstr "Caută după denumirea din registrul public"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2041
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2040
 msgid "See the other projects associated with this beneficiary. Payments and procurement remain organization-level context and are not attributed to this project."
 msgstr "Vezi celelalte proiecte asociate acestui beneficiar. Plățile și achizițiile rămân context la nivelul organizației și nu sunt atribuite acestui proiect."
 
@@ -2674,7 +2682,7 @@ msgstr "Semnalele de risc sunt separate de problemele de calitate a datelor pent
 msgid "Semnalele de risc sunt separate de problemele de calitate a datelor. Ele ajută verificarea, dar nu sunt verdict juridic sau financiar."
 msgstr "Semnalele de risc sunt separate de problemele de calitate a datelor. Ele ajută verificarea, dar nu sunt verdict juridic sau financiar."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2830
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2829
 msgid "Serving capabilities"
 msgstr "Date disponibile prin API"
 
@@ -2742,7 +2750,7 @@ msgstr "Rânduri similare cu valori sau progres diferit"
 msgid "Snapshot from"
 msgstr "Instantaneu de la"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2085
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2084
 msgid "Snapshot ID"
 msgstr "Identificator instantaneu"
 
@@ -2758,7 +2766,7 @@ msgstr "Social"
 msgid "Source beneficiary type"
 msgstr "Tip beneficiar în sursă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3013
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3012
 msgid "Source call-ID mismatch"
 msgstr "Identificatorii apelului diferă"
 
@@ -2772,27 +2780,27 @@ msgstr "Disponibilitatea datelor pe surse"
 msgid "Source currency units"
 msgstr "Unități monetare în sursă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2647
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2646
 msgid "Source locality labels"
 msgstr "Denumiri de localități din sursă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2507
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2506
 msgid "Source locality labels are count-only; no locality value is attributed or published."
 msgstr "Localitățile menționate sunt doar numărate. Nu se atribuie și nu se publică valori la nivel de localitate."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2594
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2593
 msgid "Source locality labels are shown as counts only and are not treated as resolved UAT geography."
 msgstr "Denumirile localităților din sursă sunt folosite doar pentru numărare. UAT-urile corespunzătoare nu sunt confirmate."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2082
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2081
 msgid "Source observation ID"
 msgstr "Identificator observație în sursă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3108
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3107
 msgid "source reference only"
 msgstr "doar referința din sursă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2091
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2090
 msgid "Source system"
 msgstr "Sistem sursă"
 
@@ -2805,7 +2813,7 @@ msgstr "Total în sursă"
 msgid "Source-aware data"
 msgstr "Date cu proveniență din sursă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2926
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2925
 msgid "Source-published call budgets and eligibility envelopes. These are not beneficiary payments."
 msgstr "Bugetele apelurilor și valorile eligibile publicate de sursă."
 
@@ -2813,11 +2821,11 @@ msgstr "Bugetele apelurilor și valorile eligibile publicate de sursă."
 msgid "Source-reported value outside the 0–100% range"
 msgstr "Valoare raportată de sursă în afara intervalului 0–100%"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2658
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2657
 msgid "Source-role-qualified PNRR facts by canonical county"
 msgstr "Date PNRR pe județe, cu semnificația geografică din fiecare sursă"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2790
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2789
 msgid "Sources and freshness"
 msgstr "Surse și date de actualizare"
 
@@ -2834,7 +2842,7 @@ msgid "State and local-owned companies from the official 2023 public companies l
 msgstr "Companii de stat și locale din lista oficială a companiilor publice din 2023"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1146
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1993
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1992
 msgid "Status"
 msgstr "Stare"
 
@@ -2847,7 +2855,7 @@ msgstr "Stare: {0}"
 msgid "Sub 30%"
 msgstr "Sub 30%"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2460
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2459
 msgid "Subcontractor"
 msgstr "Subcontractant"
 
@@ -2856,7 +2864,7 @@ msgid "Subcontractor flag"
 msgstr "Marcat ca subcontractant"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1671
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2818
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2817
 msgid "Suspended"
 msgstr "Suspendat"
 
@@ -2886,7 +2894,7 @@ msgstr "Progres tehnic vs progres financiar raportat"
 msgid "Technical reported"
 msgstr "Tehnic raportat"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2067
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2066
 msgid "Technical source keys, retrieval details, and candidate relationships"
 msgstr "Chei tehnice din sursă, detalii despre preluare și relații posibile"
 
@@ -2952,7 +2960,7 @@ msgstr "Procentul arată ponderea componentei în finanțarea UE afișată. Nu e
 msgid "The percentage shows the county's share of displayed EU funding. National projects can distort local comparisons."
 msgstr "Procentul arată ponderea județului în finanțarea UE afișată. Proiectele naționale pot distorsiona comparațiile locale."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3170
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3169
 msgid "The progress observation has no accepted commitment relationship and remains separately visible."
 msgstr "Înregistrarea de progres este afișată separat, deoarece legătura cu un angajament nu a fost validată."
 
@@ -2972,11 +2980,15 @@ msgstr "Proiectele unui beneficiar din Planul Național de Redresare și Rezilie
 msgid "The public / private or non-public classification is an operational rule of the dashboard. It helps analysis, but special cases may require manual verification."
 msgstr "Clasificarea public / privat sau non-public este o regulă operațională a dashboardului. Ea ajută analiza, dar cazurile speciale pot necesita verificare manuală."
 
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1802
+msgid "The records load separately"
+msgstr "Înregistrările se încarcă separat"
+
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:64
 msgid "The rest of the analyses use the official project list: projects grouped by id_angajament, official records at row level, and amounts listed separately from payments to beneficiaries."
 msgstr "Restul analizelor folosesc lista oficială de proiecte: proiecte grupate după id_angajament, înregistrări oficiale la nivel de rând și sume listate separat de plățile către beneficiari."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3155
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3154
 msgid "The row lacks a direct human-openable evidence link."
 msgstr "Înregistrarea nu conține un link care să permită consultarea directă a sursei."
 
@@ -2984,7 +2996,7 @@ msgstr "Înregistrarea nu conține un link care să permită consultarea direct�
 msgid "The selected measure belongs to another component. Remove one of these filters or choose a measure from the selected component."
 msgstr "Măsura selectată aparține altei componente. Elimină unul dintre filtre sau alege o măsură din componenta selectată."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3160
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3159
 msgid "The two source-reported dates are internally inconsistent."
 msgstr "Cele două date raportate de sursă sunt incompatibile."
 
@@ -2997,7 +3009,7 @@ msgstr "Valoarea, stadiul și datele unui proiect din Planul Național de Redres
 msgid "There is no active PNRR data release."
 msgstr "Nu există o versiune activă a datelor PNRR."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3186
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3185
 msgid "These deterministic signals describe data quality and coverage. They are not findings of wrongdoing."
 msgstr "Aceste semnale automate descriu calitatea și acoperirea datelor și indică ce merită verificat."
 
@@ -3029,7 +3041,7 @@ msgstr "Acest filtru arată proiecte unde progresul financiar raportat depășe�
 msgid "This filter shows projects where reported financial progress is well above reported technical progress. It may have legitimate explanations, including advances or delayed technical reporting."
 msgstr "Acest filtru arată proiecte unde progresul financiar raportat este mult peste progresul tehnic raportat. Poate avea explicații legitime, inclusiv avansuri sau raportare tehnică întârziată."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2229
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2228
 msgid "This organization is not available in the current PNRR release."
 msgstr "Organizația nu este disponibilă în versiunea curentă a datelor PNRR."
 
@@ -3099,7 +3111,7 @@ msgstr "Top proiecte după valoare"
 #~ msgid "Topul beneficiarilor după sume primite folosește fișierul oficial dedicat persoanelor/beneficiarilor cu plăți. Nu îl calculăm din progresul financiar al proiectelor, deoarece progresul financiar nu conține toate evenimentele de plată, prefinanțările, corecțiile sau tratamentul TVA/neeligibil."
 #~ msgstr "Topul beneficiarilor după sume primite folosește fișierul oficial dedicat persoanelor/beneficiarilor cu plăți. Nu îl calculăm din progresul financiar al proiectelor, deoarece progresul financiar nu conține toate evenimentele de plată, prefinanțările, corecțiile sau tratamentul TVA/neeligibil."
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3248
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3247
 msgid "Total"
 msgstr "Total"
 
@@ -3137,7 +3149,7 @@ msgstr "UAT"
 msgid "UAT map"
 msgstr "Hartă UAT"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3205
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3204
 msgid "Unavailable"
 msgstr "Indisponibil"
 
@@ -3157,7 +3169,7 @@ msgstr "Sub 30% (categorie raportată)"
 msgid "Unknown"
 msgstr "Necunoscut"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3058
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3057
 msgid "unknown format"
 msgstr "format necunoscut"
 
@@ -3165,8 +3177,8 @@ msgstr "format necunoscut"
 msgid "Unpublished data"
 msgstr "Date nepublicate"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2430
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3143
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2429
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3142
 msgid "Unresolved commitment envelopes"
 msgstr "Pachete de angajamente nerezolvate"
 
@@ -3175,11 +3187,11 @@ msgid "Unversioned historical data"
 msgstr "Date istorice fără versiune"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1802
-msgid "Update history loads independently"
-msgstr "Istoricul actualizărilor se încarcă separat"
+#~ msgid "Update history loads independently"
+#~ msgstr "Istoricul actualizărilor se încarcă separat"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1768
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:1990
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:1989
 msgid "Updated"
 msgstr "Actualizat"
 
@@ -3216,15 +3228,15 @@ msgstr "TVA"
 msgid "VAT (RON)"
 msgstr "TVA (RON)"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2367
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2366
 msgid "VAT registered"
 msgstr "Înregistrată în scopuri de TVA"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2362
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2361
 msgid "VAT status"
 msgstr "Statut TVA"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:3192
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:3191
 #: src/features/pnrr/components/PnrrTabNav.tsx:24
 #: src/features/pnrr/components/tabs/PnrrAnomaliesView.tsx:119
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:304
@@ -3251,7 +3263,7 @@ msgstr "Vezi harta completă"
 msgid "View limitations"
 msgstr "Limitări ale vizualizării"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2054
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2053
 msgid "View organization profile"
 msgstr "Vezi profilul organizației"
 

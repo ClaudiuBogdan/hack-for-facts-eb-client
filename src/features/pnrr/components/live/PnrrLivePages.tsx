@@ -1799,7 +1799,7 @@ export function PnrrLiveProjectPage({
                 note={
                   history.data
                     ? recordsPhrase(history.data.length)
-                    : t`Update history loads independently`
+                    : t`The records load separately`
                 }
               />
               <ProjectProgressMetric
@@ -1959,7 +1959,7 @@ export function PnrrLiveProjectPage({
                     {history.data ? (
                       recordsPhrase(history.data.length)
                     ) : (
-                      <Trans>Open to inspect source updates</Trans>
+                      <Trans>Open to see the records</Trans>
                     )}
                   </span>
                 </span>
@@ -1980,8 +1980,7 @@ export function PnrrLiveProjectPage({
                     <table className="w-full min-w-[650px] text-left text-sm">
                       <caption className="sr-only">
                         <Trans>
-                          MIPE source updates associated with this project
-                          observation
+                          MIPE's records of this project
                         </Trans>
                       </caption>
                       <thead className="bg-[var(--pnrr-card)]">
