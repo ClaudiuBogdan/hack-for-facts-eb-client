@@ -136,8 +136,7 @@ export function PnrrAnomalyInfoPanel({
                 <p>
                   <Trans>
                     Data quality issues mark rows that can distort analysis:
-                    possible duplicates or projects without published financial
-                    progress.
+                    projects without published financial progress.
                   </Trans>
                 </p>
                 <p>

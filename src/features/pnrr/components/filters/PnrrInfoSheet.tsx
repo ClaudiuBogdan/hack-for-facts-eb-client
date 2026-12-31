@@ -97,9 +97,9 @@ export function PnrrInfoSheet({
                   title={<Trans>Data quality signal</Trans>}
                   description={
                     <Trans>
-                      The project has a published-data issue, such as possible
-                      duplicate rows or missing financial progress. It does not
-                      automatically indicate wrongdoing or zero payments.
+                      The project has a published-data issue: missing financial
+                      progress. It does not automatically indicate wrongdoing or
+                      zero payments.
                     </Trans>
                   }
                 />
@@ -218,14 +218,13 @@ export function PnrrInfoSheet({
                 </InfoAccordionItem>
 
                 <InfoAccordionItem
-                  value="missing-duplicates"
-                  title={<Trans>Missing data and possible duplicates</Trans>}
+                  value="missing-data"
+                  title={<Trans>Missing data</Trans>}
                 >
                   <Trans>
                     If a project does not have published financial progress in
                     the dataset, it does not automatically mean nothing was
-                    paid. And when we see very similar rows, we mark them as
-                    possible duplicates to make them easier to verify.
+                    paid.
                   </Trans>
                 </InfoAccordionItem>
 

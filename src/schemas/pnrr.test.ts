@@ -211,6 +211,17 @@ describe("pnrr search schema", () => {
     });
   });
 
+  it("opens the whole tab from a link to the check for duplicates, which runs no more", () => {
+    const link = (types: string) => `?view=anomalies&counties=${encodeURIComponent('["Cluj"]')}&dataQualitySignalTypes=${encodeURIComponent(types)}`;
+    const read = (types: string) => cleanPnrrSearch(parsePnrrSearchString(link(types), parsePnrrPageSearch));
+    expect(read('["duplicate-conflict"]')).toEqual({ view: "anomalies", counties: ["Cluj"] });
+    expect(read('["duplicate-conflict","large-missing-financial-progress"]')).toEqual({
+      view: "anomalies",
+      counties: ["Cluj"],
+      dataQualitySignalTypes: ["large-missing-financial-progress"],
+    });
+  });
+
   it("keeps anomaly info panel signal state", () => {
     expect(
       parsePnrrSearchString(

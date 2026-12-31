@@ -28,6 +28,13 @@ describe('PnrrInfoSheet', () => {
     expect(screen.queryByText(EXCEPTION)).not.toBeInTheDocument()
   })
 
+  it('promises no check for duplicates', () => {
+    render(<PnrrInfoSheet open onOpenChange={() => {}} leavesOutRepeatedContract={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Missing data' }))
+    expect(screen.getByText(/does not automatically mean nothing was paid\.$/)).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/duplicate/i)
+  })
+
   it('says of the payments only what a source confirms', () => {
     render(<PnrrInfoSheet open onOpenChange={() => {}} leavesOutRepeatedContract={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Amounts received and payments' }))

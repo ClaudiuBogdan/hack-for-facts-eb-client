@@ -484,7 +484,11 @@ export const PnrrSearchSchema = z.object({
     .optional()
     .default(PNRR_SEARCH_DEFAULTS.excludeMicro),
   anomalyTypes: z.array(z.string()).optional(),
-  dataQualitySignalTypes: z.array(z.string()).optional(),
+  // The check for duplicates runs no more: a link that asks for it opens the whole tab.
+  dataQualitySignalTypes: z
+    .array(z.string())
+    .transform((types) => types.filter((type) => type !== 'duplicate-conflict'))
+    .optional(),
   granularity: z
     .enum(['national', 'county', 'uat'])
     .optional()
