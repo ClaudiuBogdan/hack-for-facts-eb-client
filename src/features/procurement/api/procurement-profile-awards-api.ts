@@ -7,7 +7,7 @@ import { PROCUREMENT_PROFILE_MARKS_QUERY, profileAwardsResponseSchema, profileMa
 import { readConsistent } from './procurement-contract-award-api'
 
 /** A list's first page: the most a reader who is not signed in is given. */
-const PAGE = 50
+export const PROFILE_AWARDS_READ = 50
 
 /** The page's own scope in the analysis: an institution's purchases, or a firm's sales. */
 export const ownScope = (side: ProfileSide, cui: string) => (side === 'institution' ? { authorityCui: cui } : { supplierCui: cui })
@@ -18,7 +18,7 @@ export const scopeOfPeriod = (period: ProfilePeriod) => (period.through ? { from
 export interface ProfileAwards {
   /** The first day published (the floor). */
   readonly floor: string
-  /** The names view was not readable for the read: no winner carries a code or a name. */
+  /** The answer carries no winner's code or name. */
   readonly winnersUnnamed: boolean
   /** Every record of the period, framework agreements included; `rows` are the first 50 in the order asked. */
   readonly total: number
@@ -35,7 +35,7 @@ export interface ProfileAwardsRequest {
 
 /** A page of the period's awards on a profile page, with their notices. */
 export async function fetchProfileAwards({ side, cui, window, sort }: ProfileAwardsRequest, signal?: AbortSignal): Promise<ProfileAwards> {
-  const variables = { cui, ...window, sort, size: PAGE }
+  const variables = { cui, ...window, sort, size: PROFILE_AWARDS_READ }
   const { list } = await readConsistent(
     () =>
       graphqlQuery<unknown>(procurementProfileAwardsQuery(side), variables, { operationName: 'ProcurementProfileAwards', signal }).then((data) =>
@@ -63,7 +63,7 @@ const amountOf = (text: string | null): number | null => (text === null || !Numb
 
 /** The period's largest contracts and orders, up to 50, with how many there are; null when the analysis abstains. They name no party. */
 export async function fetchProfileMarks({ side, cui, period }: ProfileMarksRequest, signal?: AbortSignal): Promise<AwardMarks | null> {
-  const variables = { size: PAGE, scope: { grain: 'contract', ...ownScope(side, cui), ...scopeOfPeriod(period) } }
+  const variables = { size: PROFILE_AWARDS_READ, scope: { grain: 'contract', ...ownScope(side, cui), ...scopeOfPeriod(period) } }
   const { marks } = profileMarksResponseSchema.parse(await graphqlQuery<unknown>(PROCUREMENT_PROFILE_MARKS_QUERY, variables, { operationName: 'ProcurementProfileMarks', signal }))
   if (marks.total === null) return null
   return { total: Number(marks.total), rows: marks.items.map((item) => ({ id: item.id, day: item.date, title: item.title, amount: amountOf(item.valueRon) })) }

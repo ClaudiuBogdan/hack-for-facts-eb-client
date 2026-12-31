@@ -41,7 +41,7 @@ describe('fetchProfileAwards', () => {
     expect(call(1).query).toContain('buyer {')
   })
 
-  it('says the winners unnamed when their names could not be read', async () => {
+  it('says the winners unnamed when the answer carries no names', async () => {
     graphqlQuery.mockResolvedValue(answer('unavailable'))
     await expect(fetchProfileAwards({ side: 'institution', cui: '4364446', window, sort: 'awardDayDesc' })).resolves.toMatchObject({ winnersUnnamed: true })
   })

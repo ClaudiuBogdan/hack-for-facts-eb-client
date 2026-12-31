@@ -17,7 +17,7 @@ import { CaPartyName } from './contract-award-party'
 /** The deepest row a list reaches (the API's bound). */
 const LIST_DEPTH = 10_000
 
-/** Winners named on a row before „and N more winners" (not „firms": a withheld winner may be a person). */
+/** Winners named on a row before „and N more winners". */
 const WINNERS_SHOWN = 3
 /** The entity page's summary names two, in its narrower column. */
 const COMPACT_WINNERS_SHOWN = 2

@@ -7,6 +7,7 @@ import { HubLoadError, HubPending } from '@/features/statistics/components/hub/h
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
+import { PROFILE_AWARDS_READ } from '../../api/procurement-profile-awards-api'
 import { useBuyerContractAwards } from '../../hooks/use-procurement-contract-award'
 import { awardYears, institutionLinkOf } from '../../lib/buyer-links'
 import { isEmptyYear, type BuyerProfile, type SupplierRanking } from '../../lib/buyer-model'
@@ -286,6 +287,8 @@ export function WhoCard({ profile }: { readonly profile: BuyerProfile }) {
   // Direct purchases ranked by money; without any, the contract awards' winners by number.
   const grain: HomeGrain = direct ? 'direct' : 'contract'
   const ranking = direct ? profile.directSuppliers : profile.awardSuppliers
+  // The page lists a period's first contracts and agreements: „all the winners" is said only where it holds them all.
+  const listsAll = profile.awards.count !== null && profile.frameworks !== null && profile.awards.count + profile.frameworks <= PROFILE_AWARDS_READ
   return (
     <Card
       id="de-la-cine"
@@ -313,7 +316,7 @@ export function WhoCard({ profile }: { readonly profile: BuyerProfile }) {
         <>
           {/* The page's „De la cine" lists the direct purchases' firms; the contracts' winners stand with the contracts. */}
           <Door profile={profile} hash={direct ? 'de-la-cine' : 'contracte'}>
-            {direct ? <Trans>Toți furnizorii, an de an</Trans> : <Trans>Toți câștigătorii contractelor</Trans>}
+            {direct ? <Trans>Toți furnizorii, an de an</Trans> : listsAll ? <Trans>Toți câștigătorii contractelor</Trans> : <Trans>Contractele, pe anunțuri</Trans>}
           </Door>
           <AnalyticsLink
             search={institutionLinkOf(cui, { tip: direct ? 'directe' : 'contracte', period: profile.period, dupa: 'firma' })}
@@ -367,7 +370,10 @@ export function AwardsCard({ profile }: { readonly profile: BuyerProfile }) {
         data && !before && data.total > 0 ? (
           <>
             <Door profile={profile} hash="contracte">
-              {data.total > AWARDS_LISTED ? (
+              {/* The page lists a period's first contracts; „all of them" is said only where it holds them all. */}
+              {data.total > PROFILE_AWARDS_READ ? (
+                <Trans>Contractele, pe anunțuri</Trans>
+              ) : data.total > AWARDS_LISTED ? (
                 <Trans>
                   Toate cele {total} din {period}
                 </Trans>
