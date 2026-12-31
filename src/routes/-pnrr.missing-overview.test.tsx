@@ -146,17 +146,11 @@ describe('/pnrr while the overview is missing from the server’s memory', () =>
     expect(html.querySelector('header')?.textContent).toMatch(/3 ?projects/)
   })
 
-  it('stays a 200 that names no wait when only the publisher’s totals cannot be read: the figures are there', async () => {
-    expect((await serverAnswer('/pnrr')).response.status).toBe(503)
+  it('asks the API for the release alone: no totals that the page does not show', async () => {
     await buildTheOverview()
-    api.totals.mockRejectedValue(new Error('API down'))
 
-    const { response, html } = await serverAnswer('/pnrr')
-
-    expect(response.status).toBe(200)
-    expect(Object.fromEntries(response.headers)).toMatchObject({ 'cache-control': 'no-store' })
-    expect(response.headers.has('retry-after')).toBe(false)
-    expect(cardsLoading(html)).toBe(false)
+    expect((await serverAnswer('/pnrr')).response.status).toBe(200)
+    expect(api.totals).not.toHaveBeenCalled()
   })
 
   it('is a 503 under its own frame when the release itself cannot be read', async () => {
