@@ -261,7 +261,7 @@ describe('PnrrOverview', () => {
     expect(screen.getByText('Received from the EU')).toBeInTheDocument()
     expect(screen.getByText('0')).toBeInTheDocument()
     expect(screen.getByText('110')).toBeInTheDocument()
-    expect(screen.getByText('Includes active and withdrawn projects')).toBeInTheDocument()
+    expect(screen.getByText('Project payments').parentElement).toHaveTextContent(/^Project payments110 EUR$/)
     expect(screen.queryByText('What changed')).not.toBeInTheDocument()
   })
 

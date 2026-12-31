@@ -1,6 +1,9 @@
 import type { GqlReportType } from '@/schemas/reporting'
 import type { ChallengeLocale } from '../../types'
 
+/** Whom the notes above the figures speak of. A secondary creditor's totals hold its own money and that of the institutions financed through it. */
+export type ExplainerSubject = 'city-hall' | 'entity' | 'secondary-creditor'
+
 export type ChallengeEntityAnalysisExplainerProps = {
   readonly locale: ChallengeLocale
   readonly reportType: Extract<
@@ -8,7 +11,7 @@ export type ChallengeEntityAnalysisExplainerProps = {
     'PRINCIPAL_AGGREGATED' | 'SECONDARY_AGGREGATED' | 'DETAILED'
   >
   readonly inflationAdjusted: boolean
-  readonly copyVariant?: 'city-hall' | 'entity'
+  readonly copyVariant?: ExplainerSubject
 }
 
 /** Law 304/2022 on the organisation of the courts, in the site's legislation (`CourtCodesLine` and the page's Markdown). */
@@ -42,6 +45,18 @@ export const EXPLAINER_COPY = {
       expandedContext:
         'În practică, această vedere este utilă când vrei imaginea completă a banilor administrați prin același ordonator principal de credite. O vedere detaliată, la nivel de entitate sau linie bugetară, poate arăta alte totaluri pentru că separă fiecare entitate și coboară mai mult în structură.',
     },
+    secondaryCreditor: {
+      aggregatedPrimary:
+        'Datele din această pagină vin din execuții bugetare agregate la nivel de ordonator secundar de credite. Asta înseamnă că totalurile includ atât execuțiile raportate direct de entitate, cât și instituțiile finanțate prin ea.',
+      detailedPrimary:
+        'Datele din această pagină arată doar execuțiile raportate direct de această entitate. Instituțiile finanțate prin ea nu sunt incluse.',
+      aggregatedSecondary:
+        'Sumele pot fi mai mari decât execuțiile directe ale entității: ele reflectă banii administrați împreună cu instituțiile din aceeași structură de finanțare.',
+      detailedSecondary:
+        'Dacă revii la varianta agregată, sumele pot fi mai mari decât execuțiile directe ale entității, pentru că includ și instituțiile din aceeași structură de finanțare.',
+      expandedContext:
+        'În practică, această vedere este utilă când vrei imaginea completă a banilor administrați prin același ordonator secundar de credite. O vedere detaliată, la nivel de entitate sau linie bugetară, poate arăta alte totaluri pentru că separă fiecare entitate și coboară mai mult în structură.',
+    },
     inflationAdjusted:
       'Sumele sunt ajustate la inflație, iar valorile din anii anteriori sunt recalculate în prețurile aceluiași an de referință.',
     inflationContext:
@@ -74,12 +89,26 @@ export const EXPLAINER_COPY = {
       expandedContext:
         'In practice, this view is useful when you want the full picture of the money managed through the same main creditor. A detailed view, at entity or budget-line level, can show different totals because it separates each entity and goes deeper into the structure.',
     },
+    secondaryCreditor: {
+      aggregatedPrimary:
+        'This page uses aggregate execution data at the secondary-creditor level. That means the totals include both the execution reported directly by the entity and the institutions financed through it.',
+      detailedPrimary:
+        'This page shows only the execution reported directly by this entity. Institutions financed through it are not included.',
+      aggregatedSecondary:
+        'Totals can be higher than the entity direct execution alone because they reflect money managed together with institutions in the same funding structure.',
+      detailedSecondary:
+        'If you switch back to the aggregate view, totals can be higher than the entity direct execution alone because they also include institutions in the same funding structure.',
+      expandedContext:
+        'In practice, this view is useful when you want the full picture of the money managed through the same secondary creditor. A detailed view, at entity or budget-line level, can show different totals because it separates each entity and goes deeper into the structure.',
+    },
     inflationAdjusted:
       'Amounts are inflation-adjusted, and earlier years are recalculated using the same reference-year prices.',
     inflationContext:
       'Inflation adjustment uses the consumer price index published by the National Institute of Statistics. Without this adjustment, values from earlier years look smaller than they really are because inflation reduces purchasing power. For example, 1 million RON in 2015 had significantly more purchasing power than in the selected comparison year. The adjustment removes that effect so the increases or decreases you see reflect real changes in spending or revenue, not inflation alone.',
   },
 } as const
+
+export const SUBJECT_COPY = { 'city-hall': 'cityHall', entity: 'entity', 'secondary-creditor': 'secondaryCreditor' } as const satisfies Record<ExplainerSubject, keyof typeof EXPLAINER_COPY.ro>
 
 /**
  * The explainer's first paragraph for the page's markdown for agents: what the
@@ -93,7 +122,7 @@ export function resolveEntityExplainerParagraph({
   copyVariant = 'city-hall',
 }: ChallengeEntityAnalysisExplainerProps): string {
   const copy = EXPLAINER_COPY[locale]
-  const subjectCopy = copyVariant === 'entity' ? copy.entity : copy.cityHall
+  const subjectCopy = copy[SUBJECT_COPY[copyVariant]]
   const primary = reportType !== 'DETAILED' ? subjectCopy.aggregatedPrimary : subjectCopy.detailedPrimary
   return inflationAdjusted ? `${primary} ${copy.inflationAdjusted}` : primary
 }

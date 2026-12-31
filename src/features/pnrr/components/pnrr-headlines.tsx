@@ -1,4 +1,6 @@
 import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
+import { Link } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
 import {
   Collapsible,
@@ -6,7 +8,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { cn, formatCurrency, formatNumber, getUserLocale } from '@/lib/utils'
-import type { PnrrAggregates } from '@/schemas/pnrr'
+import { cleanPnrrSearch, type PnrrAggregates, type PnrrRepeatedContract, type PnrrSearchState } from '@/schemas/pnrr'
 import type { Currency } from '@/schemas/charts'
 import { convertPnrrValue, formatPnrrCurrency } from '../lib/formatting'
 import { formatPnrrSourceDate } from '../lib/pnrr-release-context'
@@ -24,7 +26,7 @@ export type PnrrOverviewMetricStats = Pick<
   | 'noFinancialProgressCount'
   | 'loanTotal'
 > &
-  Partial<Pick<PnrrAggregates, 'grantTotal' | 'mixedTotal'>>
+  Partial<Pick<PnrrAggregates, 'grantTotal' | 'mixedTotal' | 'repeatedContract'>>
 
 // Reviewed MIPE comparison (PNRR-SVVW). Only this publication has a verified
 // comparison to our previous release. Never carry it forward to a new snapshot.
@@ -44,7 +46,7 @@ function Figure({
 }: {
   readonly label: string
   readonly value: number | null
-  readonly note: string
+  readonly note?: string
   readonly currency?: Currency
   readonly sourceCurrency?: 'EUR' | 'RON'
 }) {
@@ -90,9 +92,11 @@ function Figure({
         )}
         {original && <span className="sr-only"> ({original})</span>}
       </dd>
-      <dd className="text-xs leading-4 text-[var(--pnrr-muted)] sm:text-sm sm:leading-5 lg:min-h-10">
-        {available ? note : t`Unavailable for this release`}
-      </dd>
+      {(note || !available) && (
+        <dd className="text-xs leading-4 text-[var(--pnrr-muted)] sm:text-sm sm:leading-5 lg:min-h-10">
+          {available ? note : t`Unavailable for this release`}
+        </dd>
+      )}
     </div>
   )
 }
@@ -153,7 +157,6 @@ export function PnrrHeadlines({
               label={t`Project payments`}
               sourceCurrency="EUR"
               value={payments}
-              note={t`Includes active and withdrawn projects`}
             />
           </>
         )}
@@ -178,6 +181,45 @@ function releaseInstant(value: string | null | undefined) {
   if (!/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(iso)) return null
   const instant = new Date(iso)
   return Number.isFinite(instant.getTime()) ? instant : null
+}
+
+/** In lei whatever the page's currency: it explains the ministry's list. */
+function RepeatedContractNote({ contract }: { readonly contract: PnrrRepeatedContract }) {
+  const total = formatNumber((contract.totalValueRon ?? 0) / 1e9)
+  const vat = formatNumber(contract.vatValueRon)
+  const counted = formatNumber(contract.countedRon / 1e9)
+  const leftOut = formatNumber(contract.leftOutRon / 1e9)
+  const projectNumber = contract.engagementId
+
+  return (
+    <div className="space-y-1 sm:col-span-2">
+      <h3 className="font-bold">{t`One contract counted once`}</h3>
+      <p>
+        <Trans>
+          The A7 motorway, Bacău–Pașcani section, is on the MIPE list in two rows, each with the value of the whole
+          contract: RON {total} billion, with the same VAT, RON {vat}. We count it once, with the row updated more
+          recently: RON {counted} billion in EU funding. The other row, with RON {leftOut} billion, is left out of the
+          totals. Check it in project{' '}
+          <Link
+            to="/pnrr"
+            search={(previous) =>
+              cleanPnrrSearch({
+                ...(previous as Partial<PnrrSearchState>),
+                view: 'overview',
+                panel: 'project',
+                panelProjectId: contract.projectId,
+              })
+            }
+            resetScroll={false}
+            className="font-bold underline underline-offset-4"
+          >
+            {projectNumber}
+          </Link>
+          .
+        </Trans>
+      </p>
+    </div>
+  )
 }
 
 export function PnrrOverviewDetails({
@@ -249,6 +291,7 @@ export function PnrrOverviewDetails({
               <p>{t`${formatNumber(decemberComparison.absent)} no longer appear and ${formatNumber(decemberComparison.added)} were added. Absence from the list does not confirm cancellation.`}</p>
             </div>
           )}
+          {stats.repeatedContract && <RepeatedContractNote contract={stats.repeatedContract} />}
           {stats.grantTotal != null && stats.mixedTotal != null && (
             <div className="space-y-1">
               <h3 className="font-bold">{t`${listed} in listed EU funding · ${records} records`}</h3>

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { sourceTallies } from '@/features/public-enterprises/lib/authority-portfolio-model'
 import { listTallyLabel } from '@/features/public-enterprises/lib/authority-portfolio-text'
 import { formatLei } from '@/features/public-enterprises/lib/hub-format'
-import { orderStatuses, pnrrStatusLabel, pnrrTone, type EnterprisesModel, type PnrrModel } from './entity-connected-data'
+import { orderStatuses, pnrrStatusLabel, pnrrTone, SEVERAL_STATES, type EnterprisesModel, type PnrrModel } from './entity-connected-data'
 
 /** The connected cards' and views' numbers, tones and words, in the page's language (no components here). */
 
@@ -68,7 +68,7 @@ export function projectsPhrase(count: number, locale: PageLocale): string {
 export function statusParts(model: PnrrModel): readonly TallyPart[] {
   return orderStatuses(model.statuses).map((status) => ({
     key: status.value,
-    label: pnrrStatusLabel(status.value) ?? t`Fără stare`,
+    label: status.value === SEVERAL_STATES ? t`Stări diferite` : (pnrrStatusLabel(status.value) ?? t`Fără stare`),
     count: status.count,
     tone: pnrrTone(status.value),
   }))

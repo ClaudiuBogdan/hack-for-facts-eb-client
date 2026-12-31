@@ -23,7 +23,6 @@ const CHALLENGE_ENTITY_EXPENSE_TYPE_ORDER = [
   ...CHALLENGE_ENTITY_ANALYSIS_EXPENSE_TYPE_VALUES,
 ] as const satisfies readonly (ChallengeEntityAnalysisExpenseType | undefined)[]
 const DEFAULT_TREEMAP_FILTER_STATE = {
-  reportType: 'PRINCIPAL_AGGREGATED',
   normalization: 'total',
   treemapAccountCategory: 'ch',
   expenseType: undefined,
@@ -31,7 +30,6 @@ const DEFAULT_TREEMAP_FILTER_STATE = {
   treemapDepth: 'chapter',
 } as const satisfies Pick<
   ChallengeEntityAnalysisPageState,
-  | 'reportType'
   | 'normalization'
   | 'treemapAccountCategory'
   | 'expenseType'
@@ -72,7 +70,6 @@ function getNextExpenseType(
 function hasNonDefaultTreemapFilters(
   state: Pick<
     ChallengeEntityAnalysisPageState,
-    | 'reportType'
     | 'normalization'
     | 'treemapAccountCategory'
     | 'expenseType'
@@ -82,7 +79,6 @@ function hasNonDefaultTreemapFilters(
   >,
 ) {
   return (
-    state.reportType !== DEFAULT_TREEMAP_FILTER_STATE.reportType ||
     state.normalization !== DEFAULT_TREEMAP_FILTER_STATE.normalization ||
     state.treemapAccountCategory !==
     DEFAULT_TREEMAP_FILTER_STATE.treemapAccountCategory ||
@@ -254,8 +250,7 @@ export function EntityBudgetDistributionFrame(props: FrameProps) {
     treemapAccountCategory === 'ch'
       ? pageCopy.showRevenue
       : pageCopy.showSpending
-  const showsResetTreemapFiltersButton = hasNonDefaultTreemapFilters({
-    reportType: selectedReportType,
+  const showsResetTreemapFiltersButton = selectedReportType !== resetReportType || hasNonDefaultTreemapFilters({
     normalization: normalizationMode,
     treemapAccountCategory,
     expenseType,

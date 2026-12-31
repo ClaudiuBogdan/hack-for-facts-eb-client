@@ -197,7 +197,9 @@ vi.mock("./filters/PnrrFilterSheet", () => ({
 }));
 
 vi.mock("./filters/PnrrInfoSheet", () => ({
-  PnrrInfoSheet: () => null,
+  PnrrInfoSheet: ({ leavesOutRepeatedContract }: { readonly leavesOutRepeatedContract: boolean }) => (
+    <div data-testid="pnrr-help" data-leaves-out={String(leavesOutRepeatedContract)} />
+  ),
 }));
 
 vi.mock("./table/PnrrExportButton", () => ({
@@ -526,6 +528,51 @@ describe("PnrrDashboard", () => {
     expect(Number(total.textContent)).toBeCloseTo(value);
     expect(screen.getByText(note)).toBeInTheDocument();
   });
+
+  it.each(["projects", "map", "beneficiaries", "anomalies"] as const)(
+    "explains the contract counted once at the bottom of the %s tab, where the help points, only while it applies",
+    async (view) => {
+      vi.mocked(usePnrrFilterState).mockReturnValue(withView(view));
+      const answer = queryResult({ data: { mapModel: {}, rows: [], totalCount: 0 } });
+      for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrAnomalyModel]) {
+        vi.mocked(hook).mockReturnValue(answer);
+      }
+      const show = (repeatedContract: PnrrServerOverview["overview"]["aggregates"]["repeatedContract"]) => {
+        const summary = makeServerOverview();
+        const aggregates = { ...summary.overview.aggregates, repeatedContract };
+        vi.mocked(usePnrrServerOverview).mockReturnValue(
+          queryResult({ data: { ...summary, overview: { ...summary.overview, aggregates } } }),
+        );
+        return render(<PnrrDashboard />);
+      };
+
+      const applies = show({
+        engagementId: "3239556054",
+        projectId: "key:project-a7",
+        totalValueRon: 7_064_254_626.16,
+        vatValueRon: 1_119_214_525.65,
+        countedRon: 5_323_694_540.96,
+        leftOutRon: 2_026_586_800,
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Project data details|What changed/ }));
+      expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
+      expect(screen.getByTestId("pnrr-help")).toHaveAttribute("data-leaves-out", "true");
+
+      // The help is open to the reader while the tab loads and after it failed: so is what it points to.
+      for (const state of [{ isLoading: true }, { error: new Error("down") }]) {
+        for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrAnomalyModel]) {
+          vi.mocked(hook).mockReturnValue(queryResult(state));
+        }
+        applies.rerender(<PnrrDashboard />);
+        expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
+      }
+      applies.unmount();
+
+      show(null);
+      expect(screen.queryByRole("button", { name: /Project data details|What changed/ })).not.toBeInTheDocument();
+      expect(screen.getByTestId("pnrr-help")).toHaveAttribute("data-leaves-out", "false");
+    },
+  );
 
   it("converts filtered RON funding without using the national allocation", () => {
     vi.mocked(usePnrrFilterState).mockReturnValue(

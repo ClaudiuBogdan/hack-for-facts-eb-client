@@ -38,6 +38,18 @@ describe('ChallengeCommitmentsExplainer', () => {
     ).toBeInTheDocument()
   })
 
+  it.each([
+    ['ro', 'SECONDARY_AGGREGATED', /agregate la nivel de ordonator secundar\. .*instituțiile finanțate prin ea\./, /ordonator(ul)? principal/],
+    ['ro', 'DETAILED', /Instituțiile finanțate prin ea nu sunt incluse\./, /ordonator(ul)? principal/],
+    ['en', 'SECONDARY_AGGREGATED', /at the secondary-creditor level\. .*the institutions financed through it\./, /main creditor/],
+    ['en', 'DETAILED', /Institutions financed through it are not included\./, /main creditor/],
+  ] as const)('never speaks of a main creditor to a secondary one (%s, %s)', (locale, reportType, words, wrong) => {
+    const { container } = render(<ChallengeCommitmentsExplainer locale={locale} subject="secondary-creditor" reportType={reportType} inflationAdjusted={false} isPerCapita={false} />)
+    fireEvent.click(screen.getByRole('button', { name: /Citește mai mult|Read more/ }))
+    expect(container).toHaveTextContent(words)
+    expect(container).not.toHaveTextContent(wrong)
+  })
+
   it('renders in English', () => {
     render(
       <ChallengeCommitmentsExplainer

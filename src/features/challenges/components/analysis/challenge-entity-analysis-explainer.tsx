@@ -3,7 +3,7 @@ import { Info } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { EXPLAINER_COPY, type ChallengeEntityAnalysisExplainerProps } from './challenge-entity-analysis-explainer-copy'
+import { EXPLAINER_COPY, SUBJECT_COPY, type ChallengeEntityAnalysisExplainerProps } from './challenge-entity-analysis-explainer-copy'
 import {
   CHALLENGE_ENTITY_EXPLAINER_CARD_CLASS_NAME,
   CHALLENGE_ENTITY_EXPLAINER_CONTENT_CLASS_NAME,
@@ -12,6 +12,8 @@ import { unadjustedYearMessage } from './challenge-entity-unadjusted-year'
 import { WarningLine } from './challenge-entity-warning-line'
 
 type ExplainerProps = ChallengeEntityAnalysisExplainerProps & {
+  /** The institution makes no other report than the shown one: nothing is said of another. */
+  readonly onlyReport?: boolean
   /** The API's CPI base year: the warning on real values names its prices. */
   readonly realBaseYear?: number | null
   /** Switches the page to nominal values; absent, the warning offers no switch (a route that forces the setting). */
@@ -33,6 +35,7 @@ export function ChallengeEntityAnalysisExplainer({
   reportType,
   inflationAdjusted,
   copyVariant = 'city-hall',
+  onlyReport = false,
   realBaseYear = null,
   onShowNominal,
   notAdjustedYear = null,
@@ -43,8 +46,7 @@ export function ChallengeEntityAnalysisExplainer({
 }: ExplainerProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const copy = EXPLAINER_COPY[locale]
-  const subjectCopy =
-    copyVariant === 'entity' ? copy.entity : copy.cityHall
+  const subjectCopy = copy[SUBJECT_COPY[copyVariant]]
   const primaryParagraph =
     reportType !== 'DETAILED'
       ? subjectCopy.aggregatedPrimary
@@ -94,9 +96,7 @@ export function ChallengeEntityAnalysisExplainer({
             {isExpanded ? (
               <div className="space-y-3">
                 {reportLine ? <p className="text-sm leading-6 text-muted-foreground">{primaryParagraph}</p> : null}
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {secondaryParagraph}
-                </p>
+                {onlyReport ? null : <p className="text-sm leading-6 text-muted-foreground">{secondaryParagraph}</p>}
                 <p className="text-sm leading-6 text-muted-foreground">
                   {subjectCopy.expandedContext}
                 </p>
