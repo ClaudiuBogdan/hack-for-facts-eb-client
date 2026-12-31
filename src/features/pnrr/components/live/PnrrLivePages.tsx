@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Trans } from "@lingui/react/macro";
-import { t } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -1596,6 +1596,11 @@ function ProjectProgressMetric({
   );
 }
 
+/** The rows of the ministry's list that make one project; rows of the same day are not updates. */
+function recordsPhrase(count: number): string {
+  return plural(count, { one: "# record", other: "# records" });
+}
+
 export function PnrrLiveProjectPage({
   projectKey,
 }: {
@@ -1793,7 +1798,7 @@ export function PnrrLiveProjectPage({
                 value={projectData.physicalProgressRatio}
                 note={
                   history.data
-                    ? t`${history.data.length} source updates available`
+                    ? recordsPhrase(history.data.length)
                     : t`Update history loads independently`
                 }
               />
@@ -1952,9 +1957,7 @@ export function PnrrLiveProjectPage({
                   </span>
                   <span className="mt-1 block text-sm text-[var(--pnrr-muted)]">
                     {history.data ? (
-                      <Trans>
-                        {history.data.length} updates reported by MIPE
-                      </Trans>
+                      recordsPhrase(history.data.length)
                     ) : (
                       <Trans>Open to inspect source updates</Trans>
                     )}
@@ -2000,7 +2003,7 @@ export function PnrrLiveProjectPage({
                       <tbody>
                         {(history.data ?? []).map((snapshot) => (
                           <tr
-                            key={snapshot.projectKey}
+                            key={snapshot.sourceObservationId}
                             className="border-t border-[var(--pnrr-border)]"
                           >
                             <td className="p-3">

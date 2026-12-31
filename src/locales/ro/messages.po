@@ -266,9 +266,13 @@ msgid "· Anii: analiza bilanțurilor, ediția {releaseId}, publicată pe {relea
 msgstr "· Anii: analiza bilanțurilor, ediția {releaseId}, publicată pe {releaseDay}"
 
 #. placeholder {0}: project.contractNumber
-#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:208
-msgid "· contract {0}"
-msgstr "· contract {0}"
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:214
+msgid "contract {0}"
+msgstr "contract {0}"
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:71
+msgid "Stări diferite"
+msgstr "Stări diferite"
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:96
 msgid "· Populația rezidentă la 1 ianuarie. Estimarea pentru 2026 este provizorie."
@@ -65268,10 +65272,6 @@ msgstr "Stări"
 #: src/features/public-enterprises/components/enterprise/enterprise-parts.tsx:70
 msgid "stări diferite"
 msgstr "stări diferite"
-
-#: src/features/private-companies/components/search/private-company-result-card.tsx:21
-#~ msgid "Stări diferite"
-#~ msgstr "Stări diferite"
 
 #: src/features/private-companies/lib/company-profile-text.ts:61
 #~ msgid "Stări diferite în registru"
