@@ -210,7 +210,20 @@ describe('get_legislation_results', () => {
     expect(out['changesMayBeMissingAfter']).toBe(LEGAL_CHANGES_KNOWN_UNTIL)
     expect(out).toMatchObject({ status: 'ready', outcome: 'matches', lead: { actId: '72159', citation: 'Legea nr. 98/2016', reportedStatus: 'modificat', url: `${SITE}/legislation/acts/72159` } })
     expect(out['rows']).toEqual([expect.objectContaining({ actId: '80000', reportedStatus: null, automatedDescription: 'Rezumat automat.', issuer: { slug: 'parlamentul', label: expect.any(String) } })])
-    expect(out['search']).toMatchObject({ engine: 'opensearch', searched: 'numbers-names-titles-and-text', totalMatches: 2, totalIsLowerBound: false, repealedActsIncluded: false })
+    expect(out['search']).toMatchObject({ engine: 'opensearch', searched: 'numbers-names-titles-and-text', totalMatches: 2, totalIsLowerBound: false, repealedActsIncluded: true })
+  })
+
+  it('says whether the list can hold repealed acts, as the page searches', async () => {
+    const included = async (q: string, search: Record<string, unknown> = {}) =>
+      ((await read({ q, filters: readSearchFilters(search), answer: { status: 'ready', data: answerOf([actHit('80000', 'HG nr. 395/2016', null)]), stale: false } }))['search'] as { readonly repealedActsIncluded: boolean }).repealedActsIncluded
+    expect(await included('codul muncii')).toBe(false)
+    // One citation and no filter finds its act whatever its status.
+    expect(await included('Legea 98/2016')).toBe(true)
+    expect(await included('Legea 98/2016', { tip: 'lege' })).toBe(false)
+    expect(await included('codul muncii', { historical: true })).toBe(true)
+    expect(await included('codul muncii', { stare: 'abrogat' })).toBe(true)
+    // One status by name, and no repealed act among them.
+    for (const stare of ['in-vigoare', 'abrogat-partial', 'iesit-din-vigoare']) expect(await included('Legea 98/2016', { stare }), stare).toBe(false)
   })
 
   it('says with the lead which law rejected an ordinance, as the card does', async () => {
