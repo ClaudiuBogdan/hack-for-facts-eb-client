@@ -1,30 +1,21 @@
 import { i18n } from "@lingui/core";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ExternalLink, Sparkles } from "lucide-react";
-import type { SupportedLocale } from "@/lib/i18n";
 import type { ParliamentMember } from "@/schemas/parliament";
-import { formatMemberName, getRecordTitle, parliamentIntlLocale } from "../lib/formatting";
+import { formatMemberName, formatVoteDayLong, getRecordTitle } from "../lib/formatting";
 import { useParliamentMemberProfile } from "../hooks/use-parliament-data";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { memberDetailNoticeClassName } from "../lib/member-detail-theme";
 import { AiSummaryCard } from "./ai-summary-card";
 import { MemberProfileActivityRow } from "./member-profile-activity-row";
 import { MemberProfileSectionHeader } from "./member-profile-section-header";
+import { MemberTabPending } from "./member-tab-pending";
 import { ParliamentInlineLoadError } from "./parliament-load-error-page";
 
 type Props = {
   readonly member: ParliamentMember;
 };
-
-function formatActivityDate(isoDate: string, locale: SupportedLocale): string {
-  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(isoDate));
-}
 
 function getQuestionStatusLabel(
   status: "raspuns" | "fara_raspuns_inregistrat",
@@ -36,7 +27,7 @@ function getQuestionStatusLabel(
 
 /** Written questions and interpellations tab */
 export function MemberIntrebariTab({ member }: Props) {
-  const { data, isLoading, isError, refetch } = useParliamentMemberProfile(
+  const { data, isPending, isError, refetch } = useParliamentMemberProfile(
     member.memberId,
   );
   const memberName = formatMemberName(member.firstName, member.lastName);
@@ -44,8 +35,15 @@ export function MemberIntrebariTab({ member }: Props) {
   const title = t`Întrebări și interpelări`;
   const intro = t`Întrebările și interpelările adresate de ${memberName} instituțiilor responsabile.`;
 
-  if (isLoading) {
-    return <Skeleton className="h-48 w-full rounded-none" />;
+  if (isPending) {
+    return (
+      <MemberProfileSectionHeader
+        title={title}
+        intro={intro}
+      >
+        <MemberTabPending />
+      </MemberProfileSectionHeader>
+    );
   }
 
   if (isError) {
@@ -106,7 +104,7 @@ export function MemberIntrebariTab({ member }: Props) {
       <div className="space-y-4">
         {questions.length > 0 ? (
           questions.map((entry) => {
-            const submitted = entry.submittedAt ? formatActivityDate(entry.submittedAt, locale) : undefined;
+            const submitted = entry.submittedAt ? formatVoteDayLong(entry.submittedAt, locale) : undefined;
             return (
             <div key={entry.questionId} className="space-y-3">
               <MemberProfileActivityRow

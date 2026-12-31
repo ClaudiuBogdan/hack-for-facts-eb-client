@@ -188,7 +188,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
             plenului, grupate pe ședințe.
           </Trans>{' '}
           <Trans>
-            Puteți consulta și lista completă de voturi din{' '}
+            Puteți consulta și lista de voturi din{' '}
             <Link
               to="/parlament/voturi"
               search={withParliamentSiteKeys({ chamber: member.chamber }) as never}
@@ -202,7 +202,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
               search={withParliamentSiteKeys({ vorbitor: member.memberId }) as never}
               className="font-semibold text-parliament-fg underline underline-offset-4 hover:text-parliament-link"
             >
-              căuta în toate stenogramele Parlamentului
+              căuta în stenogramele Parlamentului
             </Link>
             .
           </Trans>
@@ -271,7 +271,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
           Cardurile afișează rezumatul fiecărei luări de cuvânt; transcrierea
           completă apare acolo unde a fost încărcată din stenogramă. Acolo unde
           intervenția are o poziție dovedită în stenogramă, cardul duce la locul
-          ei exact în textul integral al ședinței.
+          ei exact în textul ședinței.
         </Trans>
       </p>
 
@@ -329,7 +329,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
                     )}
                   >
                     <BookOpen className="h-3.5 w-3.5" aria-hidden />
-                    <Trans>Stenograma completă a ședinței</Trans>
+                    <Trans>Stenograma ședinței</Trans>
                   </Link>
                 ) : null}
               </div>

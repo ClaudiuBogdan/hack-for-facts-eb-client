@@ -31,6 +31,7 @@ describe('the excerpt is stated, counted and reversible', () => {
     expect(
       screen.getByText('Extras filtrat — nu este stenograma integrală.'),
     ).toBeInTheDocument()
+    expect(screen.getByText('Ordinea de zi, intervențiile celorlalți vorbitori și notările din sală nu sunt afișate.')).toBeInTheDocument()
     expect(
       screen.getByText(/Ordinea de zi, intervențiile celorlalți vorbitori/),
     ).toBeInTheDocument()
@@ -66,7 +67,7 @@ describe('the excerpt is stated, counted and reversible', () => {
     renderNotice()
     expect(screen.getByRole('status').className).not.toContain('print:hidden')
     expect(
-      screen.getByRole('button', { name: 'Arată stenograma integrală' })
+      screen.getByRole('button', { name: 'Arată stenograma' })
         .className,
     ).toContain('print:hidden')
   })
@@ -74,7 +75,7 @@ describe('the excerpt is stated, counted and reversible', () => {
   it('offers ONE click back to the whole sitting', async () => {
     renderNotice()
     await userEvent.click(
-      screen.getByRole('button', { name: 'Arată stenograma integrală' }),
+      screen.getByRole('button', { name: 'Arată stenograma' }),
     )
     expect(onClear).toHaveBeenCalledWith()
   })
@@ -82,7 +83,7 @@ describe('the excerpt is stated, counted and reversible', () => {
   it('holds a SINGLE restore-full action, never a pair', () => {
     renderNotice({ linkedOutsideExcerpt: true })
     expect(
-      screen.getAllByRole('button', { name: 'Arată stenograma integrală' }),
+      screen.getAllByRole('button', { name: 'Arată stenograma' }),
     ).toHaveLength(1)
   })
 })
