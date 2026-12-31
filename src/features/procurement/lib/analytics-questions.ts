@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import { DEFAULT_QUERY, POPULATIONS, repaired, takesFilter, type FilterKey, type PopulationId, type Query } from './analytics-model'
+import { DEFAULT_QUERY, POPULATIONS, groupProblem, repaired, takesFilter, type FilterKey, type GroupBy, type PopulationId, type Query } from './analytics-model'
 import { SEAP_WHOLE_YEAR } from './direct-years'
 
 /**
@@ -19,6 +19,8 @@ export interface Question {
   readonly query: Query
   /** The filters the question is about: without one it would be another, wider question (PROC-003). */
   readonly asks: readonly FilterKey[]
+  /** The grouping that answers it: by another one the page would answer another question. */
+  readonly answeredBy: GroupBy
   readonly trap?: MessageDescriptor
 }
 
@@ -39,13 +41,14 @@ function question(id: string, group: QuestionGroup, text: MessageDescriptor, pat
       return repaired(raw)
     },
     asks,
+    answeredBy: raw.dupa,
     ...(trap ? { trap } : {}),
   }
 }
 
-/** Whether the question's population takes every filter it is about: one it cannot take is not offered (PROC-003). */
+/** Whether the page can answer the question itself: its population takes every filter it is about (PROC-003) and groups by what answers it (PROC-002). */
 export function questionServed(question: Question): boolean {
-  return question.asks.every((key) => takesFilter(question.query.tip, key))
+  return question.asks.every((key) => takesFilter(question.query.tip, key)) && groupProblem(question.query, question.answeredBy) === null
 }
 
 export const QUESTION_GROUPS: readonly { readonly id: QuestionGroup; readonly title: MessageDescriptor }[] = [
