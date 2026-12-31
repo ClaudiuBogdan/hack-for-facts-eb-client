@@ -183,6 +183,25 @@ describe('parliament list heads: page one of each list is indexed, filters and l
     }
   })
 
+  it('is page one under an address that only carries a tag of whoever shared it', async () => {
+    const { buildParliamentListHead, isPageOne } = await import('./parliament-head')
+    // Facebook adds `fbclid` to every link that leaves it, a newsletter `utm_*`: neither is a filter of the list.
+    for (const search of [{ fbclid: 'abc' }, { utm_source: 'newsletter', utm_medium: 'email' }, { lang: 'ro', gclid: 'x' }]) {
+      expect(isPageOne(search)).toBe(true)
+      expect(canonicalOf(buildParliamentListHead({ page: 'agenda', siteUrl: SITE, locale: 'ro', search }))).toEqual(['https://transparenta.eu/parlament/agenda'])
+    }
+    expect(isPageOne({ fbclid: 'abc', q: 'buget' })).toBe(false)
+  })
+
+  it('counts every key a list reads as a filter', async () => {
+    const { isPageOne } = await import('./parliament-head')
+    const { ParliamentBillsListSearchSchema, ParliamentMembersListSearchSchema, ParliamentSpeechesSearchSchema, ParliamentVotesListSearchSchema } = await import('@/schemas/parliament-search')
+    const { parseAgendaSearch } = await import('../lib/agenda-format')
+    const { COMMITTEES_LIST_KEYS } = await import('../lib/committees-list-search')
+    const read = [ParliamentBillsListSearchSchema, ParliamentMembersListSearchSchema, ParliamentSpeechesSearchSchema, ParliamentVotesListSearchSchema].flatMap((schema) => Object.keys(schema.schema().shape))
+    for (const key of [...read, ...Object.keys(parseAgendaSearch({})), ...COMMITTEES_LIST_KEYS]) expect(isPageOne({ [key]: 'ceva' }), key).toBe(false)
+  })
+
   it('keeps a filtered list, a page size and a later page crawled but unindexed', async () => {
     const { buildParliamentListHead } = await import('./parliament-head')
     for (const search of [{ chamber: 'senat' }, { page: 2 }, { from: '2026-01-01' }, { pageSize: 50 }, { page: 1, pageSize: 10 }]) {

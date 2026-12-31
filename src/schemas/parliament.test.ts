@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MemberSpeechesSearchSchema,
   MemberVotesSearchSchema,
+  ParliamentSpeechesSearchSchema,
   ParliamentSearchSchema,
 } from './parliament'
 
@@ -81,6 +82,18 @@ describe('MemberVotesSearchSchema', () => {
     expect(() =>
       MemberVotesSearchSchema.parse({ from: 5, outcome: 42, an: {} }),
     ).not.toThrow()
+  })
+})
+
+describe('the year in an address', () => {
+  it.each([
+    ['transcripts', ParliamentSpeechesSearchSchema],
+    ['a member’s votes', MemberVotesSearchSchema],
+    ['a member’s speeches', MemberSpeechesSearchSchema],
+  ])('%s: an empty or impossible one is no year, never the year 0', (_page, schema) => {
+    for (const an of ['', ' ', 0, '0', null, true, 'x', 99999]) expect(schema.parse({ an }).an, String(an)).toBeUndefined()
+    expect(schema.parse({ an: 2024 }).an).toBe(2024)
+    expect(schema.parse({ an: '1996' }).an).toBe(1996)
   })
 })
 

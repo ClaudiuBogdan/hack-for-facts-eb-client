@@ -6,6 +6,8 @@ import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead, type BreadcrumbLevel, type RouteHeadImage, type SeoLocale } from '@/lib/page-head'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { createDegradedHeaders } from '@/lib/ssr/page-response'
+import { PARLIAMENT_BILLS_LIST_KEYS, PARLIAMENT_MEMBERS_LIST_KEYS, PARLIAMENT_VOTES_LIST_KEYS } from '@/schemas/parliament-search'
+import { COMMITTEES_LIST_KEYS } from '../lib/committees-list-search'
 import { parliamentListSection, type ParliamentListSectionId } from '../lib/parliament-sections'
 import { formatSittingHeadingDay, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
 
@@ -381,12 +383,23 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
   },
 }
 
+/** Every key a Parliament list reads from its address. Held to the lists' own schemas by a test. */
+const LIST_KEYS: ReadonlySet<string> = new Set([
+  ...PARLIAMENT_VOTES_LIST_KEYS,
+  ...PARLIAMENT_BILLS_LIST_KEYS,
+  ...PARLIAMENT_MEMBERS_LIST_KEYS,
+  ...COMMITTEES_LIST_KEYS,
+  ...['pagina', 'an'],
+  ...['view', 'camera', 'vorbitor', 'persoana', 'disponibilitate'],
+])
+
 /**
- * Keys that leave a list on its page one: the language and page 1 written out. A page size is a view of its own
- * (seo-ssr, 9 Dec 2026): `noindex,follow`, as a filter or a later page is.
+ * Keys that leave a list on its page one: the language, page 1 written out, and what no list reads: the tag of whoever
+ * shared the link (`fbclid`, `utm_*`). A page size is a view of its own (seo-ssr, 9 Dec 2026): `noindex,follow`, as a
+ * filter or a later page is.
  */
 export function isPageOne(search: Readonly<Record<string, unknown>>): boolean {
-  return Object.entries(search).every(([key, value]) => value === undefined || key === 'lang' || (key === 'page' && Number(value) === 1))
+  return Object.entries(search).every(([key, value]) => value === undefined || !LIST_KEYS.has(key) || (key === 'page' && Number(value) === 1))
 }
 
 /**
