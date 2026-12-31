@@ -645,7 +645,7 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
       // As the page says beside the status and the text: a repeal or an amendment published after this day may be
       // missing from both; null when the data is current.
       changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
-      // As the head states it („În vigoare din"); null when the page states none.
+      // As the head states it („Intrare în vigoare"); null when the page states none.
       entryIntoForce: act.entryIntoForce,
       // The publication the head states: the proven issue, the one sure gazette match, or the Portal's own masthead line.
       publication:

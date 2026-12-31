@@ -135,7 +135,7 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
     // An act served without a type (or with blanks for one) has no „Tip" to show: never a name over nothing.
     actType !== '' ? { name: t`Tip`, value: legalActTypeLabel(actType) } : null,
     act.issuerSlug ? { name: t`Emitent`, value: legalIssuerLabel(act.issuerSlug) } : null,
-    act.entryIntoForce ? { name: t`În vigoare din`, value: formatLegalDate(act.entryIntoForce, i18n.locale) } : null,
+    act.entryIntoForce ? { name: t`Intrare în vigoare`, value: formatLegalDate(act.entryIntoForce, i18n.locale) } : null,
     moCitation !== null ? { name: t`Publicat în`, value: t`Monitorul Oficial ${moCitation}`, wide: true, sources } : null,
   ]
   const facts = candidates.filter((fact): fact is Fact => fact !== null)
