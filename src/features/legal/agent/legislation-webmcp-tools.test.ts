@@ -186,6 +186,8 @@ describe('get_legislation_results', () => {
 
   it('says there is no question before one is asked', async () => {
     expect(await read({})).toMatchObject({ mode: 'none', status: 'no-question', question: null, url: `${SITE}/legislation/search` })
+    // The page shows no answer and no list then, whatever the address still says.
+    expect(await read({ q: 'codul', textTooLong: true })).toMatchObject({ mode: 'none', status: 'text-too-long', question: null })
   })
 
   it('answers loading, never the previous answer, while a question is read', async () => {
