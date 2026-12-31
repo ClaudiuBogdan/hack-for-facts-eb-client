@@ -23,6 +23,7 @@ import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DevelopmentRouteImport } from './routes/development'
 import { Route as EntitiesRouteRouteImport } from './routes/entities/route'
 import { Route as EntityAnalyticsRouteImport } from './routes/entity-analytics'
+import { Route as EurostatRouteImport } from './routes/eurostat'
 import { Route as InvestitiiPubliceRouteRouteImport } from './routes/investitii-publice/route'
 import { Route as JusticeRouteRouteImport } from './routes/justice/route'
 import { Route as MapRouteImport } from './routes/map'
@@ -306,6 +307,11 @@ const EntityAnalyticsRoute = EntityAnalyticsRouteImport.update({
 } as any).lazy(() =>
   import('./routes/entity-analytics.lazy').then((d) => d.Route),
 )
+const EurostatRoute = EurostatRouteImport.update({
+  id: '/eurostat',
+  path: '/eurostat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InvestitiiPubliceRouteRoute = InvestitiiPubliceRouteRouteImport.update({
   id: '/investitii-publice',
   path: '/investitii-publice',
@@ -1818,6 +1824,7 @@ export interface FileRoutesByFullPath {
   '/cookies': typeof CookiesRoute
   '/development': typeof DevelopmentRouteWithChildren
   '/entity-analytics': typeof EntityAnalyticsRoute
+  '/eurostat': typeof EurostatRoute
   '/map': typeof MapRoute
   '/mos-craciun': typeof MosCraciunRoute
   '/ngos': typeof NgosRouteWithChildren
@@ -2041,6 +2048,7 @@ export interface FileRoutesByTo {
   '/cookie-policy': typeof CookiePolicyRoute
   '/cookies': typeof CookiesRoute
   '/entity-analytics': typeof EntityAnalyticsRoute
+  '/eurostat': typeof EurostatRoute
   '/map': typeof MapRoute
   '/mos-craciun': typeof MosCraciunRoute
   '/ong': typeof OngRoute
@@ -2261,6 +2269,7 @@ export interface FileRoutesById {
   '/cookies': typeof CookiesRoute
   '/development': typeof DevelopmentRouteWithChildren
   '/entity-analytics': typeof EntityAnalyticsRoute
+  '/eurostat': typeof EurostatRoute
   '/map': typeof MapRoute
   '/mos-craciun': typeof MosCraciunRoute
   '/ngos': typeof NgosRouteWithChildren
@@ -2494,6 +2503,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/development'
     | '/entity-analytics'
+    | '/eurostat'
     | '/map'
     | '/mos-craciun'
     | '/ngos'
@@ -2717,6 +2727,7 @@ export interface FileRouteTypes {
     | '/cookie-policy'
     | '/cookies'
     | '/entity-analytics'
+    | '/eurostat'
     | '/map'
     | '/mos-craciun'
     | '/ong'
@@ -2936,6 +2947,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/development'
     | '/entity-analytics'
+    | '/eurostat'
     | '/map'
     | '/mos-craciun'
     | '/ngos'
@@ -3168,6 +3180,7 @@ export interface RootRouteChildren {
   CookiesRoute: typeof CookiesRoute
   DevelopmentRoute: typeof DevelopmentRouteWithChildren
   EntityAnalyticsRoute: typeof EntityAnalyticsRoute
+  EurostatRoute: typeof EurostatRoute
   MapRoute: typeof MapRoute
   MosCraciunRoute: typeof MosCraciunRoute
   NgosRoute: typeof NgosRouteWithChildren
@@ -3363,6 +3376,13 @@ declare module '@tanstack/react-router' {
       path: '/entity-analytics'
       fullPath: '/entity-analytics'
       preLoaderRoute: typeof EntityAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/eurostat': {
+      id: '/eurostat'
+      path: '/eurostat'
+      fullPath: '/eurostat'
+      preLoaderRoute: typeof EurostatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/investitii-publice': {
@@ -5426,6 +5446,7 @@ const rootRouteChildren: RootRouteChildren = {
   CookiesRoute: CookiesRoute,
   DevelopmentRoute: DevelopmentRouteWithChildren,
   EntityAnalyticsRoute: EntityAnalyticsRoute,
+  EurostatRoute: EurostatRoute,
   MapRoute: MapRoute,
   MosCraciunRoute: MosCraciunRoute,
   NgosRoute: NgosRouteWithChildren,

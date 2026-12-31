@@ -25,7 +25,7 @@ from shapely.geometry import shape
 from shapely.ops import polylabel
 
 SOURCE_SHA256 = "04342cdc1e3016bcd7db1630de95684d67b79fe3c8c460321e87aef469502394"
-TARGET = Path("src/development/prototypes/eurostat/atlas/geography.json")
+TARGET = Path("src/features/eurostat/explorer/atlas/geography.json")
 # ISO 3166 numeric IDs in Natural Earth to Eurostat geography codes.
 CODES = {
     "040": "AT",

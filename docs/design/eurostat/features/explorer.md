@@ -4,7 +4,7 @@
 
 ## Reading the comparison
 
-**Decision** · Start at `/development/eurostat/explorer` with Romania and the published EU-27 aggregate. Show the balance with its source sign. A negative value means net borrowing. Eurostat’s [ESA general government measure](https://ec.europa.eu/eurostat/cache/metadata/en/gov_10dd_esms.htm) differs from the national cash execution measure.
+**Decision** · Start at `/eurostat` with Romania and the published EU-27 aggregate. Show the balance with its source sign. A negative value means net borrowing. Eurostat’s [ESA general government measure](https://ec.europa.eu/eurostat/cache/metadata/en/gov_10dd_esms.htm) differs from the national cash execution measure.
 
 **Decision** · Compare observations in the same year, unit and statistical definition. When no year is specified, use the latest common year. A deliberately selected gap must remain visible. Show the number of member states reporting, use competition ranks for ties and exclude the EU aggregate. Report Romania minus its peer in percentage points, or index points for purchasing power.
 
@@ -14,11 +14,11 @@
 
 **Decision** · Start with an immediately legible chart, then offer the complete index on demand. Searching for “șomaj” should lead to the unemployment comparison. A product without a reviewed comparison opens its official table. The original standalone experiment included a raw dimension-code form. Keep that in the experiment until dimensions have readable labels and the app can distinguish valid joint selections from individual codes.
 
-**Decision** · The page renders from the sample on the server. An explicit refresh makes one credential-free direct request, with no referrer. While it runs, leave the prior figures visible. Adopt the response only when every indicator it carries passes validation. Include the dataset identifier, retrieval date, source update and status flags in the CSV. Preserve every member and the published aggregate.
+The published route renders the current or explicitly pinned release. Check for a newer release in the source tab. An unsuccessful check leaves the visible release intact. The development gallery remains on its saved sample.
 
 ### What a shared link preserves
 
-**Decision** · The link carries the selection. A fresh page opens the saved sample. If the link omits the year, the latest common year can differ between the sample and the refreshed version. To share the exact figures after refreshing, send the CSV. It covers the displayed indicator for all available countries and years, with the version in the `copy` column. A failed retry leaves the previous successful version available for export. The change count covers the current indicator, per country and year, so a change to both a value and its flag counts once.
+The link carries the selection. Add `publication` using the source tab to keep the figures as well. A missing pin means current at the next visit. An unknown pin shows an explicit recovery choice. The table and download use the release on screen.
 
 ## Data contract
 
@@ -46,7 +46,7 @@
 - A failed, delayed or malformed response leaves the last usable comparison intact. No automatic retry loop. Readers should see which version they are viewing.
 - Verify that a keyboard user can choose the year and peer and reach the exact numbers. At narrow widths the comparison comes before the ranking, and neither requires horizontal page scrolling.
 
-**Scope** · This is a local design prototype with real data. There is no production integration, live SLA, complete translation, scheduled sync or guarantee of availability across the full catalogue. Follow [Eurostat’s reuse guidance](https://ec.europa.eu/eurostat/help/copyright-notice) on attribution, translations and modified figures before publishing.
+**Scope** · The first-party route and gallery share the explorer. The following dated reviews describe earlier iterations, including the retired browser refresh.
 
 ## First prototype · 29 December 2026
 
