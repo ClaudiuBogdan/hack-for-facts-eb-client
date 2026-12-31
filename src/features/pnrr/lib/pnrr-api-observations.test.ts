@@ -174,6 +174,13 @@ describe("API observations in the dashboard's query model", () => {
     });
     expect(buildCsv(projects, {}, "release-1")).toContain(",5323694540.96,");
 
+    // An API that does not mark the row: both rows count, and nothing is explained.
+    const unmarked = processPnrrApiObservations(
+      observations.map((observation) => ({ ...observation, repeatsObservationId: undefined })),
+    ).projects;
+    expect(computeAggregates(unmarked)).toMatchObject({ rawTotalValue: 7_350_281_340.96, repeatedContract: null });
+    expect(buildCsv(unmarked, {}, "release-1")).toContain(",7350281340.96,");
+
     // The note tells this contract's story: not without its counted row, and not about another contract.
     const repeat = projects[0].records![1];
     expect(computeAggregates([repeat])).toMatchObject({ rawTotalValue: 0, repeatedContract: null });

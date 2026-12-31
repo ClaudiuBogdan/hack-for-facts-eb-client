@@ -527,6 +527,39 @@ describe("PnrrDashboard", () => {
     expect(screen.getByText(note)).toBeInTheDocument();
   });
 
+  it.each(["projects", "map", "beneficiaries", "anomalies"] as const)(
+    "explains the contract counted once at the bottom of the %s tab, where the help points, only while it applies",
+    async (view) => {
+      vi.mocked(usePnrrFilterState).mockReturnValue(withView(view));
+      const answer = queryResult({ data: { mapModel: {}, rows: [], totalCount: 0 } });
+      for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrAnomalyModel]) {
+        vi.mocked(hook).mockReturnValue(answer);
+      }
+      const show = (repeatedContract: PnrrServerOverview["overview"]["aggregates"]["repeatedContract"]) => {
+        const summary = makeServerOverview();
+        const aggregates = { ...summary.overview.aggregates, repeatedContract };
+        vi.mocked(usePnrrServerOverview).mockReturnValue(
+          queryResult({ data: { ...summary, overview: { ...summary.overview, aggregates } } }),
+        );
+        return render(<PnrrDashboard />);
+      };
+
+      const applies = show({
+        engagementId: "3239556054",
+        totalValueRon: 7_064_254_626.16,
+        vatValueRon: 1_119_214_525.65,
+        countedRon: 5_323_694_540.96,
+        leftOutRon: 2_026_586_800,
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Project data details|What changed/ }));
+      expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
+      applies.unmount();
+
+      show(null);
+      expect(screen.queryByRole("button", { name: /Project data details|What changed/ })).not.toBeInTheDocument();
+    },
+  );
+
   it("converts filtered RON funding without using the national allocation", () => {
     vi.mocked(usePnrrFilterState).mockReturnValue(
       makeFilterState({ search: { ...makeFilterState().search, components: ["C9"], currency: "EUR" } }),
