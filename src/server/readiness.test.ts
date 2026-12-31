@@ -109,8 +109,8 @@ describe('a server that has just started', () => {
     const check = await startServer()
 
     expect((await check()).status).toBe(503)
-    await vi.waitFor(() => expect(log).toHaveBeenCalled())
-    // No time has passed.
+    // Only what is already due runs: no time passes (`vi.waitFor` would move the clock).
+    await vi.advanceTimersByTimeAsync(0)
     expect((await check()).status).toBe(200)
     expect(log.mock.calls).toEqual([[expect.stringMatching(/^\{"event":"transparenta\.start\.figures","outcome":"failed","seconds":\d+\.\d\}\n$/u)]])
   })
