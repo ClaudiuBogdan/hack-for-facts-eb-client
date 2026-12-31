@@ -1449,6 +1449,13 @@ const A7_CONTRACT = '3239556054'
  * ministry does not say whether they are one project, so both count, marked.
  */
 const CLOUD_PROJECTS: readonly string[] = ['3251628936', '3129458142']
+const SHOWN_AMOUNTS = [
+  'sourceValueRon',
+  'totalValueRon',
+  'nationalContributionRon',
+  'vatValueRon',
+  'ineligibleValueRon',
+] as const
 
 /** The mark falls away once a list tells the two apart by title or amount. */
 function markPossibleDuplicate(records: readonly PnrrProjectRecord[]): readonly PnrrProjectRecord[] {
@@ -1459,8 +1466,7 @@ function markPossibleDuplicate(records: readonly PnrrProjectRecord[]): readonly 
     first.engagementId === second.engagementId ||
     !first.title ||
     first.title !== second.title ||
-    first.listedFundingRon !== second.listedFundingRon ||
-    first.totalValueRon !== second.totalValueRon
+    SHOWN_AMOUNTS.some((amount) => first[amount] !== second[amount])
   ) {
     return records
   }

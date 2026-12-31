@@ -1137,7 +1137,7 @@ msgid "Financial progress well above technical progress"
 msgstr "Financial progress well above technical progress"
 
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:522
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:759
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:761
 msgid "Financial reported"
 msgstr "Financial reported"
 
@@ -1348,7 +1348,7 @@ msgstr "In progress (30-70%)"
 msgid "In short"
 msgstr "In short"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:44
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:36
 msgid "in total"
 msgstr "in total"
 
@@ -1897,7 +1897,7 @@ msgstr "Open MIPE source"
 #. placeholder {0}: pnrrProjectName(project)
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:218
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:305
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:692
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:693
 msgid "Open project details: {0}"
 msgstr "Open project details: {0}"
 
@@ -2289,7 +2289,7 @@ msgid "projects"
 msgstr "projects"
 
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:133
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:41
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:33
 #: src/features/pnrr/components/PnrrTabNav.tsx:21
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:183
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:421
@@ -2894,7 +2894,7 @@ msgid "Technical progress vs reported financial progress"
 msgstr "Technical progress vs reported financial progress"
 
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:515
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:750
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:752
 msgid "Technical reported"
 msgstr "Technical reported"
 
@@ -3251,7 +3251,7 @@ msgstr "Verification signals"
 msgid "View all filtered projects"
 msgstr "View all filtered projects"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:51
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:43
 msgid "View all projects"
 msgstr "View all projects"
 

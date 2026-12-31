@@ -5,11 +5,11 @@ const possibleDuplicateText = (measure: string) =>
   t`Possible duplicate: also listed under measure ${measure}, with the same title and amounts. Both are counted.`
 
 /** Beside the project's title in a list; the panel it opens says the same in full. */
-export function PossibleDuplicateSign({ measure }: { readonly measure: string | undefined }) {
+export function PossibleDuplicateSign({ measure, id }: { readonly measure: string | undefined; readonly id?: string }) {
   if (!measure) return null
   const text = possibleDuplicateText(measure)
   return (
-    <span role="img" aria-label={text} title={text} className="shrink-0 text-[var(--pnrr-fg)]">
+    <span id={id} role="img" aria-label={text} title={text} className="shrink-0 text-[var(--pnrr-fg)]">
       <Files aria-hidden className="size-4" />
     </span>
   )

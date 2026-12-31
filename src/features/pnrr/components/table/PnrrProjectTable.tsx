@@ -1,5 +1,5 @@
 import { formatNumber } from '@/lib/utils'
-import { useCallback, useEffect, memo, type ReactNode } from 'react'
+import { memo, type ReactNode, useCallback, useEffect, useId } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
@@ -681,6 +681,7 @@ function PnrrProjectCard({
   const comp = PNRR_COMPONENTS[project.componentCode]
   const projectValue = getProjectValue(project)
   const progressColor = comp?.color ?? 'var(--pnrr-fg)'
+  const duplicateSignId = useId()
 
   return (
     <div
@@ -690,6 +691,7 @@ function PnrrProjectCard({
       role="button"
       tabIndex={0}
       aria-label={t`Open project details: ${pnrrProjectName(project)}`}
+      aria-describedby={project.possibleDuplicateMeasure ? duplicateSignId : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -706,7 +708,7 @@ function PnrrProjectCard({
           project.dataQualitySignals.length > 0 && (
             <FileWarning className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pnrr-blue)]" />
           )}
-        <PossibleDuplicateSign measure={project.possibleDuplicateMeasure} />
+        <PossibleDuplicateSign id={duplicateSignId} measure={project.possibleDuplicateMeasure} />
         <p className="text-sm font-bold leading-snug line-clamp-2 text-[var(--pnrr-fg)]">
           <PnrrProjectTitle project={project} />
         </p>

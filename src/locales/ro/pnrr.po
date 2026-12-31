@@ -1137,7 +1137,7 @@ msgid "Financial progress well above technical progress"
 msgstr "Progres financiar mult peste progresul tehnic"
 
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:522
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:759
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:761
 msgid "Financial reported"
 msgstr "Financiar raportat"
 
@@ -1348,7 +1348,7 @@ msgstr "În progres (30-70%)"
 msgid "In short"
 msgstr "Pe scurt"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:44
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:36
 msgid "in total"
 msgstr "în total"
 
@@ -1897,7 +1897,7 @@ msgstr "Deschide sursa MIPE"
 #. placeholder {0}: pnrrProjectName(project)
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:218
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:305
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:692
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:693
 msgid "Open project details: {0}"
 msgstr "Deschide detaliile proiectului: {0}"
 
@@ -2289,7 +2289,7 @@ msgid "projects"
 msgstr "proiecte"
 
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:133
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:41
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:33
 #: src/features/pnrr/components/PnrrTabNav.tsx:21
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:183
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:421
@@ -2894,7 +2894,7 @@ msgid "Technical progress vs reported financial progress"
 msgstr "Progres tehnic vs progres financiar raportat"
 
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:515
-#: src/features/pnrr/components/table/PnrrProjectTable.tsx:750
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:752
 msgid "Technical reported"
 msgstr "Tehnic raportat"
 
@@ -3251,7 +3251,7 @@ msgstr "Semnale de verificare"
 msgid "View all filtered projects"
 msgstr "Vezi toate proiectele filtrate"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:51
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:43
 msgid "View all projects"
 msgstr "Vezi toate proiectele"
 

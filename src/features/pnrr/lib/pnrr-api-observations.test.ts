@@ -156,6 +156,9 @@ describe("API observations in the dashboard's query model", () => {
     it.each([
       ["another amount", { euContributionRon: "627154309.00" }],
       ["another total", { totalValueRon: "1.00" }],
+      ["another VAT", { vatRon: "1.00" }],
+      ["another national contribution", { nationalPublicValueRon: "1.00" }],
+      ["another ineligible amount", { ineligibleValueRon: "1.00" }],
       ["another title", { contractTitle: "Altul" }],
       ["only one of them", { commitmentBusinessId: "2002" }],
     ])("marks neither with %s", (_name, second) => {

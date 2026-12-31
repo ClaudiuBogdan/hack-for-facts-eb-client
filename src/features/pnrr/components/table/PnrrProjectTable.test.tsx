@@ -282,6 +282,10 @@ describe('PnrrProjectTable', () => {
         name: 'Possible duplicate: also listed under measure C7-I17, with the same title and amounts. Both are counted.',
       }),
     ).toHaveLength(2)
+    // The card is one button: its description carries the sign to a screen reader.
+    const [plain, signed] = screen.getAllByRole('button', { name: /Open project details/ }).filter((element) => element.tagName === 'DIV')
+    expect(plain).not.toHaveAccessibleDescription()
+    expect(signed).toHaveAccessibleDescription(/^Possible duplicate: also listed under measure C7-I17/)
   })
 
   it('renders worker-sorted technical progress rows', () => {
