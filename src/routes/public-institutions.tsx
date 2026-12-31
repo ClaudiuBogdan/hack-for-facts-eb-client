@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
@@ -27,8 +27,16 @@ export const Route = createFileRoute('/public-institutions')({
     return { publicInstitutionsPreferences: { currency, inflationAdjusted } }
   },
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
-  loader: async ({ context, deps }) => {
-    const { prefetchPublicInstitutions } = await import('@/features/public-institutions/api/public-institutions-prefetch')
+  loader: async ({ context, deps, location, abortController }) => {
+    const [{ prefetchPublicInstitutions }, { entityAnalyticsAddressWithoutUnread }] = await Promise.all([
+      import('@/features/public-institutions/api/public-institutions-prefetch'),
+      import('@/lib/entity-analytics-query'),
+    ])
+    // The reader went elsewhere while it downloaded: this navigation is over, and must not redirect.
+    if (abortController.signal.aborted) return
+    // A value the page cannot read leaves the address, once, before any read: the figures shown are the address's.
+    const readable = entityAnalyticsAddressWithoutUnread(deps.search)
+    if (readable) throw redirect({ to: '/public-institutions', search: readable as never, hash: location.hash, replace: true })
     const reads = prefetchPublicInstitutions(context.queryClient, deps.search, context.publicInstitutionsPreferences)
     // The server sends the rows and the figures in the HTML; the browser does not wait.
     if (shouldBlockLoaderForSsr()) await reads

@@ -163,6 +163,16 @@ const SITE = 'https://transparenta.eu'
 /** The same page in English: `lang=en`, or the language of its path. */
 const english = (href: string) => (href.startsWith('/ro/') ? href.replace(/^\/ro\//u, '/en/') : `${href}${href.includes('?') ? '&' : '?'}lang=en`)
 
+describe('a ranking of institutions at an address with a value it cannot read', () => {
+  it.each(['/public-institutions', '/entity-analytics'])('%s answers with one move to the address without it, and then with the page', async (path) => {
+    for (const [query, clean] of [['?page=abc&lang=en', '?lang=en'], ['?view=zz', ''], ['?filter=%7B%22account_category%22%3A', '']]) {
+      const { status, location } = (await serverAnswer(`${path}${query}`)) as { readonly status: number; readonly location?: string | null }
+      expect({ status, location }, query).toEqual({ status: 307, location: `${path}${clean}` })
+      expect(await serverAnswer(location!)).toMatchObject({ status: 200 })
+    }
+  })
+})
+
 describe('the site’s address in a head', () => {
   // The render Cloudflare may share is rebuilt from its address alone, without the header that says it came over https.
   it.each(['/', '/?lang=en', '/public-institutions', '/entity-analytics'])('%s on the site’s own host is https, with no address configured', async (href) => {
