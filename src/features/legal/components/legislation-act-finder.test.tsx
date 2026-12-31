@@ -410,7 +410,8 @@ describe('LegislationActFinder', () => {
     expect(screen.getByRole('link', { name: 'Caută pe Portalul Legislativ' })).toHaveAttribute('href', 'https://legislatie.just.ro')
     expect(screen.queryByText(/nu sunt incluse implicit/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Caută și în actele abrogate sau ieșite din vigoare/ }))
-    expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/legislation/search', search: { q: 'Legea 9999/2020', ...NO_KEYS, historical: true } }))
+    expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/legislation/search' }))
+    expect(sentSearch(0, { q: 'Legea 9999/2020', lang: 'en' })).toEqual({ ...NO_KEYS, q: 'Legea 9999/2020', lang: 'en', historical: true })
   })
 
   it('says a number is not in our data above the acts its words found', async () => {
@@ -702,13 +703,11 @@ describe('LegislationActFinder', () => {
     // The button counts them; removing one keeps the query and the others.
     expect(screen.getByRole('button', { name: 'Filtre, 4 active' })).toBeInTheDocument()
     fireEvent.click(within(chips).getByRole('button', { name: 'Scoate Lege' }))
-    expect(navigateMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        search: { q: 'codul muncii', ...NO_KEYS, stare: 'in-vigoare', an: '2015-', domeniu: 'munca-si-protectie-sociala' },
-        replace: false,
-        resetScroll: false,
-      }),
-    )
+    expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ replace: false, resetScroll: false }))
+    // What else the address says stays, its language above all: without it the page would open again in Romanian.
+    // So does a question typed just before, which can land between the click and the filter's own navigation.
+    const kept = { lang: 'en', currency: 'EUR', q: 'codul muncii republicat', stare: 'in-vigoare', an: '2015-', domeniu: 'munca-si-protectie-sociala' }
+    expect(sentSearch(0, { ...kept, tip: 'lege' })).toEqual({ ...NO_KEYS, ...kept })
   })
 
   describe('as the address moves (review astra-client-7)', () => {
