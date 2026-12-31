@@ -372,7 +372,7 @@ export const PNRR_MEASURES: Record<string, PnrrMeasureDefinition> = {
     type: 'investment',
   },
   'C12-I4': {
-    nameRo: 'Investiția 4. Ambulanțe / dezvoltarea capacității de intervenție medicală de urgență',
+    nameRo: 'Investiția 4. Modernizarea asistenței medicale de urgență',
     type: 'investment',
   },
 

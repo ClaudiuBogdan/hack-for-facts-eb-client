@@ -1,5 +1,6 @@
 import type {
   PnrrDashboardSnapshot,
+  PnrrExchangeRates,
   PnrrLiveProject,
   PnrrLiveRelease,
 } from "@/schemas/pnrr-live";
@@ -106,6 +107,9 @@ export function makeObservation(
   };
 }
 
+/** Not a published rate: whole numbers, so a converted figure in a test can be read. */
+export const FIXTURE_EXCHANGE_RATES: PnrrExchangeRates = { year: 2026, months: 11, ronPerEur: 5, ronPerUsd: 4 };
+
 const fact = (amount: string | null) => ({
   factType: "fixture",
   amount,
@@ -139,6 +143,7 @@ export function makeFixtureSnapshot(
       receivedEur: fact("10100000000.00"),
       paidEur: fact(null),
     },
+    exchangeRates: FIXTURE_EXCHANGE_RATES,
     observations: [
       makeObservation(),
       makeObservation({

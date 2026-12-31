@@ -1,29 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import {
-  convertPnrrValue,
-  PNRR_ESTIMATED_RON_PER_UNIT,
-} from './formatting'
+import { convertPnrrValue, formatPnrrCurrency } from './formatting'
 
-describe('PNRR estimated currency conversion', () => {
-  it('converts the unrounded national figures at the MIPE display rate', () => {
-    expect(convertPnrrValue(20_106_860_700, 'RON', 'EUR')).toBe(100_534_303_500)
-    expect(convertPnrrValue(13_274_906_265, 'RON', 'EUR')).toBe(66_374_531_325)
-    expect(convertPnrrValue(16_117_396_968.77, 'RON', 'EUR')).toBeCloseTo(80_586_984_843.85)
-    expect(convertPnrrValue(444, 'USD', 'EUR')).toBeCloseTo(500)
-    expect(convertPnrrValue(16_117_396_968.77, 'EUR', 'EUR')).toBe(16_117_396_968.77)
+const rates = { year: 2026, months: 11, ronPerEur: 5.2079, ronPerUsd: 4.5207 }
+
+describe('PNRR currency conversion', () => {
+  it('converts national totals in euros and project amounts in lei at the yearly average', () => {
+    expect(convertPnrrValue(20_106_860_700, { currency: 'RON', rates }, 'EUR')).toEqual({
+      amount: 20_106_860_700 * 5.2079,
+      currency: 'RON',
+    })
+    expect(convertPnrrValue(5207.9, { currency: 'EUR', rates }).amount).toBeCloseTo(1000)
+    expect(convertPnrrValue(4520.7, { currency: 'USD', rates }).amount).toBeCloseTo(1000)
+    expect(convertPnrrValue(4520.7, { currency: 'USD', rates }, 'EUR').amount).toBeCloseTo(5207.9)
   })
 
-  it('preserves source RON values', () => {
-    expect(convertPnrrValue(500, 'RON')).toBe(500)
+  it('keeps an amount already in the chosen currency to the cent', () => {
+    expect(convertPnrrValue(16_117_396_968.77, { currency: 'EUR', rates }, 'EUR')).toEqual({
+      amount: 16_117_396_968.77,
+      currency: 'EUR',
+    })
+    expect(convertPnrrValue(500, { currency: 'RON', rates })).toEqual({ amount: 500, currency: 'RON' })
   })
 
-  it('converts source RON to EUR using the fixed estimate', () => {
-    expect(PNRR_ESTIMATED_RON_PER_UNIT.EUR).toBe(5)
-    expect(convertPnrrValue(500, 'EUR')).toBe(100)
-  })
-
-  it('converts source RON to USD using the fixed estimate', () => {
-    expect(PNRR_ESTIMATED_RON_PER_UNIT.USD).toBe(4.44)
-    expect(convertPnrrValue(444, 'USD')).toBeCloseTo(100)
+  it.each(['RON', 'EUR', 'USD'] as const)('without rates keeps the source amount and names its own unit (%s chosen)', (currency) => {
+    expect(convertPnrrValue(500, { currency, rates: null })).toEqual({ amount: 500, currency: 'RON' })
+    expect(convertPnrrValue(500, { currency, rates: null }, 'EUR')).toEqual({ amount: 500, currency: 'EUR' })
+    expect(formatPnrrCurrency(500, { currency, rates: null })).toMatch(/500.*(RON|lei)|(RON|lei).*500/i)
   })
 })

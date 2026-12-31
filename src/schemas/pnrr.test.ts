@@ -1,5 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { PROGRESS_CATEGORIES } from "@/features/pnrr/lib/filter-constants";
 import {
+  PNRR_COMPARISON_VALUES,
+  PnrrSearchSchema,
   cleanPnrrSearch,
   parsePnrrPageSearch,
   parsePnrrSearch,
@@ -11,7 +15,6 @@ describe("pnrr search schema", () => {
     expect(
       parsePnrrSearch({
         view: "overview",
-        onlyAnomalies: false,
         excludeMicro: false,
         granularity: "county",
         includeNational: true,
@@ -38,7 +41,7 @@ describe("pnrr search schema", () => {
         pageSize: 50,
         components: [],
         counties: ["Cluj"],
-        onlyAnomalies: true,
+        excludeMicro: true,
       }),
     ).toEqual({
       view: "map",
@@ -52,7 +55,7 @@ describe("pnrr search schema", () => {
       page: 2,
       pageSize: 50,
       counties: ["Cluj"],
-      onlyAnomalies: true,
+      excludeMicro: true,
     });
   });
 
@@ -91,9 +94,9 @@ describe("pnrr search schema", () => {
   });
 
   it("keeps primitive-looking text search values as strings", () => {
-    expect(parsePnrrSearchString("?search=2024&onlyAnomalies=true")).toEqual({
+    expect(parsePnrrSearchString("?search=2024&excludeMicro=true")).toEqual({
       search: "2024",
-      onlyAnomalies: true,
+      excludeMicro: true,
     });
   });
 
@@ -211,17 +214,30 @@ describe("pnrr search schema", () => {
     });
   });
 
-  it("keeps anomaly info panel signal state", () => {
-    expect(
-      parsePnrrSearchString(
-        "?view=anomalies&panel=anomaly-info&panelSignalKind=risk&panelSignalType=large-low-progress",
-      ),
-    ).toEqual({
-      view: "anomalies",
-      panel: "anomaly-info",
-      panelSignalKind: "risk",
-      panelSignalType: "large-low-progress",
-    });
+  it.each([
+    "?view=anomalies&panel=anomaly-info&panelSignalKind=risk&panelSignalType=large-low-progress",
+    `?view=anomalies&onlyAnomalies=true&anomalyTypes=${encodeURIComponent('["financial-overrun"]')}&dataQualitySignalTypes=${encodeURIComponent('["duplicate-conflict"]')}`,
+  ])("opens the whole tab from a link to an old signal: %s", (link) => {
+    const search = parsePnrrSearchString(link, parsePnrrPageSearch);
+    expect(cleanPnrrSearch(search)).toEqual({ view: "anomalies" });
+  });
+
+  it("is described to assistants as it is", () => {
+    const { properties } = JSON.parse(readFileSync("public/ai/pnrr-parameters.json", "utf8"));
+
+    expect(Object.keys(properties).filter((key) => !(key in PnrrSearchSchema.shape))).toEqual([]);
+    expect(properties.comparisons.items.enum).toEqual([...PNRR_COMPARISON_VALUES]);
+    expect([...properties.progressCategories.items.enum].sort()).toEqual([...PROGRESS_CATEGORIES].sort());
+  });
+
+  it("keeps the comparisons it knows and drops any other value", () => {
+    const search = parsePnrrSearch({ comparisons: ["x", "over-100-paid"] });
+    expect(search).toEqual({ comparisons: ["over-100-paid"] });
+    // The key has to go from the address too, or the router gives the unread value back.
+    for (const key of ["comparisons", "entityTypes"]) {
+      const read = parsePnrrSearchString(`?${key}=bogus`, parsePnrrPageSearch);
+      expect(read).toHaveProperty(key, undefined);
+    }
   });
 
   it("removes invalid panel state without the required identifier", () => {

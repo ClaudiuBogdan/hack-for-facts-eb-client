@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { PnrrCurrencyContext } from '../../lib/pnrr-currency-context'
+import { FIXTURE_EXCHANGE_RATES } from '../../lib/pnrr-api-snapshot.fixture'
+import { PnrrCurrencyProvider } from '../../lib/PnrrCurrencyProvider'
 import { PnrrFundingBar } from './PnrrFundingBar'
 import type { PnrrAggregates } from '@/schemas/pnrr'
 
@@ -26,17 +27,8 @@ function makeAggregates(
     mixedTotal: 0,
     componentStats: {},
     countyStats: {},
-    anomalyCounts: {
-      'financial-overrun': { count: 0, value: 0 },
-      'stalled-completion': { count: 0, value: 0 },
-      'payment-ahead-delivery': { count: 0, value: 0 },
-      'large-low-progress': { count: 0, value: 0 },
-    },
-    dataQualitySignalCounts: {
-      'duplicate-conflict': { count: 0, value: 0 },
-      'large-missing-financial-progress': { count: 0, value: 0 },
-      'completed-missing-financial-progress': { count: 0, value: 0 },
-    },
+    comparisonCounts: { 'low-after-end': 0, 'paid-at-zero': 0, 'over-100-paid': 0, 'paid-far-ahead': 0 },
+    comparedProjectCount: 0,
     topBeneficiaries: [],
     ...overrides,
   }
@@ -45,9 +37,9 @@ function makeAggregates(
 describe('PnrrFundingBar', () => {
   it('hides the mixed funding category when it has no value', () => {
     render(
-      <PnrrCurrencyContext.Provider value="EUR">
+      <PnrrCurrencyProvider currency="EUR" rates={FIXTURE_EXCHANGE_RATES}>
         <PnrrFundingBar aggregates={makeAggregates()} />
-      </PnrrCurrencyContext.Provider>,
+      </PnrrCurrencyProvider>,
     )
 
     expect(screen.getByText('Grant / Loan')).toBeInTheDocument()
@@ -59,14 +51,28 @@ describe('PnrrFundingBar', () => {
 
   it('shows the mixed funding category when present', () => {
     render(
-      <PnrrCurrencyContext.Provider value="EUR">
+      <PnrrCurrencyProvider currency="EUR" rates={FIXTURE_EXCHANGE_RATES}>
         <PnrrFundingBar
           aggregates={makeAggregates({ rawTotalValue: 350, mixedTotal: 50 })}
         />
-      </PnrrCurrencyContext.Provider>,
+      </PnrrCurrencyProvider>,
     )
 
     expect(screen.getByText('Grant / Loan / Mixt')).toBeInTheDocument()
     expect(screen.getAllByText('Grant + loan')).toHaveLength(2)
+  })
+
+  it.each([
+    ['EUR', FIXTURE_EXCHANGE_RATES, '20 M EUR'],
+    ['RON', FIXTURE_EXCHANGE_RATES, '100 M RON'],
+    ['EUR', null, '100 M RON'],
+  ] as const)('shows its amounts in the currency of the page (%s)', (currency, rates, amount) => {
+    render(
+      <PnrrCurrencyProvider currency={currency} rates={rates}>
+        <PnrrFundingBar aggregates={makeAggregates({ grantTotal: 100_000_000, loanTotal: 0 })} />
+      </PnrrCurrencyProvider>,
+    )
+
+    expect(screen.getAllByText('Grant')[1].parentElement).toHaveTextContent(`Grant${amount}100%`)
   })
 })

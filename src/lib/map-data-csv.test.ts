@@ -77,6 +77,20 @@ describe('buildMapDataCsv', () => {
     expect(csv).toContain("county,,,,CJ,'=Cluj,42,record_count,count")
   })
 
+  it('adds the columns of one map after the common ones, by the code of the territory', () => {
+    const csv = buildMapDataCsv({
+      data: [COUNTY_POINT],
+      grain: 'county',
+      indicator: 'per-capita',
+      unit: 'EUR',
+      extraColumns: { population_source: () => 'INS, 2026', code: (territory) => territory },
+    })
+
+    const [header, row] = csv.split('\r\n')
+    expect(header).toMatch(/,indicator,unit,population_source,code$/)
+    expect(row).toMatch(/,per-capita,EUR,"INS, 2026",CJ$/)
+  })
+
   it('does not mislabel region identifiers as county or SIRUTA codes', () => {
     const csv = buildMapDataCsv({
       data: [{ ...COUNTY_POINT, county_code: 'NORD-VEST', county_name: 'Nord-Vest' }],

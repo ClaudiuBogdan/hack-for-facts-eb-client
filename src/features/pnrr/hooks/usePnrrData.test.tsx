@@ -7,15 +7,20 @@ import {
   NEXT_FIXTURE_RELEASE_ID,
 } from '../lib/pnrr-api-snapshot.fixture'
 import { PNRR_DASHBOARD_RELEASE_HEADER } from '../lib/pnrr-overview-request'
+import { attemptChunkRecovery } from '@/lib/chunk-recovery'
 import { PnrrDashboardReleaseContext } from '../lib/pnrr-release-context'
 import { pnrrLiveQueryKeys } from './use-pnrr-live-data'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import { isUpdateAvailableError } from '@/lib/errors-utils'
 import {
   exportPnrrCsv,
   PnrrDashboardReleaseMismatchError,
+  usePnrrMapModel,
   usePnrrProjectDetail,
   usePnrrProjectPage,
 } from './usePnrrData'
+
+vi.mock('@/lib/chunk-recovery', () => ({ attemptChunkRecovery: vi.fn(() => false) }))
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -131,6 +136,32 @@ describe('the dashboard reads', () => {
     expect(result.current.data).toBeUndefined()
   })
 
+  it('never reads the answer of a server of another version: one quiet reload, and a failed read where that has been tried', async () => {
+    const otherVersion = () => new Response(JSON.stringify({ rows: 'of another shape' }), { status: 200, headers: { 'x-pnrr-release-id': FIXTURE_RELEASE_ID } })
+    fetchMock.mockImplementation(async () => otherVersion())
+    const read = () => renderHook(() => usePnrrProjectPage({}, { enabled: true }), { wrapper: setup(FIXTURE_RELEASE_ID).wrapper }).result
+
+    const tried = read()
+    await waitFor(() => expect(tried.current.isError).toBe(true))
+    expect(tried.current.data).toBeUndefined()
+    expect(isUpdateAvailableError(tried.current.error)).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    // While the page reloads it goes on loading; a reload that does not come is a failed read.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      vi.mocked(attemptChunkRecovery).mockReturnValueOnce(true)
+      const reloading = read()
+      await waitFor(() => expect(attemptChunkRecovery).toHaveBeenCalledTimes(2))
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(reloading.current.isLoading).toBe(true)
+      await vi.advanceTimersByTimeAsync(5_000)
+      await waitFor(() => expect(reloading.current.isError).toBe(true))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('moves every key to the new release and never shows the old release in its place', async () => {
     fetchMock.mockImplementation(async (input) => {
       const releaseId = new URL(String(input), 'https://x.test').searchParams.get(
@@ -220,6 +251,46 @@ describe('past the first page (owner, 1 December 2026)', () => {
     await expect(
       exportPnrrCsv({ queryClient, search: {}, releaseId: FIXTURE_RELEASE_ID }),
     ).rejects.toBeInstanceOf(ApiAuthRequiredError)
+  })
+
+  it('ask again for a per-resident map that came without its population, and keep a complete one', async () => {
+    const map = (populationYears?: object) => ({ mapModel: { seriesId: 'per-capita', populationYears } })
+    fetchMock.mockImplementation(async () => answer(map(), FIXTURE_RELEASE_ID))
+    const { wrapper } = setup(FIXTURE_RELEASE_ID)
+    const show = async () => {
+      const { result, unmount } = renderHook(() => usePnrrMapModel({}, 'per-capita'), { wrapper })
+      await waitFor(() => expect(result.current.isFetching).toBe(false))
+      unmount()
+      return result.current.data
+    }
+
+    await show()
+    fetchMock.mockImplementation(async () => answer(map({ year: 2026, sectorsYear: null }), FIXTURE_RELEASE_ID))
+    expect((await show())?.mapModel.populationYears).toBeDefined()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    await show()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('ask again by themselves while a per-resident map without its population stays open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const map = (populationYears?: object) => ({ mapModel: { seriesId: 'per-capita', populationYears } })
+      fetchMock.mockImplementationOnce(async () => answer(map(), FIXTURE_RELEASE_ID))
+      fetchMock.mockImplementation(async () => answer(map({ year: 2026, sectorsYear: null }), FIXTURE_RELEASE_ID))
+      const { wrapper } = setup(FIXTURE_RELEASE_ID)
+      const { result } = renderHook(() => usePnrrMapModel({}, 'per-capita'), { wrapper })
+      await waitFor(() => expect(result.current.data).toBeDefined())
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(31_000)
+      await waitFor(() => expect(result.current.data?.mapModel.populationYears).toBeDefined())
+      await vi.advanceTimersByTimeAsync(120_000)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

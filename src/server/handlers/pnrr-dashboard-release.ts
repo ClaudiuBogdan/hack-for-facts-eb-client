@@ -231,6 +231,7 @@ async function fetchReleaseModel(
     model: buildPnrrWorkerModelFromApiSnapshot({
       observations: snapshot.observations,
       program: snapshot.program,
+      exchangeRates: snapshot.exchangeRates,
     }),
     filteredProjectsCache: createPnrrFilteredProjectsCache(),
     overviewCache: new Map(),
