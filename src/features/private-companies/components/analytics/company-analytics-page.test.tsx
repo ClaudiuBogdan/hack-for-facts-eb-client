@@ -31,6 +31,8 @@ const api = vi.hoisted(() => ({
   active: '7',
   /** Which reads the API refuses for their release. */
   refuseRelease: (() => false) as (call: Call) => boolean,
+  /** Which reads the API has not answered yet. */
+  pending: (() => false) as (call: Call) => boolean,
   /** Which reads the API refuses for their cursor. */
   refuseCursor: (() => false) as (call: Call) => boolean,
   /** Which reads the API refuses for want of a signed-in visitor (AUTH_REQUIRED). */
@@ -74,6 +76,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
     graphqlQuery: (_document: string, variables: Record<string, unknown>, options: { readonly operationName: string }) => {
       const call = { op: options.operationName, variables }
       api.calls.push(call)
+      if (api.pending(call)) return new Promise(() => undefined)
       if (api.unavailable(call))
         return Promise.reject(new actual.GraphQLRequestError('unavailable', { graphQLErrors: [{ message: 'the active companies analytics release cannot be served: schema companies-analytics-ch-v1', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
       if (api.refuseRelease(call)) return Promise.reject(refusal('release'))
@@ -140,6 +143,7 @@ beforeEach(() => {
   api.calls = []
   api.active = '7'
   api.refuseRelease = () => false
+  api.pending = () => false
   api.refuseCursor = () => false
   api.refuseAnonymous = () => false
   api.unavailable = () => false
@@ -317,6 +321,31 @@ describe('CompanyAnalyticsPage', () => {
     fireEvent.click(within(modes).getByRole('button', { name: 'Hartă' }))
     const { search } = router.navigate.mock.calls[0]![0] as { readonly search: (previous: Record<string, unknown>) => Record<string, unknown> }
     expect(search(router.search)).toEqual({ lang: 'ro', mod: 'harta', editie: 7 })
+  })
+
+  it('keeps a breakdown’s rows only while more of the same are read, never under another measure', async () => {
+    router.search = { vedere: 'defalcare', dupa: 'judet' }
+    const { rerender } = renderPage()
+    const shown = () => screen.queryAllByText('București').length
+    const reads = () => api.calls.filter((call) => call.op === 'CompanyAnalysisBreakdown').length
+    await waitFor(() => expect(shown()).toBeGreaterThan(0))
+    api.pending = (call) => call.op === 'CompanyAnalysisBreakdown'
+    fireEvent.click(screen.getByRole('button', { name: /^Arată primele/u }))
+    expect(reads()).toBe(2)
+    expect(shown()).toBeGreaterThan(0)
+    router.search = { ...router.search, indicator: 'employees' }
+    rerender()
+    expect(reads()).toBe(3)
+    expect(shown()).toBe(0)
+  })
+
+  it.each(['tabel', 'grafice'])('offers the choice its text asks for when the series (%s) cannot follow the companies without a statement', async (mod) => {
+    router.search = { vedere: 'evolutie', depunere: 'nu', cohorta: 'an-referinta', mod }
+    renderPage()
+    expect(await screen.findByText(/^Seria urmărește firmele selectate într-un an/u)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Firmele care îndeplinesc filtrele în fiecare an'))
+    const { search } = router.navigate.mock.calls[0]![0] as { readonly search: (previous: Record<string, unknown>) => Record<string, unknown> }
+    expect(search(router.search)).toMatchObject({ vedere: 'evolutie', depunere: 'nu', cohorta: 'fiecare-an' })
   })
 
   it('reads the localities’ files once the reader reaches their field, not for an opened panel', async () => {
