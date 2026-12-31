@@ -81,6 +81,22 @@ function normalizePersistedDraft(
   };
 }
 
+/**
+ * The checked next state, with every list or object the change left alone the same as before: the check copies them,
+ * and a map reads a new one as new data (a letter typed in the title would compute the whole map again). Plain values
+ * are the check's: it may have read them from an older version's names.
+ */
+function keepUnchangedParts(
+  previous: AdvancedMapAnalyticsUrlState,
+  next: AdvancedMapAnalyticsUrlState,
+  checked: AdvancedMapAnalyticsUrlState
+): AdvancedMapAnalyticsUrlState {
+  const unchanged = Object.entries(previous).filter(
+    ([key, value]) => typeof value === 'object' && value !== null && next[key as keyof typeof next] === value
+  );
+  return { ...checked, ...Object.fromEntries(unchanged) };
+}
+
 function createMapEditorDraftStore(mapId: string): MapEditorDraftStoreApi {
   const storageKey = getMapEditorDraftStorageKey(mapId);
 
@@ -106,10 +122,10 @@ function createMapEditorDraftStore(mapId: string): MapEditorDraftStoreApi {
                 ? updater(state.mapState)
                 : updater;
 
-            const normalizedNextState = AdvancedMapAnalyticsUrlStateSchema.parse(nextState);
+            const checkedNextState = AdvancedMapAnalyticsUrlStateSchema.parse(nextState);
 
             return {
-              mapState: normalizedNextState,
+              mapState: keepUnchangedParts(state.mapState, nextState, checkedNextState),
               updatedAt: new Date().toISOString(),
             };
           });

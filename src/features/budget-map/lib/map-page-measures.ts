@@ -1,5 +1,5 @@
 import { msg } from '@lingui/core/macro'
-import { formatAmount, percentAsPrinted } from '@/features/landing/lib/budget-map-format'
+import { formatAmount, formatter, percentAsPrinted } from '@/features/landing/lib/budget-map-format'
 import { MEASURES, classAmong, measureById, percentileScale, type Measure, type MeasureId, type MeasureScale } from '@/features/landing/lib/budget-map-measures'
 import type { NumberLocale } from '@/features/landing/lib/national-facts'
 
@@ -45,8 +45,7 @@ const COUNTY_BALANCE_SCALE: MeasureScale = (() => {
   }
 })()
 
-const TAG: Readonly<Record<NumberLocale, string>> = { ro: 'ro-RO', en: 'en-GB' }
-const whole = (value: number, locale: NumberLocale) => new Intl.NumberFormat(TAG[locale], { maximumFractionDigits: 0 }).format(Math.round(value)).replace(/^-/, '−')
+const whole = (value: number, locale: NumberLocale) => formatter(locale, { maximumFractionDigits: 0 }).format(Math.round(value)).replace(/^-/, '−')
 
 /** Whole lei per inhabitant: „9.867 lei/loc.", „−412 lei/loc."; an em dash where there is none. */
 export function formatPerCapita(value: number | null, locale: NumberLocale): string {
