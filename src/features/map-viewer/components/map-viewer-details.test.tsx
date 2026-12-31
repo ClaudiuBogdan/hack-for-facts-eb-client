@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
-import { AdvancedMapAnalyticsUrlStateSchema, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
+import { AdvancedMapAnalyticsUrlStateSchema, createDefaultAdvancedMapAnalyticsSeries, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
+import type { SeriesConfiguration } from '@/schemas/charts'
 import { fireEvent, render, screen, within } from '@/test/test-utils'
 import { EMPTY_MAP_VIEWER_TABLE_DATA, type MapViewerGroupAggregate, type MapViewerModel } from '../model/map-viewer-model'
 import { MapViewerDetails } from './map-viewer-details'
@@ -8,10 +9,11 @@ import { MapViewerDetails } from './map-viewer-details'
 const NAMES: Record<string, string> = { '1001': 'Alba', '1002': 'Bârsa', '1003': 'Cetate' }
 for (let i = 4; i <= 12; i += 1) NAMES[String(1000 + i)] = `Sat ${i}`
 
+type LinkSearch = Record<string, string>
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...await importOriginal<typeof import('@tanstack/react-router')>(),
-  Link: ({ to, params, children, target }: Readonly<{ to: string; params: { cui: string }; children: React.ReactNode; target: string }>) => (
-    <a href={to.replace('$cui', params.cui)} target={target}>{children}</a>
+  Link: ({ to, params, search, children, target }: Readonly<{ to: string; params: { cui: string }; search: LinkSearch | ((previous: LinkSearch) => LinkSearch); children: React.ReactNode; target: string }>) => (
+    <a href={`${to.replace('$cui', params.cui)}?${new URLSearchParams(typeof search === 'function' ? search({ lang: 'en' }) : search)}`} target={target}>{children}</a>
   ),
 }))
 
@@ -76,6 +78,16 @@ it.each([true, false])('links the UAT title by CUI on wide screens and phones (w
   const link = screen.getByRole('link', { name: 'Comuna Alba' })
   expect(link.getAttribute('href')).toContain('/entities/4505588')
   expect(link).toHaveAttribute('target', '_blank')
+})
+
+it('opens the institution on the year of the budget the map shows', () => {
+  const series = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly') as SeriesConfiguration
+  const filter = { ...series.filter, report_period: { type: 'YEAR' as const, selection: { interval: { start: '2023', end: '2023' } } } }
+  const mapState = { ...AdvancedMapAnalyticsUrlStateSchema.parse({}), series: [{ ...series, id: 'expenses', filter }] }
+  setWide(true)
+  render(<MapViewerDetails model={model({ mapState })} selected={{ kind: 'uat', siruta: '1001' }} onClose={vi.fn()} />)
+  // The English of the page it is opened from stays.
+  expect(screen.getByRole('link', { name: 'Comuna Alba' })).toHaveAttribute('href', '/entities/4505588?lang=en&year=2023')
 })
 
 it('leaves a UAT without a CUI as plain text', () => {

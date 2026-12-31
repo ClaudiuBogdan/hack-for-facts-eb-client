@@ -187,6 +187,13 @@ describe('MapViewerSourceLine', () => {
     expect(within(list).queryByText('Another series failed.')).not.toBeInTheDocument()
   })
 
+  it('says that a filter of the map failed, whichever series the filter reads', () => {
+    const warnings: MapSeriesWarning[] = [{ type: 'value_filter_stats_zero_variance', message: 'Standard deviation is zero.', seriesId: 'other' }]
+    render(<MapViewerSourceLine model={model({ warnings })} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notes/ }))
+    expect(screen.getByText('A filter of this map could not be applied.')).toBeInTheDocument()
+  })
+
   it('counts the warnings of the series a grouped series is made from', () => {
     const grouped = MapSupportedSeriesSchema.parse({ type: 'map-grouped-value-series', id: 'grouped', sourceSeriesId: 'expenses', groupWorkspaceId: 'ws' })
     const warnings: MapSeriesWarning[] = [{ type: 'server_note', message: 'The source has few values.', seriesId: 'expenses' }]

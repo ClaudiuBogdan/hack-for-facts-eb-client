@@ -41,3 +41,10 @@ export function seriesPeriodText(seriesId: string | undefined, allSeries: readon
   const periods = [...new Set(seriesLineage(seriesId, allSeries).map(periodOf).filter((period): period is string => Boolean(period)))]
   return periods.length === 1 ? periods[0] : undefined
 }
+
+/** The one period of the budget figures a series shows, whatever it divides them by; for a link to an institution's budget. */
+export function budgetPeriodText(seriesId: string | undefined, allSeries: readonly MapSupportedSeries[]): string | undefined {
+  const budgets = seriesLineage(seriesId, allSeries).filter(({ type }) => type === 'line-items-aggregated-yearly' || type === 'commitments-analytics')
+  const periods = new Set(budgets.map(periodOf))
+  return periods.size === 1 ? [...periods][0] : undefined
+}
