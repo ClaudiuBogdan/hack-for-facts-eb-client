@@ -1322,7 +1322,7 @@ msgstr "In progress (30-70%)"
 msgid "In short"
 msgstr "In short"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:44
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:36
 msgid "in total"
 msgstr "in total"
 
@@ -2241,7 +2241,7 @@ msgid "projects"
 msgstr "projects"
 
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:133
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:41
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:33
 #: src/features/pnrr/components/PnrrTabNav.tsx:21
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:183
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:421
@@ -3203,7 +3203,7 @@ msgstr "Verification signals"
 msgid "View all filtered projects"
 msgstr "View all filtered projects"
 
-#: src/features/pnrr/components/PnrrProjectsPreview.tsx:51
+#: src/features/pnrr/components/PnrrProjectsPreview.tsx:43
 msgid "View all projects"
 msgstr "View all projects"
 
