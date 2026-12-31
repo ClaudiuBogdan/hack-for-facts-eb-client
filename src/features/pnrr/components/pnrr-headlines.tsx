@@ -8,7 +8,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { cn, formatCurrency, formatNumber, getUserLocale } from '@/lib/utils'
-import type { PnrrAggregates, PnrrRepeatedContract } from '@/schemas/pnrr'
+import { cleanPnrrSearch, type PnrrAggregates, type PnrrRepeatedContract, type PnrrSearchState } from '@/schemas/pnrr'
 import { convertPnrrValue, formatPnrrCurrency, type PnrrCurrencyChoice } from '../lib/formatting'
 import { formatPnrrSourceDate } from '../lib/pnrr-release-context'
 import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
@@ -199,8 +199,16 @@ function RepeatedContractNote({ contract }: { readonly contract: PnrrRepeatedCon
           recently: RON {counted} billion in EU funding. The other row, with RON {leftOut} billion, is left out of the
           totals. Check it in project{' '}
           <Link
-            to="/pnrr/proiecte/$projectKey"
-            params={{ projectKey: `mipe-engagement:${projectNumber}` }}
+            to="/pnrr"
+            search={(previous) =>
+              cleanPnrrSearch({
+                ...(previous as Partial<PnrrSearchState>),
+                view: 'overview',
+                panel: 'project',
+                panelProjectId: contract.projectId,
+              })
+            }
+            resetScroll={false}
             className="font-bold underline underline-offset-4"
           >
             {projectNumber}

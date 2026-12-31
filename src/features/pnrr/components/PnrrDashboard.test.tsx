@@ -198,7 +198,9 @@ vi.mock("./filters/PnrrFilterSheet", () => ({
 }));
 
 vi.mock("./filters/PnrrInfoSheet", () => ({
-  PnrrInfoSheet: () => null,
+  PnrrInfoSheet: ({ leavesOutRepeatedContract }: { readonly leavesOutRepeatedContract: boolean }) => (
+    <div data-testid="pnrr-help" data-leaves-out={String(leavesOutRepeatedContract)} />
+  ),
 }));
 
 vi.mock("./table/PnrrExportButton", () => ({
@@ -584,6 +586,7 @@ describe("PnrrDashboard", () => {
 
       const applies = show({
         engagementId: "3239556054",
+        projectId: "key:project-a7",
         totalValueRon: 7_064_254_626.16,
         vatValueRon: 1_119_214_525.65,
         countedRon: 5_323_694_540.96,
@@ -591,10 +594,21 @@ describe("PnrrDashboard", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: /Project data details|What changed/ }));
       expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
+      expect(screen.getByTestId("pnrr-help")).toHaveAttribute("data-leaves-out", "true");
+
+      // The help is open to the reader while the tab loads and after it failed: so is what it points to.
+      for (const state of [{ isLoading: true }, { error: new Error("down") }]) {
+        for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrAnomalyModel]) {
+          vi.mocked(hook).mockReturnValue(queryResult(state));
+        }
+        applies.rerender(<PnrrDashboard />);
+        expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
+      }
       applies.unmount();
 
       show(null);
       expect(screen.queryByRole("button", { name: /Project data details|What changed/ })).not.toBeInTheDocument();
+      expect(screen.getByTestId("pnrr-help")).toHaveAttribute("data-leaves-out", "false");
     },
   );
 

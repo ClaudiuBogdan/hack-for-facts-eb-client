@@ -167,6 +167,7 @@ describe("API observations in the dashboard's query model", () => {
     expect(aggregates.rawTotalValue).toBe(5_323_694_540.96);
     expect(aggregates.repeatedContract).toEqual({
       engagementId: "3239556054",
+      projectId: projects[0].id,
       totalValueRon: 7_064_254_626.16,
       vatValueRon: 1_119_214_525.65,
       countedRon: 5_323_694_540.96,
