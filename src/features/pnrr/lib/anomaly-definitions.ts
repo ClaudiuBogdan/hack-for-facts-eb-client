@@ -139,6 +139,9 @@ export const DATA_QUALITY_SIGNAL_CONFIG: readonly DataQualitySignalConfig[] = [
   },
 ] as const
 
+/** The checks that run on the ministry's list; the comparison of possible duplicates works on older files only. */
+export const CHECKED_DATA_QUALITY_SIGNALS = DATA_QUALITY_SIGNAL_CONFIG.filter(({ type }) => type !== 'duplicate-conflict')
+
 // ---------------------------------------------------------------------------
 // Lookup helpers
 // ---------------------------------------------------------------------------

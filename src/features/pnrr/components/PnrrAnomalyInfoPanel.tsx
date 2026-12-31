@@ -16,7 +16,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import {
   ANOMALY_CONFIG,
-  DATA_QUALITY_SIGNAL_CONFIG,
+  CHECKED_DATA_QUALITY_SIGNALS,
   type AnomalySeverity,
 } from '../lib/anomaly-definitions'
 import { BookOpen, ChevronRight } from 'lucide-react'
@@ -165,7 +165,7 @@ export function PnrrAnomalyInfoPanel({
             </GuideSection>
 
             <GuideSection title={<Trans>Data anomalies</Trans>}>
-              {DATA_QUALITY_SIGNAL_CONFIG.map((cfg) => (
+              {CHECKED_DATA_QUALITY_SIGNALS.map((cfg) => (
                 <SignalGuideItem
                   key={cfg.type}
                   cfg={cfg}

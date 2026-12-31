@@ -599,7 +599,7 @@ msgstr "Clear search"
 msgid "Click a beneficiary to filter exactly by CUI."
 msgstr "Click a beneficiary to filter exactly by CUI."
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:602
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:592
 #: src/features/pnrr/components/PnrrAnomalyInfoPanel.tsx:375
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:307
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:486
@@ -652,7 +652,7 @@ msgstr "Company profile"
 msgid "Company registry"
 msgstr "Company registry"
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:453
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:443
 msgid "Compare figures only when their source currency and fact type match."
 msgstr "Compare figures only when their source currency and fact type match."
 
@@ -738,7 +738,7 @@ msgstr "Counties"
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:286
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1153
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:2664
-#: src/features/pnrr/components/PnrrCountyDetailsPanel.tsx:42
+#: src/features/pnrr/components/PnrrCountyDetailsPanel.tsx:41
 #: src/features/pnrr/components/PnrrMapView.tsx:749
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:372
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:500
@@ -813,7 +813,7 @@ msgstr "Data anomalies"
 msgid "Data available"
 msgstr "Data available"
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:465
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:455
 msgid "Data comes from the Ministry of Investments and European Projects (MIPE), through the official PNRR portal. The application serves file set {PNRR_FILESET_ID}; this is a publication identifier, not a source observation date or a freshness guarantee."
 msgstr "Data comes from the Ministry of Investments and European Projects (MIPE), through the official PNRR portal. The application serves file set {PNRR_FILESET_ID}; this is a publication identifier, not a source observation date or a freshness guarantee."
 
@@ -837,7 +837,7 @@ msgstr "Data quality issues mark rows that can distort analysis: possible duplic
 msgid "Data quality signal"
 msgstr "Data quality signal"
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:462
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:452
 #: src/features/pnrr/components/PnrrDashboard.tsx:401
 msgid "Data source"
 msgstr "Data source"
@@ -1116,7 +1116,7 @@ msgstr "Financial"
 msgid "Financial breakdown reported by the source"
 msgstr "Financial breakdown reported by the source"
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:426
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:416
 msgid "Financial data not published in dataset"
 msgstr "Financial data not published in dataset"
 
@@ -1610,7 +1610,7 @@ msgstr "MIPE project observations"
 msgid "MIPE project progress"
 msgstr "MIPE project progress"
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:449
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:439
 msgid "MIPE project rows"
 msgstr "MIPE project rows"
 
@@ -1680,7 +1680,7 @@ msgstr "Missing data and possible duplicates"
 msgid "Missing from dataset"
 msgstr "Missing from dataset"
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:428
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:418
 msgid "Missing published financial progress does not mean zero payments."
 msgstr "Missing published financial progress does not mean zero payments."
 
@@ -1717,7 +1717,7 @@ msgstr "National"
 msgid "National contribution (RON)"
 msgstr "National contribution (RON)"
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:450
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:440
 msgid "National indicators"
 msgstr "National indicators"
 
@@ -2132,7 +2132,6 @@ msgstr "Population by home address on 1 January {year} (INS)."
 msgid "Possible duplicate: also listed under measure {measure}, with the same title and amounts. Both are counted."
 msgstr "Possible duplicate: also listed under measure {measure}, with the same title and amounts. Both are counted."
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:416
 #: src/features/pnrr/lib/anomaly-definitions.ts:112
 msgid "Possible duplicates with different data"
 msgstr "Possible duplicates with different data"
@@ -2198,7 +2197,7 @@ msgstr "Progress ratio reported by MIPE"
 msgid "Proiecte"
 msgstr "Projects"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:105
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:103
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:204
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:550
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:557
@@ -2281,7 +2280,7 @@ msgstr "Project Title"
 
 #: src/features/pnrr/components/PnrrHeader.tsx:228
 #: src/features/pnrr/components/PnrrHeader.tsx:252
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:105
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:103
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:204
 #: src/features/pnrr/components/PnrrMapView.tsx:162
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:550
@@ -2291,7 +2290,7 @@ msgstr "Project Title"
 msgid "projects"
 msgstr "projects"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:113
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:111
 #: src/features/pnrr/components/PnrrProjectsPreview.tsx:33
 #: src/features/pnrr/components/PnrrTabNav.tsx:21
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:183
@@ -2594,7 +2593,7 @@ msgstr "Risk signal type"
 
 #: src/features/pnrr/components/PnrrAnomalyInfoPanel.tsx:153
 #: src/features/pnrr/components/PnrrAnomalyRibbon.tsx:79
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:117
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:115
 msgid "Risk signals"
 msgstr "Risk signals"
 
@@ -2614,7 +2613,7 @@ msgstr "Risk signals indicate projects where reported financial progress, report
 msgid "Risk signals, not verdict"
 msgstr "Risk signals, not verdict"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:95
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:93
 msgid "risks"
 msgstr "risks"
 
@@ -2731,6 +2730,12 @@ msgstr "Showing {0} projects on this page"
 #. placeholder {0}: formatNumber(topProjects.length)
 #. placeholder {1}: formatNumber(stats.projectCount)
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:156
+msgid "Showing the {0} largest of {1} projects."
+msgstr "Showing the {0} largest of {1} projects."
+
+#. placeholder {0}: formatNumber(topProjects.length)
+#. placeholder {1}: formatNumber(stats.projectCount)
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:155
 msgid "Showing the {0} largest of {1} projects. Use “View projects” for the complete filtered list."
 msgstr "Showing the {0} largest of {1} projects. Use “View projects” for the complete filtered list."
 
@@ -2747,8 +2752,8 @@ msgid "Signals"
 msgstr "Signals"
 
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:418
-msgid "Similar rows are reported with different values, progress, or locations."
-msgstr "Similar rows are reported with different values, progress, or locations."
+#~ msgid "Similar rows are reported with different values, progress, or locations."
+#~ msgstr "Similar rows are reported with different values, progress, or locations."
 
 #: src/features/pnrr/lib/anomaly-definitions.ts:113
 msgid "Similar rows with different values or progress"
@@ -2784,7 +2789,7 @@ msgid "Source capabilities"
 msgstr "Source capabilities"
 
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:212
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:439
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:429
 msgid "Source currency units"
 msgstr "Source currency units"
 
@@ -2952,7 +2957,7 @@ msgstr "The main figure \"Total PNRR allocation\" comes from the official aggreg
 msgid "The measure is the plan level under which projects are organized. A measure can include multiple projects, beneficiaries, milestones, and targets."
 msgstr "The measure is the plan level under which projects are organized. A measure can include multiple projects, beneficiaries, milestones, and targets."
 
-#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:442
+#: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:432
 msgid "The MIPE project file publishes valoare_fe in RON. The national indicator file publishes allocation and payment indicators in EUR. The two source units remain distinct."
 msgstr "The MIPE project file publishes valoare_fe in RON. The national indicator file publishes allocation and payment indicators in EUR. The two source units remain distinct."
 
@@ -3107,7 +3112,7 @@ msgstr "Top Components"
 msgid "Top counties: listed EU funding"
 msgstr "Top counties: listed EU funding"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:153
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:151
 msgid "Top projects"
 msgstr "Top projects"
 
@@ -3181,7 +3186,7 @@ msgstr "Unknown"
 msgid "unknown format"
 msgstr "unknown format"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:122
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:120
 msgid "Unpublished data"
 msgstr "Unpublished data"
 
@@ -3259,7 +3264,7 @@ msgstr "View all filtered projects"
 msgid "View all projects"
 msgstr "View all projects"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:145
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:143
 msgid "View beneficiaries in UAT"
 msgstr "View beneficiaries in UAT"
 
@@ -3283,7 +3288,7 @@ msgstr "View PNRR profile"
 msgid "View project"
 msgstr "View project"
 
-#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:136
+#: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:134
 msgid "View projects in UAT"
 msgstr "View projects in UAT"
 

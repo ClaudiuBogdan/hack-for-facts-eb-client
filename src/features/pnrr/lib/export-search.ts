@@ -1,5 +1,5 @@
 import type { PnrrSearchState } from '@/schemas/pnrr'
-import { ANOMALY_CONFIG, DATA_QUALITY_SIGNAL_CONFIG } from './anomaly-definitions'
+import { ANOMALY_CONFIG, CHECKED_DATA_QUALITY_SIGNALS } from './anomaly-definitions'
 
 /**
  * The search an export asks for. The signals tab shows only projects with a
@@ -13,6 +13,6 @@ export function getPnrrExportSearch(search: Partial<PnrrSearchState>): Partial<P
   return {
     ...search,
     anomalyTypes: ANOMALY_CONFIG.map(({ type }) => type),
-    dataQualitySignalTypes: DATA_QUALITY_SIGNAL_CONFIG.map(({ type }) => type),
+    dataQualitySignalTypes: CHECKED_DATA_QUALITY_SIGNALS.map(({ type }) => type),
   }
 }

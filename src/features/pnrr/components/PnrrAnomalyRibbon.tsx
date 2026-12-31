@@ -11,7 +11,7 @@ import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
 import { cn, formatNumber } from '@/lib/utils'
 import {
   ANOMALY_CONFIG,
-  DATA_QUALITY_SIGNAL_CONFIG,
+  CHECKED_DATA_QUALITY_SIGNALS,
 } from '../lib/anomaly-definitions'
 import { Info } from 'lucide-react'
 
@@ -55,7 +55,7 @@ export function PnrrAnomalyRibbon({
     (cfg) => aggregates.anomalyCounts[cfg.type]?.count > 0,
   )
 
-  const visibleDataQualitySignals = DATA_QUALITY_SIGNAL_CONFIG.filter(
+  const visibleDataQualitySignals = CHECKED_DATA_QUALITY_SIGNALS.filter(
     (cfg) => aggregates.dataQualitySignalCounts[cfg.type]?.count > 0,
   )
 

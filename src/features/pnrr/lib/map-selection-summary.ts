@@ -8,13 +8,25 @@ type MutableEntry<TEntry> = { -readonly [TKey in keyof TEntry]: TEntry[TKey] }
 type Beneficiary = MutableEntry<PnrrWorkerMapSelectionSummary['topBeneficiaries'][number]>
 type Component = MutableEntry<PnrrWorkerMapSelectionSummary['components'][number]>
 
+function normalizeCountyText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^\dA-Z]+/g, ' ')
+    .trim()
+}
+
 /** What the panel of a county or a locality says of its projects; give it all of them, each once. */
 export function buildMapSelectionSummary(
   projects: readonly (PnrrProject | PnrrWorkerProjectRow)[],
+  county: string | null = null,
 ): PnrrWorkerMapSelectionSummary {
   const beneficiaries = new Map<string, Beneficiary>()
   const components = new Map<string, Component>()
   const anomalyTypes = new Map<string, number>()
+  const councilOf = county ? normalizeCountyText(county) : null
+  let countyCouncil: PnrrWorkerMapSelectionSummary['countyCouncil'] = null
   let totalValue = 0
   let anomalyCount = 0
   let dataQualityCount = 0
@@ -33,6 +45,16 @@ export function buildMapSelectionSummary(
     beneficiary.count++
     beneficiary.value += value
     beneficiaries.set(key, beneficiary)
+
+    if (
+      !countyCouncil &&
+      councilOf &&
+      project.cui &&
+      project.beneficiaryType === 'county-council' &&
+      normalizeCountyText(project.beneficiary).includes(councilOf)
+    ) {
+      countyCouncil = { name: project.beneficiary, cui: project.cui }
+    }
 
     const code = project.componentCode
     const component = components.get(code) ?? {
@@ -53,5 +75,6 @@ export function buildMapSelectionSummary(
     topBeneficiaries: [...beneficiaries.values()].sort((a, b) => b.value - a.value).slice(0, TOP_BENEFICIARIES),
     components: [...components.values()].sort((a, b) => b.value - a.value),
     anomalyTypes: [...anomalyTypes].sort((a, b) => b[1] - a[1]),
+    countyCouncil,
   }
 }

@@ -275,11 +275,17 @@ describe('PnrrMapView', () => {
             totalValue: 5_000_000,
             anomalyCount: 12,
             dataQualityCount: 3,
-            topBeneficiaries: [],
+            topBeneficiaries: [{ key: 'b', name: 'JUDEȚUL IALOMIȚA', cui: '4231776', count: 30, value: 900_000 }],
             components: [],
             anomalyTypes: [],
+            countyCouncil: null,
           },
-          selectedCountyProjects: [PROJECT],
+          selectedCountyProjects: Array.from({ length: 6 }, (_, index) => ({
+            ...PROJECT,
+            id: `project-${index}`,
+            engagementId: `engagement-${index}`,
+            title: `Project ${index}`,
+          })),
         })}
         filterState={makeFilterState({
           search: {
@@ -294,6 +300,11 @@ describe('PnrrMapView', () => {
     expect(screen.getAllByText(/241 projects/).length).toBeGreaterThan(0)
     expect(screen.getByText('241')).toBeInTheDocument()
     expect(screen.getAllByText('12').length).toBeGreaterThan(0)
+    // Five of the rows are shown, and the line above them says so without a button that a county does not have.
+    expect(screen.getAllByText(/^Project \d$/).map((title) => title.textContent)).toEqual(['Project 0', 'Project 1', 'Project 2', 'Project 3', 'Project 4'])
+    expect(screen.getByText('Showing the 5 largest of 241 projects.')).toBeInTheDocument()
+    // The beneficiaries are the summary's, not the rows'.
+    expect(screen.getByText('JUDEȚUL IALOMIȚA')).toBeInTheDocument()
   })
 
   it('opens the UAT panel from URL panel state', () => {

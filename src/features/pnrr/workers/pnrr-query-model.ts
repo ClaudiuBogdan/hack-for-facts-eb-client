@@ -891,7 +891,10 @@ function countUniqueRecords(records: readonly PnrrProjectRecord[]): number {
   return new Set(records.map((record) => getProjectIdentity(record))).size
 }
 
-function buildMapSelection(records: readonly PnrrProjectRecord[]): {
+function buildMapSelection(
+  records: readonly PnrrProjectRecord[],
+  county: string | null = null,
+): {
   readonly summary: PnrrWorkerMapSelectionSummary
   readonly projects: readonly PnrrWorkerProjectRow[]
 } {
@@ -902,7 +905,7 @@ function buildMapSelection(records: readonly PnrrProjectRecord[]): {
   )
 
   return {
-    summary: buildMapSelectionSummary(groupedProjects),
+    summary: buildMapSelectionSummary(groupedProjects, county),
     projects: groupedProjects.slice(0, MAP_DETAIL_LIMIT).map(projectToRow),
   }
 }
@@ -1228,6 +1231,7 @@ export function buildMapModel(
   const selectedCountySelection = selectedCounty
     ? buildMapSelection(
         records.filter((record) => record.county === selectedCounty),
+        selectedCounty,
       )
     : null
   const selectedUatSelection = selectedUat

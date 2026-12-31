@@ -381,22 +381,27 @@ describe('buildMapModel', () => {
         makeProject(index, { county: 'Cluj', beneficiary: 'A', cui: '1', componentCode: 'C10', listedFundingRon: 1_000, anomalies: ['financial-overrun'] }),
       ),
       makeProject(999, { county: 'Cluj', beneficiary: 'B', cui: '2', componentCode: 'C4', listedFundingRon: 5_000, anomalies: [] }),
+      makeProject(1000, { county: 'Cluj', beneficiary: 'JUDEȚUL ALBA', cui: '3', componentCode: 'C4', listedFundingRon: 20, beneficiaryType: 'county-council' }),
+      makeProject(1001, { county: 'Cluj', beneficiary: 'JUDETUL CLUJ', cui: '4', componentCode: 'C4', listedFundingRon: 10, beneficiaryType: 'county-council' }),
     ]
     const model = buildMapModel(projects, { panel: 'map-county', panelCountyCode: 'CJ' }, 'total-value', 'county')
 
     expect(model.selectedCountyProjects).toHaveLength(100)
     expect(model.selectedCountySummary).toMatchObject({
-      projectCount: 151,
-      totalValue: 155_000,
+      projectCount: 153,
+      totalValue: 155_030,
       topBeneficiaries: [
         { name: 'A', count: 150, value: 150_000 },
         { name: 'B', count: 1, value: 5_000 },
+        { name: 'JUDEȚUL ALBA' },
+        { name: 'JUDETUL CLUJ' },
       ],
       components: [
         { code: 'C10', value: 150_000 },
-        { code: 'C4', value: 5_000 },
+        { code: 'C4', value: 5_030 },
       ],
       anomalyTypes: [['financial-overrun', 150]],
+      countyCouncil: { name: 'JUDETUL CLUJ', cui: '4' },
     })
   })
 

@@ -117,6 +117,8 @@ export type PnrrWorkerMapSelectionSummary = {
   }[]
   /** Risk signals and the number of projects with each, most first. */
   readonly anomalyTypes: readonly (readonly [string, number])[]
+  /** The council of the county, when it has a project there. */
+  readonly countyCouncil: { readonly name: string; readonly cui: string } | null
 }
 
 export type PnrrWorkerMapModel = {

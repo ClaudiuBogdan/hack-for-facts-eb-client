@@ -15,6 +15,13 @@ describe('PnrrInfoSheet', () => {
     expect(screen.getByText(EXCEPTION)).toBeInTheDocument()
   })
 
+  it('explains no check that never runs on the list', () => {
+    render(<PnrrInfoSheet open onOpenChange={() => {}} />)
+
+    expect(screen.getByText('Financial-technical gap')).toBeInTheDocument()
+    expect(screen.queryByText('Possible duplicates with different data')).not.toBeInTheDocument()
+  })
+
   it('names no exception when every row counts', () => {
     openListedValue(false)
     expect(screen.getByText(/progres_tehnic_proiecte\. Această sumă/)).toBeInTheDocument()

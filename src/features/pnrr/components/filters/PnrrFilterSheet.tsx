@@ -35,7 +35,7 @@ import { PNRR_CRIS } from '../../data/cri-definitions'
 import { getMeasureOptions } from '../../lib/allocations'
 import {
   ANOMALY_CONFIG,
-  DATA_QUALITY_SIGNAL_CONFIG,
+  CHECKED_DATA_QUALITY_SIGNALS,
 } from '../../lib/anomaly-definitions'
 import {
   PROGRESS_CATEGORY_LABELS,
@@ -58,7 +58,7 @@ const ANOMALY_TYPE_OPTIONS: Option[] = ANOMALY_CONFIG.map((cfg) => ({
   label: cfg.shortDescription,
 }))
 
-const DATA_QUALITY_SIGNAL_OPTIONS: Option[] = DATA_QUALITY_SIGNAL_CONFIG.map(
+const DATA_QUALITY_SIGNAL_OPTIONS: Option[] = CHECKED_DATA_QUALITY_SIGNALS.map(
   (cfg) => ({
     value: cfg.type,
     label: cfg.shortDescription,

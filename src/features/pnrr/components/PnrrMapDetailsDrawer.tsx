@@ -70,10 +70,8 @@ export function PnrrMapDetailsDrawer({
 
   // The rows are only the largest projects of the place: its figures come from all of them.
   const stats = useMemo(() => summary ?? buildMapSelectionSummary(projects), [projects, summary])
-  const topProjects = useMemo(
-    () => [...projects].sort((a, b) => getProjectValue(b) - getProjectValue(a)).slice(0, TOP_PROJECTS),
-    [projects],
-  )
+  // The server sends them largest first.
+  const topProjects = projects.slice(0, TOP_PROJECTS)
   const totalValue = stats.totalValue
   const hasTruncatedProjectList = stats.projectCount > topProjects.length
   const { data: selectedProjectResult } = usePnrrProjectDetail(selectedProjectId)
@@ -153,7 +151,9 @@ export function PnrrMapDetailsDrawer({
                 title={t`Top projects`}
                 subtitle={
                   hasTruncatedProjectList
-                    ? t`Showing the ${formatNumber(topProjects.length)} largest of ${formatNumber(stats.projectCount)} projects. Use “View projects” for the complete filtered list.`
+                    ? onViewProjects
+                      ? t`Showing the ${formatNumber(topProjects.length)} largest of ${formatNumber(stats.projectCount)} projects. Use “View projects” for the complete filtered list.`
+                      : t`Showing the ${formatNumber(topProjects.length)} largest of ${formatNumber(stats.projectCount)} projects.`
                     : t`Projects are ordered by listed EU funding.`
                 }
               />

@@ -413,16 +413,6 @@ export function PnrrInfoSheet({
                 />
 
                 <DefinitionRow
-                  title={<Trans>Possible duplicates with different data</Trans>}
-                  description={
-                    <Trans>
-                      Similar rows are reported with different values, progress,
-                      or locations.
-                    </Trans>
-                  }
-                />
-
-                <DefinitionRow
                   title={<Trans>Financial data not published in dataset</Trans>}
                   description={
                     <Trans>
