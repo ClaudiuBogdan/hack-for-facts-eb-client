@@ -430,6 +430,26 @@ describe('PnrrMapView', () => {
     expect(screen.queryByText(/Population by home address/)).not.toBeInTheDocument()
   })
 
+  it.each([
+    [31.4, { IL: 58.6 }, 'at least 31% grants · 59% with no published split'],
+    [31.4, {}, '31% grants'],
+  ])('says that the grant share is a minimum only where money has no published split (%s)', async (amount, unknownShares, value) => {
+    mockState.geoJsonData = UAT_GEOJSON
+    const [county] = makeMapModel().series.data
+    mockState.mapModel = makeMapModel({
+      seriesId: 'grant-share',
+      series: { id: 'grant-share', data: [{ ...county, amount }] as never, min: amount, max: amount, unknownShares },
+    })
+    render(<PnrrMapView model={makeMapModel()} filterState={makeFilterState()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grants (minimum)' }))
+
+    await waitFor(() => expect(mockState.interactiveMapProps).not.toHaveLength(0))
+    const props = mockState.interactiveMapProps[mockState.interactiveMapProps.length - 1] as {
+      readonly getTooltipContent: (context: { properties: { mnemonic: string; name: string } }) => string
+    }
+    expect(props.getTooltipContent({ properties: { mnemonic: 'IL', name: 'Ialomița' } })).toContain(`>${value}<`)
+  })
+
   it('passes the selected project-count series to map labels', async () => {
     mockState.geoJsonData = UAT_GEOJSON
     mockState.mapModel = makeMapModel({

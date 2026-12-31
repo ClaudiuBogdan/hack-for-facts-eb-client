@@ -51,7 +51,7 @@ const SERIES_OPTIONS = [
   { id: 'total-value' as PnrrMapSeriesId, label: t`Listed EU funding` },
   { id: 'project-count' as PnrrMapSeriesId, label: t`Project count` },
   { id: 'per-capita' as PnrrMapSeriesId, label: t`Per capita` },
-  { id: 'grant-share' as PnrrMapSeriesId, label: t`Grant %` },
+  { id: 'grant-share' as PnrrMapSeriesId, label: t`Grants (minimum)` },
   { id: 'implementation-rate' as PnrrMapSeriesId, label: t`Implemented %` },
 ]
 
@@ -331,6 +331,7 @@ export function PnrrMapView({
   )
 
   const handleExportCsv = useCallback(() => {
+    const { unknownShares } = activeSeries
     const csv = buildMapDataCsv({
       data: heatmapData,
       grain: mapGranularity,
@@ -339,13 +340,17 @@ export function PnrrMapView({
       transformValue: (value) =>
         getActiveSeriesLabelValue(value, renderedSeriesId, currency),
       uatMetadataBySiruta: exportUatMetadataBySiruta,
-      extraColumns: populationSource ? { population_source: () => populationSource } : undefined,
+      extraColumns: {
+        ...(populationSource ? { population_source: () => populationSource } : {}),
+        ...(unknownShares ? { unknown_share: (code: string) => unknownShares[code] ?? 0 } : {}),
+      },
     })
     downloadMapDataCsv(
       csv,
       `pnrr-map-${mapGranularity}-${renderedSeriesId}.csv`,
     )
   }, [
+    activeSeries,
     activeSeriesUnit,
     currency,
     exportUatMetadataBySiruta,
@@ -456,7 +461,7 @@ export function PnrrMapView({
           title: properties.name,
           meta: properties.county,
           value: data
-            ? formatTooltipValue(data.amount, renderedSeriesId, currency)
+            ? formatTooltipValue(data.amount, renderedSeriesId, currency, activeSeries.unknownShares?.[data.siruta_code])
             : t`No data`,
         })
       }
@@ -466,11 +471,11 @@ export function PnrrMapView({
       return buildPnrrMapTooltipHtml({
         title: data?.county_name ?? properties.name,
         value: data
-          ? formatTooltipValue(data.amount, renderedSeriesId, currency)
+          ? formatTooltipValue(data.amount, renderedSeriesId, currency, activeSeries.unknownShares?.[data.county_code])
           : t`No data`,
       })
     },
-    [activeSeries.data, renderedSeriesId, mapGranularity, currency],
+    [activeSeries.data, activeSeries.unknownShares, renderedSeriesId, mapGranularity, currency],
   )
 
   const handleFeatureClick = useCallback(
@@ -794,6 +799,7 @@ function formatTooltipValue(
   amount: number,
   seriesId: PnrrMapSeriesId,
   currency: PnrrCurrencyChoice,
+  unknownShare: number | undefined,
 ): string {
   switch (seriesId) {
     case 'total-value':
@@ -802,8 +808,13 @@ function formatTooltipValue(
       return t`${formatNumber(amount, 'compact')} projects`
     case 'per-capita':
       return t`${formatPnrrCurrency(amount, currency)} / inhabitant`
-    case 'grant-share':
-      return t`${formatNumber(amount, 'compact')}% grant`
+    case 'grant-share': {
+      const grants = Math.round(amount)
+      const unknown = Math.round(unknownShare ?? 0)
+      return unknown > 0
+        ? t`at least ${grants}% grants · ${unknown}% with no published split`
+        : t`${grants}% grants`
+    }
     case 'implementation-rate':
       return t`${formatNumber(amount, 'compact')}% technically implemented`
   }

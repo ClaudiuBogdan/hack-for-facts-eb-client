@@ -351,6 +351,41 @@ describe('buildMapModel', () => {
     expect(buildMapModel(projects, {}, 'total-value', level, population).populationYears).toBeUndefined()
   })
 
+  it.each([
+    ['only grants', { grant: 200 }, 100, undefined],
+    ['only loans', { loan: 200 }, 0, undefined],
+    ['only money without a split', { 'grant/loan': 200 }, 0, 100],
+    ['all three', { grant: 100, loan: 40, 'grant/loan': 60 }, 50, 30],
+  ] as const)('gives the grant share as a minimum, beside the share without a split: %s', (_name, money, share, unknown) => {
+    const projects = Object.entries(money).map(([fundingSource, listedFundingRon], index) =>
+      makeProject(index, {
+        county: 'Ilfov',
+        sirutaCode: '100790',
+        fundingSource: fundingSource as PnrrProject['fundingSource'],
+        listedFundingRon,
+      }),
+    )
+
+    for (const [level, code] of [['county', 'IF'], ['uat', '100790']] as const) {
+      const { series } = buildMapModel(projects, {}, 'grant-share', level)
+      expect(series.data.map((point) => point.amount)).toEqual([share])
+      expect(series.unknownShares?.[code]).toBe(unknown)
+    }
+    expect(buildMapModel(projects, {}, 'total-value', 'county').series.unknownShares).toBeUndefined()
+  })
+
+  it('gives no grant share to a territory without money, and does not count it as omitted', () => {
+    const { series } = buildMapModel(
+      [makeProject(1, { county: 'Ilfov', listedFundingRon: 0 }), makeProject(2, { county: 'Cluj', fundingSource: 'loan' })],
+      {},
+      'grant-share',
+      'county',
+    )
+
+    expect(series.data).toMatchObject([{ county_code: 'CJ', amount: 0 }])
+    expect(series).toMatchObject({ totalUnitCount: 1, coveredUnitCount: 1, unknownShares: {} })
+  })
+
   it('leaves every territory out of the per-resident figures when the population is unavailable', () => {
     const model = buildMapModel([makeProject(1, { county: 'Ilfov' })], {}, 'per-capita', 'county')
 

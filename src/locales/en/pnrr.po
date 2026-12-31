@@ -56,7 +56,7 @@ msgid "{0} · answer: {1} · release: {2}"
 msgstr "{0} · answer: {1} · release: {2}"
 
 #. placeholder {0}: formatPnrrCurrency(amount, currency)
-#: src/features/pnrr/components/PnrrMapView.tsx:804
+#: src/features/pnrr/components/PnrrMapView.tsx:810
 msgid "{0} / inhabitant"
 msgstr "{0} / inhabitant"
 
@@ -85,7 +85,7 @@ msgstr "{0} payment rows"
 
 #. placeholder {0}: formatNumber(amount, 'compact')
 #. placeholder {0}: formatNumber(page.totalCount)
-#: src/features/pnrr/components/PnrrMapView.tsx:802
+#: src/features/pnrr/components/PnrrMapView.tsx:808
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:559
 msgid "{0} projects"
 msgstr "{0} projects"
@@ -174,8 +174,8 @@ msgstr "{0}/{1} envelopes additive; {2} unresolved"
 
 #. placeholder {0}: formatNumber(amount, 'compact')
 #: src/features/pnrr/components/PnrrMapView.tsx:806
-msgid "{0}% grant"
-msgstr "{0}% grant"
+#~ msgid "{0}% grant"
+#~ msgstr "{0}% grant"
 
 #. placeholder {0}: formatNumber(metricStats.loanPercent)
 #: src/features/pnrr/components/tabs/PnrrOverview.tsx:229
@@ -193,7 +193,7 @@ msgid "{0}% of projects do not have published financial progress in the dataset.
 msgstr "{0}% of projects do not have published financial progress in the dataset. Signals based on financial progress may be underestimated."
 
 #. placeholder {0}: formatNumber(amount, 'compact')
-#: src/features/pnrr/components/PnrrMapView.tsx:808
+#: src/features/pnrr/components/PnrrMapView.tsx:819
 msgid "{0}% technically implemented"
 msgstr "{0}% technically implemented"
 
@@ -209,6 +209,10 @@ msgstr "{count, plural, one {# record} other {# records}}"
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:3222
 msgid "{explanation} · {0} · review state unavailable"
 msgstr "{explanation} · {0} · review state unavailable"
+
+#: src/features/pnrr/components/PnrrMapView.tsx:816
+msgid "{grants}% grants"
+msgstr "{grants}% grants"
 
 #: src/features/pnrr/components/pnrr-headlines.tsx:175
 #~ msgid "{listed} in listed EU funding"
@@ -344,6 +348,10 @@ msgstr "Apply"
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:2813
 msgid "As of"
 msgstr "As of"
+
+#: src/features/pnrr/components/PnrrMapView.tsx:815
+msgid "at least {grants}% grants · {unknown}% with no published split"
+msgstr "at least {grants}% grants · {unknown}% with no published split"
 
 #: src/features/pnrr/lib/filter-constants.ts:21
 msgid "Avansate (70-99%)"
@@ -731,7 +739,7 @@ msgstr "Counties"
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1153
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:2665
 #: src/features/pnrr/components/PnrrCountyDetailsPanel.tsx:42
-#: src/features/pnrr/components/PnrrMapView.tsx:744
+#: src/features/pnrr/components/PnrrMapView.tsx:749
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:364
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:498
 msgid "County"
@@ -924,7 +932,7 @@ msgstr "Done"
 msgid "Each card keeps its source grain and currency. The explorer never adds allocation, receipts, payments, commitments, or procurement."
 msgstr "Each card keeps its source grain and currency. The explorer never adds allocation, receipts, payments, commitments, or procurement."
 
-#: src/features/pnrr/components/PnrrMapView.tsx:518
+#: src/features/pnrr/components/PnrrMapView.tsx:523
 msgid "Each project appears in the county published by MIPE; by locality, in the beneficiary's own locality. National projects and those without a locality are shown separately below the map."
 msgstr "Each project appears in the county published by MIPE; by locality, in the beneficiary's own locality. National projects and those without a locality are shown separately below the map."
 
@@ -1046,7 +1054,7 @@ msgstr "Explore the projects reported by MIPE, then open a profile for progress,
 msgid "Explore this county’s project observations"
 msgstr "Explore this county’s project observations"
 
-#: src/features/pnrr/components/PnrrMapView.tsx:675
+#: src/features/pnrr/components/PnrrMapView.tsx:680
 #: src/features/pnrr/components/table/PnrrExportButton.tsx:76
 msgid "Export CSV"
 msgstr "Export CSV"
@@ -1205,7 +1213,7 @@ msgstr "Funding source"
 msgid "Funds received by Romania"
 msgstr "Funds received by Romania"
 
-#: src/features/pnrr/components/PnrrMapView.tsx:515
+#: src/features/pnrr/components/PnrrMapView.tsx:520
 msgid "Geographic distribution"
 msgstr "Geographic distribution"
 
@@ -1230,8 +1238,8 @@ msgid "Grant / Loan / Mixt"
 msgstr "Grant / Loan / Mixt"
 
 #: src/features/pnrr/components/PnrrMapView.tsx:54
-msgid "Grant %"
-msgstr "Grant %"
+#~ msgid "Grant %"
+#~ msgstr "Grant %"
 
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:54
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:621
@@ -1247,6 +1255,10 @@ msgstr "Grant and loan"
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:340
 msgid "Grant, loan, or grant + loan. Project-row values in the MIPE source are published in RON. Other displayed currencies are client-side presentation conversions."
 msgstr "Grant, loan, or grant + loan. Project-row values in the MIPE source are published in RON. Other displayed currencies are client-side presentation conversions."
+
+#: src/features/pnrr/components/PnrrMapView.tsx:54
+msgid "Grants (minimum)"
+msgstr "Grants (minimum)"
 
 #. placeholder {0}: formatPnrrCurrency(stats.grantTotal, currency)
 #. placeholder {1}: formatPnrrCurrency(stats.loanTotal, currency)
@@ -1447,9 +1459,9 @@ msgstr "Load more"
 #: src/features/pnrr/components/PnrrMapPreview.tsx:362
 #: src/features/pnrr/components/PnrrMapPreview.tsx:370
 #: src/features/pnrr/components/PnrrMapPreview.tsx:377
-#: src/features/pnrr/components/PnrrMapView.tsx:539
-#: src/features/pnrr/components/PnrrMapView.tsx:547
-#: src/features/pnrr/components/PnrrMapView.tsx:554
+#: src/features/pnrr/components/PnrrMapView.tsx:544
+#: src/features/pnrr/components/PnrrMapView.tsx:552
+#: src/features/pnrr/components/PnrrMapView.tsx:559
 msgid "Loading map..."
 msgstr "Loading map..."
 
@@ -1499,15 +1511,15 @@ msgid "Map"
 msgstr "Map"
 
 #: src/features/pnrr/components/PnrrMapPreview.tsx:406
-#: src/features/pnrr/components/PnrrMapView.tsx:586
+#: src/features/pnrr/components/PnrrMapView.tsx:591
 msgid "Map geometry not available."
 msgstr "Map geometry not available."
 
-#: src/features/pnrr/components/PnrrMapView.tsx:770
+#: src/features/pnrr/components/PnrrMapView.tsx:775
 msgid "Map indicator"
 msgstr "Map indicator"
 
-#: src/features/pnrr/components/PnrrMapView.tsx:741
+#: src/features/pnrr/components/PnrrMapView.tsx:746
 msgid "Map level"
 msgstr "Map level"
 
@@ -1717,7 +1729,7 @@ msgstr "National overview"
 msgid "National paid indicator"
 msgstr "National paid indicator"
 
-#: src/features/pnrr/components/PnrrMapView.tsx:614
+#: src/features/pnrr/components/PnrrMapView.tsx:619
 msgid "national projects outside the map"
 msgstr "national projects outside the map"
 
@@ -1765,8 +1777,8 @@ msgstr "No beneficiaries found"
 
 #: src/features/pnrr/components/PnrrEmblematicProjects.tsx:21
 #: src/features/pnrr/components/PnrrMapPreview.tsx:285
-#: src/features/pnrr/components/PnrrMapView.tsx:460
-#: src/features/pnrr/components/PnrrMapView.tsx:470
+#: src/features/pnrr/components/PnrrMapView.tsx:465
+#: src/features/pnrr/components/PnrrMapView.tsx:475
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:460
 msgid "No data"
 msgstr "No data"
@@ -2310,11 +2322,11 @@ msgstr "projects with location"
 msgid "projects with verification signals"
 msgstr "projects with verification signals"
 
-#: src/features/pnrr/components/PnrrMapView.tsx:633
+#: src/features/pnrr/components/PnrrMapView.tsx:638
 msgid "projects without county mapping"
 msgstr "projects without county mapping"
 
-#: src/features/pnrr/components/PnrrMapView.tsx:631
+#: src/features/pnrr/components/PnrrMapView.tsx:636
 msgid "projects without UAT mapping"
 msgstr "projects without UAT mapping"
 
@@ -2892,11 +2904,11 @@ msgstr "Technically completed, low financial progress"
 msgid "Tehnic raportat"
 msgstr "Reported technical"
 
-#: src/features/pnrr/components/PnrrMapView.tsx:650
+#: src/features/pnrr/components/PnrrMapView.tsx:655
 msgid "territories omitted because exact technical progress is unavailable"
 msgstr "territories omitted because exact technical progress is unavailable"
 
-#: src/features/pnrr/components/PnrrMapView.tsx:648
+#: src/features/pnrr/components/PnrrMapView.tsx:653
 msgid "territories omitted because population is unavailable"
 msgstr "territories omitted because population is unavailable"
 
@@ -3115,7 +3127,7 @@ msgstr "Try changing the filters or searching for something else."
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:89
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:98
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:407
-#: src/features/pnrr/components/PnrrMapView.tsx:745
+#: src/features/pnrr/components/PnrrMapView.tsx:750
 #: src/features/pnrr/components/PnrrUatDetailsPanel.tsx:47
 #: src/features/pnrr/lib/filter-constants.ts:78
 msgid "UAT"

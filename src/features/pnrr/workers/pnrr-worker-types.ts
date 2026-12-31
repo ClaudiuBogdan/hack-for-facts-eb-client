@@ -93,6 +93,8 @@ export type PnrrWorkerMapSeries = {
   readonly coveredUnitCount?: number
   readonly totalUnitCount?: number
   readonly excludedValue?: number
+  /** With the grant share, which is a minimum here: percent of the money without a published split, by territory. */
+  readonly unknownShares?: Readonly<Record<string, number>>
 }
 
 export type PnrrWorkerMapSelectionSummary = {

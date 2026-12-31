@@ -977,6 +977,26 @@ function getProjectWeightedProgress(
   )
 }
 
+type FundedTerritory = { readonly totalValue: number; readonly mixedValue: number }
+
+/** A territory without money has no grant share, and is not one that lacks it either. */
+function getSeriesEntries<TEntry extends FundedTerritory>(
+  territories: ReadonlyMap<string, TEntry>,
+  seriesId: PnrrMapSeriesId,
+): readonly TEntry[] {
+  const entries = [...territories.values()]
+  return seriesId === 'grant-share' ? entries.filter((entry) => entry.totalValue > 0) : entries
+}
+
+/** Percent of each territory's money listed as grant and loan together, with no published split. */
+function getUnknownShares(territories: ReadonlyMap<string, FundedTerritory>): Readonly<Record<string, number>> {
+  return Object.fromEntries(
+    [...territories].flatMap(([code, { totalValue, mixedValue }]) =>
+      mixedValue > 0 ? [[code, (mixedValue / totalValue) * 100]] : [],
+    ),
+  )
+}
+
 function buildCountySeries(
   records: readonly PnrrProjectRecord[],
   seriesId: PnrrMapSeriesId,
@@ -990,7 +1010,7 @@ function buildCountySeries(
       totalValue: number
       projectIds: Set<string>
       grantValue: number
-      totalValueForShare: number
+      mixedValue: number
       techProgressByProject: ProjectProgressAccumulator
     }
   >()
@@ -1007,7 +1027,7 @@ function buildCountySeries(
       existing.totalValue += p.listedFundingRon
       existing.projectIds.add(projectId)
       if (p.fundingSource === 'grant') existing.grantValue += p.listedFundingRon
-      existing.totalValueForShare += p.listedFundingRon
+      if (p.fundingSource === 'grant/loan') existing.mixedValue += p.listedFundingRon
       addProjectProgress(
         existing.techProgressByProject,
         projectId,
@@ -1022,7 +1042,7 @@ function buildCountySeries(
       totalValue: p.listedFundingRon,
       projectIds: new Set([projectId]),
       grantValue: p.fundingSource === 'grant' ? p.listedFundingRon : 0,
-      totalValueForShare: p.listedFundingRon,
+      mixedValue: p.fundingSource === 'grant/loan' ? p.listedFundingRon : 0,
       techProgressByProject: new Map(),
     })
     addProjectProgress(
@@ -1033,7 +1053,8 @@ function buildCountySeries(
   }
 
   let excludedValue = 0
-  const data: HeatmapCountyDataPoint[] = Array.from(agg.values())
+  const entries = getSeriesEntries(agg, seriesId)
+  const data: HeatmapCountyDataPoint[] = entries
     .flatMap((entry) => {
       const population = populations?.byTerritory.get(entry.mnemonic) ?? null
       const implementationRate = getProjectWeightedProgress(
@@ -1051,10 +1072,7 @@ function buildCountySeries(
       if (seriesId === 'project-count') amount = entry.projectIds.size
       if (seriesId === 'per-capita') amount = entry.totalValue / population!
       if (seriesId === 'grant-share') {
-        amount =
-          entry.totalValueForShare > 0
-            ? (entry.grantValue / entry.totalValueForShare) * 100
-            : 0
+        amount = (entry.grantValue / entry.totalValue) * 100
       }
       if (seriesId === 'implementation-rate') {
         amount = implementationRate!
@@ -1073,7 +1091,10 @@ function buildCountySeries(
     })
     .sort((a, b) => b.amount - a.amount)
 
-  return makeMapSeries(seriesId, data, agg.size, excludedValue)
+  return {
+    ...makeMapSeries(seriesId, data, entries.length, excludedValue),
+    ...(seriesId === 'grant-share' ? { unknownShares: getUnknownShares(agg) } : {}),
+  }
 }
 
 /**
@@ -1096,7 +1117,7 @@ function buildUatSeries(
       totalValue: number
       projectIds: Set<string>
       grantValue: number
-      totalValueForShare: number
+      mixedValue: number
       techProgressByProject: ProjectProgressAccumulator
     }
   >()
@@ -1111,7 +1132,7 @@ function buildUatSeries(
       existing.totalValue += p.listedFundingRon
       existing.projectIds.add(projectId)
       if (p.fundingSource === 'grant') existing.grantValue += p.listedFundingRon
-      existing.totalValueForShare += p.listedFundingRon
+      if (p.fundingSource === 'grant/loan') existing.mixedValue += p.listedFundingRon
       addProjectProgress(
         existing.techProgressByProject,
         projectId,
@@ -1125,7 +1146,7 @@ function buildUatSeries(
       totalValue: p.listedFundingRon,
       projectIds: new Set([projectId]),
       grantValue: p.fundingSource === 'grant' ? p.listedFundingRon : 0,
-      totalValueForShare: p.listedFundingRon,
+      mixedValue: p.fundingSource === 'grant/loan' ? p.listedFundingRon : 0,
       techProgressByProject: new Map(),
     })
     addProjectProgress(
@@ -1136,7 +1157,8 @@ function buildUatSeries(
   }
 
   let excludedValue = 0
-  const data: HeatmapUATDataPoint[] = Array.from(agg.values())
+  const entries = getSeriesEntries(agg, seriesId)
+  const data: HeatmapUATDataPoint[] = entries
     .flatMap((entry) => {
       const population = populations?.byTerritory.get(entry.sirutaCode) ?? null
       const implementationRate = getProjectWeightedProgress(
@@ -1154,10 +1176,7 @@ function buildUatSeries(
       if (seriesId === 'project-count') amount = entry.projectIds.size
       if (seriesId === 'per-capita') amount = entry.totalValue / population!
       if (seriesId === 'grant-share') {
-        amount =
-          entry.totalValueForShare > 0
-            ? (entry.grantValue / entry.totalValueForShare) * 100
-            : 0
+        amount = (entry.grantValue / entry.totalValue) * 100
       }
       if (seriesId === 'implementation-rate') {
         amount = implementationRate!
@@ -1179,7 +1198,10 @@ function buildUatSeries(
     })
     .sort((a, b) => b.amount - a.amount)
 
-  return makeMapSeries(seriesId, data, agg.size, excludedValue)
+  return {
+    ...makeMapSeries(seriesId, data, entries.length, excludedValue),
+    ...(seriesId === 'grant-share' ? { unknownShares: getUnknownShares(agg) } : {}),
+  }
 }
 
 function makeMapSeries(
