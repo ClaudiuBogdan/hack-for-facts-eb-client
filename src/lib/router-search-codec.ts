@@ -51,6 +51,23 @@ const withFreeText = (searchStr: string, search: Record<string, unknown>): Recor
 export const parseAppSearch = (searchStr: string): Record<string, unknown> =>
   unpackSearch(withFreeText(searchStr, baseParseSearch(searchStr)));
 
+/**
+ * `parseAppSearch` for the router itself. It compares addresses by asking each object for its `constructor.prototype`,
+ * so a key of that name holding null (`?constructor=null`, at any depth) made every page a 500: such a key is left out.
+ * Only here: the redirect check (src/features/privacy/lib/safe-redirect.ts) reads the address whole.
+ */
+export const parseRouterSearch = (searchStr: string): Record<string, unknown> => {
+  const search = parseAppSearch(searchStr);
+  const pending: unknown[] = [search];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (typeof value !== "object" || value === null) continue;
+    Reflect.deleteProperty(value, "constructor");
+    for (const held of Object.values(value)) pending.push(held);
+  }
+  return search;
+};
+
 const baseStringifySearch = stringifySearchWith(JSON.stringify, searchParser);
 
 export const stringifyAppSearch = (search: Record<string, unknown>): string =>
