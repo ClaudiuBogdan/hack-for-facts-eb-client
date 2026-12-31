@@ -329,8 +329,8 @@ describe('the bar', () => {
     expect(interventions.getAttribute('href')).toBe('.?an=2025&lang=en&view=interventii')
   })
 
-  it('writes a year as a number in place', async () => {
-    // A touch screen: the year is the phone's own picker (a native select).
+  /** A touch screen: the year is the phone's own picker (a native select). */
+  const onTouch = () => {
     const coarse = (query: string) => ({
       matches: query.includes('coarse'),
       media: query,
@@ -340,12 +340,17 @@ describe('the bar', () => {
       removeListener: vi.fn(),
     })
     vi.spyOn(window, 'matchMedia').mockImplementation(coarse as unknown as typeof window.matchMedia)
+  }
+
+  it('writes a year as a number in place', async () => {
+    onTouch()
     renderPage()
     await userEvent.selectOptions(screen.getByLabelText('Anul ședințelor'), '2025')
     expect(lastWrittenSearch()).toEqual({ an: 2025 })
   })
 
   it('a year chosen over dates takes their place: the dates would win and the list would not change', async () => {
+    onTouch()
     renderPage({ from: '2026-12-16', to: '2026-12-16', camera: 'senat' })
     await userEvent.selectOptions(screen.getByLabelText('Anul ședințelor'), '2024')
     expect(lastWrittenSearch()).toEqual({ an: 2024, camera: 'senat' })

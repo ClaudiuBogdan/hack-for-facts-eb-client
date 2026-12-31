@@ -187,19 +187,31 @@ describe('parliament list heads: page one of each list is indexed, filters and l
     const { buildParliamentListHead, isPageOne } = await import('./parliament-head')
     // Facebook adds `fbclid` to every link that leaves it, a newsletter `utm_*`: neither is a filter of the list.
     for (const search of [{ fbclid: 'abc' }, { utm_source: 'newsletter', utm_medium: 'email' }, { lang: 'ro', gclid: 'x' }]) {
-      expect(isPageOne(search)).toBe(true)
+      expect(isPageOne(search, 'agenda')).toBe(true)
       expect(canonicalOf(buildParliamentListHead({ page: 'agenda', siteUrl: SITE, locale: 'ro', search }))).toEqual(['https://transparenta.eu/parlament/agenda'])
     }
-    expect(isPageOne({ fbclid: 'abc', q: 'buget' })).toBe(false)
+    expect(isPageOne({ fbclid: 'abc', q: 'buget' }, 'agenda')).toBe(false)
   })
 
-  it('counts every key a list reads as a filter', async () => {
+  it('counts every key the list reads as a filter, and no other list’s', async () => {
     const { isPageOne } = await import('./parliament-head')
     const { ParliamentBillsListSearchSchema, ParliamentMembersListSearchSchema, ParliamentSpeechesSearchSchema, ParliamentVotesListSearchSchema } = await import('@/schemas/parliament-search')
     const { parseAgendaSearch } = await import('../lib/agenda-format')
     const { COMMITTEES_LIST_KEYS } = await import('../lib/committees-list-search')
-    const read = [ParliamentBillsListSearchSchema, ParliamentMembersListSearchSchema, ParliamentSpeechesSearchSchema, ParliamentVotesListSearchSchema].flatMap((schema) => Object.keys(schema.schema().shape))
-    for (const key of [...read, ...Object.keys(parseAgendaSearch({})), ...COMMITTEES_LIST_KEYS]) expect(isPageOne({ [key]: 'ceva' }), key).toBe(false)
+    const read = {
+      proiecte: Object.keys(ParliamentBillsListSearchSchema.schema().shape),
+      grupuri: Object.keys(ParliamentMembersListSearchSchema.schema().shape),
+      stenograme: Object.keys(ParliamentSpeechesSearchSchema.schema().shape),
+      voturi: Object.keys(ParliamentVotesListSearchSchema.schema().shape),
+      agenda: Object.keys(parseAgendaSearch({})),
+      comisii: [...COMMITTEES_LIST_KEYS],
+      // The main page reads no filter: its old `?tab=` answers 301 before a head is built.
+      hub: [],
+    } as const satisfies Record<Parameters<typeof isPageOne>[1], readonly string[]>
+    const every = new Set(Object.values(read).flat())
+    for (const [page, own] of Object.entries(read) as [keyof typeof read, readonly string[]][]) {
+      for (const key of every) expect(isPageOne({ [key]: 'ceva' }, page), `${page} ${key}`).toBe(!own.includes(key))
+    }
   })
 
   it('keeps a filtered list, a page size and a later page crawled but unindexed', async () => {
