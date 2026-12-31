@@ -14,6 +14,8 @@ import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { fmt, numberLanguage, pctOf } from '../../lib/analytics-format'
 import { GAZETTE_URL, HEAD_ACTS_SHOWN, LEADERS_MORE_CLASS, LEADER_ROW_CLASS, PORTAL_URL, actName, analysisSearch, hubActsArgs, type HubRanking } from './legislation-hub-lib'
 import { BandNote, PendingBar } from './legislation-hub-parts'
+import { keepLanguage } from '@/lib/keep-language'
+import { inReadersLanguage } from '../../lib/link-language'
 
 /**
  * The legislation hub's head and its figures (design: `docs/design/legal/main-page.md`). The head holds one
@@ -100,7 +102,7 @@ export function HubHeadActs({ ranking, onRanking }: { readonly ranking: HubRanki
             const under = [act.citation, row.issuer].filter((part): part is string => part !== null && part !== '').join(' · ')
             return (
               <li key={row.actId}>
-                <Link to="/legislation/acts/$actId" params={{ actId: row.actId }} className={cn(LEADER_ROW_CLASS, 'transition-colors hover:bg-muted/40')}>
+                <Link to="/legislation/acts/$actId" params={{ actId: row.actId }} search={keepLanguage as never} className={cn(LEADER_ROW_CLASS, 'transition-colors hover:bg-muted/40')}>
                   <MonoLabel className="pl-1 tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</MonoLabel>
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-foreground">{act.name}</span>
@@ -159,7 +161,7 @@ export function HubHeadActs({ ranking, onRanking }: { readonly ranking: HubRanki
           ))}
         </ol>
       )}
-      <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'acte', ordine: cited ? 'citari' : 'modificari' })} className={LEADERS_MORE_CLASS}>
+      <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ vedere: 'acte', ordine: cited ? 'citari' : 'modificari' }))} className={LEADERS_MORE_CLASS}>
         {cited ? <Trans>Toate actele, după citări</Trans> : <Trans>Toate actele, după modificări</Trans>} →
       </Link>
       <p className="mt-2 text-xs text-muted-foreground">
@@ -246,7 +248,7 @@ export function HubFiguresBand() {
         head,
       ),
       link: (label, className) => (
-        <Link to="/legislation/search" search={{ historical: true }} className={className}>
+        <Link to="/legislation/search" search={inReadersLanguage({ historical: true })} className={className}>
           {label}
         </Link>
       ),
@@ -264,7 +266,7 @@ export function HubFiguresBand() {
         summary,
       ),
       link: (label, className) => (
-        <Link to="/legislation/search" search={{ historical: true }} className={className}>
+        <Link to="/legislation/search" search={inReadersLanguage({ historical: true })} className={className}>
           {label}
         </Link>
       ),
@@ -277,7 +279,7 @@ export function HubFiguresBand() {
       label: <Trans>Legislația de bază</Trans>,
       note: noteOf(h ? <Trans>Stabilesc reguli de sine stătătoare; definiție provizorie</Trans> : undefined, head),
       link: (label, className) => (
-        <Link to="/legislation/analytics" search={analysisSearch({ populatie: 'stoc' })} className={className}>
+        <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ populatie: 'stoc' }))} className={className}>
           {label}
         </Link>
       ),
@@ -295,7 +297,7 @@ export function HubFiguresBand() {
         summary,
       ),
       link: (label, className) => (
-        <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'dinamica' })} className={className}>
+        <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ vedere: 'dinamica' }))} className={className}>
           {label}
         </Link>
       ),

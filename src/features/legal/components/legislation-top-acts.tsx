@@ -11,6 +11,7 @@ import {
 } from '../lib/legislation-theme'
 import { LegalStatusBadge } from './legal-status-badge'
 import { LegislationSection } from './legislation-section'
+import { keepLanguage } from '@/lib/keep-language'
 
 type Props = {
   readonly acts: readonly LegalActListItem[]
@@ -55,6 +56,7 @@ export function LegislationTopActs({ acts }: Props) {
             key={act.actId}
             to="/legislation/acts/$actId"
             params={{ actId: act.actId }}
+            search={keepLanguage as never}
             className={legislationRowClassName}
           >
             <span

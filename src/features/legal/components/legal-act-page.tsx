@@ -23,6 +23,7 @@ import { ActWarnings } from './act-warnings'
 import { ActWithheldNote } from './act-withheld-note'
 import { LegalActSkeleton } from './legal-act-skeleton'
 import { ActReadingLayout } from './reader/legal-reader-page'
+import { keepLanguage } from '@/lib/keep-language'
 
 type Props = {
   readonly actId: string
@@ -83,7 +84,7 @@ export function LegalActPage({ actId, initialAct, docOverride, nod }: Props) {
             este greșit.
           </Trans>
         </p>
-        <Link to="/legislation" className={`${legislationLinkClassName} mt-6 inline-block`}>
+        <Link to="/legislation" search={keepLanguage as never} className={`${legislationLinkClassName} mt-6 inline-block`}>
           <Trans>Înapoi la Legislație</Trans>
         </Link>
       </div>
