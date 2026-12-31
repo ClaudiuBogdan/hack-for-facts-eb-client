@@ -54,13 +54,6 @@ function aggregates(
     buckets: [],
     meta: meta(grain),
   }))
-  const series = (measure: string) => grains.map((grain) => ({
-    grain,
-    measure,
-    bucket: 'month',
-    points: [],
-    meta: meta(grain),
-  }))
   return {
     procurementStats: {
       blocks: [block('procedure', null), block('contract', contractValue), block('direct_acquisition', daValue)],
@@ -68,8 +61,6 @@ function aggregates(
     authorities: breakdown('authority'),
     suppliers: breakdown('supplier'),
     categories: breakdown('cpvDivision'),
-    recordSeries: series('recordCount'),
-    valueSeries: series('valueAwardedSum'),
   }
 }
 
