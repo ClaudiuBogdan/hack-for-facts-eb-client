@@ -11,9 +11,9 @@ import { fmt } from './analytics-format'
 export function actsWithoutYearOffChart(n: number): string {
   const count = fmt(n)
   return plural(n, {
-    one: `${count} act fără an nu e pe grafic.`,
-    few: `${count} acte fără an nu sunt pe grafic.`,
-    other: `${count} de acte fără an nu sunt pe grafic.`,
+    one: `${count} act fără număr sau an nu e pe grafic.`,
+    few: `${count} acte fără număr sau an nu sunt pe grafic.`,
+    other: `${count} de acte fără număr sau an nu sunt pe grafic.`,
   })
 }
 
