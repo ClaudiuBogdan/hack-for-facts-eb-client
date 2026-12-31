@@ -27728,6 +27728,7 @@ msgstr "Din {from}, SEAP numește firma câștigătoare în {awards}."
 msgid "Din {from}."
 msgstr "Din {from}."
 
+#: src/features/legal/components/act-detail-header.tsx:112
 #: src/features/ngos/organization/components/service-lists.tsx:108
 msgid "din {issued}"
 msgstr "din {issued}"
@@ -49080,6 +49081,8 @@ msgstr "Acum"
 
 #. placeholder {0}: publication.issueNumber
 #. placeholder {0}: row.no
+#. placeholder {0}: String(publication.issueNumber)
+#: src/features/legal/components/act-detail-header.tsx:108
 #: src/features/legal/components/act-publication-band.tsx:115
 #: src/features/procurement/components/procedure/procedure-block.tsx:660
 msgid "nr. {0}"

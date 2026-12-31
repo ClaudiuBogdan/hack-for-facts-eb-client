@@ -94,24 +94,22 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
   // line, see below) — the reader hides
   // the text's own "Publicat în" line only when its issue number AND year
   // match what this line shows, so the fact is stated exactly once, never
-  // zero times. The citation body ("nr. 390 (Partea I) din 23 mai 2016") is
-  // Romanian legal citation grammar, assembled outside the Lingui message —
-  // its connectors are part of the identifier, not translatable prose. The
-  // issue number is an identifier too: String(), never the locale group
+  // zero times. The citation's own words are translated too („nr. 390 (Partea I)
+  // din 23 mai 2016", "no. 390 (Part I) of May 23, 2016": owner, 31 December
+  // 2026). The issue number is an identifier: String(), never the locale group
   // separator.
   const publication = headPublication(act)
+  const issued = publication?.issueDate ? formatLegalDate(publication.issueDate, i18n.locale) : null
   // The publication stated is a sure gazette match or, for an act matched to no issue, the Portal's own masthead line
   // when it names the day the original came out (owner, 26 November 2026): `headPublication`, shared with the reader.
   const moCitation =
     publication !== null
       ? [
-          `nr. ${String(publication.issueNumber)}`,
+          t`nr. ${String(publication.issueNumber)}`,
           publication.partCode !== null
             ? `(${legalGazettePartLabel(publication.partCode)})`
             : null,
-          publication.issueDate !== null
-            ? `din ${formatLegalDate(publication.issueDate, i18n.locale)}`
-            : null,
+          issued !== null ? t`din ${issued}` : null,
         ]
           .filter((part): part is string => part !== null)
           .join(' ')
