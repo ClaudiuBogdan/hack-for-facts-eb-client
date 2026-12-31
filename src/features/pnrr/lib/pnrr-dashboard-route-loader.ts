@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { createLogger } from "@/lib/logger";
 import { shouldBlockLoaderForSsr } from "@/lib/ssr/loader-blocking";
+import { markResponseDegraded } from "@/lib/ssr/page-response";
 import type { PnrrSearchState } from "@/schemas/pnrr";
 import type { PnrrServerOverview } from "../workers/pnrr-worker-types";
 import {
@@ -18,8 +19,15 @@ import {
  * MIPE totals come through the release loader (for the head and the visible
  * source dates); the dashboard overview comes from the web server's release
  * model in memory only, so the render never waits for a snapshot and never
- * reads project rows. Missing from memory, the overview is read by the page
- * and the render goes out `no-store`.
+ * reads project rows.
+ *
+ * On the overview tab, a render without that overview, or whose release could
+ * not be read, goes out as a 503 (`markResponseDegraded`): the page keeps its
+ * frame, its text and its own head, the browser reads the figures, and a
+ * crawler comes back instead of keeping a page without them. When only the
+ * separate read of the totals fails, the page has its figures from the overview
+ * and stays a 200, `no-store`. A withheld release is a complete answer and
+ * stays a 200. The other tabs stay a 200 too: only the browser reads their rows.
  */
 
 const logger = createLogger("pnrr-dashboard-route-loader");
@@ -63,14 +71,15 @@ export async function loadPnrrDashboardRoute({
   ) => Promise<PnrrServerOverview | null>;
 }): Promise<PnrrDashboardRouteLoaderData> {
   const live = await loadPnrrLiveOverviewRoute({ queryClient, blockForSsr });
+  if (!blockForSsr || !includeOverview) return live;
+  if (!live.head) await markResponseDegraded();
+
   const releaseId =
     live.head && live.head.releaseState !== "abstained"
       ? live.head.releaseId
       : null;
 
-  if (!blockForSsr || !includeOverview || !releaseId) {
-    return live;
-  }
+  if (!releaseId) return live;
 
   let overview: PnrrServerOverview | null = null;
   try {
@@ -83,6 +92,7 @@ export async function loadPnrrDashboardRoute({
   }
   // Built from another release, it must not be shown under this one.
   if (!overview || overview.fileSetId !== releaseId) {
+    await markResponseDegraded();
     return { ...live, seeded: false };
   }
 

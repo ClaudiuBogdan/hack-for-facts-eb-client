@@ -99,6 +99,8 @@ the harness lists none of it. From `run1.har`:
 - **SSR never waits for them.** The loader reads only the in-process cache (`seo/pnrr-seo-loader.ts:130-142`):
   warm → snapshot (cached per search key, 1 h); cold pod → `seoSnapshot: null` + background warm-up, and the
   route answers `no-store` (`routes/pnrr.tsx:24-29`). All measured renders had the snapshot.
+  *(Since then: without its figures in memory, the overview tab answers 503 with `Retry-After`, no longer 200; the
+  page's frame and text stay and the browser reads the figures — `features/pnrr/lib/pnrr-dashboard-route-loader.ts`.)*
 - **Clerk (home-S6):** no read on `/pnrr` waits for Clerk — the worker's `fetch` carries no auth. Clerk's
   ≈300 KB (18.2–24.5 s) still shares the Slow-4G link with the worker bundle and the start of the projects
   download (≈1.6 s of link time). The `/pnrr/*` sub-pages use `api/pnrr-api.live.ts` (22 `graphqlQuery` calls,
