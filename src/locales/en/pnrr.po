@@ -582,7 +582,7 @@ msgstr "Click a beneficiary to filter exactly by CUI."
 #: src/features/pnrr/components/filters/PnrrInfoSheet.tsx:603
 #: src/features/pnrr/components/PnrrAnomalyInfoPanel.tsx:375
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:327
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:473
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:478
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:854
 msgid "Close"
 msgstr "Close"
@@ -600,7 +600,7 @@ msgid "Commitment business ID"
 msgstr "Commitment business ID"
 
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:184
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:362
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:367
 msgid "Commitment date"
 msgstr "Commitment date"
 
@@ -660,7 +660,7 @@ msgstr "Components"
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1472
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1743
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:2298
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:352
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:357
 msgid "Contract"
 msgstr "Contract"
 
@@ -716,7 +716,7 @@ msgstr "Counties"
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:2662
 #: src/features/pnrr/components/PnrrCountyDetailsPanel.tsx:42
 #: src/features/pnrr/components/PnrrMapView.tsx:720
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:359
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:364
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:498
 msgid "County"
 msgstr "County"
@@ -748,7 +748,7 @@ msgstr "Covered"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:172
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:207
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:357
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:362
 msgid "CRI"
 msgstr "CRI"
 
@@ -756,7 +756,7 @@ msgstr "CRI"
 msgid "CRI is the institution that coordinates implementation and reporting. The project beneficiary may be a different institution or entity."
 msgstr "CRI is the institution that coordinates implementation and reporting. The project beneficiary may be a different institution or entity."
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:358
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:363
 msgid "CRI name"
 msgstr "CRI name"
 
@@ -925,7 +925,7 @@ msgstr "Emblematic Projects"
 msgid "Enabled"
 msgstr "Enabled"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:370
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:375
 msgid "End date"
 msgstr "End date"
 
@@ -962,7 +962,7 @@ msgstr "EU contribution"
 msgid "EU funding"
 msgstr "EU funding"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:383
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:388
 msgid "EU funds (RON)"
 msgstr "EU funds (RON)"
 
@@ -1080,7 +1080,7 @@ msgstr "Filters are automatically calculated from reported data. They help with 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1442
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1522
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1996
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:407
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:412
 msgid "Financial"
 msgstr "Financial"
 
@@ -1147,7 +1147,7 @@ msgstr "From: {0}"
 
 #: src/features/pnrr/components/filters/PnrrActiveFilters.tsx:135
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:131
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:354
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:359
 msgid "Funding"
 msgstr "Funding"
 
@@ -1196,7 +1196,7 @@ msgstr "Go to project page {item}"
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:42
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:609
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:164
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:601
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:606
 #: src/features/pnrr/lib/filter-constants.ts:51
 msgid "Grant"
 msgstr "Grant"
@@ -1216,7 +1216,7 @@ msgstr "Grant %"
 
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:54
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:621
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:603
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:608
 #: src/features/pnrr/lib/filter-constants.ts:53
 msgid "Grant + loan"
 msgstr "Grant + loan"
@@ -1279,7 +1279,7 @@ msgstr "If you select multiple filters, the table shows projects that match at l
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1848
 #: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:204
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:377
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:382
 msgid "Impact"
 msgstr "Impact"
 
@@ -1303,7 +1303,7 @@ msgstr "Implemented %"
 
 #: src/features/pnrr/components/PnrrEmblematicProjects.tsx:26
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:499
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:460
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:465
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:116
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:896
 #: src/features/pnrr/lib/filter-constants.ts:24
@@ -1338,7 +1338,7 @@ msgstr "Includes active and withdrawn projects"
 msgid "Ineligible value"
 msgstr "Ineligible value"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:399
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:404
 msgid "Ineligible value (RON)"
 msgstr "Ineligible value (RON)"
 
@@ -1387,7 +1387,7 @@ msgstr "Last funding date"
 msgid "Latest MIPE update"
 msgstr "Latest MIPE update"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:387
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:392
 msgid "Legacy source value (EUR)"
 msgstr "Legacy source value (EUR)"
 
@@ -1462,12 +1462,12 @@ msgstr "Loading…"
 #: src/features/pnrr/components/charts/PnrrFundingBar.tsx:48
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:615
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:163
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:602
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:607
 #: src/features/pnrr/lib/filter-constants.ts:52
 msgid "Loan"
 msgstr "Loan"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:360
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:365
 msgid "Locality"
 msgstr "Locality"
 
@@ -1630,7 +1630,7 @@ msgstr "Missing commitment source URL"
 msgid "Missing data and possible duplicates"
 msgstr "Missing data and possible duplicates"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:534
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:539
 msgid "Missing from dataset"
 msgstr "Missing from dataset"
 
@@ -1667,7 +1667,7 @@ msgstr "National"
 msgid "pnrr.header.title.national"
 msgstr "National"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:391
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:396
 msgid "National contribution (RON)"
 msgstr "National contribution (RON)"
 
@@ -1737,7 +1737,7 @@ msgstr "No beneficiaries found"
 #: src/features/pnrr/components/PnrrMapPreview.tsx:285
 #: src/features/pnrr/components/PnrrMapView.tsx:437
 #: src/features/pnrr/components/PnrrMapView.tsx:447
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:455
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:460
 msgid "No data"
 msgstr "No data"
 
@@ -1785,6 +1785,10 @@ msgstr "No signal detected in the current data."
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:3202
 msgid "None"
 msgstr "None"
+
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:353
+msgid "Not in the total: it repeats the same contract."
+msgstr "Not in the total: it repeats the same contract."
 
 #: src/features/pnrr/lib/filter-constants.ts:25
 msgid "Not started"
@@ -2090,7 +2094,7 @@ msgstr "Previous"
 msgid "Previous project page"
 msgstr "Previous project page"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:607
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:612
 #: src/features/pnrr/lib/filter-constants.ts:62
 #: src/features/pnrr/lib/filter-constants.ts:75
 msgid "Private / non-public"
@@ -2282,7 +2286,7 @@ msgstr "projects without UAT mapping"
 msgid "Provenance"
 msgstr "Provenance"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:608
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:613
 msgid "Public"
 msgstr "Public"
 
@@ -2412,7 +2416,7 @@ msgstr "Remove filter: {0}"
 msgid "reported by the source"
 msgstr "reported by the source"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:529
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:534
 msgid "Reported category; exact percentage not published"
 msgstr "Reported category; exact percentage not published"
 
@@ -2702,7 +2706,7 @@ msgstr "Snapshot to"
 msgid "Social"
 msgstr "Social"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:374
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:379
 msgid "Source beneficiary type"
 msgstr "Source beneficiary type"
 
@@ -2773,7 +2777,7 @@ msgstr "Sources and freshness"
 msgid "Start"
 msgstr "Start"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:366
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:371
 msgid "Start date"
 msgstr "Start date"
 
@@ -2809,7 +2813,7 @@ msgid "Suspended"
 msgstr "Suspended"
 
 #: src/features/pnrr/components/charts/PnrrProgressHistogram.tsx:36
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:403
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:408
 msgid "Technical"
 msgstr "Technical"
 
@@ -3060,7 +3064,7 @@ msgstr "total allocated"
 msgid "Total PNRR allocation"
 msgstr "Total PNRR allocation"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:379
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:384
 msgid "Total value (RON)"
 msgstr "Total value (RON)"
 
@@ -3095,7 +3099,7 @@ msgstr "Unavailable for this release"
 
 #: src/features/pnrr/components/PnrrEmblematicProjects.tsx:23
 #: src/features/pnrr/components/PnrrMapDetailsDrawer.tsx:497
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:457
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:462
 #: src/features/pnrr/components/table/PnrrProjectTable.tsx:114
 #: src/features/pnrr/components/tabs/PnrrBeneficiariesView.tsx:894
 msgid "Under 30% (reported category)"
@@ -3160,7 +3164,7 @@ msgstr "Values reported in RON"
 msgid "VAT"
 msgstr "VAT"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:395
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:400
 msgid "VAT (RON)"
 msgstr "VAT (RON)"
 
