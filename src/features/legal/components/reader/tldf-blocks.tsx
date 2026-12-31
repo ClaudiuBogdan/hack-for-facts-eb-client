@@ -78,6 +78,7 @@ import {
   isRevealingFoldedNote,
 } from "../../lib/tldf/folded-note";
 import type { TldfBlock, TldfMark, TldfRun } from "../../lib/tldf/types";
+import { keepLanguage } from "@/lib/keep-language";
 
 const logger = createLogger("legal-reader");
 
@@ -381,6 +382,7 @@ function MarkElement({
       <Link
         to="/legislation/acts/$actId"
         params={{ actId: String(link.target_act_id) }}
+        search={keepLanguage as never}
         className="text-primary underline decoration-primary/30 underline-offset-[3px] hover:decoration-primary"
       >
         {text}

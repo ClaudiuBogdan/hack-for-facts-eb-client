@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useEffect, useId } from 'react'
 import { t } from '@lingui/core/macro'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
@@ -19,6 +20,7 @@ import { actsHidden } from '../../lib/analytics-counts'
 import { actsCount } from '../../lib/analytics-years-band'
 import type { Move } from '../../lib/analytics-view'
 import { AnalyticsProblem } from './analytics-notes'
+import { keepLanguage } from '@/lib/keep-language'
 
 /** The paged acts lists' keys start here: one list is mounted at a time, and none outlives its view. */
 const PAGED_ACTS_KEY = ['legal', 'analytics', 'acts', 'paged'] as const
@@ -137,9 +139,9 @@ export function AnalysisActs({ q, move, base }: { readonly q: Question; readonly
             <TableRow key={a.actId}>
               <TableCell className="py-2 align-top font-mono text-xs tabular-nums text-muted-foreground">{j + 1}</TableCell>
               <TableCell className="w-full max-w-0 py-2">
-                <a href={`/legislation/acts/${a.actId}`} className="block truncate font-medium underline-offset-4 hover:underline">
+                <Link to="/legislation/acts/$actId" params={{ actId: a.actId }} search={keepLanguage as never} preload={false} reloadDocument className="block truncate font-medium underline-offset-4 hover:underline">
                   {a.citation}
-                </a>
+                </Link>
                 <span className="block truncate text-xs text-muted-foreground">{[a.title && a.title !== a.citation ? a.title : null, a.issuer ?? t`fără emitent`].filter(Boolean).join(' · ')}</span>
                 {/* a phone shows one figure column: the others are said here */}
                 <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground sm:hidden">
