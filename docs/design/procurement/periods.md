@@ -3,7 +3,8 @@
 ## Calendar years
 
 `lib/direct-years.ts` sets `SEAP_WHOLE_YEAR = 2025` by hand.
-Both direct purchases and contract awards must cover December before the last whole year advances.
+It advances when both direct purchases and contract awards cover December, together with the API's constant, the
+counties' population of the same year and the recorded answers of the front page.
 The client and API use the same setting.
 The calendar alone cannot advance it.
 See [PROC-009](../../issues/PROC-009-the-whole-year-is-set-by-hand.md) and the [manual settings register](../../years-set-by-hand.md).

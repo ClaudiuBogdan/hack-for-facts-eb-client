@@ -7,15 +7,15 @@
 | Section | Read it as | Today |
 | --- | --- | --- |
 | 1 to 11 | the plan of June and July 2026, before the pages existed | [`README.md`](README.md) |
-| 12 Front page | history | [`features/home-page.md`](features/home-page.md) |
-| 13 Institution, 14 Supplier | history | [`features/profile-pages.md`](features/profile-pages.md) |
-| 15 The last twelve months | still holds; its older first years do not | [`periods.md`](periods.md) |
-| 16, 20 Direct purchase | layout and decisions hold; its reads do not | [`features/direct-purchase.md`](features/direct-purchase.md), §24 |
+| 12 Front page | the layout is history; the population it divides by (§12.4) holds | [`features/home-page.md`](features/home-page.md) |
+| 13 Institution, 14 Supplier | the layouts are history; links with the figure's own scope (§13.3), the whole value of a joint award and the limits on comparing with a turnover (§14.3) hold | [`features/profile-pages.md`](features/profile-pages.md) |
+| 15 The last twelve months | the window, the cutoff and the comparisons hold; its first years do not, links into the analysis use `perioada`, and the county's share is gone | [`periods.md`](periods.md) |
+| 16, 20 Direct purchase | the record and its surroundings hold; under the release a line has no share, a refusal says less, and an offer made again is one of the same day or the six after | [`features/direct-purchase.md`](features/direct-purchase.md), §24 |
 | 17 Older contract page, 22 Procedure | history: the pages are hidden | [`PROC-001`](../../issues/PROC-001-legacy-procurement-reads.md) |
-| 18 Analysis | history; **its address keys are not today's** | [`features/analytics.md`](features/analytics.md) |
-| 19 Categories, 21 Controls, 25 Head of the analysis | still hold | [`features/analytics.md`](features/analytics.md) |
-| 23 The test pass | history; the scope of frameworks holds | [`money-and-counts.md`](money-and-counts.md) |
-| 24 Direct purchases, release 1 | still holds for publication and what a tab may keep; the HTML of these pages is `no-store` | [`features/direct-purchase.md`](features/direct-purchase.md) |
+| 18 Analysis | one question in the address, grouping, drilling and the filter sheet hold; **its address keys, its filters and its caching do not** | [`features/analytics.md`](features/analytics.md) |
+| 19 Categories, 21 Controls, 25 Head of the analysis | hold, except that a record is linked only when it has a page, an institution's page has no category bars, and the year menu starts in 2018 or at the first year with awards | [`features/analytics.md`](features/analytics.md) |
+| 23 The test pass | the scope of frameworks, the order and pages of the list, what an export says and the awarded value hold; the rest is history | [`money-and-counts.md`](money-and-counts.md) |
+| 24 Direct purchases, release 1 | holds for publication; what may be kept is in §24.4 to §24.5a, and the HTML of these pages is `no-store` | [`features/direct-purchase.md`](features/direct-purchase.md) |
 | 26 Direct purchases from 2018 | still holds | [`periods.md`](periods.md) |
 
 ---
@@ -3274,8 +3274,9 @@ fixes, and what they decide:
 - **The records list's order and page are in the address** (`ordine=data`,
   `pagina=N`, defaults left out): a reload, a shared link and Back keep
   them, and a new question starts them over. Phones order by date from the
-  title column's header ("Cele mai noi"). The server reads the first page; a
-  later one is read in the browser once the reader is known to be signed in.
+  title column's header ("Cele mai noi"). Where sign-in is
+  configured the server reads the first page; a later one is read in the
+  browser once the reader is known to be signed in.
 - **Keyboard:** a ranking row's label is a button that drills as the row's
   click does; the collapsed sidebar keeps each link's name for screen
   readers.

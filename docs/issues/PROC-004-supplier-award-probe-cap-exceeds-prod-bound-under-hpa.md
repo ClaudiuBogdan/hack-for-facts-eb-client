@@ -5,7 +5,7 @@ blocker, on the launch checklist). **Owner:** procurement-da-client. **Related:*
 
 ## Problem
 
-The supplier page's server render asks the API one yes/no question for a firm with no direct purchase since 2019: has the
+The supplier page's server render asks the API one yes/no question for a firm with no direct purchase since 2018: has the
 code won any published contract award? The answer sets the robots line (owner, D5, via root, 28 November 2026: award-only
 firms are indexed like any supplier page). The code is `src/features/procurement/api/procurement-supplier-award-probe.ts`,
 which landed on dev in 1c5113de.

@@ -700,19 +700,21 @@ agreed to: what the enterprise spends replaces the bare SEAP counts; the AMEPIP 
 answers, the tables one click away; the bands run control → public money → AMEPIP → status, context last.
 
 - **Reads.** Three, each its own query, each its own part of the page when it is pending or failed:
-  - the enterprise (`api/public-enterprise-api.ts`): the profile and every indicator page (a cursor is
+  - the enterprise (`api/public-enterprise-api.ts`): the profile with the first indicator page, then at the same time
+    the other indicator pages (a cursor is
     pinned to the AMEPIP snapshot: a change mid-read, a failed page or more than ten pages leave the
     indicators unknown; a page that needs a signed-in reader keeps the cells read before it, and the read
-    is partial), then each authority's budget record and its enterprises in one aliased request with
+    is partial) and each authority's budget record with its enterprises, in one aliased request with
     variables. A failed indicator or authority read is `null` and the read `partial`;
   - the company page's own read (`fetchPrivateCompanyProfile`), so the head's chart, the figures and the
     registry status are the company page's, admission included;
   - the procurement institution page's last twelve months (`fetchProcurementBuyer(cui, 'recent')`), so the
     spending is the institution page's, in its words.
-- **Server render.** The loader reads the three side by side (`api/public-enterprise-ssr.ts`: each kept ten
-  minutes, bounded to 500 CUIs, each under a 6 s deadline) and seeds the queries; the browser reads nothing
+- **Server render.** The loader reads the three side by side (`api/public-enterprise-ssr.ts`: each under a
+  6 s deadline) and seeds the queries; the browser reads nothing
   on mount after a whole render (checked). Every render goes out `no-store` (`src/lib/http-cache.ts`); only a
-  complete read of the enterprise is kept, in the server, for ten minutes. A CUI no list holds is a 404 with its company page's link; a path
+  complete read of the enterprise is kept, in the server: up to 500 CUIs, fresh for ten minutes, then still served
+  while it is read again. The company and the institution are read for every render. A CUI no list holds is a 404 with its company page's link; a path
   that is not a canonical CUI (2–10 digits, no leading zero, as the API takes it) is a 404; the legacy
   redirect and every link drop a `RO` prefix and leading zeros, and make no link a 404 would answer. The head
   (title, a description naming the authority as ANAF's list spells it, else as the announcements do,
@@ -847,7 +849,7 @@ Sibiu transport ADIs); a list that drops the sector's number (Sector 3); two spe
   navigation fetches the authority's part from `/public-enterprises/authorities/$cui/portfolio.json`, a server
   route (`$cui/portfolio[.]json.ts`), and parses it against the schema. That path is outside `/api`, which the
   dev server proxies to the API. The router keeps a portfolio once read (`staleTime: Infinity`). The page goes out
-  `no-store`; the JSON of a matching version may be kept five minutes by a browser and a day by a shared cache. An authority the snapshot does not hold, or a path that is not
+  `no-store`; the JSON of a matching version may be kept five minutes by a browser and a day by a shared cache, which may serve it one day more while it asks again. An authority the snapshot does not hold, or a path that is not
   a canonical CUI, is a 404 with the way back, and offers no link a 404 might answer.
 - **The page.** The prototype's `tabel`:
   - *Head:* the way back, the county or „Autoritate centrală", the name (its source credited when it is not

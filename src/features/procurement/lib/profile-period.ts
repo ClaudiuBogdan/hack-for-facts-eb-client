@@ -48,7 +48,7 @@ export interface Period extends ProfilePeriod {
   /** The twelve months the period spans, oldest first: its month-by-month reads. */
   readonly months: readonly string[]
   readonly scope: PeriodScope
-  /** What the change compares with: the twelve months before, the whole year before; null for the first year published (2018) and the year in progress. */
+  /** What the change compares with: the twelve months before, the whole year before; null for every year up to the first one published whole (2018) and for the year in progress. */
   readonly before: PeriodScope | null
   /** The record lists' date range. */
   readonly range: { readonly gte: string; readonly lte: string }

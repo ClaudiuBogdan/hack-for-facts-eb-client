@@ -12,7 +12,8 @@
 >
 > **Today** the hub reads two generated snapshots with different bases: the headline adds the
 > statements read for the year (`lib/hub-snapshot.ts`), the activities' shares use the total of
-> their own analysis release (`lib/hub-activities.ts`). A share is never taken of the headline.
+> their own analysis release (`lib/hub-activities.ts`) and are never taken of the headline. The largest
+> size class's share of the turnover is.
 
 **Status:** promoted, 17 September 2026. The `editorial` variant is live at
 `/companies`; the prototypes under `/development/companies/hub` are deleted
@@ -366,8 +367,8 @@ fewer than four figures over the width and leaves out an empty note.
 1. **The profile renders on the server in full; SEAP names arrive after.** (Since 11 December 2026
    the public money arrives after too: the server asks for the profile without it, and the browser
    reads the sums and the procurement part, each on its own.)
-   Everything drawn from the profile — head, chart, figures, money totals and
-   per-year chart, activities, economy, registry — is in the server HTML. Who
+   Everything drawn from the profile — head, chart, figures, activities,
+   economy, registry — is in the server HTML. Who
    paid, for what, and the newest records come from the procurement supplier
    slice (five reads, 0.3–0.8 s against the dev API), fetched in the browser
    with a pending and a failed state of its own; the loader starts it beside

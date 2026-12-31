@@ -19,15 +19,15 @@ you change a number, a comparison or a sentence. Then read the page's own file.
 
 ## Rules
 
-- **Two populations.** Direct purchases and contracts are never added together.
+- **Two kinds of record.** Direct purchases and contracts are never added together on these pages.
 - **A limit is not a purchase.** A framework agreement's ceiling is shown apart and never added to
   contracts.
 - **Unknown is not zero.** An answer the API abstains from leaves its part out, or says it cannot
-  be read; it never becomes „niciun".
+  be read; it must never become „niciun". The known places that still do so are in `money-and-counts.md`.
 - **Names as served.** A party is named and linked only as the API's own rules allow.
-- **First pages are open, later ones need an account.** A figure over a whole list is said only
-  when what was read holds all of it.
-- **Kept answers.** How long an answer about direct purchases may be kept is in `design.md` §24.
+- **First pages are open, later ones need an account.** What is worked out from the rows of a list is said of the
+  whole list only when what was read holds all of it, or with its limit.
+- **Kept answers.** How long an answer about direct purchases may be kept is in `design.md` §24.4 to §24.5a.
 
 ## Open issues
 
@@ -39,4 +39,4 @@ procurement issues are `docs/issues/PROC-*`.
 `design.md` is the dated record of every decision, in the order they were made. Its first page says
 which section still holds and where its subject is described today. `ux.md`,
 `graphql-api-spec.md` and the files of `features/` not named above were written before the pages
-existed. Read them for why, not for how.
+existed; a few of them record work that was built later. Read them for why, not for how.

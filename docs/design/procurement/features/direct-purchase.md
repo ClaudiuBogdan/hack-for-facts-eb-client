@@ -34,7 +34,7 @@ The link has two seconds.
 A failed link lookup leaves out that link.
 Client navigation starts the record read and returns immediately.
 `hooks/use-procurement-direct-purchase.ts` uses separate query keys for the three answers.
-How long an answer may be kept: [`design.md`](../design.md) §24.
+How long an answer may be kept: [`design.md`](../design.md) §24.4 to §24.5a.
 
 | Result | Server | Browser |
 | --- | --- | --- |
