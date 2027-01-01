@@ -1,7 +1,7 @@
 import { Trans } from '@lingui/react/macro'
 import { CatalogSearch } from './catalog'
 
-/** `/eurostat` while only the catalogue is published: every dataset can be found, and no figures are shown. */
+/** `/eurostat` while only the catalogue is published: every dataset can be found and opened, and no charts are shown. */
 export function CataloguePage() {
   return (
     // The room at the end keeps the last line clear of the fixed Feedback button.
@@ -15,8 +15,8 @@ export function CataloguePage() {
         </p>
         <p className="text-sm text-pretty text-muted-foreground">
           <Trans>
-            Graficele care compară România cu statele UE nu sunt disponibile acum. Catalogul descrie seturile de date,
-            iar valorile lor se găsesc la Eurostat.
+            Graficele care compară România cu statele UE nu sunt disponibile acum. Poți deschide însă pagina fiecărui
+            set de date din catalog.
           </Trans>
         </p>
       </header>

@@ -1,4 +1,5 @@
-import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -19,6 +20,7 @@ import { Toggle } from '@/components/ui/toggle'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
 import { cn, formatNumber } from '@/lib/utils'
 import type { MetricId } from '@/features/eurostat/model'
+import { translatedCode } from '../../dataset/titles'
 import type { Destination } from '../chart/opening'
 import { metricList, type Metric } from '../labels'
 import { useIsSaved, usePublication } from '../publication'
@@ -116,7 +118,10 @@ export function CatalogSearch({
   /** The dialog's charts. Without them this is part of a page: no indicator can open, and nothing closes. */
   readonly charts?: SelectionProps
 }) {
-  const [query, setQuery] = useState('')
+  const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
+  const navigate = useNavigate()
+  const catalogueQuery = typeof search.q === 'string' ? search.q : ''
+  const [query, setQuery] = useState(charts ? '' : catalogueQuery)
   const [filters, setFilters] = useState<CatalogFilters>(NO_FILTERS)
   const [limit, setLimit] = useState(FIRST_ROWS)
   /** Enter or ArrowDown came before the results; the first one takes the focus when they are ready. */
@@ -130,6 +135,17 @@ export function CatalogSearch({
   const deferredQuery = useDeferredValue(query)
   const pausedQuery = useDebouncedValue(query, TYPING_PAUSE_MS)
   const listedQuery = isPublished ? pausedQuery : deferredQuery
+
+  // Keep the search on Back, without putting each keystroke into browser history.
+  useEffect(() => {
+    if (charts || !isPublished || pausedQuery === catalogueQuery || pausedQuery !== query) return
+    void navigate({
+      to: '.',
+      replace: true,
+      resetScroll: false,
+      search: (previous: Record<string, unknown>) => ({ ...previous, q: pausedQuery || undefined }),
+    })
+  }, [charts, isPublished, catalogueQuery, navigate, pausedQuery, query])
 
   const catalog = useQuery({
     queryKey: ['prototype', 'eurostat', 'catalog'],
@@ -147,7 +163,7 @@ export function CatalogSearch({
   /** The published catalogue is listed even without a question, a page at a time. */
   const isBrowsing = isPublished || hasQuestion
   const context = readQuery(query)
-  const listed = readQuery(listedQuery)
+  const listed = readQuery((isPublished && translatedCode(listedQuery)) || listedQuery)
   const saved = useMemo(
     () => (isBrowsing ? searchProducts(products, listed.text, filters) : NO_PRODUCTS),
     [products, listed.text, filters, isBrowsing]

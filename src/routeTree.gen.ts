@@ -70,6 +70,7 @@ import { Route as DevelopmentIndexRouteImport } from './routes/development.index
 import { Route as DevelopmentSplatRouteImport } from './routes/development.$'
 import { Route as EntitiesIndexRouteImport } from './routes/entities/index'
 import { Route as EntitiesCuiRouteImport } from './routes/entities.$cui'
+import { Route as EurostatCodeRouteImport } from './routes/eurostat_.$code'
 import { Route as InsIndexRouteImport } from './routes/ins/index'
 import { Route as IntreprinderiPubliceIndexRouteImport } from './routes/intreprinderi-publice/index'
 import { Route as IntreprinderiPubliceCuiRouteImport } from './routes/intreprinderi-publice/$cui'
@@ -564,6 +565,11 @@ const EntitiesCuiRoute = EntitiesCuiRouteImport.update({
   path: '/$cui',
   getParentRoute: () => EntitiesRouteRoute,
 } as any).lazy(() => import('./routes/entities.$cui.lazy').then((d) => d.Route))
+const EurostatCodeRoute = EurostatCodeRouteImport.update({
+  id: '/eurostat_/$code',
+  path: '/eurostat/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InsIndexRoute = InsIndexRouteImport.update({
   id: '/ins/',
   path: '/ins/',
@@ -1870,6 +1876,7 @@ export interface FileRoutesByFullPath {
   '/connect/mcp': typeof ConnectMcpRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
+  '/eurostat/$code': typeof EurostatCodeRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -2089,6 +2096,7 @@ export interface FileRoutesByTo {
   '/connect/mcp': typeof ConnectMcpRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
+  '/eurostat/$code': typeof EurostatCodeRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -2317,6 +2325,7 @@ export interface FileRoutesById {
   '/connect/mcp': typeof ConnectMcpRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
+  '/eurostat_/$code': typeof EurostatCodeRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -2552,6 +2561,7 @@ export interface FileRouteTypes {
     | '/connect/mcp'
     | '/development/$'
     | '/entities/$cui'
+    | '/eurostat/$code'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2771,6 +2781,7 @@ export interface FileRouteTypes {
     | '/connect/mcp'
     | '/development/$'
     | '/entities/$cui'
+    | '/eurostat/$code'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2998,6 +3009,7 @@ export interface FileRouteTypes {
     | '/connect/mcp'
     | '/development/$'
     | '/entities/$cui'
+    | '/eurostat_/$code'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -3224,6 +3236,7 @@ export interface RootRouteChildren {
   CompaniesAnalyticsRoute: typeof CompaniesAnalyticsRoute
   CompaniesSearchRoute: typeof CompaniesSearchRoute
   ConnectMcpRoute: typeof ConnectMcpRoute
+  EurostatCodeRoute: typeof EurostatCodeRoute
   IntreprinderiPubliceCuiRoute: typeof IntreprinderiPubliceCuiRoute
   JustitieSplatRoute: typeof JustitieSplatRoute
   LegislationAnalyticsRoute: typeof LegislationAnalyticsRoute
@@ -3719,6 +3732,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/entities/$cui'
       preLoaderRoute: typeof EntitiesCuiRouteImport
       parentRoute: typeof EntitiesRouteRoute
+    }
+    '/eurostat_/$code': {
+      id: '/eurostat_/$code'
+      path: '/eurostat/$code'
+      fullPath: '/eurostat/$code'
+      preLoaderRoute: typeof EurostatCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/ins/': {
       id: '/ins/'
@@ -5499,6 +5519,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompaniesAnalyticsRoute: CompaniesAnalyticsRoute,
   CompaniesSearchRoute: CompaniesSearchRoute,
   ConnectMcpRoute: ConnectMcpRoute,
+  EurostatCodeRoute: EurostatCodeRoute,
   IntreprinderiPubliceCuiRoute: IntreprinderiPubliceCuiRoute,
   JustitieSplatRoute: JustitieSplatRoute,
   LegislationAnalyticsRoute: LegislationAnalyticsRoute,

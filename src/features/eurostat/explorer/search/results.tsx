@@ -1,10 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
-import { ExternalLink } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { ChevronRight, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EU, type MetricId } from '@/features/eurostat/model'
 import { cn, formatNumber } from '@/lib/utils'
+import { datasetTitle } from '../../dataset/titles'
 import { HOME } from '../chart/math'
 import { openingOf, type Destination } from '../chart/opening'
 import { Sparkline } from '../chart/sparkline'
@@ -216,47 +219,81 @@ function coverageLabel({ hasRomania, hasUnion }: Product): string {
   return t`Fără codurile RO și UE-27`
 }
 
-function DatasetRow({ product }: { readonly product: Product }) {
+const DATASET_ROW = cn(
+  ROW,
+  'group grid grid-cols-[minmax(0,1fr)_1rem] gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_9rem_8rem_1rem]'
+)
+const DATASET_ICON = 'mt-0.5 size-4 text-muted-foreground group-hover:text-primary'
+
+/** Opens the dataset's own page, or Eurostat's from the gallery, which has no release for that page to read. */
+function DatasetRow({
+  product,
+  title,
+  publication,
+}: {
+  readonly product: Product
+  /** In the reader's language when there is a translation; else Eurostat's own. */
+  readonly title: string
+  /** The release the search answered from. The page must open in this one, never in the latest. */
+  readonly publication?: string
+}) {
   return (
     <li className="border-t border-border first:border-t-0">
-      <a
-        href={product.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-result=""
-        className={cn(
-          ROW,
-          'group grid grid-cols-[minmax(0,1fr)_1rem] gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_9rem_8rem_1rem]'
-        )}
-      >
-        <span className="min-w-0 space-y-0.5">
-          <span lang="en" className="block text-sm font-medium leading-snug wrap-break-word group-hover:text-primary">
-            {product.title}
+      {publication === undefined ? (
+        <a href={product.url} target="_blank" rel="noopener noreferrer" data-result="" className={DATASET_ROW}>
+          <DatasetSummary product={product} title={title} />
+          <ExternalLink className={DATASET_ICON} aria-hidden="true" />
+          <span className="sr-only">
+            <Trans>Se deschide în Eurostat, într-o filă nouă</Trans>
           </span>
-          <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-            <span lang="en">{product.topic}</span>
-            <span>{coverageLabel(product)}</span>
-            {product.isAvailable === undefined ? null : product.isAvailable ? (
-              <span className="text-foreground">
-                <Trans>Valori preluate de Transparenta.eu</Trans>
-              </span>
-            ) : (
-              <span>
-                <Trans>Doar metadate</Trans>
-              </span>
-            )}
-          </span>
-        </span>
-        <span className="flex flex-wrap gap-x-3 text-xs leading-5 text-muted-foreground max-sm:order-last max-sm:col-span-full sm:contents">
-          <span className="font-mono break-all">{product.code}</span>
-          <span className="tabular-nums sm:text-right">{product.period}</span>
-        </span>
-        <ExternalLink className="mt-0.5 size-4 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
-        <span className="sr-only">
-          <Trans>Se deschide în Eurostat, într-o filă nouă</Trans>
-        </span>
-      </a>
+        </a>
+      ) : (
+        <Link
+          to="/eurostat/$code"
+          params={{ code: product.code }}
+          search={{ publication }}
+          data-result=""
+          className={DATASET_ROW}
+        >
+          <DatasetSummary product={product} title={title} />
+          <ChevronRight className={DATASET_ICON} aria-hidden="true" />
+        </Link>
+      )}
     </li>
+  )
+}
+
+/** The cells of a row before its icon. */
+function DatasetSummary({ product, title }: { readonly product: Product; readonly title: string }) {
+  const isTranslated = title !== product.title
+  return (
+    <>
+      <span className="min-w-0 space-y-0.5">
+        <span
+          lang={isTranslated ? undefined : 'en'}
+          className="block text-sm font-medium leading-snug wrap-break-word group-hover:text-primary"
+        >
+          {title}
+        </span>
+        <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+          {!isTranslated ? <span lang="en">{product.topic}</span> : null}
+          <span>{coverageLabel(product)}</span>
+          {product.isAvailable === undefined ? null : product.isAvailable ? (
+            <span className="text-foreground">
+              <Trans>Valori preluate de Transparenta.eu</Trans>
+            </span>
+          ) : (
+            <span>
+              <Trans>Doar metadate</Trans>
+            </span>
+          )}
+        </span>
+      </span>
+      <span className="flex flex-wrap gap-x-3 text-xs leading-5 text-muted-foreground max-sm:order-last max-sm:col-span-full sm:contents">
+        <span className="font-mono break-all">{product.code}</span>
+        <span className="tabular-nums sm:text-right">{product.period}</span>
+      </span>
+    </>
   )
 }
 
@@ -304,6 +341,13 @@ export function DatasetResults({
   const release = catalogue?.slice(0, 12)
   const totalText = formatNumber(total ?? 0)
   const shown = formatNumber(products.length)
+  const { i18n } = useLingui()
+  // The gallery keeps the titles as its saved catalogue has them.
+  const rows = products.map((product) => ({
+    product,
+    title: catalogue === undefined ? product.title : datasetTitle(product, i18n.locale),
+  }))
+  const hasTranslations = rows.some(({ product, title }) => title !== product.title)
 
   // The button can leave the page with the last rows, so the focus moves on to the first new one, unless the reader
   // has moved it while the rows were loading. Before paint: the dialog takes back a focus that was lost.
@@ -348,18 +392,14 @@ export function DatasetResults({
               <Trans>Nu am găsit un grafic pentru „{unmatched}” în tema aleasă.</Trans>
             ) : (
               <Trans>Nu am găsit un grafic pentru „{unmatched}”.</Trans>
-            )}{' '}
-            <Trans>Tabelele de mai jos se deschid la Eurostat, în engleză.</Trans>
+            )}
           </p>
         ) : null}
         <p>
-          {unmatched ? null : (
-            <>
-              <Trans>Tabelele se deschid la Eurostat, în engleză.</Trans>{' '}
-            </>
-          )}
           {release === undefined ? (
-            <Trans>Catalog din 29 decembrie 2026.</Trans>
+            <>
+              <Trans>Tabelele se deschid la Eurostat, în engleză.</Trans> <Trans>Catalog din 29 decembrie 2026.</Trans>
+            </>
           ) : (
             <Trans>
               „Doar metadate” înseamnă că versiunea{' '}
@@ -378,10 +418,17 @@ export function DatasetResults({
             <Trans>Tabelele pot include și alte țări sau alți ani.</Trans>
           </p>
         ) : null}
+        {hasTranslations ? (
+          <p>
+            <Trans>
+              Traduceri neoficiale realizate de Transparenta.eu cu ajutorul IA. Eurostat nu răspunde pentru traduceri.
+            </Trans>
+          </p>
+        ) : null}
       </div>
       <ul ref={listRef} className="px-2 sm:px-4">
-        {products.map((product) => (
-          <DatasetRow key={product.code} product={product} />
+        {rows.map(({ product, title }) => (
+          <DatasetRow key={product.code} product={product} title={title} publication={catalogue} />
         ))}
       </ul>
       {hasMore ? (
