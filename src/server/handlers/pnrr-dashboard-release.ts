@@ -16,7 +16,8 @@ import type {
 } from '@/features/pnrr/workers/pnrr-worker-types'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { createLogger } from '@/lib/logger'
-import { withDeadline } from '@/lib/ssr/deadline-signal'
+import { untilAborted, withDeadline } from '@/lib/ssr/deadline-signal'
+import { outsideRequests } from '@/server/visitor-scope'
 import {
   pnrrDashboardSnapshotEnvelopeSchema,
   type PnrrLiveRelease,
@@ -30,6 +31,8 @@ import {
  *
  * - The active release is re-read at most every minute, and sooner when a
  *   browser declares a release this process has not seen yet.
+ * - Once it has a model, the process also asks for the active release every
+ *   half minute by itself, and starts loading a new one at once.
  * - One snapshot fetch per release per process: concurrent loads share it, a
  *   failed load waits out a cooldown before the next try, and only the newest
  *   releases stay in memory.
@@ -44,6 +47,8 @@ export const PNRR_DASHBOARD_SNAPSHOT_MAX_BYTES = 192 * 1024 * 1024
 const ACTIVE_RELEASE_TTL_MS = 60_000
 const ACTIVE_RELEASE_REFRESH_MIN_INTERVAL_MS = 5_000
 const ACTIVE_RELEASE_TIMEOUT_MS = 5_000
+const ACTIVE_RELEASE_WATCH_MS = 30_000
+const WATCH_LOAD_TRIES = 5
 const LOAD_FAILURE_COOLDOWN_MS = 30_000
 const RELEASE_MODEL_LIMIT = 2
 
@@ -103,9 +108,10 @@ let activeRelease: {
 } | null = null
 let pendingActiveRelease: Promise<PnrrLiveRelease> | null = null
 let lastForcedRefreshAt = Number.NEGATIVE_INFINITY
+let releaseWatch: ReturnType<typeof setInterval> | undefined
 const readyModels = new Map<string, PnrrReleaseModel>()
 const pendingModels = new Map<string, Promise<PnrrReleaseModel>>()
-const failedLoads = new Map<string, { readonly at: number; readonly error: unknown }>()
+const failedLoads = new Map<string, { readonly at: number; readonly error: unknown; readonly tries: number }>()
 
 /** Test seam: swap the API reads and clear every cache (the precompute hook stays). */
 export function resetPnrrDashboardReleaseState(
@@ -115,6 +121,8 @@ export function resetPnrrDashboardReleaseState(
   activeRelease = null
   pendingActiveRelease = null
   lastForcedRefreshAt = Number.NEGATIVE_INFINITY
+  clearInterval(releaseWatch)
+  releaseWatch = undefined
   readyModels.clear()
   pendingModels.clear()
   failedLoads.clear()
@@ -128,8 +136,9 @@ export function setPnrrDashboardModelBuiltHook(
 
 function refreshActiveRelease(): Promise<PnrrLiveRelease> {
   if (pendingActiveRelease) return pendingActiveRelease
-  const request = deps
-    .readRelease(AbortSignal.timeout(ACTIVE_RELEASE_TIMEOUT_MS))
+  const signal = AbortSignal.timeout(ACTIVE_RELEASE_TIMEOUT_MS)
+  // Every later question waits for this one: it ends with its deadline, whatever the read does.
+  const request = untilAborted(deps.readRelease(signal), signal)
     .then((release) => {
       activeRelease = { release, checkedAt: deps.now() }
       return release
@@ -277,7 +286,8 @@ export function loadPnrrReleaseModel(
 
   const load = fetchReleaseModel(release)
     .then((model) => {
-      failedLoads.delete(releaseId)
+      // All of them: a release that gave way to this one is not asked for again.
+      failedLoads.clear()
       try {
         deps.onModelBuilt?.(model)
       } catch (error) {
@@ -287,10 +297,11 @@ export function loadPnrrReleaseModel(
         })
       }
       rememberReadyModel(model)
+      watchActiveRelease()
       return model
     })
     .catch((error: unknown) => {
-      failedLoads.set(releaseId, { at: deps.now(), error })
+      failedLoads.set(releaseId, { at: deps.now(), error, tries: (failure?.tries ?? 0) + 1 })
       logger.error('PNRR release model load failed', {
         releaseId,
         error: error instanceof Error ? error.message : String(error),
@@ -310,4 +321,26 @@ export function warmPnrrReleaseModel(release: PnrrLiveRelease): void {
   loadPnrrReleaseModel(release).catch(() => {
     // Logged by the load; the next request retries after the cooldown.
   })
+}
+
+/**
+ * Asks the small release question (`PNRR_RELEASE_QUERY`, never the snapshot) for as long as the process lives, and
+ * loads a release that is new to it. A load may be refused while the API's servers change one after the other, so it is
+ * tried again, but not for ever, since a snapshot is tens of megabytes: after five failed loads, a visitor's included,
+ * only the next visitor starts one, as before.
+ */
+function watchActiveRelease(): void {
+  if (releaseWatch !== undefined) return
+  releaseWatch = outsideRequests(() =>
+    setInterval(() => {
+      refreshActiveRelease()
+        .then((release) => {
+          if ((failedLoads.get(release.releaseId)?.tries ?? 0) < WATCH_LOAD_TRIES) warmPnrrReleaseModel(release)
+        })
+        .catch(() => {
+          // Asked again in half a minute.
+        })
+    }, ACTIVE_RELEASE_WATCH_MS),
+  )
+  releaseWatch.unref()
 }

@@ -566,6 +566,21 @@ describe('readPnrrOverviewForSsr', () => {
       expect(readPnrrOverviewForSsr({}, FIXTURE_RELEASE_ID)).not.toBeNull(),
     )
   })
+
+  it('has the figures of a release the API changed to half a minute ago, for its first visitor', async () => {
+    vi.useFakeTimers()
+    try {
+      readPnrrOverviewForSsr({}, FIXTURE_RELEASE_ID)
+      await vi.waitFor(() => expect(readPnrrOverviewForSsr({}, FIXTURE_RELEASE_ID)).not.toBeNull())
+
+      activeRelease = makeFixtureRelease(NEXT_FIXTURE_RELEASE_ID)
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(readPnrrOverviewForSsr({}, NEXT_FIXTURE_RELEASE_ID)?.fileSetId).toBe(NEXT_FIXTURE_RELEASE_ID)
+    } finally {
+      resetPnrrDashboardReleaseState()
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('readReadyPnrrOverview (the share image)', () => {
