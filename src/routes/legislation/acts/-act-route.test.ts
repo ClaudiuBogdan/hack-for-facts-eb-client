@@ -150,7 +150,7 @@ describe('the act route status', () => {
     ['closed by its category, and still indexed', { indexing: 'CLOSED', indexingReason: 'COURT', subject: null }, false],
     ['of two answers that disagree', { indexing: 'OPEN', indexingReason: 'COURT', subject: null }, false],
     ['without a signal', null, false],
-  ])('tells the page whether the act is open: %s', async (_case, read, quotable) => {
+  ])('tells the page whether the act may be quoted, by its signal: %s', async (_case, read, quotable) => {
     fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
     fetchLegalActAccess.mockResolvedValueOnce(read)
     expect(await load('103524')).toMatchObject({ quotable })

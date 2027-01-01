@@ -103,7 +103,7 @@ function actContext(overrides: Partial<LegalActToolsContext> = {}): LegalActTool
 }
 
 describe('the act page’s tools', () => {
-  it('quote a provision only on an act that is open', () => {
+  it('quote a provision only on an act that may be quoted', () => {
     const names = (quotable: boolean) => buildLegalActTools(actContext({ quotable })).map((tool) => tool.name)
     expect(names(true)).toEqual(['get_legal_act', 'get_act_provision'])
     expect(names(false)).toEqual(['get_legal_act'])
