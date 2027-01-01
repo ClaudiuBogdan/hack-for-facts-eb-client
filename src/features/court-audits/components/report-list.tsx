@@ -1,73 +1,75 @@
 import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
-import { ExternalLink } from 'lucide-react'
 import type { SupportedLocale } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import type { AuditReport } from '../api/reports'
-import { catalogueNotes, courtUrl, documentLabels, reportSummary } from '../model'
+import { bodyOf } from '../model'
+import { auditCounties } from '../search'
+import { ReportFacts, ReportFiles, RING } from './report-parts'
 
-const LINK = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-const LINK_TEXT = 'underline underline-offset-4'
+type ListProps = { readonly reports: readonly AuditReport[]; readonly locale: SupportedLocale }
 
-/** `of`: the report a file belongs to, said to a screen reader only; its list of links holds many „Raportul". */
-function CourtLink({ url, label, lang, of }: { readonly url: string; readonly label: string; readonly lang?: 'ro'; readonly of?: string }) {
-  const href = courtUrl(url)
-  if (!href) return <span lang={lang}>{label}</span>
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={LINK}>
-      <span lang={lang} className={LINK_TEXT}>{label}</span> <ExternalLink className="inline size-3.5" aria-hidden="true" />
-      {of ? <span lang="ro" className="sr-only"> {of}</span> : null}
-      <span className="sr-only">{t` (se deschide într-o filă nouă)`}</span>
-    </a>
-  )
+/** The Court's own label, said where it names the body otherwise than our register. */
+export function CourtLabel({ label }: { readonly label: string }) {
+  return <>{t`în catalog:`} <span lang="ro">{label}</span></>
 }
 
-/** What a reader must know of the list before reading it: the day it was read, and what a missing report does not mean. */
-export function CatalogueNotes({ readOn, locale, more }: { readonly readOn: string; readonly locale: SupportedLocale; readonly more?: string }) {
-  return <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">{[catalogueNotes(readOn, locale), more].filter(Boolean).join(' ')}</p>
-}
-
-/** The reports as the Court prints them. Titles and labels are Romanian in every language of the page. */
-export function ReportList({ reports, locale, entityName }: {
-  readonly reports: readonly AuditReport[]
-  readonly locale: SupportedLocale
-  readonly entityName?: string
-}) {
-  if (reports.length === 0) return null
+/** The country's reports: whose, what was checked, when, and the report itself. Names are Romanian in every language. */
+export function ReportList({ reports, locale }: ListProps) {
+  const counties = new Map(auditCounties().map(({ value, label }) => [value, label]))
   return (
-    <ol className="divide-y border-y text-sm [overflow-wrap:anywhere]">
+    <ol className="@container divide-y border-y [overflow-wrap:anywhere]">
       {reports.map(report => {
-        const { auditedBody, entityCui } = report
-        const body = auditedBody ? <span lang="ro">{auditedBody}</span> : null
-        const summary = reportSummary(report, locale)
-        // On the institution's own page its name is above; the Court's label is said where the title does not hold it.
-        const own = entityName !== undefined
-        const labelInTitle = auditedBody !== null && report.title.toLowerCase().includes(auditedBody.toLowerCase())
+        const { name, label } = bodyOf(report, locale)
+        const county = report.county && (counties.get(report.county) ?? report.county)
         return (
-          <li key={report.id} className="space-y-1.5 py-4">
-            {!own && (body || entityCui) ? (
-              <p className="text-base font-semibold leading-snug">
-                {entityCui ? (
-                  <Link className={`${LINK} ${LINK_TEXT}`} to="/entities/$cui" params={{ cui: entityCui }} search={{ view: 'audit-reports', lang: locale === 'en' ? 'en' : undefined }}>
-                    {body ?? t`CUI ${entityCui}`}
+          <li key={report.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-2 py-4 @4xl:grid-cols-[minmax(0,1fr)_12.5rem_7rem_20.5rem] @4xl:items-start @4xl:gap-x-6">
+            <div className="col-span-2 min-w-0 @4xl:col-span-1">
+              <p lang="ro" className="font-semibold leading-snug">
+                {report.entityCui ? (
+                  <Link
+                    to="/entities/$cui"
+                    params={{ cui: report.entityCui }}
+                    search={{ view: 'audit-reports', lang: locale === 'en' ? 'en' : undefined }}
+                    className={cn(RING, 'underline decoration-border decoration-2 underline-offset-4 transition-colors hover:decoration-foreground')}
+                  >
+                    {name}
                   </Link>
-                ) : body}
+                ) : name}
               </p>
-            ) : null}
-            <p className={own ? 'font-semibold tabular-nums' : 'text-muted-foreground tabular-nums'}>{summary}</p>
-            {own && body && !labelInTitle && auditedBody !== entityName ? <p>{body}</p> : null}
-            <p className="leading-relaxed">
-              <CourtLink url={report.sourceUrl} label={report.title} lang="ro" />
-            </p>
-            {report.documents.length > 0 && (
-              <ul className="flex flex-wrap gap-x-5 gap-y-1">
-                {documentLabels(report.documents).map(({ label, url }) => (
-                  <li key={label} className="py-1"><CourtLink url={url} label={label} of={report.title} /></li>
-                ))}
-              </ul>
-            )}
+              {county || label ? (
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {county}{county && label ? ' · ' : null}{label ? <CourtLabel label={label} /> : null}
+                </p>
+              ) : null}
+            </div>
+            <ReportFacts report={report} locale={locale} />
+            <ReportFiles report={report} />
           </li>
         )
       })}
     </ol>
   )
+}
+
+/** One institution's reports, under the year they are of. */
+export function ReportsByYear({ reports, locale }: ListProps) {
+  const years = [...new Set(reports.map(({ date }) => date.slice(0, 4)))]
+  return years.map(year => (
+    <section key={year} aria-label={year} className="grid gap-x-6 border-t py-1 sm:grid-cols-[4rem_minmax(0,1fr)]">
+      <h3 className="pt-3 text-lg font-semibold tabular-nums">{year}</h3>
+      <ol className="@container divide-y">
+        {reports.filter(({ date }) => date.startsWith(year)).map(report => {
+          const { label } = bodyOf(report, locale)
+          return (
+            <li key={report.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 @4xl:grid-cols-[minmax(0,1fr)_7rem_20.5rem] @4xl:items-start @4xl:gap-x-6">
+              <ReportFacts report={report} locale={locale} />
+              <ReportFiles report={report} />
+              {label ? <p className="col-span-full text-xs text-muted-foreground [overflow-wrap:anywhere]"><CourtLabel label={label} /></p> : null}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  ))
 }
