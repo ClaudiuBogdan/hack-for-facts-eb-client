@@ -75718,3 +75718,63 @@ msgstr "Lista include și alte instituții, pe lângă ministere. Cota arată c�
 #: src/features/national-budget/analytics/lib/analytics-view.ts:472
 msgid "Cât primește fiecare ordonator principal în legea pe {year}?"
 msgstr "Cât primește fiecare ordonator principal în legea pe {year}?"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:46
+msgid "Asocierea înregistrării cu erorile din Sentry"
+msgstr "Asocierea înregistrării cu erorile din Sentry"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:44
+msgid "Erori JavaScript în Umami"
+msgstr "Erori JavaScript în Umami"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:28
+msgid "Funcții folosite"
+msgstr "Funcții folosite"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:43
+msgid "Hărți de clicuri și derulare"
+msgstr "Hărți de clicuri și derulare"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:45
+msgid "Înregistrarea interacțiunilor (maximum 5 minute)"
+msgstr "Înregistrarea interacțiunilor (maximum 5 minute)"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:23
+msgid "Numai pentru teste cu date fictive. Vizitele obișnuite nu sunt înregistrate. Alegerile de test nu se aplică pe site-ul public."
+msgstr "Numai pentru teste cu date fictive. Vizitele obișnuite nu sunt înregistrate. Alegerile de test nu se aplică pe site-ul public."
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:39
+msgid "Opțiuni indisponibile în acest test"
+msgstr "Opțiuni indisponibile în acest test"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:28
+msgid "Pagini vizitate"
+msgstr "Pagini vizitate"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:42
+msgid "Performanța paginilor"
+msgstr "Performanța paginilor"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:30
+msgid "Simulează deschiderea unei pagini, fără adresă sau titlu."
+msgstr "Simulează deschiderea unei pagini, fără adresă sau titlu."
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:55
+msgid "Simulează o acțiune"
+msgstr "Simulează o acțiune"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:31
+msgid "Simulează o acțiune, fără căutări, filtre sau identificatori."
+msgstr "Simulează o acțiune, fără căutări, filtre sau identificatori."
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:52
+msgid "Simulează o vizită"
+msgstr "Simulează o vizită"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:41
+msgid "Surse de trafic și campanii"
+msgstr "Surse de trafic și campanii"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:21
+msgid "Umami · test de dezvoltare"
+msgstr "Umami · test de dezvoltare"
