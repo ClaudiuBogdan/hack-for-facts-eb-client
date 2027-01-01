@@ -89,7 +89,7 @@ import { ActTextAbout } from './act-text-about'
 import { chunkedReaderKey } from './chunked-reader-key'
 import { ContentsRecordLink, GoToArticle, LegalReaderToc } from './legal-reader-toc'
 import { TldfBlocksView } from './tldf-blocks'
-import { keepLanguage } from '@/lib/keep-language'
+import { keepActView } from '../../lib/link-language'
 
 /** The articles from which the contents' box carries the field that jumps to one. */
 const JUMP_FROM = 8
@@ -689,7 +689,7 @@ export function ActReadingLayout({
                         Documentul cerut nu aparține acestui act, așa că afișăm forma
                         textului afișată în mod normal.
                       </Trans>{' '}
-                      <Link to="." search={keepLanguage as never} className="underline underline-offset-2 hover:text-foreground">
+                      <Link to="." search={keepActView as never} className="underline underline-offset-2 hover:text-foreground">
                         <Trans>Elimină parametrul din adresă</Trans>
                       </Link>
                     </p>
@@ -697,7 +697,7 @@ export function ActReadingLayout({
                   {override !== undefined && (
                     <p className="text-xs leading-5 text-muted-foreground">
                       <Trans>Afișezi o versiune anume a textului.</Trans>{' '}
-                      <Link to="." search={keepLanguage as never} className="underline underline-offset-2 hover:text-foreground">
+                      <Link to="." search={keepActView as never} className="underline underline-offset-2 hover:text-foreground">
                         <Trans>Revino la forma afișată în mod normal</Trans>
                       </Link>
                     </p>

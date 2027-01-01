@@ -21,8 +21,7 @@ import {
 } from '../lib/legal-versions'
 import { ActAccordionItem } from './act-accordion'
 import { ACT_LINK, ACT_RECORD_LINE, ACT_RECORD_MORE } from './reader/act-page-grid'
-import { keepLanguage } from '@/lib/keep-language'
-import { inReadersLanguage } from '../lib/link-language'
+import { inActView, keepActView } from '../lib/link-language'
 
 type Props = {
   readonly act: LegalActDetail
@@ -253,8 +252,8 @@ function VersionRow({
             // The text lives on this same page — a non-canonical expression
             // swaps it via `?doc=`; the canonical row just jumps to the text.
             {...(doc.isCanonical || notCurrentDefault || onlyReadableDefault
-              ? { search: keepLanguage as never, hash: 'act-text' }
-              : { search: inReadersLanguage({ doc: doc.documentId }), hash: 'act-text' })}
+              ? { search: keepActView as never, hash: 'act-text' }
+              : { search: inActView({ doc: doc.documentId }), hash: 'act-text' })}
             className={ACT_LINK}
           >
             <Trans>Citește această versiune</Trans>

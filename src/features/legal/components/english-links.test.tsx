@@ -71,7 +71,7 @@ describe('the links of the legislation pages keep the language', () => {
       const source = readFileSync(`${folder}/${file}`, 'utf8')
       const links = source.split(/<Link\b/u).slice(1).map((rest) => /^(?:[^>]|=>)*/u.exec(rest)?.[0] ?? '')
       const anchors = source.match(/<a\b(?:[^>]|=>)*?href=(?:"\/|\{`\/)/gu) ?? []
-      return [...links.filter((link) => !/\{\.\.\.|search=\{(?:keepLanguage|inReadersLanguage)\b/u.test(link)), ...anchors].map((link) => `${file}: ${link.trim().slice(0, 80)}`)
+      return [...links.filter((link) => !/\{\.\.\.|search=\{(?:keepLanguage|inReadersLanguage|keepActView|inActView|leaveDay)\b/u.test(link)), ...anchors].map((link) => `${file}: ${link.trim().slice(0, 80)}`)
     })
     expect(files.length).toBeGreaterThan(50)
     expect(plain).toEqual([])

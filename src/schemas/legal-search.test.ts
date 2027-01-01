@@ -42,35 +42,43 @@ describe('legalReaderSearchSchema', () => {
     return { ...raw, ...legalReaderSearchSchema.parse(raw) }
   }
 
+  it('keeps the day the act’s changes are asked from, whatever the text, and drops what is no day', () => {
+    expect(pageSearch('?de=2026-05-19')).toStrictEqual({ doc: undefined, nod: undefined, de: '2026-05-19' })
+    expect(pageSearch('?doc=true&nod=r10&de=2024-02-29')).toStrictEqual({ doc: undefined, nod: undefined, de: '2024-02-29' })
+    for (const day of ['2026-02-29', '2026-2-1', '2026', 'ieri', '', '2026-05-19T00:00:00Z', '0000-01-01']) {
+      expect(pageSearch(`?doc=f900011&de=${day}`)).toStrictEqual({ doc: 'f900011', nod: undefined, de: undefined })
+    }
+  })
+
   it('drops the nod of a doc it cannot read: the nod pointed into that document, not the default text (astra-client-12)', () => {
-    expect(pageSearch('?doc=true&nod=r10')).toStrictEqual({ doc: undefined, nod: undefined })
-    expect(legalReaderSearchSchema.parse({ doc: '', nod: 'r10' })).toStrictEqual({ doc: undefined, nod: undefined })
-    expect(legalReaderSearchSchema.parse({ doc: -3, nod: 'r10' })).toStrictEqual({ doc: undefined, nod: undefined })
+    expect(pageSearch('?doc=true&nod=r10')).toStrictEqual({ doc: undefined, nod: undefined, de: undefined })
+    expect(legalReaderSearchSchema.parse({ doc: '', nod: 'r10' })).toStrictEqual({ doc: undefined, nod: undefined, de: undefined })
+    expect(legalReaderSearchSchema.parse({ doc: -3, nod: 'r10' })).toStrictEqual({ doc: undefined, nod: undefined, de: undefined })
   })
 
   it('drops a nod that is not text and opens the text without a jump, keeping the doc it came with (LEGAL-001)', () => {
     // hand-typed, the router reads these as numbers, a boolean, nothing: none is a path
     for (const address of ['?nod=1', '?nod=0.1', '?nod=1.10', '?nod=1e3', '?nod=true', '?nod=null', '?nod=']) {
-      expect(pageSearch(address)).toStrictEqual({ doc: undefined, nod: undefined })
+      expect(pageSearch(address)).toStrictEqual({ doc: undefined, nod: undefined, de: undefined })
     }
     // what the router does not read as a number is still the text typed
-    expect(pageSearch('?nod=01')).toStrictEqual({ doc: undefined, nod: '01' })
-    expect(pageSearch('?nod=0.1.1')).toStrictEqual({ doc: undefined, nod: '0.1.1' })
-    expect(pageSearch('?doc=f900011&nod=1')).toStrictEqual({ doc: 'f900011', nod: undefined })
-    expect(pageSearch('?doc=54260&nod=1')).toStrictEqual({ doc: '54260', nod: undefined })
+    expect(pageSearch('?nod=01')).toStrictEqual({ doc: undefined, nod: '01', de: undefined })
+    expect(pageSearch('?nod=0.1.1')).toStrictEqual({ doc: undefined, nod: '0.1.1', de: undefined })
+    expect(pageSearch('?doc=f900011&nod=1')).toStrictEqual({ doc: 'f900011', nod: undefined, de: undefined })
+    expect(pageSearch('?doc=54260&nod=1')).toStrictEqual({ doc: '54260', nod: undefined, de: undefined })
     // an unreadable doc still takes its nod with it, text or not
-    expect(pageSearch('?doc=true&nod=1')).toStrictEqual({ doc: undefined, nod: undefined })
+    expect(pageSearch('?doc=true&nod=1')).toStrictEqual({ doc: undefined, nod: undefined, de: undefined })
   })
 
   it.each(['0.1', '1', '1.10', '01', 'true', '0.1.1', 'r10'])('keeps the path „%s" when the app writes the link: it is quoted, and comes back as the text it was', (nod) => {
     const address = stringifyAppSearch({ nod })
-    expect(pageSearch(address)).toStrictEqual({ doc: undefined, nod })
-    expect(pageSearch(stringifyAppSearch({ doc: 'f900011', nod }))).toStrictEqual({ doc: 'f900011', nod })
+    expect(pageSearch(address)).toStrictEqual({ doc: undefined, nod, de: undefined })
+    expect(pageSearch(stringifyAppSearch({ doc: 'f900011', nod }))).toStrictEqual({ doc: 'f900011', nod, de: undefined })
   })
 
   it('keeps a nod on its own, and a nod with a doc it reads', () => {
-    expect(pageSearch('?nod=r10')).toStrictEqual({ doc: undefined, nod: 'r10' })
-    expect(pageSearch('?doc=54260&nod=r10')).toStrictEqual({ doc: '54260', nod: 'r10' })
-    expect(legalReaderSearchSchema.parse({ doc: 'f900012' })).toStrictEqual({ doc: 'f900012', nod: undefined })
+    expect(pageSearch('?nod=r10')).toStrictEqual({ doc: undefined, nod: 'r10', de: undefined })
+    expect(pageSearch('?doc=54260&nod=r10')).toStrictEqual({ doc: '54260', nod: 'r10', de: undefined })
+    expect(legalReaderSearchSchema.parse({ doc: 'f900012' })).toStrictEqual({ doc: 'f900012', nod: undefined, de: undefined })
   })
 })
