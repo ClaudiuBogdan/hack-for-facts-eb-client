@@ -53,7 +53,7 @@ Open `/procurement/analytics` with `dupa=inregistrari` for the records list. The
 
 - `tip`: `directe` for direct purchases, `contracte` for ordinary contracts and call-offs (orders under a framework agreement), `acorduri` for framework agreements, which are never among the contracts
 - `cumparator`: the buyer's fiscal code; `furnizor`: the supplier's
-- `perioada`: a year or a range such as `2024-01..2024-06`. Without it the list covers the 12 months up to the last one with enough data. So does a period that lies wholly after that month. Direct purchases begin in January 2018: an earlier period is not covered, not zero.
+- `perioada`: a year or a range such as `2024-01..2024-06`. Without it the list covers the 12 months up to the last one with enough data. So does a period that lies wholly after that month. Direct purchases are published from 2018; only isolated earlier records can appear. An earlier period is not covered, not zero.
 - `valoare`: lei, `1000..5000` or `5000..`, direct purchases only. Add `cumparator` or `judet` (the buyer's county, `CJ`): country-wide the read can fail, which is not zero.
 - `ordine`: `data` for newest first, `valoare` for largest first where amounts are listed
 - Example: the [largest direct purchases of one institution in 2025](https://transparenta.eu/procurement/analytics?dupa=inregistrari&tip=directe&cumparator=4305857&perioada=2025&ordine=valoare)
