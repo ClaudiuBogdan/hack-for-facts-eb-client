@@ -15,6 +15,7 @@ import {
   advancedMapAnalyticsKeys,
   advancedMapAnalyticsMapQueryOptions,
   advancedMapAnalyticsMapsQueryOptions,
+  fetchAdvancedMapAnalyticsSnapshotForRestore,
   useUpdateAdvancedMapAnalyticsMapMutation,
 } from '@/features/advanced-map-analytics/hooks/use-advanced-map-analytics'
 import { dropPublicMapReads } from '@/features/advanced-map-analytics/hooks/public-map-read'
@@ -107,13 +108,11 @@ export function MapsTab({ userId }: Readonly<{ userId: string }>) {
 
   // A second click while the map is read would make a second copy.
   const copying = useRef(false)
-  const copyLatest = async (map: MapItem) => {
+  const copyOnce = async (copy: () => Promise<void>) => {
     if (copying.current) return
     copying.current = true
     try {
-      const detail = await queryClient.fetchQuery(advancedMapAnalyticsMapQueryOptions(map.id, userId))
-      // The map as it is now: a rename since its last save is in its title, not in the version's name.
-      openCopy(detail.lastSnapshot.config, detail.description, detail.title)
+      await copy()
     } catch {
       toast.error(t`The copy couldn't be made. Try again.`)
     } finally {
@@ -121,8 +120,20 @@ export function MapsTab({ userId }: Readonly<{ userId: string }>) {
     }
   }
 
-  // The row's title is „Hartă fără titlu” for an untitled map; the copy of one stays untitled.
-  const copyVersion = (map: MapItem, snapshot: AdvancedMapAnalyticsSnapshot) => openCopy(snapshot.config, map.description, map.untitled ? '' : map.title)
+  const copyLatest = (map: MapItem) =>
+    copyOnce(async () => {
+      const detail = await queryClient.fetchQuery(advancedMapAnalyticsMapQueryOptions(map.id, userId))
+      // The map as it is now: a rename since its last save is in its title, not in the version's name.
+      openCopy(detail.lastSnapshot.config, detail.description, detail.title)
+    })
+
+  // The version is read for its copy: the list's record of one it could not read holds an empty map. The row's title is
+  // „Hartă fără titlu” for an untitled map; the copy of one stays untitled.
+  const copyVersion = (map: MapItem, { snapshotId }: AdvancedMapAnalyticsSnapshot) =>
+    copyOnce(async () => {
+      const { config } = await fetchAdvancedMapAnalyticsSnapshotForRestore(map.id, snapshotId)
+      openCopy(config, map.description, map.untitled ? '' : map.title)
+    })
 
   const setVisibility = async (map: MapItem, state: AdvancedMapAnalyticsVisibility) => {
     try {

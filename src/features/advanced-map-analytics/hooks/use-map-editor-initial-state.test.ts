@@ -104,6 +104,46 @@ describe('useMapEditorInitialState', () => {
     });
   });
 
+  it('opens the saved map when the newer automatic version cannot be read', async () => {
+    const setMapState = vi.fn();
+    const setMapDescriptionDraft = vi.fn();
+    const setIsInitialStateResolved = vi.fn();
+    const saved = createMapQueryData({ description: 'Server description' });
+    const mapQueryData = { ...saved, lastSnapshot: { ...saved.lastSnapshot, config: { ...saved.lastSnapshot.config, mapZoom: 9 } } };
+    getLatestLocalMapSnapshotMock.mockResolvedValue({
+      id: 1,
+      mapId: 'map1',
+      updatedAt: '2026-03-01T11:00:00.000Z',
+      source: 'auto',
+      mapState: { ...defaultDraftMapState, mapZoom: 99 },
+      mapDescription: 'Local description',
+    });
+    const { useMapEditorInitialState } = await import('./use-map-editor-initial-state');
+
+    renderHook(() =>
+      useMapEditorInitialState({
+        mapId: 'map1',
+        mapQueryData,
+        isMapQueryFetching: false,
+        draftMapState: defaultDraftMapState,
+        draftMapDescription: '',
+        draftUpdatedAt: null,
+        draftOpenedTitle: null,
+        isLoaded: true,
+        isSignedIn: true,
+        setMapState,
+        setBaselineFromHash: vi.fn(),
+        setMapDescriptionDraft,
+        setIsInitialStateResolved,
+        setDraftOpenedTitle: vi.fn(),
+      })
+    );
+
+    await waitFor(() => expect(setIsInitialStateResolved).toHaveBeenCalledWith(true));
+    expect(setMapState.mock.calls).toEqual([[titled(mapQueryData.lastSnapshot.config)]]);
+    expect(setMapDescriptionDraft).toHaveBeenCalledWith('Server description');
+  });
+
   it('prefers newer local snapshot over server snapshot', async () => {
     const setMapState = vi.fn();
     const setBaselineFromHash = vi.fn();

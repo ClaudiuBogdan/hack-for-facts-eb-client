@@ -3,6 +3,7 @@ import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analyt
 import {
   normalizeMapDetail,
   normalizeMapList,
+  normalizeMapSummary,
   normalizeSnapshot,
   normalizeSnapshotsList,
   type AdvancedMapAnalyticsMapDetail,
@@ -100,13 +101,13 @@ export async function getAdvancedMapAnalyticsMap(mapId: string): Promise<Advance
     method: 'GET',
   });
 
-  return ensureBundledGroupedSeriesData(normalizeMapDetail(unwrapData(payload)), 'owner');
+  return ensureBundledGroupedSeriesData(normalizeMapDetail(unwrapData(payload), { whole: true }), 'owner');
 }
 
 export async function updateAdvancedMapAnalyticsMap(
   mapId: string,
   input: UpdateMapInput
-): Promise<AdvancedMapAnalyticsMapDetail> {
+): Promise<AdvancedMapAnalyticsMapSummary> {
   const payload = await ownerRequest(`/maps/${encodeURIComponent(mapId)}`, {
     method: 'PATCH',
     headers: {
@@ -119,7 +120,7 @@ export async function updateAdvancedMapAnalyticsMap(
     }),
   });
 
-  return normalizeMapDetail(unwrapData(payload));
+  return normalizeMapSummary(unwrapData(payload));
 }
 
 export async function createAdvancedMapAnalyticsSnapshot(
@@ -236,7 +237,7 @@ export function prepareAdvancedMapAnalyticsMapDelete(mapId: string): Promise<Pre
 
 /** A public map's payload (`fetchPublicMapPayload`), decoded. */
 export function decodePublicMapPayload(payload: unknown): AdvancedMapAnalyticsMapDetail {
-  return ensureBundledGroupedSeriesData(normalizeMapDetail(payload), 'public');
+  return ensureBundledGroupedSeriesData(normalizeMapDetail(payload, { emptyIfUnreadable: true }), 'public');
 }
 
 export async function getPublicAdvancedMapAnalyticsMap(publicId: string): Promise<AdvancedMapAnalyticsMapDetail> {
