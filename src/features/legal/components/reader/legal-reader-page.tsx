@@ -42,6 +42,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { flushSync } from 'react-dom'
 import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -229,6 +230,8 @@ export function ActReadingLayout({
   // only failed leaves the others in place.
   const [refused, setRefused] = useState<RefusedText | null>(null)
   if (refused !== null && refused.documentId !== documentId) setRefused(null)
+  // Drawn at once: nothing of the text is on the page when the next question of an agent comes.
+  const refuse = useCallback((text: RefusedText) => flushSync(() => setRefused(text)), [])
   const render: LegalRenderRead =
     refused !== null && refused.documentId === documentId
       ? { isSuccess: false, isError: true, isLoading: false, data: undefined, error: refused.error, refetch: answer.refetch }
@@ -558,6 +561,7 @@ export function ActReadingLayout({
   // state as it stands — a `?doc=` still resolving, refused or taken, the text and the contents loading, failed or
   // ready. A provision's words are read from the text rendered here; nothing is fetched for them.
   const langParam = addressSearch['lang']
+  const queryClient = useQueryClient()
   useLegalActAgentTools({
     addressLang: langParam === 'en' || langParam === 'ro' ? langParam : null,
     act,
@@ -580,6 +584,10 @@ export function ActReadingLayout({
             render.isSuccess && !render.askedAgain
             ? { status: 'ready', parts: render.data.kind === 'manifest' ? render.data.tldf.chunks.length : null }
             : { status: 'loading' },
+    textSettled: () => {
+      const now = queryClient.getQueryState(legalRenderQueryKey(documentId ?? ''))
+      return now?.status === 'success' && now.fetchStatus === 'idle' && now.data === render.data
+    },
     outline: { status: outlineQuery.isError ? 'failed' : outlineQuery.isSuccess ? 'ready' : 'loading', entries: outline },
     nodMissed,
     quotable,
@@ -801,7 +809,7 @@ export function ActReadingLayout({
                   onMasthead={handleMasthead}
                   chainThroughGroup={nodResolution?.chunkGroupIndex ?? null}
                   onGroupLoaded={onDomGrowth}
-                  onRefused={setRefused}
+                  onRefused={refuse}
                 />
               )}
               {/* The base route never answers `kind: 'chunk'`; the schema union simply carries it. */}

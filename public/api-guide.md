@@ -132,4 +132,4 @@ For an agent inside a browser that offers `document.modelContext` (WebMCP). The 
 - `/procurement/analytics`: `select_procurement_records`, `get_procurement_records`
 - `/procurement/contract-awards/{recordId}` and `/procurement/direct-acquisitions/{id}`: `get_procurement_record`
 - `/legislation/search`: `search_legislation`, `get_legislation_results`
-- `/legislation/acts/{actId}`: `get_legal_act`, `get_act_provision`
+- `/legislation/acts/{actId}`: `get_legal_act` and, where the page offers it, `get_act_provision`
