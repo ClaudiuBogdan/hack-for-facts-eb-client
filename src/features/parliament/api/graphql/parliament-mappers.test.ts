@@ -550,6 +550,9 @@ describe("values the source did not serve", () => {
   it("gives every registration number of a bill, the Senate's with one L", () => {
     expect(mapBillSummary(bill).references).toEqual(["L286/2026"]);
     expect(mapBillSummary({ ...bill, plxNumber: "406", plxYear: 2024, senateNumber: "L337", senateYear: 2024 }).references).toEqual(["PL-x 406/2024", "L337/2024"]);
+    // The API serves the Senate's number as "286" or as "L214": one L is printed either way.
+    expect(mapBillSummary(bill).number).toBe("L 286/2026");
+    expect(mapBillSummary({ ...bill, senateNumber: "L214" }).number).toBe("L 214/2026");
     expect(mapBillSummary({ ...bill, senateYear: null }).references).toBeUndefined();
   });
 

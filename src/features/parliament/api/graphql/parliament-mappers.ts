@@ -985,7 +985,7 @@ const LOCATION_LABEL: Record<BillCurrentLocation, string> = {
 function billNumber(raw: RawParliamentBillSummary): string {
   if (raw.plxNumber) return `PL-x ${raw.plxNumber}/${raw.plxYear ?? ""}`.trim();
   if (raw.senateNumber)
-    return `L ${raw.senateNumber}/${raw.senateYear ?? ""}`.trim();
+    return `L ${raw.senateNumber.replace(/^L/iu, "")}/${raw.senateYear ?? ""}`.trim();
   return raw.billKey;
 }
 

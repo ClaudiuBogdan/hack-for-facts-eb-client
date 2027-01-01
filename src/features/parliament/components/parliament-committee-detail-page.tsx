@@ -457,7 +457,8 @@ export function ParliamentCommitteeDetailPage({ committeeKey, bills, onBills }: 
 
   if (isPending) return <CommitteeDetailSkeleton />
 
-  if (isError) {
+  // A later read that fails leaves the committee (or its known absence) on screen.
+  if (isError && committee === undefined) {
     return (
       <CommitteeShell>
         <div className={cn(committeeCardClassName, 'px-5 py-8')}>

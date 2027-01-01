@@ -571,6 +571,14 @@ describe('ParliamentCommitteeDetailPage — Documente', () => {
     ).toBeInTheDocument()
   })
 
+  it('keeps the committee on screen when a later read of it fails', () => {
+    useCommitteeMock.mockReturnValue({ data: senateDetail, isPending: false, isError: true, refetch: vi.fn() })
+    useDocumentsMock.mockReturnValue(page([]))
+    render(<ParliamentCommitteeDetailPage committeeKey={senateDetail.committeeKey} />)
+    expect(screen.getByText(senateBill.title)).toBeInTheDocument()
+    expect(screen.queryByText('Comisia nu a putut fi încărcată')).not.toBeInTheDocument()
+  })
+
   it('says a failed fetch failed — never that the committee published nothing', () => {
     useDocumentsMock.mockReturnValue({
       data: undefined,
