@@ -7,12 +7,15 @@ import type { CompanySeoSnapshot } from '@/features/private-companies/seo/compan
 import { buildPrivateCompanyRouteHead } from '@/features/private-companies/seo/private-company-seo'
 import type { AnafEvidence } from '@/features/private-companies/api/anaf-secondary'
 import { getSiteUrl, isAnafSecondaryLinksEnabled } from '@/config/env'
+import { createLogger } from '@/lib/logger'
 import { createDegradedHeaders, markResponseDegraded } from '@/lib/ssr/page-response'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { droppedSearchKeys } from '@/lib/route-contract'
 import { parsePrivateCompanySearch, privateCompanySearchSchema, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import { shareImageLang } from '@/lib/share-image-version'
+
+const logger = createLogger('company-route')
 
 export type PrivateCompanyRouteLoaderData = {
   /** Absent on a client-side navigation — the page's own query supplies it. Without its public money (null in it). */
@@ -23,7 +26,7 @@ export type PrivateCompanyRouteLoaderData = {
   readonly disclosureReadAt?: number
   /** What the head says, read by the server's loader from the profile it rendered (absent on the client path). */
   readonly seo?: CompanySeoSnapshot
-  /** `timed-out`: the server rendered the shell past the SSR deadline, as a 503. */
+  /** The server rendered the shell as a 503: past the SSR deadline (`timed-out`), or after a read that failed (`unavailable`). */
   readonly ssrStatus?: 'timed-out' | 'unavailable'
   readonly anaf?: { readonly title: string; readonly evidence: AnafEvidence | 'failed' }
 }
@@ -99,18 +102,21 @@ export const Route = createFileRoute('/companies/$cui')({
       import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
     ])
     // Read under the publication read first, and stamped: the page drops a seed the open tab no longer accepts (D6).
-    // Under the SSR deadline: past it the shell goes out as a 503 and the page reads the company itself; only the
-    // API's null is a missing company. Without the public money: the browser reads it after the page (owner,
-    // 11 December 2026), as it took seconds for a company paid hundreds of thousands of times and sent those pages
-    // out past the deadline.
+    // Under the SSR deadline: past it, or when the read fails, the shell goes out as a 503 and the page reads the
+    // company itself; only the API's null is a missing company. Without the public money: the browser reads it after
+    // the page (owner, 11 December 2026), as it took seconds for a company paid hundreds of thousands of times and
+    // sent those pages out past the deadline.
     const deadline = createEntityPageSsrDeadline()
     const outcome = await settleWithinDeadline(
       seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui, undefined, { publicMoney: false }) })),
       deadline,
-    )
-    if (outcome.status === 'timed-out') {
+    ).catch((error: Error) => {
+      logger.error('Company profile loader failed', {}, error)
+      return { status: 'unavailable' } as const
+    })
+    if (outcome.status !== 'resolved') {
       await markResponseDegraded()
-      return { cui, ssrStatus: 'timed-out' } satisfies PrivateCompanyRouteLoaderData
+      return { cui, ssrStatus: outcome.status } satisfies PrivateCompanyRouteLoaderData
     }
     const { profile, disclosure, disclosureReadAt } = outcome.value
     if (!profile) {
