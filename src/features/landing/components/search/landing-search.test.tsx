@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient, render, screen, waitFor, within } from '@/test/test-utils'
 import type { EntitySearchHit } from '@/schemas/entity-search'
+import { lawRow } from '@/features/landing/api/law-search'
 import { LandingSearch } from '@/features/landing/components/search/landing-search'
 import { legalStatusOfHit } from '@/features/landing/components/search/search-parts'
 
@@ -143,6 +144,16 @@ describe('LandingSearch', () => {
       expect(screen.queryByText(/Încearcă numele complet/u)).toBeNull()
       await user.keyboard('{Enter}')
       expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/legislation/acts/72159' }))
+    })
+
+    it('draws the status the laws’ search served, and none for an act without one, whatever its citation ends in', async () => {
+      const law = (actId: string, displayCitation: string, status: string | null) => lawRow({ actId, displayCitation, status, everydayName: null, canonical: { den: `Actul ${actId}`, title: null } })
+      searchLaws.mockResolvedValue([law('1', 'Legea nr. 1/2009', 'ABROGAT'), law('2', 'Regulament din 2009, abrogat', null)])
+      const { user } = setup()
+      await typeAndWait(user, 'regulament')
+      const [repealed, unknown] = within(await screen.findByRole('group', { name: 'Legislație' })).getAllByRole('option')
+      expect(repealed).toHaveTextContent('Abrogat')
+      expect(unknown).not.toHaveTextContent('Abrogat')
     })
 
     it('says "no result" as before when the laws’ search fails', async () => {
@@ -1183,6 +1194,20 @@ describe('LandingSearch — an act says its status (owner, 27 November 2026)', (
     expect(word.className).not.toMatch(/text-muted-foreground/)
     // and the row is not described by an empty answer: only the lone way on is
     expect(actRow).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('takes a status served in its own field before the words of the subtitle', async () => {
+    searchEntities.mockResolvedValue(response([
+      { ...act('Regulament din 2009, abrogat', '1'), legalStatus: null },
+      { ...act('Legea nr. 2/2009', '2'), legalStatus: 'suspendat' },
+    ]))
+    const user = userEvent.setup()
+    render(<LandingSearch docTypes={['legal_act']} fixedScope={{ label: 'Legislație', Icon: Building2 }} />, { queryClient: createTestQueryClient() })
+    await typeAndWait(user, 'regulament')
+    const [none, suspended] = screen.getAllByRole('option')
+    expect(none?.querySelector('svg')).toBeNull()
+    expect(none).not.toHaveTextContent('Abrogat')
+    expect(suspended).toHaveTextContent('Suspendat')
   })
 
   it('draws the status the search serves at the end of the subtitle, with the act page\'s mark, and none it does not know', async () => {
