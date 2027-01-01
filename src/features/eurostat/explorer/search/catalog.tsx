@@ -121,7 +121,7 @@ export function CatalogSearch({
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
   const navigate = useNavigate()
   const catalogueQuery = typeof search.q === 'string' ? search.q : ''
-  const [query, setQuery] = useState(charts ? '' : catalogueQuery)
+  const [query, setQuery] = useState(catalogueQuery)
   const [filters, setFilters] = useState<CatalogFilters>(NO_FILTERS)
   const [limit, setLimit] = useState(FIRST_ROWS)
   /** Enter or ArrowDown came before the results; the first one takes the focus when they are ready. */
@@ -442,7 +442,7 @@ export function CatalogSearch({
         {isBrowsing && datasets.length > 0 && isReady ? (
           <DatasetResults
             products={datasets}
-            returnQuery={charts ? undefined : listedQuery}
+            returnQuery={listedQuery}
             catalogue={isPublished ? published.publication : undefined}
             hasOtherCharts={
               isPublished && chartsPublication !== undefined && chartsPublication !== published.publication

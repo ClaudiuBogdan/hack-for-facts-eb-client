@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -47,7 +47,13 @@ function Provenance({ retrieved }: { readonly retrieved: string }) {
  * One result at a time: the indicator, two figures and one graphic. Everything that explains or extends it is in the
  * tabs below, the ranking first. The chart and the map share the selection.
  */
-export function ExplorerPage() {
+type DatasetView = {
+  readonly code: string
+  readonly source: ReactNode
+  readonly series: ReactNode
+}
+
+export function ExplorerPage({ dataset }: { readonly dataset?: DatasetView }) {
   const {
     metric,
     series,
@@ -63,7 +69,7 @@ export function ExplorerPage() {
     setPeer,
     setYear,
     setView,
-  } = useExplorer()
+  } = useExplorer(dataset?.code)
   // Kept here, so a look at the map does not undo it.
   const [choice, setChoice] = useState<Choice | null>(null)
   const [detail, setDetail] = useState<DetailId>('rank')
@@ -284,6 +290,7 @@ export function ExplorerPage() {
           </TabsContent>
           <TabsContent value="table" className={PANEL}>
             <DataTable {...shared} year={year} />
+            {dataset?.series}
           </TabsContent>
           <TabsContent value="source" className={PANEL}>
             <SourceActions
@@ -291,6 +298,7 @@ export function ExplorerPage() {
               series={series}
               onReleaseOpened={() => showResult(top.current, bar.current)}
             />
+            {dataset?.source}
           </TabsContent>
           <TabsContent value="indicators" className={PANEL}>
             <Indicators current={metric.id} destination={destination} onSelect={openFromIndex} />

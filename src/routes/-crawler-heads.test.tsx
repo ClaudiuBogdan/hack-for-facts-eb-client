@@ -550,6 +550,7 @@ const SEO_LAW = {
 
 /** An address for each route with a parameter, what the API says of the record, and the trail its page shows. */
 const SAMPLES: Readonly<Record<string, Sample>> = {
+  '/eurostat_/$code': { href: '/eurostat/UNE_RT_A', data: { title: 'Șomajul după sex și vârstă – date anuale' } },
   '/$lang/learning/': { href: '/ro/learning' },
   '/$lang/learning/onboarding': { href: '/ro/learning/onboarding' },
   '/$lang/learning/certificates/$id': { href: '/ro/learning/certificates/1' },

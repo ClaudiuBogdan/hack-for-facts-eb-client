@@ -66,3 +66,13 @@ The page keeps the period, geographic codes and source update in view. A code in
 - Shared dev contains metadata only. For releases with values, the page reads one series at a time, keeping the publication fixed across filters, pagination and CSV. Codes are Eurostat’s own. It never aggregates rows or replaces absent values with zero.
 
 The local preview read the shared catalogue. Browser checks included a Romanian title, the original English fallback, Back, a pinned result, narrow layouts and source disclosure. A separate local replay of the archived pilot file for `GOV_10DD_EDPT1` showed Romania’s `A / PC_GDP / S13 / B9` values of −9.2 in 2024 and −7.8 in 2025. Missing periods and an absent combination rendered differently. This check covers the client against the saved data. The pilot observations remain local.
+
+### Dataset comparisons
+
+A published dataset with a defined comparison opens the same chart, map, year
+and peer controls as the main explorer. The dataset code determines the default
+indicator. Choosing an indicator from another dataset updates the address and
+keeps the release. The source tab gives the dataset title and coverage. Under
+the table, opening all series fetches one filtered row at a time. A dataset
+without a comparison keeps its own catalogue page and any available raw series.
+A catalogue-only pin continues to describe exactly that older release.

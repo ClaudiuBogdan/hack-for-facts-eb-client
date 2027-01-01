@@ -1,4 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Skeleton } from '@/components/ui/skeleton'
+import { metricList } from '../explorer/labels'
+import { ReleaseContext } from '../explorer/publication'
+import { releaseQueryOptions } from '../explorer/release'
+import type { Loaded } from './series'
 import { Trans } from '@lingui/react/macro'
 import { useLingui } from '@lingui/react'
 import { Link, useLocation } from '@tanstack/react-router'
@@ -11,6 +17,8 @@ import { DatasetFacts } from './facts'
 import { datasetTitle } from './titles'
 import { DatasetValues } from './values'
 
+const ExplorerPage = lazy(async () => ({ default: (await import('../explorer/comparison/page')).ExplorerPage }))
+
 declare module '@tanstack/react-router' {
   interface HistoryState {
     /** Return to this search without including the reader's query in a shared dataset link. */
@@ -19,6 +27,63 @@ declare module '@tanstack/react-router' {
 }
 
 export function DatasetPage({ dataset }: { readonly dataset: Dataset }) {
+  if (dataset.available && metricList().some((metric) => metric.code.toUpperCase() === dataset.code)) {
+    return <ComparedDataset key={dataset.code} dataset={dataset} />
+  }
+  return <CatalogueEntry dataset={dataset} />
+}
+
+/** Only an explicitly defined indicator can represent a dataset in the EU comparison. */
+function ComparedDataset({ dataset }: { readonly dataset: Loaded }) {
+  const release = useQuery(releaseQueryOptions(dataset.publication))
+  const { i18n } = useLingui()
+  const title = datasetTitle(dataset, i18n.locale)
+  const loading = <Skeleton className="mx-auto mt-8 h-96 max-w-6xl" aria-label={title} role="status" />
+  if (release.isPending) return loading
+  if (!release.data) return <CatalogueEntry dataset={dataset} />
+
+  return (
+    <Suspense fallback={loading}>
+      <ReleaseContext value={release.data}>
+        <ExplorerPage
+          dataset={{
+            code: dataset.code,
+            source: (
+              <section className="mt-8 max-w-2xl border-t pt-5">
+                <h2 className="text-lg font-semibold">{title}</h2>
+                {title !== dataset.title ? (
+                  <p lang="en" className="mt-1 text-sm text-muted-foreground">
+                    {dataset.title}
+                  </p>
+                ) : null}
+                <div className="my-5">
+                  <DatasetFacts dataset={dataset} />
+                </div>
+                <Attribution dataset={dataset} />
+              </section>
+            ),
+            series: <AllSeries dataset={dataset} />,
+          }}
+        />
+      </ReleaseContext>
+    </Suspense>
+  )
+}
+
+/** Do not fetch a potentially very large product until the reader asks for other series. */
+function AllSeries({ dataset }: { readonly dataset: Loaded }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="mt-6 border-t" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer py-4 text-sm font-medium">
+        <Trans>Toate seriile din setul {dataset.code}</Trans>
+      </summary>
+      {open ? <DatasetValues key={dataset.publication + dataset.code} dataset={dataset} /> : null}
+    </details>
+  )
+}
+
+function CatalogueEntry({ dataset }: { readonly dataset: Dataset }) {
   const { i18n } = useLingui()
   const query = useLocation({ select: (location) => location.state.eurostatQuery })
   const title = datasetTitle(dataset, i18n.locale)
