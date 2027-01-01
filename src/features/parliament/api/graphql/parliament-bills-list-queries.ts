@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { rawBillSummarySchema } from './parliament-queries'
+import { BillStatusSchema, type BillStatus } from '@/schemas/parliament'
+import { rawBillStatusSchema, rawBillSummarySchema } from './parliament-queries'
 
 /**
  * The bills list's two reads (`/parlament/proiecte`, design C "by stage", 9 Dec 2026), apart from the main page's
@@ -11,9 +12,8 @@ import { rawBillSummarySchema } from './parliament-queries'
  *   the filter is ignored on purpose, so the tiles size every stage). One grouped statement, no 10,000 cap.
  */
 
-/** A bill's stage, from the data side's lifecycle projection: the value the status filter matches and the counts group by. */
-export const BILL_STATUSES = ['in_progress', 'promulgated', 'rejected', 'withdrawn', 'lapsed', 'unknown'] as const
-export type BillStatus = (typeof BILL_STATUSES)[number]
+export const BILL_STATUSES = BillStatusSchema.options
+export type { BillStatus }
 
 /** Who initiated the bill, as OUR classification (the data side's `bill_initiative_kind` projection). */
 export const BILL_INITIATIVE_KINDS = ['government', 'parliamentary', 'unknown'] as const
@@ -61,15 +61,13 @@ export const PARLIAMENT_BILL_STATUS_COUNTS_QUERY = /* GraphQL */ `
   }
 `
 
-// An open string on the server: a value this client does not know reads as `unknown`, never as a stage it is not.
-const statusSchema = z.string().transform((value): BillStatus => (BILL_STATUSES as readonly string[]).includes(value) ? (value as BillStatus) : 'unknown')
 const initiativeKindSchema = z
   .string()
   .nullable()
   .transform((value): BillInitiativeKind => (value === 'government' || value === 'parliamentary' ? value : 'unknown'))
 
 export const rawBillsListRowSchema = rawBillSummarySchema.extend({
-  status: statusSchema,
+  status: rawBillStatusSchema,
   initiativeKind: initiativeKindSchema,
   initiativeKindMethod: z.string().nullable(),
 })

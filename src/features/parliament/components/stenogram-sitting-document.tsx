@@ -153,11 +153,18 @@ function Note({ segment, session }: { readonly segment: ParliamentStenogramSegme
   const paragraphs = paragraphsOf(segment.text)
   if (kind === 'pause') {
     return (
-      <div id={segmentDomId(segment.position)} tabIndex={-1} className={cn('flex items-center gap-4 py-6 text-sm text-muted-foreground', FOCUS)}>
-        <span aria-hidden="true" className="h-px flex-1 bg-border" />
-        <span className="italic">{paragraphs[0]}</span>
-        <span aria-hidden="true" className="h-px flex-1 bg-border" />
-        {paragraphs.length > 1 ? <span className="sr-only">{paragraphs.slice(1).join(' ')}</span> : null}
+      <div id={segmentDomId(segment.position)} tabIndex={-1} className={cn('py-6 text-sm text-muted-foreground', FOCUS)}>
+        <div className="flex items-center gap-4">
+          <span aria-hidden="true" className="h-px flex-1 bg-border" />
+          <p className="italic">{paragraphs[0]}</p>
+          <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        </div>
+        {/* Usually who took the chair after the pause. */}
+        {paragraphs.slice(1).map((paragraph, index) => (
+          <p key={index} className="mx-auto mt-2 max-w-[60ch] text-center italic leading-relaxed">
+            {paragraph}
+          </p>
+        ))}
       </div>
     )
   }

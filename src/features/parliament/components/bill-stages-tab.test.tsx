@@ -412,6 +412,10 @@ describe('BillStagesTab — the separate-records view', () => {
       />,
     )
     expect(single.queryByText(/Fișa Camerei/)).not.toBeInTheDocument()
+    // Nor does it say that there are two records to compare.
+    expect(single.queryByText(/Fiecare Cameră își ține propria fișă/u)).not.toBeInTheDocument()
+    single.rerender(<BillStagesTab view="camere" bill={bill([step({ position: 1, chamberCode: 'CD', description: 'Etapă unică', sourceBillKey: '23135' })])} />)
+    expect(single.queryByText(/Ambele fișe/u)).not.toBeInTheDocument()
     single.unmount()
 
     // A bicameral bill is TWO records; 19,031 of 19,068 merged dossiers carry
@@ -421,6 +425,7 @@ describe('BillStagesTab — the separate-records view', () => {
     expect(screen.getByText('Fișa Camerei Deputaților')).toBeInTheDocument()
     expect(screen.getByText('Fișa Senatului')).toBeInTheDocument()
     expect(screen.getByText(/nu am eliminat suprapunerile/i)).toBeInTheDocument()
+    expect(screen.getByText(/Fiecare Cameră își ține propria fișă/u)).toBeInTheDocument()
   })
 })
 

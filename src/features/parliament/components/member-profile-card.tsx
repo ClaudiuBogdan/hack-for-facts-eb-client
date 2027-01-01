@@ -29,7 +29,7 @@ type CareerCardLinkProps = {
   | {
       readonly to: '/parlament/grupuri/$groupId'
       readonly params: { readonly groupId: string }
-      readonly search?: never
+      readonly search?: Record<string, string | undefined>
     }
   | {
       readonly to?: never

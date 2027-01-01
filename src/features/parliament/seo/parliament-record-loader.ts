@@ -219,7 +219,8 @@ export function agendaFacts(detail: ParliamentAgendaDetail): ParliamentRecordFac
     chamber: isJointSittingTitle(agenda.title) ? 'comun' : chamberKey(agenda.chamber),
     date: text(agenda.approvedDate),
     items: typeof agenda.itemCount === 'number' ? agenda.itemCount : null,
-    bills: typeof agenda.billCount === 'number' ? agenda.billCount : null,
+    // The bills the agenda names, as its page counts them; `billCount` is only those with a record here.
+    bills: typeof agenda.namedBillCount === 'number' ? agenda.namedBillCount : null,
   }
 }
 

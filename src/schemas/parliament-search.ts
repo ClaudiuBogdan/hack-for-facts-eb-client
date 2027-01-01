@@ -123,6 +123,9 @@ const strictIsoDateParam = () =>
     .optional()
     .catch(undefined);
 
+/** A year in an address, four digits. An empty value is no year: a plain coercion reads it as the year 0. */
+const yearParam = () => z.preprocess(digitsAsNumber, z.number().int().min(1000).max(9999).optional()).catch(undefined).optional();
+
 /**
  * A typed text key of a list: a number the router read is the text typed
  * (`numberAsText`); anything else it cannot read is dropped. The outer
@@ -327,7 +330,7 @@ export const MemberVotesSearchSchema = lazySchema(() =>
       .catch(undefined),
     outcome: z.enum(["adoptat", "respins"]).optional().catch(undefined),
     session: z.enum(["proprie", "comun"]).optional().catch(undefined),
-    an: z.coerce.number().int().optional().catch(undefined),
+    an: yearParam(),
   }),
 );
 export type MemberVotesSearch = LazyOutput<typeof MemberVotesSearchSchema>;
@@ -348,8 +351,9 @@ export const MemberSpeechesSearchSchema = lazySchema(() =>
     session: z.enum(["proprie", "comun"]).optional().catch(undefined),
     // Trimmed free-text; empty/oversized junk collapses to undefined so it never
     // reaches the query arg or the chip formatter.
-    q: z.string().trim().min(1).max(200).optional().catch(undefined),
-    an: z.coerce.number().int().optional().catch(undefined),
+    // The router reads `q=2024` as a number: it is still the words typed.
+    q: typedText(z.string().trim().min(1).max(200)),
+    an: yearParam(),
   }),
 );
 export type MemberSpeechesSearch = LazyOutput<
@@ -406,7 +410,7 @@ export const ParliamentStenogramAvailabilityParamSchema = lazySchema(
 export const ParliamentSpeechesSearchSchema = lazySchema(() =>
   z.object({
     view: z.enum(PARLIAMENT_STENOGRAME_VIEWS).optional().catch(undefined),
-    an: z.coerce.number().int().optional().catch(undefined),
+    an: yearParam(),
     camera: z.enum(["camera", "senat", "comun"]).optional().catch(undefined),
     vorbitor: z.string().trim().min(1).optional().catch(undefined),
     from: strictIsoDateParam(),

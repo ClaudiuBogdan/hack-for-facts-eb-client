@@ -401,7 +401,7 @@ export function BillsListFoot({
         <button type="button" aria-disabled={inert} onClick={() => {
             if (!stale) onChange({ page: 1, pageSize: nextStep })
           }} className={cn(SHOW_MORE_CLASS, 'mt-0 aria-disabled:opacity-40')}>
-          {t`Arată încă ${nextStep - data.pageSize}`}
+          {t`Arată încă ${Math.min(nextStep - data.pageSize, total - data.bills.length)}`}
           <span aria-hidden="true">&nbsp;↓</span>
         </button>
       ) : data.totalPages <= 1 ? null : gate === 'sign-in' || gate === 'renew' ? (
