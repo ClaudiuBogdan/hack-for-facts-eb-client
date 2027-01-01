@@ -385,8 +385,11 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
         totalMatches: result.actsTotal,
         totalIsLowerBound: result.actsTotal !== null && !result.totalsExhaustive,
         serverCaveats: result.caveats.filter((caveat) => caveat !== LEGAL_SEMANTIC_UNAVAILABLE_CAVEAT),
-        // As the page searches: every status asked for, the repealed ones by name, or one citation with no filter.
-        repealedActsIncluded: filters.stare === 'toate' || filters.stare === 'abrogat' || (filters.stare === 'implicit' && repealedActsSearched(q, filters)),
+        // Every status asked for, the repealed ones by name, or one citation with no filter whose act is held: the server
+        // answers that one from its numbers (`postgres`). For a number it does not hold it searches the words
+        // (`opensearch`), without repealed acts.
+        repealedActsIncluded:
+          filters.stare === 'toate' || filters.stare === 'abrogat' || (filters.stare === 'implicit' && result.engine === 'postgres' && repealedActsSearched(q, filters)),
       },
       lead:
         lead === null
