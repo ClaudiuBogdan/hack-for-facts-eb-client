@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro'
 import { formatNumber, cn } from '@/lib/utils'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
 import { formatPnrrCurrency } from '../../lib/formatting'
+import { PaidDate } from '../paid-date'
 import type { PnrrWorkerOverviewModel } from '../../workers/pnrr-worker-types'
 import {
   Tooltip as ShadcnTooltip,
@@ -237,6 +238,7 @@ export function PnrrProgressHistogram({
             </BarChart>
           </SafeResponsiveContainer>
         </div>
+        {metric !== 'tech' && <PaidDate withTechnical={metric === 'gap'} className="mt-3" />}
       </div>
     </div>
   )

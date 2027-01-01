@@ -34,8 +34,9 @@ import {
   Wrench,
 } from "lucide-react";
 import { groupByRecord, isEuropeanInstitution } from "../../lib/comparisons";
-import { getComparisonName, getComparisonText, getPaidMonth } from "../../lib/comparison-texts";
+import { getComparisonName, getComparisonText } from "../../lib/comparison-texts";
 import { ComparedRecordNote } from "../compared-record-note";
+import { PaidDate } from "../paid-date";
 import { formatNumber, getUserLocale } from "@/lib/utils";
 import { PnrrEntityShortcutLinks } from "../PnrrEntityShortcutLinks";
 import { PnrrProjectTitle, PnrrWithheldNote } from "../PnrrProjectTitle";
@@ -51,7 +52,6 @@ export function PnrrProjectDrawer({
   readonly onClose: () => void;
 }) {
   const currency = usePnrrCurrency();
-  const paidMonth = getPaidMonth();
 
   if (!project) return null;
   const comp = PNRR_COMPONENTS[project.componentCode];
@@ -154,11 +154,7 @@ export function PnrrProjectDrawer({
               isCategorical={typeof project.finProgress === "string"}
               color={componentColor}
             />
-            {finVal !== null && (
-              <p className="mt-2 text-sm text-[var(--pnrr-muted)]">
-                <Trans>State at the end of {paidMonth}</Trans>
-              </p>
-            )}
+            {finVal !== null && <PaidDate className="mt-2 text-sm" />}
           </div>
 
           <ProjectComparisons project={project} />
@@ -241,6 +237,9 @@ export function PnrrProjectDrawer({
             <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
               <Trans>Official records</Trans>
             </h3>
+            {records.some((record) => typeof record.finProgress === "number") && (
+              <PaidDate withTechnical className="-mt-2 mb-3" />
+            )}
             <div className="space-y-3">
               {records.map((record) => (
                 <ProjectRecordDetail

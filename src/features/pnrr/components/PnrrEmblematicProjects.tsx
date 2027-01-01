@@ -12,6 +12,7 @@ import { PNRR_COMPONENTS } from '../data/component-definitions'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
 import { formatPnrrCurrency, formatPnrrPercentage } from '../lib/formatting'
 import { formatPnrrCompactCurrencyDisplayParts } from './pnrr-compact-currency-display'
+import { PaidDate } from './paid-date'
 
 function getAccentColor(componentCode: string): string {
   return PNRR_COMPONENTS[componentCode]?.color ?? 'var(--pnrr-fg)'
@@ -72,6 +73,7 @@ export function PnrrEmblematicProjects({
 
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <PaidDate withTechnical className="col-span-full text-sm" />
       {emblematic.map(({ config, project: p }) => {
         const accentColor = getAccentColor(p.componentCode)
         const comp = PNRR_COMPONENTS[p.componentCode]
