@@ -93,7 +93,7 @@ export const LEGAL_EVENT_SOURCES = ['portal', 'monitorul-oficial'] as const
  *    target the chunk containing it on giant documents.
  *  - `de` — the day from which the act's recorded changes are asked
  *    (`YYYY-MM-DD`, as on the changes page): about the act, whatever text is
- *    shown. A value that is no calendar day is dropped.
+ *    shown. A value that is no calendar day, or one before 1800, is dropped.
  */
 /**
  * Whether the text is a day of the calendar, `YYYY-MM-DD`. The round-trip guards V8's lenient parse: '2026-02-31' does
@@ -104,6 +104,9 @@ export const isCalendarDay = (value: string): boolean => {
   const parsed = Date.parse(value)
   return !Number.isNaN(parsed) && new Date(parsed).toISOString().slice(0, 10) === value
 }
+
+/** The first day an act's changes may be asked from (`de`): „27" typed for 2027 is the year 0027 to a browser. */
+export const EARLIEST_DAY_ASKED = '1800-01-01'
 
 /** What an unreadable `doc` is caught as, for the object below to drop its `nod` too; never in the output. */
 const UNREADABLE_DOC = '\u0000unreadable'
@@ -123,7 +126,7 @@ export const legalReaderSearchSchema = lazySchema(() =>
       // dropped, so the page opens on the text without a jump instead of failing (it answered 500). The app's own
       // links quote a path that looks like a number (`stringifyAppSearch`), so they keep their jump. LEGAL-001.
       nod: z.string().min(1).optional().catch(undefined),
-      de: z.string().refine(isCalendarDay).optional().catch(undefined),
+      de: z.string().refine((day) => isCalendarDay(day) && day >= EARLIEST_DAY_ASKED).optional().catch(undefined),
     })
     // A `nod` is a path in the `doc` it came with: when that `doc` is present but unreadable (`?doc=true&nod=r10`),
     // the same path in the default text may be another provision, so both go. A `nod` alone stays a link into the

@@ -120,6 +120,19 @@ describe('the changes recorded since a day', () => {
     expect(screen.getByRole('link', { name: 'Șterge data' })).toHaveAttribute('href', '?doc=f900011')
   })
 
+  it('takes the day out of the address when the field is emptied, and sends no year 27', () => {
+    address.search = { lang: 'en', de: '2026-01-01' }
+    ask(actWith(CHANGES), '2026-01-01')
+    // „27" typed for 2027.
+    fireEvent.change(field(), { target: { value: '0027-01-01' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Arată' }))
+    expect(field()).toBeInvalid()
+    expect(navigate).not.toHaveBeenCalled()
+    fireEvent.change(field(), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Arată' }))
+    expect(navigate.mock.calls).toEqual([[{ to: '.', search: { lang: 'en', de: undefined }, resetScroll: false }]])
+  })
+
   it('follows the address: the field, and one announcement that stays in place', () => {
     const view = ask(actWith(CHANGES), '2026-01-01')
     const announced = screen.getByRole('status')
@@ -152,6 +165,15 @@ describe('the changes recorded since a day', () => {
     expect(onScreen()).toHaveLength(12)
   })
 
+  it('tells a screen reader which list each „Arată încă 50" opens', () => {
+    const many = (day: string | null) => Array.from({ length: 70 }, (_, index) => change(`schimbarea ${String(index + 1)} ${String(day)}`, day, null))
+    ask(actWith([...many('2026-03-01'), ...many('2027-03-01'), ...many(null)]), '2026-01-01')
+    const [past, coming, undated] = screen.getAllByRole('button', { name: 'Arată încă 50' })
+    expect(past).not.toHaveAttribute('aria-describedby')
+    expect(coming).toHaveAccessibleDescription('Cu dată viitoare')
+    expect(undated).toHaveAccessibleDescription('Fără dată cunoscută')
+  })
+
   it('is whole in the server’s page, and its form asks the same address before the scripts run', () => {
     address.search = { lang: 'en', doc: 'f900011', nod: '1.10', de: '2026-01-01' }
     const page = document.createElement('div')
@@ -178,6 +200,19 @@ describe('the changes recorded since a day', () => {
     expect(page.querySelector('[role="status"]')).toHaveTextContent('De la December 31, 2026 până azi: 2 schimbări înregistrate.')
     acted(() => root.unmount())
     page.remove()
+  })
+
+  it('takes up the new day within a minute of midnight on a page left in sight', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: new Date('2026-12-31T23:59:30+02:00') })
+    const view = ask(actWith([change('modificare prin Legea nr. 5/2026', '2027-01-01')]), '2026-12-31')
+    expect(field()).toHaveAttribute('max', TODAY)
+    expect(screen.getByRole('heading', { name: 'Cu dată viitoare' })).toBeInTheDocument()
+    acted(() => void vi.advanceTimersByTime(60_000))
+    expect(field()).toHaveAttribute('max', '2027-01-01')
+    expect(said()).toBe('De la December 31, 2026 până azi: o schimbare înregistrată.')
+    expect(screen.queryByRole('heading', { name: 'Cu dată viitoare' })).toBeNull()
+    view.unmount()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('prints an answer, and no question that was not asked', () => {

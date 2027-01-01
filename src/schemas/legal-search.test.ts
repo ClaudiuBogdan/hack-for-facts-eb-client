@@ -45,7 +45,7 @@ describe('legalReaderSearchSchema', () => {
   it('keeps the day the act’s changes are asked from, whatever the text, and drops what is no day', () => {
     expect(pageSearch('?de=2026-05-19')).toStrictEqual({ doc: undefined, nod: undefined, de: '2026-05-19' })
     expect(pageSearch('?doc=true&nod=r10&de=2024-02-29')).toStrictEqual({ doc: undefined, nod: undefined, de: '2024-02-29' })
-    for (const day of ['2026-02-29', '2026-2-1', '2026', 'ieri', '', '2026-05-19T00:00:00Z', '0000-01-01']) {
+    for (const day of ['2026-02-29', '2026-2-1', '2026', 'ieri', '', '2026-05-19T00:00:00Z', '0000-01-01', '0027-01-01', '1799-12-31']) {
       expect(pageSearch(`?doc=f900011&de=${day}`)).toStrictEqual({ doc: 'f900011', nod: undefined, de: undefined })
     }
   })

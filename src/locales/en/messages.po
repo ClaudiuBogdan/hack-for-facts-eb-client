@@ -1050,7 +1050,7 @@ msgid "{0, plural, one {Cel puțin o potrivire} few {Cel puțin # potriviri} oth
 msgstr "{0, plural, one {At least one match} other {At least # matches}}"
 
 #. placeholder {0}: changes.past.length
-#: src/features/legal/components/act-changes-since.tsx:157
+#: src/features/legal/components/act-changes-since.tsx:165
 msgid "{0, plural, one {De la {day} până azi: o schimbare înregistrată.} few {De la {day} până azi: # schimbări înregistrate.} other {De la {day} până azi: # de schimbări înregistrate.}}"
 msgstr "{0, plural, one {From {day} through today: one recorded change.} other {From {day} through today: # recorded changes.}}"
 
@@ -12854,7 +12854,7 @@ msgstr "Zoom in"
 #~ msgstr "they would be counted twice: once in the budget that gives, once in the one that spends"
 
 #: src/features/justice/components/analysis/analysis-filters.tsx:205
-#: src/features/legal/components/act-changes-since.tsx:108
+#: src/features/legal/components/act-changes-since.tsx:116
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:697
 #: src/features/national-budget/home/components/person-budgets.tsx:431
 #: src/features/ngos/registry/components/registry-filters.tsx:444
@@ -12966,7 +12966,7 @@ msgstr "Show {0} more"
 msgid "Arată încă {left}"
 msgstr "Show {left} more"
 
-#: src/features/legal/components/act-changes-since.tsx:205
+#: src/features/legal/components/act-changes-since.tsx:215
 msgid "Arată încă {next}"
 msgstr "Show {next} more"
 
@@ -17781,7 +17781,7 @@ msgstr "What was voted in the latest sittings of both chambers, by day: how many
 msgid "Ce schimbări"
 msgstr "Which changes"
 
-#: src/features/legal/components/act-changes-since.tsx:91
+#: src/features/legal/components/act-changes-since.tsx:98
 msgid "Ce schimbări sunt înregistrate de la o anumită zi?"
 msgstr "What changes are recorded since a given day?"
 
@@ -18577,7 +18577,7 @@ msgstr "The most recently modified on the portal. Each opens with its hearings, 
 #~ msgid "Celelalte achiziții dintre ele vor fi adunate aici din aceleași date ca această pagină."
 #~ msgstr "The other purchases between them will be gathered here from the same data as this page."
 
-#: src/features/legal/components/act-changes-since.tsx:168
+#: src/features/legal/components/act-changes-since.tsx:176
 msgid "Cele publicate după {limit} pot lipsi."
 msgstr "Those published after {limit} may be missing."
 
@@ -23898,7 +23898,7 @@ msgstr "dated {dayText}"
 #~ msgid "Cu date"
 #~ msgstr "Cu date"
 
-#: src/features/legal/components/act-changes-since.tsx:127
+#: src/features/legal/components/act-changes-since.tsx:135
 msgid "Cu dată viitoare"
 msgstr "With a future date"
 
@@ -26033,7 +26033,7 @@ msgstr "Who does Cluj-Napoca municipality buy from directly?"
 #~ msgid "De la data apariției în Monitorul Oficial, un act produce efecte."
 #~ msgstr "An act takes effect from the date it appears in the Official Gazette."
 
-#: src/features/legal/components/act-changes-since.tsx:102
+#: src/features/legal/components/act-changes-since.tsx:109
 msgid "De la data de"
 msgstr "From date"
 
@@ -32274,7 +32274,7 @@ msgstr "undated"
 msgid "Fără dată"
 msgstr "Undated"
 
-#: src/features/legal/components/act-changes-since.tsx:128
+#: src/features/legal/components/act-changes-since.tsx:136
 msgid "Fără dată cunoscută"
 msgstr "With no known date"
 
@@ -37865,7 +37865,7 @@ msgstr "in insolvency"
 msgid "În instanță"
 msgstr "In court"
 
-#: src/features/legal/components/act-changes-since.tsx:164
+#: src/features/legal/components/act-changes-since.tsx:172
 msgid "În istoricul disponibil nu apar schimbări datate între {day} și azi."
 msgstr "The available history shows no changes dated between {day} and today."
 
@@ -40838,7 +40838,7 @@ msgstr "Voting history"
 #~ msgid "Istoric: captură INS Tempo din {captureMonth}, completat cu ultimul an publicat. Fiecare serie deschide sursa."
 #~ msgstr "Istoric: captură INS Tempo din {captureMonth}, completat cu ultimul an publicat. Fiecare serie deschide sursa."
 
-#: src/features/legal/components/act-changes-since.tsx:149
+#: src/features/legal/components/act-changes-since.tsx:157
 msgid "Istoricul acestui act nu este disponibil aici."
 msgstr "This act’s history is not available here."
 
@@ -43181,7 +43181,7 @@ msgstr "the list is not loaded just now"
 msgid "Lista nu era încărcată la citire"
 msgstr "The list was not loaded when this was read"
 
-#: src/features/legal/components/act-changes-since.tsx:172
+#: src/features/legal/components/act-changes-since.tsx:180
 #: src/features/legal/components/act-timeline-band.tsx:96
 msgid "Lista nu este completă: actul are mai multe evenimente decât s-au putut încărca."
 msgstr "This list is incomplete: the act has more events than could be loaded."
@@ -50470,7 +50470,7 @@ msgstr "We serve no text block for this sitting. The official address remains av
 msgid "Nu spune cum e împărțit între gospodării. Recalculat după Recensământul 2021: seria se rupe în 2021."
 msgstr "It does not say how it is shared between households. Recalculated after the 2021 Census: the series breaks in 2021."
 
-#: src/features/legal/components/act-changes-since.tsx:171
+#: src/features/legal/components/act-changes-since.tsx:179
 #: src/features/legal/components/act-timeline-band.tsx:92
 msgid "Nu știm dacă lista este completă."
 msgstr "We do not know whether the list is complete."
@@ -65912,7 +65912,7 @@ msgstr "Clear invalid classifications before choosing other values."
 #~ msgid "Șterge doar filtrul teritorial"
 #~ msgstr "Clear only the territory filter"
 
-#: src/features/legal/components/act-changes-since.tsx:114
+#: src/features/legal/components/act-changes-since.tsx:122
 msgid "Șterge data"
 msgstr "Clear the date"
 
@@ -75497,7 +75497,7 @@ msgstr "Days: from the first publication in Monitorul Oficial of the named act t
 msgid "Ziua"
 msgstr "Day"
 
-#: src/features/legal/components/act-changes-since.tsx:150
+#: src/features/legal/components/act-changes-since.tsx:158
 msgid "Ziua aleasă este în viitor. Alege o zi până azi, inclusiv."
 msgstr "The chosen day is in the future. Choose a day up to and including today."
 

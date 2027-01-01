@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react'
 import { plural, t } from '@lingui/core/macro'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import type { LegalActDetail, LegalTimelineEntry } from '@/schemas/legal'
+import { EARLIEST_DAY_ASKED } from '@/schemas/legal-search'
 import { Button } from '@/components/ui/button'
 import { stringifyAppSearch } from '@/lib/router-search-codec'
 import { cn } from '@/lib/utils'
@@ -25,17 +26,23 @@ type Props = {
   readonly today?: string | undefined
 }
 
-const onReturn = (changed: () => void) => {
+/** The clock is read when the reader comes back to the page, and once a minute: a page left in sight takes up the new day. */
+const CLOCK_EVERY_MS = 60_000
+const onClock = (changed: () => void) => {
   document.addEventListener('visibilitychange', changed)
-  return () => document.removeEventListener('visibilitychange', changed)
+  const timer = window.setInterval(changed, CLOCK_EVERY_MS)
+  return () => {
+    document.removeEventListener('visibilitychange', changed)
+    window.clearInterval(timer)
+  }
 }
 
 /** A click that moves this tab, not one that opens another. */
 const opensHere = (event: MouseEvent): boolean => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
-/** The day in Bucharest: the loader's for the first render, then the clock's, read again when the reader returns to the page. */
+/** The day in Bucharest: the loader's for the first render, then the clock's (`onClock`). */
 const useBucharestDay = (loaded: string | undefined): string =>
-  useSyncExternalStore(onReturn, () => bucharestToday(), () => loaded ?? bucharestToday())
+  useSyncExternalStore(onClock, () => bucharestToday(), () => loaded ?? bucharestToday())
 
 /**
  * What was recorded for this act since a day the reader chooses (owner, 31 December 2026), near the head: the question of
@@ -101,6 +108,7 @@ export function ActChangesSince({ act, since, today: loaded }: Props) {
             name="de"
             aria-label={t`De la data de`}
             defaultValue={since}
+            min={EARLIEST_DAY_ASKED}
             max={today}
             className={cn(ACT_CONTROL, 'min-w-40 rounded-md border bg-background px-2.5 text-base sm:text-sm')}
           />
@@ -180,6 +188,7 @@ const MORE = 50
 function Lines({ entries, title }: { readonly entries: readonly LegalTimelineEntry[]; readonly title?: string }) {
   const [shown, setShown] = useState(FIRST)
   const firstAdded = useRef<HTMLLIElement>(null)
+  const titleId = useId()
   if (entries.length === 0) return null
   const next = Math.min(MORE, entries.length - shown)
   const more = () => {
@@ -188,7 +197,7 @@ function Lines({ entries, title }: { readonly entries: readonly LegalTimelineEnt
   }
   return (
     <div className="mt-2">
-      {title !== undefined ? <h3 className="pt-2 font-medium text-foreground">{title}</h3> : null}
+      {title !== undefined ? <h3 id={titleId} className="pt-2 font-medium text-foreground">{title}</h3> : null}
       <ol className="divide-y">
         {entries.map((entry, index) => (
           <ActTimelineLine
@@ -201,7 +210,8 @@ function Lines({ entries, title }: { readonly entries: readonly LegalTimelineEnt
         ))}
       </ol>
       {next > 0 ? (
-        <button type="button" onClick={more} className={cn(ACT_RECORD_MORE, 'print:hidden')}>
+        // Three lists can offer the same „Arată încă 50": under a title, the button names it.
+        <button type="button" onClick={more} aria-describedby={title === undefined ? undefined : titleId} className={cn(ACT_RECORD_MORE, 'print:hidden')}>
           {t`Arată încă ${next}`}
         </button>
       ) : null}
