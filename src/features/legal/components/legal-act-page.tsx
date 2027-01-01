@@ -33,6 +33,8 @@ type Props = {
   readonly docOverride?: string
   /** `?nod=` — a document_nodes PATH deep link into the text. */
   readonly nod?: string
+  /** The server's signal says the act is open; missing or late counts as closed. */
+  readonly quotable?: boolean
 }
 
 /**
@@ -57,7 +59,7 @@ type Props = {
  * "Cum e structurat" row is gone: the Cuprins in the left nav is the same
  * served outline, always visible instead of folded into a band.
  */
-export function LegalActPage({ actId, initialAct, docOverride, nod }: Props) {
+export function LegalActPage({ actId, initialAct, docOverride, nod, quotable = false }: Props) {
   const { data, isLoading, isError } = useLegalAct(actId, initialAct)
 
   // The masthead lift, reported by the reader once a text renders: the
@@ -100,6 +102,7 @@ export function LegalActPage({ actId, initialAct, docOverride, nod }: Props) {
         onMasthead={setMasthead}
         {...(docOverride !== undefined && { docOverride })}
         {...(nod !== undefined && { nod })}
+        quotable={quotable}
         // The warnings qualify the summary. With a version shown they are
         // worn by the box about the text shown (owner, 26 November 2026, the
         // act page's redesign); otherwise the summary carries them as footer

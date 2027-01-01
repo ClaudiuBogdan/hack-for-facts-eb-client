@@ -89,7 +89,7 @@ export function StenogramSittingSpeakers({ model }: { readonly model: StenogramS
         aria-hidden={model.filterActive ? undefined : true}
         className={cn('mt-3 inline-flex min-h-9 items-center rounded-sm border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted', !model.filterActive && 'invisible')}
       >
-        <Trans>Arată toată ședința</Trans>
+        <Trans>Arată ședința</Trans>
       </button>
 
       {chairs.length > 0 ? (

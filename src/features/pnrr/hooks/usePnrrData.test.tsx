@@ -7,9 +7,11 @@ import {
   NEXT_FIXTURE_RELEASE_ID,
 } from '../lib/pnrr-api-snapshot.fixture'
 import { PNRR_DASHBOARD_RELEASE_HEADER } from '../lib/pnrr-overview-request'
+import { attemptChunkRecovery } from '@/lib/chunk-recovery'
 import { PnrrDashboardReleaseContext } from '../lib/pnrr-release-context'
 import { pnrrLiveQueryKeys } from './use-pnrr-live-data'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import { isUpdateAvailableError } from '@/lib/errors-utils'
 import {
   exportPnrrCsv,
   PnrrDashboardReleaseMismatchError,
@@ -17,6 +19,8 @@ import {
   usePnrrProjectDetail,
   usePnrrProjectPage,
 } from './usePnrrData'
+
+vi.mock('@/lib/chunk-recovery', () => ({ attemptChunkRecovery: vi.fn(() => false) }))
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -130,6 +134,32 @@ describe('the dashboard reads', () => {
       expect(result.current.error).toBeInstanceOf(PnrrDashboardReleaseMismatchError),
     )
     expect(result.current.data).toBeUndefined()
+  })
+
+  it('never reads the answer of a server of another version: one quiet reload, and a failed read where that has been tried', async () => {
+    const otherVersion = () => new Response(JSON.stringify({ rows: 'of another shape' }), { status: 200, headers: { 'x-pnrr-release-id': FIXTURE_RELEASE_ID } })
+    fetchMock.mockImplementation(async () => otherVersion())
+    const read = () => renderHook(() => usePnrrProjectPage({}, { enabled: true }), { wrapper: setup(FIXTURE_RELEASE_ID).wrapper }).result
+
+    const tried = read()
+    await waitFor(() => expect(tried.current.isError).toBe(true))
+    expect(tried.current.data).toBeUndefined()
+    expect(isUpdateAvailableError(tried.current.error)).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    // While the page reloads it goes on loading; a reload that does not come is a failed read.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      vi.mocked(attemptChunkRecovery).mockReturnValueOnce(true)
+      const reloading = read()
+      await waitFor(() => expect(attemptChunkRecovery).toHaveBeenCalledTimes(2))
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(reloading.current.isLoading).toBe(true)
+      await vi.advanceTimersByTimeAsync(5_000)
+      await waitFor(() => expect(reloading.current.isError).toBe(true))
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('moves every key to the new release and never shows the old release in its place', async () => {

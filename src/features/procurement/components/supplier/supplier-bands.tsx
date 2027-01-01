@@ -6,6 +6,7 @@ import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import { reportedNumber } from '@/features/private-companies/lib/financial-qualification'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import type { ProcurementProfileAwardOrder } from '@/schemas/procurement-buyer'
 import { useProcurementSupplierAwardTotals } from '../../hooks/use-procurement-supplier'
@@ -336,10 +337,13 @@ export function FirmBand({ view }: { readonly view: SupplierView }) {
   const language = useLinkLanguage()
   const { company } = view
   const latest = company?.latest ?? null
+  // Only what the statement's check admits, as on the firm's own page: a value held back is no figure.
+  const turnover = latest && reportedNumber(latest, 'turnover')
+  const employees = latest && reportedNumber(latest, 'employees')
   const facts = [
     view.firstYear !== null ? { term: t`Prima vânzare în SEAP`, value: firstSaleText(view.firstYear, view.contractYearsCovered) } : null,
-    latest?.turnover != null ? { term: t`Cifra de afaceri, ${latest.fiscalYear}`, value: moneyText(latest.turnover) } : null,
-    latest?.employees != null ? { term: t`Angajați, ${latest.fiscalYear}`, value: countText(latest.employees) } : null,
+    latest && turnover !== null ? { term: t`Cifra de afaceri, ${latest.fiscalYear}`, value: moneyText(turnover) } : null,
+    latest && employees !== null ? { term: t`Angajați, ${latest.fiscalYear}`, value: countText(employees) } : null,
     company
       ? {
           term: t`Firma`,
@@ -354,7 +358,7 @@ export function FirmBand({ view }: { readonly view: SupplierView }) {
   ].filter((fact): fact is NonNullable<typeof fact> => fact !== null)
   return (
     <ReadingBand idPrefix={SUPPLIER_IDS} facts={facts} through={view.cutoff.direct}>
-      {latest?.turnover != null ? (
+      {turnover !== null ? (
         <p>
           <Trans>
             Cifra de afaceri (ONRC, ANAF) e aici doar ca măsură a mărimii firmei. Nu o împărțim la vânzările către stat: un contract se întinde pe mai mulți ani, iar valoarea lui

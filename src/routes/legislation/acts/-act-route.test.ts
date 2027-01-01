@@ -129,6 +129,7 @@ describe('the act route status', () => {
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
+      quotable: true,
     })
   })
 
@@ -141,6 +142,17 @@ describe('the act route status', () => {
 
   it('writes no head of its own without an act', () => {
     expect(route.head({ match: { context: { locale: 'ro' }, search: {} } })).toEqual({})
+  })
+
+  it.each([
+    ['open', { indexing: 'OPEN', indexingReason: 'OPEN', subject: null }, true],
+    ['closed by its category, and still indexed', { indexing: 'CLOSED', indexingReason: 'COURT', subject: null }, false],
+    ['of two answers that disagree', { indexing: 'OPEN', indexingReason: 'COURT', subject: null }, false],
+    ['without a signal', null, false],
+  ])('tells the page whether the act is open: %s', async (_case, read, quotable) => {
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValueOnce(read)
+    expect(await load('103524')).toMatchObject({ quotable })
   })
 
   it('answers 404 without waiting for the access read (review round 1)', async () => {
@@ -171,6 +183,7 @@ describe('the act route under the SSR deadline', () => {
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
+      quotable: true,
     })
     expect(request.setResponseStatus).not.toHaveBeenCalled()
     expect(log.warn).not.toHaveBeenCalled()

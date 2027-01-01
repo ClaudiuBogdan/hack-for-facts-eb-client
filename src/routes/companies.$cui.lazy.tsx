@@ -26,7 +26,7 @@ function PrivateCompanyRoutePage() {
   const companyCui = loaderData?.cui ?? cui
 
   // The profile without its public money: the page reads that on its own and shows it when it comes.
-  const { data, isLoading, isSuccess, isError, isFetching, refetch } =
+  const { data, isSuccess, isError, isFetching, refetch } =
     useCompanyPageProfile(companyCui)
 
   // The server's answer for this document stands in only until the browser's
@@ -46,7 +46,8 @@ function PrivateCompanyRoutePage() {
     return <AnafEvidencePage key={companyCui} cui={companyCui} seed={loaderData?.anaf?.evidence} date={search.listaAnaf} />
   }
 
-  if (isLoading && !profile) {
+  // Only an answer says a company is missing: a read still under way, or waiting for the connection, does not.
+  if (!isSuccess && !isError && !profile) {
     return <CompanyProfileSkeleton />
   }
 

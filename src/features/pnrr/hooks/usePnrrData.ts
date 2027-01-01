@@ -7,6 +7,8 @@ import type { PnrrProject, PnrrSearchState } from '@/schemas/pnrr'
 import { apiFetch } from '@/lib/api/api-auth'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
+import { attemptChunkRecovery } from '@/lib/chunk-recovery'
+import { isUpdateAvailableError } from '@/lib/errors-utils'
 import { pnrrLiveQueryKeys } from './use-pnrr-live-data'
 import { usePnrrDashboardReleaseId } from '../lib/pnrr-release-context'
 import {
@@ -26,7 +28,7 @@ import {
 import type {
   PnrrServerOverview,
   PnrrServerOverviewMapPreview,
-  PnrrWorkerAnomalyModel,
+  PnrrWorkerComparisonModel,
   PnrrWorkerBeneficiaryDetail,
   PnrrWorkerBeneficiaryPage,
   PnrrWorkerFilterFacets,
@@ -61,11 +63,13 @@ export class PnrrDashboardReleaseMismatchError extends Error {
 
 const DASHBOARD_RETRY_COUNT = 1
 const INCOMPLETE_ANSWER_RETRY_MS = 30_000
+const RELOAD_WAIT_MS = 10_000
 
-/** Never a release mismatch (the release is re-read) nor a page refused for want of sign-in (the same visitor gets the same answer). */
+/** Never a release mismatch (the release is re-read), an answer of another app version (the page is reloaded) nor a page refused for want of sign-in (the same visitor gets the same answer). */
 function retryUnlessReleaseMismatch(failureCount: number, error: unknown) {
   return (
     !(error instanceof PnrrDashboardReleaseMismatchError) &&
+    !isUpdateAvailableError(error) &&
     !isAuthRequired(error) &&
     failureCount < DASHBOARD_RETRY_COUNT
   )
@@ -103,6 +107,13 @@ async function fetchPinned(
       ? await readReleaseFromBody(response)
       : response.headers.get(PNRR_DASHBOARD_RELEASE_HEADER)
 
+  if (response.ok && servedReleaseId === null) {
+    const error = new Error('The answer is of another app version')
+    // One quiet reload brings page and server together. The page goes on loading until then, and says that it failed
+    // where the reload does not come (the reader stopped it).
+    if (attemptChunkRecovery(error)) await new Promise((resolve) => setTimeout(resolve, RELOAD_WAIT_MS))
+    throw error
+  }
   if (response.status === 409 || (response.ok && servedReleaseId !== releaseId)) {
     void queryClient.invalidateQueries({ queryKey: pnrrLiveQueryKeys.status() })
     throw new PnrrDashboardReleaseMismatchError(releaseId, servedReleaseId)
@@ -257,11 +268,11 @@ export function usePnrrBeneficiaryPage(
   )
 }
 
-export function usePnrrAnomalyModel(
+export function usePnrrComparisonModel(
   search: Partial<PnrrSearchState> | undefined,
   options: { readonly enabled: boolean },
 ) {
-  return usePnrrDashboardPart<PnrrWorkerAnomalyModel>(
+  return usePnrrDashboardPart<PnrrWorkerComparisonModel>(
     'anomalies',
     search,
     options,

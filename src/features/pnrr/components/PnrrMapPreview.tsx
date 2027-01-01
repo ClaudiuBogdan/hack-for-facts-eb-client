@@ -7,7 +7,7 @@ import {
   Suspense,
 } from 'react'
 import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import {
   createHeatmapStyleFunction,
@@ -341,7 +341,7 @@ export function PnrrMapPreview({ model, filterState }: PnrrMapPreviewProps) {
             <Trans>UAT map</Trans>
           </h2>
           <span className="hidden text-xs text-muted-foreground sm:inline">
-            {uatProjectCount} <Trans>projects with location</Trans>
+            <Plural value={uatProjectCount} one="# project with location" other="# projects with location" />
           </span>
         </div>
         <button

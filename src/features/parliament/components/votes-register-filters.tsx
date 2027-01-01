@@ -262,7 +262,7 @@ function GroupField({ search, change }: { readonly search: ParliamentVotesSearch
       title={t`Poziția unui grup`}
       note={
         <>
-          <p>{t`Doar grupul: toate voturile la care grupul a participat. Dacă alegi o variantă, vezi doar voturile în care aceasta a fost cea mai frecventă în grup. La egalitate pe primul loc, votul nu apare.`}</p>
+          <p>{t`Doar grupul: voturile la care grupul a participat. Dacă alegi o variantă, vezi doar voturile în care aceasta a fost cea mai frecventă în grup. La egalitate pe primul loc, votul nu apare.`}</p>
           <p>{t`La alegerea unui grup, o perioadă goală se completează cu ultimele 12 luni. Dacă ai ales o singură cameră, poți scoate perioada ca să vezi toți anii; atunci lista se încarcă mai greu.`}</p>
         </>
       }

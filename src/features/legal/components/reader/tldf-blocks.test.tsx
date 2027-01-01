@@ -1001,6 +1001,8 @@ describe('v1.1 imagine (hand-built fixture)', () => {
     expect(figure.getAttribute('data-figure-label')).toBe('Figură din actul original: Sigiliul instituției')
     // The label is drawn from the attribute (`::before`), never as text.
     expect(figure.className).toContain('before:content-[attr(data-figure-label)]')
+    // It may be narrower than its longest word, which then breaks inside the box.
+    expect(figure.className).toContain('before:min-w-0')
     expect(textNodesOf(figure)).toHaveLength(0)
     // The icon is decorative: hidden from assistive tech, which reads the label.
     const icon = figure.querySelector('svg')
@@ -1271,6 +1273,26 @@ describe('v1.1 source-state rendering (struck, 2026-08-26)', () => {
     expect(container.querySelector('[role="img"]')).toBeNull()
     expect(container.querySelector('[data-label]')).toBeNull()
     expect(container.querySelector('[aria-label="abrogat"]')).toBeNull()
+  })
+
+  it('strikes a linked reference inside struck words, and only the words that are struck', () => {
+    const text = 'conform Legii 98/2016 și altele'
+    const block: TldfBlock = { id: 's3', kind: 'alineat', type: 'text', span: [0, text.length], struck: 'partial', content: [{ text, span: [0, text.length], struck: 'partial' }] }
+    const { container } = render(
+      <TldfBlocksView
+        blocks={[block]}
+        marks={[
+          { ordinal: 0, kind: 'struck', span: [0, 21] },
+          { ordinal: 1, kind: 'reference', span: [8, 21], link: { kind: 'act', target_act_id: 98 } },
+        ]}
+        containsNonBmp={false}
+      />,
+    )
+    const struck = [...container.querySelectorAll('.line-through')].filter((element) => element.parentElement?.closest('.line-through') === null).map((element) => element.textContent)
+    expect(struck.join('')).toBe('conform Legii 98/2016')
+    expect(container.querySelector('a')?.textContent).toBe('Legii 98/2016')
+    expect(container.querySelector('a')?.closest('.line-through')).not.toBeNull()
+    expect(container.textContent).toBe(text)
   })
 
   it('draws struck text with a thin, pale line', () => {
@@ -1772,6 +1794,22 @@ describe('review of the act text\'s look (26 November 2026)', () => {
     expect(box?.className).toContain('print:whitespace-pre-wrap')
   })
 
+  it('breaks a word longer than a line, which the block would cut at its edge', () => {
+    const word: TldfBlock = { id: 'w', kind: 'paragraf', type: 'p', span: [0, 44], content: [{ text: 'ofertantului/candidatului/subcontractantului', span: [0, 44] }] }
+    const { container } = render(<TldfBlocksView blocks={[word]} marks={[]} containsNonBmp={false} />)
+    const column = container.querySelector('#tldf-w')?.closest('[class*="content-visibility:auto"]')
+    expect(column).toHaveClass('break-words')
+    expect(container.textContent).toBe(foldTldfBlocks([word]))
+    // a signature is as wide as its longest line, and no wider than the column
+    const signature: TldfBlock = { ...word, id: 's', kind: 'semnatura' }
+    const signed = render(<TldfBlocksView blocks={[signature]} marks={[]} containsNonBmp={false} />)
+    expect(signed.container.querySelector('#tldf-s')).toHaveClass('w-fit', 'min-w-[min(14rem,100%)]', 'max-w-full')
+    // a row of dashes stays one clipped line
+    const dashes: TldfBlock = { id: 'r', kind: 'paragraf', type: 'p', span: [0, 60], content: [{ text: '—'.repeat(60), span: [0, 60] }] }
+    const ruled = render(<TldfBlocksView blocks={[dashes]} marks={[]} containsNonBmp={false} />)
+    expect(ruled.container.querySelector('#tldf-r')).toHaveClass('overflow-hidden', '[overflow-wrap:normal]')
+  })
+
   it('says the repealed state in a cell, for a row, for a table and for a figure', () => {
     const cell = (id: string, start: number, more: Partial<TldfBlock> = {}): TldfBlock => ({ id, kind: 'celula', type: 'TD', span: [start, start + 3], content: [{ sep: '\n', text: id.slice(-2), span: [start, start + 3] }], ...more })
     const row = (id: string, start: number, cells: readonly TldfBlock[], more: Partial<TldfBlock> = {}): TldfBlock => ({ id, kind: 'rand', type: 'TR', span: [start, start + 6], content: [], children: [...cells], ...more })
@@ -1840,6 +1878,7 @@ describe('review of the act text\'s look (26 November 2026)', () => {
     expect(container.querySelector('#tldf-dash')?.className).toContain('overflow-hidden')
     expect(container.querySelector('#tldf-pre')?.className).toContain('[&_[data-kind=paragraf]]:overflow-visible')
     expect(container.querySelector('#tldf-pre')?.className).toContain('print:[overflow-wrap:anywhere]')
+    expect(container.querySelector('#tldf-pre')?.className).toContain('print:[&_[data-kind=paragraf]]:[overflow-wrap:inherit]')
   })
 
   it('the note of a change is plain small print, even when it opens with a quotation mark', () => {

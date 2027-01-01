@@ -263,6 +263,17 @@ it('qualifies partial and filtered readings', () => {
   expect(descriptionOf(buildParliamentRecordHead({ ...head, view: FILTERED_VIEW }))).toContain('Extras cu intervențiile')
 })
 
+it('promises the full text for the Chamber and the joint sittings, not for the Senate', () => {
+  const describe = (chamber: string) =>
+    descriptionOf(buildParliamentRecordHead({ facts: { kind: 'sitting', path: '/p', chamber, date: '2026-11-11', speeches: 67, speakers: 27, transcribed: true, partial: false }, siteUrl: SITE, locale: 'ro' }))
+  expect(describe('camera_deputatilor')).toMatch(/ Textul integral al dezbaterii, pe vorbitori\.$/u)
+  expect(describe('comun')).toMatch(/ Textul integral al dezbaterii, pe vorbitori\.$/u)
+  expect(describe('senat')).toMatch(/ Textul dezbaterii, pe vorbitori\.$/u)
+  // The English half comes from the catalogue itself: a test loads no catalogue at the start.
+  const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8')
+  expect(catalog).toContain('msgid "Textul dezbaterii, pe vorbitori."\nmsgstr "The text of the debate, by speaker."')
+})
+
 it('describes the agenda as a plan', async () => {
   const { buildParliamentListHead } = await import('./parliament-head')
   const description = descriptionOf(buildParliamentListHead({ page: 'agenda', siteUrl: SITE, locale: 'ro', search: {} }))

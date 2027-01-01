@@ -109,7 +109,7 @@ describe('readProcurementAnalyticsForSsr', () => {
   it('reads no analysis without a cutoff’s build, and keeps no such render', async () => {
     api.cutoffFails = true
     const read = await readProcurementAnalyticsForSsr({ tip: 'directe', judet: 'AB', dupa: 'inregistrari' })
-    expect(read.complete).toBe(false)
+    expect(read).toMatchObject({ complete: false, late: true })
     expect(analysis()).toEqual([])
   })
 
@@ -120,7 +120,7 @@ describe('readProcurementAnalyticsForSsr', () => {
       api.rankingHold = new Promise(() => undefined)
       const late = readProcurementAnalyticsForSsr({ cpv: '336', dupa: 'autoritate' })
       await vi.advanceTimersByTimeAsync(2_600)
-      expect(await late).toMatchObject({ complete: false, landingName: named })
+      expect(await late).toMatchObject({ complete: false, late: true, landingName: named })
     } finally {
       vi.useRealTimers()
     }
@@ -189,6 +189,7 @@ describe('readProcurementAnalyticsForSsr', () => {
 
   it('pins every seeded read, the records included, to the cutoff’s build', async () => {
     const read = await readProcurementAnalyticsForSsr({ tip: 'directe', judet: 'BV', dupa: 'inregistrari' })
+    expect(read).not.toHaveProperty('late')
     expect(analysis().map((call) => call.op)).toContain('AnalyticsRecords')
     // County filters aren't supported on the two contract tabs. Never ask a broader question.
     expect(analysis().some((call) => call.op === 'AnalyticsContractTabs')).toBe(false)
@@ -316,7 +317,9 @@ describe('readProcurementAnalyticsForSsr', () => {
     // Build 14 is published while the process still keeps the cutoff of 13.
     api.served = '14'
     const refused = await readProcurementAnalyticsForSsr({ tip: 'directe', judet: 'SB' })
-    expect(refused.complete).toBe(false)
+    // Refused for its build, not late: the browser starts over at once.
+    expect(refused).toMatchObject({ complete: false })
+    expect(refused).not.toHaveProperty('late')
     api.cutoffBuild = '14'
     const next = await readProcurementAnalyticsForSsr({ tip: 'directe', judet: 'SB' })
     expect(cutoffReads()).toBe(2)

@@ -45,7 +45,7 @@ function Figure({
 }: {
   readonly label: string
   readonly value: number | null
-  readonly note: string
+  readonly note?: string
   readonly choice?: PnrrCurrencyChoice
   readonly sourceCurrency?: 'EUR' | 'RON'
 }) {
@@ -91,9 +91,11 @@ function Figure({
         )}
         {original && <span className="sr-only"> ({original})</span>}
       </dd>
-      <dd className="text-xs leading-4 text-[var(--pnrr-muted)] sm:text-sm sm:leading-5 lg:min-h-10">
-        {available ? note : t`Unavailable for this release`}
-      </dd>
+      {(note || !available) && (
+        <dd className="text-xs leading-4 text-[var(--pnrr-muted)] sm:text-sm sm:leading-5 lg:min-h-10">
+          {available ? note : t`Unavailable for this release`}
+        </dd>
+      )}
     </div>
   )
 }
@@ -154,7 +156,6 @@ export function PnrrHeadlines({
               label={t`Project payments`}
               sourceCurrency="EUR"
               value={payments}
-              note={t`Includes active and withdrawn projects`}
             />
           </>
         )}

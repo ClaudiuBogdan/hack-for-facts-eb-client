@@ -229,8 +229,8 @@ with the LLM text to how to use the site and so on."
 - So on most open acts layout A falls back to the AI summary. personal-data's position (4 Dec): the AI summary, like
   the text, waits for (c), which the owner has not approved. Until (c) or a new decision, an open act with no subject
   draws the textless card.
-- personal-data's follow-up for client-legislation: once `indexing` is served, `get_act_provision` should not be
-  offered on CLOSED acts, as closed company pages offer no tools.
+- `get_act_provision` is offered only on an act the signal says is OPEN (31 Dec 2026); a missing, late or contradictory
+  signal counts as closed, and so does one that is being read again until its answer comes.
 
 ## 12. The server's signal is live, and the owner's noindex scope (4 Dec 2026)
 

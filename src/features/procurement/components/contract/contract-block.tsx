@@ -35,6 +35,7 @@ import {
   versionsText,
 } from '../../lib/contract-text'
 import { dayLong, dayShort, labelText, leiExact, leiShort } from '../../lib/direct-purchase-text'
+import { distinctFirms, firmKey, isShortenedName } from '../../lib/firm-merge'
 import { procedureLabel } from '../../lib/home-model'
 import { PartyName } from '../direct-purchase/direct-purchase-head'
 import { RecordParties } from '../direct-purchase/record-parties'
@@ -213,18 +214,24 @@ function UnpublishedNote({ sheet, className }: { readonly sheet: ContractSheet; 
 
 // ─────────────────────────────────────────── firms, versions, amendments ──
 
+/** Whether a firm of the contract is the record's own supplier; not told by a shortened name. */
+const isSupplierOf =
+  ({ supplier }: ContractSheet) =>
+  (firm: CtParty): boolean =>
+    supplier.cui ? firm.cui === supplier.cui : !isShortenedName(supplier.name) && firm.name === supplier.name
+
 /** The firms SEAP publishes the contract under: an association's, each at the whole value, or a shared framework's (the model orders them, this page's first). */
 function ContractFirms({ sheet, className }: { readonly sheet: ContractSheet; readonly className?: string }) {
   const shared = isSharedFramework(sheet.contract)
   if (!isAssociation(sheet.contract) && !shared) return null
   const year = linkYearOf(sheet)
-  const isOwn = (firm: CtParty) => (sheet.supplier.cui ? firm.cui === sheet.supplier.cui : firm.name === sheet.supplier.name)
+  const isOwn = isSupplierOf(sheet)
   return (
     <div className={className}>
       <h3 className={SUBHEAD}>{shared ? t`Firmele din acordul-cadru` : t`Firmele din asociere`}</h3>
       <ul className="mt-4 divide-y divide-border/70 border-y border-border/70">
-        {sheet.contract.firms.map((firm) => (
-          <li key={firm.cui ?? firm.name} className="flex items-baseline justify-between gap-4 py-3 text-sm">
+        {sheet.contract.firms.map((firm, position) => (
+          <li key={firmKey(firm, position)} className="flex items-baseline justify-between gap-4 py-3 text-sm">
             <span className="min-w-0">
               <PartyName party={firm} role="supplier" year={year} />
               {isOwn(firm) ? <MonoLabel className="ml-2 text-muted-foreground">{t`pagina aceasta`}</MonoLabel> : null}
@@ -242,8 +249,10 @@ function ContractFirms({ sheet, className }: { readonly sheet: ContractSheet; re
 function ContractVersions({ sheet, className }: { readonly sheet: ContractSheet; readonly className?: string }) {
   const lede = versionsText(sheet.contract, sheet.current)
   if (!lede) return null
-  // A contract whose values carry different firms (two lots under one number): each value says its firm.
-  const byFirm = new Set(sheet.contract.versions.map((version) => [...version.firms].sort().join('|'))).size > 1
+  // A contract whose values carry different firms (two lots under one number): each value says its firm. Shortened names
+  // cannot tell whether they do.
+  const { versions } = sheet.contract
+  const byFirm = new Set(versions.map((version) => [...version.firms].sort().join('|'))).size > 1 || (versions.length > 1 && versions.some((version) => version.firms.some(isShortenedName)))
   return (
     <div className={className}>
       <h3 className={SUBHEAD}>{t`Valorile publicate`}</h3>
@@ -422,7 +431,7 @@ function NoticeOthers({ sheet, className, limit = 6 }: { readonly sheet: Contrac
   const others = sheet.others
   if (others.length === 0) return null
   const shown = open ? others : others.slice(0, limit)
-  const firms = new Set(others.flatMap((contract) => contract.firms.map((firm) => firm.cui ?? firm.name))).size
+  const firms = distinctFirms(others.flatMap((contract) => contract.firms)).length
   const allFrameworks = others.every((contract) => contract.framework)
   const notice = sheet.noticeNo ?? ''
   const count = allFrameworks ? frameworksCount(others.length) : contractsCount(others.length)
@@ -527,7 +536,7 @@ function partnersNote(sheet: ContractSheet): string | null {
 
 /** The firm with what the notice says of it: its SME flag lives on the notice's firms, not on the record's own supplier. */
 function supplierOf(sheet: ContractSheet): CtParty {
-  const own = sheet.contract.firms.find((firm) => (sheet.supplier.cui ? firm.cui === sheet.supplier.cui : firm.name === sheet.supplier.name))
+  const own = sheet.contract.firms.find(isSupplierOf(sheet))
   return own?.sme == null ? sheet.supplier : { ...sheet.supplier, sme: own.sme }
 }
 

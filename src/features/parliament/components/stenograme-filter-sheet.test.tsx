@@ -92,3 +92,8 @@ describe('the speaker in the filter sheet', () => {
     expect(screen.queryByText('Ce se poate citi')).toBeNull()
   })
 })
+
+it('names the three states of a transcript, the first without a word on how much of it there is', () => {
+  render(<Sheet defaultOpen><StenogrameFilterSheet model={model()} /></Sheet>)
+  for (const name of ['Transcriere', 'Transcriere parțială', 'Doar linkul oficial']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+})

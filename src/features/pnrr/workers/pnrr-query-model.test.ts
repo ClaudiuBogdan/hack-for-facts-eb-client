@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { PnrrProject } from '@/schemas/pnrr'
-import { computeAggregates, flattenPnrrProjectRecords } from '../lib/data-transform'
+import { computeAggregates, flattenPnrrProjectRecords, processPnrrApiObservations } from '../lib/data-transform'
+import { makeObservation } from '../lib/pnrr-api-snapshot.fixture'
 import {
-  buildAnomalyModel,
   buildBeneficiaryPage,
+  buildComparisonModel,
   buildCsv,
+  buildFilterFacets,
   buildMapModel,
   buildOverviewSummary,
   buildTopBeneficiaries,
@@ -35,8 +37,7 @@ function makeProject(
     measureCode: 'I3',
     measureFullCode: 'C4-I3',
     cri: 'MTI',
-    anomalies: [],
-    dataQualitySignals: [],
+    comparisons: [],
     isReform: false,
     entityType: 'public',
     beneficiaryType: 'uat',
@@ -45,47 +46,68 @@ function makeProject(
   }
 }
 
-describe('buildAnomalyModel', () => {
-  it('returns rows for the requested anomaly page', () => {
-    const projects = Array.from({ length: 3 }, (_, index) =>
-      makeProject(index + 1, {
-        anomalies: ['payment-ahead-delivery'] as const,
-        techProgress: 10,
-        finProgress: 80,
-      }),
-    )
+describe('buildComparisonModel', () => {
+  const observations = [
+    // Two records: only the smaller one raises comparisons, at 0%.
+    makeObservation({ projectKey: 'two', sourceObservationId: 'a', euContributionRon: '900', physicalProgressRatio: 0.9, financialProgressRatio: null, endDate: '2025-01-01' }),
+    makeObservation({ projectKey: 'two', sourceObservationId: 'b', euContributionRon: '100', physicalProgressRatio: 0, financialProgressRatio: 0.6, endDate: '2025-06-19', measureCode: 'I9' }),
+    makeObservation({ projectKey: 'late', sourceObservationId: 'c', euContributionRon: '5000', physicalProgressRatio: 0.1, financialProgressRatio: null, endDate: '2025-06-19' }),
+    makeObservation({ projectKey: 'over', sourceObservationId: 'd', euContributionRon: '10', physicalProgressRatio: 1, financialProgressRatio: 1.2 }),
+    makeObservation({ projectKey: 'plain', sourceObservationId: 'e', physicalProgressRatio: 0.5, financialProgressRatio: 0.5 }),
+  ]
+  const { projects } = processPnrrApiObservations(observations)
+  const keys = (search: Parameters<typeof buildComparisonModel>[1]) =>
+    buildComparisonModel(projects, search).page.rows.map((row) => row.projectKey)
 
-    const model = buildAnomalyModel(projects, {
-      view: 'anomalies',
-      anomalyTypes: ['payment-ahead-delivery'],
-      page: 2,
-      pageSize: 2,
-    })
-
-    expect(model.totalCount).toBe(3)
-    expect(model.rows.map((row) => row.id)).toEqual(['engagement:03'])
+  it('lists the projects of the comparisons chosen, largest first whatever the address says', () => {
+    expect(keys({})).toEqual(['late', 'two', 'over'])
+    expect(keys({ sortBy: 'title', sortOrder: 'asc' })).toEqual(['late', 'two', 'over'])
+    expect(keys({ comparisons: ['over-100-paid', 'paid-at-zero'] })).toEqual(['two', 'over'])
+    expect(keys({ pageSize: 2, page: 2 })).toEqual(['over'])
   })
 
-  it('keeps stable facet counts and ORs risk with data-quality selections', () => {
-    const projects = [
-      makeProject(1, {
-        anomalies: ['financial-overrun'],
-      }),
-      makeProject(2, {
-        dataQualitySignals: ['large-missing-financial-progress'],
-      }),
-      makeProject(3),
-    ]
+  it('names in the export the record behind a comparison, beside the figures of the largest one', () => {
+    const [header, row] = buildCsv(projects.filter((project) => project.projectKey === 'two'), {}, 'release-1').split('\r\n')
+    expect(header).toContain(',Ce merită verificat')
+    expect(row).toContain('Plăți la 0% realizat (C12-I9: realizat 0%, plătit 60%, finalizare 2025-06-19)')
+  })
 
-    const model = buildAnomalyModel(projects, {
-      view: 'anomalies',
-      anomalyTypes: ['financial-overrun'],
-      dataQualitySignalTypes: ['large-missing-financial-progress'],
+  it('counts every project of the other filters, whichever comparison is chosen', () => {
+    expect(buildComparisonModel(projects, { comparisons: ['over-100-paid'] })).toMatchObject({
+      projectCount: 4,
+      comparedProjectCount: 3,
+      comparisonCounts: { 'low-after-end': 2, 'paid-at-zero': 1, 'over-100-paid': 1, 'paid-far-ahead': 1 },
+      lowAfterEndAtZeroCount: 1,
+      withoutPaidPercentageCount: 1,
+      withPartialPaidPercentageCount: 1,
+      page: { totalCount: 1 },
     })
+  })
 
-    expect(model.riskCount).toBe(1)
-    expect(model.dataQualityCount).toBe(1)
-    expect(model.totalCount).toBe(2)
+  it('gives with a project the figures of the record that raised the comparison, not of its largest one', () => {
+    const [row] = buildComparisonModel(projects, { comparisons: ['paid-at-zero'] }).page.rows
+
+    expect(row).toMatchObject({ techProgress: 90, recordCount: 2 })
+    expect(row?.comparisonMatches?.map(({ comparison, measureFullCode, techProgress, finProgress, endDate }) => [comparison, measureFullCode, techProgress, finProgress, endDate])).toEqual(
+      ['low-after-end', 'paid-at-zero', 'paid-far-ahead'].map((comparison) => [comparison, 'C12-I9', 0, 60, '2025-06-19']),
+    )
+  })
+})
+
+describe('buildFilterFacets', () => {
+  it('says of the whole list what its total value is made of, a repeated record only once', () => {
+    const parts = { euContributionRon: '100', nationalPublicValueRon: '20', vatRon: '30', ineligibleValueRon: '5' }
+    const { projectRecords } = processPnrrApiObservations([
+      makeObservation({ projectKey: 'one', sourceObservationId: 'a', ...parts }),
+      { ...makeObservation({ projectKey: 'one', sourceObservationId: 'b', ...parts }), repeatsObservationId: 'a' },
+      makeObservation({ projectKey: 'two', sourceObservationId: 'c', ...parts, vatRon: null }),
+    ])
+
+    expect(buildFilterFacets(projectRecords).list).toEqual({
+      projectCount: 2,
+      recordCount: 3,
+      valueParts: { eu: 200, national: 40, vat: 30, notCovered: 10 },
+    })
   })
 })
 
@@ -252,13 +274,12 @@ describe('buildBeneficiaryPage', () => {
     })
   })
 
-  it('keeps beneficiary signal counts complete when project rows are capped', () => {
+  it('counts every project worth checking when the beneficiary\'s rows are capped', () => {
     const projects = Array.from({ length: 101 }, (_, index) =>
       makeProject(index + 1, {
         beneficiary: 'BENEFICIAR MARE',
         cui: '999',
-        anomalies: ['financial-overrun'],
-        dataQualitySignals: ['duplicate-conflict'],
+        comparisons: ['over-100-paid'],
       }),
     )
 
@@ -266,8 +287,7 @@ describe('buildBeneficiaryPage', () => {
 
     expect(detail?.count).toBe(101)
     expect(detail?.projects).toHaveLength(100)
-    expect(detail?.riskProjectCount).toBe(101)
-    expect(detail?.dataQualityProjectCount).toBe(101)
+    expect(detail?.comparedProjectCount).toBe(101)
   })
 })
 
@@ -372,6 +392,42 @@ describe('buildMapModel', () => {
       expect(series.unknownShares?.[code]).toBe(unknown)
     }
     expect(buildMapModel(projects, {}, 'total-value', 'county').series.unknownShares).toBeUndefined()
+  })
+
+  it('builds the lists of a county panel from all of its projects, not from the largest ones it sends along', () => {
+    // 150 projects of 1,000 lei at one city hall in C10, and one of 5,000 lei at another in C4.
+    const projects = [
+      ...Array.from({ length: 150 }, (_, index) =>
+        makeProject(index, { county: 'Cluj', beneficiary: 'A', cui: '1', componentCode: 'C10', listedFundingRon: 1_000, comparisons: ['over-100-paid'] }),
+      ),
+      makeProject(999, { county: 'Cluj', beneficiary: 'B', cui: '2', componentCode: 'C4', listedFundingRon: 5_000 }),
+      makeProject(1000, { county: 'Cluj', beneficiary: 'JUDEȚUL ALBA', cui: '3', componentCode: 'C4', listedFundingRon: 20, beneficiaryType: 'county-council' }),
+      makeProject(1001, { county: 'Cluj', beneficiary: 'JUDETUL CLUJ', cui: '4', componentCode: 'C4', listedFundingRon: 10, beneficiaryType: 'county-council' }),
+    ]
+    const model = buildMapModel(projects, { panel: 'map-county', panelCountyCode: 'CJ' }, 'total-value', 'county')
+
+    expect(model.selectedCountyProjects).toHaveLength(100)
+    expect(model.selectedCountySummary).toMatchObject({
+      projectCount: 153,
+      totalValue: 155_030,
+      topBeneficiaries: [
+        { name: 'A', count: 150, value: 150_000 },
+        { name: 'B', count: 1, value: 5_000 },
+        { name: 'JUDEȚUL ALBA' },
+        { name: 'JUDETUL CLUJ' },
+      ],
+      components: [
+        { code: 'C10', value: 150_000 },
+        { code: 'C4', value: 5_030 },
+      ],
+      comparedProjectCount: 150,
+      comparisonCounts: { 'low-after-end': 0, 'paid-at-zero': 0, 'over-100-paid': 150, 'paid-far-ahead': 0 },
+      countyCouncil: { name: 'JUDETUL CLUJ', cui: '4' },
+    })
+    // A council of another county is not offered in its place.
+    const withoutOwn = projects.filter((project) => project.beneficiary !== 'JUDETUL CLUJ')
+    const panel = { panel: 'map-county', panelCountyCode: 'CJ' } as const
+    expect(buildMapModel(withoutOwn, panel, 'total-value', 'county').selectedCountySummary?.countyCouncil).toBeNull()
   })
 
   it('gives no grant share to a territory without money, and does not count it as omitted', () => {

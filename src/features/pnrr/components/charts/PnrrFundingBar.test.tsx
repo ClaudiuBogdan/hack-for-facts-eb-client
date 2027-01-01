@@ -27,17 +27,8 @@ function makeAggregates(
     mixedTotal: 0,
     componentStats: {},
     countyStats: {},
-    anomalyCounts: {
-      'financial-overrun': { count: 0, value: 0 },
-      'stalled-completion': { count: 0, value: 0 },
-      'payment-ahead-delivery': { count: 0, value: 0 },
-      'large-low-progress': { count: 0, value: 0 },
-    },
-    dataQualitySignalCounts: {
-      'duplicate-conflict': { count: 0, value: 0 },
-      'large-missing-financial-progress': { count: 0, value: 0 },
-      'completed-missing-financial-progress': { count: 0, value: 0 },
-    },
+    comparisonCounts: { 'low-after-end': 0, 'paid-at-zero': 0, 'over-100-paid': 0, 'paid-far-ahead': 0 },
+    comparedProjectCount: 0,
     topBeneficiaries: [],
     ...overrides,
   }

@@ -303,7 +303,6 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'ProcurementGeographyOptions',
   'ProcurementHomeAwardParties',
   'ProcurementHomeCategories',
-  'ProcurementHomeContracts',
   'ProcurementHomeNational',
   'ProcurementHomeTrends',
   'ProcurementHomeValueBands',

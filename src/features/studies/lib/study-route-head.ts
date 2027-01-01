@@ -2,15 +2,16 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
 import { localized } from '../registry/study-types'
+import { STUDY_SEARCH_KEYS } from './studies-route-contract'
 import { buildStudyHead, studyPath, type StudyPageKind } from './study-head'
 import type { StudyPageData } from './study-page-loader'
 
 /**
- * True when the address carries no view state: `lang` is the language twin, not a
- * variant (D1), and a key the contract dropped is written back as `undefined`.
+ * True when the address carries no view state (D1): none of this page's own keys with a value. `lang` is the language
+ * twin, and a key the contract dropped is written back as `undefined`.
  */
-export function isBareAddress(search: object): boolean {
-  return Object.entries(search).every(([key, value]) => key === 'lang' || value === undefined)
+export function isBareAddress(kind: StudyPageKind | 'catalogue', search: object): boolean {
+  return (STUDY_SEARCH_KEYS[kind] ?? []).every((key) => (search as Readonly<Record<string, unknown>>)[key] === undefined)
 }
 
 /**
@@ -73,7 +74,7 @@ export function studyRouteHead({
     title,
     description,
     translated: loaderData.translated,
-    bareAddress: isBareAddress(search),
+    bareAddress: isBareAddress(kind, search),
     search,
     crumbs: { catalogue, ...(page ? { page } : {}) },
   })

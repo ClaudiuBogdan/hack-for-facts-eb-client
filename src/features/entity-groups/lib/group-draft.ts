@@ -43,8 +43,8 @@ const ROW_NUMBER = /^[^\S\r\n]*\(?\d{1,3}[.)][^\S\r\n]+/gmu
 /** What a pasted list has between its codes. No „/": it would turn 22/12/2026 into three codes. */
 const SEPARATORS = /[\s,;:|"'„”“()[\]–—-]+/u
 
-/** Full stops that end a part. The look-behind keeps a long run of them from being read again from each one. */
-const FINAL_STOPS = /(?<!\.)\.+$/u
+/** Full stops that end a part, with what stands before them: so a long run of them is not read again from each one. */
+const FINAL_STOPS = /(^|[^.])\.+$/u
 
 /** The header of a copied column names the codes; it is no word that makes a short number doubtful. */
 const CODE_LABEL = /^(?:cui|cif)$/iu
@@ -59,7 +59,7 @@ export function parsePastedCuis(text: string): PastedCuis | null {
     .replace(ROW_NUMBER, '')
     .replace(/\bro\s+(?=\d)/giu, '')
     .split(SEPARATORS)
-    .map((part) => part.replace(FINAL_STOPS, ''))
+    .map((part) => part.replace(FINAL_STOPS, '$1'))
     .filter((part) => part !== '')
   const cuis = [...new Set(parts.map(canonicalEntityCui).filter((cui) => cui !== null))]
   const rejected = [...new Set(parts.filter((part) => canonicalEntityCui(part) === null))]

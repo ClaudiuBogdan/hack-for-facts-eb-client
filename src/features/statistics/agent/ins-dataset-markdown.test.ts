@@ -21,6 +21,25 @@ function render(name: InsShareReadName, { search = '?teritoriu=siruta%3A65342', 
   return renderInsDatasetMarkdown({ loaderData, head, locale, siteUrl: SITE, search, matchSearch: matchSearch ?? fromSearch, params: { cod: 'POP107D' }, now: NOW })
 }
 
+/** The recorded national read as of a set that has no axis of places: its classifications, the year and the unit. */
+function withoutGeography(read: ReturnType<typeof insShareRead>): ReturnType<typeof insShareRead> {
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(walk)
+    if (typeof value !== 'object' || value === null) return value
+    const copy: Record<string, unknown> = Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, key === 'geography' ? null : walk(inner)]))
+    if (Array.isArray(copy['dimensions'])) {
+      const dimensions = (copy['dimensions'] as readonly { readonly type: string }[]).filter(({ type }) => type !== 'TERRITORIAL').map((dimension, index) => ({ ...dimension, index }))
+      return { ...copy, dimensions, dimension_count: dimensions.length }
+    }
+    if (Array.isArray(copy['classifications'])) {
+      const members = copy['classifications'] as readonly { readonly type_code?: string }[]
+      return { ...copy, classifications: members.filter(({ type_code }) => type_code !== 'D2' && type_code !== 'D3') }
+    }
+    return copy
+  }
+  return walk(read) as ReturnType<typeof insShareRead>
+}
+
 const headings = (markdown: string) => markdown.split('\n').filter((line) => line.startsWith('#'))
 const section = (markdown: string, heading: string) => {
   const start = markdown.indexOf(`\n${heading}\n`)
@@ -102,6 +121,24 @@ describe('renderInsDatasetMarkdown', () => {
     expect(markdown).toContain(`${SITE}/ins/teritorii/65342`)
   })
 
+  it('names the place whose figures it gives, never one the address only brings along', () => {
+    const territoryLine = (markdown: string) => markdown.split('\n').find((line) => line.startsWith('territory: ')) ?? null
+    expect(territoryLine(render('POP107D-siruta-65342'))).toBe('territory: "siruta:65342"')
+    expect(territoryLine(render('POP107D', { search: '', matchSearch: {} }))).toBe('territory: "cod:RO"')
+
+    // The source may name a locality by its code alone, which is its SIRUTA.
+    const byCode = render('POP107D-siruta-65342', {
+      edit: (read) => JSON.parse(JSON.stringify(read, (key, value: unknown) => (key === 'sirutaCode' || key === 'siruta_code' ? null : value))) as typeof read,
+    })
+    expect(territoryLine(byCode)).toBe('territory: "siruta:65342"')
+    expect(byCode).toContain(`${SITE}/ins/teritorii/65342`)
+
+    // A set with no geography gives the country's figures: header and selection say so, whatever place is asked for.
+    const carried = render('POP107D', { search: '?teritoriu=siruta%3A65342', edit: withoutGeography })
+    expect(territoryLine(carried)).toBe('territory: "cod:RO"')
+    expect(section(carried, '## Selecție')).toContain('| Teritoriu | România |')
+  })
+
   it('names the set without a selection as its canonical (review finding 8)', () => {
     expect(render('POP107D-siruta-65342')).toContain(`\ncanonical: "${SITE}/ins/seturi/POP107D"\n`)
     expect(render('POP107D-siruta-65342', { search: '?teritoriu=siruta%3A65342&lang=en', locale: 'en' })).toContain(`\ncanonical: "${SITE}/ins/seturi/POP107D?lang=en"\n`)
@@ -128,6 +165,7 @@ describe('renderInsDatasetMarkdown', () => {
     expect(headings(markdown)[0]).toBe('# POP107D')
     expect(headings(markdown)).toContain('## Linkuri')
     expect(markdown).toContain('Selecția din adresă nu poate fi aplicată acestui set de date.')
+    expect(markdown).not.toContain('\nterritory: ')
     expect(markdown).not.toContain('nu a putut fi citit acum')
   })
 

@@ -19,6 +19,7 @@ import {
   planNames,
   type Names,
   type NameKeys,
+  type PlannedRead,
   planRecords,
   readAnalyticsCutoff,
   readCaSupplierNames,
@@ -55,6 +56,7 @@ import {
   type ResolvedPeriod,
 } from '../lib/analytics-model'
 import type { Namer } from '../lib/analytics-text'
+import type { InTurn } from '../lib/in-turn'
 import { bucharestOwnLabel, countyOwnCode, placeIndexOf, type PlaceFeatures, type PlaceIndex } from '../lib/analytics-places'
 import { homeYear } from '../lib/home-model'
 import { formatProcurementCountyName } from '../lib/procurement-geography'
@@ -79,6 +81,8 @@ export interface AnalyticsSeedValue {
   readonly reads: ReadonlyMap<string, unknown>
   /** The year the server planned the cutoff's key under; null for none. */
   readonly latest: number | null
+  /** How the reads the server did not get are asked: one after another (`in-turn.ts`); null or absent: as usual. */
+  readonly inTurn?: InTurn | null
 }
 
 export const AnalyticsSeedContext = createContext<AnalyticsSeedValue>({ reads: new Map(), latest: null })
@@ -95,6 +99,12 @@ function useSeeded(): <T>(read: { readonly key: readonly unknown[]; readonly rea
     const hash = hashKey(read.key)
     return reads.has(hash) ? { initialData: reads.get(hash) as T } : {}
   }
+}
+
+/** A planned read as its query's function: in its turn on a page its server could not finish, else at once. */
+function useReading(): <T>(read: PlannedRead<T>) => (context: { readonly signal: AbortSignal }) => Promise<T> {
+  const { inTurn } = useContext(AnalyticsSeedContext)
+  return (read) => ({ signal }) => (inTurn ? inTurn(() => read.read(signal), signal) : read.read(signal))
 }
 
 // ───────────────────────────────────────────────────────────────── state ──
@@ -444,16 +454,17 @@ export interface Answer {
 /** Everything the page reads for a query, each read on its own. */
 export function useAnswer(query: Query, options: { readonly topN: number; readonly years: boolean }): Answer {
   const seeded = useSeeded()
+  const reading = useReading()
   const cutoffRead = useCutoff()
   const plan = planAnswer(query, cutoffRead.data ?? null, options)
   const dimension = plan.dimension
   const [figures, concentration, ranking, series, years] = useQueries({
     queries: [
-      { queryKey: plan.figures.key, queryFn: ({ signal }: { signal: AbortSignal }) => plan.figures.read(signal), enabled: plan.figures.enabled, ...DA_QUERY_CACHE, ...seeded(plan.figures) },
-      { queryKey: plan.concentration.key, queryFn: ({ signal }: { signal: AbortSignal }) => plan.concentration.read(signal), enabled: plan.concentration.enabled, ...DA_QUERY_CACHE, ...seeded(plan.concentration) },
+      { queryKey: plan.figures.key, queryFn: reading(plan.figures), enabled: plan.figures.enabled, ...DA_QUERY_CACHE, ...seeded(plan.figures) },
+      { queryKey: plan.concentration.key, queryFn: reading(plan.concentration), enabled: plan.concentration.enabled, ...DA_QUERY_CACHE, ...seeded(plan.concentration) },
       {
         queryKey: plan.ranking.key,
-        queryFn: ({ signal }: { signal: AbortSignal }) => plan.ranking.read(signal),
+        queryFn: reading(plan.ranking),
         enabled: plan.ranking.enabled,
         ...DA_QUERY_CACHE,
         // Kept while the next one loads only within one population and publication: never a contracts ranking, or an older publication's, under direct purchases (D6).
@@ -461,8 +472,8 @@ export function useAnswer(query: Query, options: { readonly topN: number; readon
           previous && previous.dimension === dimension && samePublication(previousQuery?.queryKey, plan.ranking.key) ? previous : undefined,
         ...seeded(plan.ranking),
       },
-      { queryKey: plan.series.key, queryFn: ({ signal }: { signal: AbortSignal }) => plan.series.read(signal), enabled: plan.series.enabled, ...DA_QUERY_CACHE, ...seeded(plan.series) },
-      { queryKey: plan.years.key, queryFn: ({ signal }: { signal: AbortSignal }) => plan.years.read(signal), enabled: plan.years.enabled, ...DA_QUERY_CACHE, ...seeded(plan.years) },
+      { queryKey: plan.series.key, queryFn: reading(plan.series), enabled: plan.series.enabled, ...DA_QUERY_CACHE, ...seeded(plan.series) },
+      { queryKey: plan.years.key, queryFn: reading(plan.years), enabled: plan.years.enabled, ...DA_QUERY_CACHE, ...seeded(plan.years) },
     ],
   })
   const guard = usePinGuard([figures, concentration, ranking, series, years])
@@ -519,6 +530,7 @@ export function populationCountOf(
 export function usePopulationCounts(strings: AnalyticsSearch): PopulationCounts {
   const cutoffRead = useCutoff()
   const seeded = useSeeded()
+  const reading = useReading()
   // Each tab counts the question a click on it lands on, the filters it carries unread included (PROC-003).
   const plans = POPULATION_ORDER.map((tip) => {
     const { query, drops } = populationQuestion(strings, tip)
@@ -526,7 +538,7 @@ export function usePopulationCounts(strings: AnalyticsSearch): PopulationCounts 
     return { period: plan.period, figures: plan.figures, drops }
   })
   const reads = useQueries({
-    queries: plans.map(({ figures, drops }) => ({ queryKey: figures.key, queryFn: ({ signal }: { signal: AbortSignal }) => figures.read(signal), enabled: figures.enabled && !drops, ...DA_QUERY_CACHE, ...seeded(figures) })),
+    queries: plans.map(({ figures, drops }) => ({ queryKey: figures.key, queryFn: reading(figures), enabled: figures.enabled && !drops, ...DA_QUERY_CACHE, ...seeded(figures) })),
   })
   usePinGuard(reads)
   const countOf = (index: number): PopulationCount => {
@@ -541,10 +553,11 @@ export function usePopulationCounts(strings: AnalyticsSearch): PopulationCounts 
 /** A page of the records the figures count: their scope, their build, 25 rows; a retry that starts over from the cutoff when it must. */
 export function useRecords(query: Query, cutoff: AnalyticsCutoff | null, sort: RecordsSort, page: number) {
   const seeded = useSeeded()
+  const reading = useReading()
   const plan = planRecords(query, cutoff, sort, page)
   const read = useQuery({
     queryKey: plan.key,
-    queryFn: ({ signal }) => plan.read(signal),
+    queryFn: reading(plan),
     enabled: plan.enabled,
     ...DA_QUERY_CACHE,
     // DA-007: a busy API's answer is read once more after the wait it asks; any other failure is the pin guard's.

@@ -1,7 +1,5 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import { addFirm } from './firm-merge'
-import type { HomeParty, RecentRecord } from './home-model'
 
 /**
  * What the state buys, in a reader's words. CPV divisions are too coarse to
@@ -263,70 +261,3 @@ export function readerCategories(leaves: readonly CpvLeaf[], unknown: CpvLeaf | 
     }))
     .sort((a, b) => last(a.category.key) - last(b.category.key) || (b.value ?? -Infinity) - (a.value ?? -Infinity))
 }
-
-// ────────────────────────────────────────── one contract, all its winners ──
-
-export interface ContractRow {
-  readonly id: string
-  readonly contractNo: string | null
-  readonly date: string | null
-  readonly title: string | null
-  readonly cpvCode: string | null
-  readonly buyer: HomeParty
-  readonly supplier: HomeParty
-  readonly value: number
-}
-
-function partyKey(party: HomeParty): string {
-  return party.cui?.trim() || party.name.toLocaleLowerCase('ro-RO').replace(/[^a-z0-9ăâîșşțţ]/g, '')
-}
-
-/**
- * SEAP publishes one award row per consortium member, each carrying the
- * whole contract's value — and some awards twice, from two sources. Rows of
- * one contract share its buyer, number and value; grouped, a consortium is
- * one contract with its winners named, and its value is counted once. A row
- * with no contract number stays a contract of its own.
- */
-export function groupContracts(rows: readonly ContractRow[], limit = Infinity): readonly RecentRecord[] {
-  const groups = new Map<string, ContractRow[]>()
-  for (const row of rows) {
-    const number = row.contractNo?.trim()
-    const key = number ? `${partyKey(row.buyer)}|${number}|${Math.round(row.value)}` : `id:${row.id}`
-    const group = groups.get(key)
-    if (group) group.push(row)
-    else groups.set(key, [row])
-  }
-  return [...groups.values()]
-    .map((group): RecentRecord => {
-      const lead = group.find((row) => row.title) ?? group[0]!
-      // A member's row without a CUI is the member of that name, not another firm.
-      const winners = new Map<string, HomeParty>()
-      for (const row of group) addFirm(winners, row.supplier)
-      const dates = group.map((row) => row.date).filter((date): date is string => date !== null).sort()
-      return {
-        id: lead.id,
-        grain: 'contract',
-        date: dates[0] ?? null,
-        title: lead.title,
-        cpvCode: lead.cpvCode ?? group.find((row) => row.cpvCode)?.cpvCode ?? null,
-        buyer: lead.buyer,
-        // SEAP names no leader: the members in name order, so one consortium always reads the same.
-        winners: [...winners.values()].sort((a, b) => a.name.localeCompare(b.name, 'ro')),
-        value: lead.value,
-      }
-    })
-    .sort((a, b) => b.value - a.value)
-    .slice(0, limit)
-}
-
-/**
- * The contracts a value-sorted page holds whole. A consortium's rows share
- * one value, so when the page was full a contract at the page's last value
- * may have members on the next page; everything above that value is complete.
- */
-export function completeContracts(contracts: readonly RecentRecord[], pageFull: boolean, lastValue: number | null): readonly RecentRecord[] {
-  if (!pageFull || lastValue === null) return contracts
-  return contracts.filter((contract) => contract.value > lastValue)
-}
-

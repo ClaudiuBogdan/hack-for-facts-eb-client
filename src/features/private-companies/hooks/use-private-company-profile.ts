@@ -18,8 +18,8 @@ export function privateCompanyProfileQueryKey(cui: string) {
  * when a dependent read finds the company gone, and a fresh read that finds
  * it again must not come back as the withdrawn object.
  *
- * The full profile, public money included: the pages that show a company beside their own data (a supplier, a public
- * enterprise) read it so. The company page reads it without the money (`companyPageProfileQueryOptions`).
+ * The full profile, public money included: a public enterprise's page reads it so. The company page and the
+ * supplier's read it without the money (`companyPageProfileQueryOptions`).
  */
 export function privateCompanyProfileQueryOptions(cui: string) {
   return queryOptions({
@@ -104,8 +104,9 @@ export function useCompanySupplierSlice(cui: string) {
 }
 
 /**
- * Reads the company's profile again wherever this tab holds it: the company page's read (without the money) and the
- * full one other pages read. Exact keys: never the public money, never another company's.
+ * Reads the company's profile again: the company page's read (without the money) and the full one a public
+ * enterprise's page reads. Exact keys: never the public money, never another company's. A supplier's page keeps its own
+ * (`use-scoped-company-record.ts`).
  */
 export function invalidateCompanyProfile(client: QueryClient, cui: string): Promise<unknown> {
   return Promise.all([

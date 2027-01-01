@@ -33,6 +33,7 @@ updates its row here in the same commit. Row numbers stay as they are; a new row
 | 13 | Statistics hub, national series | `src/features/statistics/lib/hub-national-series.ts` | read 7 October 2026 | statistics | at the next refresh | the newest year comes from the API; corrections to stored years, and a year skipped in between, do not show |
 | 19 | Statistics hub, map of localities | `src/features/statistics/data/uat-map-values.json` (`scripts/generate-ins-uat-map.ts`) | read 7 October 2026, years 2024 to 2026 by series | statistics | at the next refresh | older figures, with their year |
 | 20 | Public enterprises hub and authority portfolios | `src/features/public-enterprises/lib/hub-snapshot.ts`; `FINANCIAL_YEAR` and `SEAP_SPAN` in `scripts/generate-public-enterprise-hub-fixture.mjs` | read 7 October 2026; financial year 2024; purchases to December 2026 | public enterprises | when the statements for 2025 are complete; the span with row 5 | rankings of 2024, with their year |
+| 23 | Laws: the day up to which published changes are complete | `src/features/legal/lib/act-data-limit.ts` `LEGAL_CHANGES_KNOWN_UNTIL`; with `null`, raise `SHARE_IMAGE_VERSIONS['legal-act']` too | 19 May 2026 | legislation | when the data session says that the changes published after it are in | law pages and lists keep saying that later changes can be missing, and share images leave out most statuses |
 
 ## Forms and lessons
 

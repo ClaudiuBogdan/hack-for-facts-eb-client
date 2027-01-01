@@ -7,6 +7,7 @@ import type { Answer, PopulationCounts } from '../../hooks/use-procurement-analy
 import { POPULATIONS, queryOf, resolvePeriod, searchOf, type AnalyticsSearch } from '../../lib/analytics-model'
 import { QUESTIONS } from '../../lib/analytics-questions'
 import { populationGloss, type Namer } from '../../lib/analytics-text'
+import { AnswerTime } from './analytics-answer'
 import { PopulationNav } from './analytics-head'
 import { readoutNotes } from './analytics-view'
 import { YearsBand } from './analytics-years'
@@ -50,6 +51,15 @@ describe('the incomplete year of contracts and frameworks', () => {
   it('is not said of direct purchases, whose own cutoff month marks them', () => {
     expect(warnings({ tip: 'directe', perioada: '2026' })).toEqual([])
     expect(POPULATIONS.directe.openFrom).toBeUndefined()
+  })
+
+  it('names a bar the period cuts with the months it shows, and opens those', () => {
+    const search = { tip: 'directe', perioada: '2024-06..2025-05', dupa: 'an' }
+    const answer = { ...answerTo(search), series: { data: ['2024', '2025'].map((bucket) => ({ bucket, count: 10, money: 1000 })) } } as unknown as Answer
+    const onChange = vi.fn()
+    render(<AnswerTime query={queryOf(search)} answer={answer} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /^2024 \(din [^)]+\): /u }))
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ period: { kind: 'months', from: '2024-06', to: '2024-12' } }))
   })
 
   it('is said once where the ready question over quarters already says it', () => {

@@ -523,6 +523,23 @@ describe('ProcurementBuyerPage', () => {
     expect(visibleText(largest())).toMatch(/2 iun\. 2025Vezi/u)
   })
 
+  it('keeps another year’s largest purchases from under the figures still shown', () => {
+    const client = createTestQueryClient()
+    const at = (initial: ProcurementBuyerInitialData) => (
+      <QueryClientProvider client={client}>
+        <TooltipProvider>
+          <ProcurementBuyerPage cui="4364446" search={{}} initial={initial} />
+        </TooltipProvider>
+      </QueryClientProvider>
+    )
+    const links = () => document.querySelectorAll('#cele-mai-mari a[href^="/procurement/direct-acquisitions/"]')
+    const view = render(at(INITIAL))
+    expect(links().length).toBeGreaterThan(0)
+    // 2024 is picked: its purchases are read, its figures are not, and 2025's stay in view.
+    view.rerender(at({ choice: 2024, records: buyerRecords() }))
+    expect(links()).toHaveLength(0)
+  })
+
   it('names each band by its title’s words alone, the marker’s button beside them', () => {
     render(page())
     for (const [id, name] of [
