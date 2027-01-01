@@ -830,6 +830,19 @@ describe('LandingSearch', () => {
       expect(searchEntities.mock.calls.every(([input]) => !('roles' in (input as object)))).toBe(true)
     })
 
+    it.each(['a click', 'the keyboard'])('searches a law by its whole citation under the chip taken by %s', async (way) => {
+      searchEntities.mockResolvedValue(response([DEDEMAN]))
+      const { user } = setup()
+      const input = await typeUntilSuggested(user, 'Legea 98/2016')
+
+      if (way === 'a click') await user.click(screen.getByRole('option', { name: /filtru/i }))
+      else await user.keyboard('{ArrowDown}{Enter}')
+
+      expect(screen.getByLabelText('Elimină filtrul Legislație')).toBeInTheDocument()
+      expect(input).toHaveValue('Legea 98/2016')
+      await waitFor(() => expect(searchEntities).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Legea 98/2016', docTypes: ['legal_act'] }), expect.any(AbortSignal)))
+    })
+
     it('accepts a suggestion from the keyboard with ArrowDown and Enter', async () => {
       searchEntities.mockImplementation((input: { isUat?: boolean }) => Promise.resolve(response(input.isUat ? [UAT_CLUJ] : [UAT_CLUJ, COURT_CLUJ])))
       const { user } = setup()
