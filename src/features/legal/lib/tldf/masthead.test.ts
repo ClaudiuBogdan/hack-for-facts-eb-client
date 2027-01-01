@@ -50,6 +50,13 @@ describe('splitMasthead', () => {
     expect(split.blocks.map((b) => b.id)).toEqual(['p', 'body-1'])
   })
 
+  it('keeps a publicare that names the issue\'s „bis" edition, which the header does not', () => {
+    for (const line of ['nr. 390 bis din 23 mai 2016', 'nr. 390bis din 23 mai 2016', 'nr. 390 BIS din 23 mai 2016'].map((issue) => `Publicat în MONITORUL OFICIAL ${issue}`)) {
+      const split = splitMasthead([block('publicare', 'p', line), block('articol', 'a1')], FACTS_98)
+      expect(split.blocks.map((b) => b.id)).toEqual(['p', 'a1'])
+    }
+  })
+
   it('keeps publicare when the header shows no date — a bare number identifies nothing', () => {
     const split = splitMasthead(masthead98, { ...FACTS_98, issueDate: null })
     expect(split.blocks.map((b) => b.id)).toEqual(['p', 'body-1'])
