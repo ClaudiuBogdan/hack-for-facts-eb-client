@@ -132,6 +132,19 @@ function makeFilterState(
 }
 
 describe('PnrrProjectTable', () => {
+  it('dates what is paid once: in its column heading, and above the cards of a phone', () => {
+    usePnrrProjectDetailMock.mockReturnValue({ data: undefined })
+    render(<PnrrProjectTable page={makePage([makeProject(), makeProject({ id: 'project-2' })])} filterState={makeFilterState()} />)
+
+    expect(screen.getByRole('columnheader', { name: /^Financial reported/ })).toHaveTextContent(/State at the end of October 2025$/)
+    expect(screen.getByRole('columnheader', { name: /^Technical reported/ })).not.toHaveTextContent('2025')
+    expect(screen.getAllByText('State at the end of October 2025')).toHaveLength(1)
+    // Only for the phone, and above its cards.
+    const aboveCards = screen.getByText('Paid: financial progress, end of October 2025')
+    expect(aboveCards).toHaveClass('md:hidden')
+    expect(aboveCards.nextElementSibling).toBe(screen.getAllByRole('button', { name: /^Open project details/ }).find((button) => button.tagName === 'DIV')?.parentElement)
+  })
+
   it('explains incompatible component and measure filters', () => {
     usePnrrProjectDetailMock.mockReturnValue({ data: undefined })
     const filterState = makeFilterState({

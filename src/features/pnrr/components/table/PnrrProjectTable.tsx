@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { pnrrProjectName } from '../../lib/project-title'
 import { PnrrProjectTitle, PnrrWithheldLegend } from '../PnrrProjectTitle'
+import { PaidDate } from '../paid-date'
 import { PossibleDuplicateSign } from '../possible-duplicate'
 import { PnrrNoProjects, PnrrProjectPager, PnrrSelectedProject, type PnrrProjectPagerProps } from './pnrr-project-list-parts'
 import type {
@@ -53,6 +54,7 @@ function SortIcon({
 function SortableTableHead({
   column,
   label,
+  note,
   currentSortBy,
   currentSortOrder,
   onSort,
@@ -61,6 +63,7 @@ function SortableTableHead({
 }: {
   readonly column: PnrrSearchState['sortBy']
   readonly label: ReactNode
+  readonly note?: ReactNode
   readonly currentSortBy: PnrrSearchState['sortBy']
   readonly currentSortOrder: 'asc' | 'desc'
   readonly onSort: (column: PnrrSearchState['sortBy']) => void
@@ -89,6 +92,7 @@ function SortableTableHead({
         {label}
         <SortIcon active={isActive} order={currentSortOrder} />
       </button>
+      {note}
     </TableHead>
   )
 }
@@ -372,6 +376,7 @@ export function PnrrProjectTable({ page, filterState, ...pager }: PnrrProjectPag
               <SortableTableHead
                 column="finProgress"
                 label={<Trans>Financial reported</Trans>}
+                note={<PaidDate className="pb-2" />}
                 currentSortBy={currentSortBy}
                 currentSortOrder={currentSortOrder}
                 onSort={toggleSort}
@@ -393,6 +398,7 @@ export function PnrrProjectTable({ page, filterState, ...pager }: PnrrProjectPag
       </div>
 
       {/* Mobile cards */}
+      <PaidDate withTechnical className="md:hidden" />
       <div className="space-y-3 md:hidden">
         {page.rows.map((project) => (
           <PnrrProjectCard

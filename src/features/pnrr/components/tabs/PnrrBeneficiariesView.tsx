@@ -4,6 +4,7 @@ import {
   useCallback,
   memo,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react'
 import { Plural, Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
@@ -50,6 +51,7 @@ import {
 } from '@/components/ui/sheet'
 import { PnrrEntityShortcutLinks } from '../PnrrEntityShortcutLinks'
 import { PnrrProjectTitle, PnrrWithheldLegend } from '../PnrrProjectTitle'
+import { PaidDate } from '../paid-date'
 import type {
   PnrrWorkerBeneficiaryPage,
   PnrrWorkerBeneficiaryRow,
@@ -483,7 +485,7 @@ export function PnrrBeneficiariesView({
                 </span>
               </TableHead>
               <TableHead
-                className="w-[120px] cursor-pointer text-right text-sm font-black text-[var(--pnrr-fg)]"
+                className="w-[160px] cursor-pointer text-right text-sm font-black text-[var(--pnrr-fg)]"
                 onClick={() => toggleSort('finProgress')}
                 tabIndex={0}
                 aria-sort={
@@ -504,6 +506,7 @@ export function PnrrBeneficiariesView({
                     order={sortOrder}
                   />
                 </span>
+                <PaidDate className="pb-2" />
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -770,6 +773,7 @@ function BeneficiaryDrawer({
             <BeneficiaryMetric
               label={t`Average reported financial progress`}
               value={finAvg == null ? '—' : `${formatNumber(finAvg)}%`}
+              note={finAvg != null && <PaidDate className="mt-1" />}
             />
           </div>
 
@@ -839,9 +843,11 @@ function BeneficiaryDrawerFooterClose({
 function BeneficiaryMetric({
   label,
   value,
+  note,
 }: {
   readonly label: string
   readonly value: string
+  readonly note?: ReactNode
 }) {
   return (
     <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
@@ -851,6 +857,7 @@ function BeneficiaryMetric({
       <div className="break-words text-xl font-black leading-tight text-[var(--pnrr-fg)]">
         {value}
       </div>
+      {note}
     </div>
   )
 }

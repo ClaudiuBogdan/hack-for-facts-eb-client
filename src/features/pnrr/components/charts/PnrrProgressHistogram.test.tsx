@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { PnrrProgressHistogram } from './PnrrProgressHistogram'
@@ -74,5 +74,18 @@ describe('PnrrProgressHistogram', () => {
     const one = { ...HISTOGRAM, tech: { ...HISTOGRAM.tech, totalRecordCount: 1 } }
     const { container } = render(<PnrrProgressHistogram model={one} />)
     expect(container.textContent?.replace(/\s+/g, ' ')).toContain('1 of 1 record with complete data')
+  })
+
+  it('dates what is paid, under the two charts that hold it', () => {
+    render(<PnrrProgressHistogram model={HISTOGRAM} />)
+    expect(screen.queryByText(/October 2025/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Financial' }))
+    expect(screen.getByText('State at the end of October 2025')).toBeInTheDocument()
+
+    // The technical half of the difference is newer: the line names what it dates.
+    fireEvent.click(screen.getByRole('button', { name: 'Difference' }))
+    expect(screen.queryByText('State at the end of October 2025')).not.toBeInTheDocument()
+    expect(screen.getByText('Paid: financial progress, end of October 2025')).toBeInTheDocument()
   })
 })
