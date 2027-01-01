@@ -326,8 +326,9 @@ describe('api-guide.md', () => {
     expect(suppliers).toMatch(/number of known firms with its own definition/u)
     // Not every list holds one; and only a counted value is known to be in lei without VAT (direct-purchase-value-text.ts).
     expect(whole).toContain('may be among them, unless a value range applies')
-    // Contract awards hold the orders under framework agreements too; whether VAT is in an award is said only by some of their pages (contract-award-text.ts).
-    expect(section).toMatch(/`contracte` for contract awards, which may include orders under framework agreements/u)
+    // Contracts are ordinary contracts and call-offs, never a framework; whether VAT is in an award is said only by some of their pages (contract-award-text.ts).
+    expect(section).toMatch(/`contracte` for ordinary contracts and call-offs \(orders under a framework agreement\), `acorduri` for framework agreements, which are never among the contracts/u)
+    expect(section).not.toMatch(/may include orders under framework agreements/u)
     expect(section).toMatch(/often does not say whether an awarded value or a ceiling includes VAT: report what the record's page says/u)
     expect(section).toMatch(/12 months up to the last one with enough data/u)
     expect(section).toMatch(/counted value of direct purchases is in lei, excluding VAT\.[^\n]*not counted[^\n]*currency[^\n]*not confirmed/u)
@@ -388,7 +389,8 @@ describe('api-guide.md', () => {
 /**
  * What a figure covers, in words (reviews of 30 December 2026): a sum of institutions, an amount per inhabitant, a
  * town's population, a citation shared by several acts, the votes of two chambers, a court's address, a supplier
- * group, a value range, the first covered month. Each sentence is held here beside the code it speaks of.
+ * group, a value range, the first covered month, a contract won jointly. Each sentence is held here beside the code
+ * it speaks of.
  */
 describe('what the figures cover, in the agent files', () => {
   const part = (from: string, to: string) => GUIDE.slice(GUIDE.indexOf(from), GUIDE.indexOf(to))
@@ -500,6 +502,14 @@ describe('what the figures cover, in the agent files', () => {
     // The page's own words and its question „din 2018".
     expect(read('src/features/procurement/lib/analytics-text.ts')).toContain('Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}.')
     expect(read('src/features/procurement/lib/analytics-questions.ts')).toContain(`from: '${DIRECT_COMPARABLE_FROM}-01'`)
+  })
+
+  it('counts a contract won jointly or over several lots once, and credits a joint win to no firm', () => {
+    expect(procurement).toMatch(/A contract won jointly, or one over several lots, is one record\. Its award covers the whole contract, not one member's part, and a ranking by firm \(`dupa=firma`\) credits a joint win to no firm\./u)
+    expect(unreadParams({ tip: 'contracte', dupa: 'firma' })).toEqual([])
+    expect(queryOf({ tip: 'contracte', dupa: 'firma' }).dupa).toEqual({ axis: 'furnizor', level: 'cui' })
+    // Never a framework among the contracts.
+    expect(procurement).not.toMatch(/standalone/iu)
   })
 })
 

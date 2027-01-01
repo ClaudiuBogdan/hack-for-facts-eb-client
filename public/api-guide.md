@@ -51,7 +51,7 @@ For [municipal comparisons](https://transparenta.eu/.well-known/agent-skills/com
 
 Open `/procurement/analytics` with `dupa=inregistrari` for the records list. The server's answer holds the first 25 records at most. Later pages need sign-in, so say when you read only the first. If it lists none, open the page in a browser before saying that there are none. A direct purchase links to its own page, and so does an award once its details are available. If the list gives a record no link, say so and cite the filtered list.
 
-- `tip`: `directe` for direct purchases, `contracte` for contract awards, which may include orders under framework agreements, `acorduri` for framework agreements
+- `tip`: `directe` for direct purchases, `contracte` for ordinary contracts and call-offs (orders under a framework agreement), `acorduri` for framework agreements, which are never among the contracts
 - `cumparator`: the buyer's fiscal code; `furnizor`: the supplier's
 - `perioada`: a year or a range such as `2024-01..2024-06`. Without it the list covers the 12 months up to the last one with enough data. So does a period that lies wholly after that month. Direct purchases begin in January 2018: an earlier period is not covered, not zero.
 - `valoare`: lei, `1000..5000` or `5000..`, direct purchases only. Add `cumparator` or `judet` (the buyer's county, `CJ`): country-wide the read can fail, which is not zero.
@@ -70,7 +70,7 @@ What the counts and amounts mean:
 - A missing count is unavailable, not zero. An empty list for a supplier's code does not prove that it sold nothing: an undisclosed supplier matches no code.
 - An awarded value, a framework ceiling and a direct purchase value are different things. A ceiling is the most that may be spent. SEAP often does not say whether an awarded value or a ceiling includes VAT: report what the record's page says.
 - None of them proves a payment. Payment requires separate evidence.
-- The award of a consortium covers the whole contract, not one member's part.
+- A contract won jointly, or one over several lots, is one record. Its award covers the whole contract, not one member's part, and a ranking by firm (`dupa=firma`) credits a joint win to no firm.
 - The counted value of direct purchases is in lei, excluding VAT. A reported value that is not counted may have a currency or VAT that is not confirmed: say so, and write no “lei” beside it.
 - Report a supplier whose name is withheld as withheld.
 
