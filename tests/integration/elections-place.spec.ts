@@ -19,6 +19,9 @@ const NAMES = /nicu[sș]or|simion|ponta|lasconi|antonescu|georgescu|iohannis|dă
 /** The recorder's stand-ins for a person's name: a candidate, and an independent's own label. */
 const PERSON = /candidat exemplu|~independent/iu
 
+/** The votes of those others on two ballots of Cluj-Napoca, as whole numbers: a time stamp in the HTML can hold the same digits. */
+const OTHERS_VOTES = /(?<!\d)(?:22\.?976|17\.?705|37\.?017|11\.?766)(?!\d)/u
+
 /** What the server's HTML says of each ballot: who received the most votes here. */
 const firstPlaces = (html: string) => [...html.matchAll(/data-testid="loc-primul">([^<]*)</gu)].map(([, said]) => said ?? '')
 
@@ -54,7 +57,7 @@ test.describe('Elections place page', () => {
     expectOnlyFirstPlaces(clujHtml)
     // Nobody else on a ballot, by label or by votes. In the recording the 2024 council's second and third are an
     // alliance's list (22.976 votes) and UDMR (17.705); the 2024 mayor's are an independent (37.017) and UDMR (11.766).
-    for (const other of [/dreapta unită/iu, /maghiar|UDMR/iu, /22\.?976/u, /17\.?705/u, /37\.?017/u, /11\.?766/u]) expect(clujHtml).not.toMatch(other)
+    for (const other of [/dreapta unită/iu, /maghiar|UDMR/iu, OTHERS_VOTES]) expect(clujHtml).not.toMatch(other)
     // No vote row in any form: a competitor would show one.
     expect(clujHtml).not.toContain('competitor')
     expect(clujHtml.match(/<link rel="canonical" href="[^"]*"/gu) ?? []).toEqual([expect.stringMatching(/\/alegeri\/loc\/54975"$/u)])
