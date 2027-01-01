@@ -87,6 +87,33 @@ describe('useLegalRender freshness per source', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
   })
 
+  it.each([
+    ['and read well', false],
+    ['and refused at last', true],
+  ])('asks again when the read of a text opened before, %s, is given up, as on a sign-in', async (_before, refused) => {
+    await openAndClose('f900012')
+    if (refused) {
+      vi.mocked(fetchLegalRender).mockRejectedValueOnce(new Error('refused'))
+      const earlier = renderHook(() => useLegalRender('f900012'), { wrapper })
+      await waitFor(() => expect(earlier.result.current.isError).toBe(true))
+      earlier.unmount()
+    }
+    vi.mocked(fetchLegalRender).mockClear()
+    vi.mocked(fetchLegalRender).mockReturnValueOnce(new Promise(() => undefined))
+    const seen: boolean[] = []
+    const { result } = renderHook(() => {
+      const read = useLegalRender('f900012')
+      seen.push(read.isError)
+      return read
+    }, { wrapper })
+    expect(result.current.isLoading).toBe(true)
+    await act(() => client.cancelQueries())
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(vi.mocked(fetchLegalRender)).toHaveBeenCalledTimes(2)
+    // The earlier opening's failure is not shown as this one's meanwhile.
+    expect(seen).not.toContain(true)
+  })
+
   it('waits anew on the next opening after a failed answer', async () => {
     await openAndClose('f900012')
     vi.mocked(fetchLegalRender).mockRejectedValueOnce(new Error('refused'))
