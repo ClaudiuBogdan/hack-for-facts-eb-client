@@ -1,5 +1,5 @@
 import { cleanPnrrSearch, type PnrrSearchState } from '@/schemas/pnrr'
-import type { PnrrMapSeriesId } from '../hooks/usePnrrMapSeries'
+import type { PnrrMapSeriesId } from '../workers/pnrr-worker-types'
 import {
   buildPnrrSeoSnapshotSearchKey,
   normalizePnrrSeoSnapshotSearch,
@@ -16,8 +16,15 @@ import {
 
 export const PNRR_OVERVIEW_API_PATH = '/api/pnrr/overview'
 
+/**
+ * The version of the answers' shape: raise it when a part's answer changes so that the page before could not read it.
+ * It stands in the request and in the header's name, so that a page left open and a server of another version refuse
+ * each other's answers instead of failing on them.
+ */
+export const PNRR_ANSWERS_VERSION = '2'
+
 /** Response header naming the API release an answer was built from. */
-export const PNRR_DASHBOARD_RELEASE_HEADER = 'x-pnrr-release-id'
+export const PNRR_DASHBOARD_RELEASE_HEADER = `x-pnrr-release-id-v${PNRR_ANSWERS_VERSION}`
 
 /** Release ids as the API issues them; anything else is refused before any work. */
 export const PNRR_RELEASE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/
@@ -112,7 +119,7 @@ const PART_EXTRA_KEYS: Readonly<
   summary: [],
   'map-preview': [],
   projects: PAGE_KEYS,
-  anomalies: PAGE_KEYS,
+  anomalies: ['page', 'pageSize'],
   beneficiaries: [
     'beneficiaryPage',
     'beneficiarySortBy',
@@ -233,6 +240,7 @@ export function buildPnrrOverviewRequestPath(
 ): string {
   const query = new URLSearchParams()
   if (options.releaseId) query.set('release', options.releaseId)
+  query.set('answers', PNRR_ANSWERS_VERSION)
   if (part !== 'summary') query.set('part', part)
   appendSearchEntries(query, buildPnrrDashboardPartSearch(part, search))
   const params = options.params ?? {}

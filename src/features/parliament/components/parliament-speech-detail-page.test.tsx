@@ -167,6 +167,8 @@ describe('legacy speech links resolve into the canonical sitting reader', () => 
 
     render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
 
+    expect(screen.getByText(/Deschidem stenograma, fără să evidențiem vreun pasaj\./u)).toBeInTheDocument()
+
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(
         expect.objectContaining({ params: { sessionKey: 'canon:cdep:9043' }, search: {}, replace: true }),

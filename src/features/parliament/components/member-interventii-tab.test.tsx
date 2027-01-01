@@ -176,14 +176,14 @@ describe('member interventions — grouped by sitting', () => {
     expect(headings[0]).toHaveTextContent('Camera Deputaților')
   })
 
-  it('links a PROVEN sitting to its full transcript', () => {
+  it('links a PROVEN sitting to its transcript', () => {
     mockSpeeches([
       speech({ speechKey: 'a', isCanonical: true, sessionKey: 'canon:s1' }),
     ])
     render(<MemberInterventiiTab member={member} search={{}} />)
 
     expect(
-      screen.getByRole('link', { name: /Stenograma completă a ședinței/ }),
+      screen.getByRole('link', { name: 'Stenograma ședinței' }),
     ).toHaveAttribute('href', '/parlament/stenograme/sedinte/canon:s1?lang=en')
   })
 
@@ -195,7 +195,7 @@ describe('member interventions — grouped by sitting', () => {
 
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
     expect(
-      screen.queryByRole('link', { name: /Stenograma completă a ședinței/ }),
+      screen.queryByRole('link', { name: 'Stenograma ședinței' }),
     ).toBeNull()
   })
 
@@ -207,7 +207,7 @@ describe('member interventions — grouped by sitting', () => {
 
     expect(
       screen.getByRole('link', {
-        name: /Vezi în stenograma completă a ședinței/,
+        name: 'Vezi în stenograma ședinței',
       }),
     ).toHaveAttribute(
       'href',

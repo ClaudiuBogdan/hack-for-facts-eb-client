@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PnrrSearchState } from '@/schemas/pnrr'
 import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
+import { fetchMapPopulation } from '@/lib/api/map-population'
 import {
+  FIXTURE_EXCHANGE_RATES,
   FIXTURE_RELEASE_ID,
   makeFixtureRelease,
   makeFixtureSnapshot,
@@ -21,6 +23,7 @@ import {
 } from '@/features/pnrr/workers/pnrr-query-model'
 import type {
   PnrrServerOverview,
+  PnrrWorkerMapModel,
   PnrrWorkerProjectPage,
 } from '@/features/pnrr/workers/pnrr-worker-types'
 import {
@@ -36,6 +39,8 @@ import {
   type PnrrVisitorCheck,
   type PnrrVisitorVerifier,
 } from './pnrr-overview'
+
+vi.mock('@/lib/api/map-population', () => ({ fetchMapPopulation: vi.fn() }))
 
 const snapshots = new Map([
   [FIXTURE_RELEASE_ID, makeFixtureSnapshotEnvelope(FIXTURE_RELEASE_ID)],
@@ -94,6 +99,8 @@ beforeEach(() => {
   activeRelease = makeFixtureRelease(FIXTURE_RELEASE_ID)
   readRelease.mockClear()
   fetchSnapshot.mockClear()
+  vi.mocked(fetchMapPopulation).mockReset()
+  vi.mocked(fetchMapPopulation).mockRejectedValue(new Error('no population in this test'))
   resetPnrrDashboardReleaseState({
     readRelease,
     fetchSnapshot: fetchSnapshot as unknown as typeof fetch,
@@ -140,8 +147,55 @@ describe('the release-backed dashboard answers', () => {
       expect(body.meta.officialAllocatedTotalEur).toBe(21_410_527_592.99)
       expect(body.meta.officialReceivedTotalEur).toBe(10_100_000_000)
       expect(body.meta.officialPaidTotalEur).toBeNull()
+      expect(body.meta.exchangeRates).toEqual(FIXTURE_EXCHANGE_RATES)
     },
   )
+
+  it('serves the per-resident map from the published population, and never keeps an answer without it', async () => {
+    const readMap = async (series: 'per-capita' | 'total-value') => {
+      const response = await request({ granularity: 'county' }, 'map', {
+        releaseId: FIXTURE_RELEASE_ID,
+        params: { series },
+      })
+      const { mapModel } = (await response.json()) as { readonly mapModel: PnrrWorkerMapModel }
+      return { cacheControl: response.headers.get('cache-control'), mapModel }
+    }
+
+    const without = await readMap('per-capita')
+    expect(without.cacheControl).toBe('no-store')
+    expect(without.mapModel.series.data).toEqual([])
+    const total = await readMap('total-value')
+    expect(total.cacheControl).toContain('s-maxage=3600')
+
+    vi.mocked(fetchMapPopulation).mockImplementation(async (year) => [
+      {
+        territoryCode: 'CJ',
+        territoryId: 1,
+        year,
+        population: 1_000,
+        metadata: {
+          sourceYearMin: year,
+          sourceYearMax: year,
+          maxCarryAge: 0,
+          carriedCount: 0,
+          provisionalCount: 0,
+          sourceUrl: null,
+        },
+      },
+    ])
+    // A new process, or the next try after the pause.
+    resetPnrrDashboardReleaseState({
+      readRelease,
+      fetchSnapshot: fetchSnapshot as unknown as typeof fetch,
+      apiBaseUrl: () => 'https://example.test',
+      now: () => now,
+    })
+    const served = await readMap('per-capita')
+    expect(served.cacheControl).toContain('s-maxage=3600')
+    expect(served.mapModel.populationYears).toEqual({ year: 2026, sectorsYear: null })
+    const cluj = total.mapModel.series.data.find((point) => point.county_code === 'CJ')
+    expect(served.mapModel.series.data).toMatchObject([{ county_code: 'CJ', amount: (cluj?.amount ?? 0) / 1_000 }])
+  })
 
   it('serves the explorer parts as the worker would', async () => {
     const search: Partial<PnrrSearchState> = { sortBy: 'title', sortOrder: 'asc' }
@@ -155,7 +209,7 @@ describe('the release-backed dashboard answers', () => {
       worker.beneficiaryPage,
     )
     expect(await (await request(search, 'anomalies')).json()).toEqual(
-      worker.anomalyModel,
+      worker.comparisonModel,
     )
     expect(await (await request(search, 'facets')).json()).toEqual(
       worker.filterFacets,
@@ -280,6 +334,20 @@ describe('the release-backed dashboard answers', () => {
     now += 31_000
     expect((await request({})).status).toBe(200)
     expect(fetchSnapshot).toHaveBeenCalledTimes(2)
+  })
+
+  it('answers the bare address, which names no release and no version', async () => {
+    const response = await handlePnrrOverviewRequest(new Request('https://example.test/api/pnrr/overview'), { verifyVisitor })
+
+    expect(response.status).toBe(200)
+  })
+
+  it('gives the page before nothing to read as its own: the header it looks for is gone', async () => {
+    const response = await request({})
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-pnrr-release-id')).toBeNull()
+    expect(response.headers.get(PNRR_DASHBOARD_RELEASE_HEADER)).toBe(FIXTURE_RELEASE_ID)
   })
 
   it('refuses invalid or oversized input before any read', async () => {

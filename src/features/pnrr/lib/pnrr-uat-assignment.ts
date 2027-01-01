@@ -174,8 +174,11 @@ const BUCHAREST_SECTOR_TO_NATCODE: Record<string, string> = {
   '6': '179196',
 }
 
+/** SIRUTA codes of Bucharest's six sectors. */
+export const BUCHAREST_SECTOR_NATCODES: ReadonlySet<string> = new Set(Object.values(BUCHAREST_SECTOR_TO_NATCODE))
+
 const BUCHAREST_MUNICIPALITY_CUI = '4267117'
-const BUCHAREST_MUNICIPALITY_NATCODE = '179132'
+export const BUCHAREST_MUNICIPALITY_NATCODE = '179132'
 const NATIONAL_LOCATION_LABEL = 'Național'
 
 const ALWAYS_NATIONAL_ENTITY_TYPES = new Set([
@@ -296,6 +299,14 @@ function formatCountyCouncilLocality(county: string | null): string | null {
   return county ? `Județul ${county}` : null
 }
 
+/** The county each locality code lies in, for the town halls that the directory does not know. */
+const COUNTY_BY_NATCODE = new Map(
+  Object.entries(UAT_LOCALITY_TO_NATCODE).map(([key, natcode]) => [
+    natcode,
+    CANONICAL_COUNTY_BY_NORMALIZED[key.split('|')[1]],
+  ]),
+)
+
 function getUatNatcodeByCui(cui: string): string | undefined {
   if (cui === BUCHAREST_MUNICIPALITY_CUI) return BUCHAREST_MUNICIPALITY_NATCODE
   return UAT_CUI_TO_NATCODE[cui]
@@ -344,7 +355,8 @@ function hasPrivateMarker(beneficiary: string): boolean {
   )
 }
 
-export function resolvePnrrProjectLocation(input: ProjectSirutaInput): ProjectLocationAssignment {
+/** The beneficiary's own place: its registered seat, a county for its council, none for a national institution. */
+function resolveBeneficiaryPlace(input: ProjectSirutaInput): ProjectLocationAssignment {
   const normalizedCui = normalizeCui(input.cui)
   const directAssignment = getUatNatcodeByCui(normalizedCui)
   const entity = entityDirectory[normalizedCui]
@@ -375,7 +387,7 @@ export function resolvePnrrProjectLocation(input: ProjectSirutaInput): ProjectLo
     return {
       sirutaCode: directAssignment,
       locality: formatLocalityDisplay(entity?.l) ?? input.locality,
-      county: formatCountyDisplay(entity?.c) ?? input.county,
+      county: formatCountyDisplay(entity?.c) ?? COUNTY_BY_NATCODE.get(directAssignment) ?? input.county,
     }
   }
 
@@ -420,4 +432,22 @@ export function resolvePnrrProjectLocation(input: ProjectSirutaInput): ProjectLo
 
 export function resolvePnrrProjectSiruta(input: ProjectSirutaInput): string | null {
   return resolvePnrrProjectLocation(input).sirutaCode
+}
+
+/**
+ * Where a project counts: in the county the ministry publishes for it, and
+ * there in the beneficiary's own locality. The ministry's locality is not
+ * used, it is often another one of the same name or the county seat; a
+ * beneficiary seated in another county leaves the project without a locality.
+ */
+export function resolvePnrrProjectLocation(input: ProjectSirutaInput): ProjectLocationAssignment {
+  const own = resolveBeneficiaryPlace(input)
+  const county = formatCountyDisplay(input.county)
+  if (!county || county === own.county) return own
+
+  return {
+    sirutaCode: null,
+    locality: county === NATIONAL_LOCATION_LABEL ? NATIONAL_LOCATION_LABEL : '',
+    county,
+  }
 }

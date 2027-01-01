@@ -22,6 +22,11 @@ export function sittingHeadingMessage(chamber: string | null | undefined, day: s
   return msg`Ședință din plen, fără dată în sursă`
 }
 
+/** Whether the page may call a sitting's text the full text: never for the Senate, whose texts can stop before the end. */
+export function promisesFullText(chamber: string | null | undefined): boolean {
+  return chamber !== 'senat'
+}
+
 /**
  * „7 decembrie 2026" / „7 December 2026": the day in the sitting's name, from the served `YYYY-MM-DD`, in UTC, so the
  * server's render and the browser's agree. `undefined` for a missing or malformed date: the name then says so.

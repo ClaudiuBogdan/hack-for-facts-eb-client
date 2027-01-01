@@ -117,7 +117,7 @@ export function parseExactCitation(raw: string): LegalCitationShape | null {
  * „OUG" or „Hotărârea" where the reader may have typed „ordonanța" or „HG".
  */
 export function labelCarriesCitation(label: string, citation: LegalCitationShape): boolean {
-  const match = /(?<!\d)(\d{1,5})\s*\/\s*(\d{4})(?!\d)/u.exec(label)
+  const match = /(?:^|\D)(\d{1,5})\s*\/\s*(\d{4})(?!\d)/u.exec(label)
   return match !== null && Number(match[1]) === Number(citation.actNumber) && Number(match[2]) === citation.actYear
 }
 

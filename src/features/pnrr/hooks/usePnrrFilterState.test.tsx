@@ -21,7 +21,6 @@ vi.mock('@tanstack/react-router', () => ({
     beneficiarySortBy: 'value',
     beneficiarySortOrder: 'desc',
     beneficiaryPage: 1,
-    onlyAnomalies: false,
     excludeMicro: false,
     granularity: 'county',
     includeNational: false,

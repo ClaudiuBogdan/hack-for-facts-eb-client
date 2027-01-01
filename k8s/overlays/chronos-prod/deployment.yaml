@@ -1,6 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 spec:
+  minReadySeconds: 60
   progressDeadlineSeconds: 600
   replicas: 4
   revisionHistoryLimit: 10
