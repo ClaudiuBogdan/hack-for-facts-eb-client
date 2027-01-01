@@ -286,7 +286,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
                 'inline-flex items-center gap-1.5 text-sm',
               )}
             >
-              {sourceLinkLabel(undefined, turn.sourceUrlKind)}
+              {sourceLinkLabel(undefined, turn.sourceUrlKind, turn.sourceUrl)}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
             </a>
             {precisionNote ? (

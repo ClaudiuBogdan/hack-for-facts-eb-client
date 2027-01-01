@@ -79,11 +79,13 @@ const agenda = (over: Partial<ParliamentAgenda> = {}): ParliamentAgenda =>
   }) as ParliamentAgenda
 
 describe('AgendaDossierHeader', () => {
-  it('leads with the span, which is what identifies an order of business', () => {
-    renderHeader(agenda())
-    expect(
-      screen.getByRole('heading', { level: 1, name: '27 – 31 iulie 2026' }),
-    ).toBeInTheDocument()
+  it('leads with the days it plans, named as the list names them', () => {
+    // A span would read as every day from the first to the last.
+    const { unmount } = renderHeader(agenda())
+    expect(screen.getByRole('heading', { level: 1, name: '27, 28 și 31 iulie 2026' })).toBeInTheDocument()
+    unmount()
+    renderHeader(agenda({ sittings: ['2026-12-01', '2026-12-02', '2026-12-03'].map((date) => sitting(date)) }))
+    expect(screen.getByRole('heading', { level: 1, name: '1 – 3 decembrie 2026' })).toBeInTheDocument()
   })
 
   it('prints the sitting days without a year or a time', () => {

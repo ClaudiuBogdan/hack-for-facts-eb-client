@@ -329,8 +329,8 @@ describe('the bar', () => {
     expect(interventions.getAttribute('href')).toBe('.?an=2025&lang=en&view=interventii')
   })
 
-  it('writes a year as a number in place', async () => {
-    // A touch screen: the year is the phone's own picker (a native select).
+  /** A touch screen: the year is the phone's own picker (a native select). */
+  const onTouch = () => {
     const coarse = (query: string) => ({
       matches: query.includes('coarse'),
       media: query,
@@ -340,9 +340,20 @@ describe('the bar', () => {
       removeListener: vi.fn(),
     })
     vi.spyOn(window, 'matchMedia').mockImplementation(coarse as unknown as typeof window.matchMedia)
+  }
+
+  it('writes a year as a number in place', async () => {
+    onTouch()
     renderPage()
     await userEvent.selectOptions(screen.getByLabelText('Anul ședințelor'), '2025')
     expect(lastWrittenSearch()).toEqual({ an: 2025 })
+  })
+
+  it('a year chosen over dates takes their place: the dates would win and the list would not change', async () => {
+    onTouch()
+    renderPage({ from: '2026-12-16', to: '2026-12-16', camera: 'senat' })
+    await userEvent.selectOptions(screen.getByLabelText('Anul ședințelor'), '2024')
+    expect(lastWrittenSearch()).toEqual({ an: 2024, camera: 'senat' })
   })
 })
 
@@ -800,6 +811,14 @@ describe('the interventions under a text search (owner, 22 Dec 2026)', () => {
     expect(container.querySelector('[data-steno-count]')).toHaveTextContent(/^Cele mai potrivite intervenții primele · căutare actualizată la 22 December 2026$/u)
     expect(container.querySelector('[data-steno-depth]')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Calendar' })).toBeNull()
+  })
+
+  it('clears a chosen year with the other filters: here the year is a choice, not the bound of the list', async () => {
+    useStenogrameSpeechSearch.mockReturnValue(answer())
+    renderPage({ ...words, an: 2019, camera: 'senat' })
+    currentSearch = { ...words, an: 2019, camera: 'senat' }
+    await userEvent.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
+    expect(lastWrittenSearch()).toEqual({ view: 'interventii' })
   })
 
   it('reads every year until one is chosen, and offers all the years with turns', () => {

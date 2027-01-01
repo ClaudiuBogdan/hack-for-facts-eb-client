@@ -130,6 +130,12 @@ describe('selectRosterMembers', () => {
     expect(selectRosterMembers(members, { q: 'baisanu' })).toHaveLength(1)
   })
 
+  it('matches the name as the page prints it, and as the source lists it', () => {
+    const roster = [member({ memberId: '1', firstName: 'Mircea', lastName: 'Abrudean' }), member({ memberId: '2', firstName: 'Mircea', lastName: 'Popa' })]
+    for (const q of ['Mircea Abrudean', 'Abrudean Mircea', 'mircea  abru']) expect(selectRosterMembers(roster, { q }).map((m) => m.memberId)).toEqual(['1'])
+    expect(selectRosterMembers(roster, { q: 'mircea ionescu' })).toEqual([])
+  })
+
   it('filters by county slug', () => {
     expect(selectRosterMembers(members, { judet: 'olt' })).toHaveLength(2)
   })

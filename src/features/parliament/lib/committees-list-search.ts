@@ -37,9 +37,9 @@ const CHAMBERS: ReadonlySet<string> = new Set(['all', 'camera_deputatilor', 'sen
 const LEGISLATURES: ReadonlySet<string> = new Set([COMMITTEES_ALL_LEGISLATURES, ...COMMITTEE_LEGISLATURE_YEARS])
 const TYPES: ReadonlySet<string> = new Set(['all', 'permanent', 'special', 'joint'])
 
-const KEYS = ['chamber', 'legislatura', 'tip', 'q'] as const
+export const COMMITTEES_LIST_KEYS = ['chamber', 'legislatura', 'tip', 'q'] as const
 
-function readKey(key: (typeof KEYS)[number], value: unknown): string | number | undefined {
+function readKey(key: (typeof COMMITTEES_LIST_KEYS)[number], value: unknown): string | number | undefined {
   switch (key) {
     case 'chamber':
       return typeof value === 'string' && CHAMBERS.has(value) ? value : undefined
@@ -57,7 +57,7 @@ function readKey(key: (typeof KEYS)[number], value: unknown): string | number | 
 /** Tolerant: a value the list cannot read is dropped (`undefined`), never an error (an error is a 500 on the server). */
 export function parseCommitteesListSearch(search: Readonly<Record<string, unknown>>): CommitteesListSearch {
   const out: Record<string, string | number | undefined> = {}
-  for (const key of KEYS) {
+  for (const key of COMMITTEES_LIST_KEYS) {
     if (key in search) out[key] = readKey(key, search[key])
   }
   return out as CommitteesListSearch

@@ -13,9 +13,8 @@ import {
   agendaAccent,
   agendaBodyLabel,
   agendaResolutionLabel,
-  agendaSpan,
   formatAgendaDay,
-  formatAgendaDayRange,
+  formatAgendaDays,
   formatAgendaDayShort,
   isJointSittingTitle,
   partitionByDate,
@@ -46,8 +45,7 @@ export function AgendaDossierHeader({
 }) {
   const locale = useParliamentLocale()
   const { i18n } = useLingui()
-  const span = agendaSpan(agenda.sittings)
-  const range = formatAgendaDayRange(span.from, span.to, locale)
+  const days = formatAgendaDays(agenda.sittings, locale)
   const joint = isJointSittingTitle(agenda.title)
   const accent = agendaAccent(joint)
   const { dated, undated } = partitionByDate(agenda.sittings)
@@ -79,7 +77,7 @@ export function AgendaDossierHeader({
             {agendaBodyLabel(joint)}
           </p>
           <h1 tabIndex={-1} className="mt-1 text-2xl font-black leading-tight text-[#0b0c0c] sm:text-3xl dark:text-[var(--pnrr-fg)] focus:outline-none">
-            {range ?? t`Ședință fără dată publicată`}
+            {days ?? t`Ședință fără dată publicată`}
           </h1>
           <p className="mt-1 text-sm text-[#505a5f] dark:text-[var(--pnrr-muted)]">
             {agenda.approvedDate === undefined ? (

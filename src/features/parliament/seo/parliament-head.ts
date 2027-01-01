@@ -6,6 +6,8 @@ import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead, type BreadcrumbLevel, type RouteHeadImage, type SeoLocale } from '@/lib/page-head'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { createDegradedHeaders } from '@/lib/ssr/page-response'
+import { PARLIAMENT_BILLS_LIST_KEYS, PARLIAMENT_MEMBERS_LIST_KEYS, PARLIAMENT_VOTES_LIST_KEYS } from '@/schemas/parliament-search'
+import { COMMITTEES_LIST_KEYS } from '../lib/committees-list-search'
 import { parliamentListSection, type ParliamentListSectionId } from '../lib/parliament-sections'
 import { formatSittingHeadingDay, promisesFullText, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
 
@@ -382,12 +384,24 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
   },
 }
 
+/** The keys each list reads from its address; the main page reads none. Held to the lists' own schemas by a test. */
+const LIST_KEYS: Readonly<Record<ParliamentListPage, readonly string[]>> = {
+  hub: [],
+  voturi: PARLIAMENT_VOTES_LIST_KEYS,
+  proiecte: PARLIAMENT_BILLS_LIST_KEYS,
+  grupuri: PARLIAMENT_MEMBERS_LIST_KEYS,
+  comisii: COMMITTEES_LIST_KEYS,
+  agenda: ['pagina', 'an', 'q'],
+  stenograme: ['view', 'an', 'camera', 'vorbitor', 'persoana', 'from', 'to', 'q', 'disponibilitate'],
+}
+
 /**
- * Keys that leave a list on its page one: the language and page 1 written out. A page size is a view of its own
- * (seo-ssr, 9 Dec 2026): `noindex,follow`, as a filter or a later page is.
+ * Whether an address leaves a list on its page one: only the list's own keys count, and page 1 written out is page one.
+ * The language, another list's key and the tag of whoever shared the link (`fbclid`, `utm_*`) change nothing the reader
+ * sees. A page size is a view of its own (seo-ssr, 9 Dec 2026): `noindex,follow`, as a filter or a later page is.
  */
-export function isPageOne(search: Readonly<Record<string, unknown>>): boolean {
-  return Object.entries(search).every(([key, value]) => value === undefined || key === 'lang' || (key === 'page' && Number(value) === 1))
+export function isPageOne(search: Readonly<Record<string, unknown>>, page: ParliamentListPage): boolean {
+  return LIST_KEYS[page].every((key) => search[key] === undefined || (key === 'page' && Number(search[key]) === 1))
 }
 
 /**
@@ -410,7 +424,7 @@ export function buildParliamentListHead(input: {
     locale: input.locale,
     title: `${translator._(page.title)}${SITE_SUFFIX}`,
     description: translator._(page.description),
-    indexable: isPageOne(input.search),
+    indexable: isPageOne(input.search, input.page),
   })
 }
 
