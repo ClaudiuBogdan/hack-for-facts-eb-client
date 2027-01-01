@@ -324,8 +324,9 @@ export function ScrambleText({ children }: { readonly children: string }) {
     <>
       <span className="sr-only">{children}</span>
       {/* Server-rendered as the real heading. If the script never runs, this is
-          simply the heading, drawn twice and announced once. */}
-      <span aria-hidden="true" {...{ [SCRAMBLE_ATTR]: '' }}>
+          simply the heading, drawn twice and announced once. The landing's
+          head may have marked it before React came (`lib/early-count-script.ts`). */}
+      <span aria-hidden="true" suppressHydrationWarning {...{ [SCRAMBLE_ATTR]: '' }}>
         {children as ReactNode}
       </span>
     </>
