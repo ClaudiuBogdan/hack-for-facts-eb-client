@@ -206,8 +206,9 @@ const PRODUCT_PHRASES: Readonly<Record<string, readonly string[]>> = {
   tps00103: PENSIONS,
   // Counts people.
   spr_pns_ben: [...PENSIONS, 'pensionar', 'numar pensionar', 'beneficiar pensii'],
+  // Unemployment as a whole, before the tax traps that only name it in their titles.
   // Age groups and thousands of people are available in the table, beyond the chart's rate.
-  une_rt_a: ['somer', 'numar somer', 'tiner somer'],
+  une_rt_a: ['somaj', 'somer', 'numar somer', 'tiner somer'],
 }
 
 /**

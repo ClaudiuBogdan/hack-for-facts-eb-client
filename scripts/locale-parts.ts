@@ -15,7 +15,7 @@ const SECTIONS: Record<string, readonly string[]> = {
   budget: ['national-budget', 'budget-explorer'],
   elections: ['elections', 'alegeri'],
   justice: ['justice', 'justitie'],
-  statistics: ['statistics', 'ins'],
+  statistics: ['statistics', 'ins', 'eurostat'],
   maps: ['maps', 'map', 'advanced-map-analytics', 'advanced-map-datasets', 'budget-map', 'map-analysis', 'map-viewer', 'maps-hub'],
   charts: ['charts'],
   campaigns: ['campaigns', 'bugete-locale-2026', 'budget-2026', 'buget-national-2026', 'mos-craciun'],
