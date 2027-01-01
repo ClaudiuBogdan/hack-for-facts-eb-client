@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Skeleton } from '@/components/ui/skeleton'
 import { metricList } from '../explorer/labels'
 import { ReleaseContext } from '../explorer/publication'
@@ -11,6 +11,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { ArrowLeft, ChevronDown, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { officialUrl, topicsOf } from '@/features/eurostat/explorer/search/catalog-data'
+import { cn } from '@/lib/utils'
 import { Attribution } from './attribution'
 import type { Dataset } from './data'
 import { DatasetFacts } from './facts'
@@ -18,6 +19,7 @@ import { datasetTitle } from './titles'
 import { DatasetValues } from './values'
 
 const ExplorerPage = lazy(async () => ({ default: (await import('../explorer/comparison/page')).ExplorerPage }))
+const DatasetExplorer = lazy(async () => ({ default: (await import('./explore/explorer')).DatasetExplorer }))
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
@@ -30,7 +32,7 @@ export function DatasetPage({ dataset }: { readonly dataset: Dataset }) {
   if (dataset.available && metricList().some((metric) => metric.code.toUpperCase() === dataset.code)) {
     return <ComparedDataset key={dataset.code} dataset={dataset} />
   }
-  return <CatalogueEntry dataset={dataset} />
+  return <CatalogueEntry dataset={dataset} explores />
 }
 
 /** Only an explicitly defined indicator can represent a dataset in the EU comparison. */
@@ -83,8 +85,16 @@ function AllSeries({ dataset }: { readonly dataset: Loaded }) {
   )
 }
 
-function CatalogueEntry({ dataset }: { readonly dataset: Dataset }) {
+interface CatalogueEntryProps {
+  readonly dataset: Dataset
+  /** A dataset with values opens in the explorer. Not for one of the comparison whose release could not be read. */
+  readonly explores?: boolean
+}
+
+function CatalogueEntry({ dataset, explores = false }: CatalogueEntryProps) {
   const { i18n } = useLingui()
+  const client = useQueryClient()
+  const isExplored = explores && dataset.available
   const query = useLocation({ select: (location) => location.state.eurostatQuery })
   const title = datasetTitle(dataset, i18n.locale)
   const translation = i18n.locale === 'ro' ? dataset.metadata.unofficialRo : null
@@ -92,7 +102,7 @@ function CatalogueEntry({ dataset }: { readonly dataset: Dataset }) {
   const topic = path && topicsOf(path).pop()
 
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 pt-3 pb-28 sm:px-6 sm:pt-6">
+    <article className={cn('mx-auto w-full px-4 pt-3 pb-28 sm:px-6 sm:pt-6', isExplored ? 'max-w-6xl' : 'max-w-3xl')}>
       <nav className="flex flex-wrap items-center justify-between gap-x-4 border-b border-border pb-2">
         <Link
           to="/eurostat"
@@ -132,21 +142,67 @@ function CatalogueEntry({ dataset }: { readonly dataset: Dataset }) {
         <Description key={dataset.publication + dataset.code} text={translation.description} />
       ) : null}
 
-      <div className="my-7 sm:my-9">
-        <DatasetFacts dataset={dataset} />
-      </div>
+      {isExplored ? null : (
+        <div className="my-7 sm:my-9">
+          <DatasetFacts dataset={dataset} />
+        </div>
+      )}
 
-      {dataset.available ? (
+      {explores && dataset.available ? (
+        <>
+          <div className="my-7 sm:my-9">
+            {dataset.cacheStatus === 'stale' ? (
+              <p role="status" className="mb-4 text-sm text-muted-foreground">
+                <Trans>
+                  Vezi datele salvate la{' '}
+                  {i18n.date(new Date(dataset.provenance.capturedAt), { dateStyle: 'medium', timeZone: 'UTC' })}.
+                  Verificarea actualizărilor este în așteptare.
+                </Trans>
+              </p>
+            ) : null}
+            <Suspense fallback={<Skeleton className="h-96 w-full" aria-label={title} role="status" />}>
+              <DatasetExplorer
+                key={`${dataset.publication}${dataset.snapshot ?? ''}${dataset.code}`}
+                dataset={dataset}
+              />
+            </Suspense>
+          </div>
+          <section aria-labelledby="eurostat-source" className="max-w-3xl space-y-5 border-t pt-5">
+            <h2 id="eurostat-source" className="text-lg font-semibold">
+              <Trans>Sursa</Trans>
+            </h2>
+            <DatasetFacts dataset={dataset} />
+            <OfficialTable dataset={dataset} />
+          </section>
+        </>
+      ) : dataset.available ? (
         <div className="space-y-8">
           <DatasetValues key={dataset.publication + dataset.code} dataset={dataset} />
           <OfficialTable dataset={dataset} />
         </div>
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-          <OfficialTable dataset={dataset} isPrimary />
-          <p className="text-sm text-pretty text-muted-foreground">
-            <Trans>Această versiune a catalogului nu include valorile. Tabelul oficial se deschide în engleză.</Trans>
+          <p role="status" className="text-sm text-pretty text-muted-foreground">
+            {dataset.cacheStatus === 'pending' ? (
+              <>
+                <Trans>Am solicitat datele. Prima încărcare poate dura câteva momente.</Trans>{' '}
+                <button
+                  type="button"
+                  className="font-medium text-primary underline underline-offset-4"
+                  onClick={() =>
+                    void client.refetchQueries({ queryKey: ['eurostat', 'dataset', dataset.code], type: 'active' })
+                  }
+                >
+                  <Trans>Verifică din nou</Trans>
+                </button>
+              </>
+            ) : dataset.cacheStatus === 'failed' ? (
+              <Trans>Nu am putut prelua datele. Încearcă din nou mai târziu sau deschide tabelul oficial.</Trans>
+            ) : (
+              <Trans>Această versiune a catalogului nu include valorile. Tabelul oficial se deschide în engleză.</Trans>
+            )}
           </p>
+          <OfficialTable dataset={dataset} isPrimary={dataset.cacheStatus !== 'pending'} />
         </div>
       )}
 

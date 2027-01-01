@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { HOME, percent } from '../chart/math'
 import { countryName, flagLabel, formatValue, type Metric } from '../labels'
 import geography from './geography.json'
-import { classOf, classesOf, flagGroups, rangeOf, thresholdsOf, type Classes } from './scale'
+import { bareValue, classOf, classesOf, flagGroups, rangeOf, thresholdsOf, type Classes } from './scale'
 
 /** `d` is the outline on a `width` × `height` sheet, from `top` to `bottom`; `x` and `y` are a point inside the country. */
 type Shape = {
@@ -110,11 +110,78 @@ type Props = {
   readonly onPeer: (geo: string) => void
 }
 
+/** The comparison of one indicator: the chosen state beside Romania, and the EU when none is chosen. */
+export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
+  const peerName = countryName(peer)
+  return (
+    <StatesMap
+      series={series}
+      year={year}
+      peer={peer}
+      // A second press on the chosen state goes back to the EU.
+      onChoose={(geo) => onPeer(peer === geo ? EU : geo)}
+      title={<Trans>Statele UE în {year}</Trans>}
+      unit={metric.unit}
+      format={(value) => formatValue(value, metric.id)}
+      print={(value) => bareValue(value, metric.id)}
+      note={<Trans>Culorile au aceleași praguri în toți anii.</Trans>}
+      hint={
+        peer === EU ? (
+          <Trans>Alege o țară pentru comparație.</Trans>
+        ) : (
+          <Trans>Alege din nou {peerName} pentru a reveni la UE-27.</Trans>
+        )
+      }
+    />
+  )
+}
+
+type MapProps = {
+  /** The states' values. The classes are made from all of them, so they can cover more than the year shown. */
+  readonly series: Pick<Series, 'observations'>
+  readonly year: number
+  /** Marked beside Romania. `EU`, which has no outline, marks Romania alone. */
+  readonly peer: string
+  readonly onChoose: (geo: string) => void
+  /** Romania can be chosen like any other state. */
+  readonly canChooseHome?: boolean
+  readonly title: ReactNode
+  readonly unit: string
+  /** A whole figure, with its unit sign where it has one. */
+  readonly format: (value: number) => string
+  /** A boundary between classes, without the sign. */
+  readonly print: (value: number) => string
+  /** The same under the colour strip, where there is little room. */
+  readonly printShort?: (value: number) => string
+  readonly digits?: number
+  /** With values below zero, the colours grade only those: right for a deficit, not for any other measure. */
+  readonly gradesDeficit?: boolean
+  /** What the classes stand for, among the notes. */
+  readonly note?: ReactNode
+  /** What a press on the map does. */
+  readonly hint: ReactNode
+}
+
 /**
  * The EU as a choropleth. At rest it marks only the two places compared, and names them where there is room; pointing
  * at a state, or reaching it with the keyboard, shows its figure. Exact classes and notes open from the colour key.
  */
-export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
+export function StatesMap({
+  series,
+  year,
+  peer,
+  onChoose,
+  canChooseHome = false,
+  title,
+  unit,
+  format,
+  print,
+  printShort = print,
+  digits,
+  gradesDeficit,
+  note,
+  hint,
+}: MapProps) {
   const id = useId()
   const uid = id.replace(/\W/gu, '')
   const hatchId = `hatch-${uid}`
@@ -123,23 +190,19 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
   const [focused, setFocused] = useState<string | null>(null)
   // Escape closes the reading; the focused state keeps its outline.
   const [dismissed, setDismissed] = useState(false)
-  const classes = classesOf(series)
+  const classes = classesOf(series, { digits, gradesDeficit })
   const points = STATES.map((geo) => getPoint(series, geo, year))
-  const peerName = countryName(peer)
   // Romania is painted last, over a border it shares with the peer.
-  const pinned = peer === EU ? [HOME] : [peer, HOME]
+  const pinned = canChooseHome ? (peer === EU ? [] : [peer]) : peer === EU || peer === HOME ? [HOME] : [peer, HOME]
   const read = hovered ?? (dismissed ? null : focused)
   // The reading carries the name of its state, so the name at rest and its leader give way to it.
   const named = pinned.filter((geo) => geo !== read)
   const marked = [...new Set([...pinned, hovered, focused])].filter((geo) => geo !== null)
 
-  // A second press on the chosen state goes back to the EU.
-  const choose = (geo: string) => onPeer(peer === geo ? EU : geo)
-
   return (
     <section aria-labelledby={`${id}-title`} className="@container min-w-0">
       <h2 id={`${id}-title`} className="sr-only">
-        <Trans>Statele UE în {year}</Trans>
+        {title}
       </h2>
 
       <div className="relative mx-auto max-w-xl">
@@ -173,13 +236,13 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
 
           {points.map((point) => {
             const { geo, value } = point
-            const own = geo === HOME
+            const own = geo === HOME && !canChooseHome
             const { x, y } = SHAPES[geo]
             const target = TARGETS[geo]
             return (
               <g
                 key={geo}
-                aria-label={spokenOf(point, metric)}
+                aria-label={spokenOf(point, format)}
                 onPointerEnter={(event) => {
                   // A tap chooses the state, and the page then prints its figure.
                   if (event.pointerType !== 'touch') setHovered(geo)
@@ -193,7 +256,7 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
                       'aria-pressed': peer === geo,
                       // The thick outline drawn below is the focus mark; a box around a country is not.
                       className: 'cursor-pointer outline-none',
-                      onClick: () => choose(geo),
+                      onClick: () => onChoose(geo),
                       onFocus: (event: FocusEvent<SVGGElement>) => {
                         if (!event.currentTarget.matches(':focus-visible')) return
                         setFocused(geo)
@@ -209,7 +272,7 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
                         }
                         if (event.key !== 'Enter' && event.key !== ' ') return
                         event.preventDefault()
-                        if (!event.repeat) choose(geo)
+                        if (!event.repeat) onChoose(geo)
                       },
                     })}
               >
@@ -254,25 +317,29 @@ export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
           {named.map((geo) => (
             <Name key={geo} geo={geo} />
           ))}
-          {read === null ? null : <Reading point={getPoint(series, read, year)} metric={metric} />}
+          {read === null ? null : <Reading point={getPoint(series, read, year)} format={format} />}
         </div>
       </div>
 
-      <ColorKey classes={classes} metric={metric} points={[getPoint(series, EU, year), ...points]} hatchId={hatchId}>
-        {peer === EU ? (
-          <Trans>Alege o țară pentru comparație.</Trans>
-        ) : (
-          <Trans>Alege din nou {peerName} pentru a reveni la UE-27.</Trans>
-        )}
+      <ColorKey
+        classes={classes}
+        unit={unit}
+        print={print}
+        printShort={printShort}
+        note={note}
+        points={[getPoint(series, EU, year), ...points]}
+        hatchId={hatchId}
+      >
+        {hint}
       </ColorKey>
     </section>
   )
 }
 
 /** „Belgia, −5,2%, provizoriu": the whole reading of a state, for its accessible name. */
-function spokenOf({ geo, value, flag }: Observation, metric: Metric): string {
+function spokenOf({ geo, value, flag }: Observation, format: MapProps['format']): string {
   if (value === null) return `${countryName(geo)}, ${t`fără valoare`}`
-  return [countryName(geo), formatValue(value, metric.id), flagLabel(flag)].filter(Boolean).join(', ')
+  return [countryName(geo), format(value), flagLabel(flag)].filter(Boolean).join(', ')
 }
 
 type OutlineProps = {
@@ -385,7 +452,7 @@ function spanOf(geo: string): {
  * The figure of the state pointed at or focused, clear of the state itself. It is HTML, so the text keeps its size when
  * the map shrinks. Shifting it left by the same fraction as its anchor keeps it between the sides at any width.
  */
-function Reading({ point, metric }: { readonly point: Observation; readonly metric: Metric }) {
+function Reading({ point, format }: { readonly point: Observation } & Pick<MapProps, 'format'>) {
   const { geo, value, flag } = point
   const { top, bottom } = spanOf(geo)
   const across = SHAPES[geo].x / WIDTH
@@ -403,9 +470,7 @@ function Reading({ point, metric }: { readonly point: Observation; readonly metr
       )}
     >
       {countryName(geo)}
-      <span className="ml-2 tabular-nums">
-        {value === null ? <Trans>fără valoare</Trans> : formatValue(value, metric.id)}
-      </span>
+      <span className="ml-2 tabular-nums">{value === null ? <Trans>fără valoare</Trans> : format(value)}</span>
       {value !== null && flag !== '' ? (
         <span className="mt-1.5 block font-normal text-muted-foreground">{flagLabel(flag)}</span>
       ) : null}
@@ -413,9 +478,9 @@ function Reading({ point, metric }: { readonly point: Observation; readonly metr
   )
 }
 
-type ColorKeyProps = {
+type ColorKeyProps = Pick<MapProps, 'unit' | 'print' | 'note'> & {
   readonly classes: Classes
-  readonly metric: Metric
+  readonly printShort: MapProps['print']
   readonly points: readonly Observation[]
   readonly hatchId: string
   /** What a press on the map does, printed under the key. */
@@ -423,10 +488,10 @@ type ColorKeyProps = {
 }
 
 /** The strip prints the thresholds between colours; which side holds each one, and the notes, are a press away. */
-function ColorKey({ classes, metric, points, hatchId, children }: ColorKeyProps) {
+function ColorKey({ classes, unit, print, printShort, note, points, hatchId, children }: ColorKeyProps) {
   const { breaks, signed } = classes
   const steps = [...(signed ? [null] : []), ...Array.from({ length: breaks.length + 1 }, (_, step) => step)]
-  const thresholds = [...(signed ? ['0'] : []), ...thresholdsOf(classes, metric.id)]
+  const thresholds = [...(signed ? ['0'] : []), ...thresholdsOf(classes, printShort)]
   const missing = points.filter(({ geo, value }) => geo !== EU && value === null)
   const missingCount = missing.length
   const namesOf = (geos: readonly string[]) => geos.map(countryName).join(', ')
@@ -434,7 +499,7 @@ function ColorKey({ classes, metric, points, hatchId, children }: ColorKeyProps)
   return (
     <div className="mx-auto mt-2 max-w-sm text-xs text-muted-foreground @xl:mt-0">
       <div className="flex items-center justify-between gap-4">
-        <span>{metric.unit}</span>
+        <span>{unit}</span>
         <Popover>
           <PopoverTrigger asChild>
             {/* On a phone the target is taller than the row it sits in. */}
@@ -450,10 +515,10 @@ function ColorKey({ classes, metric, points, hatchId, children }: ColorKeyProps)
             aria-label={t`Praguri și note`}
             className="max-h-(--radix-popover-content-available-height) space-y-3 overflow-y-auto text-xs leading-relaxed"
           >
-            <p className="font-semibold">{metric.unit}</p>
+            <p className="font-semibold">{unit}</p>
             <ul className="space-y-1.5">
               {steps.map((step) => {
-                const { label, spoken } = rangeOf(classes, step, metric.id)
+                const { label, spoken } = rangeOf(classes, step, print)
                 return (
                   <li key={step ?? 'not-negative'} className="flex items-center gap-2.5 tabular-nums">
                     <span className={cn('h-3 w-5 shrink-0', toneOf(classes, step).swatch)} aria-hidden="true" />
@@ -464,9 +529,7 @@ function ColorKey({ classes, metric, points, hatchId, children }: ColorKeyProps)
               })}
             </ul>
             <div className="space-y-2 border-t pt-3 text-muted-foreground">
-              <p>
-                <Trans>Culorile au aceleași praguri în toți anii.</Trans>
-              </p>
+              {note ? <p>{note}</p> : null}
               {missingCount > 0 ? (
                 <p>
                   <span className="font-medium text-foreground">

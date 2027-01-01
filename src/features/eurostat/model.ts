@@ -57,7 +57,7 @@ export const EU = 'EU27_2020'
 
 const HOME = 'RO'
 
-export function getPoint(series: Series, geo: string, year: number): Observation {
+export function getPoint(series: Pick<Series, 'observations'>, geo: string, year: number): Observation {
   return (
     series.observations.find((point) => point.geo === geo && point.year === year) ?? {
       geo,
@@ -75,8 +75,6 @@ export function getYears(series: Series): readonly number[] {
 /** Latest year with a value for both Romania and `peer`, else the latest year in the series. */
 export function latestCommonYear(series: Series, peer: string): number {
   const years = getYears(series)
-  const common = years.filter((year) =>
-    [HOME, peer].every((geo) => getPoint(series, geo, year).value !== null)
-  )
+  const common = years.filter((year) => [HOME, peer].every((geo) => getPoint(series, geo, year).value !== null))
   return Math.max(...(common.length > 0 ? common : years))
 }

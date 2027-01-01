@@ -252,6 +252,7 @@ function DatasetRow({
       ) : (
         <Link
           to="/eurostat/$code"
+          preload={false}
           params={{ code: product.code }}
           search={{ publication }}
           state={{ eurostatQuery: returnQuery }}

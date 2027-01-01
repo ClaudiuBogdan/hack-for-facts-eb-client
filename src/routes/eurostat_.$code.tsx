@@ -33,7 +33,8 @@ const tabTitle = (title: string, code: string): string => `${title} (${code}) �
 
 /**
  * `/eurostat/$code` — one dataset of the published Eurostat catalogue. `publication` pins the release, as on
- * `/eurostat`; without it the latest catalogue answers. A damaged pin, a release that is not published and a code outside
+ * `/eurostat`; without it the latest catalogue answers. `snapshot` pins the version of values that are kept apart from the
+ * release. A damaged pin, a release that is not published and a code outside
  * its catalogue are a 404, never another release. Any other failure is a 503 that the page lets the reader retry.
  *
  * The server puts the dataset in the query cache, which carries it to the browser. One that fails is taken out again, or
@@ -50,12 +51,16 @@ export const Route = createFileRoute('/eurostat_/$code')({
   },
   loaderDeps: ({ search }) => ({
     publication: (search as Record<string, unknown>).publication,
+    snapshot: (search as Record<string, unknown>).snapshot,
   }),
-  loader: async ({ context, params, deps, abortController }): Promise<LoaderData> => {
+  loader: async ({ context, params, deps, abortController, preload }): Promise<LoaderData> => {
     const { code } = params
     const publication = readPin(deps.publication)
-    if (publication === null || !DATASET_CODE.test(code)) throw notFound()
-    const options = datasetQueryOptions({ code, publication })
+    const snapshot = readPin(deps.snapshot)
+    if (publication === null || snapshot === null || !DATASET_CODE.test(code)) throw notFound()
+    // A speculative navigation must never ask the raw worker to fetch values.
+    if (preload) return {}
+    const options = datasetQueryOptions({ code, publication, snapshot })
     if (!shouldBlockLoaderForSsr()) {
       void context.queryClient.prefetchQuery(options)
       const known = context.queryClient.getQueryData(options.queryKey)
@@ -65,7 +70,7 @@ export const Route = createFileRoute('/eurostat_/$code')({
       const dataset = await context.queryClient.fetchQuery({
         ...options,
         queryFn: () =>
-          fetchDataset({ code, publication, signal: withDeadline(abortController.signal, SSR_DEADLINE_MS) }),
+          fetchDataset({ code, publication, snapshot, signal: withDeadline(abortController.signal, SSR_DEADLINE_MS) }),
         retry: false,
       })
       return { title: datasetTitle(dataset, context.locale) }
@@ -107,15 +112,22 @@ function DatasetRoute() {
   const { code = '' } = useParams({ strict: false })
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
   const publication = readPin(search.publication)
-  return publication === null || !DATASET_CODE.test(code) ? (
+  const snapshot = readPin(search.snapshot)
+  return publication === null || snapshot === null || !DATASET_CODE.test(code) ? (
     <DatasetMissing />
   ) : (
-    <PublishedDataset code={code} publication={publication} />
+    <PublishedDataset code={code} publication={publication} snapshot={snapshot} />
   )
 }
 
-function PublishedDataset({ code, publication }: { readonly code: string; readonly publication?: string }) {
-  const dataset = useQuery(datasetQueryOptions({ code, publication }))
+interface PublishedDatasetProps {
+  readonly code: string
+  readonly publication?: string
+  readonly snapshot?: string
+}
+
+function PublishedDataset({ code, publication, snapshot }: PublishedDatasetProps) {
+  const dataset = useQuery(datasetQueryOptions({ code, publication, snapshot }))
   const { i18n } = useLingui()
   // In the browser the head comes before the read.
   useClientDocumentTitle(dataset.data ? tabTitle(datasetTitle(dataset.data, i18n.locale), code) : null)
@@ -156,7 +168,7 @@ function PublishedDataset({ code, publication }: { readonly code: string; readon
 /** With a pin, the API does not say whether the release or the dataset is missing. The reader decides what to open. */
 function DatasetMissing() {
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
-  const isPinned = search.publication !== undefined
+  const isPinned = search.publication !== undefined || search.snapshot !== undefined
   return (
     <Notice title={<Trans>Setul de date nu a fost găsit</Trans>}>
       <p>
@@ -172,7 +184,14 @@ function DatasetMissing() {
       <div className="flex flex-wrap gap-2">
         {isPinned ? (
           <Button asChild variant="outline" className="h-11 sm:h-9">
-            <Link to="." search={(previous: Record<string, unknown>) => ({ ...previous, publication: undefined })}>
+            <Link
+              to="."
+              search={(previous: Record<string, unknown>) => ({
+                ...previous,
+                publication: undefined,
+                snapshot: undefined,
+              })}
+            >
               <Trans>Deschide ultima versiune</Trans>
             </Link>
           </Button>

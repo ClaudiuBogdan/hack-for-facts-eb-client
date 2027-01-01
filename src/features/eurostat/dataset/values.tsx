@@ -19,7 +19,7 @@ export function DatasetValues({ dataset }: { readonly dataset: Loaded }) {
   const [pages, setPages] = useState([0])
   const after = pages[pages.length - 1]
   const series = useQuery({
-    queryKey: ['eurostat', 'series', dataset.publication, dataset.code, filters, after],
+    queryKey: ['eurostat', 'series', dataset.publication, dataset.snapshot ?? null, dataset.code, filters, after],
     queryFn: ({ signal }) => readSeries(dataset, filters, after, signal),
     staleTime: Infinity,
     retry: (attempt, error) => attempt < 1 && !(error instanceof SeriesUnavailable),
@@ -102,7 +102,7 @@ function Axis({
 }) {
   const [active, setActive] = useState(false)
   const codes = useInfiniteQuery({
-    queryKey: ['eurostat', 'members', dataset.publication, dataset.code, axis],
+    queryKey: ['eurostat', 'members', dataset.publication, dataset.snapshot ?? null, dataset.code, axis],
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => readMembers(dataset, axis, pageParam, signal),
     getNextPageParam: (page) => page.next,

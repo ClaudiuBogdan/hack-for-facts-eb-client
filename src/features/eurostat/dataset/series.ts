@@ -9,6 +9,7 @@ export type Filters = Readonly<Record<string, string>>
 
 const page = z.object({
   publication: z.string(),
+  snapshot: z.string().optional(),
   code: z.string(),
   available: z.literal(true),
   next: z.number().int().positive().nullable(),
@@ -27,25 +28,35 @@ const observation = z.discriminatedUnion('status', [
       .refine((v) => Number.isFinite(Number(v))),
   }),
 ])
-const series = page.extend({
-  items: z.array(z.object({ dimensions: z.record(z.string(), z.string()), observations: z.array(observation) })).max(1),
-})
-export type Row = z.infer<typeof series>['items'][number]
-const members = page.extend({ axis: z.string(), items: z.array(z.object({ code: z.string() })) })
+const row = z.object({ dimensions: z.record(z.string(), z.string()), observations: z.array(observation) })
+const series = page.extend({ items: z.array(row).max(1) })
+export const seriesPage = page.extend({ items: z.array(row).max(100) })
+export type Row = z.infer<typeof row>
+export type Point = Row['observations'][number]
+export const members = page.extend({ axis: z.string(), items: z.array(z.object({ code: z.string() })) })
 
-async function readPage(dataset: Loaded, operation: 'series' | 'members', params: Filters, signal: AbortSignal) {
+/** One page of a pinned release. A refused selection is `SeriesUnavailable`; every other failure can be retried. */
+export async function readPage(
+  dataset: Loaded,
+  operation: 'series' | 'members',
+  params: Filters,
+  signal: AbortSignal
+): Promise<unknown> {
   const search = new URLSearchParams({ code: dataset.code, publication: dataset.publication, ...params })
+  if (dataset.snapshot !== undefined) search.set('snapshot', dataset.snapshot)
   const response = await fetchPublicApi(`${getApiBaseUrl()}/api/v1/eurostat/${operation}?${search}`, {
     signal,
     referrerPolicy: API_FETCH_REFERRER_POLICY,
   })
-  if (operation === 'series' && [400, 413].includes(response.status)) throw new SeriesUnavailable()
+  const isSelection = operation === 'series' || params.filters !== undefined
+  if (isSelection && [400, 413].includes(response.status)) throw new SeriesUnavailable()
   if (!response.ok) throw new Error('Eurostat read failed')
   const result: unknown = await response.json()
   const header = page.parse(result)
   if (
     header.publication !== dataset.publication ||
     header.code !== dataset.code ||
+    header.snapshot !== dataset.snapshot ||
     (header.next !== null && header.next <= Number(params.after))
   )
     throw new Error('Unexpected Eurostat page')
@@ -76,7 +87,7 @@ export async function readMembers(dataset: Loaded, axis: string, after: number, 
 export function downloadSeries(dataset: Loaded, row: Row) {
   const dimensions = dataset.axes.map(({ axis }) => axis)
   const rows = [
-    ['dataset', ...dimensions, 'period', 'value', 'flag', 'publication', 'accessed', 'source'],
+    ['dataset', ...dimensions, 'period', 'value', 'flag', 'publication', 'snapshot', 'accessed', 'source'],
     ...row.observations.map(({ period, value, flag }) => [
       dataset.code,
       ...dimensions.map((axis) => row.dimensions[axis]),
@@ -84,6 +95,7 @@ export function downloadSeries(dataset: Loaded, row: Row) {
       value ?? '',
       flag,
       dataset.publication,
+      dataset.snapshot ?? '',
       dataset.provenance.capturedAt,
       dataset.sourceUrl,
     ]),
@@ -93,7 +105,7 @@ export function downloadSeries(dataset: Loaded, row: Row) {
     type: 'text/csv;charset=utf-8',
   })
   const link = document.createElement('a')
-  link.download = `${dataset.code}-${dataset.publication.slice(0, 12)}.csv`
+  link.download = `${dataset.code}-${(dataset.snapshot ?? dataset.publication).slice(0, 12)}.csv`
   link.href = URL.createObjectURL(file)
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 5000)

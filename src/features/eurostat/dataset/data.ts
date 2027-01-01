@@ -15,6 +15,8 @@ const count = z.number().int().nonnegative()
 const cellCount = z.string().regex(/^\d+$/u)
 
 const described = {
+  cacheStatus: z.enum(['pending', 'fresh', 'stale', 'pinned', 'held', 'failed']).optional(),
+  checkedAt: z.string().nullish(),
   publication: z.string().regex(RELEASE_ID),
   code: z.string().min(1),
   title: z.string().min(1),
@@ -39,6 +41,11 @@ const datasetSchema = z.discriminatedUnion('available', [
   z.object({
     ...described,
     available: z.literal(true),
+    /**
+     * Only for values kept apart from the release, which does not fix their version. Every later read sends it back, or
+     * a newer version could answer.
+     */
+    snapshot: z.string().regex(RELEASE_ID).optional(),
     provenance: z.object({ capturedAt: z.string() }),
     /** In the source's order. `sample` has only the first members. */
     axes: z.array(z.object({ axis: z.string(), count, sample: z.array(z.string()).readonly() })).readonly(),
@@ -72,13 +79,16 @@ interface DatasetRequest {
   readonly code: string
   /** Undefined asks the latest published catalogue. */
   readonly publication?: string
+  /** One exact version of values kept apart from the release. Undefined asks the latest. */
+  readonly snapshot?: string
   readonly signal?: AbortSignal
 }
 
 /** From our own published copy. Eurostat is never asked. */
-export async function fetchDataset({ code, publication, signal }: DatasetRequest): Promise<Dataset> {
+export async function fetchDataset({ code, publication, snapshot, signal }: DatasetRequest): Promise<Dataset> {
   const params = new URLSearchParams({ code })
   if (publication !== undefined) params.set('publication', publication)
+  if (snapshot !== undefined) params.set('snapshot', snapshot)
   const response = await fetchPublicApi(`${getApiBaseUrl()}/api/v1/eurostat/describe?${params}`, {
     signal,
     referrerPolicy: API_FETCH_REFERRER_POLICY,
@@ -93,16 +103,25 @@ export async function fetchDataset({ code, publication, signal }: DatasetRequest
   if (publication !== undefined && dataset.publication !== publication) {
     throw new Error('The Eurostat catalogue answered from another publication')
   }
+  if (snapshot !== undefined && (!dataset.available || dataset.snapshot !== snapshot)) {
+    throw new Error('The Eurostat catalogue answered with another version')
+  }
   // Printed as a link, so only a page of Eurostat's own data browser will do.
   return { ...dataset, sourceUrl: officialUrl(code, dataset.sourceUrl) }
 }
 
-/** A published release never changes. The latest one is also kept for the visit, so the page does not move. */
-export const datasetQueryOptions = ({ code, publication }: Omit<DatasetRequest, 'signal'>) =>
+/** An explicit snapshot stays fixed. Poll briefly for the first load or a stale copy, then stop. */
+export const datasetQueryOptions = ({ code, publication, snapshot }: Omit<DatasetRequest, 'signal'>) =>
   queryOptions({
-    queryKey: ['eurostat', 'dataset', code, publication ?? 'current'],
-    queryFn: ({ signal }) => fetchDataset({ code, publication, signal }),
-    staleTime: Infinity,
+    queryKey: ['eurostat', 'dataset', code, publication ?? 'current', ...(snapshot === undefined ? [] : [snapshot])],
+    queryFn: ({ signal }) => fetchDataset({ code, publication, snapshot, signal }),
+    staleTime: snapshot ? Infinity : 60_000,
+    refetchInterval: (query) => {
+      const current = query.state.data
+      if (snapshot || query.state.dataUpdateCount >= 10 || query.state.status === 'error') return false
+      if (current?.cacheStatus === 'pending') return query.state.dataUpdateCount < 5 ? 1500 : 5000
+      return current?.cacheStatus === 'stale' ? 5000 : false
+    },
     refetchOnReconnect: false,
     retry: (failures, error) => failures < 1 && !(error instanceof DatasetMissingError),
   })

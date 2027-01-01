@@ -28,6 +28,25 @@ Configure the client API base to point at the standalone server with Eurostat en
 
 The [search](../../../src/features/eurostat/explorer/search/) asks `GET /api/v1/eurostat/search` for the latest catalogue, whichever release the charts show. The first answer names a publication and the rest of that result list stays pinned to it. An empty search lists the whole catalogue a page at a time, and its first page carries the total. Text searches show only the number of rows listed. “Doar metadate” describes the named catalogue version, and a note appears when the charts use another one. Opening a newer release from the source tab also drops the cached searches. An official link opens the publisher's current table. No background browser request goes to Eurostat. See the [MCP plan](mcp-coverage.md) for what still needs qualification.
 
+## Datasets outside the comparison
+
+`/eurostat/$code` opens any other dataset with values in a [generic explorer](../../../src/features/eurostat/dataset/explore/). It shows one published series at a time and knows nothing about what the dataset measures:
+
+- The opening series is a row the API returned, for Romania where there is one. It is never put together from codes that may not occur together, and the page says that it was chosen automatically.
+- Codes are always printed. `codes.ts` adds a name only where a code means the same in every dataset.
+- Places are listed without ranks or differences, and groups of countries are kept apart. Amounts in national currency and base-year indices are not set side by side.
+- The map appears only for datasets with national data. Its classes are made from the one period shown.
+- The address holds `dims` (one object of dimension to code), `from`, `to`, `period` and `view`. `publication` and `snapshot` pin the version, and every read sends the snapshot back.
+- Filters on members and the period range are optional in the API. When they are refused, the page reads without them and applies the years itself.
+
+### Waiting for data
+
+An actual dataset visit can request values. Search and speculative navigation
+cannot. A pending result is checked briefly, then the reader can check again.
+If a saved version is due for a source check, keep showing it with the capture
+date. An explicit snapshot stays fixed, including in the CSV and later pages.
+No source check removes data.
+
 ## Geographic asset
 
 The [map generator](../../../scripts/build-eurostat-map.py) uses the [world-atlas 2.0.2 country file](https://github.com/topojson/world-atlas) derived from [public-domain Natural Earth boundaries](https://www.naturalearthdata.com/about/terms-of-use/) at 1:50 million. It checks the input digest, projects Europe into ETRS89 / LAEA Europe (EPSG:3035) and simplifies shared borders together. It checks for overlaps before and after simplification and locates a label anchor inside each member. The unlabelled land silhouette gives context without drawing boundaries outside the EU.
