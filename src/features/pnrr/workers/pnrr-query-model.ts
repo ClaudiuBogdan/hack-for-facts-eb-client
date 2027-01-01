@@ -74,23 +74,24 @@ const PROJECT_PAGE_SIZE_DEFAULT = 25
 const BENEFICIARY_PAGE_SIZE = 25
 const MAP_DETAIL_LIMIT = 100
 
+// Below zero "…" stands between the two limits: a dash beside a minus is hard to read.
 const GAP_BUCKETS = [
-  { min: -Infinity, max: -50, label: '< -50%', color: '#991b1b' },
-  { min: -50, max: -20, label: '-50% -> -20%', color: '#ef4444' },
-  { min: -20, max: 0, label: '-20% -> 0%', color: '#f59e0b' },
-  { min: 0, max: 20, label: '0% -> 20%', color: '#6f6f6f' },
-  { min: 20, max: 50, label: '20% -> 50%', color: '#3b82f6' },
-  { min: 50, max: 100, label: '50% -> 100%', color: '#1d4ed8' },
+  { min: -Infinity, max: -50, label: '< −50%', color: '#991b1b' },
+  { min: -50, max: -20, label: '−50 … −20%', color: '#ef4444' },
+  { min: -20, max: 0, label: '−20 … 0%', color: '#f59e0b' },
+  { min: 0, max: 20, label: '0–20%', color: '#6f6f6f' },
+  { min: 20, max: 50, label: '20–50%', color: '#3b82f6' },
+  { min: 50, max: 100, label: '50–100%', color: '#1d4ed8' },
   { min: 100, max: Infinity, label: '> 100%', color: '#16a34a' },
 ] as const
 
 const PROGRESS_BUCKETS = [
-  { min: 0, max: 10, label: '0% -> 10%', color: '#6f6f6f' },
-  { min: 10, max: 25, label: '10% -> 25%', color: '#d97706' },
-  { min: 25, max: 50, label: '25% -> 50%', color: '#f59e0b' },
-  { min: 50, max: 75, label: '50% -> 75%', color: '#3b82f6' },
-  { min: 75, max: 90, label: '75% -> 90%', color: '#1d4ed8' },
-  { min: 90, max: 100, label: '90% -> 100%', color: '#b6ff00' },
+  { min: 0, max: 10, label: '0–10%', color: '#6f6f6f' },
+  { min: 10, max: 25, label: '10–25%', color: '#d97706' },
+  { min: 25, max: 50, label: '25–50%', color: '#f59e0b' },
+  { min: 50, max: 75, label: '50–75%', color: '#3b82f6' },
+  { min: 75, max: 90, label: '75–90%', color: '#1d4ed8' },
+  { min: 90, max: 100, label: '90–100%', color: '#b6ff00' },
   { min: 100, max: Infinity, label: '> 100%', color: '#16a34a' },
 ] as const
 

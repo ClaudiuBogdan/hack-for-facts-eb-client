@@ -26,8 +26,8 @@ vi.mock('recharts', () => ({
 const HISTOGRAM: PnrrWorkerOverviewModel['histogram'] = {
   tech: {
     data: [
-      { label: '0% -> 10%', count: 0, value: 0, color: '#6f6f6f' },
-      { label: '50% -> 75%', count: 1, value: 100, color: '#3b82f6' },
+      { label: '0–10%', count: 0, value: 0, color: '#6f6f6f' },
+      { label: '50–75%', count: 1, value: 100, color: '#3b82f6' },
     ],
     countCoveragePercent: 50,
     valueCoveragePercent: 50,
