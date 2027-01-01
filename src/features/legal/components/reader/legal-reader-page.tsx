@@ -576,7 +576,8 @@ export function ActReadingLayout({
         ? { status: 'none' }
         : render.isError
           ? { status: 'failed', failure: render.error instanceof LegalRenderFailureError ? render.error.failure : { kind: 'transport', retryable: true } }
-          : render.isSuccess
+          : // Nothing is quoted from a text while it is asked for again: the answer may be that it is closed.
+            render.isSuccess && !render.askedAgain
             ? { status: 'ready', parts: render.data.kind === 'manifest' ? render.data.tldf.chunks.length : null }
             : { status: 'loading' },
     outline: { status: outlineQuery.isError ? 'failed' : outlineQuery.isSuccess ? 'ready' : 'loading', entries: outline },
