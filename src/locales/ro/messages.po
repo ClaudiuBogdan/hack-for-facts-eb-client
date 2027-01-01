@@ -52123,6 +52123,10 @@ msgstr "Paginile oficiale de pe care au fost preluate datele de mai sus."
 #~ msgid "până în"
 #~ msgstr "până în"
 
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:88
+msgid "Paid: financial progress, end of {paidMonth}"
+msgstr "Plătit: progres financiar, la sfârșitul lui {paidMonth}"
+
 #. placeholder {0}: filters.to ?? ''
 #. placeholder {0}: lastMonthText(snapshot)
 #. placeholder {0}: monthName(entry.month)

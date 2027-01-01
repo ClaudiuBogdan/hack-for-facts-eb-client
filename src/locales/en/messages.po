@@ -52127,6 +52127,10 @@ msgstr "The official pages the data above was taken from."
 #~ msgid "până în"
 #~ msgstr "to"
 
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:88
+msgid "Paid: financial progress, end of {paidMonth}"
+msgstr "Paid: financial progress, end of {paidMonth}"
+
 #. placeholder {0}: filters.to ?? ''
 #. placeholder {0}: lastMonthText(snapshot)
 #. placeholder {0}: monthName(entry.month)
