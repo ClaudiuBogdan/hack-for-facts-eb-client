@@ -523,11 +523,11 @@ describe("entities api", () => {
               entityCui: "123456",
               entityName: "Test Entity",
               reportType: "Executie bugetara detaliata",
-              mainCreditorCui: null,
+              mainCreditorCui: "654321",
               reportDate: "2024-12-31",
               reportingYear: 2024,
-              budgetSectorId: 1,
-              downloadLinks: [],
+              budgetSectorId: 2,
+              downloadLinks: ["https://example.test/report.xlsx"],
             },
           ],
           total: 1,
@@ -538,10 +538,17 @@ describe("entities api", () => {
 
       const result = await getReportsConnection({ entity_cui: "123456" });
 
-      expect(result.nodes[0]).toMatchObject({
-        report_id: "1",
-        reporting_year: 2024,
-      });
+      expect(result.nodes).toEqual([
+        {
+          report_id: "1",
+          reporting_year: 2024,
+          report_type: "Executie bugetara detaliata",
+          report_date: "2024-12-31",
+          download_links: ["https://example.test/report.xlsx"],
+          main_creditor: { cui: "654321", name: "654321" },
+          budgetSector: { sector_id: "2", sector_description: "2" },
+        },
+      ]);
     });
 
     it("maps report dates and commitment report labels to the redesign filter", async () => {
