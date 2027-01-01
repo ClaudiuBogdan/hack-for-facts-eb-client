@@ -6,8 +6,6 @@ import type { SeoLocale } from '@/lib/page-head'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { measureFromSearch, searchForMeasure } from '@/features/landing/lib/budget-map-measures'
 import { readAddressQuery, searchTermFromAddress, type AddressQuery } from '@/features/landing/lib/address-search-term'
-import { CHRISTMAS_ARRIVAL_SCRIPT } from '@/features/landing/lib/christmas-arrival-script'
-import { isChristmas } from '@/features/landing/lib/christmas-season'
 import { LANDING_SEARCH_SHORTCUT_SCRIPT } from '@/features/landing/lib/search-shortcut-script'
 
 /**
@@ -24,7 +22,6 @@ export const Route = createFileRoute('/')({
     harta: searchForMeasure(measureFromSearch(search.harta) ?? 'balance'),
     q: readAddressQuery(search.q),
   }),
-  loader: () => ({ christmas: isChristmas(new Date()) }),
   headers: () =>
     createPublicPageCacheHeaders({
       canonicalHtml: true,
@@ -32,14 +29,14 @@ export const Route = createFileRoute('/')({
       sharedMaxAgeSeconds: 3600,
       staleWhileRevalidateSeconds: 604800,
     }),
-  head: ({ match, loaderData }) => ({
+  head: ({ match }) => ({
     ...buildHomeHead({
       searchTerm: searchTermFromAddress(match.search.q),
       locale: (match.context as { readonly locale?: string } | undefined)?.locale === 'en' ? 'en' : 'ro',
       siteUrl: match.context?.siteUrl,
     }),
     // ⌘K is the search field's from the first paint, before the page's code has run (`search-shortcut-script.ts`).
-    scripts: [{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }, ...(loaderData?.christmas ? [{ children: CHRISTMAS_ARRIVAL_SCRIPT }] : [])],
+    scripts: [{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }],
   }),
 })
 
