@@ -218,7 +218,16 @@ describe('buildCompanyWebMcpTools', () => {
     })
     const tools = buildCompanyWebMcpTools(context({ shown }))
     expect((await run(tools, 'get_company_summary')).publicMoney).toMatchObject({ pnrrCommitments: { total: null, count: 2 } })
-    expect(await run(tools, 'get_company_public_money')).toMatchObject({ pnrrCommitments: { total: null, count: 2 } })
+    expect(await run(tools, 'get_company_public_money')).toMatchObject({ pnrrCommitments: { total: null, count: 2, listDay: null } })
+  })
+
+  it('dates PNRR commitments by the ministry’s list they come from', async () => {
+    const shown = companyProfile({
+      publicMoney: { totalRon: 900, flowCount: 1, byFlowType: [{ flowType: 'pnrr_commitment', totalRon: 900, count: 1 }], byYear: [], pnrrCommitmentsAsOf: '2026-03-01' },
+    })
+    const tools = buildCompanyWebMcpTools(context({ shown }))
+    expect((await run(tools, 'get_company_summary')).publicMoney).toMatchObject({ pnrrCommitments: { count: 1, listDay: '2026-03-01' } })
+    expect(await run(tools, 'get_company_public_money')).toMatchObject({ pnrrCommitments: { count: 1, listDay: '2026-03-01' } })
   })
 
   it('leaves the company’s first list out of the address, as the page’s toggle does', async () => {

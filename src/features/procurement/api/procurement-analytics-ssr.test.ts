@@ -78,6 +78,8 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
           void hold.then(() => resolve(answer))
         })
       }
+      // Direct purchases' ranking by supplier comes with its concentration.
+      if (op === 'AnalyticsSuppliers') return Promise.resolve({ r: [{ rankedBy: 'count', valueWithheldAssociationSum: null, buckets: [], meta: { disclosureKey: api.key } }], c: [{ supplierCount: null, top1Share: null, top5Share: null, meta: { disclosureKey: api.key } }] })
       if (op === 'AnalyticsConcentration') return Promise.resolve({ c: [{ supplierCount: null, top1Share: null, top5Share: null, meta: { disclosureKey: api.key } }] })
       return Promise.resolve({ n: [{ points: [], meta: { disclosureKey: api.key } }], v: [{ points: [], meta: { disclosureKey: api.key } }] })
     },
@@ -86,7 +88,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
 
 const analysis = () => api.calls.filter((call) => call.op.startsWith('Analytics') && call.op !== 'AnalyticsCpvDivisions')
 const cutoffReads = () => api.calls.filter((call) => call.op === 'ProcurementCutoff').length
-const rankings = () => analysis().filter((call) => call.op === 'AnalyticsRanking').length
+const rankings = () => analysis().filter((call) => call.op === 'AnalyticsRanking' || call.op === 'AnalyticsSuppliers').length
 const isRanking = (entry: { readonly key: readonly unknown[] }) => entry.key[2] === 'ranking'
 
 beforeEach(() => {
@@ -245,6 +247,8 @@ describe('readProcurementAnalyticsForSsr', () => {
       // A direct-purchase supplier ranking is not bounded, nor is a contract ranking by another dimension.
       const direct = render({ tip: 'directe', dupa: 'firma' })
       await vi.waitFor(() => expect(rankings()).toBe(3))
+      // It comes in one request with its concentration, neither read alone.
+      expect(analysis().filter((call) => call.op === 'AnalyticsSuppliers')).toHaveLength(1)
       const byCategory = render({ tip: 'contracte', dupa: 'diviziune' })
       await vi.waitFor(() => expect(rankings()).toBe(4))
       open()

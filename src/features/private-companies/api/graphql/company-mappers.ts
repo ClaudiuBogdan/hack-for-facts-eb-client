@@ -578,7 +578,7 @@ export function mapCompanyPublicMoney(raw: CompanyPublicMoneyResponse): PrivateC
  * Public money received as a payee. A company in no flow at all is never a zeroed sum: no flow, a null total, and the
  * period its direct purchases were read for; null when the API states no period either.
  */
-function mapPublicMoney(company: Pick<RawCompany, 'publicMoney' | 'directPurchaseCoverage'>): PrivateCompanyPublicMoney | null {
+function mapPublicMoney(company: Pick<RawCompany, 'publicMoney' | 'directPurchaseCoverage' | 'pnrrCommitmentsAsOf'>): PrivateCompanyPublicMoney | null {
   const coverage = company.directPurchaseCoverage
   const directPurchases = coverage ? { from: coverage.from, through: coverage.through, shown: coverage.state === 'COVERED' } : null
   const none = directPurchases ? { totalRon: null, flowCount: 0, byFlowType: [], byYear: [], directPurchases } : null
@@ -606,7 +606,7 @@ function mapPublicMoney(company: Pick<RawCompany, 'publicMoney' | 'directPurchas
   // A header total we could not parse says nothing about the per-flow rows,
   // which come from an independent aggregation — keep them.
   if (totalRon === null && byFlowType.length === 0) return none
-  return { totalRon, flowCount: money.flowCount, byFlowType, byYear, directPurchases }
+  return { totalRon, flowCount: money.flowCount, byFlowType, byYear, directPurchases, pnrrCommitmentsAsOf: company.pnrrCommitmentsAsOf ?? null }
 }
 
 function buildSources(company: RawCompany, registry: CompanyRegistryEnvelope): PrivateCompanySource[] {

@@ -142,7 +142,7 @@ function useCurrentId(id: string, read: ContractAwardRead | undefined) {
 function AwardFrame({ children }: { readonly children: ReactNode }) {
   const language = useLinkLanguage()
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <section className="relative border-b">
         <TwoLayerLattice idPrefix="contract-award" />
         <RuledFrame className="relative py-10 sm:py-14">
@@ -278,7 +278,7 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
   )
   return (
     // The pinned bar covers the top of the screen: a control reached backwards stops below it.
-    <div className="bg-background [&_:is(a,button)]:scroll-mt-16">
+    <div className="relative w-full overflow-x-clip bg-background [&_:is(a,button)]:scroll-mt-16">
       <AwardHead award={award}>
         <Notes award={award} />
       </AwardHead>

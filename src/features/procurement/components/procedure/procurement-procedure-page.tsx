@@ -39,7 +39,7 @@ export function ProcurementProcedurePage({ id, initialData }: { readonly id: str
 
   if (sheet) {
     return (
-      <div className="bg-background">
+      <div className="relative w-full overflow-x-clip bg-background">
         <ProcedureHead sheet={sheet} />
         <RuledFrame className="py-10 sm:py-14">
           <ProcedureBlock sheet={sheet} />
@@ -49,7 +49,7 @@ export function ProcurementProcedurePage({ id, initialData }: { readonly id: str
   }
   if (sheet === null) return <ProcedureMissing id={id} />
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <ProcedureHeadPending>
         {query.isError ? (
           <div className="mt-8">
@@ -69,7 +69,7 @@ export function ProcurementProcedurePage({ id, initialData }: { readonly id: str
 /** The API answered and has no such notice — distinct from a failed read, which says nothing about the record. */
 function ProcedureMissing({ id }: { readonly id: string }) {
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <ProcedureHeadShell>
         <div role="status" className="mt-8 max-w-[60ch]">
           <FileQuestion className="size-6 text-muted-foreground" aria-hidden="true" />

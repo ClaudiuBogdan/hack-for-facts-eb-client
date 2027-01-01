@@ -188,7 +188,7 @@ function RedoLine({ purchase, redo }: { readonly purchase: DirectPurchase; reado
   const when = day && redo.date && daysBetween(day, redo.date) === 0 ? afterText(0) : whenText(redo.date)
   const value = redo.value !== null ? leiExact(redo.value) : null
   return (
-    <p className="mt-4 max-w-[60ch] border-l-2 border-emerald-700/60 pl-3 text-sm leading-relaxed text-foreground dark:border-emerald-300/60">
+    <p className="max-w-[60ch] border-l-2 border-emerald-700/60 pl-3 text-sm leading-relaxed text-foreground dark:border-emerald-300/60">
       <Link to="/procurement/direct-acquisitions/$id" params={{ id: redo.id }} search={language} className="font-medium underline underline-offset-4">
         {value ? <Trans>Refăcută {when}: aceeași achiziție, de la aceeași firmă, finalizată cu {value}.</Trans> : <Trans>Refăcută {when}: aceeași achiziție, de la aceeași firmă, finalizată.</Trans>}
       </Link>
@@ -213,7 +213,8 @@ function HeadFrame({ purchase, children }: { readonly purchase: DirectPurchase |
   )
 }
 
-export function DirectPurchaseHead({ purchase, redo }: { readonly purchase: DirectPurchase; readonly redo: DpOther | null }) {
+/** `redo` comes after the page: absent, there is none to look for; null, its room is kept, so that the page does not move when it comes. */
+export function DirectPurchaseHead({ purchase, redo }: { readonly purchase: DirectPurchase; readonly redo?: DpOther | null }) {
   const title = titleOf(purchase)
   const rest = titleRestText(purchase)
   return (
@@ -233,7 +234,7 @@ export function DirectPurchaseHead({ purchase, redo }: { readonly purchase: Dire
         <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
           <HeadSentence purchase={purchase} />
         </p>
-        {redo ? <RedoLine purchase={purchase} redo={redo} /> : null}
+        {redo === undefined ? null : <div className="mt-4 min-h-18 sm:min-h-12">{redo ? <RedoLine purchase={purchase} redo={redo} /> : null}</div>}
       </HeadFrame>
     </section>
   )

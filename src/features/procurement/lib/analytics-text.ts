@@ -158,7 +158,7 @@ export function populationGloss(tip: PopulationId): string {
 
 /** Said where a window reaches before the population compares with itself. */
 export function beforeComparableNote(tip: PopulationId, contractFloor: string | null): string {
-  if (tip === 'directe') return t`Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}.`
+  if (tip === 'directe') return t`Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}; dinainte pot apărea doar înregistrări izolate.`
   // Contracts and frameworks are counted from the API's floor (`meta.caAwardDayFrom`); the records before it exist, unpublished.
   if (contractFloor === null) return t`Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după.`
   const day = floorDayText(contractFloor)
