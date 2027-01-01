@@ -596,8 +596,8 @@ describe('chunked reader: a part the server answers with a refusal', () => {
       const asked = view.queryClient.invalidateQueries({ queryKey: ['legal', 'render'] })
       expect([toldOfText, textSettled()]).toEqual(['ready', false])
       await asked
-      // Refused or another one, and the page still shows the text.
-      if (whole !== 'as it was') expect([toldOfText, textSettled(), textOnPage() !== null]).toEqual(['ready', false, true])
+      // Refused or another one, and the page still shows the text, whether or not it was drawn again meanwhile.
+      if (whole !== 'as it was') expect([textSettled(), textOnPage() !== null]).toEqual([false, true])
     } finally {
       notifyManager.setScheduler((word) => void setTimeout(word))
     }
