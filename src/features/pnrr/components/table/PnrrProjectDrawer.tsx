@@ -42,7 +42,6 @@ import { PnrrProjectTitle, PnrrWithheldNote } from "../PnrrProjectTitle";
 import { PossibleDuplicateNote } from "../possible-duplicate";
 import { formatCurrency } from "@/lib/utils";
 import { pnrrSourcePageUrl } from "../../lib/pnrr-source-url";
-import { usePnrrDashboardReleaseId } from "../../lib/pnrr-release-context";
 
 export function PnrrProjectDrawer({
   project,
@@ -52,8 +51,6 @@ export function PnrrProjectDrawer({
   readonly onClose: () => void;
 }) {
   const currency = usePnrrCurrency();
-  // The API release the record comes from, named as in the catalog message.
-  const PNRR_FILESET_ID = usePnrrDashboardReleaseId() ?? "—";
   const paidMonth = getPaidMonth();
 
   if (!project) return null;
@@ -259,18 +256,11 @@ export function PnrrProjectDrawer({
             <h3 className="mb-2 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
               <Trans>Provenance</Trans>
             </h3>
-            <p className="text-sm leading-relaxed text-[var(--pnrr-muted)]">
-              <Trans>
-                MIPE PNRR project file set {PNRR_FILESET_ID}. This identifier
-                does not claim a source observation date. The official record
-                cards preserve the source unit and the published variants.
-              </Trans>
-            </p>
             <a
               href={pnrrSourcePageUrl(project.sourceUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-2 text-sm font-black text-[var(--pnrr-fg)] underline underline-offset-4"
+              className="inline-flex items-center gap-2 text-sm font-black text-[var(--pnrr-fg)] underline underline-offset-4"
             >
               <Trans>Open the official MIPE dashboard</Trans>
               <ExternalLink className="h-4 w-4" />

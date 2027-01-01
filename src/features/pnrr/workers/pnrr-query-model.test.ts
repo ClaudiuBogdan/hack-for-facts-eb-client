@@ -321,9 +321,34 @@ describe('buildOverviewSummary', () => {
     const counts = (metric: 'tech' | 'fin' | 'gap') =>
       Object.fromEntries(histogram[metric].data.map(({ label, count }) => [label, count]))
 
-    expect(counts('tech')).toMatchObject({ '90% -> 100%': 3, '> 100%': 2 })
-    expect(counts('fin')).toMatchObject({ '90% -> 100%': 2, '> 100%': 1 })
-    expect(counts('gap')).toMatchObject({ '50% -> 100%': 1, '> 100%': 1 })
+    expect(counts('tech')).toMatchObject({ '90–100%': 3, '> 100%': 2 })
+    expect(counts('fin')).toMatchObject({ '90–100%': 2, '> 100%': 1 })
+    expect(counts('gap')).toMatchObject({ '50–100%': 1, '> 100%': 1 })
+  })
+
+  it('names each bar as a range, not as a change from one percentage to another', () => {
+    const projects = [makeProject(1, { techProgress: 50, finProgress: 50 })]
+    const records = flattenPnrrProjectRecords(projects)
+    const { histogram } = buildOverviewSummary(
+      {
+        projects,
+        records,
+        beneficiaryPayments: [],
+        indicators: null,
+        exchangeRates: null,
+        projectCount: projects.length,
+        projectRecordCount: records.length,
+      },
+      projects,
+      records,
+      computeAggregates(projects),
+    )
+    const labels = (metric: 'tech' | 'fin' | 'gap') => histogram[metric].data.map(({ label }) => label)
+
+    const progress = ['0–10%', '10–25%', '25–50%', '50–75%', '75–90%', '90–100%', '> 100%']
+    expect(labels('tech')).toEqual(progress)
+    expect(labels('fin')).toEqual(progress)
+    expect(labels('gap')).toEqual(['< −50%', '−50 … −20%', '−20 … 0%', '0–20%', '20–50%', '50–100%', '> 100%'])
   })
 })
 

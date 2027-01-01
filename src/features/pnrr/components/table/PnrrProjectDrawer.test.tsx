@@ -63,6 +63,19 @@ describe('PnrrProjectDrawer', () => {
     else expect(section).toBeUndefined()
   })
 
+  it('gives the official source as a link, without the technical name of the data set', () => {
+    const { projects } = processPnrrApiObservations([makeObservation()])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+
+    const section = screen.getByRole('heading', { name: 'Provenance' }).parentElement
+    expect(section).toHaveTextContent(/^ProvenanceOpen the official MIPE dashboard$/)
+    expect(screen.getByRole('link', { name: 'Open the official MIPE dashboard' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\//))
+  })
+
   it('shows every record that raised a comparison, the largest first, and explains the comparison once', () => {
     const late = { physicalProgressRatio: 0.05, financialProgressRatio: 0.05, endDate: '2025-06-30' }
     const { projects } = processPnrrApiObservations([
