@@ -1060,6 +1060,8 @@ describe('LegislationActFinder', () => {
       expect(await screen.findAllByRole('link', { name: 'Articolul 5' })).toHaveLength(1)
       // the fragment is quoted as served, its opening words included, and a repeated fragment is drawn once
       expect(screen.getByText(/prima/).closest('p')).toHaveTextContent('„Articolul 5 prima renunțare”')
+      // three lines are shown and the rest is cut: a word longer than a line goes on in the next one
+      expect(screen.getByText(/prima/).closest('p')).toHaveClass('line-clamp-3', 'break-words')
       expect(screen.getAllByText(/a doua/)).toHaveLength(1)
     })
 
