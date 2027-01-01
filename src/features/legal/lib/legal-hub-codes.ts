@@ -5,6 +5,9 @@ import type { MessageDescriptor } from '@lingui/core'
  * The codes and basic laws on the legislation hub (spec docs/superpowers/specs/2026-11-29-legislation-hub-codes-design.md;
  * owner, 28–29 November 2026): the 16 acts, curated here, and the state of each one's text, read live from what the
  * server serves, so the band follows the server as texts land.
+ *
+ * The list also gives these acts their everyday name in the page's head (`knownAs`) and, through it, the page's quoting
+ * tool for agents (owner, 1 January 2027): an act added here gets both.
  */
 
 export type HubCode = {

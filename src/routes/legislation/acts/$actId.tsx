@@ -20,7 +20,7 @@ export type LegalActRouteLoaderData = {
   readonly act?: LegalActDetail | null
   /** What the head says, read from the act by the loader (the head builder never sees the act itself). */
   readonly seo?: LegalActSeoSnapshot
-  /** The act is open (`legalActAccess`): the page offers its quoting tool. */
+  /** The act is open (`legalActAccess`), or one of the main codes (`knownAs`): the page offers its quoting tool. */
   readonly quotable?: boolean
   /** The day in Bucharest at this read: the page's render on the server and its first one in the browser share it. */
   readonly today?: string
@@ -115,7 +115,8 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
     }
     if (act === null) throw notFound()
     const access = legalActAccess(await accessRead)
-    return { act, seo: buildLegalActSeoSnapshot(act, access), quotable: access.open, today: bucharestToday() } satisfies LegalActRouteLoaderData
+    const seo = buildLegalActSeoSnapshot(act, access)
+    return { act, seo, quotable: access.open || seo.knownAs !== null, today: bucharestToday() } satisfies LegalActRouteLoaderData
   },
   // A shell served past the SSR deadline is temporary: no-store for the browser and the CDN, and Retry-After.
   headers: ({ loaderData }) =>

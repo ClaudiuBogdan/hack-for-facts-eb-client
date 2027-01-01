@@ -156,6 +156,20 @@ describe('the act route status', () => {
     expect(await load('103524')).toMatchObject({ quotable })
   })
 
+  it.each([
+    ['one of them', '66150', 'Legea nr. 227/2015', { indexing: 'CLOSED', indexingReason: 'UNPLACED', subject: null }, true],
+    ['one of them, person-marked', '66150', 'Legea nr. 227/2015', PERSON_MARKED_READ, false],
+    ['one of them, without a signal', '66150', 'Legea nr. 227/2015', null, false],
+    ['one of them, of two answers that disagree', '66150', 'Legea nr. 227/2015', { indexing: 'OPEN', indexingReason: 'UNPLACED', subject: null }, false],
+    ['one of them, for a reason not known here', '66150', 'Legea nr. 227/2015', { indexing: 'CLOSED', indexingReason: 'SOMETHING_NEW', subject: null }, false],
+    ['its number under another citation', '66150', 'Legea nr. 228/2015', { indexing: 'CLOSED', indexingReason: 'UNPLACED', subject: null }, false],
+    ['its citation under another number', '66151', 'Legea nr. 227/2015', { indexing: 'CLOSED', indexingReason: 'UNPLACED', subject: null }, false],
+  ])('offers to quote the codes and basic laws of the hub too: %s', async (_case, actId, displayCitation, read, quotable) => {
+    fetchLegalActDetail.mockResolvedValueOnce({ ...legalActDetailFixture, actId, displayCitation })
+    fetchLegalActAccess.mockResolvedValueOnce(read)
+    expect(await load(actId)).toMatchObject({ quotable })
+  })
+
   it('carries the day in Bucharest, which is ahead of the server’s own at the turn of the year', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T22:30:00Z') })
     try {

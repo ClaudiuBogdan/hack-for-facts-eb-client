@@ -122,7 +122,7 @@ type Props = {
   readonly docOverride?: string
   /** `?nod=` — a document_nodes PATH deep link into this text. */
   readonly nod?: string
-  /** The server's signal says the act is open (`legalActAccess`): only then is its quoting tool offered. */
+  /** The act is open (`legalActAccess`) or one of the main codes (`knownAs`): only then is its quoting tool offered. */
   readonly quotable?: boolean
   /** What stands between the act's head and the reading bar, after the way past it to the text. */
   readonly underHead?: React.ReactNode
