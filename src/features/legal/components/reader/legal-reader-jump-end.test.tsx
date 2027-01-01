@@ -10,6 +10,7 @@
  * only while it waits (or after it failed, by the retry), never again once
  * on screen, and one part at a time.
  */
+import { notifyManager } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,9 +28,11 @@ import type { ReactNode } from 'react'
 
 /** What the page's quoting tool is told of the text. */
 let toldOfText = ''
+let textSettled: () => boolean = () => false
 vi.mock('../../agent/use-legal-act-agent-tools', () => ({
-  useLegalActAgentTools: ({ text }: { readonly text: { readonly status: string } }) => {
-    toldOfText = text.status
+  useLegalActAgentTools: (told: { readonly text: { readonly status: string }; readonly textSettled: () => boolean }) => {
+    toldOfText = told.text.status
+    textSettled = told.textSettled
   },
 }))
 
@@ -575,6 +578,47 @@ describe('chunked reader: a part the server answers with a refusal', () => {
     await waitFor(() => expect(document.querySelector('[id^="tldf-"]')).toBeNull(), { timeout: 15_000 })
     expect(toldOfText).toBe('failed')
     expect(screen.queryByRole('button', { name: /Reîncearcă partea|Încarcă partea/ })).toBeNull()
+  }, 60_000)
+
+  it.each([
+    ['as it was', 'ready'],
+    ['closed', 'failed'],
+    ['replaced', 'ready'],
+  ] as const)('tells the quoting tool at once that the text is asked for again, and that it is %s', async (whole, told) => {
+    const view = renderChunkedAct()
+    await partOneShown()
+    expect(textSettled()).toBe(true)
+    // The query's word to the page is held back: the tool asks the query itself.
+    const words: (() => void)[] = []
+    notifyManager.setScheduler((word) => void words.push(word))
+    try {
+      wholeText = whole
+      const asked = view.queryClient.invalidateQueries({ queryKey: ['legal', 'render'] })
+      expect([toldOfText, textSettled()]).toEqual(['ready', false])
+      await asked
+      // Refused or another one, and the page still shows the text.
+      if (whole !== 'as it was') expect([toldOfText, textSettled(), textOnPage() !== null]).toEqual(['ready', false, true])
+    } finally {
+      notifyManager.setScheduler((word) => void setTimeout(word))
+    }
+    await act(async () => words.forEach((word) => word()))
+    await waitFor(() => expect(toldOfText).toBe(told))
+    expect(textSettled()).toBe(whole !== 'closed')
+  }, 60_000)
+
+  it('has nothing of a text on the page as soon as a part is refused', async () => {
+    holdChunks.add(2)
+    renderChunkedAct()
+    await partOneShown()
+    answerOnce.set(2, { status: 403, error: 'RENDER_RESTRICTED' })
+    jumpPastTheEnd()
+    await waitFor(() => expect(held.has(2)).toBe(true))
+    held.get(2)?.()
+    // No timer and no other task in between.
+    for (let i = 0; i < 20; i += 1) await Promise.resolve()
+    expect(answerOnce.has(2)).toBe(false)
+    expect(document.querySelector('[id^="tldf-"]')).toBeNull()
+    expect(toldOfText).toBe('failed')
   }, 60_000)
 
   it('starts anew with the text that took the place of one of more parts', async () => {

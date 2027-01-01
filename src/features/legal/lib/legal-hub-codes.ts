@@ -7,7 +7,7 @@ import type { MessageDescriptor } from '@lingui/core'
  * server serves, so the band follows the server as texts land.
  *
  * The list also gives these acts their everyday name in the page's head (`knownAs`) and, through it, the page's quoting
- * tool for agents (owner, 1 January 2027): an act added here gets both.
+ * tool for agents (owner, 1 January 2027): an act added here gets both, as far as its signal and its citation allow.
  */
 
 export type HubCode = {
