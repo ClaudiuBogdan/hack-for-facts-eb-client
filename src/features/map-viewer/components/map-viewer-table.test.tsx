@@ -193,6 +193,28 @@ function cellsOf(name: string): Element[] {
   return [...row.children]
 }
 
+it('calls every cell of a refused series unavailable, in groups and in places, and leaves the others', async () => {
+  const { model } = await loadRecorded((state) => {
+    state.activeSeriesId = 'expenses'
+  })
+  // A series of group values: without the refusal, a place's cell under it is a dash.
+  const refusedSeriesIds = new Set(['expenses-metro'])
+  render(<MapViewerTable model={{ ...model, refusedSeriesIds }} mode="page" height={480} selected={null} onSelect={vi.fn()} />)
+  const columnOf = (id: string) => {
+    const label = model.series.find((series) => series.id === id)!.label
+    return screen.getAllByRole('columnheader').findIndex((header) => header.querySelector(`[title="${label}"]`) !== null)
+  }
+  const cellsUnder = () => screen.getAllByRole('rowheader').map((header) => [...header.closest('tr')!.children])
+  for (const view of [undefined, 'UATs']) {
+    if (view) fireEvent.click(screen.getByRole('radio', { name: view }))
+    for (const cells of cellsUnder()) {
+      expect(cells[columnOf('expenses-metro')]).toHaveTextContent('Serie indisponibilă')
+      expect(cells[columnOf('expenses-metro')]).not.toHaveTextContent('have data')
+      expect(cells[columnOf('expenses')]).not.toHaveTextContent('Serie indisponibilă')
+    }
+  }
+})
+
 describe('MapViewerTable on the recorded map with two group sets', () => {
   it.each([
     // The set's series and those of no set (population), as the reader may choose them.
@@ -641,10 +663,14 @@ describe('MapViewerTable interaction', () => {
       binsCanApply: true,
       activeNoDataConfig: undefined,
     }
-    renderTable({ workspace: null, model: { bins } })
+    const { unmount } = renderTable({ workspace: null, model: { bins } })
     expect(screen.getAllByRole('rowheader')).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'Mic' }))
     expect(screen.getAllByRole('rowheader').map((header) => header.textContent)).toEqual([expect.stringMatching(/^Comuna Alba/)])
+    unmount()
+    // A series the API refuses has no classes to choose.
+    renderTable({ workspace: null, model: { bins, refusedSeriesIds: new Set(['expenses']) } })
+    expect(screen.queryByRole('button', { name: 'Mic' })).toBeNull()
   })
 
   it('keeps its preferences out of localStorage', () => {

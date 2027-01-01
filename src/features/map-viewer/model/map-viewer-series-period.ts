@@ -1,5 +1,5 @@
 import type { MapSupportedSeries } from '@/schemas/advanced-map-analytics'
-import { seriesLineage } from '../map/map-viewer-layers'
+import { seriesLineage } from '@/lib/map-series/refused-series'
 
 /**
  * A series' period as the page writes it (the title card's meta line, the settings' list, the Analysis report's head):

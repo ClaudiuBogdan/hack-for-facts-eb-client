@@ -2863,6 +2863,7 @@ export function MapAnalyticsWorkspace({
           // The helper's last resort is the id, which means nothing to the author.
           return label === seriesId ? t`Untitled series` : label;
         },
+        hasInsDataset: (seriesId) => mapState.series.some((series) => series.id === seriesId && series.type === 'ins-series' && Boolean(series.datasetCode?.trim())),
         placeName: (sirutaCode) => placeNames.get(sirutaCode),
       }),
     [combinedWarnings, mapState.series, placeNames]

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@/test/test-utils'
 import * as format from '../stats/format'
+import { EMPTY_VECTOR } from '../model/report-model'
 import { summarize } from '../stats/stats'
 import { reportInput } from './__fixtures__/report-input'
 import { RelationsSection } from './relations-section'
@@ -27,7 +28,7 @@ const facts: SeriesFacts = {
 
 describe('RelationsSection', () => {
   it('formats the pairs’ table once: pointing at a row reformats no value (Astra r2)', () => {
-    render(<RelationsSection facts={facts} versus={population} versusVector={input.vectors.get('population')!} options={[population]} width={640} onVersusChange={() => {}} />)
+    render(<RelationsSection facts={facts} versus={population} versusVector={input.vectors.get('population')!} isVersusRefused={false} options={[population]} width={640} onVersusChange={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Table' }))
     fireEvent.click(screen.getByRole('button', { name: 'Show all (40)' }))
     const table = screen.getByRole('table', { name: 'The places with values in both series' })
@@ -40,5 +41,12 @@ describe('RelationsSection', () => {
     expect(formatted).not.toHaveBeenCalled()
     expect(rows[6]).toHaveClass('bg-muted/60')
     expect(rows[5]).not.toHaveClass('bg-muted/60')
+  })
+
+  it('calls a comparison series the API refuses unavailable, and still offers the others', () => {
+    render(<RelationsSection facts={facts} versus={population} versusVector={EMPTY_VECTOR} isVersusRefused options={[population]} width={640} onVersusChange={() => {}} />)
+    expect(screen.getByText('Serie indisponibilă')).toBeInTheDocument()
+    expect(screen.queryByText(/Too few places/)).toBeNull()
+    expect(screen.getByRole('combobox', { name: 'The series you compare with' })).toBeInTheDocument()
   })
 })
