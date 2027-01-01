@@ -242,6 +242,82 @@ describe('ActReadingLayout on legal_v2', () => {
     }
   })
 
+  it('leaves a reader who comes back from another law or version where the router put them, the page kept in place', async () => {
+    const landed: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      landed.push(this.id)
+    }
+    const view = renderShared(<div />, { queryClient: new QueryClient() })
+    // The router moves the reader between the page's drawing and the answer: to the top by a link, to their place by Back.
+    const show = async (scrollY: number, props: Partial<Parameters<typeof ActReadingLayout>[0]>) => {
+      let answer: () => void = () => undefined
+      vi.mocked(fetchLegalRender).mockImplementationOnce((documentId) => new Promise((resolve) => (answer = () => resolve(envelopeFor(documentId)))))
+      view.rerender(<ActReadingLayout act={legalActDetailV2Fixture} lead={null} fisa={null} {...props} />)
+      expect(blockOf(view.container)).toBeNull()
+      vi.stubGlobal('scrollY', scrollY)
+      await act(async () => answer())
+      await waitFor(() => expect(blockOf(view.container)).not.toBeNull())
+    }
+    try {
+      await show(0, { nod: '0.1.1.7' })
+      expect(landed).toEqual(['tldf-0.1.1.7'])
+      await show(0, { act: legalActDetailV2UnbridgedFixture })
+      await show(900, { nod: '0.1.1.7' })
+      expect(landed).toHaveLength(1)
+      await show(0, { docOverride: 'f900011' })
+      await show(900, { nod: '0.1.1.7' })
+      expect(landed).toHaveLength(1)
+      // Back before an old page id was looked up, of the other law or of this one.
+      for (const other of [legalActDetailV2UnbridgedFixture, legalActDetailV2Fixture]) {
+        vi.mocked(resolveLegalDocument).mockReturnValueOnce(new Promise(() => undefined))
+        view.rerender(<ActReadingLayout act={other} docOverride="777" lead={null} fisa={null} />)
+        await show(900, { nod: '0.1.1.7' })
+        expect(landed).toHaveLength(1)
+      }
+      // By a link from the other law, the same place is landed on.
+      await show(900, { act: legalActDetailV2UnbridgedFixture })
+      await show(0, { nod: '0.1.1.7' })
+      expect(landed).toEqual(['tldf-0.1.1.7', 'tldf-0.1.1.7'])
+    } finally {
+      vi.unstubAllGlobals()
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('leaves a reader who came back also when the contents, which place the provision, come after the text', async () => {
+    const landed: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      landed.push(this.id)
+    }
+    // The path asked for has no block of its own; the contents place it in `0.1.1.7`.
+    const nod = '0.1.1.7.99'
+    const entry = { documentId: 'f900012', path: '0.1.1.7', nodeKind: 'articol', label: 'Articolul 1', numberKey: null, numberStatus: null, depth: 7, orderIndex: 0, charStart: 0, charEnd: 10 }
+    const openAt = async (scrollY: number) => {
+      let contents: (entries: readonly (typeof entry)[]) => void = () => undefined
+      vi.mocked(fetchLegalOutline).mockReturnValueOnce(new Promise((resolve) => (contents = resolve as typeof contents)))
+      vi.stubGlobal('scrollY', scrollY)
+      const { open } = openings()
+      const view = open({ nod })
+      await waitFor(() => expect(blockOf(view.container)).not.toBeNull())
+      expect(view.container.querySelector(`[id="tldf-${nod}"]`)).toBeNull()
+      const before = landed.length
+      await act(async () => contents([entry]))
+      await screen.findByRole('navigation', { name: /Cuprinsul actului/ })
+      return { landings: landed.length - before, close: view.unmount }
+    }
+    try {
+      const byLink = await openAt(0)
+      expect(byLink.landings).toBe(1)
+      byLink.close()
+      expect((await openAt(900)).landings).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
   it('says on a return too that the text has no such provision', async () => {
     vi.stubGlobal('scrollY', 900)
     try {
