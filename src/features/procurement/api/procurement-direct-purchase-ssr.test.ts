@@ -28,6 +28,14 @@ vi.mock('../lib/direct-purchase-model', async (importOriginal) => {
   }
 })
 
+// Purchase pages in search engines or not (PROC-007): closed, as today, unless a test opens them.
+const search = vi.hoisted(() => ({ open: false }))
+vi.mock('../lib/purchase-records-search', () => ({
+  get PURCHASE_RECORDS_IN_SEARCH() {
+    return search.open
+  },
+}))
+
 const { readProcurementDirectPurchaseForSsr } = await import('./procurement-direct-purchase-ssr')
 const { DaReleaseOffError } = await import('./procurement-da-release-api')
 
@@ -36,6 +44,7 @@ const context = { partial: false } as unknown as DpContext
 
 describe('readProcurementDirectPurchaseForSsr (D6: nothing kept in the server process)', () => {
   beforeEach(() => {
+    search.open = false
     status.disclosureVersion.mockReset()
     api.fetchDirectPurchase.mockReset()
     api.fetchDirectPurchaseContext.mockReset()
@@ -43,7 +52,14 @@ describe('readProcurementDirectPurchaseForSsr (D6: nothing kept in the server pr
     page.fetchSupplierOwnPage.mockReset().mockResolvedValue('company')
   })
 
-  it('reads the purchase and its context on every render, the context by the code the purchase read just served', async () => {
+  it('leaves the context to the browser: the purchase and its supplier’s page alone', async () => {
+    api.fetchDirectPurchase.mockResolvedValue(purchaseOf('9000001'))
+    await expect(readProcurementDirectPurchaseForSsr('9000001')).resolves.toEqual({ id: '9000001', purchase: purchaseOf('9000001'), supplierOwnPage: 'company' })
+    expect(api.fetchDirectPurchaseContext).not.toHaveBeenCalled()
+  })
+
+  it('while the pages are in search, reads the purchase and its context on every render, the context by the code the purchase read just served', async () => {
+    search.open = true
     api.fetchDirectPurchase.mockResolvedValue(purchaseOf('9000001'))
     await expect(readProcurementDirectPurchaseForSsr('9000001')).resolves.toMatchObject({ id: '9000001', context })
     await readProcurementDirectPurchaseForSsr('9000001')
@@ -65,8 +81,11 @@ describe('readProcurementDirectPurchaseForSsr (D6: nothing kept in the server pr
       api.fetchDirectPurchase.mockResolvedValue(purchase)
       release.fetchPurchaseForPage.mockResolvedValue(purchase)
       const read = await readProcurementDirectPurchaseForSsr(purchase.id)
-      // The page has no context, said as such: never one read for the pair.
+      // The page has no context, said as such: never one read for the pair, in search or out.
       expect(read).toEqual({ id: purchase.id, purchase, context: null })
+      search.open = true
+      await expect(readProcurementDirectPurchaseForSsr(purchase.id)).resolves.toEqual(read)
+      search.open = false
     }
     expect(api.fetchDirectPurchaseContext).not.toHaveBeenCalled()
     // Nor is the page the site has about it looked up: the code goes into no further read.
@@ -82,7 +101,7 @@ describe('readProcurementDirectPurchaseForSsr (D6: nothing kept in the server pr
   it('reads which page the site has about the supplier, also for a purchase with no context to read', async () => {
     api.fetchDirectPurchase.mockResolvedValue(purchaseOf('9000004'))
     page.fetchSupplierOwnPage.mockResolvedValue('institution')
-    await expect(readProcurementDirectPurchaseForSsr('9000004')).resolves.toMatchObject({ context, supplierOwnPage: 'institution' })
+    await expect(readProcurementDirectPurchaseForSsr('9000004')).resolves.toMatchObject({ supplierOwnPage: 'institution' })
     expect(page.fetchSupplierOwnPage).toHaveBeenCalledWith('14837428', expect.any(AbortSignal))
 
     const { directPurchase } = await import('../lib/direct-purchase.fixture')
@@ -92,6 +111,7 @@ describe('readProcurementDirectPurchaseForSsr (D6: nothing kept in the server pr
   })
 
   it('a failed context or a failed supplier page leaves out itself alone', async () => {
+    search.open = true
     api.fetchDirectPurchase.mockResolvedValue(purchaseOf('9000005'))
     page.fetchSupplierOwnPage.mockRejectedValueOnce(new Error('down'))
     await expect(readProcurementDirectPurchaseForSsr('9000005')).resolves.toEqual({ id: '9000005', purchase: purchaseOf('9000005'), context })
@@ -110,7 +130,7 @@ describe('readProcurementDirectPurchaseForSsr (D6: nothing kept in the server pr
       expect(settled).not.toHaveBeenCalled()
       await vi.advanceTimersByTimeAsync(200)
       expect(settled).toHaveBeenCalled()
-      await expect(read).resolves.toEqual({ id: '9000006', purchase: purchaseOf('9000006'), context })
+      await expect(read).resolves.toEqual({ id: '9000006', purchase: purchaseOf('9000006') })
     } finally {
       vi.useRealTimers()
     }

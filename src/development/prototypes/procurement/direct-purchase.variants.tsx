@@ -195,7 +195,7 @@ function LiveContextNote({ fixture }: { readonly fixture: RawDaFixture }) {
 }
 
 function TargetSheet({ fixture, purchase }: { readonly fixture: RawDaFixture; readonly purchase: DirectPurchase }) {
-  const context = useProcurementDirectPurchaseContext(purchase)
+  const context = useProcurementDirectPurchaseContext(purchase, true)
   const day = dayOf(purchase)
   return (
     <>
@@ -204,7 +204,7 @@ function TargetSheet({ fixture, purchase }: { readonly fixture: RawDaFixture; re
         <DirectPurchaseBlock purchase={purchase} year={context.data?.year ?? (day ? Number(day.slice(0, 4)) : null)} />
       </RuledFrame>
       <LiveContextNote fixture={fixture} />
-      <DirectPurchaseContextBand purchase={purchase} context={{ data: context.data, isError: context.isError, retry: () => void context.refetch() }} />
+      <DirectPurchaseContextBand place={null} purchase={purchase} context={{ data: context.data, isError: context.isError, retry: () => void context.refetch() }} />
     </>
   )
 }

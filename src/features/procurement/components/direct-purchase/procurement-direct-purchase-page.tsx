@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
 import { Clock, FileQuestion } from 'lucide-react'
+import { useInView } from 'react-intersection-observer'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
@@ -13,7 +14,7 @@ import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { useProcurementRecordAgentTools } from '../../agent/use-procurement-agent-tools'
 import { DaReleaseOffError } from '../../api/procurement-da-release-api'
 import { useProcurementDirectPurchase, useProcurementDirectPurchaseContext, useProcurementSupplierOwnPage } from '../../hooks/use-procurement-direct-purchase'
-import { contextInputOf, dayOf, redoOf, type DirectPurchase, type DpContext } from '../../lib/direct-purchase-model'
+import { contextInputOf, dayOf, mayBeRedone, redoOf, type DirectPurchase, type DpContext } from '../../lib/direct-purchase-model'
 import { procurementDirectPurchaseKeys } from '../../lib/direct-purchase-keys'
 import { buildDirectPurchaseDocumentTitle } from '../../lib/procurement-page-titles'
 import type { SupplierOwnPage } from '../../lib/supplier-own-page'
@@ -27,7 +28,7 @@ import { DirectPurchaseHead, DirectPurchaseHeadPending, DirectPurchaseHeadShell 
  * much, when), the purchase (the institution's words, the value beside its
  * facts, the lines, the steps, delivery and payment, the source), and after
  * it, in its own tinted band, the context — the other purchases between the
- * two.
+ * two, read for a reader who comes near it.
  */
 
 export interface ProcurementDirectPurchaseInitialData {
@@ -36,7 +37,7 @@ export interface ProcurementDirectPurchaseInitialData {
   readonly id: string
   /** `null`: SEAP has no such record. Absent: not read on the server (a client-side navigation, or a failed read). */
   readonly purchase?: DirectPurchase | null
-  /** `null`: the purchase has no context to read. */
+  /** `null`: the purchase has no context to read. Absent: the page asks for it. */
   readonly context?: DpContext | null
   /** Absent: the supplier is never linked, or its page was not read. */
   readonly supplierOwnPage?: SupplierOwnPage
@@ -73,7 +74,15 @@ export function ProcurementDirectPurchasePage({ id, initialData }: { readonly id
 
   if (purchase) {
     const seed = initialData?.id === id ? initialData : undefined
-    return <DirectPurchaseSheet purchase={purchase} initialContext={seed?.context ?? undefined} initialSupplierOwnPage={seed?.supplierOwnPage} />
+    return (
+      <DirectPurchaseSheet
+        key={purchase.id}
+        purchase={purchase}
+        moving={movesTo(id, purchase) !== null}
+        initialContext={seed?.context ?? undefined}
+        initialSupplierOwnPage={seed?.supplierOwnPage}
+      />
+    )
   }
   if (purchase === null) return <DirectPurchaseMissing id={id} />
   if (notServed) return <DirectPurchaseNotServed />
@@ -97,22 +106,30 @@ export function ProcurementDirectPurchasePage({ id, initialData }: { readonly id
 
 function DirectPurchaseSheet({
   purchase,
+  moving,
   initialContext,
   initialSupplierOwnPage,
 }: {
   readonly purchase: DirectPurchase
+  /** The address is being replaced by the purchase's own: that page reads the context. */
+  readonly moving: boolean
   readonly initialContext?: DpContext
   readonly initialSupplierOwnPage?: SupplierOwnPage
 }) {
-  const contextQuery = useProcurementDirectPurchaseContext(purchase, initialContext)
-  const supplierOwnPage = useProcurementSupplierOwnPage(purchase, initialSupplierOwnPage)
   // Only while the purchase still has a context to read: a supplier withheld since must not keep its sales from a cached read (D6).
   const readable = contextInputOf(purchase) !== null
+  // The head names an offer's redo, found among the purchases around it (a legacy record's are never read): asked with
+  // the page. Any other purchase's context waits for a reader within a screen of its band; the place is there until the
+  // answer lands.
+  const seeksRedo = readable && purchase.money !== null && mayBeRedone(purchase)
+  const { ref: contextPlace, inView } = useInView({ rootMargin: '100% 0px', fallbackInView: true })
+  const contextQuery = useProcurementDirectPurchaseContext(purchase, !moving && (seeksRedo || inView), initialContext)
+  const supplierOwnPage = useProcurementSupplierOwnPage(purchase, initialSupplierOwnPage)
   const context = readable ? (contextQuery.data ?? null) : null
   const day = dayOf(purchase)
   return (
     <div className="relative w-full overflow-x-clip bg-background">
-      <DirectPurchaseHead purchase={purchase} redo={redoOf(purchase, context)} />
+      <DirectPurchaseHead purchase={purchase} redo={redoOf(purchase, context) ?? (seeksRedo ? null : undefined)} />
       <RuledFrame className="py-10 sm:py-14">
         <DirectPurchaseBlock purchase={purchase} year={context?.year ?? (day ? Number(day.slice(0, 4)) : null)} />
       </RuledFrame>
@@ -120,9 +137,15 @@ function DirectPurchaseSheet({
         purchase={purchase}
         context={{ data: readable ? contextQuery.data : null, isError: readable && contextQuery.isError, retry: () => void contextQuery.refetch() }}
         supplierOwnPage={supplierOwnPage}
+        place={contextPlace}
       />
     </div>
   )
+}
+
+/** The release's purchase a legacy address led to; null when the page stands at its own address. */
+function movesTo(id: string, purchase: DirectPurchase): DirectPurchase | null {
+  return purchase.money && purchase.id !== id ? purchase : null
 }
 
 /**
@@ -138,7 +161,7 @@ function useReleaseUrl(id: string, purchase: DirectPurchase | null | undefined) 
   const queryClient = useQueryClient()
   // The language itself, not the hook's object: a new object each render would run the effect again.
   const lang = useLinkLanguage()?.lang
-  const target = purchase && purchase.money && purchase.id !== id ? purchase : null
+  const target = purchase ? movesTo(id, purchase) : null
   useEffect(() => {
     if (!target) return
     const search = lang ? { lang } : undefined

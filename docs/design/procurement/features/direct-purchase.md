@@ -27,10 +27,13 @@ An unresolved lookup is a failed read.
 
 ## Rendering and states
 
-`readProcurementDirectPurchaseForSsr` loads the record first.
-The context and the link to the supplier's own page are independent follow-up reads.
-The record and context each have a six-second deadline.
+`readProcurementDirectPurchaseForSsr` loads the record first, then the link to the supplier's own page.
+The record has a six-second deadline.
 The link has two seconds.
+The browser reads the context, once, when a reader is within a screen of its band.
+For a release attempt that `mayBeRedone`, it reads the context with the page: the head names the redo, in room kept for the line.
+A page at a legacy address that is being replaced leaves the context to the release address.
+While `PURCHASE_RECORDS_IN_SEARCH` is true the server reads the context too, under the same six seconds, because `isPurchaseInSearch` judges the neighbouring records.
 A failed link lookup leaves out that link.
 Client navigation starts the record read and returns immediately.
 `hooks/use-procurement-direct-purchase.ts` uses separate query keys for the three answers.
@@ -41,7 +44,7 @@ How long an answer may be kept: [`design.md`](../design.md) §24.4 to §24.5a.
 | Missing purchase | 404 | Missing-record notice |
 | Release identifier while the release is off | 503 | Unavailable notice without automatic query retry on that error |
 | Unresolved address, late or failed record read | 503 | Loading placeholders, then the result or a retry |
-| Found | Sheet with available context | Uses a current seed and fills missing reads |
+| Found | Sheet, the context band with its heading and parties | Uses a current seed and reads the context |
 
 ## Sheet and links
 
@@ -59,7 +62,7 @@ Refused and expired offers appear struck through.
 A missing product list gets a source-specific message.
 See [money and counts](../money-and-counts.md).
 
-`DirectPurchaseContextBand` distinguishes unavailable context, loading, failure with retry and partial results with a reload notice.
+`DirectPurchaseContextBand` distinguishes unavailable context, its place before and while it is read, failure with retry and partial results with a reload notice.
 The purchase remains visible.
 `fetchDirectPurchaseContext` reads the pair's annual history from 2018 and each side's figures and rankings for the record year.
 It asks for up to 100 ranking entries per side.
@@ -81,4 +84,5 @@ This is a title and date match.
 
 See `src/routes/procurement/-direct-acquisition-route.test.ts` and `components/direct-purchase/procurement-direct-purchase-redirect.test.tsx` for addresses.
 See `api/procurement-da-release-api.test.ts`, `api/procurement-da-release-around.test.ts` and `api/procurement-direct-purchase-ssr.test.ts` for reads.
+See `components/direct-purchase/direct-purchase-context-reads.test.tsx` for when the browser asks for the context.
 See `lib/direct-purchase-value.test.ts`, `lib/direct-purchase-model.test.ts` and `lib/purchase-search-eligibility.test.ts` for display rules.

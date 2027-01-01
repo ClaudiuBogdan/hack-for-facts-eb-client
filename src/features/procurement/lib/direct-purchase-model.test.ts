@@ -14,6 +14,7 @@ import {
   NO_NAMES,
   outcomeOf,
   purchasesSince,
+  mayBeRedone,
   redoOf,
   shownDayOf,
   titleNamesOneLine,
@@ -219,6 +220,12 @@ describe('the context', () => {
     ]
     expect(redoOf(refused, dpContext({ others: weekly }))?.id).toBe('next-day')
     expect(redoOf(refused, dpContext({ others: [weekly[0]!] }))).toBeNull()
+    // A redo is looked for only where one can be named.
+    expect(mayBeRedone(refused)).toBe(true)
+    expect(mayBeRedone(directPurchase())).toBe(false)
+    expect(mayBeRedone({ ...refused, title: null })).toBe(false)
+    expect(mayBeRedone({ ...refused, withheldText: { ...refused.withheldText, title: true } })).toBe(false)
+    expect(mayBeRedone({ ...refused, published: null, finalized: null })).toBe(false)
   })
 
   it('counts the pair’s purchases only when their years were read', () => {

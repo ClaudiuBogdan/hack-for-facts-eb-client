@@ -6350,11 +6350,11 @@ msgstr "{warningCount} avertismente"
 #~ msgid "{what}: achiziția directă a instituției {buyer} de la {seller}, din SEAP — ce s-a cumpărat, cu cât și cum s-a făcut."
 #~ msgstr "{what}: achiziția directă a instituției {buyer} de la {seller}, din SEAP — ce s-a cumpărat, cu cât și cum s-a făcut."
 
-#: src/routes/procurement/direct-acquisitions/$id.tsx:117
+#: src/routes/procurement/direct-acquisitions/$id.tsx:119
 msgid "{what}: achiziția directă a instituției {buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
 msgstr "{what}: achiziția directă a instituției {buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
 
-#: src/routes/procurement/direct-acquisitions/$id.tsx:118
+#: src/routes/procurement/direct-acquisitions/$id.tsx:120
 msgid "{what}: achiziția directă a instituției {buyer}, din SEAP."
 msgstr "{what}: achiziția directă a instituției {buyer}, din SEAP."
 
@@ -8004,11 +8004,11 @@ msgstr "Achiziția e dinainte de {FIRST_YEAR}, iar datele SEAP de atunci nu desp
 #~ msgid "Achiziția e dinainte de 2019, iar datele SEAP de atunci nu despart achizițiile făcute de ofertele refuzate, așa că pagina nu le adună."
 #~ msgstr "Achiziția e dinainte de 2019, iar datele SEAP de atunci nu despart achizițiile făcute de ofertele refuzate, așa că pagina nu le adună."
 
-#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:179
+#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:202
 msgid "Achiziția nu a fost găsită"
 msgstr "Achiziția nu a fost găsită"
 
-#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:160
+#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:183
 msgid "Achiziția nu este disponibilă încă"
 msgstr "Achiziția nu este disponibilă încă"
 
@@ -8019,8 +8019,8 @@ msgstr "achiziție directă"
 #: src/features/private-companies/agent/company-markdown.ts:280
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:112
 #: src/features/procurement/components/profile/glossary.tsx:7
-#: src/routes/procurement/direct-acquisitions/$id.tsx:97
-#: src/routes/procurement/direct-acquisitions/$id.tsx:130
+#: src/routes/procurement/direct-acquisitions/$id.tsx:99
+#: src/routes/procurement/direct-acquisitions/$id.tsx:132
 msgid "Achiziție directă"
 msgstr "Achiziție directă"
 
@@ -8217,8 +8217,8 @@ msgstr "achiziții directe: {0}"
 #: src/features/procurement/components/supplier/supplier-head.tsx:43
 #: src/features/procurement/lib/procurement-page-titles.ts:18
 #: src/routes/procurement/contract-awards/$id.tsx:86
-#: src/routes/procurement/direct-acquisitions/$id.tsx:97
-#: src/routes/procurement/direct-acquisitions/$id.tsx:130
+#: src/routes/procurement/direct-acquisitions/$id.tsx:99
+#: src/routes/procurement/direct-acquisitions/$id.tsx:132
 #: src/routes/procurement/index.tsx:71
 #: src/routes/procurement/institutions/$cui.tsx:121
 #: src/routes/procurement/suppliers/$cui.tsx:125
@@ -42980,7 +42980,7 @@ msgstr "Linkul deschide rădăcina ședinței la sursă, nu poziția exactă a a
 msgid "Linkul duce la înregistrarea capturii pe care o păstrăm, nu la o pagină publicată de instituție."
 msgstr "Linkul duce la înregistrarea capturii pe care o păstrăm, nu la o pagină publicată de instituție."
 
-#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:163
+#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:186
 msgid "Linkul duce la noua publicare a achizițiilor directe, pe care platforma nu o servește încă. Revino mai târziu."
 msgstr "Linkul duce la noua publicare a achizițiilor directe, pe care platforma nu o servește încă. Revino mai târziu."
 
@@ -51268,8 +51268,8 @@ msgstr "numiri și eliberări din funcție"
 #~ msgid "Numite în decizii"
 #~ msgstr ""
 
-#: src/routes/procurement/direct-acquisitions/$id.tsx:98
-#: src/routes/procurement/direct-acquisitions/$id.tsx:120
+#: src/routes/procurement/direct-acquisitions/$id.tsx:100
+#: src/routes/procurement/direct-acquisitions/$id.tsx:122
 msgid "O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
 msgstr "O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
 
@@ -62184,7 +62184,7 @@ msgstr "Se dezbate doar dacă raportul e depus"
 msgid "Se încarcă"
 msgstr "Se încarcă"
 
-#: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:255
+#: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:256
 msgid "Se încarcă achiziția"
 msgstr "Se încarcă achiziția"
 
@@ -62617,7 +62617,7 @@ msgstr "SEAP nu are încă contracte atribuite cu valoare în {words}."
 #~ msgid "SEAP nu are încă o lună cu destule date pentru acestea."
 #~ msgstr "SEAP nu are încă o lună cu destule date pentru acestea."
 
-#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:181
+#: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:204
 msgid "SEAP nu are o achiziție directă cu identificatorul {id} în datele publicate."
 msgstr "SEAP nu are o achiziție directă cu identificatorul {id} în datele publicate."
 
