@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 
 /**
- * Starts the snow and the scarf once the page has nothing better to do. Their
+ * Starts the snow once the page has nothing better to do. Its
  * code is a chunk of its own, asked for only then; not at all for a reader who
  * prefers less motion or is saving data, who keeps the still scene.
  */

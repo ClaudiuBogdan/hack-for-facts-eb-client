@@ -19,4 +19,14 @@ describe('ErrorScene', () => {
     expect(band()).toHaveClass('min-h-dvh')
     expect(band()).not.toHaveClass('min-h-[70svh]')
   })
+
+  it('clips its crossing marks at the edge, so that a phone’s page does not scroll sideways', () => {
+    const { container } = render(<ErrorScene picture={null} title="Pagina nu există" lede="Lede" actions={null} />)
+    expect(container.querySelector('[data-error-scene]')).toHaveClass('w-full', 'overflow-x-clip')
+  })
+
+  it('puts a button with no room beside the other under it: what passes the edge is clipped, not scrolled to', () => {
+    const { getByRole } = render(<ErrorScene picture={null} title="Pagina s-a rupt" lede="Lede" actions={<button type="button">Reîncarcă pagina</button>} />)
+    expect(getByRole('button').parentElement).toHaveClass('@md:flex-row', '@md:flex-wrap')
+  })
 })

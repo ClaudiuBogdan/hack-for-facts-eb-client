@@ -42,7 +42,7 @@ export function ErrorScene({
   return (
     // `data-error-scene`: the app shell hides its page notice and its full-height floor while a scene is shown (CSS `:has`,
     // so the server's HTML is already right), as it does for the router's not-found.
-    <div data-error-scene="" className="@container relative w-full bg-background" role={alert ? 'alert' : undefined} aria-labelledby={`${id}-title`}>
+    <div data-error-scene="" className="@container relative w-full overflow-x-clip bg-background" role={alert ? 'alert' : undefined} aria-labelledby={`${id}-title`}>
       <section className="relative border-b">
         <TwoLayerLattice idPrefix={id} />
         <RuledFrame className={cn('flex items-center py-14 @3xl:py-20', fillScreen ? 'min-h-dvh' : 'min-h-[70svh]')}>
@@ -56,7 +56,7 @@ export function ErrorScene({
                 {title}
               </h1>
               <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-muted-foreground">{lede}</p>
-              <div className="mt-8 flex flex-col gap-3 @md:flex-row">{actions}</div>
+              <div className="mt-8 flex flex-col gap-3 @md:flex-row @md:flex-wrap">{actions}</div>
               {children}
             </div>
             <div className="order-first flex justify-start @3xl:order-none @3xl:col-span-5 @3xl:justify-end">{picture}</div>

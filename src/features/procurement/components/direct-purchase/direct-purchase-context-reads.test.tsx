@@ -174,10 +174,15 @@ describe('what stands around a purchase', () => {
     await waitFor(() => expect(reads.context).toHaveBeenCalledTimes(2))
   })
 
-  it('is never asked for a purchase with no code for a side', async () => {
-    open(directPurchase({ authority: { cui: null, name: 'Banca Nationala a Romaniei', displayName: 'Banca Nationala a Romaniei' } }))
+  it.each<[string, DirectPurchase]>([
+    ['with no code for the buyer', directPurchase({ authority: { cui: null, name: 'Banca Nationala a Romaniei', displayName: 'Banca Nationala a Romaniei' } })],
+    ['whose supplier is withheld', { ...directPurchase(), supplier: { cui: '30111222', name: '', identity: null, hasBudget: false, withheld: 'natural-person' } }],
+    ['whose supplier is listed by its code only', mapReleasePurchase(rawReleaseDetail({ supplier: { displayKind: 'code_only', partyId: null, name: null, fiscalCode: '30111223' } }), NO_NAMES)],
+  ])('is never asked for a purchase %s', async (_name, purchase) => {
+    open(purchase)
     act(() => reader.come())
     await settle()
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(reads.context).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { buildSantaHead } from '@/features/campaigns/mos-craciun/lib/santa-head'
-import { CHRISTMAS_ARRIVAL_SCRIPT } from '@/features/landing/lib/christmas-arrival-script'
+import { CHRISTMAS_ARRIVAL_SCRIPT } from '@/features/campaigns/mos-craciun/lib/christmas-arrival-script'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 
 /** The Christmas campaign's page, an invented company's profile. */
