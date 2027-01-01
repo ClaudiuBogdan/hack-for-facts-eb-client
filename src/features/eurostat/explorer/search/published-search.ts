@@ -46,6 +46,7 @@ const itemSchema = z.object({
 
 const responseSchema = z.object({
   publication: z.string().regex(RELEASE_ID),
+  searchVersion: z.union([z.literal('original'), z.string().regex(RELEASE_ID)]).optional(),
   items: z.array(itemSchema),
   next: z.number().int().positive().nullable(),
   /** The size of the catalogue: only on the first page of an empty `q`. Never guessed when the API leaves it out. */
@@ -70,18 +71,20 @@ function fromItem({ code, title, sourceUrl, available, metadata }: z.infer<typeo
 interface PageRequest {
   /** Undefined asks the latest catalogue, whose answer names the publication. */
   readonly publication?: string
+  readonly searchVersion?: string
   readonly q: string
   readonly limit: number
   readonly after: number
   readonly signal: AbortSignal
 }
 
-async function fetchPage({ publication, q, limit, after, signal }: PageRequest) {
+async function fetchPage({ publication, searchVersion, q, limit, after, signal }: PageRequest) {
   const params = new URLSearchParams({
     q: q.slice(0, LONGEST_TEXT),
     limit: String(limit),
   })
   if (publication !== undefined) params.set('publication', publication)
+  if (searchVersion !== undefined) params.set('searchVersion', searchVersion)
   if (after > 0) params.set('after', String(after))
   const response = await fetchPublicApi(`${getApiBaseUrl()}/api/v1/eurostat/search?${params}`, {
     signal,
@@ -93,9 +96,13 @@ async function fetchPage({ publication, q, limit, after, signal }: PageRequest) 
   if (publication !== undefined && page.publication !== publication) {
     throw new Error('Eurostat catalogue search answered from another publication')
   }
+  if (searchVersion !== undefined && page.searchVersion !== searchVersion) {
+    throw new Error('Eurostat catalogue search answered from another translation')
+  }
   if (page.next !== null && page.next <= after) throw new Error('Eurostat catalogue search did not move forward')
   return {
     publication: page.publication,
+    searchVersion: page.searchVersion,
     products: page.items.map(fromItem),
     next: page.next,
     total: page.total ?? undefined,
@@ -103,6 +110,8 @@ async function fetchPage({ publication, q, limit, after, signal }: PageRequest) 
 }
 
 interface Cursor {
+  /** The source-only index or the reviewed translation chosen on the first request. */
+  readonly searchVersion?: string
   /** The one that answered first. Every later request of the same list names it. */
   readonly publication?: string
   /** The place in the plan. */
@@ -138,11 +147,12 @@ async function searchPublished({
   const { codes, steps } = plan
   const seen = new Set(cursor.seen)
   const products: Product[] = []
-  let { publication } = cursor
+  let { publication, searchVersion } = cursor
   let total: number | undefined
   const ask = async (request: Pick<PageRequest, 'q' | 'limit' | 'after'>) => {
-    const page = await fetchPage({ ...request, publication, signal })
+    const page = await fetchPage({ ...request, publication, searchVersion, signal })
     publication = page.publication
+    searchVersion = page.searchVersion
     return page
   }
   const add = (product: Product) => {
@@ -183,7 +193,7 @@ async function searchPublished({
     publication,
     products,
     total,
-    next: step < steps.length ? { publication, step, after, seen: [...seen] } : null,
+    next: step < steps.length ? { publication, searchVersion, step, after, seen: [...seen] } : null,
   }
 }
 

@@ -335,6 +335,8 @@ const toEnglishContext = (query: string): string =>
       /\b((?:venit|salar|castig)[a-z]*(?:\s+(?:net|brut)[a-z]*)?)\s+(?:mediu|medie|medii)\b(?:\s+pe\s+economie\b)?/g,
       '$1 average'
     )
+    // An average income query needs the income sense of venit.
+    .replace(/\bvenit[a-z]* average\b/g, 'income average')
     // "Impozit pe venit" is a tax on income; "venit" alone may also be revenue.
     .replace(/\bpe venit[a-z]*/g, 'income')
     // "Speranța de viață la naștere" is about an age, not the number of births.
