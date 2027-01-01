@@ -22,6 +22,9 @@ export function uniqueGazettePublication(
   )
 }
 
+/** The status was read in the acts' own texts, not derived from links: one rule for the page's note and its agent tool. */
+export const isStatusReadInTexts = (act: Pick<LegalActDetail, 'statusEvidence'>): boolean => act.statusEvidence?.signal === 'held_text' || act.statusEvidence?.signal === 'reviewed_text'
+
 /** The publication the head states, and the reader's masthead hides behind: the proven issue, a sure gazette match, or the Portal's own line. */
 export type HeadPublication = {
   readonly issueNumber: number
