@@ -14,7 +14,7 @@ import { RegistryFilters } from '../components/registry-filters'
 import { RegistryHead, StatusNav } from '../components/registry-head'
 import { RegistryShell } from '../components/registry-list-page'
 import { tallyFromData, type RegistryFigure, type Tally } from '../counts'
-import { queryOf, TABLE_PAGE, type GroupAxis, type RegistryNotes, type RegistryQuery } from '../model'
+import { changeOnto, EMPTY_QUERY, queryOf, TABLE_PAGE, type GroupAxis, type RegistryNotes, type RegistryQuery } from '../model'
 import { withView } from '../registry-search'
 import { useAddressed } from '../use-addressed'
 import { viewOf } from '../view'
@@ -106,7 +106,16 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   const key = finderKey(query)
   const view = viewOf(search)
   const change = (next: RegistryQuery | FinderQuery) =>
-    void navigate({ search: (previous: Record<string, unknown>) => finderAddress(previous, asFinderQuery(next)), resetScroll: false })
+    void navigate({
+      search: (previous: Record<string, unknown>) => {
+        // „Șterge tot" is the empty question itself: it takes out what was typed just before it too.
+        if (next === EMPTY_QUERY || next === EMPTY_FINDER) return finderAddress(previous, EMPTY_FINDER)
+        const { query: before } = queryOf(previous, counties)
+        const latest: FinderQuery = { ...before, ...filtersOf(previous, before.county, relations).filters }
+        return finderAddress(previous, asFinderQuery(changeOnto(latest, query, asFinderQuery(next))))
+      },
+      resetScroll: false,
+    })
   // What the page could not use leaves the address with the first change, a change of view too.
   const onView = (next: Parameters<typeof withView>[1]) =>
     void navigate({ search: (previous: Record<string, unknown>) => withView(withFilters(previous, query), next), replace: true, resetScroll: false })

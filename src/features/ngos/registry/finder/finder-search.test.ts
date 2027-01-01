@@ -31,7 +31,7 @@ describe('the advanced filters in the address', () => {
     expect(written).toContain('lang=en')
     expect(written).not.toContain('page=')
     // The list's labels stay out of the address.
-    expect(written).toContain('relation=ldef%2Cnone')
+    expect(written).toContain('relation=ldef%2Cone-none')
     expect(written).not.toContain('Partener')
     const search = parseAppSearch(written)
     expect(filtersOf(search, 'CLUJ', RELATIONS)).toEqual({

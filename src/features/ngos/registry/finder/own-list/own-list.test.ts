@@ -39,7 +39,7 @@ describe('the relations a question can ask for', () => {
     expect(relationsOf(LIST)).toEqual([
       { id: 'labc', word: 'group_1', label: 'Membru' },
       { id: 'ldef', word: 'group_2', label: null },
-      { id: 'none', word: 'none', label: null },
+      { id: 'one-none', word: 'none', label: null },
     ])
     expect(relationsOf(null)).toEqual([])
   })

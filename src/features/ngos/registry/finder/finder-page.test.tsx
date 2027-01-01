@@ -58,10 +58,11 @@ describe('the finder’s page', () => {
       'ONG-urile din județul Cluj și din județele vecine, active sau probabil active, cu venituri între 100.000 și 1 milion de lei, cu venituri în creștere',
     )
     fireEvent.click(screen.getByRole('button', { name: 'Scoate „și din județele vecine”' }))
-    expect(addressAfter({ lang: 'en', county: 'CLUJ', neighbours: 'yes', trend: 'rising' })).toEqual({
+    // Made to the address as it is by then: another level was chosen while the page still showed the two.
+    expect(addressAfter({ lang: 'en', county: 'CLUJ', neighbours: 'yes', activity: 'unclear', income: '100k-1m', trend: 'rising' })).toEqual({
       lang: 'en',
       county: 'CLUJ',
-      activity: 'active,probably_active',
+      activity: 'unclear',
       income: '100k-1m',
       trend: 'rising',
     })

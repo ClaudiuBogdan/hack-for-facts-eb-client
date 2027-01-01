@@ -4,12 +4,15 @@ import { createLazyFileRoute } from '@tanstack/react-router'
 import { NgoRegistryListPage } from '@/features/ngos/registry/components/registry-list-page'
 import { holdsFinderKeys, unappliedText, useFinderAccess, withoutFinderKeys } from '@/features/ngos/registry/finder/finder-access'
 import { siteKeys, withView } from '@/features/ngos/registry/registry-search'
-import { searchOf } from '@/features/ngos/registry/model'
+import { changeOnto, EMPTY_QUERY, queryOf, searchOf, type RegistryQuery } from '@/features/ngos/registry/model'
+import { NGO_REGISTRY_SUMMARY } from '@/features/ngos/hub/registry-summary'
 import { quietImport } from '@/lib/chunk-recovery'
 
 export const Route = createLazyFileRoute('/ngos/registry/')({
   component: RegistryRoutePage,
 })
+
+const questionIn = (search: Record<string, unknown>): RegistryQuery => queryOf(search, NGO_REGISTRY_SUMMARY.counties).query
 
 function RegistryRoutePage() {
   const search = Route.useSearch()
@@ -37,7 +40,11 @@ function RegistryRoutePage() {
       // A change of question stays where the reader is: the page answers in place, it is not a new page.
       // The site's own keys (`lang`) stay: only the question changes.
       onSearch={(query) =>
-        void navigate({ search: (previous) => ({ ...siteKeys(kept(previous)), ...searchOf(query) }), resetScroll: false })
+        // „Șterge tot" is the empty question itself: it takes out what was typed just before it too.
+        void navigate({
+          search: (previous) => ({ ...siteKeys(kept(previous)), ...searchOf(query === EMPTY_QUERY ? query : changeOnto(questionIn(previous), questionIn(search), query)) }),
+          resetScroll: false,
+        })
       }
       // The answer's view rewrites the address in place: Back leaves the page, it does not step through its tabs and pages.
       onView={(view) =>

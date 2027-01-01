@@ -27,6 +27,7 @@ import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/comp
 import { formatNgoDate } from '@/features/ngos/hub/ngo-format'
 import type { RegistrySnapshot } from '../api'
 import type { NgoRegistrySummary, NgoRegistryStatusKey } from '@/features/ngos/hub/registry-summary-types'
+import { keepLanguage } from '@/lib/keep-language'
 import { cn } from '@/lib/utils'
 import {
   filterCount,
@@ -304,7 +305,7 @@ export function RegistryHead({
         <CornerTicks />
         <div className="flex items-center justify-between gap-4">
           <MonoLabel className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <Link to="/ngos" className="group inline-flex items-center gap-1.5 hover:text-foreground">
+            <Link to="/ngos" search={keepLanguage as never} className="group inline-flex items-center gap-1.5 hover:text-foreground">
               <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
               <span>{t`ONG-uri`}</span>
             </Link>
