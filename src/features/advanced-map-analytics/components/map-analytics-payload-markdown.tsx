@@ -7,8 +7,8 @@ function isSafeHttpUrl(value: string): boolean {
 }
 
 /**
- * A dataset's Markdown payload in the map's entity panel: only http(s) links
- * stay links. Loaded on demand by `map-analytics-entity-details-panel.tsx`.
+ * A dataset's Markdown payload in the map's entity panel, as text: only http(s) links
+ * stay links, an image is its alt text. Loaded on demand by `map-analytics-entity-details-panel.tsx`.
  */
 export function MapAnalyticsPayloadMarkdown({ markdown }: Readonly<{ markdown: string }>) {
   const markdownComponents: Components = {
@@ -42,6 +42,7 @@ export function MapAnalyticsPayloadMarkdown({ markdown }: Readonly<{ markdown: s
         </a>
       );
     },
+    img: ({ alt }) => (alt ? <span>{alt}</span> : null),
   };
 
   return (

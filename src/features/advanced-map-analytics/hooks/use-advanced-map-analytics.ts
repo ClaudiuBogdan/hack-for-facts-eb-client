@@ -213,7 +213,7 @@ export function useCreateAdvancedMapAnalyticsMapMutation() {
 export function useUpdateAdvancedMapAnalyticsMapMutation() {
   const queryClient = useQueryClient();
 
-  return useMutation<AdvancedMapAnalyticsMapDetail, AdvancedMapAnalyticsApiError, UpdateMapInput>({
+  return useMutation<AdvancedMapAnalyticsMapSummary, AdvancedMapAnalyticsApiError, UpdateMapInput>({
     mutationFn: async (input) =>
       updateAdvancedMapAnalyticsMap(input.mapId, {
         title: input.title,

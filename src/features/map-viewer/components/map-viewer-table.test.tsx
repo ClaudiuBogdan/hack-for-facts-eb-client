@@ -9,7 +9,6 @@ import {
   type AdvancedMapAnalyticsTableUatMetadata,
 } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-table-rows'
 import type { AdvancedMapAnalyticsTableRowMode } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-table-types'
-import { buildManualGroupDisplayValuesBySeriesId } from '@/features/advanced-map-analytics/components/map-analytics-render-units'
 import { useAdvancedMapAnalyticsSeriesData } from '@/hooks/useAdvancedMapAnalyticsSeriesData'
 import { buildGroupingValuesBySiruta } from '@/lib/map-series/grouping'
 import type { FinancialMapGroupValue, MapSeriesVectorCache } from '@/lib/map-series/interfaces'
@@ -146,7 +145,7 @@ function metadataOf(): Map<string, AdvancedMapAnalyticsTableUatMetadata> {
 
 /**
  * The editor's table rows: the builder called as the editor's workspace calls it (`map-analytics-workspace.tsx`), with
- * its columns (the active group set's enabled series) and its filtered values and display values.
+ * its columns (the active group set's enabled series) and its filtered values, a switched-off series' unfiltered ones.
  */
 function editorRows(
   model: MapViewerModel,
@@ -159,18 +158,8 @@ function editorRows(
     activeGroupWorkspace: model.activeGroupWorkspace,
     seriesColumns: model.series.map(({ id, label, unit }) => ({ id, label, unit })),
     enabledSeries,
-    valuesBySeriesId: data.valuesBySeriesId,
+    valuesBySeriesId: new Map([...data.unfilteredValuesBySeriesId, ...data.valuesBySeriesId]),
     mapValuesBySeriesId: data.mapValuesBySeriesId,
-    displayValuesBySeriesId: buildManualGroupDisplayValuesBySeriesId({
-      activeGroupWorkspaceId: model.mapState.activeGroupWorkspaceId,
-      groupWorkspaces: model.mapState.groupWorkspaces,
-      enabledSeries,
-      valuesBySeriesId: data.valuesBySeriesId,
-      mapValuesBySeriesId: data.mapValuesBySeriesId,
-      domainsBySeriesId: data.domainsBySeriesId,
-      unitsBySeriesId: data.unitsBySeriesId,
-      groupValuesBySeriesId: data.groupValuesBySeriesId,
-    }),
     domainsBySeriesId: data.domainsBySeriesId,
     groupValuesBySirutaCode: buildGroupingValuesBySiruta({ groupWorkspaces: model.mapState.groupWorkspaces }),
     uatMetadataBySirutaCode: metadataOf(),
@@ -192,6 +181,28 @@ function cellsOf(name: string): Element[] {
   if (!row) throw new Error(`No row ${name}`)
   return [...row.children]
 }
+
+it('calls every cell of a refused series unavailable, in groups and in places, and leaves the others', async () => {
+  const { model } = await loadRecorded((state) => {
+    state.activeSeriesId = 'expenses'
+  })
+  // A series of group values: without the refusal, a place's cell under it is a dash.
+  const refusedSeriesIds = new Set(['expenses-metro'])
+  render(<MapViewerTable model={{ ...model, refusedSeriesIds }} mode="page" height={480} selected={null} onSelect={vi.fn()} />)
+  const columnOf = (id: string) => {
+    const label = model.series.find((series) => series.id === id)!.label
+    return screen.getAllByRole('columnheader').findIndex((header) => header.querySelector(`[title="${label}"]`) !== null)
+  }
+  const cellsUnder = () => screen.getAllByRole('rowheader').map((header) => [...header.closest('tr')!.children])
+  for (const view of [undefined, 'UATs']) {
+    if (view) fireEvent.click(screen.getByRole('radio', { name: view }))
+    for (const cells of cellsUnder()) {
+      expect(cells[columnOf('expenses-metro')]).toHaveTextContent('Serie indisponibilă')
+      expect(cells[columnOf('expenses-metro')]).not.toHaveTextContent('have data')
+      expect(cells[columnOf('expenses')]).not.toHaveTextContent('Serie indisponibilă')
+    }
+  }
+})
 
 describe('MapViewerTable on the recorded map with two group sets', () => {
   it.each([
@@ -414,6 +425,20 @@ describe('MapViewerTable values', () => {
     expect(cellsOf('Comuna Alba')[columnIndexOf('Pe zonă')]).not.toHaveTextContent(EXCLUDED)
     fireEvent.click(screen.getByRole('radio', { name: 'UATs' }))
     expect(cellsOf('Comuna Alba')[columnIndexOf('Pe zonă')]).toHaveTextContent('10')
+  })
+
+  it.each(['Groups with UATs', 'UATs'])('keeps the members of a group whose total is missing, their source not shown (%s)', (rows) => {
+    const grouped = MapSupportedSeriesSchema.parse({ type: 'map-grouped-value-series', id: 'zone', sourceSeriesId: 'src', groupWorkspaceId: 'ws', enabled: true, aggregation: 'sum' })
+    const missing: MapSeriesVectorCache = new Map([['zone', new Map([['g-a', undefined]])]])
+    renderTable({
+      series: [{ id: 'zone', label: 'Pe zonă', definition: grouped }],
+      unfiltered: new Map([...missing, ['src', new Map([['1001', '10'], ['1002', '30']])]]),
+      filtered: missing,
+      model: { activeSeriesDomain: 'group' },
+    })
+    fireEvent.click(screen.getByRole('radio', { name: rows }))
+    expect(cellsOf('Comuna Alba')[columnIndexOf('Pe zonă')]).toHaveTextContent('10')
+    expect(cellsOf('Comuna Bârsa')[columnIndexOf('Pe zonă')]).toHaveTextContent('30')
   })
 
   it('says a group of a series that cannot be added up cannot be added up', () => {
@@ -641,10 +666,14 @@ describe('MapViewerTable interaction', () => {
       binsCanApply: true,
       activeNoDataConfig: undefined,
     }
-    renderTable({ workspace: null, model: { bins } })
+    const { unmount } = renderTable({ workspace: null, model: { bins } })
     expect(screen.getAllByRole('rowheader')).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'Mic' }))
     expect(screen.getAllByRole('rowheader').map((header) => header.textContent)).toEqual([expect.stringMatching(/^Comuna Alba/)])
+    unmount()
+    // A series the API refuses has no classes to choose.
+    renderTable({ workspace: null, model: { bins, refusedSeriesIds: new Set(['expenses']) } })
+    expect(screen.queryByRole('button', { name: 'Mic' })).toBeNull()
   })
 
   it('keeps its preferences out of localStorage', () => {

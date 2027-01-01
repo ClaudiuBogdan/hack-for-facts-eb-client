@@ -2,7 +2,6 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import type { FeatureCollection, Geometry } from 'geojson'
 import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
-import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search'
 import { ExternalLink, X } from 'lucide-react'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
 import { getEntityCuiFromUatProperties, resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties'
@@ -12,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { adaptMapBoundaryData } from '@/features/advanced-map-analytics/map-boundary-data'
+import { entityYearSearch } from '@/features/entities/lib/entity-year-link'
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { readMapDecimal } from '@/lib/map-series/decimal'
@@ -24,11 +24,13 @@ import {
   excludedByFiltersText,
   groupLabelOf,
   readUatValue,
-  seriesLineage,
+  refusedSeriesHover,
   type MapViewerHover,
   type MapViewerTarget,
 } from '../map/map-viewer-layers'
-import type { MapViewerModel, MapViewerNote } from '../model/map-viewer-model'
+import { isActiveSeriesRefused, type MapViewerModel, type MapViewerNote } from '../model/map-viewer-model'
+import { budgetPeriodText } from '../model/map-viewer-series-period'
+import { notedSeriesIds } from '../model/map-viewer-source'
 import { warningText } from '../model/map-viewer-warnings'
 import { LEGEND_SWATCH, MapViewerNotesMarker } from './map-viewer-legend'
 import { splitValueUnit } from './map-viewer-value-unit'
@@ -81,6 +83,8 @@ interface MemberRow {
 interface DetailsContent {
   readonly title: string
   readonly entityCui?: string
+  /** The period of the budget the map shows: the institution's page opens on the same year. */
+  readonly budgetPeriod?: string
   readonly county?: string
   /** The selection's own value: absent for a UAT inside a group under a group series. */
   readonly own?: MapViewerHover
@@ -242,26 +246,27 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
   if (!selected || model.status !== 'ready') return null
   const unit = model.series.find((series) => series.id === model.activeSeriesId)?.unit
   const noDataText = t`no data`
+  const refused = isActiveSeriesRefused(model)
   const workspace = model.activeGroupWorkspace
   const nameOf = (siruta: string) => resolveUatDisplayTitle(propertiesBySiruta.get(siruta), siruta)
-  const groupOf = (entry: MapGroup) => buildGroupHover({ name: groupLabelOf(entry), aggregate: model.groupAggregates.get(entry.id), unit, noDataText })
+  const groupOf = (entry: MapGroup) => refused ? refusedSeriesHover(groupLabelOf(entry)) : buildGroupHover({ name: groupLabelOf(entry), aggregate: model.groupAggregates.get(entry.id), unit, noDataText })
   // A UAT's value before value filters, as the group counts read it; one the filters remove keeps it, marked.
   const uatValue = (siruta: string) => readUatValue({ siruta, valuesBySiruta: model.valuesBySiruta, unfilteredValuesBySiruta: model.unfilteredValuesBySiruta })
   // A UAT series' members show their own values; a group series' members carry the group's value, so only their names.
   const membersOf = (codes: readonly string[]): MemberRow[] =>
     codes.map((siruta) => {
-      if (model.activeSeriesDomain !== 'uat') return { siruta, name: nameOf(siruta) }
+      if (refused || model.activeSeriesDomain !== 'uat') return { siruta, name: nameOf(siruta) }
       const { value, excluded } = uatValue(siruta)
       const missing = readMapDecimal(value) === undefined
       return { siruta, name: nameOf(siruta), value: missing ? noDataText : formatAdvancedMapAnalyticsSeriesValue(value, unit), missing, excluded }
     })
-  const ownOf = (siruta: string, name: string): MapViewerHover => buildUatHover({ name, unit, noDataText, ...uatValue(siruta) })
+  const ownOf = (siruta: string, name: string): MapViewerHover => refused ? refusedSeriesHover(name) : buildUatHover({ name, unit, noDataText, ...uatValue(siruta) })
   // The warnings of the active series and of the series it is made from, in the site's words.
-  const lineageIds = new Set([model.activeSeriesId, ...seriesLineage(model.activeSeriesId, model.mapState.series).map((series) => series.id)])
+  const noted = notedSeriesIds(model)
   const notesFor = (codes: ReadonlySet<string>) => [
     ...new Set(
       model.warnings
-        .filter((warning) => warning.sirutaCode !== undefined && codes.has(warning.sirutaCode) && (!warning.seriesId || lineageIds.has(warning.seriesId)))
+        .filter((warning) => warning.sirutaCode !== undefined && codes.has(warning.sirutaCode) && (!warning.seriesId || noted.has(warning.seriesId)))
         .map(warningText)
         .filter((note): note is string => note !== null),
     ),
@@ -282,6 +287,7 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
   return {
     title,
     entityCui: cui && /^[1-9]\d*$/.test(cui) ? cui : undefined,
+    budgetPeriod: budgetPeriodText(model.activeSeriesId, model.mapState.series),
     county,
     own: !group || model.activeSeriesDomain === 'uat' ? ownOf(siruta, title) : undefined,
     group: group ? groupOf(group) : undefined,
@@ -294,14 +300,13 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
 export function MapViewerDetails({ model, selected, onClose, placement = 'panel', className }: Readonly<MapViewerDetailsProps>) {
   // The width is read from the browser after hydration (false on the server, where nothing is selected anyway).
   const wide = useMediaQuery(WIDE)
-  const lang = useMapsLangSearch()
   const content = useDetailsContent(model, selected)
   if (!content || !selected) return null
   const title = content.entityCui ? (
     <Link
       to="/entities/$cui"
       params={{ cui: content.entityCui }}
-      search={lang}
+      search={entityYearSearch(content.budgetPeriod) as never}
       target="_blank"
       rel="noopener noreferrer"
       className="rounded-sm underline decoration-current/40 underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

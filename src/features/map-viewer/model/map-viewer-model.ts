@@ -126,10 +126,16 @@ export interface MapViewerModel {
   readonly bins: MapViewerBins;
   readonly notesBySiruta: Map<string, MapViewerNote>;
   readonly warnings: readonly MapSeriesWarning[];
+  /** The series the API gives no values for (`refusedSeriesIds`): unavailable, never „no data”. Absent: none. */
+  readonly refusedSeriesIds?: ReadonlySet<string>;
   readonly status: 'loading' | 'ready' | 'unavailable' | 'error';
   /** The state the viewer shows, after the source's overrides. */
   readonly mapState: AdvancedMapAnalyticsUrlState;
   readonly mapViewType: MapViewType;
+}
+
+export function isActiveSeriesRefused(model: Pick<MapViewerModel, 'activeSeriesId' | 'refusedSeriesIds'>): boolean {
+  return model.activeSeriesId !== undefined && (model.refusedSeriesIds?.has(model.activeSeriesId) ?? false);
 }
 
 /**

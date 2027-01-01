@@ -33,10 +33,11 @@ import {
   buildUatHover,
   noDataTextOf,
   readUatValue,
+  refusedSeriesHover,
   type MapViewerHover,
   type MapViewerTarget,
 } from '../map/map-viewer-layers'
-import { modelColouringGroupWorkspace, type MapViewerGroupAggregate, type MapViewerModel, type MapViewerTableData } from '../model/map-viewer-model'
+import { isActiveSeriesRefused, modelColouringGroupWorkspace, type MapViewerGroupAggregate, type MapViewerModel, type MapViewerTableData } from '../model/map-viewer-model'
 import { mapViewerUatNamesQueryOptions, uatNamesFromEntries, uatNamesFromShapes } from '../model/map-viewer-uat-names'
 
 /**
@@ -66,9 +67,9 @@ const NAME_COLLATOR = new Intl.Collator('ro', { sensitivity: 'base' })
 
 type Row = AdvancedMapAnalyticsTableRow
 
-/** The enabled series' values before value filters: with no filters, exactly the editor's `valuesBySeriesId`. */
+/** The series' values before value filters, with those of a switched-off series a grouped one can read. */
 function valuesBeforeFilters(data: MapViewerTableData): MapSeriesVectorCache {
-  return new Map([...data.valuesBySeriesId].map(([id, filtered]) => [id, data.unfilteredValuesBySeriesId.get(id) ?? filtered]))
+  return new Map([...data.valuesBySeriesId, ...data.unfilteredValuesBySeriesId])
 }
 
 /**
@@ -426,6 +427,7 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
   }, [data.domainsBySeriesId, model.activeSeriesId, model.series])
 
   const noDataText = noDataTextOf(model.bins)
+  const refusedSeriesIds = model.refusedSeriesIds
   const sources = useMemo<ValueSources>(
     () => ({ unfiltered: data.unfilteredValuesBySeriesId, filtered: data.valuesBySeriesId }),
     [data.unfilteredValuesBySeriesId, data.valuesBySeriesId],
@@ -446,7 +448,8 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
   const coloursGroups = (colouring?.groups.length ?? 0) > 0
   const renderKeys = useMemo(() => buildRenderKeys(colouring), [colouring])
   const { binsCanApply, binsClassification } = model.bins
-  const classFilter = ready && binsCanApply && binsClassification.palette.length > 0
+  // A refused series has no classes to choose: its preset's „no data” would hold every place.
+  const classFilter = ready && !isActiveSeriesRefused(model) && binsCanApply && binsClassification.palette.length > 0
   const selectedClasses = useMemo(
     () => (classFilter ? classes.filter((id) => binsClassification.palette.some((entry) => entry.groupId === id)) : []),
     [binsClassification.palette, classFilter, classes],
@@ -480,6 +483,7 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
   /** What the hover and the details say: the active column's groups read the model's totals, with its filter mark. */
   const cellOf = useCallback(
     (row: Row, column: Column): MapViewerHover | null => {
+      if (refusedSeriesIds?.has(column.id)) return refusedSeriesHover(row.uatName)
       if (row.kind !== 'group') {
         const own = uatValueOf(row, column, sources)
         return own ? buildUatHover({ name: row.uatName, value: own.value, unit: column.unit, noDataText, excluded: own.excluded }) : null
@@ -490,7 +494,7 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
         tableAggregates.get(getAdvancedMapAnalyticsTableRowId(row))?.[column.id] ?? { value, status: readMapDecimal(value) === undefined ? 'empty' : 'complete' }
       return groupCellOf({ name: row.uatName, aggregate: { ...aggregate, value }, unit: column.unit, noDataText })
     },
-    [groupAggregates, noDataText, sources, tableAggregates],
+    [groupAggregates, noDataText, refusedSeriesIds, sources, tableAggregates],
   )
 
   if (model.status === 'unavailable' || model.status === 'error') return null
@@ -614,7 +618,7 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
               {shown.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={columns.length + 1} className="h-20 text-center text-muted-foreground">
-                    {result.rows.length === 0 ? t`No rows available.` : t`No results`}
+                    {result.rows.length > 0 ? t`No results` : isActiveSeriesRefused(model) ? t`Serie indisponibilă` : t`No rows available.`}
                   </TableCell>
                 </TableRow>
               ) : (

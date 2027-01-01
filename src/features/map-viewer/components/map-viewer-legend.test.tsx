@@ -116,6 +116,12 @@ describe('MapViewerLegend', () => {
     expect(screen.getByText('No data')).toBeInTheDocument()
   })
 
+  it('calls a series the API refuses unavailable, not without data', () => {
+    render(<MapViewerLegend model={model({ valuesBySiruta: new Map(), refusedSeriesIds: new Set(['expenses']) })} />)
+    expect(screen.getByText('Serie indisponibilă')).toBeInTheDocument()
+    expect(screen.queryByText('No data')).toBeNull()
+  })
+
   it('shows percentage intervals once with the exclusive upper boundary', () => {
     const values = new Map([['1001', '10']])
     const data = model({ valuesBySiruta: values, bins: discreteBins(values, ['0 – < 100', '≥ 100']) })
@@ -185,6 +191,13 @@ describe('MapViewerSourceLine', () => {
     expect(within(list).queryByText('Only a few UATs have values.')).not.toBeInTheDocument()
     expect(within(list).getByText('The units differ.')).toBeInTheDocument()
     expect(within(list).queryByText('Another series failed.')).not.toBeInTheDocument()
+  })
+
+  it('says that a filter of the map failed, whichever series the filter reads', () => {
+    const warnings: MapSeriesWarning[] = [{ type: 'value_filter_stats_zero_variance', message: 'Standard deviation is zero.', seriesId: 'other' }]
+    render(<MapViewerSourceLine model={model({ warnings })} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notes/ }))
+    expect(screen.getByText('A filter of this map could not be applied.')).toBeInTheDocument()
   })
 
   it('counts the warnings of the series a grouped series is made from', () => {

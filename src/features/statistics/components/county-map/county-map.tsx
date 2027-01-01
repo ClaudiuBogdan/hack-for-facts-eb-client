@@ -6,7 +6,7 @@ import { useCountyDragGuard } from '@/components/maps/county/use-county-drag-gua
 import { useCountyReading } from '@/components/maps/county/use-county-reading'
 import { countyNameRo } from '@/lib/territory-counties'
 import { describeAgainstNational } from '../../lib/change'
-import { STEP_FILL, STEP_STROKE, STEP_TEXT } from '../../lib/county-map'
+import { STEP_FILL, STEP_STROKE, STEP_TEXT, countyRanks } from '../../lib/county-map'
 import { formatHubPeriod } from '../../lib/period'
 import { formatHubValue } from '../../lib/units'
 import { CountyMapFrame, type CountyDrawingProps, type CountyMapProps } from './county-map-frame'
@@ -22,8 +22,8 @@ export function CountyMapDrawing(props: CountyDrawingProps) {
   const reading = useCountyReading(props)
   const { handlers: toggleDragGuard } = useCountyDragGuard()
   const counties = useMemo(() => {
-    const ranked = [...layer.values].sort((a, b) => b.value - a.value)
-    return new Map(ranked.map((county, index) => [county.code, { ...county, rank: index + 1 }]))
+    const ranks = countyRanks(layer.values)
+    return new Map(layer.values.map((county) => [county.code, { ...county, rank: ranks.get(county.code)! }]))
   }, [layer.values])
   if (!geometry) return fallback
   const period = layer.period ? formatHubPeriod(layer.period) : ''

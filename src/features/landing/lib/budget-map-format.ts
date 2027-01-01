@@ -13,7 +13,8 @@ import type { NumberLocale } from './national-facts'
 const TAG: Readonly<Record<NumberLocale, string>> = { ro: 'ro-RO', en: 'en-GB' }
 
 const formatters = new Map<string, Intl.NumberFormat>()
-function formatter(locale: NumberLocale, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+/** One formatter per language and options: building one costs far more than using it, and a map writes 3,186 amounts. */
+export function formatter(locale: NumberLocale, options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const key = `${locale}:${JSON.stringify(options)}`
   let found = formatters.get(key)
   if (!found) {
@@ -25,6 +26,7 @@ function formatter(locale: NumberLocale, options: Intl.NumberFormatOptions): Int
 
 const minus = (text: string) => text.replace(/^-/, '−')
 const COMPACT: Intl.NumberFormatOptions = { notation: 'compact', maximumFractionDigits: 1 }
+const ENGLISH_COMPACT = new Intl.NumberFormat('en-US', COMPACT)
 
 export interface CompactParts {
   readonly number: string
@@ -38,7 +40,7 @@ export function compactParts(value: number, locale: NumberLocale): CompactParts 
   if (size < 1e3) return { number: minus(decimal.format(value)), suffix: '' }
   if (locale === 'ro' && size < 1e6) return { number: minus(decimal.format(value / 1e3)), suffix: 'mii' }
   // English suffixes as en-US writes them (K, M, B): en-GB's own are „k", „m" and „bn". Separators are the same.
-  const compact = (locale === 'en' ? new Intl.NumberFormat('en-US', COMPACT) : formatter(locale, COMPACT)).formatToParts(value)
+  const compact = (locale === 'en' ? ENGLISH_COMPACT : formatter(locale, COMPACT)).formatToParts(value)
   const suffix = compact.find((part) => part.type === 'compact')?.value ?? ''
   const number = compact
     .filter((part) => part.type !== 'compact' && part.type !== 'literal')

@@ -1,6 +1,6 @@
 import L from 'leaflet'
 import type { Feature, GeoJsonObject, Geometry, MultiPolygon, Polygon } from 'geojson'
-import { calculatePolygonCentroid } from '@/components/maps/polygonLabels'
+import { calculatePolygonLabelPoint } from '@/components/maps/polygon-label-core'
 
 type UatNameCanvasLabelLayerOptions = L.LayerOptions & {
   readonly geoJsonData: GeoJsonObject | null
@@ -159,7 +159,7 @@ export class BugetUatNameCanvasLabelLayer extends L.Layer {
 
   private getFeatureCentroid(feature: Feature<Geometry, unknown>): [number, number] | null {
     if (feature.geometry.type === 'Polygon') {
-      return calculatePolygonCentroid((feature.geometry as Polygon).coordinates)
+      return calculatePolygonLabelPoint((feature.geometry as Polygon).coordinates)
     }
 
     if (feature.geometry.type === 'MultiPolygon') {
@@ -169,7 +169,7 @@ export class BugetUatNameCanvasLabelLayer extends L.Layer {
       const largestPolygon = multiPolygon.coordinates.reduce((largest, current) =>
         current[0].length > largest[0].length ? current : largest,
       )
-      return calculatePolygonCentroid(largestPolygon)
+      return calculatePolygonLabelPoint(largestPolygon)
     }
 
     return null

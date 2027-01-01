@@ -19,6 +19,7 @@ import {
 import { geoJsonQueryOptions, type MapViewType } from '@/hooks/useGeoJson';
 import { matchesFinancialMapGroups } from '@/lib/map-series/financial-groups';
 import { buildRemoteGroupedSeriesState, getRemoteGroupedSeriesHash } from '@/lib/map-series/grouped-series-request';
+import { refusedSeriesIds } from '@/lib/map-series/refused-series';
 import type {
   FinancialMapGroupRequest,
   GroupedSeriesDataResponse,
@@ -185,6 +186,16 @@ export function canServerRenderTableRows(publicMap: AdvancedMapAnalyticsMapDetai
     if (rule.enabled && rule.seriesRef.mode === 'series') roots.add(rule.seriesRef.seriesId);
   }
   return populationSeriesInUse(mapState.series, roots).length === 0;
+}
+
+/** Whether a public map opens with a refused series, whatever series the address asks for. */
+export function opensWithRefusedSeries({ lastSnapshot, groupedSeriesData }: AdvancedMapAnalyticsMapDetail): boolean {
+  const mapState = lastSnapshot.config;
+  const activeSeriesId = resolveViewerActiveSeriesId({
+    viewSeries: selectViewSeries(mapState.series, mapState.activeGroupWorkspaceId),
+    savedActiveSeriesId: mapState.activeSeriesId,
+  });
+  return activeSeriesId !== undefined && refusedSeriesIds(mapState.series, groupedSeriesData?.warnings).has(activeSeriesId);
 }
 
 /**
@@ -402,6 +413,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       bins,
       notesBySiruta,
       warnings: seriesData.warnings,
+      refusedSeriesIds: seriesData.refusedSeriesIds,
       status,
       mapState,
       mapViewType,
@@ -417,6 +429,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       mapViewType,
       notesBySiruta,
       series,
+      seriesData.refusedSeriesIds,
       seriesData.warnings,
       status,
       tableData,

@@ -1033,6 +1033,8 @@ export function createDefaultAdvancedMapAnalyticsSeries(
     id: createAdvancedMapAnalyticsId(),
     type: 'aggregated-series-calculation',
     label: 'Calculated series',
+    // The calculation gives the unit; the chart schema's own default is money.
+    unit: '',
     calculation: {
       op: 'sum',
       args: [],

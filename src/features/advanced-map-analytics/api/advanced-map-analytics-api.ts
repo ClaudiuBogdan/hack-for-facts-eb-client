@@ -3,6 +3,7 @@ import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analyt
 import {
   normalizeMapDetail,
   normalizeMapList,
+  normalizeMapSummary,
   normalizeSnapshot,
   normalizeSnapshotsList,
   type AdvancedMapAnalyticsMapDetail,
@@ -94,13 +95,13 @@ export async function getAdvancedMapAnalyticsMap(mapId: string): Promise<Advance
     method: 'GET',
   });
 
-  return ensureBundledGroupedSeriesData(normalizeMapDetail(unwrapData(payload)));
+  return ensureBundledGroupedSeriesData(normalizeMapDetail(unwrapData(payload), { whole: true }));
 }
 
 export async function updateAdvancedMapAnalyticsMap(
   mapId: string,
   input: UpdateMapInput
-): Promise<AdvancedMapAnalyticsMapDetail> {
+): Promise<AdvancedMapAnalyticsMapSummary> {
   const payload = await ownerRequest(`/maps/${encodeURIComponent(mapId)}`, {
     method: 'PATCH',
     headers: {
@@ -113,7 +114,7 @@ export async function updateAdvancedMapAnalyticsMap(
     }),
   });
 
-  return normalizeMapDetail(unwrapData(payload));
+  return normalizeMapSummary(unwrapData(payload));
 }
 
 export async function createAdvancedMapAnalyticsSnapshot(
@@ -239,7 +240,7 @@ export function decodePublicMapPayload(payload: unknown, { whole = false }: { re
   if (typeof publicId !== 'string' || publicId.trim() === '' || typeof state !== 'object' || state === null || Array.isArray(state)) {
     throw new AdvancedMapAnalyticsApiError('Public map response without a map.', 500, 'PUBLIC_MAP_MISSING');
   }
-  const map = normalizeMapDetail(payload);
+  const map = normalizeMapDetail(payload, { emptyIfUnreadable: true });
   if (whole && map.groupedSeriesData === undefined) {
     throw new AdvancedMapAnalyticsApiError('Public map response without its figures.', 500, 'BUNDLED_GROUPED_SERIES_MISSING');
   }
