@@ -13,7 +13,8 @@ const FIRST_CATALOGUE = '8d461e027b81769ec38f3ae35e35fb0f3cf5056e195649c250ce26c
 
 export function Attribution({ dataset }: { readonly dataset: Dataset }) {
   const { i18n } = useLingui()
-  const translated = datasetTitle(dataset, i18n.locale) !== dataset.title
+  const translated =
+    (i18n.locale === 'ro' && !!dataset.metadata.unofficialRo) || datasetTitle(dataset, i18n.locale) !== dataset.title
   const initial = dataset.publication === FIRST_CATALOGUE
   const captured = dataset.available
     ? dataset.provenance.capturedAt
@@ -58,8 +59,8 @@ export function Attribution({ dataset }: { readonly dataset: Dataset }) {
             <Trans>© Uniunea Europeană.</Trans>{' '}
             {translated ? (
               <Trans>
-                Transparenta.eu a tradus titlul în limba română cu ajutorul inteligenței artificiale. Eurostat nu
-                răspunde pentru traducere sau pentru prelucrările efectuate de Transparenta.eu. În caz de diferențe,
+                Transparenta.eu a tradus textele în limba română cu ajutorul inteligenței artificiale. Eurostat nu
+                răspunde pentru traduceri sau pentru prelucrările efectuate de Transparenta.eu. În caz de diferențe,
                 prevalează versiunea originală.
               </Trans>
             ) : (

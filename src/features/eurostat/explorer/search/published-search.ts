@@ -1,5 +1,6 @@
 import { skipToken, useInfiniteQuery } from '@tanstack/react-query'
 import { z } from 'zod'
+import { translationSchema } from '../../dataset/translation'
 import { getApiBaseUrl } from '@/config/env'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { fetchPublicApi } from '@/lib/api/ssr-visitor'
@@ -34,6 +35,7 @@ const itemSchema = z.object({
   sourceUrl: z.string(),
   available: z.boolean(),
   metadata: z.object({
+    unofficialRo: translationSchema,
     paths: z.array(z.string()),
     hasRomania: z.boolean().nullable(),
     hasUnion: z.boolean().nullable(),
@@ -57,6 +59,7 @@ function fromItem({ code, title, sourceUrl, available, metadata }: z.infer<typeo
     url: officialUrl(code, sourceUrl),
     start: metadata.start ?? '',
     end: metadata.end ?? '',
+    metadata,
     paths: metadata.paths,
     hasRomania: metadata.hasRomania,
     hasUnion: metadata.hasUnion,

@@ -1,3 +1,4 @@
+import type { TranslationMetadata } from '../../dataset/translation'
 import type { MetricId } from '@/features/eurostat/model'
 import type { Metric } from '../labels'
 
@@ -20,6 +21,7 @@ type CatalogFixture = readonly [rows: readonly CatalogRow[], paths: readonly str
 export interface ProductSource {
   readonly code: string
   readonly title: string
+  readonly metadata?: TranslationMetadata
   /** The official page. */
   readonly url: string
   readonly start: string
@@ -256,14 +258,15 @@ const topicsOf = (path: string): string[] => path.split(/ [›/] /u)
 
 export function toProduct(source: ProductSource): Product {
   const { title, start, end, paths } = source
+  const ro = source.metadata?.unofficialRo
   return {
     ...source,
     period: start === end ? start : [start, end].filter(Boolean).join('–'),
     endYear: Number(end.slice(0, 4)) || 0,
     topic: topicsOf(paths[0] ?? '').pop() ?? '',
     themes: [...new Set(paths.map((path) => topicsOf(path)[0]).filter(Boolean))],
-    titleText: toWords(title),
-    topicText: toWords(paths.join(' ')),
+    titleText: toWords(ro ? [title, ro.title].join(' ') : title),
+    topicText: toWords([...paths, ...(ro?.paths ?? [])].join(' ')),
   }
 }
 

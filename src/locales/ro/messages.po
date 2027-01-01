@@ -71954,8 +71954,8 @@ msgid "Transparenta.eu – Support"
 msgstr "Transparenta.eu – Suport"
 
 #: src/features/eurostat/dataset/attribution.tsx:60
-msgid "Transparenta.eu a tradus titlul în limba română cu ajutorul inteligenței artificiale. Eurostat nu răspunde pentru traducere sau pentru prelucrările efectuate de Transparenta.eu. În caz de diferențe, prevalează versiunea originală."
-msgstr "Transparenta.eu a tradus titlul în limba română cu ajutorul inteligenței artificiale. Eurostat nu răspunde pentru traducere sau pentru prelucrările efectuate de Transparenta.eu. În caz de diferențe, prevalează versiunea originală."
+msgid "Transparenta.eu a tradus textele în limba română cu ajutorul inteligenței artificiale. Eurostat nu răspunde pentru traduceri sau pentru prelucrările efectuate de Transparenta.eu. În caz de diferențe, prevalează versiunea originală."
+msgstr "Transparenta.eu a tradus textele în limba română cu ajutorul inteligenței artificiale. Eurostat nu răspunde pentru traduceri sau pentru prelucrările efectuate de Transparenta.eu. În caz de diferențe, prevalează versiunea originală."
 
 #: src/features/eurostat/dataset/page.tsx:57
 msgid "Transparenta.eu are doar descrierea acestui set. Valorile se găsesc la Eurostat."
@@ -77247,3 +77247,7 @@ msgstr "Σ POP201D / Σ POP108D × 1.000"
 #: src/features/statistics/lib/territory-derived.ts:134
 msgid "Σ POP206D / Σ POP108D × 1.000"
 msgstr "Σ POP206D / Σ POP108D × 1.000"
+
+#: src/features/eurostat/dataset/details.tsx:32
+msgid "Descrierea setului"
+msgstr "Descrierea setului"

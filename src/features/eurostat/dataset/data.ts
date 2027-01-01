@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
+import { translationSchema } from './translation'
 import { getApiBaseUrl } from '@/config/env'
 import { RELEASE_ID } from '@/features/eurostat/explorer/release'
 import { officialUrl } from '@/features/eurostat/explorer/search/catalog-data'
@@ -22,6 +23,7 @@ const described = {
   /** When our copy of the catalogue was taken. Older servers do not say. */
   catalogueCapturedAt: z.string().nullish(),
   metadata: z.object({
+    unofficialRo: translationSchema,
     paths: z.array(z.string()).readonly(),
     /** `null` means not known, never no. */
     hasRomania: z.boolean().nullable(),

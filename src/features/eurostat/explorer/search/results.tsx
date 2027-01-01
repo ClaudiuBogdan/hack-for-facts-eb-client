@@ -265,7 +265,10 @@ function DatasetRow({
 
 /** The cells of a row before its icon. */
 function DatasetSummary({ product, title }: { readonly product: Product; readonly title: string }) {
-  const isTranslated = title !== product.title
+  const { i18n } = useLingui()
+  const translation = i18n.locale === 'ro' ? product.metadata?.unofficialRo : null
+  const isTranslated = !!translation || title !== product.title
+  const topic = isTranslated ? translation?.paths[0]?.split(' / ').pop() : product.topic
   return (
     <>
       <span className="min-w-0 space-y-0.5">
@@ -276,7 +279,7 @@ function DatasetSummary({ product, title }: { readonly product: Product; readonl
           {title}
         </span>
         <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-          {!isTranslated ? <span lang="en">{product.topic}</span> : null}
+          {topic ? <span lang={isTranslated ? 'ro' : 'en'}>{topic}</span> : null}
           <span>{coverageLabel(product)}</span>
           {product.isAvailable === undefined ? null : product.isAvailable ? (
             <span className="text-foreground">
@@ -347,7 +350,9 @@ export function DatasetResults({
     product,
     title: catalogue === undefined ? product.title : datasetTitle(product, i18n.locale),
   }))
-  const hasTranslations = rows.some(({ product, title }) => title !== product.title)
+  const hasTranslations = rows.some(
+    ({ product, title }) => title !== product.title || (i18n.locale === 'ro' && !!product.metadata?.unofficialRo)
+  )
 
   // The button can leave the page with the last rows, so the focus moves on to the first new one, unless the reader
   // has moved it while the rows were loading. Before paint: the dialog takes back a focus that was lost.

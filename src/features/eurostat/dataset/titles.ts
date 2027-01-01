@@ -1,3 +1,5 @@
+import type { TranslationMetadata } from './translation'
+
 /** Unofficial translations of specific revisions. A changed source title always falls back to English. */
 const TITLES = new Map<string, { original: string; ro: string }>([
   [
@@ -288,9 +290,10 @@ const TITLES = new Map<string, { original: string; ro: string }>([
 ])
 
 export function datasetTitle(
-  { code, title }: { readonly code: string; readonly title: string },
+  { code, title, metadata }: { readonly code: string; readonly title: string; readonly metadata?: TranslationMetadata },
   locale: string
 ): string {
+  if (locale === 'ro' && metadata?.unofficialRo) return metadata.unofficialRo.title
   const entry = TITLES.get(code)
   return locale === 'ro' && entry?.original === title ? entry.ro : title
 }

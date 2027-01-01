@@ -14,7 +14,8 @@ export function DatasetDetails({
   readonly isTranslated: boolean
 }) {
   const { i18n } = useLingui()
-  const { paths } = dataset.metadata
+  const translation = i18n.locale === 'ro' ? dataset.metadata.unofficialRo : null
+  const paths = translation?.paths ?? dataset.metadata.paths
   return (
     <details className="group border-y border-border">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-md text-sm font-medium hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -27,11 +28,16 @@ export function DatasetDetails({
             <span lang="en">{dataset.title}</span>
           </Detail>
         ) : null}
+        {translation?.description ? (
+          <Detail label={<Trans>Descrierea setului</Trans>}>
+            <p className="max-w-prose leading-relaxed">{translation.description}</p>
+          </Detail>
+        ) : null}
         {paths.length > 0 ? (
           <Detail label={<Trans>Locul în catalogul Eurostat</Trans>}>
-            <ul lang="en" className="space-y-3">
-              {paths.map((path) => (
-                <li key={path} className="text-pretty">
+            <ul lang={translation ? 'ro' : 'en'} className="space-y-3">
+              {paths.map((path, index) => (
+                <li key={dataset.metadata.paths[index] ?? path} className="text-pretty">
                   {path.split(' / ').join(' › ')}
                 </li>
               ))}
