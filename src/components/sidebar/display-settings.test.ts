@@ -19,7 +19,7 @@ describe('displaySettingsFor', () => {
     expect(displaySettingsFor('/pnrr')).toEqual({ currency: true, inflation: false })
   })
 
-  it.each(['/', '/procurement', '/pnrr/proiecte/x', '/primarie/harta', '/primarie', '/primarie/', '/entities', '/pnrr-x', '/companies/123'])(
+  it.each(['/', '/procurement', '/pnrr/proiecte/x', '/primarie/harta', '/primarie', '/primarie/', '/entities', '/entities/group', '/entities/group/4267117-4305857', '/pnrr-x', '/companies/123'])(
     'offers nothing on %s',
     (path) => {
       expect(displaySettingsFor(path)).toEqual({ currency: false, inflation: false })

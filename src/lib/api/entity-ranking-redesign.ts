@@ -73,7 +73,8 @@ export type EntitySubordinateRankingConnection = {
     readonly per_capita_amount: number | null
   }>
   readonly pageInfo: {
-    readonly totalCount: number
+    /** Null when the list was cut at its limit: the API does not say how many there are. */
+    readonly totalCount: number | null
     readonly hasNextPage: false
     readonly hasPreviousPage: false
   }
@@ -165,7 +166,7 @@ export async function fetchRedesignEntitySubordinateRanking(params: {
       per_capita_amount: row.perCapita,
     })),
     pageInfo: {
-      totalCount: rows.length,
+      totalCount: rows.length < MAX_VISIBLE_SUBORDINATE_CARDS ? rows.length : null,
       hasNextPage: false,
       hasPreviousPage: false,
     },

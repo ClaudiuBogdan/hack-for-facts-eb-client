@@ -8,8 +8,8 @@ import { EntityEnterprisesView } from './entity-enterprises-view'
 import { EntityPnrrView } from './entity-pnrr-view'
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, params, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string> }) => (
-    <a href={Object.entries(params ?? {}).reduce((href, [key, value]) => href.replace(`$${key}`, value), to)} {...props}>
+  Link: ({ children, to, params, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: Record<string, string> }) => (
+    <a href={Object.entries(params ?? {}).reduce((href, [key, value]) => href.replace(`$${key}`, value), to) + (search?.lang ? `?lang=${search.lang}` : '')} {...props}>
       {children}
     </a>
   ),
@@ -62,6 +62,11 @@ describe('EntityEnterprisesView', () => {
     expect(screen.getByRole('link', { name: /Analiza completă/u })).toHaveAttribute('href', '/public-enterprises/authorities/4374474')
   })
 
+  it('keeps an English reader on English pages', () => {
+    render(<EntityEnterprisesView cui="4374474" locale="en" onMainView={vi.fn()} />)
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveAttribute('href', expect.stringMatching(/\?lang=en$/u))
+  })
+
   it('says a failed read, and reads again on request', () => {
     const retry = vi.fn()
     reads.enterprises = { kind: 'error', retry }
@@ -93,6 +98,11 @@ describe('EntityPnrrView', () => {
     const largest = screen.getByRole('region', { name: /Cele mai mari proiecte/u })
     expect(within(largest).getByRole('link', { name: 'Modernizarea transportului public' })).toHaveAttribute('href', '/pnrr/proiecte/pk-1')
     expect(screen.getByRole('link', { name: /Toate proiectele/u })).toHaveAttribute('href', '/pnrr/organizatii/4270740')
+  })
+
+  it('keeps an English reader on English pages', () => {
+    render(<EntityPnrrView cui="4270740" locale="en" onMainView={vi.fn()} />)
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/pnrr/proiecte/pk-1?lang=en', '/pnrr/organizatii/4270740?lang=en'])
   })
 
   it('says in two words that a title is not shown, tells two such projects apart, and gives the reason once', () => {

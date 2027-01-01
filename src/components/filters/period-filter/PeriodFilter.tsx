@@ -243,7 +243,9 @@ export function PeriodFilter({
     const options = getPeriodOptions(type)
       .sort()
       .filter((option) => !hasCustomYearRange || isYearSelectable(option.slice(0, 4)))
-    const fallbackDate = options[options.length - 1]
+    // The last one of the year that was chosen: 2025 by month opens on December 2025, not on the newest year.
+    const chosenYear = (value?.selection.dates?.[value.selection.dates.length - 1] ?? value?.selection.interval?.end)?.slice(0, 4)
+    const fallbackDate = options.filter((option) => option.slice(0, 4) === chosenYear).pop() ?? options[options.length - 1]
     if (!fallbackDate) return
 
     // Reset selection when changing period type

@@ -6,10 +6,6 @@ vi.mock('react-hotkeys-hook', () => ({
   useHotkeys: vi.fn(),
 }))
 
-vi.mock('@/lib/hooks/useDebouncedCallback', () => ({
-  useDebouncedCallback: (fn: (...args: any[]) => void) => fn,
-}))
-
 describe('SearchToggleInput', () => {
   it('renders search icon button when inactive', () => {
     render(
@@ -72,6 +68,22 @@ describe('SearchToggleInput', () => {
 
     expect(onChange).toHaveBeenCalledWith('')
     expect(onToggle).toHaveBeenCalledWith(false)
+  })
+
+  it('does not bring back a term cleared while it was still waiting', () => {
+    vi.useFakeTimers()
+    try {
+      const onChange = vi.fn()
+      render(<SearchToggleInput active initialSearchTerm="" onToggle={vi.fn()} onChange={onChange} />)
+
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'salarii' } })
+      fireEvent.click(screen.getByRole('button', { name: /Clear search/i }))
+      vi.advanceTimersByTime(1_000)
+
+      expect(onChange.mock.calls).toEqual([['']])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('calls onChange when user types in the input', () => {

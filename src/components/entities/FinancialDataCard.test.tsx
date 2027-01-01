@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@/test/test-utils'
-import { FinancialDataCard } from './FinancialDataCard'
+import { FinancialDataCard, GroupedItemsDisplay } from './FinancialDataCard'
 import type { GroupedChapter } from '@/schemas/financial'
 
 // ============================================================================
@@ -153,7 +153,13 @@ describe('FinancialDataCard', () => {
     it('should display empty state when no groups', () => {
       render(<FinancialDataCard {...defaultProps} groups={[]} baseTotal={0} />)
       
-      expect(screen.getByText(/No data available/)).toBeInTheDocument()
+      expect(screen.getByText('No data available')).toBeInTheDocument()
+    })
+
+    it('says a search found nothing with a catalogue text, not an English sentence', () => {
+      render(<GroupedItemsDisplay groups={[]} baseTotal={0} searchTerm="ec:99" />)
+
+      expect(screen.getByText('Niciun rezultat.')).toBeInTheDocument()
     })
   })
 

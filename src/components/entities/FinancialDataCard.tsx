@@ -26,13 +26,9 @@ import {
 
 interface GroupedItemsDisplayProps {
   groups: GroupedChapter[];
-  title: string;
   baseTotal: number;
   searchTerm: string;
-  currentYear: number;
   showTotalValueHeader?: boolean;
-  month?: TMonth;
-  quarter?: TQuarter;
   normalization?: Normalization;
   currency?: Currency;
   /** The amounts are inflation-adjusted (applied); their unit names the API's CPI base year. */
@@ -46,13 +42,9 @@ interface GroupedItemsDisplayProps {
 export const GroupedItemsDisplay: React.FC<GroupedItemsDisplayProps> = React.memo(
   ({
     groups,
-    title,
     baseTotal,
     searchTerm,
-    currentYear,
     showTotalValueHeader = false,
-    month,
-    quarter,
     normalization,
     currency,
     inflationAdjusted,
@@ -61,9 +53,6 @@ export const GroupedItemsDisplay: React.FC<GroupedItemsDisplayProps> = React.mem
     onAnalyticsRequest,
     onCopyPromptRequest,
   }) => {
-
-    const dateLabel = getYearLabel(currentYear, month, quarter);
-
     // Sort chapters by totalAmount descending
     const sortedGroups = useMemo(
       () => [...groups].sort((a, b) => b.totalAmount - a.totalAmount),
@@ -110,10 +99,7 @@ export const GroupedItemsDisplay: React.FC<GroupedItemsDisplayProps> = React.mem
       return (
         <div className="flex flex-col items-center justify-center h-full p-4">
           <p className="text-sm text-center text-slate-500 dark:text-slate-400">
-            {searchTerm
-              ? <span>No results for "{searchTerm}"</span>
-              : <span>No data available for {title} in {dateLabel}.</span>
-            }
+            {searchTerm ? <Trans>Niciun rezultat.</Trans> : <Trans>No data available</Trans>}
           </p>
         </div>
       );
@@ -365,12 +351,8 @@ export const FinancialDataCard: React.FC<FinancialDataCardProps> = ({
       <CardContent className="flex-grow">
         <GroupedItemsDisplay
           groups={filteredGroups}
-          title={title}
           searchTerm={searchTerm}
-          currentYear={currentYear}
           showTotalValueHeader={!!searchActive}
-          month={month}
-          quarter={quarter}
           normalization={normalization}
           currency={currency}
           inflationAdjusted={inflationAdjusted}

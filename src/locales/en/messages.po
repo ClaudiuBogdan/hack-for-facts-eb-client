@@ -18944,7 +18944,6 @@ msgstr "spending"
 #: src/features/national-budget/analytics/components/analytics-contents.tsx:142
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:370
 #: src/features/national-budget/analytics/lib/analytics-view.ts:470
-#: src/features/public-institutions/components/public-institutions-breakdown.tsx:189
 #: src/features/public-institutions/components/public-institutions-figures.tsx:80
 #: src/features/public-institutions/components/public-institutions-head.tsx:229
 msgid "Cheltuieli"
@@ -48114,6 +48113,8 @@ msgstr "No results for <0>{0}</0>. <1>Try the full name or the CUI.</1>"
 msgid "Niciun rezultat pentru <0>{0}</0>. <1>Încearcă numele complet sau identificatorul.</1>"
 msgstr "No results for <0>{0}</0>. <1>Try the full name or identifier.</1>"
 
+#: src/components/entities/FinancialDataCard.tsx:102
+#: src/features/challenges/components/analysis/challenge-entity-grouped-line-items.tsx:517
 #: src/features/entity-groups/components/institution-picker.tsx:342
 #: src/features/landing/components/search/search-parts.tsx:382
 msgid "Niciun rezultat."
@@ -48504,6 +48505,8 @@ msgid "No data"
 msgstr "No data"
 
 #: src/components/commitments/DetailTable.tsx:531
+#: src/components/entities/FinancialDataCard.tsx:102
+#: src/features/challenges/components/analysis/challenge-entity-grouped-line-items.tsx:517
 msgid "No data available"
 msgstr "No data available"
 
@@ -73334,7 +73337,6 @@ msgstr "revenue"
 #: src/features/national-budget/analytics/lib/analytics-view.ts:472
 #: src/features/ngos/hub/ngo-hub-page.tsx:296
 #: src/features/ngos/hub/ngo-money.tsx:32
-#: src/features/public-institutions/components/public-institutions-breakdown.tsx:189
 #: src/features/public-institutions/components/public-institutions-figures.tsx:80
 #: src/features/public-institutions/components/public-institutions-head.tsx:230
 msgid "Venituri"
