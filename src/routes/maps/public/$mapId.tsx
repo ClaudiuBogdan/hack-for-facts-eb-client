@@ -100,7 +100,9 @@ export const Route = createFileRoute('/maps/public/$mapId')({
     // The Table's rows and the Analysis report's lists name places: both views opened by the address read the names.
     const view = (location.search as Readonly<Record<string, unknown>>).view
     if (view === 'table' || view === 'analysis') await prefetchServerTableNames(queryClient, publicMap)
-    return { head: publicMapHeadOf(publicMap) }
+    const head = publicMapHeadOf(publicMap)
+    const { opensWithRefusedSeries } = await import('@/features/map-viewer/model/use-map-viewer-data')
+    return { head: head && opensWithRefusedSeries(publicMap) ? { ...head, indexable: false } : head }
   },
   // Here, not in the lazy part: the router arms the pending timer from these options, before the lazy part arrives.
   pendingComponent: MapViewerPublicPagePending,

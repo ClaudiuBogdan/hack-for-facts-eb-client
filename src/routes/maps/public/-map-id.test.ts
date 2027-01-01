@@ -41,8 +41,9 @@ vi.mock('@/lib/i18n', async () => {
 });
 
 const canServerRenderTableRowsMock = vi.fn(() => true);
+const opensWithRefusedSeriesMock = vi.fn(() => false);
 const readServerUatNamesMock = vi.fn(async () => [['1001', 'Alba', 'Alba']]);
-vi.mock('@/features/map-viewer/model/use-map-viewer-data', () => ({ canServerRenderTableRows: canServerRenderTableRowsMock }));
+vi.mock('@/features/map-viewer/model/use-map-viewer-data', () => ({ canServerRenderTableRows: canServerRenderTableRowsMock, opensWithRefusedSeries: opensWithRefusedSeriesMock }));
 vi.mock('@/features/map-viewer/model/map-viewer-uat-names', () => ({
   mapViewerUatNamesQueryOptions: (mapViewType: string) => ({ queryKey: ['map-viewer-uat-names', mapViewType], queryFn: readServerUatNamesMock }),
 }));
@@ -339,6 +340,16 @@ describe('maps public route: server-rendered head and table names', () => {
     expect(built.meta).toContainEqual({ title: 'Cheltuieli pe zone — Transparenta.eu' })
     expect(built.meta).toContainEqual({ name: 'description', content: 'Cheltuieli pe zone metropolitane' })
     expect(built.links.filter((link) => link.rel === 'canonical')).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/maps/public/73dyMJXG1FLg' }])
+  })
+
+  it('keeps a map out of search while it opens with a refused series, under its own title', async () => {
+    opensWithRefusedSeriesMock.mockReturnValueOnce(true)
+    const { data } = await serverLoad({})
+    const { Route } = await import('./$mapId')
+    const { head } = Route as unknown as { head: (input: Record<string, unknown>) => { meta: unknown[] } }
+    const built = head({ match: { loaderData: data, context: { locale: 'ro', siteUrl: 'https://transparenta.eu' } }, params: { mapId: '73dyMJXG1FLg' } })
+    expect(built.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+    expect(built.meta).toContainEqual({ title: 'Cheltuieli pe zone — Transparenta.eu' })
   })
 
   it('keeps the root’s head for a not-found match and for a map the browser has not read yet', async () => {

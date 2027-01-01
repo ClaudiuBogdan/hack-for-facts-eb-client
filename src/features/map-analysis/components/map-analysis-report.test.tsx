@@ -596,6 +596,13 @@ describe('MapAnalysisReport: the maths audits', () => {
     expect(within(relations).queryByText('Too few points for a trend.')).toBeNull()
   })
 
+  it('calls a „față de” series the API refuses unavailable, not short of values', () => {
+    renderReport({ input: { ...withVector('population', [], []), refusedSeriesIds: new Set(['population']) } })
+    const relations = section('Relations')
+    expect(within(relations).getByText('Serie indisponibilă')).toBeInTheDocument()
+    expect(within(relations).queryByText(/Too few places/)).toBeNull()
+  })
+
   it('lists no place far from a trend every point lies on (round 2, M-6)', () => {
     // Population = expenses × 20 exactly: ρ = 1 and every residual is 0 on the scales shown.
     const expenses = reportInput().vectors.get('expenses')!

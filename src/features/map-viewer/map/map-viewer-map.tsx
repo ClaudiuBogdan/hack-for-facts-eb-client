@@ -15,7 +15,7 @@ import { useGeoJsonData } from '@/hooks/useGeoJson'
 import { quietImport } from '@/lib/chunk-recovery'
 import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
-import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
+import { isActiveSeriesRefused, modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
 import { collapseNewCompactAttribution } from './map-viewer-attribution'
 import { fitPaddingKey, refitFittedView, shouldRefitToPadding, type FitPadding } from './map-viewer-fit'
 import { connectMapViewerZoom, isWholeCountryCamera, type MapViewerZoomHandle } from './map-viewer-zoom'
@@ -840,6 +840,7 @@ export function MapViewerMap({
         unit: activeSeries?.unit,
         noDataText: noDataTextOf(model.bins),
         hasActiveSeries: model.activeSeriesId !== undefined,
+        isSeriesRefused: isActiveSeriesRefused(model),
       })
     : null
 
