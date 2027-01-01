@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ParliamentCommitteeDetail } from '@/schemas/parliament'
 
 const useCommitteeMock = vi.fn()
@@ -260,7 +261,12 @@ describe('ParliamentCommitteeDetailPage — Senate activity is served, not assum
       row('senat:623-2026', 'in_progress', ['L623/2026']),
     ]
     useCommitteeMock.mockReturnValue({ data: { ...senateDetail, linkedBills }, isLoading: false })
-    render(<ParliamentCommitteeDetailPage committeeKey={senateDetail.committeeKey} />)
+    // As the route does: what is narrowed by is the address's.
+    function Page() {
+      const [bills, setBills] = useState({})
+      return <ParliamentCommitteeDetailPage committeeKey={senateDetail.committeeKey} bills={bills} onBills={(change) => setBills((now) => ({ ...now, ...change }))} />
+    }
+    render(<Page />)
 
     const status = screen.getByLabelText('Filtru stare a proiectului')
     expect(within(status).getAllByRole('option').map((option) => option.textContent)).toEqual(['Toate stările', 'În lucru', 'Respins', 'Retras'])
@@ -322,6 +328,47 @@ describe('ParliamentCommitteeDetailPage — Senate activity is served, not assum
     expect(screen.getByText('Raport')).toBeInTheDocument()
     expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Încarcă mai multe documente' })).not.toBeInTheDocument()
+  })
+
+  describe('the bills its address names', () => {
+    const row = (billId: string, status: 'in_progress' | 'rejected', title: string) => ({ ...senateBill, billId, status, title })
+    const linkedBills = [row('1', 'rejected', 'Buget respins'), row('2', 'in_progress', 'Buget în lucru'), row('3', 'rejected', 'Mediu respins')]
+    const stage = () => screen.getByLabelText('Filtru stare a proiectului')
+    const words = () => screen.getByLabelText('Caută un proiect după titlu sau număr')
+    beforeEach(() => {
+      vi.useFakeTimers()
+      useCommitteeMock.mockReturnValue({ data: { ...detail, linkedBills, linkedBillsTotal: 3 }, isLoading: false })
+    })
+    afterEach(() => vi.useRealTimers())
+
+    it('are shown, a choice is written there, and the address decides however it changed', () => {
+      const onBills = vi.fn()
+      const view = render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} bills={{ q: 'buget', stadiu: 'respins' }} onBills={onBills} />)
+      expect(screen.getByText('Buget respins')).toBeInTheDocument()
+      expect(screen.queryByText('Buget în lucru')).not.toBeInTheDocument()
+      expect(screen.queryByText('Mediu respins')).not.toBeInTheDocument()
+
+      fireEvent.change(stage(), { target: { value: 'all' } })
+      expect(onBills).toHaveBeenLastCalledWith({ stadiu: undefined })
+      for (const value of ['m', 'me', 'mediu ']) fireEvent.change(words(), { target: { value } })
+      expect(screen.getByText('Mediu respins')).toBeInTheDocument()
+      act(() => void vi.advanceTimersByTime(400))
+      // Once for the words, not once a letter.
+      expect(onBills).toHaveBeenCalledTimes(2)
+      expect(onBills).toHaveBeenLastCalledWith({ q: 'mediu' })
+
+      // The back button, or a link to the committee without a filter.
+      view.rerender(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} bills={{}} onBills={onBills} />)
+      expect(words()).toHaveValue('')
+      expect(stage()).toHaveValue('all')
+      expect(screen.getByText('Buget în lucru')).toBeInTheDocument()
+    })
+
+    it('name the stage chosen even when none of the bills is in it', () => {
+      render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} bills={{ stadiu: 'retras' }} onBills={vi.fn()} />)
+      expect(stage()).toHaveDisplayValue('Retras')
+      expect(screen.getByText('Niciun proiect nu corespunde filtrelor')).toBeInTheDocument()
+    })
   })
 
   it('attributes the truncation to us, not to the source', () => {

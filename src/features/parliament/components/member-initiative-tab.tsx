@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
@@ -19,6 +19,9 @@ import { VotesListPagination } from './votes-list-pagination'
 
 type Props = {
   readonly member: ParliamentMember
+  /** The page the address names, and the way to write one there: the address alone decides which is shown. */
+  readonly page?: number
+  readonly onPage?: (page: number) => void
 }
 
 const PAGE_SIZE = 10
@@ -28,12 +31,11 @@ const PAGE_SIZE = 10
  * server returns these registration-date DESC (latest-first); we render in that
  * order (no client sort) with offset pagination.
  */
-export function MemberInitiativeTab({ member }: Props) {
-  const [page, setPage] = useState(1)
+export function MemberInitiativeTab({ member, page = 1, onPage }: Props) {
   // An anonymous visitor reads the first page only (owner, 1 December 2026),
   // and a visitor who signs out on page 3 falls back to it.
   const holdPage = useHoldLaterPage(page > 1)
-  const { data, isPending, isError, error, refetch } =
+  const { data, isPending, isPlaceholderData, isError, error, refetch } =
     useParliamentMemberInitiatives(member.memberId, holdPage ? 1 : page, PAGE_SIZE)
   const gate = usePagingGate({
     hasMore: data != null && data.page < data.totalPages,
@@ -42,7 +44,15 @@ export function MemberInitiativeTab({ member }: Props) {
   const memberName = formatMemberName(member.firstName, member.lastName)
   const locale = useParliamentLocale()
 
-  if (isPending) {
+  // An address past the end: no rows, but not an empty record. The address moves to the last page there is, once this
+  // page's own answer says so; until the last page arrives, the read still holds the answer without rows.
+  const noRowsHere = data !== undefined && data !== null && data.initiatives.length === 0 && data.total > 0
+  const lastPage = noRowsHere && !isPlaceholderData && page > data.totalPages ? data.totalPages : undefined
+  useEffect(() => {
+    if (lastPage !== undefined) onPage?.(lastPage)
+  }, [lastPage, onPage])
+
+  if (isPending || lastPage !== undefined || (noRowsHere && isPlaceholderData)) {
     return (
       <MemberProfileSectionHeader
         title={t`Inițiative legislative`}
@@ -99,7 +109,7 @@ export function MemberInitiativeTab({ member }: Props) {
           page={data.page}
           totalPages={data.totalPages}
           total={data.total}
-          onPageChange={setPage}
+          onPageChange={(next) => onPage?.(next)}
           gate={gate}
         />
       ) : null}

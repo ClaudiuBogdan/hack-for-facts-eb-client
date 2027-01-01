@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { Skeleton } from '@/components/ui/skeleton'
 import { VOTE_DETAIL_SURFACE, voteDetailPageContainerClassName as CONTAINER } from '../lib/vote-detail-theme'
@@ -39,11 +39,15 @@ function AgendaFrame({ children }: { readonly children: ReactNode }) {
 /** One order of business, with its numbered points in the printed order. */
 export function ParliamentAgendaDetailPage({
   agendaKey,
+  filter = 'toate',
+  onFilter,
 }: {
   readonly agendaKey: string
+  /** The points the address names, and the way to write a choice there: the address alone decides what is shown. */
+  readonly filter?: AgendaItemFilter
+  readonly onFilter?: (filter: AgendaItemFilter) => void
 }) {
   const { data, isPending, isError, refetch } = useParliamentAgenda(agendaKey)
-  const [filter, setFilter] = useState<AgendaItemFilter>('toate')
 
   // A failed background read keeps the agenda (or its known absence) on screen.
   if (isError && data === undefined) {
@@ -88,7 +92,7 @@ export function ParliamentAgendaDetailPage({
           agenda={agenda}
           counts={counts}
           filter={filter}
-          onFilterChange={setFilter}
+          onFilterChange={(next) => onFilter?.(next)}
         />
 
         <section aria-label={t`Puncte pe ordinea de zi`}>

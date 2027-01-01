@@ -1,5 +1,6 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
 import { AgendaNotFound, ParliamentAgendaDetailPage } from '@/features/parliament/components/parliament-agenda-detail-page'
+import { useRecordSearchUpdate } from '@/features/parliament/hooks/use-list-search-update'
 
 export const Route = createLazyFileRoute('/parlament/agenda/$agendaKey')({
   component: AgendaDetailRoute,
@@ -8,6 +9,8 @@ export const Route = createLazyFileRoute('/parlament/agenda/$agendaKey')({
 })
 
 function AgendaDetailRoute() {
-  const { agendaKey } = Route.useParams()
-  return <ParliamentAgendaDetailPage agendaKey={agendaKey} />
+  const params = Route.useParams()
+  const { puncte } = Route.useSearch()
+  const update = useRecordSearchUpdate('/parlament/agenda/$agendaKey', params)
+  return <ParliamentAgendaDetailPage agendaKey={params.agendaKey} filter={puncte} onFilter={(next) => update({ puncte: next === 'toate' ? undefined : next })} />
 }
