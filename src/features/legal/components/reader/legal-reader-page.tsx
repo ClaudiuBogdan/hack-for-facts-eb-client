@@ -1142,6 +1142,13 @@ function ChunkedReader({
             if (openRef.current) onRefused({ documentId, error })
             return
           }
+          // No such part, or no text to serve: the act or the version was closed as a whole (the server then does not say
+          // that it exists), or the text was replaced by one of fewer parts. The first answer, asked for again, tells: a
+          // refusal takes the text away, another generation starts the reader anew, the same one leaves this part failed.
+          // If it cannot be read, the page says that in place of the text, with a retry.
+          if (openRef.current && error instanceof LegalRenderFailureError && (error.failure.kind === 'not_found' || error.failure.kind === 'unavailable')) {
+            void queryClient.invalidateQueries({ queryKey: legalRenderQueryKey(documentId) })
+          }
           // Only the time limit aborts this request. Read the timeout from the
           // signal, not the error: an abort before the response is wrapped by
           // the render lane, one while the body streams arrives raw. Any other
