@@ -60924,6 +60924,7 @@ msgstr "Se dezbate doar dacă raportul e depus"
 #: src/features/elections/catalog/election-contest-page.tsx:215
 #: src/features/elections/catalog/election-contest-page.tsx:360
 #: src/features/elections/results/components/result-frame.tsx:77
+#: src/features/parliament/components/member-tab-pending.tsx:12
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:58
 #: src/features/parliament/components/parliament-way-back-line.tsx:60
 #: src/features/parliament/components/vote-detail-breadcrumb.tsx:61
