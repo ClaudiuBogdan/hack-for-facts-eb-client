@@ -361,14 +361,19 @@ export function CountUpValue({
         data-count-value={value}
         data-count-digits={digits}
         data-count-locale={locale}
+        suppressHydrationWarning
       >
         {/*
          * Split into slots on the server, holding the real figure, so the split
          * costs nothing at trigger time and a reader without JavaScript sees
          * exactly the same number — just spelled one span per character.
+         * A figure on the landing's first screen may already be counting when
+         * React takes the page over (`lib/early-count-script.ts`): the digit it
+         * finds is then not the one it would write, and is right all the same,
+         * as is the mark on the figure that says it has been started.
          */}
         {Array.from(text).map((character, index) => (
-          <span data-slot="" key={`${key}-${index}`}>
+          <span data-slot="" key={`${key}-${index}`} suppressHydrationWarning>
             {character}
           </span>
         ))}

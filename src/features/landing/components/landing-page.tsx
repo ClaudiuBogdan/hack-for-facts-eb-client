@@ -12,17 +12,13 @@ import logo from '@/assets/logo/logo-mark.webp'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
-import { cn } from '@/lib/utils'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { retireEarlyCount } from '@/features/landing/lib/early-count-script'
 import { useFirstVisit } from '@/features/landing/lib/first-visit'
 import { visibleGroups } from '@/features/landing/lib/landing-groups'
 import { searchTermFromAddress } from '@/features/landing/lib/address-search-term'
 import type { FieldCell } from '@/features/landing/lib/pixel-art'
 import { landingArrival } from './arrival-effects'
-import { ChristmasElves } from './christmas/christmas-elves'
-import { ChristmasScarf } from './christmas/christmas-scarf'
-import { ChristmasScenery } from './christmas/christmas-scenery'
-import { useChristmasMotion } from './christmas/use-christmas-motion'
 import { SmearFilters, stopCounting } from './count-up'
 import { CornerTicks, RomanianFlag, TwoLayerLattice } from './hero-chrome'
 import { PictureRevealStyles, usePictureReveal } from './image-reveal'
@@ -140,10 +136,8 @@ const NO_ROOT: RefObject<HTMLDivElement | null> = { current: null }
  * rather than a constant because the renderer is indifferent to it — 12px is
  * what this page settled on, and 24px still draws correctly if it is ever
  * wanted back.
- *
- * `christmas` dresses the hero for the season (`christmas/`); the route says when.
  */
-export function LandingPage({ fieldCell = 12, christmas = false }: { readonly fieldCell?: FieldCell; readonly christmas?: boolean }) {
+export function LandingPage({ fieldCell = 12 }: { readonly fieldCell?: FieldCell }) {
   const language = useLinkLanguage()
   const { i18n } = useLingui()
   const groups = visibleGroups()
@@ -161,7 +155,6 @@ export function LandingPage({ fieldCell = 12, christmas = false }: { readonly fi
   // reader comes back to it (`first-visit.ts`).
   const firstVisit = useFirstVisit()
   useCanvasFieldMotion(heroRef, { cell: fieldCell, intro: firstVisit })
-  useChristmasMotion(heroRef, christmas)
   // One root, lent to every effect that needs the page's geometry. None of them
   // owns it, which is what lets the page decide which of them run at all.
   const rootRef = useRef<HTMLDivElement>(null)
@@ -170,6 +163,8 @@ export function LandingPage({ fieldCell = 12, christmas = false }: { readonly fi
   // time in view" would mean "at load", and hiding server-rendered text at load
   // is the failure this is built to avoid. The hero keeps its own entrance.
   const entranceRoot = firstVisit ? rootRef : NO_ROOT
+  // The head's script started the figures that were on screen before this code came; from here the reveal has the rest.
+  useEffect(retireEarlyCount, [])
   // Everything that happens when a block arrives, beyond the fade itself. A
   // module constant, so the reveal's observers are not rebuilt on every render.
   useRevealOnView(entranceRoot, landingArrival)
@@ -218,9 +213,8 @@ export function LandingPage({ fieldCell = 12, christmas = false }: { readonly fi
           here needs the section to clip — the lattice is a self-bounded `svg`,
           and each margin field already sits in its own `overflow-hidden`
           wrapper, which is what the mask is applied to. */}
-      <section ref={heroRef} className={cn('relative border-b', christmas && 'xmas-hero')}>
+      <section ref={heroRef} className="relative border-b">
         <TwoLayerLattice idPrefix="landing-hero" />
-        {christmas ? <ChristmasScenery /> : null}
         {/* The grid pixelating at the margins — filled cells on the same 24px
             module the minor lattice is drawn on, so it reads as one system
             rather than a texture laid over one.
@@ -232,7 +226,7 @@ export function LandingPage({ fieldCell = 12, christmas = false }: { readonly fi
             Shown only from 1800px up; why 1800, and how script asks the same
             question without measuring, is in `lib/margin-field.ts`. Change the
             class and that module together (a test holds them equal). */}
-        {christmas ? null : <div
+        <div
           aria-hidden="true"
           className="@container pointer-events-none absolute inset-0 hidden min-[1800px]:block"
         >
@@ -255,11 +249,11 @@ export function LandingPage({ fieldCell = 12, christmas = false }: { readonly fi
           >
             <PixelFieldCanvas edge="right" cell={fieldCell} className="top-0" />
           </div>
-        </div>}
+        </div>
         {/* Less below than above from `lg`: the hero is then 618px, inside
             the margin fields' 624 (`fieldGeometry`), so the tiles reach the
             bottom rule. At 96px it was 650 and they stopped 26px short. */}
-        <RuledFrame marker="hero" className={christmas ? 'pt-[5.5rem] pb-52 sm:pt-32 sm:pb-36 lg:pt-32 lg:pb-20' : 'py-12 sm:py-20 lg:pt-24 lg:pb-16'}>
+        <RuledFrame marker="hero" className="py-12 sm:py-20 lg:pt-24 lg:pb-16">
           <CornerTicks />
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-8">
             <div className="min-w-0 lg:col-span-7">
@@ -294,9 +288,8 @@ export function LandingPage({ fieldCell = 12, christmas = false }: { readonly fi
               {/* No subtitle under the title (owner, 6 Dec 2026): the search
                   follows it directly. The line lives on in the landing's
                   markdown for agents (`landing-copy.ts`). */}
-              <div className="relative mt-7 sm:mt-9">
+              <div className="mt-7 sm:mt-9">
                 <HeroSearch inputRef={searchInputRef} />
-                {christmas ? <ChristmasElves /> : null}
               </div>
               {/* Balances the column against the taller panel, and gives the
                   three heaviest surfaces a direct route out of the hero. The
@@ -344,13 +337,7 @@ export function LandingPage({ fieldCell = 12, christmas = false }: { readonly fi
                 nothing — the panel is the taller of the two columns, so the
                 row's height is already its own. */}
             <div className="min-w-0 lg:col-span-5 lg:self-stretch">
-              {christmas ? (
-                <ChristmasScarf>
-                  <StartHerePanel panelRef={entityPanelRef} searchInputRef={searchInputRef} />
-                </ChristmasScarf>
-              ) : (
-                <StartHerePanel panelRef={entityPanelRef} searchInputRef={searchInputRef} />
-              )}
+              <StartHerePanel panelRef={entityPanelRef} searchInputRef={searchInputRef} />
             </div>
           </div>
         </RuledFrame>

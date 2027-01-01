@@ -132,12 +132,13 @@ describe('Index route', () => {
     expect(head({ match: { search: {}, context: { locale: 'en' } } }).links).toContainEqual({ rel: 'canonical', href: 'https://transparenta.eu/?lang=en' })
   })
 
-  it('carries the early ⌘K in the landing’s head, for the moments before its code runs', async () => {
+  it('carries the early ⌘K and the early count-up in the landing’s head, for the moments before its code runs', async () => {
     const { Route } = await import('./index')
+    const { EARLY_COUNT_SCRIPT } = await import('@/features/landing/lib/early-count-script')
     const { LANDING_SEARCH_SHORTCUT_SCRIPT } = await import('@/features/landing/lib/search-shortcut-script')
     const head = Route.options.head as (context: { match: { search: Record<string, unknown>; context?: { locale?: string } } }) => { scripts?: unknown[] }
-    expect(head({ match: { search: {} } }).scripts).toEqual([{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }])
-    expect(head({ match: { search: { q: 'primaria' } } }).scripts).toEqual([{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }])
+    expect(head({ match: { search: {} } }).scripts).toEqual([{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }, { children: EARLY_COUNT_SCRIPT }])
+    expect(head({ match: { search: { q: 'primaria' } } }).scripts).toEqual([{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }, { children: EARLY_COUNT_SCRIPT }])
   })
 
   it('starts the search’s combobox as the landing’s code arrives, and only for a document on the landing', async () => {
@@ -158,24 +159,6 @@ describe('Index route', () => {
   it('renders the landing feature from the lazy route', async () => {
     const { Route } = await import('./index.lazy')
     const { LandingPage } = await import('@/features/landing/components/landing-page')
-    // The route is a mock here: give it the loader's answer the page is dressed by.
-    Object.assign(Route, { useLoaderData: () => ({ christmas: true }) })
-    const Landing = Route.options.component as unknown as () => { readonly type: unknown; readonly props: unknown }
-    const page = Landing()
-    expect(page.type).toBe(LandingPage)
-    expect(page.props).toEqual({ christmas: true })
-  })
-
-  it.each([
-    ['2026-12-24T12:00:00+02:00', true],
-    ['2027-01-08T12:00:00+02:00', false],
-  ])('at %s asks for the Christmas header: %s', async (now, christmas) => {
-    vi.useFakeTimers({ now: new Date(now) })
-    try {
-      const { Route } = await import('./index')
-      expect((Route.options.loader as () => unknown)()).toEqual({ christmas })
-    } finally {
-      vi.useRealTimers()
-    }
+    expect(Route.options.component).toBe(LandingPage)
   })
 })
