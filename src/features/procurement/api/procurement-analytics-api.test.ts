@@ -746,3 +746,126 @@ describe('the contract populations’ first year', () => {
     expect(beforeComparableNote('acorduri', null)).toContain('înainte de 2021 nu sunt încă publicate')
   })
 })
+
+describe('the suppliers’ ranking and concentration of direct purchases', () => {
+  const ranking = { rankedBy: 'value', valueWithheldAssociationSum: null, buckets: [{ key: '14837428', kind: 'top', displayKind: 'company', displayName: 'FIRMA SRL', recordCount: '3', withValueCount: '3', valueSum: '900', shareOfScope: '0.9' }], meta: { disclosureKey: 'off' } }
+  const concentration = { supplierCount: 4, top1Share: '0.9', top5Share: '1', meta: { disclosureKey: 'off' } }
+  const planOf = (strings: Parameters<typeof queryOf>[0]) => planAnswer(queryOf(strings), CUTOFF, { topN: 25, years: false })
+  const plan = () => planOf({ cumparator: '4305857', cpv: '45', dupa: 'firma', perioada: '2025' })
+  const asked = () => graphql.query.mock.calls.map(([, , options]) => (options as { operationName: string }).operationName)
+  const live = () => new AbortController().signal
+  const answer = (operation: string) =>
+    operation === 'AnalyticsSuppliers' ? { r: [ranking], c: [concentration] } : operation === 'AnalyticsRanking' ? { r: [ranking] } : { c: [concentration] }
+  beforeEach(() => {
+    supplierReads.figures = true
+    graphql.query.mockImplementation((_document: string, _variables: unknown, options: { readonly operationName: string }) => Promise.resolve(answer(options.operationName)))
+  })
+
+  it('go in one request when the page asks for both at once, of one scope, basis and build, and answer as each alone does', async () => {
+    const { ranking: ranked, concentration: concentrated } = plan()
+    const both = await Promise.all([concentrated.read(live()), ranked.read(live())])
+    expect(asked()).toEqual(['AnalyticsSuppliers'])
+    expect(graphql.query.mock.calls[0]![1]).toMatchObject({ s: { authorityCui: '4305857', cpvDivision: '45' }, topN: 25, rankBy: 'value', basis: 'value', build: '13' })
+    graphql.query.mockClear()
+    const again = plan()
+    const each = [await again.concentration.read(live()), await again.ranking.read(live())]
+    expect(asked()).toEqual(['AnalyticsConcentration', 'AnalyticsRanking'])
+    expect(both).toEqual(each)
+  })
+
+  it('stay two reads for contracts, and for another grouping', async () => {
+    for (const strings of [{ tip: 'contracte', cumparator: '4305857', dupa: 'firma', perioada: '2025' }, { cumparator: '4305857', dupa: 'categorie', perioada: '2025' }]) {
+      graphql.query.mockClear()
+      const other = planOf(strings)
+      await Promise.allSettled([other.concentration.read(live()), other.ranking.read(live())])
+      expect(asked().sort()).toEqual(['AnalyticsConcentration', 'AnalyticsRanking'])
+    }
+  })
+
+  it('keep the part whose sibling was refused, and fail together on anything else', async () => {
+    const failing = (error: Error) =>
+      graphql.query.mockImplementation((_document: string, _variables: unknown, options: { readonly operationName: string }) =>
+        options.operationName === 'AnalyticsSuppliers' ? Promise.reject(error) : options.operationName === 'AnalyticsConcentration' ? Promise.reject(new Error('refused')) : Promise.resolve(answer(options.operationName)),
+      )
+    failing(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'refused', path: ['c'], extensions: { code: 'INVALID_INPUT' } }] }))
+    const first = plan()
+    const [concentrated, ranked] = await Promise.allSettled([first.concentration.read(live()), first.ranking.read(live())])
+    expect([concentrated.status, ranked.status]).toEqual(['rejected', 'fulfilled'])
+    expect(asked()).toEqual(['AnalyticsSuppliers', 'AnalyticsRanking'])
+    graphql.query.mockClear()
+    failing(new GraphQLRequestError('busy', { graphQLErrors: [{ message: 'busy', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
+    const second = plan()
+    const results = await Promise.allSettled([second.concentration.read(live()), second.ranking.read(live())])
+    expect(results.map((result) => result.status)).toEqual(['rejected', 'rejected'])
+    expect(asked()).toEqual(['AnalyticsSuppliers'])
+  })
+
+  it('answer the part still wanted when the reader leaves the other', async () => {
+    graphql.query.mockImplementation((_document: string, _variables: unknown, options: { readonly operationName: string; readonly signal: AbortSignal }) =>
+      options.operationName === 'AnalyticsSuppliers'
+        ? new Promise((_resolve, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true }))
+        : Promise.resolve(answer(options.operationName)),
+    )
+    const { ranking: ranked, concentration: concentrated } = plan()
+    const leaving = new AbortController()
+    const reads = Promise.allSettled([concentrated.read(live()), ranked.read(leaving.signal)])
+    await vi.waitFor(() => expect(asked()).toEqual(['AnalyticsSuppliers']))
+    leaving.abort()
+    expect((await reads).map((result) => result.status)).toEqual(['fulfilled', 'rejected'])
+    expect(asked()).toEqual(['AnalyticsSuppliers', 'AnalyticsConcentration'])
+  })
+
+  it('send no joint request for a reader who has left already, and read the part still wanted alone', async () => {
+    const gone = new AbortController()
+    const { ranking: ranked, concentration: concentrated } = plan()
+    const one = Promise.allSettled([concentrated.read(live()), ranked.read(gone.signal)])
+    gone.abort()
+    expect((await one).map((result) => result.status)).toEqual(['fulfilled', 'rejected'])
+    expect(asked()).toEqual(['AnalyticsConcentration'])
+    graphql.query.mockClear()
+    const none = plan()
+    const both = await Promise.allSettled([none.concentration.read(gone.signal), none.ranking.read(gone.signal)])
+    expect(both.map((result) => result.status)).toEqual(['rejected', 'rejected'])
+    expect(asked()).toEqual([])
+  })
+
+  it('give a part asked twice in one turn a read of its own', async () => {
+    const { ranking: ranked, concentration: concentrated } = plan()
+    await Promise.all([ranked.read(live()), ranked.read(live()), concentrated.read(live())])
+    expect(asked().sort()).toEqual(['AnalyticsRanking', 'AnalyticsSuppliers'])
+  })
+
+  it('fail both past the server’s deadline, as a read alone does', async () => {
+    const deadline = new AbortController()
+    graphql.query.mockImplementation((_document: string, _variables: unknown, options: { readonly signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => options.signal.addEventListener('abort', () => reject(new GraphQLRequestError('timed out', { timedOut: true })), { once: true })))
+    const { ranking: ranked, concentration: concentrated } = plan()
+    const reads = Promise.allSettled([concentrated.read(deadline.signal), ranked.read(deadline.signal)])
+    await vi.waitFor(() => expect(asked()).toEqual(['AnalyticsSuppliers']))
+    deadline.abort(new DOMException('late', 'TimeoutError'))
+    for (const result of await reads) expect(result).toMatchObject({ status: 'rejected', reason: { timedOut: true } })
+    expect(asked()).toEqual(['AnalyticsSuppliers'])
+  })
+
+  it('fail together on a real failure, though a reader leaves in the same moment', async () => {
+    let fail: (error: Error) => void = () => undefined
+    graphql.query.mockImplementation((_document: string, _variables: unknown, options: { readonly operationName: string }) =>
+      options.operationName === 'AnalyticsSuppliers' ? new Promise((_resolve, reject) => (fail = reject)) : Promise.resolve(answer(options.operationName)),
+    )
+    const leaving = new AbortController()
+    const { ranking: ranked, concentration: concentrated } = plan()
+    const reads = Promise.allSettled([concentrated.read(live()), ranked.read(leaving.signal)])
+    await vi.waitFor(() => expect(asked()).toEqual(['AnalyticsSuppliers']))
+    fail(new GraphQLRequestError('late', { timedOut: true }))
+    leaving.abort()
+    expect((await reads).map((result) => result.status)).toEqual(['rejected', 'rejected'])
+    expect(asked()).toEqual(['AnalyticsSuppliers'])
+  })
+
+  it('ask nothing while suppliers’ figures are not served', async () => {
+    supplierReads.figures = false
+    const { ranking: ranked, concentration: concentrated } = plan()
+    expect(await Promise.all([concentrated.read(live()), ranked.read(live())])).toMatchObject([{ unavailable: true }, { unavailable: true }])
+    expect(asked()).toEqual([])
+  })
+})
