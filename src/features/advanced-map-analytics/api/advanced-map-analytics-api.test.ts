@@ -26,6 +26,7 @@ import {
   updateAdvancedMapAnalyticsMap,
 } from './advanced-map-analytics-api';
 import { fetchPublicMapPayload } from './advanced-map-analytics-transport';
+import { normalizeMapDetail, normalizeSnapshot, normalizeSnapshotsList } from './schemas';
 
 function createMockMapDetail(config = AdvancedMapAnalyticsUrlStateSchema.parse({})) {
   return {
@@ -545,6 +546,55 @@ describe('advanced-map-analytics api client', () => {
 
   it.each([{}, { publicId: 'map_public' }, { publicId: 'map_public', snapshot: {} }, { publicId: 'map_public', snapshot: [] }, { publicId: 'map_public', snapshot: { state: [] } }, { publicId: ' ', snapshot: { state: {} } }, { publicId: 123, snapshot: { state: {} } }, null])('refuses an answer without a map, never an empty untitled one: %j', (payload) => {
     expect(() => decodePublicMapPayload(payload)).toThrow('Public map response without a map.');
+  });
+
+  it('refuses an author’s saved map it cannot read, never an empty map in its place', () => {
+    const state = { ...AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Harta' }), mapZoom: 99 };
+    for (const snapshot of [{ title: 'Harta', state }, { title: 'Harta', state: null }, { title: 'Harta' }, null]) {
+      expect(() => normalizeSnapshot({ snapshotId: 's1', title: 'Harta', snapshot }), JSON.stringify(snapshot)).toThrow();
+      if (snapshot) expect(() => normalizeMapDetail({ mapId: 'm1', title: 'Harta', lastSnapshot: snapshot })).toThrow();
+    }
+  });
+
+  it('shows a public map it cannot read as an empty one, under its own title', () => {
+    const state = { ...AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Harta' }), mapZoom: 99 };
+    const map = decodePublicMapPayload({ publicId: 'map_public', title: 'Harta', snapshot: { title: 'Harta', state } });
+    expect([map.title, map.lastSnapshot.config]).toEqual(['Harta', AdvancedMapAnalyticsUrlStateSchema.parse({})]);
+  });
+
+  it.each([['a saved map whose version did not come', 'snap_123', true], ['a map never saved', null, false]])('reads %s as it is', async (_name, lastSnapshotId, refused) => {
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
+    const data = { ...createMockMapDetail(), snapshotCount: lastSnapshotId ? 1 : 0, lastSnapshotId, lastSnapshot: null, groupedSeriesData: createMockGroupedSeriesData() };
+    fetchMock.mockResolvedValue({ ok: true, status: 200, statusText: 'OK', text: vi.fn().mockResolvedValue(JSON.stringify({ ok: true, data })) } satisfies Partial<Response>);
+    const read = getAdvancedMapAnalyticsMap('map_123');
+    if (refused) await expect(read).rejects.toThrow('Owner map detail response missing the saved version.');
+    else expect((await read).lastSnapshot.config.series).toEqual([]);
+  });
+
+  it('renames or hides a map whose saved state it cannot read', async () => {
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
+    const saved = createMockMapDetail();
+    const data = { ...saved, title: 'Nou', lastSnapshot: { ...saved.lastSnapshot, state: { mapZoom: 99 } } };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true, data })));
+    await expect(updateAdvancedMapAnalyticsMap('map_123', { title: 'Nou', state: 'private' })).resolves.toMatchObject({ id: 'map_123', title: 'Nou', state: 'private' });
+  });
+
+  it('reads the versions of a map, one of which it cannot read', async () => {
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
+    const version = (id: string) => ({ snapshotId: id, title: id, createdAt: '2026-03-01T10:00:00.000Z' });
+    const states: Record<string, unknown> = { s1: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Prima' }), s2: { mapZoom: 99 } };
+    fetchMock.mockImplementation(async (url: string) => {
+      const id = /snapshots\/(s\d)$/.exec(url)?.[1];
+      return new Response(JSON.stringify({ ok: true, data: id ? { ...version(id), snapshot: { title: id, state: states[id] } } : [version('s2'), version('s1')] }));
+    });
+    const { snapshots } = await listAdvancedMapAnalyticsSnapshots('map_123');
+    expect(snapshots.map(({ title, config }) => [title, config.mapName])).toEqual([['s2', AdvancedMapAnalyticsUrlStateSchema.parse({}).mapName], ['s1', 'Prima']]);
+  });
+
+  it('lists the versions whatever one of them holds, and opens a map never saved as an empty one', () => {
+    const versions = [{ snapshotId: 's2', title: 'A doua', snapshot: { state: { mapZoom: 99 } } }, { snapshotId: 's1', title: 'Prima' }];
+    expect(normalizeSnapshotsList(versions).snapshots.map((version) => version.title)).toEqual(['A doua', 'Prima']);
+    expect(normalizeMapDetail({ mapId: 'm1', title: 'Harta', lastSnapshot: null }).lastSnapshot.config.series).toEqual([]);
   });
 
   it('returns a helpful message when public endpoint is called with an internal map id', async () => {

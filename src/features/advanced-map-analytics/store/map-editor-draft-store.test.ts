@@ -42,4 +42,11 @@ describe('the map editor’s draft', () => {
     expect(draft.current.mapState.activeGroupWorkspaceId).toBe('metro')
     expect(draft.current.mapState.groupWorkspaces).toHaveLength(1)
   })
+
+  it.each([['one it can read', 8, 'Buget', '2026-12-31T10:00:00.000Z'], ['none for one it cannot', 99, '', null]])('takes up a kept draft: %s', (_name, mapZoom, mapDescription, updatedAt) => {
+    const kept = { mapState: { ...AdvancedMapAnalyticsUrlStateSchema.parse({}), mapZoom }, mapDescription: 'Buget', updatedAt: '2026-12-31T10:00:00.000Z', openedTitle: null }
+    sessionStorage.setItem(`ama-editor-draft:[null,"map-kept-${mapZoom}"]`, JSON.stringify({ state: kept, version: 1 }))
+    const { result } = renderHook(() => useMapEditorDraftStore(`map-kept-${mapZoom}`, (state) => state))
+    expect(result.current).toMatchObject({ mapDescription, updatedAt })
+  })
 })

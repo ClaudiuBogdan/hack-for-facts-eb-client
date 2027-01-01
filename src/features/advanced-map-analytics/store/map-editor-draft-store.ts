@@ -56,7 +56,11 @@ function normalizePersistedDraft(
   persistedDraft: unknown,
   currentDraft: MapEditorDraftStoreState
 ): Pick<MapEditorDraftStoreState, 'mapState' | 'mapDescription' | 'updatedAt' | 'openedTitle'> {
-  if (typeof persistedDraft !== 'object' || persistedDraft === null) {
+  const persistedRecord = (persistedDraft ?? {}) as Partial<MapEditorDraftSnapshot>;
+  const parsedMapState = AdvancedMapAnalyticsUrlStateSchema.safeParse(persistedRecord.mapState);
+
+  // A draft that cannot be read is no draft: an empty one under its time would open over the saved map.
+  if (!parsedMapState.success) {
     return {
       mapState: currentDraft.mapState,
       mapDescription: currentDraft.mapDescription,
@@ -65,11 +69,8 @@ function normalizePersistedDraft(
     };
   }
 
-  const persistedRecord = persistedDraft as Partial<MapEditorDraftSnapshot>;
-  const parsedMapState = AdvancedMapAnalyticsUrlStateSchema.safeParse(persistedRecord.mapState);
-
   return {
-    mapState: parsedMapState.success ? parsedMapState.data : currentDraft.mapState,
+    mapState: parsedMapState.data,
     mapDescription:
       typeof persistedRecord.mapDescription === 'string'
         ? persistedRecord.mapDescription
