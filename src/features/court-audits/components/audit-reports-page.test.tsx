@@ -83,6 +83,8 @@ describe('national audit reports', () => {
     }, expect.objectContaining({ auth: 'gated' }))
     fireEvent.click(screen.getByRole('button', { name: 'Pagina următoare' }))
     expect(change).toHaveBeenCalledWith({ page: 3 })
+    // The button goes off while the page is read: the keyboard's place is the list's summary, not lost.
+    expect(screen.getByText('43 de rapoarte').closest('p')).toHaveFocus()
   })
 
   it('shows each filter in force on its own control, and takes it off there', async () => {

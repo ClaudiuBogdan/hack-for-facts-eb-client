@@ -1300,12 +1300,12 @@ export function ChallengeEntityAnalysisPage({
       })),
     [parentMainCreditorEntities],
   )
-  // The procurement view shows no budget line: its items are read when a view that shows them opens.
+  // The procurement view and the audit reports show no budget line: its items are read when a view that shows them opens.
   // One decision for the page: the details say whether the selected year has a price index
   // (`notInflationAdjustedYear`); with real values asked for, the line items wait for it and follow it.
   const lineItemsNominalYear = confirmedBudget?.notInflationAdjustedYear ?? null
   const shouldEnableEntityLineItemsQuery =
-    !isIndependentNativeView && activeView !== 'contracts' && (!shouldUseEntityDefaultReportType ||
+    !isIndependentNativeView && activeView !== 'contracts' && activeView !== 'audit-reports' && (!shouldUseEntityDefaultReportType ||
     entityDetailsReportType === selectedReportType) &&
     (!queryNormalizationOptions.inflation_adjusted || confirmedBudget !== undefined)
   const entityLineItemsQueryParams = useMemo(

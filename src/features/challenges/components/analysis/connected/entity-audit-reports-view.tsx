@@ -26,7 +26,7 @@ export function EntityAuditReportsView({ cui, locale, onMainView }: {
         </h2>
         <CatalogueNotes readOn={state.data.catalogueReadOn} locale={locale} />
       </div>
-      <p className="mb-5 mt-1 text-sm text-muted-foreground">{t`Ce a verificat Curtea de Conturi la această instituție.`}</p>
+      <p className="mb-5 mt-1 text-sm text-muted-foreground">{t`Ce a verificat Curtea de Conturi la această instituție, în toți anii.`}</p>
       {state.kind === 'none' && (
         <>
           <p role="status" className="text-sm">{t`Nu apar rapoarte pentru această instituție.`}</p>

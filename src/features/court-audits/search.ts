@@ -20,7 +20,9 @@ const JOINING = new Set(['a', 'al', 'ale', 'cu', 'de', 'din', 'in', 'la', 'lui',
 /** A name's words, folded as the API folds them: no marks, lower case, letters apart from digits, initials joined. */
 export function wordsOf(text: string) {
   return text.normalize('NFD').replace(/[\u0300-\u036f]/gu, '').toLowerCase()
-    .replace(/(?<![a-z0-9])([a-z])\.(?![a-z]{2})/gu, '$1')
+    // "s.c.": a run of initials; its last dot stays before a word ("s.c.apa"). No lookbehind: Safari before 16.4 cannot read one.
+    .replace(/(^|[^a-z0-9])((?:[a-z]\.)+)(?=([a-z]{2})?)/gu, (_, before: string, initials: string, word?: string) =>
+      `${before}${initials.replace(/\./gu, '')}${word ? '.' : ''}`)
     .match(/[a-z]+|[0-9]+/gu) ?? []
 }
 

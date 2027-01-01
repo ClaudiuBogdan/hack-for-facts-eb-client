@@ -16881,8 +16881,11 @@ msgstr "Ce a prevăzut fiecare lege pentru fiecare an, din 2016."
 msgid "ce a vândut firma în această categorie, în analiză"
 msgstr "ce a vândut firma în această categorie, în analiză"
 
-#: src/features/challenges/components/analysis/connected/entity-audit-reports-card.tsx:22
 #: src/features/challenges/components/analysis/connected/entity-audit-reports-view.tsx:29
+msgid "Ce a verificat Curtea de Conturi la această instituție, în toți anii."
+msgstr "Ce a verificat Curtea de Conturi la această instituție, în toți anii."
+
+#: src/features/challenges/components/analysis/connected/entity-audit-reports-card.tsx:22
 msgid "Ce a verificat Curtea de Conturi la această instituție."
 msgstr "Ce a verificat Curtea de Conturi la această instituție."
 

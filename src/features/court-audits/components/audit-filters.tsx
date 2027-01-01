@@ -158,7 +158,7 @@ export function KindTiles({ kind, counts, locale, onChange }: {
             onClick={() => onChange({ kind: option })}
             className={cn(
               RING,
-              'flex min-h-11 items-center justify-between gap-2 border bg-background px-3 text-left text-sm transition-colors hover:bg-muted/60 sm:flex-col sm:items-stretch sm:justify-start sm:gap-0 sm:p-4',
+              'flex min-h-11 flex-wrap items-center justify-between gap-x-2 border bg-background px-3 text-left text-sm transition-colors hover:bg-muted/60 sm:flex-col sm:flex-nowrap sm:items-stretch sm:justify-start sm:gap-0 sm:p-4',
               // With an odd number of boxes the first takes a row of its own, so that none stands alone.
               index === 0 && tiles.length % 2 === 1 && 'max-lg:col-span-2',
               chosen && CHOSEN,

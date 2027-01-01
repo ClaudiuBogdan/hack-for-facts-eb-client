@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { Link, useHydrated } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -85,6 +85,12 @@ export function AuditReportsPage({ search, locale, serverFailed, onChange }: Pag
   const busy = query.isPlaceholderData
   // Every filter starts a new list, at its first page.
   const filter = (patch: AuditSearch) => onChange({ ...patch, page: undefined })
+  const summary = useRef<HTMLParagraphElement>(null)
+  // The pressed button is off while the next page is read, which drops the keyboard's place: it goes to the list's summary.
+  const turnTo = (next: number | undefined) => {
+    onChange({ page: next })
+    summary.current?.focus({ preventScroll: true })
+  }
   return (
     <>
       <Head data={data} search={search} locale={locale} cleared={cleared} onChange={filter} />
@@ -106,7 +112,7 @@ export function AuditReportsPage({ search, locale, serverFailed, onChange }: Pag
           <div aria-busy={busy} className={cn('mt-3 transition-opacity sm:mt-7', busy && 'opacity-60')}>
             <div className="mb-2 text-sm">
               <div className="flex min-h-11 items-center justify-between gap-4 sm:min-h-6">
-                <p role="status">
+                <p ref={summary} role="status" tabIndex={-1} className="outline-none">
                   <span className="font-semibold tabular-nums">{data.total > 0 ? reportCount(data.total) : t`Niciun raport`}</span>
                   {data.total > 1 ? <span className="text-muted-foreground max-sm:sr-only">{t`, cele mai noi primele`}</span> : null}
                 </p>
@@ -119,7 +125,7 @@ export function AuditReportsPage({ search, locale, serverFailed, onChange }: Pag
               {county ? <p className="text-xs text-muted-foreground">{t`Unele rapoarte nu au județ în catalog și nu apar când alegi un județ.`}</p> : null}
             </div>
             {data.items.length > 0 ? <ReportList reports={data.items} locale={locale} /> : data.total > 0 ? (
-              <Button variant="outline" className="min-h-11 sm:min-h-9" onClick={() => onChange({ page: undefined })}>{t`Înapoi la prima pagină`}</Button>
+              <Button variant="outline" className="min-h-11 sm:min-h-9" onClick={() => turnTo(undefined)}>{t`Înapoi la prima pagină`}</Button>
             ) : (
               <p className="max-w-3xl border-y py-8 text-sm text-muted-foreground">
                 {t`Lipsa unui raport nu înseamnă că instituția nu a fost auditată. Nu toate rapoartele din catalogul online al Curții de Conturi apar aici.`}
@@ -127,7 +133,7 @@ export function AuditReportsPage({ search, locale, serverFailed, onChange }: Pag
             )}
             {data.total > PAGE_SIZE && data.items.length > 0 ? (
               <div className="mt-4">
-                <Pagination key={data.page} currentPage={data.page} pageSize={PAGE_SIZE} totalCount={data.total} gate={gate} isLoading={busy} onPageChange={page => onChange({ page })} />
+                <Pagination currentPage={data.page} pageSize={PAGE_SIZE} totalCount={data.total} gate={gate} isLoading={busy} onPageChange={turnTo} />
               </div>
             ) : null}
           </div>
