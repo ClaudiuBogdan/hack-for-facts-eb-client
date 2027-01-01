@@ -5,6 +5,8 @@ import { serverFetch } from 'nitro/app'
  * `/readyz`: whether this server may take visitors. A server that has just started waits until the API is ready with all
  * it needs. From then on it asks only whether the API answers: a slow or missing database behind it is the same for every
  * server and says nothing about this one, but a server that cannot reach the API says that it is unavailable.
+ * That later question must get its 200 before the first "ready" too: where something refuses it, a new server never takes
+ * visitors, instead of taking them and leaving them again.
  *
  * A server that has just started also loads the figures of `/pnrr` first, so that nobody meets that page's 503 while
  * servers are replaced one by one.
@@ -47,23 +49,33 @@ function figuresSettled(): boolean {
   return state.settled
 }
 
+async function askApi(internalApiUrl: string, question: 'ready' | 'live'): Promise<Response> {
+  const url = new URL(internalApiUrl)
+  url.pathname = `${url.pathname.replace(/\/+$/u, '')}/api/v1/${question}`
+  return fetch(url, { signal: AbortSignal.timeout(4500), redirect: 'error' })
+}
+
+async function isApiReady(internalApiUrl: string): Promise<boolean> {
+  const response = await askApi(internalApiUrl, 'ready')
+  if (response.status !== 200) {
+    await response.body?.cancel()
+    return false
+  }
+  const report: unknown = await response.json()
+  return typeof report === 'object' && report !== null && 'ready' in report && report.ready === true
+}
+
+async function isApiAlive(internalApiUrl: string): Promise<boolean> {
+  const response = await askApi(internalApiUrl, 'live')
+  await response.body?.cancel()
+  return response.status === 200
+}
+
 async function apiAnswers(internalApiUrl: string): Promise<boolean> {
   try {
-    const url = new URL(internalApiUrl)
-    const starting = !apiWasReady
-    url.pathname = `${url.pathname.replace(/\/+$/u, '')}/api/v1/${starting ? 'ready' : 'live'}`
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(4500),
-      redirect: 'error',
-    })
-    if (response.status !== 200 || !starting) {
-      await response.body?.cancel()
-      return response.status === 200
-    }
-    const report: unknown = await response.json()
-    if (typeof report !== 'object' || report === null || !('ready' in report) || report.ready !== true) return false
-    apiWasReady = true
-    return true
+    const [ready, alive] = await Promise.all([apiWasReady || isApiReady(internalApiUrl), isApiAlive(internalApiUrl)])
+    if (ready && alive) apiWasReady = true
+    return ready && alive
   } catch {
     // Return a generic status when the internal path fails.
     return false
