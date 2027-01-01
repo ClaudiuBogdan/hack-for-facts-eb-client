@@ -96,13 +96,45 @@ describe('web readiness', () => {
     expect((await check()).status).toBe(503)
     answers.ready = ready
     expect((await check()).status).toBe(200)
-    expect(asked).toEqual(['/api/v1/ready', '/api/v1/ready'])
+    expect(asked).toEqual(['/api/v1/ready', '/api/v1/live', '/api/v1/ready', '/api/v1/live'])
 
     // Its database is slow or away: not ready any more, and still there.
     answers.ready = unreachable
     asked.length = 0
     for (let i = 0; i < 3; i++) expect((await check()).status).toBe(200)
     expect(asked).toEqual(['/api/v1/live', '/api/v1/live', '/api/v1/live'])
+  })
+
+  it.each([
+    ['is refused', async () => new Response('{}', { status: 403 })],
+    ['gets no answer', unreachable],
+  ])('is not ready for the first time while the question it asks from then on %s', async (_what, blocked) => {
+    const answers = { ready, live: blocked }
+    api(answers)
+    const check = await runningServer()
+    for (let i = 0; i < 3; i++) expect((await check()).status).toBe(503)
+
+    // The good half of a failed check is not kept: both must come together.
+    answers.ready = async () => Response.json({ ready: false })
+    answers.live = alive
+    expect((await check()).status).toBe(503)
+    answers.ready = ready
+    expect((await check()).status).toBe(200)
+  })
+
+  it('ends an answer that comes after the other question has failed, and counts it for nothing', async () => {
+    let finish = (_answer: Response): void => undefined
+    const answers = { ready: () => new Promise<Response>((resolve) => { finish = resolve }), live: unreachable }
+    const { asked, given } = api(answers)
+    const check = await runningServer()
+    expect((await check()).status).toBe(503)
+    finish(Response.json({ ready: true }))
+    await vi.waitFor(() => expect(given.map(({ bodyUsed }) => bodyUsed)).toEqual([true]))
+
+    asked.length = 0
+    answers.ready = ready
+    expect((await check()).status).toBe(503)
+    expect(asked).toEqual(['/api/v1/ready', '/api/v1/live'])
   })
 
   it.each([
@@ -129,7 +161,7 @@ describe('web readiness', () => {
     const { asked } = api(answers)
     const check = await runningServer()
     const slow = check()
-    await vi.waitFor(() => expect(asked).toHaveLength(1))
+    await vi.waitFor(() => expect(asked).toHaveLength(2))
     answers.ready = ready
     expect((await check()).status).toBe(200)
     finish(Response.json({ ready: false }))
@@ -150,7 +182,7 @@ describe('web readiness', () => {
     await check()
     answers.live = async () => new Response('{}', { status: 502 })
     await check()
-    expect(given.map(({ status, bodyUsed }) => [status, bodyUsed])).toEqual([[503, true], [200, true], [200, true], [502, true]])
+    expect(given.map(({ status, bodyUsed }) => [status, bodyUsed])).toEqual([[503, true], [200, true], [200, true], [200, true], [200, true], [502, true]])
   })
 
   it('fails closed without an internal API and never falls back to the public API', async () => {
