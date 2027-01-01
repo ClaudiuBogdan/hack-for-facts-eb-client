@@ -94,6 +94,18 @@ describe('EntityConnectedCards', () => {
     expect(first.parentElement?.className ?? '').not.toMatch(/grid|flex-row/u)
   })
 
+  it('dates the PNRR card’s financial percentage, which is older than the list, and nothing when there is none', () => {
+    const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
+    const show = () => render(<EntityConnectedCards cui="4374474" year={2025} locale="ro" onOpenView={vi.fn()} />)
+    const { unmount } = show()
+    expect(screen.getByTestId('entity-card-pnrr')).toHaveTextContent('Datele MIPE din 15 octombrie 2026. Paid: financial progress, end of October 2025.')
+    unmount()
+
+    reads.pnrr = { kind: 'ready', data: { ...ready.data, financial: null } }
+    show()
+    expect(screen.getByTestId('entity-card-pnrr')).not.toHaveTextContent('October 2025')
+  })
+
   it('opens each card’s view from its button', () => {
     const onOpenView = vi.fn()
     render(<EntityConnectedCards cui="4374474" year={2025} locale="ro" onOpenView={onOpenView} />)

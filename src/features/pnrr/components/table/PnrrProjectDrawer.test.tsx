@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { processPnrrApiObservations } from '../../lib/data-transform'
@@ -109,6 +109,24 @@ describe('PnrrProjectDrawer', () => {
     expect(screen.queryByText('State at the end of October 2025')).not.toBeInTheDocument()
     expect(screen.getByText('Financial percentage not published')).toBeInTheDocument()
     expect(screen.queryByText('Technical percentage not published')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['once, under the heading of the records', 0.1, 1],
+    ['nowhere when no record has a financial percentage', null, 0],
+  ])('dates what the records say is paid %s', (_what, financialProgressRatio, count) => {
+    const { projects } = processPnrrApiObservations([
+      makeObservation({ euContributionRon: '900', financialProgressRatio }),
+      makeObservation({ sourceObservationId: 'obs-2', euContributionRon: '100', measureCode: 'I9', financialProgressRatio }),
+    ])
+    render(
+      <PnrrCurrencyProvider currency="RON" rates={null}>
+        <PnrrProjectDrawer project={projects[0]} onClose={vi.fn()} />
+      </PnrrCurrencyProvider>,
+    )
+
+    const records = screen.getByRole('heading', { name: 'Official records' }).parentElement as HTMLElement
+    expect(within(records).queryAllByText('Paid: financial progress, end of October 2025')).toHaveLength(count)
   })
 
   it('names both percentages when neither is published, with a dash in their place', () => {

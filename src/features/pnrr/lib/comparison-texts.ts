@@ -1,5 +1,4 @@
 import { t } from '@lingui/core/macro'
-import { getUserLocale } from '@/lib/utils'
 import type { PnrrComparison } from '@/schemas/pnrr'
 
 export function getComparisonName(comparison: PnrrComparison): string {
@@ -27,18 +26,4 @@ export function getComparisonText(comparison: PnrrComparison): string {
     case 'paid-far-ahead':
       return t`Financial progress is more than 50 percentage points above technical progress. It can be an advance or a report that is behind.`
   }
-}
-
-/**
- * The day the ministry's financial percentages describe, in every list since
- * (PNRR-X7XQ). When a new list brings newer ones, the website needs a release
- * with their date before that list is served.
- */
-const PAID_PERCENTAGES_AS_OF = '2025-10-31'
-
-/** "October 2025": the month at whose end the financial percentages stand. */
-export function getPaidMonth(): string {
-  return new Intl.DateTimeFormat(getUserLocale() === 'ro' ? 'ro-RO' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${PAID_PERCENTAGES_AS_OF}T00:00:00Z`),
-  )
 }

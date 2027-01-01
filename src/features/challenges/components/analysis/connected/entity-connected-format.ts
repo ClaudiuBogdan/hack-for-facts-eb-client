@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro'
 import type { ReactNode } from 'react'
 
+import { getPaidMonth } from '@/features/pnrr/lib/paid-month'
 import { sourceTallies } from '@/features/public-enterprises/lib/authority-portfolio-model'
 import { listTallyLabel } from '@/features/public-enterprises/lib/authority-portfolio-text'
 import { formatLei } from '@/features/public-enterprises/lib/hub-format'
@@ -79,4 +80,10 @@ export function valueText(model: PnrrModel, locale: PageLocale): string | null {
   if (!model.value) return null
   const lei = formatLei(model.value.value, locale)
   return model.value.complete ? lei : t`≥ ${lei}`
+}
+
+/** The date beside every financial percentage, which is older than the list: the PNRR pages' own sentence. */
+export function paidDateText(): string {
+  const paidMonth = getPaidMonth()
+  return `${t`Paid: financial progress, end of ${paidMonth}`}.`
 }

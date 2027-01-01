@@ -265,6 +265,20 @@ describe('PnrrBeneficiariesView', () => {
     ).toBeTruthy()
   })
 
+  it('dates what is paid, in the column heading and in the panel of one beneficiary', () => {
+    usePnrrBeneficiaryDetailMock.mockReturnValue({ data: undefined })
+    render(<PnrrBeneficiariesView page={makePage([makeBeneficiaryRow({ cui: null }), makeBeneficiaryRow({ name: 'Unpaid', cui: null, finProgressAvg: null })])} filterState={makeFilterState()} />)
+    const date = 'State at the end of October 2025'
+
+    expect(screen.getByRole('columnheader', { name: /^Reported financial progress/ })).toHaveTextContent(date)
+    expect(screen.getByRole('columnheader', { name: /^Reported technical progress/ })).not.toHaveTextContent(date)
+    expect(screen.getAllByText(date)).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('row', { name: /Test Beneficiar/ }))
+    expect(screen.getByText('Average reported financial progress').parentElement).toHaveTextContent(date)
+    expect(screen.getByText('Average reported technical progress').parentElement).not.toHaveTextContent(date)
+  })
+
   it('stores beneficiary component sorting in URL state', () => {
     usePnrrBeneficiaryDetailMock.mockReturnValue({ data: undefined })
     const setBeneficiarySorting = vi.fn()
