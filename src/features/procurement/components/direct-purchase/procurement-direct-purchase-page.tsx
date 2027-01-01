@@ -78,7 +78,7 @@ export function ProcurementDirectPurchasePage({ id, initialData }: { readonly id
   if (purchase === null) return <DirectPurchaseMissing id={id} />
   if (notServed) return <DirectPurchaseNotServed />
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <DirectPurchaseHeadPending>
         {query.isError ? (
           <div className="mt-8">
@@ -111,7 +111,7 @@ function DirectPurchaseSheet({
   const context = readable ? (contextQuery.data ?? null) : null
   const day = dayOf(purchase)
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <DirectPurchaseHead purchase={purchase} redo={redoOf(purchase, context)} />
       <RuledFrame className="py-10 sm:py-14">
         <DirectPurchaseBlock purchase={purchase} year={context?.year ?? (day ? Number(day.slice(0, 4)) : null)} />
@@ -152,7 +152,7 @@ function useReleaseUrl(id: string, purchase: DirectPurchase | null | undefined) 
 /** A release id while the API does not serve the release: not available yet, which says nothing about whether it exists. */
 function DirectPurchaseNotServed() {
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <DirectPurchaseHeadShell>
         <div role="status" className="mt-8 max-w-[60ch]">
           <Clock className="size-6 text-muted-foreground" aria-hidden="true" />
@@ -171,7 +171,7 @@ function DirectPurchaseNotServed() {
 /** The API answered and has no such record — distinct from a failed read, which says nothing about the record. */
 function DirectPurchaseMissing({ id }: { readonly id: string }) {
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <DirectPurchaseHeadShell>
         <div role="status" className="mt-8 max-w-[60ch]">
           <FileQuestion className="size-6 text-muted-foreground" aria-hidden="true" />
