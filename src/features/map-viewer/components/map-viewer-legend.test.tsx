@@ -116,6 +116,12 @@ describe('MapViewerLegend', () => {
     expect(screen.getByText('No data')).toBeInTheDocument()
   })
 
+  it('calls a series the API refuses unavailable, not without data', () => {
+    render(<MapViewerLegend model={model({ valuesBySiruta: new Map(), refusedSeriesIds: new Set(['expenses']) })} />)
+    expect(screen.getByText('Serie indisponibilă')).toBeInTheDocument()
+    expect(screen.queryByText('No data')).toBeNull()
+  })
+
   it('shows percentage intervals once with the exclusive upper boundary', () => {
     const values = new Map([['1001', '10']])
     const data = model({ valuesBySiruta: values, bins: discreteBins(values, ['0 – < 100', '≥ 100']) })

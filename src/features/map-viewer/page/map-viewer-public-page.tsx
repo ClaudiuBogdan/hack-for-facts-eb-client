@@ -30,7 +30,7 @@ import { createMapViewerZoomHandle } from '../map/map-viewer-zoom'
 import { resolveUnusualK } from '@/features/map-analysis/components/unusual-k'
 import type { MapAnalysisReader, MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report'
 import { mapSeriesIdOf, resolveAnalysisSeriesId } from '../model/map-analysis-input'
-import type { MapViewerModel } from '../model/map-viewer-model'
+import { isActiveSeriesRefused, type MapViewerModel } from '../model/map-viewer-model'
 import { isFailedMapValuesQuery } from '../model/map-viewer-values-queries'
 import { MapViewerAnalysis, type MapViewerAnalysisProps } from './map-viewer-analysis'
 import type { ViewerBody } from './map-viewer-body'
@@ -386,6 +386,11 @@ export function MapViewerPageShell({
                   onSelect={onSelectedChange}
                   tapTooltip={false}
                 />
+              ) : null}
+              {onMap && model.status === 'ready' && isActiveSeriesRefused(model) ? (
+                <div className={cn('pointer-events-none absolute inset-0 grid place-items-center', panelOpen && 'md:pr-93')}>
+                  <p role="status" className={cn(CARD, 'px-5 py-4 text-sm')}>{t`Serie indisponibilă`}</p>
+                </div>
               ) : null}
               {!onMap && model.status === 'error' ? besideCards(topClear, <ValuesFailedState mapViewType={model.mapViewType} className={inColumn ? 'md:max-w-5xl' : undefined} />) : null}
               {shownView === 'table' && model.status !== 'error'

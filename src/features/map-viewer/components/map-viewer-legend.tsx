@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { AdvancedMapAnalyticsBin } from '@/schemas/advanced-map-analytics'
 import { cn, getUserLocale } from '@/lib/utils'
 import { type MapViewerLegendScale, buildLegendScale, noDataColorOf, noDataTextOf } from '../map/map-viewer-layers'
-import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
+import { isActiveSeriesRefused, modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
 import { mapViewerSource } from '../model/map-viewer-source'
 
 /**
@@ -143,7 +143,7 @@ export function MapViewerLegend({ model, rowBelowMd = false, titleClassName, cla
       {ready && !noSeries ? (
         <p className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
           <Swatch color={noDataColorOf(model.bins)} />
-          {noDataTextOf(model.bins)}
+          {isActiveSeriesRefused(model) ? t`Serie indisponibilă` : noDataTextOf(model.bins)}
         </p>
       ) : null}
     </section>

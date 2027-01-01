@@ -62144,6 +62144,7 @@ msgstr "Select a topic to begin"
 msgid "Select aggregation"
 msgstr "Select aggregation"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:58
 #: src/lib/ins-chart-series-utils.ts:158
 msgid "Select an INS dataset to display this series."
 msgstr "Select an INS dataset to display this series."
@@ -62566,6 +62567,13 @@ msgstr "Series"
 msgid "Serie de date INS Tempo cu valori pe teritorii și perioade."
 msgstr "An INS Tempo data series with values by territory and period."
 
+#: src/features/map-analysis/components/map-analysis-report.tsx:262
+#: src/features/map-analysis/components/relations-section.tsx:138
+#: src/features/map-viewer/components/map-viewer-legend.tsx:146
+#: src/features/map-viewer/components/map-viewer-table.tsx:621
+#: src/features/map-viewer/map/map-viewer-layers.ts:348
+#: src/features/map-viewer/model/map-viewer-warnings.ts:59
+#: src/features/map-viewer/page/map-viewer-public-page.tsx:395
 #: src/features/statistics/components/comparison/comparison-table.tsx:154
 msgid "Serie indisponibilă"
 msgstr "Series unavailable"
@@ -67281,6 +67289,7 @@ msgstr "The rest of the list couldn't be read. Try again."
 msgid "The rule and the count do not change when you choose another scale for the chart."
 msgstr "The rule and the count do not change when you choose another scale for the chart."
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:57
 #: src/lib/ins-chart-series-utils.ts:162
 msgid "The saved INS selection is invalid. Edit its period, source coordinates or unit."
 msgstr "The saved INS selection is invalid. Edit its period, source coordinates or unit."

@@ -6,7 +6,7 @@ import { describeMapWarnings, placeNamesByCode } from './map-warning-lines'
 
 const LABELS: Record<string, string> = { spend: 'Cheltuieli', ratio: 'Raport' }
 const PLACES: Record<string, string> = { '1': 'Abrud', '2': 'Turda', '3': 'Cluj-Napoca', '4': 'Dej' }
-const describeAll = (...warnings: MapSeriesWarning[]) => describeMapWarnings({ warnings, seriesLabel: (id) => LABELS[id], placeName: (code) => PLACES[code] })
+const describeAll = (...warnings: MapSeriesWarning[]) => describeMapWarnings({ warnings, seriesLabel: (id) => LABELS[id], hasInsDataset: (id) => id === 'spend', placeName: (code) => PLACES[code] })
 const plain = (lines: readonly { title: string; text: string }[]) => lines.map(({ title, text }) => `${title}: ${text}`)
 const zero = (sirutaCode: string, seriesId = 'ratio'): MapSeriesWarning => ({ type: 'divide_by_zero', seriesId, sirutaCode, message: `Division by zero in ${seriesId}` })
 
@@ -40,9 +40,17 @@ describe('describeMapWarnings', () => {
   })
 
   it('keeps two series with the same name apart', () => {
-    const lines = describeMapWarnings({ warnings: [zero('1', 'a'), zero('1', 'b')], seriesLabel: () => 'Raport', placeName: () => undefined })
+    const lines = describeMapWarnings({ warnings: [zero('1', 'a'), zero('1', 'b')], seriesLabel: () => 'Raport', hasInsDataset: () => true, placeName: () => undefined })
     expect(lines.problems).toHaveLength(2)
     expect(new Set(lines.problems.map((line) => line.key)).size).toBe(2)
+  })
+
+  it('tells the author of a refused series what to choose', () => {
+    const refused = (seriesId: string): MapSeriesWarning => ({ type: 'INS_MAP_SELECTION_REFUSED', seriesId, message: 'The INS selection is refused.' })
+    expect(plain(describeAll(refused('spend'), refused('ratio')).problems)).toEqual([
+      'Cheltuieli: The saved INS selection is invalid. Edit its period, source coordinates or unit.',
+      'Raport: Select an INS dataset to display this series.',
+    ])
   })
 
   it('puts the API’s own coverage codes in words', () => {
@@ -86,7 +94,7 @@ describe('describeMapWarnings', () => {
       baseValuesBySeriesId: new Map([['spend', new Map([['1', '10']])]]),
       groupWorkspaces: [{ id: 'w', label: 'Zone', groups: [{ id: 'g1', label: 'Unu', memberSirutaCodes: ['1'] }] }],
     } as unknown as Parameters<typeof calculateMapSeriesValues>[0])
-    const { problems } = describeMapWarnings({ warnings, seriesLabel: (id) => ({ group: 'Pe grupuri' })[id], placeName: () => undefined })
+    const { problems } = describeMapWarnings({ warnings, seriesLabel: (id) => ({ group: 'Pe grupuri' })[id], hasInsDataset: () => true, placeName: () => undefined })
     expect(plain(problems)).toEqual(['Pe grupuri: A series calculated per inhabitant can’t be added up by group. Group the series it is calculated from.'])
   })
 

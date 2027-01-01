@@ -52,6 +52,43 @@ beforeEach(() => {
   fetchGrouped.mockReset();
 });
 
+describe('opensWithRefusedSeries', () => {
+  const refusedInsMap = async (activeSeriesId: string, warnings: unknown[]) => {
+    const { decodePublicMapPayload } = await import('@/features/advanced-map-analytics/api/advanced-map-analytics-api');
+    const read = recordedRead((state) => {
+      state.activeGroupWorkspaceId = undefined;
+      state.series.push({ id: 'ins', type: 'ins-series', enabled: true }, { id: 'calc', type: 'aggregated-series-calculation', enabled: true, calculation: { op: 'sum', args: ['ins', 1] } });
+      state.activeSeriesId = activeSeriesId;
+    }) as { groupedSeriesData: { warnings?: unknown[] } };
+    read.groupedSeriesData.warnings = warnings;
+    return decodePublicMapPayload(read);
+  };
+  const refusal = { type: 'INS_MAP_SELECTION_REFUSED', seriesId: 'ins', message: 'The INS selection is refused.' };
+
+  it.each([
+    ['the refused series', 'ins', [refusal], true],
+    ['a series made from it', 'calc', [refusal], true],
+    ['another series', 'expenses', [refusal], false],
+    ['a series the API accepts', 'ins', [], false],
+  ])('a map saved on %s', async (_label, activeSeriesId, warnings, expected) => {
+    const { opensWithRefusedSeries } = await import('./use-map-viewer-data');
+    expect(opensWithRefusedSeries(await refusedInsMap(activeSeriesId, warnings))).toBe(expected);
+  });
+
+  it('follows the page when the saved series is gone, and says nothing without figures or without series', async () => {
+    const { opensWithRefusedSeries } = await import('./use-map-viewer-data');
+    const map = await refusedInsMap('gone', [refusal]);
+    const config = map.lastSnapshot.config;
+    const withSeries = (series: typeof config.series) => ({ ...map, lastSnapshot: { ...map.lastSnapshot, config: { ...config, series } } });
+    const ins = config.series.filter(({ id }) => id === 'ins');
+    const others = config.series.filter(({ id }) => id === 'expenses');
+    expect(opensWithRefusedSeries(withSeries([...ins, ...others]))).toBe(true);
+    expect(opensWithRefusedSeries(withSeries([...others, ...ins]))).toBe(false);
+    expect(opensWithRefusedSeries(withSeries([]))).toBe(false);
+    expect(opensWithRefusedSeries({ ...withSeries(ins), groupedSeriesData: undefined })).toBe(false);
+  });
+});
+
 describe('useMapViewerData on the server', () => {
   it('renders without a window', () => {
     expect(typeof window).toBe('undefined');

@@ -17,6 +17,7 @@ import {
 import { applyAdvancedMapAnalyticsValueFilters } from '@/lib/map-series/value-filters';
 import { seriesGroupAggregation } from '@/lib/map-series/group-aggregate';
 import { projectGroupedValuesToSiruta } from '@/lib/map-series/grouping';
+import { refusedSeriesIds } from '@/lib/map-series/refused-series';
 import { GroupedSeriesDataResponseSchema } from '@/lib/map-series/interfaces';
 import type {
   FinancialMapGroupValue,
@@ -57,6 +58,8 @@ interface AdvancedMapAnalyticsSeriesDataResult {
   /** Server values of the active group set's groups, by series id, then by group id. */
   groupValuesBySeriesId: Map<string, Map<string, FinancialMapGroupValue>>;
   warnings: MapSeriesWarning[];
+  /** The series without values because the API refuses their selection, or that of a series they are made from. */
+  refusedSeriesIds: ReadonlySet<string>;
   matchedSirutaCodes?: Set<string>;
   activeSeriesId?: string;
   activeValues?: Map<string, string | undefined>;
@@ -273,8 +276,12 @@ export function useAdvancedMapAnalyticsSeriesData(
       groupValuesBySeriesId.set(groupValue.sourceSeriesId, seriesGroupValues);
     }
 
+    const refused = refusedSeriesIds(normalizedSeries, warnings);
     const valueFilterResult = applyAdvancedMapAnalyticsValueFilters({
-      allValuesBySeriesId: calculationResult.valuesBySeriesId,
+      // A filter on a refused series has nothing to compare: it is left out, and says so, instead of leaving out every place.
+      allValuesBySeriesId: refused.size === 0
+        ? calculationResult.valuesBySeriesId
+        : new Map([...calculationResult.valuesBySeriesId].filter(([id]) => !refused.has(id))),
       displayValuesBySeriesId,
       domainsBySeriesId: calculationResult.domainsBySeriesId,
       groupWorkspaces: params.groupWorkspaces,
@@ -289,8 +296,9 @@ export function useAdvancedMapAnalyticsSeriesData(
       rules: params.valueFilterRules ?? [],
     });
 
+    // That a refused series could not be calculated is no second problem; other faults of it show once it has values.
     const scopedCalculationWarnings = calculationResult.warnings.filter((warning) =>
-      isWarningRelevantToSeriesScope(warning, relevantWarningSeriesIds)
+      isWarningRelevantToSeriesScope(warning, relevantWarningSeriesIds) && !refused.has(warning.seriesId ?? '')
     );
 
     warnings.push(...scopedCalculationWarnings);
@@ -311,6 +319,7 @@ export function useAdvancedMapAnalyticsSeriesData(
       groupValuesBySeriesId,
       matchedSirutaCodes: valueFilterResult.matchedSirutaCodes,
       warnings,
+      refusedSeriesIds: refused,
     };
   }, [
     population.values, population.units, population.warnings,
@@ -337,6 +346,7 @@ export function useAdvancedMapAnalyticsSeriesData(
     domainsBySeriesId: calculated.domainsBySeriesId,
     groupValuesBySeriesId: calculated.groupValuesBySeriesId,
     warnings: calculated.warnings,
+    refusedSeriesIds: calculated.refusedSeriesIds,
     matchedSirutaCodes: calculated.matchedSirutaCodes,
     activeSeriesId: resolvedActiveSeriesId,
     activeValues: resolvedActiveSeriesId

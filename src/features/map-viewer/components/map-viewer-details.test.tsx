@@ -96,6 +96,19 @@ it('leaves a UAT without a CUI as plain text', () => {
   expect(screen.getByRole('heading', { name: 'Comuna Bârsa' }).querySelector('a')).toBeNull()
 })
 
+it.each([
+  ['a place', { kind: 'uat', siruta: '1002' }],
+  ['a group', { kind: 'group', groupId: 'g-a' }],
+] as const)('calls a refused series unavailable, not without data, for %s', (_label, selected) => {
+  const empty: MapViewerGroupAggregate = { value: undefined, status: 'empty', membersWithValue: 0, memberCount: 3 }
+  const refused = model({ valuesBySiruta: new Map(), groupAggregates: new Map([['g-a', empty]]), refusedSeriesIds: new Set(['expenses']) })
+  render(<MapViewerDetails model={refused} selected={selected} onClose={vi.fn()} />)
+  const panel = screen.getByRole('dialog')
+  expect(panel).toHaveTextContent('Serie indisponibilă')
+  expect(panel).toHaveTextContent('Comuna Cetate')
+  expect(panel).not.toHaveTextContent(/no data|have data/)
+})
+
 describe('MapViewerDetails of a group', () => {
   it('lists a member without a value as no data and says how many members have data', () => {
     render(<MapViewerDetails model={model()} selected={{ kind: 'group', groupId: 'g-a' }} onClose={vi.fn()} />)

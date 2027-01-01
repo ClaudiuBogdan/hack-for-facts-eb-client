@@ -1,5 +1,6 @@
 import { plural, t } from '@lingui/core/macro'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
+import { REFUSED_SERIES_WARNING } from '@/lib/map-series/refused-series'
 
 const isAbove0 = (value: unknown): value is number => typeof value === 'number' && value > 0
 
@@ -53,6 +54,9 @@ export function knownWarningText({ type, details }: Pick<MapSeriesWarning, 'type
     case 'ins_no_observations':
     case 'ins_no_siruta_values':
       return t`INS has no values for this selection.`
+    // Not „no values”: the data may exist, it is not given for the saved selection.
+    case REFUSED_SERIES_WARNING:
+      return t`Serie indisponibilă`
     case 'invalid_row':
       return t`Some rows of the uploaded data were skipped.`
     case 'duplicate_row':
