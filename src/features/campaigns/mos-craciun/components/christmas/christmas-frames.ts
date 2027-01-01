@@ -1,9 +1,6 @@
-import motion from './scarf-motion.json'
-
 /**
- * Draws what moves in the Christmas header beyond CSS: the falling snow and the
- * two ends of the scarf. One loop for both, at most sixty times a second, and
- * only for what is on screen.
+ * Draws what moves in the Christmas scenery beyond CSS: the falling snow, at
+ * most sixty times a second, and only while it is on screen.
  *
  * It knows nothing of the page. Everything it needs is told to it in messages,
  * so the same code runs in a worker (`christmas-motion.worker.ts`) or, where
@@ -15,21 +12,16 @@ export type Size = { readonly width: number; readonly height: number; readonly r
 
 export type MotionMessage =
   | { readonly type: 'snow'; readonly canvas: Surface; readonly crystals: ImageBitmap; readonly dark: boolean; readonly size: Size }
-  | { readonly type: 'scarf'; readonly canvas: Surface; readonly pieces: readonly ImageBitmap[]; readonly size: Size }
   | { readonly type: 'theme'; readonly dark: boolean }
-  | { readonly type: 'size'; readonly of: 'snow' | 'scarf'; readonly size: Size }
-  | { readonly type: 'seen'; readonly of: 'snow' | 'scarf'; readonly seen: boolean }
+  | { readonly type: 'size'; readonly size: Size }
+  | { readonly type: 'seen'; readonly seen: boolean }
   | { readonly type: 'stop' }
-
-/** Whether the scarf's canvas shows what the pictures under it do, or has stopped to. */
-export type MotionAnswer = 'scarf-moving' | 'scarf-lost'
 
 type Brush = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 const brushOf = (canvas: Surface) => (canvas as OffscreenCanvas).getContext('2d') as Brush | null
 
 const TAU = Math.PI * 2
 const mix = (a: number, b: number, k: number) => a + (b - a) * k
-const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v))
 
 function seeded(seed: number): () => number {
   let a = seed
@@ -182,144 +174,18 @@ function createSnow(canvas: Surface, picture: ImageBitmap) {
   return { draw, fit, tint }
 }
 
-// ────────────────────────────────────────────────────────── the scarf ──
-
-/** The moving part of the picture, in the window's pixels (`christmas-scarf.tsx` lays the canvas out by the same box). */
-const [LEFT, TOP, RIGHT, BOTTOM] = [185, 30, 437, 459]
-const ROWS = 44
-const WAVES = 6
-const TERMS = 1 + 2 * WAVES
-
-/**
- * The cloth's movement as it was simulated, row by row down each end: how far
- * the row goes sideways and down, and how much narrower it looks as it turns,
- * each a constant and six harmonics of a six-second loop. The simulation itself
- * was four megabytes of film; this is what is left of it, within a pixel or so.
- */
-type Row = readonly [y: number, x: number, dx: readonly number[], dy: readonly number[], dw: readonly number[]]
-const ENDS = motion.ends as unknown as readonly (readonly Row[])[]
-
-/** The end's movement at each row of the mesh, between the rows it is known at. */
-function meshOf(end: readonly Row[]) {
-  const last = end[end.length - 1]
-  const before = end[end.length - 2]
-  return Array.from({ length: ROWS }, (_, i) => {
-    const y = mix(TOP, BOTTOM, i / (ROWS - 1))
-    if (y <= end[0][0]) return { y, x: end[0][1], waves: undefined }
-    const at = Math.max(1, end.findIndex((row) => row[0] >= y))
-    const [a, b] = y >= last[0] ? [before, last] : [end[at - 1], end[at]]
-    // Past the hem hangs the fringe, which goes on in the hem's direction, though not as far.
-    const k = y >= last[0] ? 1 + (0.7 * (y - last[0])) / (last[0] - before[0]) : (y - a[0]) / (b[0] - a[0])
-    const wave = (which: 2 | 3 | 4, amount: number) => a[which].map((v, j) => mix(v, b[which][j], amount))
-    return { y, x: mix(a[1], b[1], Math.min(1, k)), waves: [wave(2, k), wave(3, Math.min(1, k)), wave(4, Math.min(1, k))] as const }
-  })
-}
-
-const VERTEX = `
-attribute vec2 at; attribute vec2 uv; attribute float shade; varying vec2 v; varying float s;
-void main() { gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.0, 1.0); v = uv; s = shade; }`
-const FRAGMENT = `
-precision mediump float; uniform sampler2D art; varying vec2 v; varying float s;
-void main() { vec4 c = texture2D(art, v); gl_FragColor = vec4(c.rgb * s, c.a); }`
-
-function createScarf(canvas: Surface, pieces: readonly ImageBitmap[]) {
-  const gl = (canvas as OffscreenCanvas).getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' })
-  const program = gl?.createProgram()
-  if (!gl || !program) return undefined
-  for (const [kind, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-    const shader = gl.createShader(kind)
-    if (!shader) return undefined
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    gl.attachShader(program, shader)
-  }
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return undefined
-  gl.useProgram(program)
-  gl.enable(gl.BLEND)
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-  const textures = pieces.map((piece) => {
-    const texture = gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, texture)
-    for (const [name, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, name, value)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, piece)
-    return texture
-  })
-  // The shadow goes with the front end, which throws most of it.
-  const [front, back] = ENDS.map(meshOf)
-  const meshes = [front, back, front]
-  const STRIDE = 5
-  const vertices = new Float32Array(ROWS * 2 * STRIDE)
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-  gl.bufferData(gl.ARRAY_BUFFER, vertices.byteLength, gl.DYNAMIC_DRAW)
-  for (const [name, size, from] of [['at', 2, 0], ['uv', 2, 2], ['shade', 1, 4]] as const) {
-    const where = gl.getAttribLocation(program, name)
-    gl.enableVertexAttribArray(where)
-    gl.vertexAttribPointer(where, size, gl.FLOAT, false, STRIDE * 4, from * 4)
-  }
-  const basis = new Float32Array(TERMS)
-  const sum = (wave: readonly number[]) => wave.reduce((total, v, j) => total + v * basis[j], 0)
-
-  /** `t` in seconds, `amount` from the still pictures (0) to the full wind (1). */
-  const draw = (t: number, amount: number) => {
-    if (!canvas.width || !canvas.height) return
-    gl.viewport(0, 0, canvas.width, canvas.height)
-    gl.clearColor(0, 0, 0, 0)
-    gl.clear(gl.COLOR_BUFFER_BIT)
-    basis[0] = 1
-    for (let k = 1; k <= WAVES; k += 1) {
-      basis[2 * k - 1] = Math.cos((TAU * k * t) / motion.seconds)
-      basis[2 * k] = Math.sin((TAU * k * t) / motion.seconds)
-    }
-    meshes.forEach((mesh, layer) => {
-      let above = 0
-      mesh.forEach(({ y, x, waves }, i) => {
-        const dx = waves ? sum(waves[0]) * amount : 0
-        const dy = waves ? sum(waves[1]) * amount : 0
-        const wide = waves ? 1 + sum(waves[2]) * amount : 1
-        // Where the cloth leans away from the light it is a little darker.
-        const shade = layer === 0 ? 1 : clamp(1 + 0.55 * (dx - above), 0.86, 1.06)
-        above = dx
-        for (const [side, edge] of [[0, LEFT], [1, RIGHT]] as const) {
-          const o = (i * 2 + side) * STRIDE
-          vertices[o] = (x + dx + (edge - x) * wide - LEFT) / (RIGHT - LEFT)
-          vertices[o + 1] = (y + dy - TOP) / (BOTTOM - TOP)
-          vertices[o + 2] = side
-          vertices[o + 3] = (y - TOP) / (BOTTOM - TOP)
-          vertices[o + 4] = shade
-        }
-      })
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices)
-      gl.bindTexture(gl.TEXTURE_2D, textures[layer])
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, ROWS * 2)
-    })
-  }
-  const fit = (size: Size) => {
-    const ratio = Math.min(size.ratio, 2)
-    canvas.width = Math.round(size.width * ratio)
-    canvas.height = Math.round(size.height * ratio)
-  }
-  return { draw, fit, stop: () => gl.getExtension('WEBGL_lose_context')?.loseContext() }
-}
-
 // ─────────────────────────────────────────────────────────── the loop ──
 
-/** The simulation's moment the pictures were taken at, so the cloth starts from where it hangs. */
-const TAKEN_AT = 118 / 30
 const FRAME_MS = 1000 / 60
-/** Seconds the wind takes to reach the scarf. */
-const RISE = 1.6
 
 /** Gives back what to tell it things with. */
-export function createMotion(answer: (what: MotionAnswer) => void): (message: MotionMessage) => void {
-  const seen = { snow: false, scarf: false }
+export function createMotion(): (message: MotionMessage) => void {
+  let seen = false
   let snow: ReturnType<typeof createSnow>
-  let scarf: ReturnType<typeof createScarf>
   let frame = 0
   let drawn = 0
   /** Seconds of motion so far: time off screen does not count, so nothing jumps on the way back. */
-  let snowAge = 60
-  let scarfAge = 0
+  let age = 60
 
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop)
@@ -327,19 +193,11 @@ export function createMotion(answer: (what: MotionAnswer) => void): (message: Mo
     // A faster screen gets every other frame; a little early is on time.
     if (since < FRAME_MS - 3) return
     drawn = now
-    const step = Math.min(since, 100) / 1000
-    if (snow && seen.snow) {
-      snowAge += step
-      snow.draw(snowAge)
-    }
-    if (scarf && seen.scarf) {
-      scarf.draw(TAKEN_AT + scarfAge, Math.min(1, scarfAge / RISE) ** 2)
-      if (scarfAge === 0) answer('scarf-moving')
-      scarfAge += step
-    }
+    age += Math.min(since, 100) / 1000
+    snow?.draw(age)
   }
   const pace = () => {
-    const wanted = (snow && seen.snow) || (scarf && seen.scarf)
+    const wanted = snow && seen
     if (wanted && !frame) {
       drawn = performance.now()
       frame = requestAnimationFrame(loop)
@@ -356,29 +214,17 @@ export function createMotion(answer: (what: MotionAnswer) => void): (message: Mo
         snow?.tint(message.dark)
         snow?.fit(message.size)
         break
-      case 'scarf':
-        scarf = createScarf(message.canvas, message.pieces)
-        scarf?.fit(message.size)
-        // A lost context shows nothing; the pictures under it do.
-        message.canvas.addEventListener('webglcontextlost', () => {
-          scarf = undefined
-          answer('scarf-lost')
-          pace()
-        })
-        break
       case 'theme':
         snow?.tint(message.dark)
         break
       case 'size':
-        if (message.of === 'snow') snow?.fit(message.size)
-        else scarf?.fit(message.size)
+        snow?.fit(message.size)
         break
       case 'seen':
-        seen[message.of] = message.seen
+        seen = message.seen
         break
       case 'stop':
-        seen.snow = seen.scarf = false
-        scarf?.stop()
+        seen = false
         break
     }
     pace()

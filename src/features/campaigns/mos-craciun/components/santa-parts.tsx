@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
-import ledge from '@/features/landing/components/christmas/art/christmas-ledge.avif?no-inline'
+import ledge from './christmas/art/christmas-ledge.avif?no-inline'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 
