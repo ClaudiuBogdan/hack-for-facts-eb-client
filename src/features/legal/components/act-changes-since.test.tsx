@@ -67,6 +67,21 @@ describe('the changes recorded since a day', () => {
     expect(screen.getAllByRole('status')[1]).toHaveTextContent(/și azi\.$/u)
   })
 
+  it('says beside each answer, and only there, that a change’s day is as a rule its act’s', () => {
+    const words = 'De regulă, ziua unei schimbări este cea în care a intrat în vigoare actul care o face. Unele prevederi se aplică de la altă dată.'
+    const view = ask(actWith(CHANGES), '2026-01-01')
+    // Before the list, which can be long.
+    expect(screen.getByText(words).compareDocumentPosition(screen.getAllByRole('listitem')[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    view.rerender(<ActChangesSince act={actWith(CHANGES)} since="2026-06-01" today={TODAY} />)
+    expect(said()).toMatch(/^În istoricul disponibil nu apar schimbări datate/u)
+    expect(screen.getByText(words)).toBeInTheDocument()
+    // Nothing asked, a day still ahead, no record here: no day is given, so none is explained.
+    for (const [act, since] of [[actWith(CHANGES), undefined], [actWith(CHANGES), '2027-01-01'], [actWith(null), '2026-01-01']] as const) {
+      view.rerender(<ActChangesSince act={act} since={since} today={TODAY} />)
+      expect(screen.queryByText(words)).toBeNull()
+    }
+  })
+
   it('shows a change with no day, a repeal among them, and one still ahead, under names of their own', () => {
     ask(actWith([change('abrogare totală', null, null), change('modificare prin Legea nr. 5/2026', '2027-01-05')]), '2026-01-01')
     const under = (name: string) => within(screen.getByRole('heading', { name }).parentElement as HTMLElement)

@@ -1050,7 +1050,7 @@ msgid "{0, plural, one {Cel puțin o potrivire} few {Cel puțin # potriviri} oth
 msgstr "{0, plural, one {Cel puțin o potrivire} few {Cel puțin # potriviri} other {Cel puțin # de potriviri}}"
 
 #. placeholder {0}: changes.past.length
-#: src/features/legal/components/act-changes-since.tsx:165
+#: src/features/legal/components/act-changes-since.tsx:169
 msgid "{0, plural, one {De la {day} până azi: o schimbare înregistrată.} few {De la {day} până azi: # schimbări înregistrate.} other {De la {day} până azi: # de schimbări înregistrate.}}"
 msgstr "{0, plural, one {De la {day} până azi: o schimbare înregistrată.} few {De la {day} până azi: # schimbări înregistrate.} other {De la {day} până azi: # de schimbări înregistrate.}}"
 
@@ -12966,7 +12966,7 @@ msgstr "Arată încă {0}"
 msgid "Arată încă {left}"
 msgstr "Arată încă {left}"
 
-#: src/features/legal/components/act-changes-since.tsx:215
+#: src/features/legal/components/act-changes-since.tsx:219
 msgid "Arată încă {next}"
 msgstr "Arată încă {next}"
 
@@ -18577,7 +18577,7 @@ msgstr "Cele modificate cel mai recent pe portal. Fiecare se deschide cu ședin�
 #~ msgid "Celelalte achiziții dintre ele vor fi adunate aici din aceleași date ca această pagină."
 #~ msgstr "Celelalte achiziții dintre ele vor fi adunate aici din aceleași date ca această pagină."
 
-#: src/features/legal/components/act-changes-since.tsx:176
+#: src/features/legal/components/act-changes-since.tsx:180
 msgid "Cele publicate după {limit} pot lipsi."
 msgstr "Cele publicate după {limit} pot lipsi."
 
@@ -23898,7 +23898,7 @@ msgstr "cu data {dayText}"
 #~ msgid "Cu date"
 #~ msgstr ""
 
-#: src/features/legal/components/act-changes-since.tsx:135
+#: src/features/legal/components/act-changes-since.tsx:139
 msgid "Cu dată viitoare"
 msgstr "Cu dată viitoare"
 
@@ -26120,6 +26120,10 @@ msgstr "de proiecte"
 #: src/features/justice/lib/analysis-text.ts:110
 msgid "de proprietate intelectuală"
 msgstr "de proprietate intelectuală"
+
+#: src/features/legal/components/act-changes-since.tsx:136
+msgid "De regulă, ziua unei schimbări este cea în care a intrat în vigoare actul care o face. Unele prevederi se aplică de la altă dată."
+msgstr "De regulă, ziua unei schimbări este cea în care a intrat în vigoare actul care o face. Unele prevederi se aplică de la altă dată."
 
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:485
 msgid "De stat"
@@ -32274,7 +32278,7 @@ msgstr "fără dată"
 msgid "Fără dată"
 msgstr "Fără dată"
 
-#: src/features/legal/components/act-changes-since.tsx:136
+#: src/features/legal/components/act-changes-since.tsx:140
 msgid "Fără dată cunoscută"
 msgstr "Fără dată cunoscută"
 
@@ -37861,7 +37865,7 @@ msgstr "în insolvență"
 msgid "În instanță"
 msgstr "În instanță"
 
-#: src/features/legal/components/act-changes-since.tsx:172
+#: src/features/legal/components/act-changes-since.tsx:176
 msgid "În istoricul disponibil nu apar schimbări datate între {day} și azi."
 msgstr "În istoricul disponibil nu apar schimbări datate între {day} și azi."
 
@@ -40834,7 +40838,7 @@ msgstr "Istoric voturi"
 #~ msgid "Istoric: captură INS Tempo din {captureMonth}, completat cu ultimul an publicat. Fiecare serie deschide sursa."
 #~ msgstr ""
 
-#: src/features/legal/components/act-changes-since.tsx:157
+#: src/features/legal/components/act-changes-since.tsx:161
 msgid "Istoricul acestui act nu este disponibil aici."
 msgstr "Istoricul acestui act nu este disponibil aici."
 
@@ -43177,7 +43181,7 @@ msgstr "lista nu e încărcată acum"
 msgid "Lista nu era încărcată la citire"
 msgstr "Lista nu era încărcată la citire"
 
-#: src/features/legal/components/act-changes-since.tsx:180
+#: src/features/legal/components/act-changes-since.tsx:184
 #: src/features/legal/components/act-timeline-band.tsx:96
 msgid "Lista nu este completă: actul are mai multe evenimente decât s-au putut încărca."
 msgstr "Lista nu este completă: actul are mai multe evenimente decât s-au putut încărca."
@@ -50466,7 +50470,7 @@ msgstr "Nu servim niciun bloc de text pentru această ședință. Adresa oficial
 msgid "Nu spune cum e împărțit între gospodării. Recalculat după Recensământul 2021: seria se rupe în 2021."
 msgstr "Nu spune cum e împărțit între gospodării. Recalculat după Recensământul 2021: seria se rupe în 2021."
 
-#: src/features/legal/components/act-changes-since.tsx:179
+#: src/features/legal/components/act-changes-since.tsx:183
 #: src/features/legal/components/act-timeline-band.tsx:92
 msgid "Nu știm dacă lista este completă."
 msgstr "Nu știm dacă lista este completă."
@@ -75493,7 +75497,7 @@ msgstr "Zilele: de la prima publicare în Monitorul Oficial a actului numit la a
 msgid "Ziua"
 msgstr "Ziua"
 
-#: src/features/legal/components/act-changes-since.tsx:158
+#: src/features/legal/components/act-changes-since.tsx:162
 msgid "Ziua aleasă este în viitor. Alege o zi până azi, inclusiv."
 msgstr "Ziua aleasă este în viitor. Alege o zi până azi, inclusiv."
 

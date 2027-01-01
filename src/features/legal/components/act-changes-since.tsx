@@ -131,6 +131,10 @@ export function ActChangesSince({ act, since, today: loaded }: Props) {
         {answer?.changes ? (
           // Keyed by the day: a list shown whole for one is not so for the next.
           <div key={since}>
+            {/* The server dates an event by the act that made it: what each change itself applies from can be another day. */}
+            <p className="mt-1 text-muted-foreground">
+              {t`De regulă, ziua unei schimbări este cea în care a intrat în vigoare actul care o face. Unele prevederi se aplică de la altă dată.`}
+            </p>
             <Lines entries={answer.changes.past} />
             <Lines entries={answer.changes.coming} title={t`Cu dată viitoare`} />
             <Lines entries={answer.changes.undated} title={t`Fără dată cunoscută`} />

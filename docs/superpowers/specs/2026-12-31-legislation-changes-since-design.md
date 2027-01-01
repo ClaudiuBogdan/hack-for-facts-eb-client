@@ -24,6 +24,8 @@ the answer can be sent, Back takes it away, and the server's page holds it.
 - What was in force on that day, or how the words read then. It lists RECORDED events.
 - A bare „none": beside it stands the day after which changes may be missing (`LEGAL_CHANGES_KNOWN_UNTIL`), and, when the
   server cut the list or cannot vouch for it, that too.
+- That a change applies from the day beside it. That day is, as a rule, the one the act that made the change came into
+  force; some provisions apply from another date. A sentence under the answer says so (owner, 1 January 2027).
 
 ## Decisions
 
