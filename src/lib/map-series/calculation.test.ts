@@ -22,6 +22,24 @@ function withCalculation(
 }
 
 describe('calculateMapSeriesValues', () => {
+  it.each([
+    ['money divided by people', { op: 'divide' as const, args: ['money', 'people'] }, undefined, []],
+    ['money in thousands', { op: 'divide' as const, args: ['money', 1000] }, 'RON', []],
+    ['a difference of money', { op: 'subtract' as const, args: ['money', 'income'] }, 'RON', []],
+    ['money plus people', { op: 'sum' as const, args: ['money', 'people'] }, undefined, ['mixed_unit']],
+    ['a ratio with such a sum inside', { op: 'divide' as const, args: [{ op: 'sum', args: ['money', 'people'] }, 'people'] }, undefined, ['mixed_unit']],
+  ])('gives a new calculation the unit of its result: %s', (_name, calculation, unit, warnings) => {
+    const base = (id: string) => ({ ...createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly'), id });
+    const calculated = withCalculation({ ...createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation'), id: 'calculated' }, calculation);
+    const result = calculateMapSeriesValues({
+      series: [base('money'), base('income'), base('people'), calculated],
+      baseValuesBySeriesId: new Map(['money', 'income', 'people'].map((id) => [id, new Map([['1', '10']])])),
+      unitsBySeriesId: new Map([['money', 'RON'], ['income', 'RON'], ['people', 'inhabitants']]),
+    });
+    expect(result.unitsBySeriesId.get('calculated')).toBe(unit);
+    expect(result.warnings.map((warning) => warning.type)).toEqual(warnings);
+  });
+
   it('defaults grouped value series aggregation to sum', () => {
     const groupedSeries = createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series');
     if (groupedSeries.type !== 'map-grouped-value-series') {

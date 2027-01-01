@@ -103,6 +103,8 @@ export interface MapAnalysisInput {
   readonly classBand: ClassBand
   /** The map has value filters on: the head says they do not apply here. */
   readonly hasValueFilters: boolean
+  /** The series the API refuses to give values for: the report says so, never that they have none. */
+  readonly refusedSeriesIds?: ReadonlySet<string>
   /** The source line, as the map's own source note writes it. */
   readonly sourceLabel: string
 }

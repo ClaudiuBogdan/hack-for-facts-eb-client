@@ -96,14 +96,17 @@ vi.mock('@/components/filters/base-filter/FilterListContainer', () => ({
     title,
     selected,
     setSelected,
+    listComponent: List,
   }: {
     title: string;
+    listComponent: React.ComponentType<{ selectedOptions: never[]; toggleSelect: () => void }>;
     selected: Array<{ id: string | number; label: string }>;
     setSelected: React.Dispatch<React.SetStateAction<Array<{ id: string | number; label: string }>>>;
   }) => (
     <div>
       <div>{title}</div>
       <div>Selected: {selected.length}</div>
+      <List selectedOptions={[]} toggleSelect={() => undefined} />
       <button
         type="button"
         aria-label={`set-${title}`}
@@ -199,6 +202,10 @@ describe('AdvancedMapAnalyticsSeriesEditorModal', () => {
         onAssignUploadedDatasetSeries={vi.fn()}
       />
     );
+
+    // Each list is named for what it holds, not with its empty message.
+    expect(screen.getByRole('listbox', { name: 'County Filters' })).toHaveTextContent('Teleorman');
+    expect(screen.getByRole('listbox', { name: 'Region Filters' })).toHaveTextContent('Sud');
 
     fireEvent.click(screen.getByRole('button', { name: 'set-County Filters' }));
 

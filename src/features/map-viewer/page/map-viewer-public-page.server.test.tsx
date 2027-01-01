@@ -83,6 +83,35 @@ describe('MapViewerPublicPage on the server (spec §12)', () => {
     expect(html).toContain('Source: ')
   })
 
+  describe('a map with a refused series', () => {
+    const htmlOf = (search: Record<string, unknown>) => {
+      const read = recordedRead((state) => {
+        withoutPopulation(state)
+        state.series.push({ id: 'ins', type: 'ins-series', enabled: true })
+        state.activeGroupWorkspaceId = undefined
+      }) as { groupedSeriesData: { warnings?: unknown[] } }
+      read.groupedSeriesData.warnings = [{ type: 'INS_MAP_SELECTION_REFUSED', seriesId: 'ins', message: 'The INS selection is refused.' }]
+      return streamedHtml({ read, search })
+    }
+
+    it.each(['map', 'table', 'analysis'])('calls it unavailable while it is shown, never without data (%s view)', async (view) => {
+      const html = await htmlOf({ series: 'ins', view })
+      expect(html).toContain('Serie indisponibilă')
+      for (const other of ['The series has no values.', 'have data', 'No data', 'No rows available.', 'role="alert"']) expect(html).not.toContain(other)
+    })
+
+    it('says so in the middle of the map, in the server’s HTML', async () => {
+      expect(await htmlOf({ series: 'ins', view: 'map' })).toMatch(/<p role="status"[^>]*>Serie indisponibilă</)
+    })
+
+    it('shows the other series as ever, and the refused one as unavailable only in its own column', async () => {
+      expect(await htmlOf({ series: 'expenses', view: 'map' })).not.toContain('Serie indisponibilă')
+      const table = await htmlOf({ series: 'expenses', view: 'table' })
+      expect(table).toContain('Municipiu Timișoara')
+      expect(table).toContain('Serie indisponibilă')
+    })
+  })
+
   it('renders the zoom buttons in place over the map, inert until the map attaches itself', async () => {
     const html = await serverHtml({ read: recordedRead(), search: {} })
     const group = /<div data-map-zoom=""[^>]*>(.*?)<\/div><\/div>/.exec(html)?.[1] ?? ''

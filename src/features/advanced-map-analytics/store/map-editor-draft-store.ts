@@ -56,7 +56,11 @@ function normalizePersistedDraft(
   persistedDraft: unknown,
   currentDraft: MapEditorDraftStoreState
 ): Pick<MapEditorDraftStoreState, 'mapState' | 'mapDescription' | 'updatedAt' | 'openedTitle'> {
-  if (typeof persistedDraft !== 'object' || persistedDraft === null) {
+  const persistedRecord = (persistedDraft ?? {}) as Partial<MapEditorDraftSnapshot>;
+  const parsedMapState = AdvancedMapAnalyticsUrlStateSchema.safeParse(persistedRecord.mapState);
+
+  // A draft that cannot be read is no draft: an empty one under its time would open over the saved map.
+  if (!parsedMapState.success) {
     return {
       mapState: currentDraft.mapState,
       mapDescription: currentDraft.mapDescription,
@@ -65,11 +69,8 @@ function normalizePersistedDraft(
     };
   }
 
-  const persistedRecord = persistedDraft as Partial<MapEditorDraftSnapshot>;
-  const parsedMapState = AdvancedMapAnalyticsUrlStateSchema.safeParse(persistedRecord.mapState);
-
   return {
-    mapState: parsedMapState.success ? parsedMapState.data : currentDraft.mapState,
+    mapState: parsedMapState.data,
     mapDescription:
       typeof persistedRecord.mapDescription === 'string'
         ? persistedRecord.mapDescription
@@ -79,6 +80,22 @@ function normalizePersistedDraft(
     openedTitle:
       typeof persistedRecord.openedTitle === 'string' ? persistedRecord.openedTitle : currentDraft.openedTitle,
   };
+}
+
+/**
+ * The checked next state, with every list or object the change left alone the same as before: the check copies them,
+ * and a map reads a new one as new data (a letter typed in the title would compute the whole map again). Plain values
+ * are the check's: it may have read them from an older version's names.
+ */
+function keepUnchangedParts(
+  previous: AdvancedMapAnalyticsUrlState,
+  next: AdvancedMapAnalyticsUrlState,
+  checked: AdvancedMapAnalyticsUrlState
+): AdvancedMapAnalyticsUrlState {
+  const unchanged = Object.entries(previous).filter(
+    ([key, value]) => typeof value === 'object' && value !== null && next[key as keyof typeof next] === value
+  );
+  return { ...checked, ...Object.fromEntries(unchanged) };
 }
 
 function createMapEditorDraftStore(mapId: string): MapEditorDraftStoreApi {
@@ -106,10 +123,10 @@ function createMapEditorDraftStore(mapId: string): MapEditorDraftStoreApi {
                 ? updater(state.mapState)
                 : updater;
 
-            const normalizedNextState = AdvancedMapAnalyticsUrlStateSchema.parse(nextState);
+            const checkedNextState = AdvancedMapAnalyticsUrlStateSchema.parse(nextState);
 
             return {
-              mapState: normalizedNextState,
+              mapState: keepUnchangedParts(state.mapState, nextState, checkedNextState),
               updatedAt: new Date().toISOString(),
             };
           });

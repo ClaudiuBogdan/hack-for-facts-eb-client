@@ -419,6 +419,57 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
     ).toBe(true);
   });
 
+  describe('a series the API refuses', () => {
+    const workspace: MapGroupWorkspace = { id: 'ws', key: 'custom', label: 'Zone', groups: [{ id: 'g1', label: 'One', memberSirutaCodes: ['1001', '1002'] }] };
+    const onRefused = { seriesRef: { mode: 'series' as const, seriesId: 'refused' } };
+    const readMap = async (params: Pick<Parameters<typeof useAdvancedMapAnalyticsSeriesData>[0], 'valueFilterRules' | 'activeGroupWorkspaceId' | 'activeSeriesId'>) => {
+      const series = [
+        { ...createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly'), id: 'money' },
+        { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'refused' },
+        { ...createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series'), id: 'grouped', sourceSeriesId: 'refused', groupWorkspaceId: 'ws', aggregation: 'sum' as const },
+        { ...createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation'), id: 'calculated', calculation: { op: 'sum' as const, args: ['money', 'refused'] } },
+      ] as Parameters<typeof useAdvancedMapAnalyticsSeriesData>[0]['series'];
+      fetchGroupedSeriesDataMock.mockResolvedValue({
+        ...makeGroupedResponse({
+          series: [{ id: 'money', unit: 'RON' }, { id: 'refused' }],
+          rows: [{ series_id: 'money', siruta_code: '1001', value: 10 }, { series_id: 'money', siruta_code: '1002', value: 20 }, { series_id: 'money', siruta_code: '1003', value: 30 }],
+        }),
+        warnings: [{ type: 'INS_MAP_SELECTION_REFUSED', seriesId: 'refused', message: 'The INS selection is refused.' }],
+      });
+      const { result } = renderHook(
+        () => useAdvancedMapAnalyticsSeriesData({ series, groupWorkspaces: [workspace], defaultCurrency: 'RON', defaultInflationAdjusted: false, ...params }),
+        { wrapper: createWrapper() },
+      );
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      return result.current;
+    };
+
+    it('has no value, nor have those made from it, and is the only warning about them', async () => {
+      const data = await readMap({ activeSeriesId: 'calculated' });
+      expect(data.error).toBeNull();
+      expect([...data.refusedSeriesIds]).toEqual(['refused', 'grouped', 'calculated']);
+      for (const id of data.refusedSeriesIds) {
+        expect([...data.valuesBySeriesId.get(id)!.values()].filter((value) => value !== undefined), id).toEqual([]);
+      }
+      expect(data.warnings.map(({ type }) => type)).toEqual(['INS_MAP_SELECTION_REFUSED']);
+    });
+
+    it.each([
+      ['a value', { ...createDefaultAdvancedMapAnalyticsValueFilterRule(), ...onRefused }, 'money', 'value_filter_missing_series'],
+      ['a rank', { ...createDefaultAdvancedMapAnalyticsStatsValueFilterRule('rank'), ...onRefused }, 'money', 'value_filter_missing_series'],
+      ['the series shown', { ...createDefaultAdvancedMapAnalyticsValueFilterRule(), seriesRef: { mode: 'active' as const } }, 'refused', 'value_filter_missing_active_series'],
+    ])('leaves out a filter on it by %s, with and without groups, and keeps the other series whole', async (_label, rule, activeSeriesId, warningType) => {
+      for (const activeGroupWorkspaceId of [undefined, 'ws']) {
+        const data = await readMap({ activeSeriesId, activeGroupWorkspaceId, valueFilterRules: [rule] });
+        expect([...data.valuesBySeriesId.get('money')!.values()]).toEqual(['10', '20', '30']);
+        const types = data.warnings.map(({ type }) => type);
+        expect(types).toContain(warningType);
+        expect(types).not.toContain('value_filter_no_matches');
+      }
+    });
+  });
+
+
   it('keeps INS unit override when manifest unit is missing', async () => {
     const insSeries = createDefaultAdvancedMapAnalyticsSeries('ins-series');
     if (insSeries.type !== 'ins-series') {

@@ -33,14 +33,14 @@ const layer: StatisticsHubCountyLayer = {
   ],
 }
 
-function Picker() {
+function Picker({ values = layer.values }: { readonly values?: StatisticsHubCountyLayer['values'] }) {
   const [activeCode, onActiveChange] = useState<string>()
   const [selected, select] = useState(['CJ'])
   return (
     <>
       <output>{activeCode}</output>
       <CountyMap
-        layer={layer}
+        layer={{ ...layer, values }}
         legend="Indicator"
         activeCode={activeCode}
         onActiveChange={onActiveChange}
@@ -80,6 +80,14 @@ describe('comparison county reading', () => {
     expect(alba).toHaveAccessibleDescription(/locul 2 din 2/)
     expect(national).toHaveTextContent(/România · 2025.*70/)
     expect(screen.getByRole('status')).toHaveTextContent('AB')
+  })
+
+  it('gives counties with equal values the same place', () => {
+    render(<Picker values={[{ code: 'CJ', name: 'Cluj', value: 2.5 }, { code: 'AB', name: 'Alba', value: 2.5 }]} />)
+    fireEvent.focus(checkbox(/Alba/))
+    expect(tooltip()).toHaveTextContent(/Alba · locul 1 din 2/)
+    fireEvent.focus(checkbox(/Cluj/))
+    expect(tooltip()).toHaveTextContent(/Cluj · locul 1 din 2/)
   })
 
   it('keeps the pin while its button adds and removes a county', () => {

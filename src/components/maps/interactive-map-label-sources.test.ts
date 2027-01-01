@@ -26,6 +26,18 @@ describe('decimal map label sources', () => {
     expect(result.uatLabels.features).toHaveLength(1);
   });
 
+  it('keeps the label of a locality that bends around its neighbour inside the locality', () => {
+    // A „C” open to the east: the mean of its outline falls in the opening, which belongs to the neighbour.
+    const bent = [[0, 0], [10, 0], [10, 1], [2, 1], [2, 9], [10, 9], [10, 10], [0, 10], [0, 0]];
+    const locality = { ...geoJsonData.features[0], geometry: { type: 'Polygon' as const, coordinates: [bent] } };
+    const result = buildLabelSourceData({
+      ...input,
+      geoJsonData: { ...geoJsonData, features: [locality] },
+      activeSeriesValuesBySirutaCode: new Map([['1', '12.5']]),
+    });
+    expect(result.uatLabels.features[0]?.geometry).toMatchObject({ type: 'Point', coordinates: [1, 40 / 9] });
+  });
+
   it('renders decimal string group values and omits missing groups', () => {
     const group = { id: 'g', label: 'Group', memberSirutaCodes: ['1'], value: '12.5' };
     expect(buildLabelSourceData({ ...input, activeRenderUnits: [group] }).renderUnitLabels.features).toHaveLength(1);

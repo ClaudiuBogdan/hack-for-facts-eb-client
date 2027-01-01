@@ -14,6 +14,7 @@ import { getNormalizationUnit } from '@/lib/utils';
 
 import type { ActiveMapRenderUnit, LabelMode } from './polygon-label-core';
 import {
+  calculatePolygonLabelPoint,
   formatAmount,
   getFeatureHeatmapData,
   normalizeUatLabelName,
@@ -99,32 +100,6 @@ function getPrimaryPolygonCoordinates(geometry: Geometry): number[][][] | null {
   return null;
 }
 
-function calculatePolygonCentroid(coordinates: number[][][]): [number, number] | null {
-  const polygon = coordinates[0];
-  if (!polygon || polygon.length === 0) {
-    return null;
-  }
-
-  let sumLat = 0;
-  let sumLng = 0;
-  let count = 0;
-  for (const coordinate of polygon) {
-    const [lng, lat] = coordinate;
-    if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
-      continue;
-    }
-    sumLng += lng;
-    sumLat += lat;
-    count += 1;
-  }
-
-  if (count === 0) {
-    return null;
-  }
-
-  return [sumLat / count, sumLng / count];
-}
-
 function buildLabelGeometry(
   feature: Feature<Geometry, Record<string, unknown>>,
   mapViewType: 'UAT' | 'County',
@@ -139,7 +114,7 @@ function buildLabelGeometry(
     return null;
   }
 
-  const centroid = calculatePolygonCentroid(primaryCoordinates);
+  const centroid = calculatePolygonLabelPoint(primaryCoordinates);
   const bounds = coordinatesToBounds(primaryCoordinates);
   if (!centroid || !bounds) {
     return null;
@@ -575,7 +550,6 @@ export function buildLabelSourceData(args: {
 export const __interactiveMapLabelSourceTestUtils = {
   buildLabelGeometry,
   buildLabelPointFeature,
-  calculatePolygonCentroid,
   coordinatesToBounds,
   getPrimaryPolygonCoordinates,
 };
