@@ -121,6 +121,18 @@ test.describe('Elections analysis — the server render', () => {
     await expect(page.getByText('București: mandatele nu sunt încă în date.')).toBeVisible()
   })
 
+  for (const [section, title] of [
+    ['schimbare', 'Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024'],
+    ['prezenta', 'Prezența la prezidențiale, turul 2 față de turul 1, 2025, pe județe'],
+  ] as const) {
+    test(`Hartă heads ${section} independently of the retained ballot`, async ({ page }) => {
+      await page.goto(`${ROUTE}?tip=harta&dupa=${section}&alegere=eu2024`)
+      await waitForPageReady(page)
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(title)
+      await expect(page).toHaveTitle(`Hartă · ${title} — Transparenta.eu`)
+    })
+  }
+
   test('the bare Hartă URL serves the 2020 → 2024 pair and keeps it through hydration', async ({ page }) => {
     const path = `${ROUTE}?tip=harta`
     const response = await page.request.get(path, { maxRedirects: 0 })

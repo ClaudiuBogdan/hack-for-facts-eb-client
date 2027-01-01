@@ -192,8 +192,3 @@ export function formatCount(locale: string, value: string): string {
 export function formatPercent(locale: string, percent: string): string {
   return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(percent) / 100)
 }
-
-/** Percentage points, with the API's two decimals. */
-export function formatPoints(locale: string, points: string): string {
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(points))
-}

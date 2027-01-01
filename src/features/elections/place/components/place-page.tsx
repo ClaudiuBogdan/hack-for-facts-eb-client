@@ -17,6 +17,7 @@ import { CaveatsMarker } from '@/features/public-enterprises/components/hub/hub-
 import { useIssueDescriptions } from '../../hooks/use-issue-descriptions'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { ValidityMark } from '../../catalog/referendum-validity-mark'
+import { REFERENDUM_SECOND_DAY } from '../../analytics/lib/referendum-questions'
 import { dayLabel } from '../../analytics/lib/turnout-days'
 import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
@@ -262,14 +263,18 @@ function Figures({ turnouts }: { readonly turnouts: Turnouts }) {
     ...(local?.voted != null
       ? [{ key: 'locale', value: local.voted, digits: 0, label: local.annulled ? t`Au votat la scrutinul anulat pentru primar` : t`Au votat la alegerile locale`, note: local.registered != null ? t`din ${format.n(local.registered)} înscriși, 9 iunie 2024` : t`9 iunie 2024`, link: link('prezenta') }]
       : []),
-    ...(runoff?.rate != null ? [{ key: 'prezidentiale', value: 100 * runoff.rate, digits: 2, unit: '%', label: t`Prezență, turul 2 al prezidențialelor`, note: t`18 mai 2025, cum o dă sursa`, link: link('presedinte') }] : []),
-    ...(european?.rate != null ? [{ key: 'europarlamentare', value: 100 * european.rate, digits: 2, unit: '%', label: t`Prezență la europarlamentare`, note: t`9 iunie 2024, cum o dă sursa`, link: link('europarlamentare') }] : []),
+    ...(runoff?.rate != null ? [{ key: 'prezidentiale', value: 100 * runoff.rate, digits: 2, unit: '%', label: t`Prezență, turul 2 al prezidențialelor`, note: t`18 mai 2025, calculată din cifrele oficiale`, link: link('presedinte') }] : []),
+    ...(european?.rate != null ? [{ key: 'europarlamentare', value: 100 * european.rate, digits: 2, unit: '%', label: t`Prezență la europarlamentare`, note: t`9 iunie 2024, calculată din cifrele oficiale`, link: link('europarlamentare') }] : []),
   ]
   return <HubFiguresBand facts={facts} locale={format.locale} plain arrow="down" />
 }
 
 function referendumTitle(election: PlaceElection, locale: string) {
-  const date = formatIsoDate(locale, election.occurrence.slice(-10))
+  const start = election.occurrence.slice(-10)
+  const end = REFERENDUM_SECOND_DAY[start]
+  const first = formatIsoDate(locale, start)
+  // „6–7 octombrie 2018”: both days are of one month, and the day is the first number in either language.
+  const date = end ? first.replace(/\d+/u, (day) => `${day}–${Number(end.slice(-2))}`) : first
   const number = election.office.slice('referendum:q'.length)
   return election.contest?.endsWith(':national') ? t`Referendum național · ${date} · întrebarea ${number}` : t`Referendum local · ${date} · întrebarea ${number}`
 }
@@ -353,7 +358,7 @@ function TurnoutBand({ place, turnouts, errors }: {
       <HubSectionHead
         titleId="loc-prezenta"
         title={t`Câți au votat aici`}
-        lede={t`Alegătorii înscriși și cei care au votat, la fiecare alegere. Rata, doar unde o dă sursa.`}
+        lede={t`Alegătorii înscriși și cei care au votat, la fiecare alegere. Rata prezenței este calculată din cifrele oficiale, acolo unde este disponibilă.`}
       />
       {turnouts ? (
         <>

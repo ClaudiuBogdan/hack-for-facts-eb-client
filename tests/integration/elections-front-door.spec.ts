@@ -56,7 +56,7 @@ test.describe('Elections front door', () => {
   test('the server renders the hub head, the figures and the Parliament, with no candidate’s name', async ({ page }) => {
     const html = await (await page.request.get(ROUTE)).text()
     expect(html).toContain('Cum a votat')
-    expect(html).toContain('Zile de vot publicate')
+    expect(html).toContain('Scrutine publicate')
     expect(html).toContain('Camera Deputaților')
     // The president's band is the one with ballot names, read in the browser alone.
     expect(html).not.toMatch(NAMES)

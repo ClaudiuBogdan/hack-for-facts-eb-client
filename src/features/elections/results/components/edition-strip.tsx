@@ -104,7 +104,7 @@ export function EditionStrip({ family, editions, listing, current, onRetry }: {
                     </span>
                   ) : null}
                   <span className={cn('mt-1.5 tabular-nums text-foreground', here && 'font-semibold')}>{edition.label}</span>{' '}
-                  <span className="break-words text-xs text-muted-foreground">{wordOf(edition)}</span>{' '}
+                  <span className="break-words text-xs text-muted-foreground">{family === 'referendum' && edition.state === 'none' ? null : wordOf(edition)}</span>{' '}
                   {part !== null ? <span className="text-xs tabular-nums text-muted-foreground">{format.pct(part, 0)}</span> : null}{' '}
                   {edition.bySeats ? <span className="text-xs text-muted-foreground">{t`după mandate`}</span> : null}
                   {edition.invalid ? <span className="text-xs text-muted-foreground">{t`nevalidat`}</span> : null}

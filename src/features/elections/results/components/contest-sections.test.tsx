@@ -5,7 +5,7 @@ import type { ElectionResultTarget } from '../../api/elections-catalog-api'
 import { contest, day, event, result, votes } from '../../test/catalog-fixtures'
 
 const { fetchElectionResult, inView } = vi.hoisted(() => ({ fetchElectionResult: vi.fn(), inView: { value: true } }))
-vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionResult, fetchElectionContest: vi.fn(), fetchElectionContests: vi.fn(), fetchElectionEvent: vi.fn(), fetchElectionEvents: vi.fn() }))
+vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionResult, fetchElectionContest: vi.fn(), fetchElectionContests: vi.fn(), fetchElectionEvent: vi.fn() }))
 vi.mock('react-intersection-observer', () => ({ useInView: () => ({ ref: () => undefined, inView: inView.value }) }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ params, children }: { params?: { contestKey?: string }; children: ReactNode }) => <a href={params?.contestKey}>{children}</a>,

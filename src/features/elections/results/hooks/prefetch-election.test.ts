@@ -4,7 +4,7 @@ import { day, event, pageOf, result } from '../../test/catalog-fixtures'
 import { fetchElectionContests, fetchElectionEvent, fetchElectionResult } from '../../api/elections-catalog-api'
 import { prefetchElection } from './prefetch-election'
 
-vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvent: vi.fn(), fetchElectionEvents: vi.fn(), fetchElectionContests: vi.fn(), fetchElectionContest: vi.fn(), fetchElectionResult: vi.fn() }))
+vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvent: vi.fn(), fetchElectionContests: vi.fn(), fetchElectionContest: vi.fn(), fetchElectionResult: vi.fn() }))
 
 describe('a visitor’s next election page', () => {
   it('starts its results once the record names them, and its contests only where the list is asked for', async () => {

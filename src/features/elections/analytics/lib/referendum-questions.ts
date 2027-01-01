@@ -13,3 +13,6 @@ export const REFERENDUM_QUESTIONS: Readonly<Record<ElectionsReferendumKey, { rea
   r2003: { occurrence: 'ro:referendum:2003:2003-10-18', question: 'q1', day: '2003-10-18' },
   r1991: { occurrence: 'ro:referendum:1991:1991-12-08', question: 'q1', day: '1991-12-08' },
 }
+
+/** The referendums held over two days: the second, by the first (the API's `ballotEndDate`). */
+export const REFERENDUM_SECOND_DAY: Readonly<Record<string, string>> = { '2003-10-18': '2003-10-19', '2018-10-06': '2018-10-07' }
