@@ -253,7 +253,7 @@ const BLOCK_CLASS: Readonly<Record<string, string>> = {
   // say which line is an office and which a name ("Contrasemnează:", an
   // office on two lines), so pairing them would be a guess.
   semnatura:
-    "mt-8 w-fit min-w-56 border-t border-foreground/25 pt-4 text-base leading-7 text-foreground [&_[data-kind=semnatura]]:mt-0 [&_[data-kind=semnatura]]:w-auto [&_[data-kind=semnatura]]:min-w-0 [&_[data-kind=semnatura]]:border-t-0 [&_[data-kind=semnatura]]:pt-0",
+    "mt-8 w-fit min-w-[min(14rem,100%)] max-w-full border-t border-foreground/25 pt-4 text-base leading-7 text-foreground [&_[data-kind=semnatura]]:mt-0 [&_[data-kind=semnatura]]:w-auto [&_[data-kind=semnatura]]:min-w-0 [&_[data-kind=semnatura]]:border-t-0 [&_[data-kind=semnatura]]:pt-0",
   // Column-aligned content: a proportional serif destroys the alignment.
   // For `tabel` this slot is only the OFF-CONTRACT fallback — a well-formed
   // v1.1 table takes the real `<table>` path in BlockView; a malformed one
@@ -266,7 +266,7 @@ const BLOCK_CLASS: Readonly<Record<string, string>> = {
   // clips one in running text): it scrolls with the box. On paper nothing
   // scrolls: the lines wrap, an unbroken row breaks, every character prints.
   preformatat:
-    "mt-4 overflow-x-auto rounded-md border bg-muted/40 px-4 py-3 font-mono text-[0.8125rem] leading-5 whitespace-pre [&_[data-kind=paragraf]]:mt-0 [&_[data-kind=paragraf]]:overflow-visible print:overflow-visible print:whitespace-pre-wrap print:[overflow-wrap:anywhere]",
+    "mt-4 overflow-x-auto rounded-md border bg-muted/40 px-4 py-3 font-mono text-[0.8125rem] leading-5 whitespace-pre [&_[data-kind=paragraf]]:mt-0 [&_[data-kind=paragraf]]:overflow-visible print:overflow-visible print:whitespace-pre-wrap print:[overflow-wrap:anywhere] print:[&_[data-kind=paragraf]]:[overflow-wrap:inherit]",
   // v1.1 source-asserted lists. Native markers are suppressed HERE
   // (`list-none`) — not via Tailwind preflight, which only resets `ol, ul,
   // menu` and would leave an off-contract `element_lista` (an `<li>` outside
@@ -331,7 +331,8 @@ function displayClass(block: TldfBlock): string | undefined {
   if (block.kind !== "paragraf" && block.kind !== "alineat") return undefined;
   const text = ownText(block);
   if (DASH_RULE.test(text) && text.trim() !== "") {
-    return "select-all overflow-hidden text-foreground/25";
+    // One line, clipped: not several of them, as `break-words` would make of it.
+    return "select-all overflow-hidden text-foreground/25 [overflow-wrap:normal]";
   }
   if (OPENS_QUOTED.test(text)) {
     return QUOTED;
@@ -779,7 +780,7 @@ function TableBlock({ block, marks }: BlockProps) {
  * Sans type on purpose: the placeholder is our chrome speaking, not the law's
  * serif voice.
  */
-const FIGURE_LINE_CLASS = `flex min-h-11 items-center gap-2.5 whitespace-normal rounded-md border border-dashed border-foreground/25 px-3 py-2 ${UI} text-sm text-muted-foreground before:order-2 before:content-[attr(data-figure-label)]`;
+const FIGURE_LINE_CLASS = `flex min-h-11 items-center gap-2.5 whitespace-normal rounded-md border border-dashed border-foreground/25 px-3 py-2 ${UI} text-sm text-muted-foreground before:order-2 before:min-w-0 before:content-[attr(data-figure-label)]`;
 
 /**
  * v1.1 `imagine` — an anchored zero-character block. Its asset deliberately
@@ -1197,9 +1198,11 @@ export function TldfBlocksView({
     // The first block's top margin is dropped only when this column is the
     // first of its parent: in a chunked document every later group keeps the
     // margin its first block takes at the group boundary.
+    // `content-visibility` cuts what is wider than the column: `break-words`
+    // breaks a word longer than a line, and leaves a table its width.
     <div
       className={cn(
-        "whitespace-pre-wrap text-[1.0625rem] leading-[1.7] text-foreground [content-visibility:auto] sm:text-lg sm:leading-[1.75] [&:first-child>*:first-child]:mt-0",
+        "whitespace-pre-wrap break-words text-[1.0625rem] leading-[1.7] text-foreground [content-visibility:auto] sm:text-lg sm:leading-[1.75] [&:first-child>*:first-child]:mt-0",
         SERIF,
       )}
       style={{ containIntrinsicSize: `auto ${String(intrinsicHeight)}px` }}
