@@ -3594,7 +3594,8 @@ the page. The HTML the server sent still carries it, which is the CDN's window.
     it, and it runs whatever the caches hold.
   - Past `UNREADABLE_AFTER_MS` (660 s) the tab is unreadable. It clears the router cache, purges if it holds
     watched answers or seeded pages, refuses every watched read before its request (the roots' query-default
-    `persister`), and shows a notice. The gate and the seed check also test elapsed time themselves, so a tab
+    `persister`), and shows a notice over a page it is about: one with a mounted watched query, or a route the
+    server gave such an answer (`useWatchedPage`). The gate and the seed check also test elapsed time themselves, so a tab
     whose timer has not run yet takes no new seed and starts no watched read past the bound. What it already shows
     stays until the timer runs and purges (a suspended tab, on resuming).
   - A reading whose completion time is after the tab went unreadable restores it, and the page is read afresh.
