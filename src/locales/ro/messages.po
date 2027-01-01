@@ -37542,8 +37542,8 @@ msgid "În vigoare"
 msgstr "În vigoare"
 
 #: src/features/legal/components/act-detail-header.tsx:139
-msgid "În vigoare din"
-msgstr "În vigoare din"
+msgid "Intrare în vigoare"
+msgstr "Intrare în vigoare"
 
 #. placeholder {0}: formatLegalDate(act.entryIntoForce, i18n.locale)
 #: src/features/legal/components/act-detail-header.tsx:104
