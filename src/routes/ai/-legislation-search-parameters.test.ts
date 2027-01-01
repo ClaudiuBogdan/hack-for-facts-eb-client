@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { legalFinderSearchSchema } from '@/schemas/legal-search'
-import { SEARCH_CATEGORIES, SEARCH_STATUSES, SEARCH_TYPES } from '@/features/legal/lib/search-filters'
+import { NO_SEARCH_FILTERS, repealedActsSearched, SEARCH_CATEGORIES, SEARCH_STATUSES, SEARCH_TYPES } from '@/features/legal/lib/search-filters'
 import { LEGAL_DOMAIN_SLUGS } from '@/features/legal/lib/legal-domains'
 
 vi.mock('@tanstack/react-router', () => ({ createFileRoute: () => (options: unknown) => options }))
@@ -30,6 +30,13 @@ describe('/ai/legislation-search-parameters.json', () => {
     expect(body.properties.an?.description).toMatch(/2015-2020/u)
     // A search with a term or a filter is a view of the page: kept out of the index (D1).
     expect(body.description).toMatch(/noindex/u)
+  })
+
+  it('says of repealed acts what the search does: a single citation finds its act whatever its status', async () => {
+    const body = (await (await (await load()).server.handlers.GET()).json()) as Body
+    expect(repealedActsSearched('Legea 98/2016', NO_SEARCH_FILTERS)).toBe(true)
+    expect(repealedActsSearched('codul muncii', NO_SEARCH_FILTERS)).toBe(false)
+    expect(body.properties.stare?.description).toMatch(/left out, unless q is exactly one citation with no other filter/u)
   })
 
   it('answers HEAD with the headers and no body', async () => {

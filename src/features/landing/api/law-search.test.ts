@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { legalStatusOfHit } from '@/features/landing/components/search/search-parts'
 import { lawRow, lawSearchText, searchLawsLive } from './law-search'
 
 const graphqlQuery = vi.fn()
@@ -28,8 +27,7 @@ describe('lawRow', () => {
       id: 'law:99147', docType: 'legal_act', title: 'ORDONANȚĂ DE URGENȚĂ nr. 57 din 3 iulie 2019',
       identifiers: ['OUG nr. 57/2019'], href: '/legislation/acts/99147', isExternal: false, docKey: '99147',
     })
-    // The status is read where the field's own act rows carry it.
-    expect(legalStatusOfHit(row.subtitle)).toBe('abrogat-partial')
+    expect(row).toMatchObject({ legalStatus: 'abrogat-partial', subtitle: 'OUG nr. 57/2019' })
   })
   it('falls back to the short title, then to the citation alone', () => {
     expect(lawRow({ ...NAMED, canonical: { den: ' ', title: 'ORD DE URGENTA 57 03/07/2019' } }).title).toBe('ORD DE URGENTA 57 03/07/2019')
@@ -40,15 +38,15 @@ describe('lawRow', () => {
   })
   it('shows no document number beside a name, and the status all the same', () => {
     const row = lawRow({ ...NAMED, displayCitation: 'Doc nr. 47355', everydayName: 'Constituția României' })
-    expect(row).toMatchObject({ title: 'Constituția României', identifiers: [] })
-    expect(legalStatusOfHit(row.subtitle)).toBe('abrogat-partial')
+    expect(row).toMatchObject({ title: 'Constituția României', identifiers: [], legalStatus: 'abrogat-partial' })
     // The same beside a formal name.
     expect(lawRow({ ...NAMED, displayCitation: 'Doc nr. 96765' })).toMatchObject({ title: 'ORDONANȚĂ DE URGENȚĂ nr. 57 din 3 iulie 2019', identifiers: [] })
     // With no name at all, the document number is all the row has.
     expect(lawRow({ ...NAMED, displayCitation: 'Doc nr. 1413', canonical: null }).title).toBe('Doc nr. 1413')
   })
-  it('draws no status for an act without one', () => {
-    expect(legalStatusOfHit(lawRow({ ...NAMED, status: null }).subtitle)).toBeNull()
+  it('says no status for an act without one, or with one the site does not know', () => {
+    expect(lawRow({ ...NAMED, status: null }).legalStatus).toBeNull()
+    expect(lawRow({ ...NAMED, status: 'CEVA_NOU' }).legalStatus).toBeNull()
   })
 })
 

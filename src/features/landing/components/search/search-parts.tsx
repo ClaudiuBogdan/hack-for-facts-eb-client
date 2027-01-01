@@ -158,7 +158,7 @@ export function ResultRowContent({
   const unlinked = entity.href === '' ? t`fără profil pe platformă` : null
   const docTypeLabel = townHall ? t`Primărie` : getDocTypeMeta(entity.docType).label
   const place = [showDocType ? docTypeLabel : null, county, closed, unlinked, nameSource].filter(Boolean).join(' · ')
-  const actStatus = entity.docType === 'legal_act' ? legalStatusOfHit(entity.subtitle) : null
+  const actStatus = entity.docType !== 'legal_act' ? null : entity.legalStatus === undefined ? legalStatusOfHit(entity.subtitle) : entity.legalStatus
 
   return (
     <>

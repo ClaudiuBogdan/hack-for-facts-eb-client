@@ -1,7 +1,7 @@
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, Download, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
@@ -156,6 +156,10 @@ export function BillDetailsTab({ bill }: Props) {
     ? getInitiatorClassificationLabel(bill.initiatorClassification)
     : undefined
   const classificationMethod = getInitiatorMethodExplanation(bill.initiatorClassification?.method)
+  const initiators = bill.initiator.members ?? []
+  const initiatorCount = bill.initiator.memberCount ?? initiators.length
+  const oneInitiator = initiatorCount === 1 ? initiators[0] : undefined
+  const otherInitiators = initiatorCount - initiators.length
   const senateCod = bill.senateCod
   const governmentRegistration = bill.governmentRegistration
   // The law-milestone line, worded here in the page's language. The mapper also writes it into `summary` in
@@ -294,15 +298,15 @@ export function BillDetailsTab({ bill }: Props) {
               <ChevronRight className="h-5 w-5 text-parliament-muted" aria-hidden />
             </div>
           ) : null}
-          {bill.initiator.memberId && bill.initiator.memberName ? (
+          {oneInitiator ? (
             <Link
               to="/parlament/membri/$memberId"
               search={parliamentSiteKeys as never}
-              params={{ memberId: bill.initiator.memberId }}
+              params={{ memberId: oneInitiator.memberId }}
               className="flex items-center gap-4 px-5 py-4 hover:bg-parliament-surface focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parliament-focus"
             >
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-parliament-surface text-sm font-bold text-parliament-muted">
-                {bill.initiator.memberName
+                {oneInitiator.memberName
                   .split(' ')
                   .map((part) => part[0])
                   .join('')
@@ -310,13 +314,36 @@ export function BillDetailsTab({ bill }: Props) {
               </div>
               <div>
                 <p className="text-base font-bold text-parliament-link underline-offset-2 hover:underline">
-                  {bill.initiator.memberName}
+                  {oneInitiator.memberName}
                 </p>
                 <p className="text-sm text-parliament-muted">
                   {t`Inițiator parlamentar`}
                 </p>
               </div>
             </Link>
+          ) : null}
+          {!oneInitiator && initiators.length > 0 ? (
+            <div className="px-5 py-4">
+              <p className="text-base font-bold text-parliament-fg">
+                {plural(initiatorCount, { one: '# parlamentar', few: '# parlamentari', other: '# de parlamentari' })}
+              </p>
+              <p className="mt-1 text-sm leading-6 text-parliament-muted">
+                {initiators.map(({ memberId, memberName }, index) => (
+                  <Fragment key={memberId}>
+                    {index > 0 ? ', ' : null}
+                    <Link
+                      to="/parlament/membri/$memberId"
+                      search={parliamentSiteKeys as never}
+                      params={{ memberId }}
+                      className="text-parliament-link underline underline-offset-2 hover:text-parliament-link-hover"
+                    >
+                      {memberName}
+                    </Link>
+                  </Fragment>
+                ))}
+                {otherInitiators > 0 ? <> {plural(otherInitiators, { one: 'și încă unul', few: 'și încă #', other: 'și încă #' })}</> : null}
+              </p>
+            </div>
           ) : null}
           {/*
             A parliamentary bill whose initiators we could not resolve to member
@@ -329,7 +356,7 @@ export function BillDetailsTab({ bill }: Props) {
             member profiles. "The source does not allow us to identify them"
             would be an unproven claim about the source.
           */}
-          {!bill.initiator.departmentName && !bill.initiator.memberName ? (
+          {!bill.initiator.departmentName && initiators.length === 0 ? (
             <p className="px-5 py-4 text-sm text-parliament-muted">
               {t`Nu am putut lega inițiatorii acestui proiect de fișele de parlamentar din baza noastră.`}
             </p>

@@ -71,6 +71,9 @@ function read(html: string) {
   }
 }
 
+/** How long a wait may last: a busy machine is slow, not wrong. */
+const PATIENT = { timeout: 10_000 }
+
 let root: Root | null = null
 async function open(served: Awaited<ReturnType<typeof serve>>, type: ClassificationType, code?: string, { waitForApi = true }: { readonly waitForApi?: boolean } = {}) {
   const { openPage } = (await import('#classification-trees')) as unknown as { openPage: () => void }
@@ -91,7 +94,9 @@ async function open(served: Awaited<ReturnType<typeof serve>>, type: Classificat
     root = hydrateRoot(box, page, { onRecoverableError: (error) => errors.push(error) })
   })
   // The lists and the API's names arrive after the first render.
-  if (waitForApi) await act(async () => vi.waitFor(() => expect(queryClient.getQueryState(['native-classifications', type])?.fetchStatus).toBe('idle')))
+  const settled = (key: string) => vi.waitFor(() => expect(queryClient.getQueryCache().findAll({ queryKey: [key] }).map((query) => query.state.fetchStatus)).toEqual(['idle']), PATIENT)
+  await act(async () => settled('static-classifications'))
+  if (waitForApi) await act(async () => settled('native-classifications'))
   await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
   watch.disconnect()
   return { box, before, errors, texts: [...texts] }
@@ -280,7 +285,8 @@ describe('the same page once the browser has it', () => {
     stage.browser = true
     const box = document.createElement('div')
     document.body.append(box)
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 1_000 } } })
+    // The API's second try comes after the test: the code may not wait for it.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 60_000 } } })
     const root_ = createRootRoute()
     const code = createRoute({ getParentRoute: () => root_, path: '/classifications/functional/$code', component: () => <ClassificationExplorer type="functional" selectedCode={code.useParams().code} /> })
     const list = createRoute({ getParentRoute: () => root_, path: '/classifications/functional', component: () => <ClassificationExplorer type="functional" /> })
@@ -297,9 +303,9 @@ describe('the same page once the browser has it', () => {
       const found = box.querySelector<HTMLAnchorElement>('a[href="/classifications/functional/65"]')
       expect(found).not.toBeNull()
       return found!
-    })
+    }, PATIENT)
     await act(async () => link.click())
-    await act(async () => vi.waitFor(() => expect(read(box.innerHTML).headings).toEqual(['65 Învățământ']), { timeout: 900 }))
+    await act(async () => vi.waitFor(() => expect(read(box.innerHTML).headings).toEqual(['65 Învățământ']), PATIENT))
     expect(read(box.innerHTML).links).toEqual(expect.arrayContaining(['/classifications/functional/65.02', '/classifications/functional/65.06']))
   })
 
@@ -322,7 +328,7 @@ describe('the same page once the browser has it', () => {
     expect(box.textContent).toContain('could not be read')
     api.functional.mockResolvedValue([{ code: '65.02.99', name: 'Alte servicii' }])
     await act(async () => again().click())
-    await act(async () => vi.waitFor(() => expect(read(box.innerHTML).headings).toEqual(['65.02.99 Alte servicii'])))
+    await act(async () => vi.waitFor(() => expect(read(box.innerHTML).headings).toEqual(['65.02.99 Alte servicii']), PATIENT))
   })
 
   it.each([

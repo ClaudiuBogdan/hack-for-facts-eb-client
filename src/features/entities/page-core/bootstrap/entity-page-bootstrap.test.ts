@@ -38,7 +38,8 @@ function createEntityDetails(): EntityDetailsData {
     name: 'Consiliul Judetean Test',
     default_report_type: 'PRINCIPAL_AGGREGATED',
     entity_type: 'admin_county_council',
-    is_uat: true,
+    is_uat: false,
+    is_territorial_executive: true,
     uat: {
       county_name: 'Cluj',
       population: 700000,
@@ -156,6 +157,12 @@ describe('entity-page-bootstrap', () => {
       executionContext,
       entity: undefined,
     })).toStrictEqual(baseSnapshot)
+  })
+
+  it('says of a town hall that it is one, and nothing of another institution', () => {
+    const of = (is_uat: boolean) => buildEntityPageSeoSnapshot({ executionContext: createExecutionContext(), entity: { ...createEntityDetails(), is_uat } })
+    expect(of(true)).toMatchObject({ townHall: true })
+    expect(of(false)).not.toHaveProperty('townHall')
   })
 
   it("carries the institution's own report only where the view shows another", () => {

@@ -276,7 +276,8 @@ export function StenogramSittingFoot({ model }: { readonly model: StenogramSitti
             <Trans>Sursă: {sourceSystemLabel(session.sourceSystem)}.</Trans> {dateNote}
           </p>
           {precision ? <p>{precision}</p> : null}
-          <p>{stenogramAvailabilityDescription(session.availability)}</p>
+          {/* „The full text" is the whole sitting's, never an excerpt's. */}
+          {model.filterActive && session.availability === 'COMPLETE' ? null : <p>{stenogramAvailabilityDescription(session.availability, session.chamber)}</p>}
           {session.title ? <p>{t`Titlul tipărit la sursă: „${session.title}".`}</p> : null}
           {session.sourceUpdatedAt ? <p>{t`Captura sursei, actualizată la ${formatSittingDateShort(session.sourceUpdatedAt.slice(0, 10), locale)}.`}</p> : null}
           <p className="hidden break-all print:block">{session.sourceUrl}</p>

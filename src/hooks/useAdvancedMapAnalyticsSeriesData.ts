@@ -20,6 +20,7 @@ import { projectGroupedValuesToSiruta } from '@/lib/map-series/grouping';
 import { GroupedSeriesDataResponseSchema } from '@/lib/map-series/interfaces';
 import type {
   FinancialMapGroupValue,
+  GroupedSeriesDataRequest,
   GroupedSeriesDataResponse,
   MapSeriesDomainCache,
   MapSeriesVectorCache,
@@ -30,6 +31,9 @@ import { useOptionalUser } from '@/lib/auth';
 import { useMapPopulationSeries } from './useMapPopulationSeries';
 
 const isBrowser = typeof window !== 'undefined';
+
+/** How long a public map's reader waits for its figures before the page says they could not be loaded (each of two tries). */
+const PUBLIC_FIGURES_LIMIT_MS = 30_000;
 
 interface UseAdvancedMapAnalyticsSeriesDataParams {
   publicViewer?: boolean;
@@ -153,6 +157,9 @@ export function useAdvancedMapAnalyticsSeriesData(
     placeholderData: (previousData, previousQuery) =>
       previousQuery && hasSameBaseRequest(previousQuery.queryKey, seriesDataQueryOptions.queryKey) ? previousData : undefined,
   });
+
+  // Offline, a map's read is paused, not loading: it has no figures yet, which is not „no data".
+  const waitsForNetwork = groupedDataQuery.isPaused && groupedDataQuery.isPending && remoteGroupedSeriesState.remoteBaseSeries.length > 0;
 
   const population = useMapPopulationSeries(normalizedSeries, params.granularity ?? 'UAT', params.enabled ?? true, relevantWarningSeriesIds);
 
@@ -345,7 +352,7 @@ export function useAdvancedMapAnalyticsSeriesData(
     activeCanonicalValues: resolvedActiveSeriesId
       ? calculated.valuesBySeriesId.get(resolvedActiveSeriesId)
       : undefined,
-    isLoading: population.isLoading || (compatibleBundle === undefined && groupedDataQuery.isLoading),
+    isLoading: population.isLoading || (compatibleBundle === undefined && (groupedDataQuery.isLoading || waitsForNetwork)),
     isFetching: population.isFetching || (compatibleBundle === undefined && groupedDataQuery.isFetching),
     error: population.error ?? (compatibleBundle === undefined ? groupedDataQuery.error ?? null : null),
   };
@@ -370,7 +377,8 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
   const publicRead = params.publicViewer && !normalizedRemoteBaseSeries.some(
     (series) => series.type === 'uploaded-map-dataset' && series.datasetId
   );
-  const authScope = publicRead ? 'anonymous' : params.authScope ?? 'anonymous';
+  // Its own scope: a public read has a time limit, and never shares a request with one that has none.
+  const authScope = publicRead ? 'public' : params.authScope ?? 'anonymous';
   const baseSeriesHash = remoteGroupedSeriesState.remoteBaseSeriesHash;
   const granularity = params.granularity ?? 'UAT';
   const groups = buildFinancialMapGroupRequests({
@@ -400,17 +408,20 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
       }
 
       const series = normalizedRemoteBaseSeries.map((entry) => serializeRemoteFetchSeriesForRequest(entry)) as typeof normalizedRemoteBaseSeries;
+      // One limit for a try, its second request (without the groups) included.
+      const limit = publicRead ? { signal: AbortSignal.timeout(PUBLIC_FIGURES_LIMIT_MS) } : undefined;
+      const read = (request: GroupedSeriesDataRequest) => (limit ? fetchGroupedSeriesData(request, limit) : fetchGroupedSeriesData(request));
       if (groups.length === 0) {
-        return fetchGroupedSeriesData({ granularity, series });
+        return read({ granularity, series });
       }
       try {
-        return await fetchGroupedSeriesData({ granularity, groups, series });
+        return await read({ granularity, groups, series });
       } catch (error) {
         if (!isRejectedGroupRequest(error)) {
           throw error;
         }
         // One stale or oversized group must not blank the whole map: read it without groups, their values missing.
-        const response = await fetchGroupedSeriesData({ granularity, series });
+        const response = await read({ granularity, series });
         return {
           ...response,
           groupValues: groups.map((group): FinancialMapGroupValue => ({

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
@@ -107,7 +107,10 @@ function speech(
 const idle = {
   data: undefined,
   isLoading: false,
+  isPending: false,
   isError: false,
+  isFetchNextPageError: false,
+  isRefetching: false,
   error: null,
   refetch: vi.fn(),
   hasNextPage: false,
@@ -176,14 +179,14 @@ describe('member interventions — grouped by sitting', () => {
     expect(headings[0]).toHaveTextContent('Camera Deputaților')
   })
 
-  it('links a PROVEN sitting to its full transcript', () => {
+  it('links a PROVEN sitting to its transcript', () => {
     mockSpeeches([
       speech({ speechKey: 'a', isCanonical: true, sessionKey: 'canon:s1' }),
     ])
     render(<MemberInterventiiTab member={member} search={{}} />)
 
     expect(
-      screen.getByRole('link', { name: /Stenograma completă a ședinței/ }),
+      screen.getByRole('link', { name: 'Stenograma ședinței' }),
     ).toHaveAttribute('href', '/parlament/stenograme/sedinte/canon:s1?lang=en')
   })
 
@@ -195,7 +198,7 @@ describe('member interventions — grouped by sitting', () => {
 
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
     expect(
-      screen.queryByRole('link', { name: /Stenograma completă a ședinței/ }),
+      screen.queryByRole('link', { name: 'Stenograma ședinței' }),
     ).toBeNull()
   })
 
@@ -207,7 +210,7 @@ describe('member interventions — grouped by sitting', () => {
 
     expect(
       screen.getByRole('link', {
-        name: /Vezi în stenograma completă a ședinței/,
+        name: 'Vezi în stenograma ședinței',
       }),
     ).toHaveAttribute(
       'href',
@@ -251,6 +254,21 @@ describe('member interventions — toolbar and states', () => {
     expect(details).toHaveTextContent(/Activitatea în plen pe zile/)
   })
 
+  it('a calendar that failed to load is not a year without speeches', () => {
+    mockSpeeches([speech({ speechKey: 'a' })])
+    for (const state of [{ isError: true, error: new Error('boom') }, { data: null }]) {
+      useParliamentMemberSpeechActivity.mockReturnValue({ ...idle, ...state })
+      const { unmount } = render(<MemberInterventiiTab member={member} search={{}} />)
+      expect(screen.getByText('Activitatea pe zile nu a putut fi încărcată.')).toBeInTheDocument()
+      expect(screen.queryByText(/Nicio intervenție în plen în/u)).not.toBeInTheDocument()
+      unmount()
+    }
+    // Paused, with no connection: a wait.
+    useParliamentMemberSpeechActivity.mockReturnValue({ ...idle, isPending: true })
+    render(<MemberInterventiiTab member={member} search={{}} />)
+    expect(screen.queryByText(/Nicio intervenție în plen în|nu a putut fi încărcată/u)).not.toBeInTheDocument()
+  })
+
   it('reuses the shared availability/provenance failure language', () => {
     useParliamentMemberSpeeches.mockReturnValue({
       ...idle,
@@ -263,8 +281,18 @@ describe('member interventions — toolbar and states', () => {
     expect(screen.getByRole('button', { name: /Reîncearcă/ })).toBeInTheDocument()
   })
 
-  it('shows a layout-matching skeleton while loading', () => {
-    useParliamentMemberSpeeches.mockReturnValue({ ...idle, isLoading: true })
+  it('gives each of its two search fields a label of its own', () => {
+    mockSpeeches([speech({ speechKey: 'a' })])
+    render(<MemberInterventiiTab member={member} search={{}} />)
+    fireEvent.click(screen.getByRole('button', { name: /Filtre/u }))
+
+    const inPanel = within(screen.getByRole('dialog')).getByLabelText('Căutare în intervenții')
+    expect(document.querySelectorAll(`[id="${inPanel.id}"]`)).toHaveLength(1)
+  })
+
+  it('shows a layout-matching skeleton while the first read is running or paused', () => {
+    // Paused (no connection): pending, though nothing is loading. It is not a member without speeches.
+    useParliamentMemberSpeeches.mockReturnValue({ ...idle, isPending: true })
     render(<MemberInterventiiTab member={member} search={{}} />)
     expect(screen.getByLabelText('Se încarcă intervențiile')).toBeInTheDocument()
   })
@@ -326,6 +354,27 @@ describe('member interventions — an anonymous visitor reads the first page onl
         name: 'Autentifică-te pentru a vedea mai mult',
       }),
     ).toBeInTheDocument()
+  })
+
+  it('keeps the interventions when a later page fails, and its retry asks for that page', () => {
+    const fetchNextPage = vi.fn()
+    const refetch = vi.fn()
+    useParliamentMemberSpeeches.mockReturnValue({
+      ...firstPage,
+      isError: true,
+      isFetchNextPageError: true,
+      error: new GraphQLRequestError('GraphQL request failed: fetch failed'),
+      fetchNextPage,
+      refetch,
+    })
+
+    render(<MemberInterventiiTab member={member} search={{}} />)
+
+    expect(screen.getByText('Rezumatul a.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Următoarele rânduri nu s-au încărcat; cele de mai sus rămân.')
+    fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
+    expect(refetch).not.toHaveBeenCalled()
   })
 
   it('lets a signed-in visitor load more', () => {

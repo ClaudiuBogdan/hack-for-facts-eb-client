@@ -1,7 +1,8 @@
 import { msg } from '@lingui/core/macro'
 import type { I18n } from '@lingui/core'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
-import { buildRouteHead, type SeoLocale } from '@/lib/page-head'
+import { nameWithCounty } from '@/lib/name-with-county'
+import { buildRouteHead, localizedPageUrl, type SeoLocale } from '@/lib/page-head'
 import { countyNameRo } from '@/lib/territory-counties'
 import type { PlaceIdentity } from './place'
 
@@ -13,14 +14,10 @@ import type { PlaceIdentity } from './place'
  * read in time is kept out of the index and named by nothing it could not prove.
  */
 
-const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-
-/** The place's name in reader casing, with its county unless the name already carries it (the Capital, its sectors' county). */
+/** The place's name in reader casing, with its county unless the name already says it; the Capital never takes one. */
 export function placeNameWithCounty(place: PlaceIdentity, locale: SeoLocale): string {
   const name = formatEntityDisplayName(place.name, locale)
-  const county = place.countyCode && countyNameRo(place.countyCode)
-  if (!county || place.shape === 'capital') return name
-  return fold(name).includes(fold(county)) ? name : `${name} (${county})`
+  return place.shape === 'capital' ? name : nameWithCounty(name, place.countyCode && countyNameRo(place.countyCode))
 }
 
 /** The page's title, on the server and in the tab once the browser has read the place. */
@@ -66,7 +63,7 @@ export function placeHead({
         '@context': 'https://schema.org',
         '@type': 'WebPage',
         name: `${withCounty} — ${elections}`,
-        url: `${siteUrl}${path}`,
+        url: localizedPageUrl({ siteUrl, path, locale }),
         inLanguage: locale,
         about: { '@type': 'AdministrativeArea', name: withCounty, identifier: { '@type': 'PropertyValue', propertyID: 'SIRUTA', value: siruta } },
       },

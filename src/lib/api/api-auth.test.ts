@@ -24,6 +24,13 @@ describe('first-party API requests', () => {
     })
   })
 
+  it('signs the NGO finder’s file, and no other NGO address', async () => {
+    const file = await resolveApiRequest('https://api.example.com/api/v1/ngos/finder/export', { method: 'POST' }, true)
+    expect(new Headers(file.init.headers).get('authorization')).toBe('Bearer token')
+    const other = await resolveApiRequest('https://api.example.com/api/v1/ngos/finder/export/all', {}, true)
+    expect(new Headers(other.init.headers).has('authorization')).toBe(false)
+  })
+
   it('never resolves a bearer for an unrelated origin or a public request', async () => {
     const getBearer = vi.fn(async () => 'token')
     const waitForClerk = vi.fn(async () => false)

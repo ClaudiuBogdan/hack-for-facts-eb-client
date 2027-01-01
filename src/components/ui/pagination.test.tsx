@@ -239,6 +239,22 @@ describe('Pagination', () => {
 
       expect(onPageChange).toHaveBeenCalledWith(4) // Max page
     })
+
+    it('follows the page, whichever control changed it, and leaves the focus where it is', () => {
+      const { rerender } = render(<Pagination {...defaultProps} />)
+      const input = screen.getByTestId('page-jump-input')
+      const second = screen.getByText('2')
+      fireEvent.change(input, { target: { value: '4' } }) // typed, never sent
+      second.focus()
+      rerender(<Pagination {...defaultProps} currentPage={2} />)
+      expect(input).toHaveValue(2)
+      expect(second).toHaveFocus()
+
+      input.focus()
+      rerender(<Pagination {...defaultProps} currentPage={3} />)
+      expect(input).toHaveValue(3)
+      expect(input).toHaveFocus()
+    })
   })
 
   describe('loading state', () => {

@@ -88,7 +88,7 @@ describe('/public-enterprises/authorities/$cui', () => {
     const data = await asServerRender(() => route.loader({ params: { cui: '4270740' }, abortController: new AbortController() }))
     expect(readAuthorityPortfolio).toHaveBeenCalledWith('4270740')
     expect(fetchAuthorityPortfolio).not.toHaveBeenCalled()
-    expect(data).toEqual({ portfolio, seo: { cui: '4270740', name: 'Consiliul Local Sibiu', listed: 4, announcedOnly: 0, year: 2024 } })
+    expect(data).toEqual({ portfolio, seo: { cui: '4270740', name: 'Consiliul Local Sibiu', county: 'Sibiu', listed: 4, announcedOnly: 0, year: 2024 } })
     // A portfolio read once is kept: the snapshot changes only with a deploy.
     expect(route.staleTime).toBe(Number.POSITIVE_INFINITY)
   })

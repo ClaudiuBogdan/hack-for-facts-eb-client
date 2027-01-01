@@ -1,3 +1,5 @@
+import type { LegalActStatus } from '@/schemas/legal'
+
 /**
  * The doc_type values the server allows in `docTypes`, including INS catalog matrices.
  * KEEP IN SYNC with SEARCH_ENTITY_DOC_TYPES on the server and PALETTE_DOC_TYPES
@@ -95,6 +97,8 @@ export interface EntitySearchHit {
   readonly ngoRegistryStatus?: string | null
   /** False for struck-off companies and repealed acts; null is unknown, never active or inactive. */
   readonly isActive: boolean | null
+  /** On an act of the laws' own search: its status, null when it has none. Absent on the index's rows, whose subtitle ends with it (LEGAL-002). */
+  readonly legalStatus?: LegalActStatus | null
   /** The fresh company part; absent on hits the server served none for. */
   readonly company?: EntitySearchHitCompany | null
   readonly identifiers: readonly string[]

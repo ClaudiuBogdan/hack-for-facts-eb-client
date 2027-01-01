@@ -8,6 +8,7 @@ import { EntityFinancialSummary } from '@/components/entities/EntityFinancialSum
 import { EntityFinancialSummarySkeleton } from '@/components/entities/EntityFinancialSummarySkeleton'
 import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
 import { isPartialYear } from '@/components/entities/partial-year'
+import { periodAnchor, trendAt, valueAt } from '@/components/entities/period-trend'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME, CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME } from '@/features/challenges/components/analysis/challenge-entity-analysis-frames'
@@ -16,11 +17,12 @@ import { DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY } from '@/features/challenges/
 import type { ChallengeEntityReportControlsChange } from '@/features/challenges/components/analysis/challenge-entity-report-controls'
 import { ChallengesContentFrame } from '@/features/challenges/components/layout/challenges-content-frame'
 import { usePeriodLabel } from '@/hooks/use-period-label'
+import { latestCompleteYearQueryOptions } from '@/lib/api/budget-as-of'
 import type { NormalizationOptions } from '@/lib/normalization'
 import { DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
 import type { AnalyticsSeries } from '@/schemas/charts'
 import type { TMonth, TQuarter } from '@/schemas/reporting'
-import { groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions, periodAnchor, splitMembers, trendAt, valueAt, type GroupFilterBase, type GroupIdentity, type GroupKeyFigures } from '../api/group-queries'
+import { groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions, splitMembers, type GroupFilterBase, type GroupIdentity, type GroupKeyFigures } from '../api/group-queries'
 import { useGroupTransfers } from '../hooks/use-group-transfers'
 import { readGroupView, type GroupSearch, type GroupView } from '../lib/group-search'
 import { automaticTitle } from '../lib/group-title'
@@ -142,6 +144,8 @@ function GroupBudget({ memberCuis, members, unknownCuis, view, locale }: GroupBu
   const anchor = periodAnchor(reportPeriod)
   const series = useQuery(groupSeriesQueryOptions(base, trendPeriod))
   const balance = useMemo(() => (series.data === undefined ? null : balanceSeries(series.data)), [series.data])
+  // Until the API says which year is whole (or when it cannot), the year just ended is not: its December comes later.
+  const latestCompleteYear = useQuery(latestCompleteYearQueryOptions()).data ?? new Date().getUTCFullYear() - 2
 
   const automatic = automaticTitle(members.length)
   const title = view.name ?? automatic
@@ -170,7 +174,7 @@ function GroupBudget({ memberCuis, members, unknownCuis, view, locale }: GroupBu
   const expenses = series.data === undefined ? null : valueAt(series.data.expense, anchor)
   // The balance is the page's: income − expenses on the full figures, shown only when both answered.
   const budgetBalance = income === null || expenses === null ? null : income - expenses
-  const partial = isPartialYear(String(year), periodType)
+  const partial = isPartialYear(String(year), periodType, undefined, latestCompleteYear)
   const trends =
     series.data === undefined || balance === null
       ? undefined
@@ -243,6 +247,7 @@ function GroupBudget({ memberCuis, members, unknownCuis, view, locale }: GroupBu
           onYearChange={(next) => update({ year: next })}
           onSelectPeriod={onSelectPeriod}
           periodType={periodType}
+          latestCompleteYear={latestCompleteYear}
           selectedQuarter={quarter}
           selectedMonth={month}
           showControls={false}

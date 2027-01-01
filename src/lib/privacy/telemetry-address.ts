@@ -211,7 +211,7 @@ function decideString(value: string, origin: string): unknown {
   text = text.replace(/\\/gu, '/')
   // The whole value an address once a tab or line break inside a word is taken out (a browser would): one template. Only
   // this test joins the text; what the free-text scrubs read keeps its line breaks (their word boundaries stand on them).
-  const whole = text.replace(/(?<=\S)[\t\r\n]+(?=\S)/gu, '').trim()
+  const whole = text.replace(/(\S)[\t\r\n]+(?=\S)/gu, '$1').trim()
   if (ABSOLUTE.test(whole) || PATH.test(whole)) return new Decided(addressOf(whole, origin))
   // The free-text scrubs first, while every word boundary still stands: an address running on across a line break would
   // otherwise swallow the next line's label ("…/api/x\nCUI 14837428") before the named-code scrub reads it (verify review).

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { HubInfoNote } from '@/features/statistics/components/hub/hub-info-note'
 import type { ProcurementBuyerSearch } from '@/schemas/procurement-buyer'
 import type { BuyerProfile } from '../../lib/buyer-model'
@@ -30,11 +31,12 @@ export function Door({
   readonly quiet?: boolean
   readonly children: ReactNode
 }) {
+  const language = useLinkLanguage()
   return (
     <Link
       to="/procurement/institutions/$cui"
       params={{ cui: profile.identity.cui }}
-      search={{ ...periodLinkSearch(profile.period), ...search }}
+      search={{ ...periodLinkSearch(profile.period), ...search, ...language }}
       hash={hash}
       data-door={hash ?? 'page'}
       className={quiet ? QUIET_DOOR_CLASS : OUT_LINK_CLASS}

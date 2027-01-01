@@ -1,6 +1,7 @@
 import { entityHref } from '@/features/entity-search/lib/entity-search-routing'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import type { EntitySearchHit } from '@/schemas/entity-search'
+import { LEGAL_ACT_STATUSES } from '@/schemas/legal-search'
 
 /**
  * The laws' own search, asked by the site's search field beside its own (owner, 25 December 2026). It knows a law by
@@ -49,8 +50,7 @@ type RawLaw = {
  * An act as a row of the field. Titled by its everyday name where it has one, else by the Portal's name, with its
  * citation as the identifier, like the field's own act rows; else by its citation. The citation of an act with no number
  * of its own („Doc nr. 47355") is the Portal's document number, which says nothing to a reader: not shown beside a name.
- * The status is written where those rows carry it, at the end of the subtitle (`legalStatusOfHit`), in the same words
- * („in-vigoare").
+ * The status stays in its own field.
  */
 export function lawRow(act: RawLaw): EntitySearchHit {
   const actId = String(act.actId)
@@ -60,7 +60,8 @@ export function lawRow(act: RawLaw): EntitySearchHit {
     id: `law:${actId}`,
     docType: 'legal_act',
     title: name ?? act.displayCitation,
-    subtitle: status ? `${act.displayCitation}, ${status}` : act.displayCitation,
+    subtitle: act.displayCitation,
+    legalStatus: LEGAL_ACT_STATUSES.find((known) => known === status) ?? null,
     snippet: null,
     countyName: null,
     roles: [],

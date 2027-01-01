@@ -35,9 +35,10 @@ import { ProfileYearSelect } from '../profile/profile-year-select'
  */
 
 function Kicker({ profile }: { readonly profile: BuyerProfile | null }) {
+  const language = useLinkLanguage()
   return (
     <nav aria-label={t`Unde se află pagina`} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-      <Link to="/procurement" className="group inline-flex items-center gap-1.5 hover:text-foreground">
+      <Link to="/procurement" search={language} className="group inline-flex items-center gap-1.5 hover:text-foreground">
         <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
         <span>
           <Trans>Achiziții publice</Trans>

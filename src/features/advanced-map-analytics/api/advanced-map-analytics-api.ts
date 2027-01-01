@@ -15,7 +15,6 @@ import {
   AdvancedMapAnalyticsApiError,
   asRecord,
   buildApiError,
-  fetchPublicMapPayload,
   getOwnerEndpoint,
   ownerRequest,
   unwrapData,
@@ -50,18 +49,13 @@ interface CreateSnapshotInput {
   config: AdvancedMapAnalyticsUrlState;
 }
 
-function ensureBundledGroupedSeriesData(
-  mapDetail: AdvancedMapAnalyticsMapDetail,
-  endpointName: 'owner' | 'public'
-): AdvancedMapAnalyticsMapDetail {
+function ensureBundledGroupedSeriesData(mapDetail: AdvancedMapAnalyticsMapDetail): AdvancedMapAnalyticsMapDetail {
   if (mapDetail.groupedSeriesData !== undefined) {
     return mapDetail;
   }
 
   throw new AdvancedMapAnalyticsApiError(
-    endpointName === 'owner'
-      ? 'Owner map detail response missing grouped-series bundled data.'
-      : 'Public map detail response missing grouped-series bundled data.',
+    'Owner map detail response missing grouped-series bundled data.',
     500,
     'BUNDLED_GROUPED_SERIES_MISSING'
   );
@@ -100,7 +94,7 @@ export async function getAdvancedMapAnalyticsMap(mapId: string): Promise<Advance
     method: 'GET',
   });
 
-  return ensureBundledGroupedSeriesData(normalizeMapDetail(unwrapData(payload)), 'owner');
+  return ensureBundledGroupedSeriesData(normalizeMapDetail(unwrapData(payload)));
 }
 
 export async function updateAdvancedMapAnalyticsMap(
@@ -234,11 +228,20 @@ export function prepareAdvancedMapAnalyticsMapDelete(mapId: string): Promise<Pre
   return prepareDelete({ url: getOwnerEndpoint(`/maps/${encodeURIComponent(mapId)}`), toError: buildApiError });
 }
 
-/** A public map's payload (`fetchPublicMapPayload`), decoded. */
-export function decodePublicMapPayload(payload: unknown): AdvancedMapAnalyticsMapDetail {
-  return ensureBundledGroupedSeriesData(normalizeMapDetail(payload), 'public');
-}
-
-export async function getPublicAdvancedMapAnalyticsMap(publicId: string): Promise<AdvancedMapAnalyticsMapDetail> {
-  return decodePublicMapPayload(await fetchPublicMapPayload(publicId));
+/**
+ * A public map's payload (`fetchPublicMapPayload`), decoded. Without the map, it is an error: the decoder's defaults
+ * would make it an empty, untitled one. Without its figures (`groupedSeriesData`), the map page reads them itself;
+ * `whole`: a reader who needs them gets an error.
+ */
+export function decodePublicMapPayload(payload: unknown, { whole = false }: { readonly whole?: boolean } = {}): AdvancedMapAnalyticsMapDetail {
+  const { publicId, snapshot } = asRecord(payload);
+  const { state } = asRecord(snapshot);
+  if (typeof publicId !== 'string' || publicId.trim() === '' || typeof state !== 'object' || state === null || Array.isArray(state)) {
+    throw new AdvancedMapAnalyticsApiError('Public map response without a map.', 500, 'PUBLIC_MAP_MISSING');
+  }
+  const map = normalizeMapDetail(payload);
+  if (whole && map.groupedSeriesData === undefined) {
+    throw new AdvancedMapAnalyticsApiError('Public map response without its figures.', 500, 'BUNDLED_GROUPED_SERIES_MISSING');
+  }
+  return map;
 }

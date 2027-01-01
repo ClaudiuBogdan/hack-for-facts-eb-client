@@ -120,8 +120,7 @@ export const SEARCH_FILTERS: readonly SearchFilter[] = [
       'hotarare', 'hotararea', 'hotarari', 'hg',
       'ordonanta', 'ordonante', 'oug', 'og',
     ],
-    // Acts are titled by their descriptive name and carry the citation as an
-    // identifier, so `227/2015` alone still finds the Fiscal Code.
+    // Acts are titled by their descriptive name; the kind of a numbered act stays (`namesNumberedAct`).
     absorb: true,
   },
   {
@@ -257,6 +256,23 @@ export function suggestFilters(
   })
 }
 
+/** The kind of one act, and the words that may stand between it and the act's number („ordonanța de urgență a Guvernului nr. 57/2019"). */
+const ACT_KINDS: ReadonlySet<string> = new Set(['lege', 'legea', 'hotarare', 'hotararea', 'hg', 'ordonanta', 'oug', 'og'])
+const BEFORE_ACT_NUMBER: ReadonlySet<string> = new Set(['de', 'urgenta', 'a', 'guvern', 'guvernului', 'romaniei', 'nr', 'nr.', '.'])
+
+/**
+ * Whether a number of an act follows the kind the words open with: „Legea 98", „HG nr. 98/2016", „Legea 227 din 2015",
+ * and not „legea 5 zile". The kind says which act the number is: „Legea 98/2016" is one law, „98/2016" thirteen acts.
+ */
+function namesNumberedAct([, ...rest]: readonly string[]): boolean {
+  const at = rest.findIndex((token) => !BEFORE_ACT_NUMBER.has(token))
+  const [number, after] = rest.slice(at)
+  if (number === undefined || !/^(?:nr\.?|\.)?\d[\d.]*(?:\/\d*)?[,;.:?!]*$/u.test(number)) return false
+  // Said to be a number, whole with its year, or closed by a comma: whatever comes next is another thing.
+  if (/^nr|[/,;:]/u.test(number) || rest.slice(0, at).some((token) => token.startsWith('nr'))) return true
+  return after === undefined || after === 'din' || after.startsWith('/') || /^\d{4}$/u.test(after)
+}
+
 /**
  * The query with the words that earned a filter lifted out of it — for a
  * filter that absorbs. For one that does not, the query comes back untouched.
@@ -271,7 +287,13 @@ export function absorbTriggers(term: string, filter: SearchFilter): string {
   // The number alone is too short and loses the meaningful sector name.
   if (filter.id === 'uat' && /\bsector(?:ul)?\s+[1-6]\b/iu.test(term)) return term
   const words = term.trim().split(/\s+/u).filter(Boolean)
-  const matches = matchingTokenIndexes(words.map(foldToken), filter.triggers)
+  const tokens = words.map(foldToken)
+  const matches = matchingTokenIndexes(tokens, filter.triggers)
+  if (filter.id === 'legal_act') {
+    const kinds = [...matches].filter((index) => ACT_KINDS.has(tokens[index]))
+    const general = new Set([...matches].filter((index) => !kinds.includes(index)))
+    for (const index of kinds) if (namesNumberedAct(tokens.filter((_token, at) => at >= index && !general.has(at)))) matches.delete(index)
+  }
   const kept = words.filter((_word, index) => !matches.has(index))
   return kept.join(' ')
 }

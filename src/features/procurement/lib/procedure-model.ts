@@ -3,6 +3,7 @@ import { buyerName } from './buyer-model'
 import type { CtOffers } from './contract-model'
 import { cpvKey, type DpLabel, type DpNames, type DpParty } from './direct-purchase-model'
 import { toElicitatieClientUrl } from './elicitatie-client-url'
+import { isShortenedName } from './firm-merge'
 import { isUnpublishedProcedure, tidyName, tidyTitle } from './home-model'
 
 /**
@@ -300,8 +301,8 @@ const awardStatusOf = (status: string): PrStatus => {
  */
 export const isAwardRow = (row: Pick<ProcedureRow, 'noticeKind' | 'noticeNo'>): boolean => row.noticeKind === 'award' || row.noticeKind === 'award_no_init' || /^(?:S?CAN|SCNA)\d/u.test(row.noticeNo ?? '')
 
-/** A name as two spellings of it compare: no diacritics, no case, no punctuation. */
-const nameKey = (name: string | null): string => (name ?? '').replace(/\./gu, '').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('ro-RO').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+/** A name as two spellings of it compare: no diacritics, no case, no punctuation; nothing to compare for a shortened one (`firm-merge.ts`). */
+const nameKey = (name: string | null): string => (isShortenedName(name) ? '' : (name ?? '')).replace(/\./gu, '').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('ro-RO').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /**
  * A contract row against the notice's institution: the same when the CUIs
@@ -316,11 +317,12 @@ const institutionMatch = (a: ProcedureParty, b: ProcedureParty): 'same' | 'other
   return x === y ? 'same' : 'other'
 }
 
-/** A firm's identity across rows: its CUI, or the CUI another row gives the same name, or the name. */
+/** A firm's identity across rows: its CUI, or the CUI another row gives the same name, or the name; a row with a shortened name alone is one of its own. */
 function firmKeys(parties: readonly ProcedureParty[]): (party: ProcedureParty) => string {
   const cuiByName = new Map<string, string>()
   for (const party of parties) if (party.cui && nameKey(party.name)) cuiByName.set(nameKey(party.name), party.cui)
-  return (party) => party.cui ?? cuiByName.get(nameKey(party.name)) ?? `name:${nameKey(party.name)}`
+  let apart = 0
+  return (party) => party.cui || (isShortenedName(party.name) ? `row:${(apart += 1)}` : (cuiByName.get(nameKey(party.name)) ?? `name:${nameKey(party.name)}`))
 }
 
 /** The notice's value and its contracts' agree, but for their rounding to whole lei (a leu a contract): the value is theirs to carry. */

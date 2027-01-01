@@ -137,7 +137,7 @@ export function GroupMembers({ members, base, reportPeriod, view, locale, header
                       </span>
                     )}
                   </span>
-                  <MemberAmount row={row} share={share} state={amounts.isError ? 'error' : amounts.data === undefined ? 'loading' : 'ready'} format={(value) => formatNormalizedValue(value, options, 'compact')} />
+                  <MemberAmount row={row} share={share} state={amounts.isError ? 'error' : amounts.data === undefined ? 'loading' : 'ready'} measure={base.measure} format={(value) => formatNormalizedValue(value, options, 'compact')} />
                 </Link>
               </li>
             )
@@ -163,15 +163,16 @@ export function GroupMembers({ members, base, reportPeriod, view, locale, header
   )
 }
 
-function MemberAmount({ row, share, state, format }: { readonly row: MemberRow; readonly share: string | null; readonly state: 'loading' | 'error' | 'ready'; readonly format: (value: number) => string }) {
+function MemberAmount({ row, share, state, measure, format }: { readonly row: MemberRow; readonly share: string | null; readonly state: 'loading' | 'error' | 'ready'; readonly measure: GroupFilterBase['measure']; readonly format: (value: number) => string }) {
   if (state === 'loading') return <Skeleton className="h-5 w-32" />
   if (state === 'error') return null
   if (row.amounts === null) return <span className="text-sm text-muted-foreground">{t`fără raport de acest tip`}</span>
   // A report with no total the API can give: no amount and no share, rather than a figure that reads as 0.
   if (row.amounts.totalAmount === null) return null
+  const amount = measure === 'per_capita' ? row.amounts.perCapitaAmount : row.amounts.totalAmount
   return (
     <span className="flex items-baseline gap-3 tabular-nums">
-      <span className="text-sm font-bold">{row.amounts.amount === null ? t`fără sumă pe locuitor` : format(row.amounts.amount)}</span>
+      {amount === null ? <span className="text-sm text-muted-foreground">{t`fără sumă pe locuitor`}</span> : <span className="text-sm font-bold">{format(amount)}</span>}
       {share ? <span className="w-12 text-right text-xs text-muted-foreground">{share}</span> : null}
     </span>
   )

@@ -381,7 +381,7 @@ describe('the agenda dossier', () => {
     expect(screen.getAllByRole('main')).toHaveLength(1)
     const heading = screen.getByRole('heading', { level: 1 })
     expect(heading).toHaveAttribute('tabindex', '-1')
-    expect(heading).toHaveTextContent('7 – 9 December 2026')
+    expect(heading).toHaveTextContent('7 and 9 December 2026')
     expect(screen.getByRole('link', { name: /Pl-x 507/ })).toHaveAttribute('href', '/parlament/proiecte/22790?lang=en')
     expect(screen.getByRole('link', { name: /7 Dec/ })).toHaveAttribute('href', '/parlament/stenograme/sedinte/s1?lang=en')
   })

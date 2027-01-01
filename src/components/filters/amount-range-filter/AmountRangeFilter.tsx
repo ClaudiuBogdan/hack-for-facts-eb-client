@@ -19,27 +19,13 @@ export function AmountRangeFilter({
     const [localMinValue, setLocalMinValue] = useState<string | undefined>(initialMinValue?.toString());
     const [localMaxValue, setLocalMaxValue] = useState<string | undefined>(initialMaxValue?.toString());
 
-    // Update the local values when the values are removed from the filter
-    useEffect(() => {
-        setLocalMinValue(initialMinValue?.toString());
-        setLocalMaxValue(initialMaxValue?.toString());
-    }, [initialMinValue, initialMaxValue]);
+    // Update the local values when the values are removed from the filter: each by itself, or the first
+    // bound applied would wipe the second while it is typed.
+    useEffect(() => setLocalMinValue(initialMinValue?.toString()), [initialMinValue]);
+    useEffect(() => setLocalMaxValue(initialMaxValue?.toString()), [initialMaxValue]);
 
-    const debouncedMinValueChange = useDebouncedCallback<[string | undefined]>((value) => {
-        if (value === "") {
-            onMinValueChange(undefined);
-        } else {
-            onMinValueChange(value);
-        }
-    }, debounceMs);
-
-    const debouncedMaxValueChange = useDebouncedCallback<[string | undefined]>((value) => {
-        if (value === "") {
-            onMaxValueChange(undefined);
-        } else {
-            onMaxValueChange(value);
-        }
-    }, debounceMs);
+    const debouncedMinValueChange = useDebouncedCallback<[string]>(onMinValueChange, debounceMs);
+    const debouncedMaxValueChange = useDebouncedCallback<[string]>(onMaxValueChange, debounceMs);
 
     const parseValue = (value: string) => {
         let parsedValue = Number(value);
@@ -52,16 +38,22 @@ export function AmountRangeFilter({
         return parsedValue.toString();
     }
 
+    // An emptied field is no limit (`Number('')` is 0, and a maximum of 0 hides every row), and is said at once: the
+    // panel may close before the wait for more digits is over.
     const handleMinValueChange = (value: string) => {
-        const parsedValue = parseValue(value);
+        const parsedValue = value === "" ? undefined : parseValue(value);
         setLocalMinValue(parsedValue);
-        debouncedMinValueChange(parsedValue);
+        debouncedMinValueChange.cancel();
+        if (parsedValue === undefined) onMinValueChange(undefined);
+        else debouncedMinValueChange(parsedValue);
     }
 
     const handleMaxValueChange = (value: string) => {
-        const parsedValue = parseValue(value);
+        const parsedValue = value === "" ? undefined : parseValue(value);
         setLocalMaxValue(parsedValue);
-        debouncedMaxValueChange(parsedValue);
+        debouncedMaxValueChange.cancel();
+        if (parsedValue === undefined) onMaxValueChange(undefined);
+        else debouncedMaxValueChange(parsedValue);
     }
     return (
         <div className={cn("w-full flex flex-col space-y-3 py-4", className)}>
@@ -77,6 +69,8 @@ export function AmountRangeFilter({
                         value={localMinValue || ""}
                         max={maxValueAllowed}
                         onChange={(e) => handleMinValueChange(e.target.value)}
+                        // Left for the button that closes the panel: what was typed is applied, not lost.
+                        onBlur={debouncedMinValueChange.flush}
                         className="w-full pr-16"
                     />
                     {unit && <span className="absolute right-3 text-gray-500">{unit}</span>}
@@ -94,6 +88,7 @@ export function AmountRangeFilter({
                         value={localMaxValue || ""}
                         max={maxValueAllowed}
                         onChange={(e) => handleMaxValueChange(e.target.value)}
+                        onBlur={debouncedMaxValueChange.flush}
                         className="w-full pr-16"
                     />
                     {unit && <span className="absolute right-3 text-gray-500">{unit}</span>}

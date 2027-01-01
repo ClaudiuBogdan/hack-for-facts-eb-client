@@ -11,6 +11,7 @@ vi.mock('@tanstack/react-router', () => ({ createFileRoute: () => (options: Reco
 
 type Options = {
   readonly validateSearch: (search: Record<string, unknown>) => unknown
+  readonly loaderDeps: (context: { readonly search: Record<string, unknown> }) => unknown
   readonly loader: (context: { readonly deps: { readonly search: Record<string, string> }; readonly abortController: AbortController }) => Promise<unknown>
   readonly headers: (context: { readonly loaderData: { readonly complete: boolean } | undefined }) => Record<string, string>
 }
@@ -20,6 +21,14 @@ describe('the registry route', () => {
   it('keeps its own keys, set, in the address', async () => {
     const { validateSearch } = await route()
     expect(validateSearch({ q: ' banca ', county: '', after: 'cursor', lang: 'en', status: 'Radiat' })).toEqual({ q: 'banca', status: 'Radiat' })
+  })
+
+  it('gives the server the same question with and without the advanced filters', async () => {
+    const { validateSearch, loaderDeps } = await route()
+    const advanced = { cui: 12345678, neighbours: 'yes', locality: 'Turda', income: 'zero', trend: 'rising', activity: 'active' }
+    expect(validateSearch({ county: 'CLUJ', ...advanced })).toEqual({ county: 'CLUJ' })
+    // The router hands `loaderDeps` the address's other keys too.
+    expect(loaderDeps({ search: { county: 'CLUJ', ...advanced } })).toEqual(loaderDeps({ search: { county: 'CLUJ' } }))
   })
 
   it('reads nothing on a client-side navigation: the page reads in the browser, the click never waits', async () => {

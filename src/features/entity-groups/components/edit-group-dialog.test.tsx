@@ -176,7 +176,7 @@ describe('„Modifică grupul": the draft', () => {
     expect(inDialog().getAllByText('Loc · Jud. Cluj')).toHaveLength(2)
     expect(nameField()).toHaveValue('Zona Cluj')
     expect(showButton()).toBeDisabled()
-    expect(graphqlQueryMock).toHaveBeenCalledTimes(1)
+    expect(graphqlQueryMock.mock.calls.filter(([query]) => String(query).includes('EntityGroupIdentity'))).toHaveLength(1)
   })
 
   it('turns „Arată grupul" on with a change, and off again when the change is undone', async () => {

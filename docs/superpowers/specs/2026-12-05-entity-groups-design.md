@@ -1,6 +1,6 @@
 # Group of public institutions page (design, 5 Dec 2026)
 
-Status: Implemented on branch feat/entity-groups-20261205 (5 Dec 2026), not yet on dev.
+Status: Live since December 2026; its editor has a design of its own (`2026-12-22-group-editor-design.md`). Corrected against the code on 31 December 2026.
 
 A new page in the entities section that shows the combined budget of an arbitrary list of public institutions, named
 by their CUIs in the address. Worktree `client-entity-groups`, branch `feat/entity-groups-20261205`.
@@ -18,13 +18,14 @@ entities/:cui page."
   `/entities/group/4204038-4267117-4316422-4340730-4420465-4433953-4505359`. The owner chose this over the app's
   comma-list query form and over repeated keys. Each member is read with `canonicalEntityCui`; the canonical address
   has the CUIs sorted ascending with duplicates dropped; any other spelling redirects to it; one CUI redirects to
-  `/entities/$cui`. Route matching for the path form is still to be confirmed when the route is built.
+  `/entities/$cui`; no valid code at all is a 404. Codes that are no CUI are dropped by the redirect, without a word.
 - **Name:** optional `?name=` (plain text, 80 characters at most), shown as the page title above the automatic line
   („Grup de 7 instituții publice"). Without it the title is automatic.
 - **Report kind:** one kind for the whole group. Opens on the principal aggregate, with the entity page's switch to
   detailed. A member with no report of the chosen kind stays in the members list, marked as such.
-- **Transfers:** no control; the figures are the plain sum of the members' reports. One info marker opens a short note
-  that says so and gives the amount on transfer codes. Later the same day the owner approved, in the client-dev-polish
+- **Transfers:** (first version: no control, one info marker with a short note.) Today the page has the entity page's transfers line:
+  „Exclude transferurile" takes them out of the expenses card and the expense breakdown. Income, balance, members, evolution and
+  map keep the whole amounts, and nothing on them says so yet. Later the same day the owner approved, in the client-dev-polish
   session, the form for `/entities/$cui`: two short lines in its info card (a report line with „Arată doar primăria"
   and a transfers line with „Exclude transferurile"); excluding changes the expenses card and the breakdown, never the
   balance or the trend. That session will offer a figures hook taking a CUI list and the two lines as components.
@@ -50,8 +51,8 @@ entities/:cui page."
   eight, then „Arată toate"), the report-kind pill, the combined population from the API's per-inhabitant figure, a
   map only for members with a territory, a click on a locality opening its page. Plan:
   `docs/superpowers/plans/2026-12-05-entity-groups.md`.
-- **Loading (owner, same review):** the members' names and the three key figures are read on the server, with the
-  entity page's time limit; chart, breakdown, members' amounts and map load in the browser.
+- **Loading (owner, same review):** the members' names, then the yearly series (key figures and chart) and the newest whole year
+  are read on the server, with the entity page's time limit; breakdown, members' amounts, population and map load in the browser.
 
 Calls made by the implementer, open to correction: an unknown CUI or a company is left out and named in a notice; a
 malformed code is dropped by the redirect to the canonical address, with no notice; fewer than two valid members, or
@@ -103,9 +104,11 @@ wanted) or one read per member (50 aliases a request).
   balance always stays on the full figures.
 - **Population is the API's, never a sum of member rows.** Per inhabitant the API divides by the combined territory:
   2,124,150 for this group in 2025 (2,143,578 in 2024; the members' rows add up to twice that); a county council with
-  one of its communes uses the county's population; two separate communes use their sum. The prototype recovers the
-  figure by dividing the total by the per-inhabitant amount; the real page needs a proper field or the same rule,
-  stated.
+  one of its communes uses the county's population; two separate communes use their sum. The page divides the group's
+  expenses by its expenses per inhabitant and rounds (`combinedPopulation`); without both, it says no population.
+- **The members' amounts are asked in total, in both measures.** Asked per inhabitant, `entityAnalytics` returns only the bodies
+  with a population of their own (town halls, county councils): a school or a hospital would read as one without a report, and the
+  others would share 100%. The same row carries the amount per inhabitant (checked on 31 December 2026).
 - **A parent with its own subordinate.** On the principal aggregate the subordinate has no report and adds nothing; on
   detailed reports both are counted. Whether a parent's transfer line funds that subordinate cannot be read from the
   data.

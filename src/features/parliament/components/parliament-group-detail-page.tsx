@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import {
   LATEST_LEGISLATURE,
   PARLIAMENT_LEGISLATURE_YEARS,
 } from '../api/graphql/parliament-translate'
+import { useDebouncedCommit } from '../hooks/use-debounced-commit'
 import { formatMemberName, getChamberLabel } from '../lib/formatting'
 import { holdsMinoritySeat } from '../lib/member-election'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
@@ -62,6 +63,21 @@ function StatBlock({
       <span className="block text-3xl font-bold tabular-nums">{value}</span>
       <span className="text-sm text-white/90">{label}</span>
     </div>
+  )
+}
+
+/** The name search of the roster: what is typed stays as typed, the address gets it trimmed. */
+function RosterNameField({ value, onCommit }: { readonly value: string | undefined; readonly onCommit: (value: string | undefined) => void }) {
+  const { draft, setDraft } = useDebouncedCommit(value, onCommit)
+  return (
+    <Input
+      id="group-roster-search"
+      type="search"
+      value={draft}
+      placeholder={t`ex. Popescu`}
+      onChange={(event) => setDraft(event.target.value)}
+      className={cn(groupControlClassName, 'mt-1.5 w-full')}
+    />
   )
 }
 
@@ -164,6 +180,8 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
     [members, search.q, search.judet],
   )
 
+  // A cleared name field starts anew: a name still being typed must not come back into the address.
+  const [clearCount, setClearCount] = useState(0)
   const setFilter = (patch: Record<string, string | undefined>) => {
     void navigate({
       to: '/parlament/grupuri/$groupId',
@@ -345,7 +363,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
             <div>
               <h2 className={groupSectionTitleClassName}>{t`Cum a votat grupul`}</h2>
               <p className={cn(groupMutedTextClassName, 'mt-1')}>
-                {t`Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi.`}
+                {t`Repartiția voturilor exprimate de membrii grupului, pe un interval mărginit de voturi.`}
               </p>
             </div>
             <ParliamentGroupCohesionPanel
@@ -412,14 +430,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                 >
                   {t`Caută după nume`}
                 </label>
-                <Input
-                  id="group-roster-search"
-                  type="search"
-                  value={search.q ?? ''}
-                  placeholder={t`ex. Popescu`}
-                  onChange={(event) => setFilter({ q: event.target.value })}
-                  className={cn(groupControlClassName, 'mt-1.5 w-full')}
-                />
+                <RosterNameField key={clearCount} value={search.q} onCommit={(q) => setFilter({ q })} />
               </div>
               <div className="sm:w-64">
                 <label
@@ -455,7 +466,10 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
               {filtersActive ? (
                 <button
                   type="button"
-                  onClick={() => setFilter({ q: undefined, judet: undefined })}
+                  onClick={() => {
+                    setFilter({ q: undefined, judet: undefined })
+                    setClearCount((count) => count + 1)
+                  }}
                   className="text-sm font-semibold underline underline-offset-2"
                 >
                   {t`Șterge filtrele`}

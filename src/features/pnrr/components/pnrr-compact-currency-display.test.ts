@@ -11,20 +11,25 @@ vi.mock('@/lib/utils', async (importOriginal) => {
   }
 })
 
-describe('formatPnrrCompactCurrencyDisplayParts', () => {
-  it('returns amount and unit parts for English compact currency display', () => {
-    localeState.locale = 'en'
+const rates = { year: 2026, months: 11, ronPerEur: 5, ronPerUsd: 4 }
 
-    expect(formatPnrrCompactCurrencyDisplayParts(126_544_000, 'RON')).toEqual({
-      amount: '126.54',
-      unit: 'M RON',
-    })
+describe('formatPnrrCompactCurrencyDisplayParts', () => {
+  it.each([
+    ['en', 'RON', '126.54', 'M RON'],
+    ['ro', 'RON', '126,54', 'mil. RON'],
+    ['en', 'EUR', '25.31', 'M EUR'],
+    ['ro', 'EUR', '25,31', 'mil. EUR'],
+    ['ro', 'USD', '31,64', 'mil. USD'],
+  ] as const)('gives the amount and its unit apart (%s, %s)', (locale, currency, amount, unit) => {
+    localeState.locale = locale
+
+    expect(formatPnrrCompactCurrencyDisplayParts(126_544_000, { currency, rates })).toEqual({ amount, unit })
   })
 
-  it('returns amount and unit parts for Romanian compact currency display', () => {
+  it('stays in lei, and says so, without rates', () => {
     localeState.locale = 'ro'
 
-    expect(formatPnrrCompactCurrencyDisplayParts(126_544_000, 'RON')).toEqual({
+    expect(formatPnrrCompactCurrencyDisplayParts(126_544_000, { currency: 'EUR', rates: null })).toEqual({
       amount: '126,54',
       unit: 'mil. RON',
     })

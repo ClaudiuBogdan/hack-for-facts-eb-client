@@ -117,36 +117,21 @@ export async function fetchParliamentBillStatusCounts(search: ParliamentBillsSea
 
 const loadParliamentMocks = () => import('./parliament-api.mock')
 
-function mockStatus(bill: ParliamentBillSummary): BillStatus {
-  switch (bill.currentLocation) {
-    case 'promulgat':
-      return 'promulgated'
-    case 'respins':
-      return 'rejected'
-    case 'retras':
-      return 'withdrawn'
-    case 'clasat':
-      return 'lapsed'
-    default:
-      return 'in_progress'
-  }
-}
-
-function mockRow(bill: ParliamentBillSummary): ParliamentBillsListRow {
+function mockRow(bill: ParliamentBillSummary, status: BillStatus): ParliamentBillsListRow {
   const initiativeKind: BillInitiativeKind = bill.billType === 'guvern' || bill.billType === 'ordonanta' ? 'government' : 'parliamentary'
-  return { ...bill, status: mockStatus(bill), initiativeKind }
+  return { ...bill, status, initiativeKind }
 }
 
 async function fetchBillsListMock(search: ParliamentBillsSearch): Promise<ParliamentBillsListPage> {
-  const { fetchParliamentBillsMock } = await loadParliamentMocks()
+  const { fetchParliamentBillsMock, mockBillStatus } = await loadParliamentMocks()
   const list = await fetchParliamentBillsMock(search)
-  return { ...list, bills: list.bills.map(mockRow), totalEstimated: list.totalEstimated ?? false }
+  return { ...list, bills: list.bills.map((bill) => mockRow(bill, mockBillStatus(bill))), totalEstimated: list.totalEstimated ?? false }
 }
 
 async function fetchStatusCountsMock(search: ParliamentBillsSearch): Promise<ParliamentBillStatusCounts> {
-  const { fetchParliamentBillsMock } = await loadParliamentMocks()
+  const { fetchParliamentBillsMock, mockBillStatus } = await loadParliamentMocks()
   const all = await fetchParliamentBillsMock({ ...search, billLocation: undefined, page: 1, pageSize: Number.MAX_SAFE_INTEGER })
   const counts: Record<BillStatus, number> = { in_progress: 0, promulgated: 0, rejected: 0, withdrawn: 0, lapsed: 0, unknown: 0 }
-  for (const bill of all.bills) counts[mockStatus(bill)] += 1
+  for (const bill of all.bills) counts[mockBillStatus(bill)] += 1
   return { ...counts, total: all.bills.length }
 }

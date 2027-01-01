@@ -6,16 +6,12 @@ import { X } from 'lucide-react'
 import { PNRR_COMPONENTS } from '../../data/component-definitions'
 import { PNRR_CRIS } from '../../data/cri-definitions'
 import { getMeasureDisplayLabel } from '../../lib/allocations'
+import { getComparisonName } from '../../lib/comparison-texts'
 import {
-  getAnomalyLabel,
-  getDataQualitySignalLabel,
-} from '../../lib/anomaly-definitions'
-import {
-  PROGRESS_CATEGORY_LABELS,
-  FUNDING_SOURCE_LABELS,
-  ENTITY_TYPE_LABELS,
-  BENEFICIARY_TYPE_LABELS,
-  type ProgressCategoryKey,
+  getProgressCategoryLabel,
+  getFundingSourceLabels,
+  getEntityTypeLabels,
+  getBeneficiaryTypeLabels,
 } from '../../lib/filter-constants'
 import { getPnrrUatLabel } from '../../lib/pnrr-uat-labels'
 
@@ -133,7 +129,7 @@ export function PnrrActiveFilters({
       result.push({
         key: `fund-${c}`,
         prefix: t`Funding`,
-        value: FUNDING_SOURCE_LABELS[c] ?? c,
+        value: getFundingSourceLabels()[c] ?? c,
         onRemove: () =>
           filterState.setFundingSources(
             search.fundingSources?.filter((x) => x !== c) ?? [],
@@ -157,7 +153,7 @@ export function PnrrActiveFilters({
       result.push({
         key: `prog-${c}`,
         prefix: t`Progress`,
-        value: PROGRESS_CATEGORY_LABELS[c as ProgressCategoryKey] ?? c,
+        value: getProgressCategoryLabel(c),
         onRemove: () =>
           filterState.setProgressCategories(
             search.progressCategories?.filter((x) => x !== c) ?? [],
@@ -176,30 +172,13 @@ export function PnrrActiveFilters({
       })
     })
 
-    search.anomalyTypes?.forEach((c) => {
+    search.comparisons?.forEach((comparison) => {
       result.push({
-        key: `anom-${c}`,
-        prefix: t`Semnal de risc`,
-        value: getAnomalyLabel(c as Parameters<typeof getAnomalyLabel>[0]) ?? c,
+        key: `comparison-${comparison}`,
+        prefix: t`Comparison`,
+        value: getComparisonName(comparison),
         onRemove: () =>
-          filterState.setAnomalyTypes(
-            search.anomalyTypes?.filter((x) => x !== c) ?? [],
-          ),
-      })
-    })
-
-    search.dataQualitySignalTypes?.forEach((c) => {
-      result.push({
-        key: `quality-${c}`,
-        prefix: t`Data`,
-        value:
-          getDataQualitySignalLabel(
-            c as Parameters<typeof getDataQualitySignalLabel>[0],
-          ) ?? c,
-        onRemove: () =>
-          filterState.setDataQualitySignalTypes(
-            search.dataQualitySignalTypes?.filter((x) => x !== c) ?? [],
-          ),
+          filterState.setComparisons(search.comparisons?.filter((x) => x !== comparison) ?? []),
       })
     })
 
@@ -207,7 +186,7 @@ export function PnrrActiveFilters({
       result.push({
         key: `entity-${c}`,
         prefix: t`Entity`,
-        value: ENTITY_TYPE_LABELS[c] ?? c,
+        value: getEntityTypeLabels()[c] ?? c,
         onRemove: () =>
           filterState.setEntityTypes(
             search.entityTypes?.filter((x) => x !== c) ?? [],
@@ -219,21 +198,13 @@ export function PnrrActiveFilters({
       result.push({
         key: `beneficiary-type-${c}`,
         prefix: t`Beneficiary type`,
-        value: BENEFICIARY_TYPE_LABELS[c] ?? c,
+        value: getBeneficiaryTypeLabels()[c] ?? c,
         onRemove: () =>
           filterState.setBeneficiaryTypes(
             search.beneficiaryTypes?.filter((x) => x !== c) ?? [],
           ),
       })
     })
-
-    if (search.onlyAnomalies) {
-      result.push({
-        key: 'only-anomalies',
-        value: t`Only risk signals`,
-        onRemove: () => filterState.setOnlyAnomalies(false),
-      })
-    }
 
     if (search.excludeMicro) {
       result.push({
@@ -266,11 +237,9 @@ export function PnrrActiveFilters({
     search.measures,
     search.progressCategories,
     search.cris,
-    search.anomalyTypes,
-    search.dataQualitySignalTypes,
+    search.comparisons,
     search.entityTypes,
     search.beneficiaryTypes,
-    search.onlyAnomalies,
     search.excludeMicro,
     search.includeNational,
     filterState,

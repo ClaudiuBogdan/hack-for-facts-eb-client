@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LegalRenderData } from '../lib/tldf/schemas'
 
@@ -44,6 +44,58 @@ describe('useLegalRender freshness per source', () => {
     await openAndClose('900012', { legalV2: true })
     await openAndClose('900012', { legalV2: true })
     expect(vi.mocked(fetchLegalRender)).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives a legal_v2 text only once this opening has its own answer', async () => {
+    await openAndClose('f900012')
+    let answer: (data: LegalRenderData) => void = () => undefined
+    vi.mocked(fetchLegalRender).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const { result } = renderHook(() => useLegalRender('f900012'), { wrapper })
+    expect(result.current).toMatchObject({ isSuccess: false, isError: false, isLoading: true, data: undefined })
+    answer({ documentId: 'f900012' } as unknown as LegalRenderData)
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual({ documentId: 'f900012' })
+  })
+
+  it.each([
+    ['on a reopen', false],
+    ['asked again within one opening', true],
+  ])('gives no text after a failed answer, %s', async (_when, sameOpening) => {
+    const first = renderHook(() => useLegalRender('f900012'), { wrapper })
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true))
+    if (!sameOpening) first.unmount()
+    vi.mocked(fetchLegalRender).mockRejectedValueOnce(new Error('refused'))
+    const { result } = sameOpening ? first : renderHook(() => useLegalRender('f900012'), { wrapper })
+    if (sameOpening) void result.current.refetch()
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current).toMatchObject({ isSuccess: false, isLoading: false, data: undefined })
+  })
+
+  it('waits for the connection when a failed text is asked again offline', async () => {
+    const { result } = renderHook(() => useLegalRender('f900012'), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    vi.mocked(fetchLegalRender).mockRejectedValueOnce(new Error('refused'))
+    void result.current.refetch()
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    try {
+      act(() => onlineManager.setOnline(false))
+      act(() => void result.current.refetch())
+      await waitFor(() => expect(result.current).toMatchObject({ isSuccess: false, isError: false, isLoading: true, data: undefined }))
+    } finally {
+      act(() => onlineManager.setOnline(true))
+    }
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+  })
+
+  it('waits anew on the next opening after a failed answer', async () => {
+    await openAndClose('f900012')
+    vi.mocked(fetchLegalRender).mockRejectedValueOnce(new Error('refused'))
+    const failed = renderHook(() => useLegalRender('f900012'), { wrapper })
+    await waitFor(() => expect(failed.result.current.isError).toBe(true))
+    failed.unmount()
+    vi.mocked(fetchLegalRender).mockReturnValueOnce(new Promise(() => undefined))
+    const { result } = renderHook(() => useLegalRender('f900012'), { wrapper })
+    expect(result.current).toMatchObject({ isSuccess: false, isError: false, isLoading: true, data: undefined, error: null })
   })
 
   it('serves a legacy generation from the cache on reopen', async () => {

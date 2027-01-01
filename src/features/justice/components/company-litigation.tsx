@@ -126,7 +126,7 @@ export function CompanyLitigationCases({ cui, className }: { readonly cui: strin
                 <Link
                   to="/justice/cases/$code/$"
                   params={{ code: item.institutionCode, _splat: item.caseNumber }}
-                  className={`${ROW_GRID} py-2.5 text-sm transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none`}
+                  className={`${ROW_GRID} py-2.5 text-sm transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:-outline-offset-2`}
                 >
                   <span className="min-w-0 truncate text-foreground">{courtName(item.institutionCode)}</span>
                   <span className="text-right font-mono text-xs tabular-nums text-foreground">{item.caseNumber}</span>

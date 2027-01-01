@@ -16,6 +16,9 @@ search projection writes for an act as `concat_ws(', ', display_citation, status
 `src/search/palette-contract.ts`). It is drawn only when that part is one of the seven act statuses
 (`LEGAL_ACT_STATUSES`); anything else draws no mark, and the row is as before (tested).
 
+Since 31 December 2026 the rows of the laws' own search (`landing/api/law-search.ts`) carry the status in a field of
+their own (`legalStatus`); only the index's rows are still read from the subtitle.
+
 ## Why it is not a stable source
 
 The legislation session's reading of 27 November 2026:

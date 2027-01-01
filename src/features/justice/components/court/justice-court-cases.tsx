@@ -58,7 +58,7 @@ export function JusticeCourtCases({ sheet }: { readonly sheet: CourtSheet }) {
             <Link
               to="/justice/cases/$code/$"
               params={{ code: row.institutionCode, _splat: row.caseNumber }}
-              className={`${ROW} transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none`}
+              className={`${ROW} transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:-outline-offset-2`}
             >
               <span className="min-w-0 truncate font-mono text-sm tabular-nums text-foreground">{row.caseNumber}</span>
               <span className="text-right text-xs tabular-nums text-muted-foreground">{formatJudicialDate(row.sourceOpenedAt) ?? <Trans>fără dată</Trans>}</span>

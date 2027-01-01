@@ -45,3 +45,5 @@ Closure: the picker offers no period after the latest published month, or marks 
 - 2026-12-14 · filed · found by the trace of the "Ultimul raport" header bug (client ed692b244, server 821551aa). Root asked to
   file it separately and not fix it in the header change.
 - 2026-12-14 · priority · the 2026 year constant is P1, due before January 2027 is published (about February 2027) (root).
+- 2026-12-31 · checked · still so on the entity page and on the group page. Changing a quarter view to months picks December, published or not.
+  The newest published month is read already, for the header (client-entity-groups).

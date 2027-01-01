@@ -23,6 +23,8 @@ export const TALL = 'min-h-11 sm:min-h-10'
 export const FIELD = `${TALL} w-full min-w-0 border bg-background px-2.5 text-sm placeholder:text-muted-foreground/70`
 export const OPTION = `flex ${TALL} w-full items-center justify-between gap-3 px-2.5 py-1 text-left text-sm hover:bg-muted aria-selected:bg-muted`
 export const CELL = `${TALL} border bg-background px-2 text-sm hover:bg-muted`
+/** The value picked among the cells. */
+export const ACTIVE = 'border-primary bg-primary/5 font-semibold'
 
 /** One of the panel's questions under its head: „Registrul”, „Unde”. */
 export function Group({ title, children }: { readonly title: string; readonly children: ReactNode }) {

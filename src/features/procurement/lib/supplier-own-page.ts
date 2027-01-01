@@ -14,7 +14,7 @@ export function supplierOwnPageOf(exists: { readonly company: boolean; readonly 
   return 'none'
 }
 
-/** The code to look the supplier's page up by; null for one never linked (D6, PROC-KR9T), whose code goes into no further read. */
+/** The code to look the supplier's page up by; null for one never linked (D6, PROC-KR9T): its own page is not looked up. */
 export function supplierOwnPageCodeOf(supplier: DpParty): string | null {
   if (supplier.withheld || supplier.unlinked || !supplier.cui) return null
   return CODE.test(supplier.cui) ? supplier.cui : null

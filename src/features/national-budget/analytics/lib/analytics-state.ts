@@ -133,12 +133,17 @@ export function usesPrintedChapters(state: AdvancedState) {
   return state.tip === 'lege' && state.dupa === 'capitole' && state.linie === 'cheltuieli' && (state.an === 2016 || state.an === 2017)
 }
 
+export function usesPrintedAmounts(state: AdvancedState) {
+  return usesPrintedChapters(state) || ((state.an === 2016 || state.an === 2017) &&
+    (state.tip === 'ministere' || (state.tip === 'lege' && state.dupa === 'fonduri')))
+}
+
 export function filterCount(state: AdvancedState): number {
   const execution = state.tip !== 'lege' && state.tip !== 'ministere'
   let count = 0
   if (state.an !== null && !execution) count += 1
   if (state.buget && execution) count += 1
-  if (state.credite !== DEFAULTS.credite && !execution && !usesPrintedChapters(state)) count += 1
+  if (state.credite !== DEFAULTS.credite && !execution && !usesPrintedAmounts(state)) count += 1
   if (state.fond !== DEFAULTS.fond && state.tip === 'lege') count += 1
   return count
 }

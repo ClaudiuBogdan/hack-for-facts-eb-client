@@ -37,6 +37,14 @@ describe('shareUrl', () => {
   })
 })
 
+describe('shareUrl on an English page', () => {
+  it('keeps the page in English, and says nothing of the language on a Romanian one', () => {
+    const query = queryOf({ tip: 'contracte', perioada: '2025' })
+    expect(params(shareUrl(query, answer, null, undefined, { lang: 'en' }))).toEqual({ ...params(shareUrl(query, answer)), lang: 'en' })
+    expect(params(shareUrl(query, answer))).not.toHaveProperty('lang')
+  })
+})
+
 describe('readoutNotes, unread party filters (D6 fails closed, root)', () => {
   it('a direct-purchase question names a refused party filter without echoing its code', async () => {
     const { readoutNotes } = await import('./analytics-view')

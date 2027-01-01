@@ -83,7 +83,7 @@ function fullBill(overrides: Record<string, unknown> = {}): ParliamentBillDetail
     lastEventDescription: 'Report filed',
     objectOfRegulation: 'Sets the rules for tenders.',
     longTitle: 'Law on public procurement',
-    initiator: { type: 'parlamentar', memberId: '2:2024:7', memberName: 'Ion Popescu' },
+    initiator: { type: 'parlamentar', memberCount: 1, members: [{ memberId: '2:2024:7', memberName: 'Ion Popescu' }] },
     aiMetadata: {
       summary: 'A short summary.',
       topic: 'Procurement',
@@ -172,6 +172,12 @@ describe('the bill dossier in English', () => {
     const dated = hero({ promulgatedAt: '2026-06-26' })
     expect(screen.getByText('Promulgated on 26 June 2026')).toBeInTheDocument()
     dated.unmount()
+    const chamber = hero({ promulgatedAt: '2026-08-05', promulgatedAtSource: 'camera' })
+    expect(screen.getByText('Promulgated on 5 August 2026, according to the Chamber of Deputies')).toBeInTheDocument()
+    chamber.unmount()
+    const senate = hero({ promulgatedAt: '2026-08-04', promulgatedAtSource: 'senat' })
+    expect(screen.getByText('Promulgated on 4 August 2026, according to the Senate')).toBeInTheDocument()
+    senate.unmount()
     const missing = hero({ promulgationDayMissing: true })
     expect(screen.getByText('The promulgation date does not appear in the steps we have from the Chamber of Deputies.')).toBeInTheDocument()
     missing.unmount()
@@ -283,6 +289,17 @@ describe('the bill dossier in English', () => {
     expect(screen.getByText('Senate', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Vote details' })).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
+  })
+
+  it('counts the initiating members in English and names the first three', () => {
+    const members = ['Ana Unu', 'Ion Doi', 'Eva Trei'].map((memberName, i) => ({ memberId: `2:2024:${i}`, memberName }))
+    const many = render(<BillDetailsTab bill={fullBill({ initiator: { type: 'parlamentar', memberCount: 107, members } })} />)
+    expect(screen.getByText('107 members of Parliament').parentElement).toHaveTextContent('107 members of ParliamentAna Unu, Ion Doi, Eva Trei and 104 others')
+    expect(pageText()).not.toMatch(ROMANIAN)
+    many.unmount()
+
+    render(<BillDetailsTab bill={fullBill({ initiator: { type: 'parlamentar', memberCount: 4, members } })} />)
+    expect(screen.getByText('4 members of Parliament').parentElement).toHaveTextContent('Eva Trei and one other')
   })
 
   it('names a Government bill and a citizens\' initiative in English on the initiator card', () => {

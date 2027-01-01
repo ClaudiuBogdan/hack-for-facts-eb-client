@@ -166,7 +166,6 @@ export function GroupBreakdownCard({
             accountCategory={accountCategory}
             groupBy={primary}
             depth="chapter"
-            currentYear={year}
             normalizationOptions={{ normalization: base.measure, currency: 'RON', inflation_adjusted: false }}
             exportContext={exportContext}
           />

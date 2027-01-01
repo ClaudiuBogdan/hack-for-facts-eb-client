@@ -11,7 +11,7 @@
  * single-valued), so multi-select is a number change, not a URL migration.
  */
 
-import { DIRECT_COMPARABLE_FROM } from './direct-years'
+import { DIRECT_COMPARABLE_FROM, SEAP_WHOLE_YEAR } from './direct-years'
 
 // ─────────────────────────────────────────────────────────── populations ──
 
@@ -23,15 +23,14 @@ export interface Population {
   readonly recordKind?: 'contract_award' | 'framework_agreement'
   /**
    * The framework role a population names. The API's contract grain defaults
-   * to purchases (standalone awards); a framework agreement is a ceiling, so
+   * to purchases (contracts and call-offs); a framework agreement is a ceiling, so
    * the frameworks' population names its role, or it would count none.
    */
   readonly frameworkRole?: 'framework_ceiling'
   /**
    * What its money may say: `clean` (checked, without VAT — direct purchases),
-   * `provisional` (contract awards: standalone contracts only — the API's
-   * purchases default leaves framework ceilings and call-offs out — a quarter
-   * valued), `none` (frameworks: a ceiling is not spend).
+   * `provisional` (contract awards: ordinary contracts and call-offs, never a
+   * framework's ceiling), `none` (frameworks: a ceiling is not spend).
    */
   readonly money: 'clean' | 'provisional' | 'none'
   /**
@@ -40,14 +39,12 @@ export interface Population {
    */
   readonly comparableFrom: number
   /**
-   * The last month before the rows come mostly from e-licitatie (from 2026):
-   * the source mix changes, so a count past it is compared with its past with
-   * care. Build 13 stamps every row's framework role across both sources, so
-   * the awards are standalone contracts and the frameworks are framework
-   * agreements on either side of it; the one edge left is 201 older rows whose
-   * role is a framework ceiling while their kind is an award — on neither page.
+   * The first month of the year SEAP does not hold whole yet: its bars are
+   * dashed and a window reaching it says so. Contracts and frameworks only
+   * (a call-off is usually published about a year after it is signed); direct
+   * purchases are marked by their own cutoff month.
    */
-  readonly kindSplitUntil?: string
+  readonly openFrom?: string
   /**
    * Whether a window's change against the one before may be shown. Contract
    * rows come from channels whose coverage moves year to year (SEAP's 2019
@@ -68,10 +65,12 @@ export interface Population {
  */
 export const FRAMEWORKS_SCOPE = { grain: 'contract', recordKind: 'framework_agreement', frameworkRole: 'framework_ceiling' } as const
 
+const OPEN_FROM = `${SEAP_WHOLE_YEAR + 1}-01`
+
 export const POPULATIONS: Readonly<Record<PopulationId, Population>> = {
   directe: { id: 'directe', grain: 'direct_acquisition', money: 'clean', comparableFrom: DIRECT_COMPARABLE_FROM, changes: true, cutoff: 'direct', defaultMeasure: 'lei' },
-  contracte: { id: 'contracte', grain: 'contract', recordKind: 'contract_award', money: 'provisional', comparableFrom: 2021, kindSplitUntil: '2025-12', changes: false, cutoff: 'contract', defaultMeasure: 'numar' },
-  acorduri: { id: 'acorduri', ...FRAMEWORKS_SCOPE, money: 'none', comparableFrom: 2021, kindSplitUntil: '2025-12', changes: false, cutoff: 'contract', defaultMeasure: 'numar' },
+  contracte: { id: 'contracte', grain: 'contract', recordKind: 'contract_award', money: 'provisional', comparableFrom: 2021, openFrom: OPEN_FROM, changes: false, cutoff: 'contract', defaultMeasure: 'numar' },
+  acorduri: { id: 'acorduri', ...FRAMEWORKS_SCOPE, money: 'none', comparableFrom: 2021, openFrom: OPEN_FROM, changes: false, cutoff: 'contract', defaultMeasure: 'numar' },
 }
 
 /**
@@ -667,26 +666,22 @@ export function repaired(query: Query): Query {
 }
 
 /** A row's drill: its filter added, the group-by moved to the next natural axis. */
-export function drilled(query: Query, group: GroupBy, key: string): Query {
+export function drilled(query: Query, group: GroupBy, key: string, window: ResolvedPeriod | null = null): Query {
   // A record is not drilled: its row opens its own page.
   if (group.axis === 'inregistrari') return query
   if (group.axis === 'timp') {
-    // A year opens its months; a month or a quarter becomes the period.
-    if (group.bucket === 'year') return repaired({ ...query, period: { kind: 'year', year: Number(key) }, dupa: { axis: 'timp', bucket: 'month' } })
-    const range = group.bucket === 'month' ? { from: key, to: key } : quarterMonths(key)
-    return repaired({ ...query, period: { kind: 'months', from: range.from ?? key, to: range.to ?? key }, dupa: defaultGroupOf(query) })
+    // A year opens its months; a month or a quarter becomes the period. A bucket the reader's period cuts opens only the
+    // months it shows; one that only the data's cutoff cuts stays whole (`resolvePeriod` ends it there).
+    const whole = bucketMonths(key)
+    const from = window && window.from > whole.from ? window.from : whole.from
+    const to = query.period.kind === 'months' && query.period.to < whole.to ? query.period.to : whole.to
+    const period: Period = group.bucket === 'year' && from === whole.from && to === whole.to ? { kind: 'year', year: Number(key) } : { kind: 'months', from, to }
+    return repaired({ ...query, period, dupa: group.bucket === 'year' ? { axis: 'timp', bucket: 'month' } : defaultGroupOf(query) })
   }
   const value = group.axis === 'cpv' ? cpvPrefix(key, group.level) : key
   const filters = { ...query.filters, [group.axis]: { level: group.level, values: [value] } }
   const next = nextGroupAfter(group, { ...query, filters })
   return repaired({ ...query, filters, dupa: next })
-}
-
-function quarterMonths(key: string): { from?: string; to?: string } {
-  const match = /^(\d{4})-Q([1-4])$/u.exec(key)
-  if (!match) return {}
-  const first = (Number(match[2]) - 1) * 3 + 1
-  return { from: `${match[1]}-${String(first).padStart(2, '0')}`, to: `${match[1]}-${String(first + 2).padStart(2, '0')}` }
 }
 
 /** Where a click leads: an institution to its firms, a firm to its institutions, a category one level down (then its firms), a place one level down (then its institutions). */

@@ -144,13 +144,13 @@ describe('ChartDataError', () => {
     it('shows error count badge', () => {
       render(<ChartDataError validationResult={createErrorResult(3)} />)
 
-      expect(screen.getByText('3 errors')).toBeInTheDocument()
+      expect(screen.getByText('Errors: 3')).toBeInTheDocument()
     })
 
     it('shows singular error text for one error', () => {
       render(<ChartDataError validationResult={createErrorResult(1)} />)
 
-      expect(screen.getByText('1 error')).toBeInTheDocument()
+      expect(screen.getByText('Errors: 1')).toBeInTheDocument()
     })
 
     it('shows AlertTriangle icon for errors', () => {
@@ -178,13 +178,13 @@ describe('ChartDataError', () => {
     it('shows warning count badge', () => {
       render(<ChartDataError validationResult={createWarningResult(2)} />)
 
-      expect(screen.getByText('2 warnings')).toBeInTheDocument()
+      expect(screen.getByText('Warnings: 2')).toBeInTheDocument()
     })
 
     it('shows singular warning text for one warning', () => {
       render(<ChartDataError validationResult={createWarningResult(1)} />)
 
-      expect(screen.getByText('1 warning')).toBeInTheDocument()
+      expect(screen.getByText('Warnings: 1')).toBeInTheDocument()
     })
   })
 
@@ -199,14 +199,14 @@ describe('ChartDataError', () => {
     it('shows both error and warning badges', () => {
       render(<ChartDataError validationResult={createMixedResult(2, 3)} />)
 
-      expect(screen.getByText('2 errors')).toBeInTheDocument()
-      expect(screen.getByText('3 warnings')).toBeInTheDocument()
+      expect(screen.getByText('Errors: 2')).toBeInTheDocument()
+      expect(screen.getByText('Warnings: 3')).toBeInTheDocument()
     })
 
     it('shows total issue count badge', () => {
       render(<ChartDataError validationResult={createMixedResult(2, 3)} />)
 
-      expect(screen.getByText('5 issues')).toBeInTheDocument()
+      expect(screen.getByText('Issues: 5')).toBeInTheDocument()
     })
   })
 

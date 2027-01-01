@@ -202,7 +202,8 @@ function yearsOf(raw: Readonly<Record<string, unknown>>, part: number, through: 
  * 2019 to the year in progress, the pair's, the institution's and the firm's
  * year with each one's place in the other's, and the records around. The
  * year is the purchase's; the year in progress is read through SEAP's cutoff
- * month (or the purchase's own, if later). Only the year's reads for a
+ * month (or the purchase's own, if later). For a purchase dated after that
+ * year, the pair's years run on to the purchase's month, so they hold it. Only the year's reads for a
  * purchase in the year in progress wait for the cutoff.
  */
 export async function fetchDirectPurchaseContext(input: DpContextInput, purchase: DirectPurchase, signal?: AbortSignal): Promise<DpContext> {
@@ -210,8 +211,8 @@ export async function fetchDirectPurchaseContext(input: DpContextInput, purchase
   // year branch waits on the cutoff first — that code may be withheld now, and nothing more is sent.
   const seen = newestKey()
   const latest = homeYear()
-  const part = latest + 1
   const year = Number(input.yearDay.slice(0, 4))
+  const part = Math.max(latest + 1, year)
   const grain = 'direct_acquisition'
   const pair = { authorityCui: input.authorityCui, supplierCui: input.supplierCui, grain }
   // Shared and kept: read on every page, it rarely costs a request.

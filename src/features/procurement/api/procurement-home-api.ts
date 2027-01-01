@@ -13,11 +13,10 @@ import { daSupplierReads } from './procurement-da-release-status'
 import { z } from 'zod'
 import { readRecords } from './procurement-analytics-api'
 import { CA_WINNER_FIELDS, caBuyerSchema, caWinnerSchema } from './graphql/procurement-contract-award-queries'
+import type { AwardMarks } from '../lib/award-marks'
 import { awardsToRead, homeAwardsOf, type AwardParties, type HomeAwards } from '../lib/home-awards'
 import { newestKey } from '@/lib/disclosure-key'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
-import { readLargestDirect } from './procurement-direct-records'
-import { partyOf } from '../lib/home-party'
 import { daSupplierBucketName, isShownDaSupplierBucket, scrubDaSupplierBucket } from '../lib/withheld-party'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
@@ -25,26 +24,20 @@ import {
   procurementPartyNamesResponseSchema,
 } from './graphql/procurement-queries'
 import {
-  PROCUREMENT_HOME_CONTRACTS_QUERY,
   PROCUREMENT_HOME_NATIONAL_QUERY,
   procurementHomeCategoriesQuery,
   procurementHomeCategoriesResponseSchema,
-  procurementHomeContractsResponseSchema,
   procurementHomeNationalResponseSchema,
   type homeBreakdownBlockSchema,
-  type homeContractItemSchema,
   type homeSeriesBlockSchema,
   type RawProcurementHomeNational,
 } from './graphql/procurement-home-queries'
 import {
   CPV_DRILL,
-  completeContracts,
   cpvLeaves,
   cpvScope,
-  groupContracts,
   readerCategories,
   type CategoryFigure,
-  type ContractRow,
   type CpvBucket,
 } from '../lib/home-categories'
 import { FRAMEWORKS_SCOPE } from '../lib/analytics-model'
@@ -52,13 +45,11 @@ import {
   DIRECT_COMPARABLE_FROM,
   cutoffMonth,
   tidyName,
-  tidyTitle,
   truncatePartYear,
   type CountyFigure,
   type MonthPoint,
   type NationalRead,
   type Ranking,
-  type RecentRecord,
   type YearPoint,
 } from '../lib/home-model'
 
@@ -200,7 +191,6 @@ export function mapProcurementHomeNational(raw: RawProcurementHomeNational, year
           (key, bucket) => (isShownDaSupplierBucket(bucket) ? daSupplierBucketName(bucket) : key),
         )
       : null,
-    contractBuyersRest: first(raw.awardsBuyers)?.buckets?.find((bucket) => bucket.kind === 'other')?.shareOfScope ?? null,
     counties: { contract: counties(raw.awardsCounties), direct: counties(raw.directCounties) },
     directYears: truncatePartYear(years(raw.directYearValue, raw.directYearCount), directMonths, year + 1, directCutoff),
     cutoff: {
@@ -277,73 +267,6 @@ export async function fetchProcurementHomeCategories(year: number, signal?: Abor
 
 export { daSupplierOf, partyOf } from '../lib/home-party'
 
-export function acceptedValue(value: { readonly valueAccepted: boolean; readonly valueRonComparable: string | null }): number | null {
-  if (!value.valueAccepted || value.valueRonComparable === null) return null
-  const parsed = Number(value.valueRonComparable)
-  return Number.isFinite(parsed) ? parsed : null
-}
-
-function contractRows(items: readonly z.infer<typeof homeContractItemSchema>[]): readonly ContractRow[] {
-  return items.flatMap((item) => {
-    const value = acceptedValue(item.value)
-    return value === null
-      ? []
-      : [
-          {
-            id: item.id,
-            contractNo: item.contractNo,
-            date: item.contractDate,
-            title: tidyTitle(item.title),
-            cpvCode: item.cpvCode,
-            buyer: partyOf(item.authority),
-            supplier: partyOf(item.supplier),
-            value,
-          },
-        ]
-  })
-}
-
-/** A consortium is a row per member (and some awards come twice): rows read per contract shown, per page. */
-const ROWS_PER_CONTRACT = 6
-/** Pages read at most before settling for the contracts found whole. */
-const MAX_CONTRACT_PAGES = 3
-
-/**
- * The largest contract awards the filter selects, one row per contract with
- * every winner named. Rows come sorted by value, and a consortium's rows share
- * one value, so the contracts at a full page's last value may have members on
- * the next page: pages are read until `limit` contracts are whole. Past the
- * last page read it settles for fewer, and fails rather than claim none.
- */
-export async function fetchGroupedContracts(filter: Record<string, unknown>, limit: number, operationName: string, signal?: AbortSignal): Promise<readonly RecentRecord[]> {
-  const rowsPerPage = limit * ROWS_PER_CONTRACT
-  const rows: ContractRow[] = []
-  for (let page = 1; page <= MAX_CONTRACT_PAGES; page += 1) {
-    const raw = procurementHomeContractsResponseSchema.parse(
-      await graphqlQuery<unknown>(PROCUREMENT_HOME_CONTRACTS_QUERY, { filter, page, rows: rowsPerPage }, { operationName, signal, legacy: true, auth: page > 1 ? 'gated' : 'none' }),
-    )
-    const items = raw.procurementContracts.items
-    rows.push(...contractRows(items))
-    const pageFull = items.length === rowsPerPage
-    const last = items[items.length - 1]
-    const lastValue = last ? acceptedValue(last.value) : null
-    const whole = completeContracts(groupContracts(rows), pageFull, lastValue)
-    if (whole.length >= limit || !pageFull) return whole.slice(0, limit)
-    if (page === MAX_CONTRACT_PAGES && whole.length > 0) return whole
-  }
-  throw new Error(`${operationName}: no contract is whole after ${MAX_CONTRACT_PAGES} pages`)
-}
-
-/**
- * The largest direct purchases finalized in one month, from the analysis's
- * own records (`procurement-direct-records.ts`): ranked by the value its
- * figures sum, and dated by finalization, as the analysis dates them.
- */
-export async function fetchProcurementHomeRecentDirect(month: string, limit: number, signal?: AbortSignal): Promise<readonly RecentRecord[]> {
-  // The analysis's records of the month, by the value its figures sum (with release 1, the counted value).
-  return readLargestDirect({ from: month, to: month }, limit, 'ProcurementHomeRecentDirect', signal)
-}
-
 // ──────────────────────────────────────────────────── contract awards ──
 
 /** Contract awards, as the analytics page's „Contracte" tab scopes them: framework agreements apart. */
@@ -406,4 +329,14 @@ async function readAwardParties(ids: readonly string[], signal?: AbortSignal): P
 export async function fetchProcurementHomeAwards(months: { readonly from: string; readonly to: string }, limit: number, signal?: AbortSignal): Promise<HomeAwards> {
   const records = await readRecords({ ...AWARD_RECORDS, from: months.from, to: months.to }, null, 'value_desc', 1, signal ?? new AbortController().signal, null, limit)
   return homeAwardsOf(records, await readAwardParties(awardsToRead(records), signal))
+}
+
+/** A list's first page: the most a reader who is not signed in is given. */
+const MARKS = 50
+
+/** The year's largest contract awards as marks of a drawing, up to 50, with how many the year has; null when the API abstains or gives no order by value. */
+export async function fetchProcurementHomeMarks(year: number, signal?: AbortSignal): Promise<AwardMarks | null> {
+  const records = await readRecords({ ...AWARD_RECORDS, from: `${year}-01`, to: `${year}-12` }, null, 'value_desc', 1, signal ?? new AbortController().signal, null, MARKS)
+  if (records.abstained || records.valueOrderWithheld || records.total === null) return null
+  return { total: records.total, rows: records.rows.map((row) => ({ id: row.id, day: row.date, title: row.title, amount: row.value, ...(row.detailsPending ? { unlinked: true as const } : {}) })) }
 }

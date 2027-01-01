@@ -274,6 +274,13 @@ describe('the output guard', () => {
       expect(sanitizeJusticeTelemetryString(text)).not.toContain(cnp)
     }
     expect(JSON.stringify(sanitizeJusticeTelemetryValue({ [cnp]: 'seen', [`page:${cnp}`]: 1 }))).not.toContain(cnp)
+    // An escape is one boundary, however it is written.
+    for (const before of ['%20', '%2520', '%252520', 'Error: a%2520', '%', '%25', '%2525']) {
+      expect(sanitizeJusticeTelemetryString(`${before}${cnp} b`)).toBe(`${before}_ b`)
+      expect(sanitizeJusticeTelemetryValue({ note: [`${before}${cnp} b`] })).toEqual({ note: [`${before}_ b`] })
+    }
+    const layered = `a%${'25'.repeat(9)}20b`
+    expect(sanitizeJusticeTelemetryString(layered)).toBe(layered)
   })
 
   it('keeps what hides nothing exactly as it was', () => {

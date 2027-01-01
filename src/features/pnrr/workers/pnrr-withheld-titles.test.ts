@@ -56,7 +56,7 @@ describe('a project whose title the API withholds, in the dashboard’s model', 
 
   it('adds no column to the CSV while the API has no flag', () => {
     flag.served = false
-    expect(lastCell(buildCsv(model({ flagged: null }).projects, {}, 'release-1').split('\r\n')[0])).toBe('Anomalii de date')
+    expect(lastCell(buildCsv(model({ flagged: null }).projects, {}, 'release-1').split('\r\n')[0])).toBe('Ce merită verificat')
   })
 
   it('is matched by no emblematic project, which are found by words of the title', () => {

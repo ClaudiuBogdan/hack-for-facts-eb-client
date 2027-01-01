@@ -18,7 +18,6 @@ function buildCampaignEntity(params: {
     '@context': 'https://schema.org',
     '@type': 'CreativeWork',
     '@id': `${params.siteUrl}${CAMPAIGN_LANDING_PATH}#campaign`,
-    additionalType: 'https://schema.org/Campaign',
     name: getCampaignText(params.campaign.title, params.locale),
     description: getCampaignText(params.campaign.description, params.locale),
     url: `${params.siteUrl}${CAMPAIGN_LANDING_PATH}`,
@@ -29,8 +28,6 @@ function buildCampaignEntity(params: {
       name: 'Transparenta.eu',
       url: params.siteUrl,
     },
-    startDate: params.campaign.startDate,
-    endDate: params.campaign.endDate,
   }
 }
 
@@ -49,7 +46,6 @@ function buildWebPageEntity(params: {
     inLanguage: getLanguageTag(params.locale),
     url: params.canonicalUrl,
     isPartOf: params.siteUrl,
-    about: 'Campaign page',
   }
 }
 

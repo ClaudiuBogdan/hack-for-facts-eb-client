@@ -72,7 +72,7 @@ STATISTICI ȘI INSTRUMENTE
 
   | Pages | Controls |
   |---|---|
-  | `/entities/…`, `/primarie/<cui>/…` (entity pages and the budget challenge), `/map`, `/maps/…`, `/charts`, `/entity-analytics`, `/budget-explorer` | currency, Nominal/Real |
+  | `/entities/…` (not `/entities/group`), `/primarie/<cui>/…` (entity pages and the budget challenge), `/map`, `/maps/…`, `/charts`, `/entity-analytics`, `/public-institutions`, `/budget-explorer` | currency, Nominal/Real |
   | `/pnrr` (the overview; its subpages show source currencies) | currency |
   | everything else | none |
 

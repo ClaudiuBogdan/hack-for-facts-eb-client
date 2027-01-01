@@ -26,6 +26,7 @@ vi.mock('@lingui/react/macro', () => ({
 }))
 
 const { LanguageToggle } = await import('./language-toggle')
+const { dynamicActivate } = await import('@/lib/i18n')
 
 type Navigation = { readonly to: string; readonly search: (previous: Record<string, unknown>) => Record<string, unknown>; readonly hash?: unknown }
 const lastNavigation = () => {
@@ -93,6 +94,14 @@ describe('the language toggle: by address only (owner, 3 Dec 2026)', () => {
     await waitFor(() => expect(router.reload).toHaveBeenCalled())
     expect(lastNavigation().to).toBe('/en/learning/budget')
     expect(lastNavigation().search({ lang: 'ro' })).toEqual({ lang: undefined })
+  })
+
+  it("switches even when the other language's texts never arrive: the new page asks for them itself", async () => {
+    vi.mocked(dynamicActivate).mockReturnValueOnce(new Promise(() => undefined))
+    window.history.replaceState(null, '', '/ins')
+    render(<LanguageToggle />)
+    fireEvent.click(screen.getByRole('button', { name: 'English' }))
+    await waitFor(() => expect(router.reload).toHaveBeenCalledWith('/next?lang=en'))
   })
 
   it('keeps the section the reader is on (language review, #5)', async () => {

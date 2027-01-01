@@ -54,7 +54,7 @@ function TransfersNote() {
         <Info className="size-4" aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(92vw,24rem)] text-sm">
-        <p>{t`Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se numără de două ori.`}</p>
+        <p>{t`Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se pot număra de două ori.`}</p>
         <p className="mt-2 text-muted-foreground">{t`Transferuri: titlurile economice 51.01 și 51.02.`}</p>
       </PopoverContent>
     </Popover>
@@ -186,10 +186,8 @@ function BreakdownBody({ page, nodes }: { readonly page: PublicInstitutionsState
         ) : (
         <GroupedItemsDisplay
           groups={groups}
-          title={income ? t`Venituri` : t`Cheltuieli`}
           baseTotal={base}
           searchTerm={search}
-          currentYear={0}
           showTotalValueHeader={Boolean(searchActive)}
           normalization={filter.normalization}
           currency={filter.currency}

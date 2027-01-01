@@ -6,8 +6,6 @@ import {
 } from '../api/graphql/parliament-translate'
 import {
   buildCountyFacets,
-  cohesionBand,
-  cohesionRank,
   cohesionWindow,
   isCurrentLegislature,
   matchCohesionRow,
@@ -132,6 +130,12 @@ describe('selectRosterMembers', () => {
     expect(selectRosterMembers(members, { q: 'baisanu' })).toHaveLength(1)
   })
 
+  it('matches the name as the page prints it, and as the source lists it', () => {
+    const roster = [member({ memberId: '1', firstName: 'Mircea', lastName: 'Abrudean' }), member({ memberId: '2', firstName: 'Mircea', lastName: 'Popa' })]
+    for (const q of ['Mircea Abrudean', 'Abrudean Mircea', 'mircea  abru']) expect(selectRosterMembers(roster, { q }).map((m) => m.memberId)).toEqual(['1'])
+    expect(selectRosterMembers(roster, { q: 'mircea ionescu' })).toEqual([])
+  })
+
   it('filters by county slug', () => {
     expect(selectRosterMembers(members, { judet: 'olt' })).toHaveLength(2)
   })
@@ -196,33 +200,6 @@ describe('matchCohesionRow', () => {
   it('returns undefined when there are no rows at all', () => {
     expect(matchCohesionRow('PSD', undefined)).toBeUndefined()
     expect(matchCohesionRow('PSD', [])).toBeUndefined()
-  })
-})
-
-describe('cohesionRank', () => {
-  const rows: ParliamentGroupCohesion[] = [
-    { groupName: 'PNL', cohesionIndex: 0.887 },
-    { groupName: 'PSD', cohesionIndex: 0.871 },
-    { groupName: 'USR', cohesionIndex: 0.741 },
-  ]
-
-  it('ranks by cohesion index, best first', () => {
-    expect(cohesionRank(rows[1]!, rows)).toEqual({ rank: 2, total: 3 })
-  })
-
-  it('excludes rows with no index from the denominator', () => {
-    const withGap = [...rows, { groupName: 'PACE' } as ParliamentGroupCohesion]
-    expect(cohesionRank(rows[0]!, withGap)).toEqual({ rank: 1, total: 3 })
-  })
-})
-
-describe('cohesionBand', () => {
-  it('bands the index into words', () => {
-    expect(cohesionBand(0.91)).toBe('high')
-    expect(cohesionBand(0.85)).toBe('high')
-    expect(cohesionBand(0.74)).toBe('medium')
-    expect(cohesionBand(0.7)).toBe('medium')
-    expect(cohesionBand(0.46)).toBe('low')
   })
 })
 

@@ -33,7 +33,7 @@ import { speechFocusKey } from '../lib/speech-focus'
 import { countSittingSpeakers } from '../lib/stenogram-sitting-model'
 import { countStenogramContributions } from '../lib/stenogram-speaker-filter'
 import { isFinalBillVote } from '../api/graphql/parliament-mappers'
-import { parseMandateKey } from '../api/graphql/parliament-translate'
+import { isGroupIdentifier, parseMandateKey } from '../api/graphql/parliament-translate'
 import type { ParliamentChamberKey, ParliamentRecordFacts } from './parliament-head'
 
 /**
@@ -130,20 +130,26 @@ export function billFacts(bill: ParliamentBillDetail): ParliamentRecordFacts {
     kind: 'bill',
     // A bicameral twin names the canonical view: one canonical for one bill.
     path: `/parlament/proiecte/${segment(bill.canonicalBillId ?? bill.billId)}`,
-    number: bill.number && bill.number !== bill.billId ? bill.number : null,
+    // „PL-x 690/”: a register number without its year names no bill.
+    number: bill.number && bill.number !== bill.billId && !/\/\s*$/u.test(bill.number) ? bill.number : null,
     title: text(bill.longTitle) ?? bill.title,
     summary: text(bill.objectOfRegulation) ?? text(bill.summary),
     status: text(bill.currentStageLabel),
+    chamber: bill.originatingChamber,
   }
 }
 
 export function voteFacts(vote: ParliamentVoteDetail): ParliamentRecordFacts {
   const chamber = toVoteDetailChamberParam(vote.chamber)
+  // One bill can be linked twice, in two roles, and its number said once.
+  const bills = new Map<string, string | null>()
+  for (const { billId, billNumber } of vote.billLinks ?? []) bills.set(billId, text(billNumber) ?? bills.get(billId) ?? null)
   return {
     kind: 'vote',
     path: `/parlament/voturi/${chamber}/${segment(vote.voteId)}`,
     chamber: vote.chamber,
     title: text(vote.voteSubject) ?? vote.title,
+    billNumber: bills.size === 1 ? ([...bills.values()][0] ?? null) : null,
     heldAt: text(vote.heldAt),
     outcome: vote.outcome,
     votesFor: vote.tally.pentru,
@@ -201,7 +207,6 @@ export function groupFacts(group: ParliamentGroup): ParliamentRecordFacts {
     path: `/parlament/grupuri/${segment(group.groupId)}`,
     name: group.name,
     chamber: chamberKey(group.chamber),
-    members: typeof group.memberCount === 'number' ? group.memberCount : null,
   }
 }
 
@@ -214,7 +219,8 @@ export function agendaFacts(detail: ParliamentAgendaDetail): ParliamentRecordFac
     chamber: isJointSittingTitle(agenda.title) ? 'comun' : chamberKey(agenda.chamber),
     date: text(agenda.approvedDate),
     items: typeof agenda.itemCount === 'number' ? agenda.itemCount : null,
-    bills: typeof agenda.billCount === 'number' ? agenda.billCount : null,
+    // The bills the agenda names, as its page counts them; `billCount` is only those with a record here.
+    bills: typeof agenda.namedBillCount === 'number' ? agenda.namedBillCount : null,
   }
 }
 
@@ -231,10 +237,12 @@ export const loadCommitteePage = (queryClient: QueryClient, committeeKey: string
 /**
  * The group in the legislature the address asks for (the latest when it asks for none), as the page reads it. A group
  * with no seats in that term reads as null — a group of earlier terms, not an unknown one — and the page says so and
- * links its other terms: served, unindexed, never a 404.
+ * links its other terms: served, unindexed, never a 404. An address that can be no group's is one, before any read.
  */
-export const loadGroupPage = (queryClient: QueryClient, groupId: string, legislature?: string) =>
-  loadRecordPage(queryClient, parliamentGroupQuery(groupId, legislature), groupFacts, 'unlisted')
+export async function loadGroupPage(queryClient: QueryClient, groupId: string, legislature?: string): Promise<ParliamentRecordLoad> {
+  if (!isGroupIdentifier(groupId)) throw notFound()
+  return loadRecordPage(queryClient, parliamentGroupQuery(groupId, legislature), groupFacts, 'unlisted')
+}
 
 export const loadAgendaPage = (queryClient: QueryClient, agendaKey: string) => loadRecordPage(queryClient, parliamentAgendaQuery(agendaKey), agendaFacts)
 

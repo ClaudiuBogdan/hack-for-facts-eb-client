@@ -190,6 +190,14 @@ describe('what the second review found', () => {
     expect(twice.firmsCount).toBe(1)
   })
 
+  it('keeps rows with shortened names apart, and gives none of them another row’s CUI', () => {
+    const [, coded] = cnir.contracts
+    const named = (id: string, cui: string | null) => ({ ...coded!, id, contractNo: `N${id}`, supplier: { cui, name: 'A*** B***' } })
+    const sheet = procedureSheetOf(readOf({ ...cnir, contracts: [named('1', '30111222'), named('2', null), named('3', '')] }))
+    expect(sheet.contracts.flatMap((contract) => contract.firms.map((firm) => firm.cui || null))).toEqual(['30111222', null, null])
+    expect(sheet.firmsCount).toBe(3)
+  })
+
   it('has no association’s shape without a value its rows share', () => {
     const valueless = procedureSheetOf(readOf({ ...cnir, contracts: cnir.contracts.slice(1, 3).map((row) => ({ ...row, valueRon: null, value: { valueAccepted: false, valueRonComparable: null } })) }))
     expect(valueless.contracts[0]!.sharedValue).toBe(false)

@@ -52,6 +52,13 @@ describe('a contract read from its notice', () => {
     expect(sheet.contract.firms.map((firm) => firm.cui)).toEqual(['18146760', '34570049', '4880340874'])
   })
 
+  it('keeps members with shortened names apart, and gives none of them another member’s CUI', () => {
+    const read = cniRead()
+    const member = (id: string, cui: string | null) => contractRow({ id, supplier: { cui, name: 'A*** B***' } })
+    const apart = contractSheetOf({ ...read, notice: { ...read.notice, rows: [contractRow(), member('1', '30111222'), member('2', null), member('3', null)] } })
+    expect(apart.contract.firms.filter((firm) => firm.name.includes('*')).map((firm) => firm.cui)).toEqual(['30111222', null, null])
+  })
+
   it('is published at three values, this page’s marked, the lowest first', () => {
     expect(sheet.contract.versions.map((version) => [version.value, version.isThis])).toEqual([
       [8451291, true],

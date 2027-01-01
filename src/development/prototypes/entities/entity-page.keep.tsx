@@ -325,7 +325,6 @@ function KeepComposition({
         accountCategory={accountCategory}
         groupBy={primary}
         depth="chapter"
-        currentYear={state.year}
         normalizationOptions={normalizationOptions}
         exportContext={exportContext}
       />

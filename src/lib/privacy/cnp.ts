@@ -37,25 +37,53 @@ function digitTokenAt(text: string, index: number): { readonly digit: string; re
   return null
 }
 
+/** Where the valid CNP that starts at `start` ends; null when the run of digits there is none. */
+function validCnpEnd(text: string, start: number): number | null {
+  let digits = ''
+  let index = start
+  for (let token = digitTokenAt(text, index); token !== null && digits.length <= CNP_LENGTH; token = digitTokenAt(text, index)) {
+    digits += token.digit
+    index += token.width
+  }
+  return isValidCnp(digits) ? index : null
+}
+
+/** Where text may go on after the `%` at `index`: right after it, and after each layer of its escape (`%20`, `%2520`). */
+function startsAfterPercent(text: string, index: number): readonly number[] {
+  const starts = [index + 1]
+  let layered = true
+  for (let at = index + 1; layered && isHex(text[at]) && isHex(text[at + 1]); at += 2) {
+    layered = text.startsWith('25', at)
+    starts.push(at + 2)
+  }
+  return starts
+}
+
+/** The next place to read from: after the run of digits at `index`, else after the escape or the character there. */
+function nextIndex(text: string, index: number): number {
+  let at = index
+  for (let token = digitTokenAt(text, at); token !== null; token = digitTokenAt(text, at)) at += token.width
+  if (at > index) return at
+  return index + (text[index] === '%' && isHex(text[index + 1]) && isHex(text[index + 2]) ? 3 : 1)
+}
+
 /**
  * The [start, end) of each valid CNP among the digit runs of `text`. A digit may be encoded (`%30`–`%39`), so a CNP
- * spelled in escapes is still found and its whole span masked; any other percent escape (`%20`) is a boundary.
+ * spelled in escapes is still found and its whole span masked; any other percent escape, in one layer or several, is a
+ * boundary.
  */
 function validCnpSpans(text: string): ReadonlyArray<readonly [number, number]> {
   const spans: Array<readonly [number, number]> = []
   let index = 0
   while (index < text.length) {
-    if (digitTokenAt(text, index) === null) {
-      index += text[index] === '%' && isHex(text[index + 1]) && isHex(text[index + 2]) ? 3 : 1
-      continue
+    let end: number | null = null
+    for (const start of text[index] === '%' ? [index, ...startsAfterPercent(text, index)] : [index]) {
+      end = validCnpEnd(text, start)
+      if (end === null) continue
+      spans.push([start, end])
+      break
     }
-    const start = index
-    let digits = ''
-    for (let token = digitTokenAt(text, index); token !== null; token = digitTokenAt(text, index)) {
-      digits += token.digit
-      index += token.width
-    }
-    if (digits.length === CNP_LENGTH && isValidCnp(digits)) spans.push([start, index])
+    index = end ?? nextIndex(text, index)
   }
   return spans
 }

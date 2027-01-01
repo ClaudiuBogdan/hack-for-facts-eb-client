@@ -317,6 +317,7 @@ export type ApprovedRecordsInput = {
   readonly rowRoles?: readonly ('DESCRIPTOR' | 'CREDIT')[]
   readonly creditTypes?: readonly BudgetCreditType[]
   readonly capitols?: readonly string[]
+  readonly chapterLevelOnly?: boolean
 }
 
 /** A law form's records as printed, in source order, native thousand lei, every page. */

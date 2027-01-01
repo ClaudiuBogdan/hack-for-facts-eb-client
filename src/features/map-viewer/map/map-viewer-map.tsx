@@ -844,8 +844,10 @@ export function MapViewerMap({
     : null
 
   const frameSize = mapFrameSize({ height, fitWidth, fill })
+  // A failed model's message is the page's: never two on one map.
   let notice: string | null = null
-  if (status === 'unsupported') notice = t`Harta nu poate fi afișată în acest browser.`
+  if (model.status === 'error') notice = null
+  else if (status === 'unsupported') notice = t`Harta nu poate fi afișată în acest browser.`
   else if (status === 'failed' || shapesError) notice = t`Harta nu s-a putut încărca.`
 
   return (

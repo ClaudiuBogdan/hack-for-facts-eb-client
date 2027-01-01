@@ -53,7 +53,7 @@ function buildBill(overrides: Partial<ParliamentBillDetail> = {}) {
     lastUpdatedAt: '2026-06-29T00:00:00+03:00',
     legislatureId: '2026',
     longTitle: 'Propunere legislativă pentru modificarea Legii nr. 77/2016',
-    initiator: { type: 'parlamentar', memberName: 'Popescu Ion' },
+    initiator: { type: 'parlamentar' },
     documents: [],
     timeline: [],
     relatedVotes: [],

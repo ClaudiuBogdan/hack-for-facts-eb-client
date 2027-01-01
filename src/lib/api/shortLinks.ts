@@ -29,11 +29,15 @@ type ApiResponse<T> = ApiSuccess<T> | ApiError;
  * message repeats the code, and its other messages are free text (LOG-001).
  */
 class ShortLinkFailure extends Error {
-  constructor(operation: string, reason?: number | "not authenticated") {
+  constructor(operation: string, readonly reason?: number | "not authenticated") {
     super(reason === undefined ? `${operation} failed` : `${operation} failed: ${reason}`);
     this.name = "ShortLinkFailure";
   }
 }
+
+/** The service answered that it has no such link (404), or that the code can be none (400). Any other failure says nothing of the link. */
+export const isUnknownShortLink = (error: unknown): boolean =>
+  error instanceof ShortLinkFailure && (error.reason === 404 || error.reason === 400);
 
 async function told<T>(operation: string, run: () => Promise<T>): Promise<T> {
   try {
@@ -87,7 +91,7 @@ export async function createShortLink(originalUrl: string): Promise<string> {
 /**
  * Resolve a short link code into the original URL. Public endpoint.
  */
-export async function resolveShortLinkCode(code: string): Promise<string> {
+export async function resolveShortLinkCode(code: string, signal?: AbortSignal): Promise<string> {
   const operation = "Resolve short link";
 
   return told(operation, async () => {
@@ -96,6 +100,7 @@ export async function resolveShortLinkCode(code: string): Promise<string> {
     const response = await fetchPublicApi(endpoint, {
       method: "GET",
       referrerPolicy: API_FETCH_REFERRER_POLICY,
+      ...(signal ? { signal } : {}),
     });
 
     if (!response.ok) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parseAdvanced } from '@/features/national-budget/analytics/lib/analytics-state'
 import { NATIONAL_FACTS, formatFact, formatValue } from './national-facts'
 
 describe('national facts', () => {
@@ -27,9 +28,21 @@ describe('national facts', () => {
     expect(new Set(NATIONAL_FACTS.map((fact) => fact.key)).size).toBe(NATIONAL_FACTS.length)
   })
 
-  it('leads every figure to the platform page on its data', () => {
-    for (const fact of NATIONAL_FACTS) {
-      expect('dataset' in fact.link ? fact.link.dataset : fact.link.budget).toBeTruthy()
-    }
+  it('leads every figure to a page that shows it: the same measure, period and publisher', () => {
+    const links = Object.fromEntries(NATIONAL_FACTS.map(({ key, link }) => [key, link]))
+    expect(links).toEqual({
+      gdp: { release: 'https://ec.europa.eu/eurostat/web/products-euro-indicators/w/2-21102026-ap' },
+      // The year is in the address: without it the page opens the year in progress, with other figures.
+      spending: { budget: { perioada: 2025 } },
+      deficit: { budget: { tip: 'sold', perioada: 2025 } },
+      population: { dataset: 'POP105A' },
+    })
+    // As the budget page itself reads the two addresses.
+    expect(parseAdvanced({ perioada: 2025 })).toMatchObject({ tip: 'cheltuieli', perioada: '2025' })
+    expect(parseAdvanced({ tip: 'sold', perioada: 2025 })).toMatchObject({ tip: 'sold', perioada: '2025' })
+    const gdp = NATIONAL_FACTS.find(({ key }) => key === 'gdp')!
+    // The release has a table for every country: the source line, which everyone sees, says which row holds the figure.
+    expect(JSON.stringify(gdp.source)).toContain('Eurostat · România, GDP mp, 2025 · prețuri curente, provizoriu')
+    expect(gdp.publication).toContain('Eurostat')
   })
 })

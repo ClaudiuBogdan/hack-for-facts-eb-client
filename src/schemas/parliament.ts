@@ -17,6 +17,9 @@ export const VoteOutcomeSchema = z.enum(VOTE_OUTCOMES);
 export const VoteKindSchema = z.enum(VOTE_KINDS);
 export const BillTypeSchema = z.enum(BILL_TYPES);
 export const BillCurrentLocationSchema = z.enum(BILL_CURRENT_LOCATIONS);
+/** A bill's stage, from the data side's lifecycle projection: the value the status filter matches and the counts group by. */
+export const BillStatusSchema = z.enum(["in_progress", "promulgated", "rejected", "withdrawn", "lapsed", "unknown"]);
+export type BillStatus = z.infer<typeof BillStatusSchema>;
 
 export const ParliamentChamberSchema = z.enum(["camera", "senat"]);
 export type ParliamentChamber = z.infer<typeof ParliamentChamberSchema>;
@@ -79,10 +82,11 @@ export const ParliamentGroupSchema = z.object({
 export type ParliamentGroup = z.infer<typeof ParliamentGroupSchema>;
 
 /**
- * How a group voted, and how united it was, over a bounded window of votes.
+ * How a group voted over a bounded window of votes.
  *
- * `cohesionIndex` runs 0–1: 1 means every member of the group cast the same
- * ballot on every vote in the window. Every percentage is a share of the
+ * `cohesionIndex` runs 0–1: |for − against| / (for + against) over the ballots
+ * of the whole window. It does not say whether the group voted together, so no
+ * page shows it (PDL-017). Every percentage is a share of the
  * group's BALLOT SLOTS in that window, so the four add up to 100 — `absentPct`
  * is "did not vote", which the source records but does not explain.
  *
@@ -211,7 +215,8 @@ export const ParliamentCommitteeDetailSchema = ParliamentCommitteeSchema.extend(
   {
     /** Roster rows (each carries the `member` ref). */
     members: z.array(ParliamentCommitteeMembershipSchema),
-    linkedBills: z.array(z.lazy(() => ParliamentBillSummarySchema)),
+    /** Each with its stage as the server serves it: this read has no steps to tell where a bill is. */
+    linkedBills: z.array(z.lazy(() => ParliamentBillSummarySchema.extend({ status: BillStatusSchema }))),
     linkedBillsTotal: z.number().int().nonnegative(),
     meetingsCount: z.number().int().nonnegative(),
   },
@@ -563,17 +568,13 @@ export const ParliamentVoteCoverageRangeSchema = z.object({
   to: z.string(),
 });
 
-export const ParliamentVoteGapStatusSchema = z.enum([
-  "FAILED",
-  "SKIPPED",
-  "PARSER_EMPTY",
-  "PROVISIONAL",
-  "SOURCE_LIMITED",
-]);
-
 export const ParliamentVoteCoverageGapSchema = z.object({
   date: z.string(),
-  status: ParliamentVoteGapStatusSchema,
+  /**
+   * `FAILED`, `SKIPPED`, `PARSER_EMPTY`, `PROVISIONAL`, `SOURCE_LIMITED`. Open for the same reason as a step's
+   * `linkKind`: a later status is still a gap, and must not blank the whole calendar.
+   */
+  status: z.string(),
   reason: z.string().nullable(),
 });
 
@@ -1384,6 +1385,8 @@ export type BillStageStatus = z.infer<typeof BillStageStatusSchema>;
 export const ParliamentBillSummarySchema = z.object({
   billId: z.string(),
   number: z.string(),
+  /** Every complete registration number of the bill: `PL-x 406/2024`, `L337/2024`. For a search; pages print `number`. */
+  references: z.array(z.string()).optional(),
   title: z.string(),
   /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
   titleMissing: z.boolean().optional(),
@@ -1470,8 +1473,9 @@ export type ParliamentBillPassage = z.infer<typeof ParliamentBillPassageSchema>;
 export const ParliamentBillInitiatorSchema = z.object({
   type: z.enum(["guvern", "parlamentar", "cetateni"]),
   departmentName: z.string().optional(),
-  memberId: z.string().optional(),
-  memberName: z.string().optional(),
+  /** All members listed as initiators; `members` holds only the first three, in the served order. */
+  memberCount: z.number().int().nonnegative().optional(),
+  members: z.array(z.object({ memberId: z.string(), memberName: z.string() })).optional(),
 });
 export type ParliamentBillInitiator = z.infer<
   typeof ParliamentBillInitiatorSchema
@@ -1577,9 +1581,10 @@ export const ParliamentBillTimelineStepSchema = z.object({
    * for an attached document or committee anchor, not for a procedural event —
    * it folds under `parentPosition` instead of standing as a step of its own.
    * Null when the derive has not classified the row: render it as a step rather
-   * than hiding it.
+   * than hiding it. A kind this page does not know reads as not classified: it
+   * must not blank the bill.
    */
-  rowKind: z.enum(["step", "attachment", "unclassified"]).optional(),
+  rowKind: z.enum(["step", "attachment", "unclassified"]).optional().catch(undefined),
   parentPosition: z.number().int().optional(),
   /** Typed procedural kind, or absent when it was never established. */
   stepKind: z.string().optional(),
@@ -1600,6 +1605,8 @@ export const ParliamentBillLawMilestoneSchema = z.object({
   actTitle: z.string().optional(),
   /** The day of the promulgation decree, `YYYY-MM-DD`; not the day of the Official Gazette. */
   promulgatedAt: z.string().optional(),
+  /** Whose steps gave the day; absent where the API does not say. The two chambers print different days for some laws. */
+  promulgatedAtSource: ParliamentChamberSchema.optional(),
   /** The Chamber's steps were read and hold no day of promulgation. Absent for a bill without them, or where the API does not say why. */
   promulgationDayMissing: z.boolean().optional(),
 });

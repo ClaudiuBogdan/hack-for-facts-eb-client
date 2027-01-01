@@ -23,6 +23,7 @@ let isPending = false
 const refetchAllNotificationsMock = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: () => false,
   Link: ({
     children,
     to,

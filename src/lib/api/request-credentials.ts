@@ -8,7 +8,7 @@ export const GRAPHQL_API_PATH = '/api/v1/graphql'
 
 /** These are the API routes the web app calls with a session. */
 export function isBackendPath(path: string): boolean {
-  return path === '/graphql' || path === GRAPHQL_API_PATH || path === '/api/ins/dataset-requests' ||
+  return path === '/graphql' || path === GRAPHQL_API_PATH || path === '/api/ins/dataset-requests' || path === '/api/v1/ngos/finder/export' ||
     /^\/api\/v1\/(?:admin\/campaigns|advanced-map-analytics|advanced-map-datasets|agent|campaigns|learning|legal\/analytics|notifications|short-links)(?:\/|$)/u.test(path)
 }
 

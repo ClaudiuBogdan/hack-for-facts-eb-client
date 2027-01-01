@@ -9,10 +9,14 @@ import { queryOf } from '../../lib/analytics-model'
 import type { Namer } from '../../lib/analytics-text'
 import { AnalyticsHead } from './analytics-head'
 
+/** The page's language, as its links keep it. */
+const address = vi.hoisted(() => ({ language: undefined as { readonly lang: 'en' } | undefined }))
+vi.mock('@/lib/hooks/use-link-language', () => ({ useLinkLanguage: () => address.language }))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
-  Link: ({ children, className }: { readonly children: ReactNode; readonly className?: string }) => (
-    <a href="/procurement" className={className}>
+  Link: ({ children, className, search }: { readonly children: ReactNode; readonly className?: string; readonly search?: unknown }) => (
+    <a href="/procurement" className={className} data-search={JSON.stringify(search ?? {})}>
       {children}
     </a>
   ),
@@ -85,6 +89,13 @@ describe('the procurement analytics head, as the companies analysis has it', () 
   it('keeps the period dropdown while the period is read, and when its read fails', () => {
     renderHead({ tip: 'directe' }, answerWith({ period: null, cutoff: null, cutoffFailed: true }))
     expect(screen.getByRole('button', { name: /Perioada/u })).toBeTruthy()
+  })
+
+  it('keeps the reader’s language on the way back', () => {
+    address.language = { lang: 'en' }
+    renderHead({ tip: 'directe' }, answerWith({}))
+    address.language = undefined
+    expect(screen.getByRole('link', { name: 'Achiziții publice' }).dataset.search).toBe('{"lang":"en"}')
   })
 
   it('renders the same head on the server', () => {

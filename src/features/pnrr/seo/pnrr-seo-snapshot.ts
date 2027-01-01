@@ -47,13 +47,6 @@ export function buildPnrrSeoSnapshotFromProjects(params: {
   const { projects } = params
   const filteredProjects = filterProjectsBySearch(projects, params.search ?? {})
   const aggregates = computeAggregates(filteredProjects)
-  const anomalyCount = Object.values(aggregates.anomalyCounts).reduce(
-    (sum, item) => sum + item.count,
-    0,
-  )
-  const dataQualitySignalCount = Object.values(
-    aggregates.dataQualitySignalCounts,
-  ).reduce((sum, item) => sum + item.count, 0)
 
   return {
     lastUpdated: null,
@@ -74,8 +67,7 @@ export function buildPnrrSeoSnapshotFromProjects(params: {
     missingFinancialProgressPercent: toFiniteNumber(
       aggregates.missingFinProgressPercent,
     ),
-    anomalyCount,
-    dataQualitySignalCount,
+    comparedProjectCount: aggregates.comparedProjectCount,
     topComponents: sortSeoItems(
       Object.entries(aggregates.componentStats).map(([code, stats]) => ({
         id: code,

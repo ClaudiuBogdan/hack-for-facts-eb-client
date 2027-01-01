@@ -15,7 +15,6 @@ const facts: PnrrLiveHeadFacts = {
   releaseState: "degraded",
   mipeProjectsAsOf: "2026-10-15T00:00:00Z",
   ordsPaymentsCaptureAsOf: "2026-11-13T06:17:28Z",
-  reportedProjectCount: 21710,
 };
 
 type Head = ReturnType<typeof buildPnrrLiveRouteHead>;
@@ -63,9 +62,12 @@ describe("buildPnrrLiveRouteHead", () => {
     expect(dataset(head)).toMatchObject({
       identifier: facts.releaseId,
       dateModified: "2026-10-15",
-      measurementTechnique:
-        "21710 projects as reported by MIPE in the active release.",
     });
+    // A count is no technique, and the page shows no ORDS date: the head promises neither.
+    expect(dataset(head)).not.toHaveProperty("measurementTechnique");
+    expect(metaContent(head, "description")).not.toMatch(/ORDS/u);
+    // Allocated, received and paid are national; a component or a county has its projects.
+    expect(metaContent(head, "description")).toMatch(/national totals allocated, received and paid, where available, and the projects reported by MIPE, by component, county and beneficiary\.$/u);
     expect(JSON.stringify(dataset(head))).not.toContain("2026-11-13");
   });
 
@@ -105,7 +107,7 @@ describe("buildPnrrLiveRouteHead", () => {
 
   it("shows no share card for an abstained release", () => {
     const head = buildPnrrLiveRouteHead({
-      facts: { ...facts, releaseState: "abstained", reportedProjectCount: null },
+      facts: { ...facts, releaseState: "abstained" },
       locale: "ro",
       translator,
       siteUrl: SITE,

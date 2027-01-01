@@ -4,6 +4,7 @@ import { X } from "lucide-react"
 import { t } from "@lingui/core/macro"
 
 import { cn } from "@/lib/utils"
+import { useReturnFocus } from "./use-return-focus";
 
 const Dialog = DialogPrimitive.Root
 
@@ -33,7 +34,9 @@ const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     hideCloseButton?: boolean;
   }
->(({ className, hideCloseButton = false, children, ...props }, ref) => (
+>(({ className, hideCloseButton = false, children, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
+  return (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -44,6 +47,7 @@ const DialogContent = React.forwardRef<
         !hideCloseButton && "max-md:[&_[data-dialog-title]]:pr-8",
         className
       )}
+      {...returnFocus}
       {...props}
     >
       {children}
@@ -55,7 +59,8 @@ const DialogContent = React.forwardRef<
       )}
     </DialogPrimitive.Content>
   </DialogPortal>
-));
+  );
+});
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({

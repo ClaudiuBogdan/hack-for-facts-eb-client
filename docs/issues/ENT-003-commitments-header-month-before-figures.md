@@ -36,3 +36,5 @@ the two cannot differ.
 
 - 2026-12-14 · filed · the header fix left commitments on the registry. Recorded as a known limitation in entity-header.md, and
   root asked to file it (P3).
+- 2026-12-31 · checked in the code · still unmeasured. The native commitments view reads its own first and last report month for the selected year
+  (`native-commitments-view.tsx`), which does not settle the newest month over all years (client-entity-groups).

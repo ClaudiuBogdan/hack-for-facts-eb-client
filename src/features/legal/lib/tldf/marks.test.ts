@@ -122,6 +122,35 @@ describe('mark slicing edge cases (synthetic)', () => {
     expect(actionableMark(nested ?? { text: '', marks: [] })?.ordinal).toBe(1)
   })
 
+  it('a long mark still covers what follows a short one inside it', () => {
+    // A struck article of a hundred characters with one word in italics: the runs after that word are struck too.
+    const index = buildMarkIndex([{ ordinal: 0, kind: 'struck', span: [0, 100] }, { ordinal: 1, kind: 'italic', span: [10, 20] }], false)
+    const after = sliceRun(index, run('dispoziție', 30))
+    expect(after.segments.flatMap((segment) => segment.marks.map((one) => one.kind))).toEqual(['struck'])
+  })
+
+  it('gives each stretch of a long text the marks that a plain look through all of them gives', () => {
+    // 3,000 marks over 40,000 characters, nested, crossing and empty; the same sequence on every run.
+    let seed = 7
+    const next = (below: number) => (seed = (seed * 48271) % 2147483647) % below
+    const marks: TldfMark[] = Array.from({ length: 3000 }, (_, ordinal) => {
+      const start = next(40000)
+      return { ordinal, kind: 'italic', span: [start, start + (ordinal % 50 === 0 ? next(20000) : next(40))] }
+    })
+    const index = buildMarkIndex(marks, false)
+    for (let start = 0; start < 40000; start += 797) {
+      const text = 'x'.repeat(200)
+      let at = start
+      for (const segment of sliceRun(index, run(text, start)).segments) {
+        const end = at + segment.text.length
+        const plain = marks.filter((one) => one.span[0] < end && one.span[1] > at).map((one) => one.ordinal)
+        expect(segment.marks.map((one) => one.ordinal).sort((a, b) => a - b)).toEqual(plain)
+        at = end
+      }
+      expect(at).toBe(start + 200)
+    }
+  })
+
   it('a mark spanning past the run is clipped to the run window', () => {
     const index = buildMarkIndex([mark(0, 4, 20)], false)
     const sliced = sliceRun(index, run('abcdefgh', 0))

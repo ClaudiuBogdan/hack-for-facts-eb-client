@@ -78,7 +78,8 @@ surface. The switch is one constant, `LEGAL_ACT_TEXT_OPEN` (`src/features/legal/
   - Today's AI text leaves the description, because it is the same text on every act, individual ones included.
   - With `LEGAL_ACT_TEXT_OPEN`, the AI `description` comes back, clamped at a word.
 - **Canonical, hreflang ro/en/x-default, `og:*` and `twitter:*` of the page, `og:locale`.**
-- **Variants (D1):** `?doc=` (another form's text) and `?nod=` (a jump into the text) are `noindex,follow` with no
+- **Variants (D1):** `?doc=` (another form's text), `?nod=` (a jump into the text) and `?de=` (the changes recorded
+  since a day) are `noindex,follow` with no
   canonical. The bare act URL is the indexed page.
 - **JSON-LD** (indexed pages only): a `WebPage` with a breadcrumb (Acasă › Legislație › the act), `about` the act;
   and a schema.org `Legislation`:
@@ -229,8 +230,8 @@ with the LLM text to how to use the site and so on."
 - So on most open acts layout A falls back to the AI summary. personal-data's position (4 Dec): the AI summary, like
   the text, waits for (c), which the owner has not approved. Until (c) or a new decision, an open act with no subject
   draws the textless card.
-- personal-data's follow-up for client-legislation: once `indexing` is served, `get_act_provision` should not be
-  offered on CLOSED acts, as closed company pages offer no tools.
+- `get_act_provision` is offered only on an act the signal says is OPEN (31 Dec 2026); a missing, late or contradictory
+  signal counts as closed, and so does one that is being read again until its answer comes.
 
 ## 12. The server's signal is live, and the owner's noindex scope (4 Dec 2026)
 

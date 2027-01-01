@@ -7,7 +7,7 @@ import { serializeForInlineScript } from '@/lib/inline-script-json'
 import { breadcrumbList, localizedPageUrl } from '@/lib/page-head'
 import type { NgoOrganization, NgoStatement } from './api'
 import { keyFigures, latestStatement, needsReview, placeOf } from './model'
-import { categoryLabel, isMasked, organizationName, purposeText } from './words'
+import { categoryLabel, isMasked, organizationName, publishedNameOf, purposeText } from './words'
 
 /** Where a search engine cuts a description. */
 const DESCRIPTION_LENGTH = 160
@@ -40,7 +40,10 @@ export function buildNgoProfileHead(
 
   const translate = (descriptor: MessageDescriptor) => translator._(descriptor)
   const name = organizationName(organization, translate)
-  const title = `${name} — Transparenta.eu`
+  // Names repeat in the register: the code tells two organisations apart, as on a company's page. It stands beside a name only.
+  const code = organization.cui ? `CIF ${organization.cui}` : organization.registryNumber
+  const published = publishedNameOf(organization)
+  const title = [name, published && !isMasked(published) ? code : null, 'Transparenta.eu'].filter(Boolean).join(' — ')
   const category = categoryLabel(organization.category, translate)
   const place = placeOf(organization)
   const cui = organization.cui

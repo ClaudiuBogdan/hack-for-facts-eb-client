@@ -363,7 +363,7 @@ vi.mock('@/components/commitments/IntervalTable', () => ({
 }))
 
 vi.mock('@/components/entities/views/native-commitments-view', () => ({
- NativeCommitmentsView: (props: {entity?:{cui?:string};currentYear:number;reportType:string}) => <div data-testid="native-commitments-dashboard">{props.entity?.cui}:{props.currentYear}:{props.reportType}</div>,
+ NativeCommitmentsView: (props: {entity?:{cui?:string};currentYear:number;reportType:string;reportTypeLabel?:string;onReportTypeToggle?:()=>void;headerSlot?:React.ReactNode}) => <div data-testid="native-commitments-dashboard" data-switch={props.onReportTypeToggle ? 'offered' : 'none'}>{props.entity?.cui}:{props.currentYear}:{props.reportType}<button type="button" onClick={props.onReportTypeToggle}>{props.reportTypeLabel}</button>{props.headerSlot}</div>,
 }))
 vi.mock('@/components/entities/views/Commitments', () => ({
   CommitmentsView: (props: any) => (
@@ -737,6 +737,16 @@ const DEFAULT_PAGE_STATE: ChallengeEntityAnalysisPageState = {
   mapPreviewKey: DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY,
 }
 
+/** The short identity read of the views that load no budget details. */
+function mockEntityIdentity(identity: Record<string, unknown>) {
+  runtimeApiMode.value = 'redesign'
+  const ordinaryQuery = useQueryMock.getMockImplementation()
+  useQueryMock.mockImplementation((options: any) => options.queryKey?.[0] === 'entityIdentity' ? {
+    data: options.select({ cui: '12345678', name: 'Entity', is_uat: false, uat: null, ...identity }),
+    isLoading: false, isFetching: false, isError: false, isSuccess: true, isPlaceholderData: false, error: null, refetch: vi.fn(),
+  } : ordinaryQuery?.(options))
+}
+
 function renderAnalysisPage(
   props: {
     readonly onStateChange?: (patch: Partial<ChallengeEntityAnalysisPageState>) => void
@@ -754,6 +764,7 @@ function renderAnalysisPage(
     readonly ssrLoaderPayload?: {
       readonly entitySeoSnapshot?: {
         readonly defaultReportType?: string | null
+        readonly ownReportType?: string
         readonly entityType?: string | null
       }
       readonly ssrEntityDetailsParams?: Record<string, unknown>
@@ -1276,6 +1287,76 @@ describe('ChallengeEntityAnalysisPage', () => {
     expect(screen.queryByTestId('commitments-view')).not.toBeInTheDocument()
     expect(useEntityDetailsMock).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ enabled: false }))
     expect(useEntityExecutionLineItemsMock).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }), expect.anything())
+  })
+
+  it.each([
+    ['the report the route read, a secondary creditor', false, 'PRINCIPAL_AGGREGATED', undefined, { defaultReportType: 'SECONDARY_AGGREGATED' }, 'SECONDARY_AGGREGATED'],
+    ['the report the route read, an institution that funds no other', false, 'PRINCIPAL_AGGREGATED', undefined, { defaultReportType: 'DETAILED' }, 'DETAILED'],
+    ['its own report when the route read none (the INS view came first)', false, 'PRINCIPAL_AGGREGATED', 'SECONDARY_AGGREGATED', {}, 'SECONDARY_AGGREGATED'],
+    ['its own report when the route last read another one', false, 'PRINCIPAL_AGGREGATED', undefined, { defaultReportType: 'DETAILED', ownReportType: 'SECONDARY_AGGREGATED' }, 'SECONDARY_AGGREGATED'],
+    ['the report the address names, whatever its own', true, 'PRINCIPAL_AGGREGATED', 'DETAILED', { defaultReportType: 'DETAILED' }, 'PRINCIPAL_AGGREGATED'],
+  ] as const)('opens the commitments on %s', async (_case, hasExplicitReportType, reportType, entity_report_type, entitySeoSnapshot, asked) => {
+    mockEntityIdentity({ entity_report_type })
+    renderAnalysisPage({ pageVariant: 'entities', hasExplicitReportType, ssrLoaderPayload: { entitySeoSnapshot }, state: { activeView: 'commitments', reportType } })
+    expect(await screen.findByTestId('native-commitments-dashboard')).toHaveTextContent(`12345678:2025:${asked}`)
+  })
+
+  it.each([
+    ['PRINCIPAL_AGGREGATED', /agregate la nivel de ordonator principal/],
+    ['SECONDARY_AGGREGATED', /agregate la nivel de ordonator secundar/],
+    ['DETAILED', /Instituțiile finanțate prin ea nu sunt incluse/],
+  ] as const)('says of a secondary creditor what the shown report holds (%s)', async (reportType, words) => {
+    mockEntityIdentity({ entity_report_type: 'SECONDARY_AGGREGATED' })
+    renderAnalysisPage({ pageVariant: 'entities', hasExplicitReportType: true, state: { activeView: 'commitments', reportType } })
+    expect(await screen.findByTestId('native-commitments-dashboard')).toHaveTextContent(words)
+  })
+
+  it('offers no switch to a report an institution that funds no other never makes, and still leads back from it', async () => {
+    mockEntityIdentity({ entity_report_type: 'DETAILED' })
+    renderAnalysisPage({ pageVariant: 'entities', hasExplicitReportType: false, state: { activeView: 'commitments', reportType: 'PRINCIPAL_AGGREGATED' } })
+    expect(await screen.findByTestId('native-commitments-dashboard')).toHaveTextContent('12345678:2025:DETAILED')
+    expect(screen.getByTestId('native-commitments-dashboard')).toHaveAttribute('data-switch', 'none')
+    cleanup()
+    renderAnalysisPage({ pageVariant: 'entities', hasExplicitReportType: true, state: { activeView: 'commitments', reportType: 'PRINCIPAL_AGGREGATED' } })
+    expect(await screen.findByTestId('native-commitments-dashboard')).toHaveAttribute('data-switch', 'offered')
+    fireEvent.click(screen.getByRole('button', { name: 'Arată doar entitatea' }))
+    expect(screen.getByTestId('native-commitments-dashboard')).toHaveTextContent('12345678:2025:DETAILED')
+    expect(screen.getByTestId('native-commitments-dashboard')).toHaveAttribute('data-switch', 'none')
+  })
+
+  it('promises no other report, and no filter to reset, where the detailed report is the only one', async () => {
+    useEntityDetailsMock.mockReturnValue({
+      data: { ...detailedEntityDetails, default_report_type: 'DETAILED', entity_report_type: 'DETAILED', entity_type: 'education', is_uat: false, parents: [] },
+      isLoading: false, isError: false, error: null, refetch: vi.fn(),
+    })
+    renderAnalysisPage({ entityCui: '44556677', languageQuery: 'en', pageVariant: 'entities', hasExplicitReportType: true, state: { reportType: 'DETAILED' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read more' }))
+    expect(screen.getByText(/In practice, this view is useful/)).toBeInTheDocument()
+    expect(screen.queryByText(/If you switch back to the aggregate view/)).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Show extra options' }))
+    expect(screen.queryByRole('button', { name: 'Reset filters' })).not.toBeInTheDocument()
+  })
+
+  it('leads the commitments of a secondary creditor back from the detailed report to its own', async () => {
+    mockEntityIdentity({ entity_report_type: 'SECONDARY_AGGREGATED' })
+    renderAnalysisPage({ pageVariant: 'entities', hasExplicitReportType: true, state: { activeView: 'commitments', reportType: 'DETAILED' } })
+    expect(await screen.findByTestId('native-commitments-dashboard')).toHaveTextContent('12345678:2025:DETAILED')
+    fireEvent.click(screen.getByRole('button', { name: 'Arată raport ordonator secundar' }))
+    expect(screen.getByTestId('native-commitments-dashboard')).toHaveTextContent('12345678:2025:SECONDARY_AGGREGATED')
+  })
+
+  it.each([
+    [true, /Totalurile includ atât primăria/],
+    [false, /Totalurile includ atât angajamentele raportate direct de entitate/],
+  ])('says of the commitments whose they are (city hall: %s)', async (is_uat, words) => {
+    runtimeApiMode.value = 'redesign'
+    const ordinaryQuery = useQueryMock.getMockImplementation()
+    useQueryMock.mockImplementation((options: any) => options.queryKey?.[0] === 'entityIdentity' ? {
+      data: options.select({ cui: '12345678', name: 'Entity', is_uat, uat: { id: 1, level: 'uat' } }),
+      isLoading: false, isFetching: false, isError: false, isSuccess: true, isPlaceholderData: false, error: null, refetch: vi.fn(),
+    } : ordinaryQuery?.(options))
+    renderAnalysisPage({ state: { activeView: 'commitments', reportType: 'PRINCIPAL_AGGREGATED' } })
+    expect(await screen.findByTestId('native-commitments-dashboard')).toHaveTextContent(words)
   })
 
   it.each([false, true])(
@@ -4179,9 +4260,10 @@ describe('ChallengeEntityAnalysisPage', () => {
         ssrPlaceholder: undefined,
       },
     )
+    // It makes no other report: a switch would open an empty page.
     expect(
-      screen.getByRole('button', { name: 'Show entity and institutions' }),
-    ).toBeInTheDocument()
+      screen.queryByRole('button', { name: 'Show entity and institutions' }),
+    ).not.toBeInTheDocument()
     expect(
       screen.getByText(/reported directly by this entity/),
     ).toBeInTheDocument()
@@ -4233,6 +4315,8 @@ describe('ChallengeEntityAnalysisPage', () => {
         ssrPlaceholder: undefined,
       },
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Read more' })) // the short report line stands before the paragraph
+    expect(screen.getByText(/at the secondary-creditor level/)).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Show only this entity' }),
     ).toBeInTheDocument()
@@ -4241,6 +4325,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     ).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show only this entity' }))
+    expect(screen.getByText(/Institutions financed through it are not included/)).toBeInTheDocument()
 
     expect(useEntityExecutionLineItemsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -4308,6 +4393,16 @@ describe('ChallengeEntityAnalysisPage', () => {
         ssrPlaceholder: undefined,
       },
     )
+  })
+
+  it('leads back from the detailed report to the one the institution itself makes', () => {
+    useEntityDetailsMock.mockReturnValue({
+      data: { ...detailedEntityDetails, default_report_type: 'DETAILED', entity_report_type: 'SECONDARY_AGGREGATED', entity_type: 'public_order', is_uat: false, parents: [] },
+      isLoading: false, isError: false, error: null, refetch: vi.fn(),
+    })
+    renderAnalysisPage({ entityCui: '55667788', languageQuery: 'en', pageVariant: 'entities', hasExplicitReportType: true, state: { reportType: 'DETAILED' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show secondary-creditor report' }))
+    expect(useEntityExecutionLineItemsMock).toHaveBeenLastCalledWith(expect.objectContaining({ reportType: 'SECONDARY_AGGREGATED' }), expect.anything())
   })
 
   it('uses the secondary aggregate option after loading an explicit detailed URL', async () => {

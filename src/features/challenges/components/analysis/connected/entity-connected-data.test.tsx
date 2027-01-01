@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { portfolioFixture } from '@/features/public-enterprises/lib/test/portfolio-fixture'
-import { largestProjects, orderStatuses, pnrrStatusLabel, pnrrTone, sumDecimals, useEntityEnterprises, useEntityPnrr } from './entity-connected-data'
+import { largestProjects, orderStatuses, pnrrStatusLabel, pnrrTone, SEVERAL_STATES, sumDecimals, useEntityEnterprises, useEntityPnrr } from './entity-connected-data'
 
 const portfolio = vi.hoisted(() => ({ has: true, fetch: vi.fn() }))
 vi.mock('@/features/public-enterprises/lib/authority-portfolio-links', () => ({ hasPortfolio: () => portfolio.has }))
@@ -106,6 +106,23 @@ describe('useEntityPnrr', () => {
     expect(ready.data.projectCount).toBe(2)
     expect(ready.data.value).toEqual({ value: '30.50', covered: 2, complete: true })
     expect(ready.data.paid).toEqual({ kind: 'withheld' })
+  })
+
+  it('counts a project with rows in two states once, apart, so that the parts add up to the projects', () => {
+    const statuses = [{ value: 'FINALIZAT', count: 1 }, { value: 'ÎN IMPLEMENTARE', count: 2 }]
+    const partsOf = () => (renderHook(() => useEntityPnrr('2842889'), { wrapper }).result.current as { readonly data: { readonly statuses: unknown } }).data.statuses
+    pnrr.facets = { data: { totalCount: 2, statuses } }
+    pnrr.projects = { data: { edges: [{ node: project('a', '10.5') }, { node: { ...project('b', '20'), status: null } }], pageInfo: { hasNextPage: false } } }
+    expect(partsOf()).toEqual([{ value: 'ÎN IMPLEMENTARE', count: 1 }, { value: SEVERAL_STATES, count: 1 }])
+
+    // Until the list is read, or where it is cut, no parts rather than parts that add up to more.
+    pnrr.projects = { isPending: true }
+    expect(partsOf()).toEqual([])
+    pnrr.projects = { data: { edges: [{ node: project('a', '10.5') }], pageInfo: { hasNextPage: true } } }
+    expect(partsOf()).toEqual([])
+    // Every project in one state: the counts are right as they come.
+    pnrr.facets = { data: { totalCount: 3, statuses } }
+    expect(partsOf()).toEqual(statuses)
   })
 
   it('reads the project list only once the facets name some projects', () => {

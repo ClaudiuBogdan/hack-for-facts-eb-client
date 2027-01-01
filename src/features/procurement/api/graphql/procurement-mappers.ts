@@ -27,7 +27,6 @@ import {
   type ContractModificationRecord,
   type ContractRecord,
   type DirectAcquisitionRecord,
-  type MonthlyPoint,
   type Party,
   type ProcedureRecord,
   type ProcurementGrain,
@@ -384,23 +383,6 @@ export function mapCategoryBucket(
   })
 }
 
-export function mapMonthly(
-  countBlock: RawProcurementAggregates['recordSeries'][number],
-  // Absent on counts-only populations (no value series is requested).
-  valueBlock: RawProcurementAggregates['recordSeries'][number] | undefined,
-): MonthlyPoint[] {
-  const values = new Map(
-    (valueBlock?.points ?? []).map((point) => [point.bucket, point.value]),
-  )
-  return (countBlock.points ?? []).map((point) => ({
-    month: point.bucket,
-    flowCount: requiredCount(point.value, 'record series point'),
-    amountRonSum: values.get(point.bucket) ?? null,
-    amountPresentCount: null,
-    amountMissingCount: null,
-  }))
-}
-
 export function mapGrainAnalytics(
   aggregates: RawProcurementAggregates,
   divisions: readonly RawProcurementCpvDivision[],
@@ -413,16 +395,6 @@ export function mapGrainAnalytics(
   const authorities = optionalBlockForGrain(aggregates.authorities, grain)
   const suppliers = optionalBlockForGrain(aggregates.suppliers, grain)
   const categories = optionalBlockForGrain(aggregates.categories, grain)
-  const recordSeries = blockForGrain(
-    aggregates.recordSeries,
-    grain,
-    'recordSeries',
-  )
-  const valueSeries = blockForGrain(
-    aggregates.valueSeries,
-    grain,
-    'valueSeries',
-  )
   return {
     grain: procurementAnalysisGrainSchema.parse(grain),
     stats,
@@ -435,7 +407,6 @@ export function mapGrainAnalytics(
     topCategories: (categories?.buckets ?? []).map((bucket) =>
       mapCategoryBucket(bucket, grain, divisions),
     ),
-    monthly: mapMonthly(recordSeries, valueSeries),
     meta: {
       authoritiesRankedBy:
         authorities?.rankedBy === 'count' || authorities?.rankedBy === 'value'
@@ -452,8 +423,6 @@ export function mapGrainAnalytics(
       authorities: authorities ? mapAnswerMeta(authorities.meta) : null,
       suppliers: suppliers ? mapAnswerMeta(suppliers.meta) : null,
       categories: categories ? mapAnswerMeta(categories.meta) : null,
-      recordSeries: mapAnswerMeta(recordSeries.meta),
-      valueSeries: mapAnswerMeta(valueSeries.meta),
     },
   }
 }

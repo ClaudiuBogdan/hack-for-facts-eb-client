@@ -27,7 +27,6 @@ const createAdvancedMapAnalyticsSnapshotMock = vi.fn();
 const deleteAdvancedMapAnalyticsMapMock = vi.fn();
 const getAdvancedMapAnalyticsMapMock = vi.fn();
 const getAdvancedMapAnalyticsSnapshotMock = vi.fn();
-const getPublicAdvancedMapAnalyticsMapMock = vi.fn();
 const listAdvancedMapAnalyticsMapsMock = vi.fn();
 const listAdvancedMapAnalyticsSnapshotsMock = vi.fn();
 const updateAdvancedMapAnalyticsMapMock = vi.fn();
@@ -39,7 +38,6 @@ vi.mock('@/features/advanced-map-analytics/api/advanced-map-analytics-api', () =
   deleteAdvancedMapAnalyticsMap: (...args: unknown[]) => deleteAdvancedMapAnalyticsMapMock(...args),
   getAdvancedMapAnalyticsMap: (...args: unknown[]) => getAdvancedMapAnalyticsMapMock(...args),
   getAdvancedMapAnalyticsSnapshot: (...args: unknown[]) => getAdvancedMapAnalyticsSnapshotMock(...args),
-  getPublicAdvancedMapAnalyticsMap: (...args: unknown[]) => getPublicAdvancedMapAnalyticsMapMock(...args),
   listAdvancedMapAnalyticsMaps: (...args: unknown[]) => listAdvancedMapAnalyticsMapsMock(...args),
   listAdvancedMapAnalyticsSnapshots: (...args: unknown[]) => listAdvancedMapAnalyticsSnapshotsMock(...args),
   updateAdvancedMapAnalyticsMap: (...args: unknown[]) => updateAdvancedMapAnalyticsMapMock(...args),
@@ -120,7 +118,6 @@ describe('use-advanced-map-analytics public cache key behavior', () => {
     deleteAdvancedMapAnalyticsMapMock.mockReset();
     getAdvancedMapAnalyticsMapMock.mockReset();
     getAdvancedMapAnalyticsSnapshotMock.mockReset();
-    getPublicAdvancedMapAnalyticsMapMock.mockReset();
     listAdvancedMapAnalyticsMapsMock.mockReset();
     listAdvancedMapAnalyticsSnapshotsMock.mockReset();
     updateAdvancedMapAnalyticsMapMock.mockReset();

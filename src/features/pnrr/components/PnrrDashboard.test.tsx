@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  usePnrrAnomalyModel,
+  usePnrrComparisonModel,
   usePnrrBeneficiaryPage,
   usePnrrFilterFacets,
   usePnrrMapModel,
@@ -13,11 +13,13 @@ import { usePnrrLiveStatus } from "../hooks/use-pnrr-live-data";
 import { usePnrrFilterState } from "../hooks/usePnrrFilterState";
 import { computeAggregates } from "../lib/data-transform";
 import {
+  FIXTURE_EXCHANGE_RATES,
   FIXTURE_RELEASE_ID,
   makeFixtureRelease,
 } from "../lib/pnrr-api-snapshot.fixture";
 import { usePnrrDashboardReleaseId } from "../lib/pnrr-release-context";
 import { PnrrDashboard } from "./PnrrDashboard";
+import type { PnrrInfoSheet } from "./filters/PnrrInfoSheet";
 import type {
   PnrrServerOverview,
   PnrrWorkerProjectPage,
@@ -48,7 +50,7 @@ vi.mock("../hooks/usePnrrData", () => ({
   usePnrrServerOverview: vi.fn(),
   usePnrrProjectPage: vi.fn(),
   usePnrrBeneficiaryPage: vi.fn(),
-  usePnrrAnomalyModel: vi.fn(),
+  usePnrrComparisonModel: vi.fn(),
   usePnrrMapModel: vi.fn(),
   usePnrrFilterFacets: vi.fn(),
 }));
@@ -175,8 +177,10 @@ vi.mock("./tabs/PnrrProjectsView", () => ({
   ),
 }));
 
-vi.mock("./tabs/PnrrAnomaliesView", () => ({
-  PnrrAnomaliesView: () => <div data-testid="pnrr-anomalies" />,
+vi.mock("./tabs/PnrrComparisonsView", () => ({
+  PnrrComparisonsView: ({ gate, isPageHeld }: { readonly gate?: string; readonly isPageHeld?: boolean }) => (
+    <div data-testid="pnrr-anomalies" data-gate={gate} data-held={String(isPageHeld)} />
+  ),
 }));
 
 vi.mock("./tabs/PnrrBeneficiariesView", () => ({
@@ -197,7 +201,9 @@ vi.mock("./filters/PnrrFilterSheet", () => ({
 }));
 
 vi.mock("./filters/PnrrInfoSheet", () => ({
-  PnrrInfoSheet: () => null,
+  PnrrInfoSheet: (props: Pick<ComponentProps<typeof PnrrInfoSheet>, "totals" | "list">) => (
+    <div data-testid="pnrr-help">{JSON.stringify([props.totals, props.list])}</div>
+  ),
 }));
 
 vi.mock("./table/PnrrExportButton", () => ({
@@ -219,7 +225,6 @@ function makeFilterState(
       beneficiarySortBy: "value",
       beneficiarySortOrder: "desc",
       beneficiaryPage: 1,
-      onlyAnomalies: false,
       excludeMicro: false,
       granularity: "county",
       includeNational: true,
@@ -238,10 +243,8 @@ function makeFilterState(
     setMeasures: vi.fn(),
     setCris: vi.fn(),
     setProgressCategories: vi.fn(),
-    setOnlyAnomalies: vi.fn(),
     setExcludeMicro: vi.fn(),
-    setAnomalyTypes: vi.fn(),
-    setDataQualitySignalTypes: vi.fn(),
+    setComparisons: vi.fn(),
     setGranularity: vi.fn(),
     setEntityTypes: vi.fn(),
     setBeneficiaryTypes: vi.fn(),
@@ -256,7 +259,6 @@ function makeFilterState(
     openBeneficiaryPanel: vi.fn(),
     openMapCountyPanel: vi.fn(),
     openMapUatPanel: vi.fn(),
-    openAnomalyInfoPanel: vi.fn(),
     closePanel: vi.fn(),
     closeProjectPanel: vi.fn(),
     clearFilters: vi.fn(),
@@ -306,6 +308,7 @@ function makeServerOverview(
       beneficiaryPaymentCount: 0,
       officialAllocatedTotalEur: null,
       officialPaidTotalEur: null,
+      exchangeRates: FIXTURE_EXCHANGE_RATES,
       paidBeneficiaryCount: null,
       paymentCapability: "legacy_unversioned",
       indicatorCapability: "legacy_unversioned",
@@ -361,7 +364,7 @@ describe("PnrrDashboard", () => {
       usePnrrServerOverview,
       usePnrrProjectPage,
       usePnrrBeneficiaryPage,
-      usePnrrAnomalyModel,
+      usePnrrComparisonModel,
       usePnrrMapModel,
       usePnrrFilterFacets,
     ]) {
@@ -434,7 +437,7 @@ describe("PnrrDashboard", () => {
     expect(lastEnabled(usePnrrServerOverview)).toBe(true);
     expect(lastEnabled(usePnrrProjectPage)).toBe(true);
     expect(lastEnabled(usePnrrBeneficiaryPage)).toBe(false);
-    expect(lastEnabled(usePnrrAnomalyModel)).toBe(false);
+    expect(lastEnabled(usePnrrComparisonModel)).toBe(false);
     expect(lastEnabled(usePnrrMapModel)).toBe(false);
     expect(lastEnabled(usePnrrFilterFacets)).toBe(false);
     expect(await screen.findByTestId("pnrr-projects")).toHaveTextContent("12");
@@ -453,7 +456,7 @@ describe("PnrrDashboard", () => {
           ? usePnrrMapModel
           : view === "beneficiaries"
             ? usePnrrBeneficiaryPage
-            : usePnrrAnomalyModel;
+            : usePnrrComparisonModel;
       vi.mocked(part).mockReturnValue(
         queryResult({
           data:
@@ -461,7 +464,7 @@ describe("PnrrDashboard", () => {
               ? { mapModel: {} }
               : view === "beneficiaries"
                 ? { rows: [] }
-                : { rows: [], totalCount: 0 },
+                : { page: { rows: [], totalCount: 0 } },
         }),
       );
 
@@ -510,7 +513,7 @@ describe("PnrrDashboard", () => {
   it.each([
     [undefined, "EUR", 2000, /project amounts are converted|valorile proiectelor sunt convertite/i],
     ["RON", "RON", 10000, /national totals are converted|totalurile naționale sunt convertite/i],
-    ["USD", "USD", 10000 / 4.44, /4[.,]44 RON/],
+    ["USD", "USD", 2500, /4[.,]0000 lei/],
   ] as const)("aligns the header and currency note for %s", (choice, unit, value, note) => {
     vi.mocked(usePnrrFilterState).mockReturnValue(
       makeFilterState({ search: { ...makeFilterState().search, currency: choice } }),
@@ -526,6 +529,84 @@ describe("PnrrDashboard", () => {
     expect(Number(total.textContent)).toBeCloseTo(value);
     expect(screen.getByText(note)).toBeInTheDocument();
   });
+
+  it.each(["EUR", "RON", "USD"] as const)("keeps the source currencies and says nothing about a rate when there is none (%s)", (choice) => {
+    const show = (components: string[] | undefined) => {
+      vi.mocked(usePnrrFilterState).mockReturnValue(
+        makeFilterState({ search: { ...makeFilterState().search, components, currency: choice } }),
+      );
+      return render(<PnrrDashboard />);
+    };
+    vi.mocked(usePnrrServerOverview).mockReturnValue(
+      queryResult({ data: makeServerOverview({}, { officialAllocatedTotalEur: 2000, exchangeRates: null }) }),
+    );
+
+    const national = show(undefined);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent(/^2000$/);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveAttribute("data-unit", "EUR");
+    expect(screen.queryByText(/average rate/i)).not.toBeInTheDocument();
+    national.unmount();
+
+    show(["C9"]);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent(/^700$/);
+    expect(screen.getByTestId("pnrr-header-total")).toHaveAttribute("data-unit", "RON");
+  });
+
+  it("holds a tab until the overview has brought the rates, and shows it if the overview fails", async () => {
+    vi.mocked(usePnrrFilterState).mockReturnValue(withView("map"));
+    vi.mocked(usePnrrMapModel).mockReturnValue(queryResult({ data: { mapModel: {} } }));
+    vi.mocked(usePnrrServerOverview).mockReturnValue(queryResult({ isLoading: true }));
+
+    const { rerender } = render(<PnrrDashboard />);
+    expect(screen.getByTestId("pnrr-content-skeleton")).toBeInTheDocument();
+
+    vi.mocked(usePnrrServerOverview).mockReturnValue(queryResult({ error: new Error("down") }));
+    rerender(<PnrrDashboard />);
+    expect(await screen.findByTestId("pnrr-map")).toBeInTheDocument();
+  });
+
+  it.each(["projects", "map", "beneficiaries", "anomalies"] as const)(
+    "explains the contract counted once at the bottom of the %s tab, only while it applies",
+    async (view) => {
+      vi.mocked(usePnrrFilterState).mockReturnValue(withView(view));
+      const answer = queryResult({ data: { mapModel: {}, rows: [], totalCount: 0, page: {} } });
+      for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrComparisonModel]) {
+        vi.mocked(hook).mockReturnValue(answer);
+      }
+      const show = (repeatedContract: PnrrServerOverview["overview"]["aggregates"]["repeatedContract"]) => {
+        const summary = makeServerOverview();
+        const aggregates = { ...summary.overview.aggregates, repeatedContract };
+        vi.mocked(usePnrrServerOverview).mockReturnValue(
+          queryResult({ data: { ...summary, overview: { ...summary.overview, aggregates } } }),
+        );
+        return render(<PnrrDashboard />);
+      };
+
+      const applies = show({
+        engagementId: "3239556054",
+        projectId: "key:project-a7",
+        totalValueRon: 7_064_254_626.16,
+        vatValueRon: 1_119_214_525.65,
+        countedRon: 5_323_694_540.96,
+        leftOutRon: 2_026_586_800,
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Project data details|What changed/ }));
+      expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
+
+      // While the tab loads and after it failed, the totals above it still leave the contract out.
+      for (const state of [{ isLoading: true }, { error: new Error("down") }]) {
+        for (const hook of [usePnrrProjectPage, usePnrrMapModel, usePnrrBeneficiaryPage, usePnrrComparisonModel]) {
+          vi.mocked(hook).mockReturnValue(queryResult(state));
+        }
+        applies.rerender(<PnrrDashboard />);
+        expect(screen.getByRole("heading", { name: "One contract counted once" })).toBeInTheDocument();
+      }
+      applies.unmount();
+
+      show(null);
+      expect(screen.queryByRole("button", { name: /Project data details|What changed/ })).not.toBeInTheDocument();
+    },
+  );
 
   it("converts filtered RON funding without using the national allocation", () => {
     vi.mocked(usePnrrFilterState).mockReturnValue(
@@ -721,6 +802,23 @@ describe("PnrrDashboard", () => {
       expect(readPage()).toBe(3);
       expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute("data-gate", "open");
       expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute("data-held", "false");
+    });
+
+    it.each([
+      ["anonymous", visitor(true, false), 1, "sign-in", "true"],
+      ["not known yet", visitor(false, false), 1, "pending", "true"],
+      ["signed in", visitor(true, true), 3, "open", "false"],
+    ] as const)("holds the projects worth checking to the same rule: visitor %s", async (_who, value, page, gate, held) => {
+      auth.value = value;
+      const state = projectsOnPage(3);
+      vi.mocked(usePnrrFilterState).mockReturnValue({ ...state, search: { ...state.search, view: "anomalies" } });
+      vi.mocked(usePnrrComparisonModel).mockReturnValue(queryResult({ data: { page: { page: 1, totalPages: 3 } } }));
+
+      render(<PnrrDashboard />);
+
+      expect((vi.mocked(usePnrrComparisonModel).mock.lastCall as unknown as readonly [{ readonly page?: number }])[0].page).toBe(page);
+      expect(await screen.findByTestId("pnrr-anomalies")).toHaveAttribute("data-gate", gate);
+      expect(await screen.findByTestId("pnrr-anomalies")).toHaveAttribute("data-held", held);
     });
 
     it("shows the sign-in control, not a failure to retry, for a later page the server refused", () => {

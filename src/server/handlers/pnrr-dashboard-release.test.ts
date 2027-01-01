@@ -81,6 +81,17 @@ describe('the PNRR release store', () => {
     expect(readReadyPnrrReleaseModel(FIXTURE_RELEASE_ID)).toBeNull()
   })
 
+  it.each([
+    ['as text', { year: 2026, months: 11, ronPerEur: '5.2079', ronPerUsd: '4.5207' }, { year: 2026, months: 11, ronPerEur: 5.2079, ronPerUsd: 4.5207 }],
+    ['null', null, null],
+    ['not at all', undefined, null],
+  ])('reads the exchange rates the API sends %s', async (_name, exchangeRates, expected) => {
+    const { ok, data } = makeFixtureSnapshotEnvelope(FIXTURE_RELEASE_ID)
+    fetchSnapshot.mockResolvedValueOnce(new Response(JSON.stringify({ ok, data: { ...data, exchangeRates } })))
+
+    expect((await loadPnrrReleaseModel(activeRelease)).model.exchangeRates).toEqual(expected)
+  })
+
   it('keeps only the newest release models in memory', async () => {
     const third = makeFixtureRelease('pnrr-release-v1:mipe-20261215T000000Z')
 

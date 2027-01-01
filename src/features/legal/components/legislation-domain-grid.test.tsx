@@ -14,9 +14,9 @@ vi.mock('@tanstack/react-router', () => ({
   }: {
     readonly children: ReactNode
     readonly to: string
-    readonly search?: Record<string, unknown>
+    readonly search?: (previous: Record<string, unknown>) => Record<string, string>
   }) => (
-    <a href={to} data-search={JSON.stringify(search ?? null)} {...props}>
+    <a href={to} data-search={JSON.stringify(search?.({}) ?? null)} {...props}>
       {children}
     </a>
   ),

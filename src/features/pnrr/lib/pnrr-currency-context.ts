@@ -1,4 +1,4 @@
 import { createContext } from 'react'
-import type { Currency } from '@/schemas/charts'
+import type { PnrrCurrencyChoice } from './formatting'
 
-export const PnrrCurrencyContext = createContext<Currency>('EUR')
+export const PnrrCurrencyContext = createContext<PnrrCurrencyChoice>({ currency: 'EUR', rates: null })

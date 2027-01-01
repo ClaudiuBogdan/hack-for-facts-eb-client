@@ -27,7 +27,7 @@
 export const PARTY_CODE_MASK = '_'
 
 /** Party path words and filters, each a word of its own (no letter, digit or underscore on either side). */
-const MARKER = /(?<![\p{L}\p{N}_])(?:(suppliers|institutions|companies|winners)(?![\p{L}\p{N}_])|(furnizor|cumparator|supplier_cui|authority_cui)\s*=)/giu
+const MARKER = /(?:^|[^\p{L}\p{N}_])(?:(suppliers|institutions|companies|winners)(?![\p{L}\p{N}_])|(furnizor|cumparator|supplier_cui|authority_cui)\s*=)/giu
 /** The company hub's own pages, when only a query or a fragment with no further path follows. */
 const COMPANY_HUB_PAGE = /^\/(?:analytics|search)(?:[?#][^/]*)?$/iu
 /** A run of letters and digits holding a digit: a code, however written. */

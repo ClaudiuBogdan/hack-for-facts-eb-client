@@ -139,7 +139,8 @@ function BreakdownSections({
     setPath([])
   }
   const togglePrimary = () => {
-    setPrimary(primary === 'fn' ? 'ec' : 'fn')
+    // From what is on the screen: a deep drill crosses over by itself, and the button names the other side of that.
+    setPrimary(activePrimary === 'fn' ? 'ec' : 'fn')
     setPath([])
   }
 
@@ -258,7 +259,6 @@ function BreakdownSections({
               accountCategory={accountCategory}
               groupBy={primary}
               depth="chapter"
-              currentYear={year}
               normalizationOptions={{ normalization: base.measure, currency: 'RON', inflation_adjusted: false }}
               exportContext={exportContext}
             />

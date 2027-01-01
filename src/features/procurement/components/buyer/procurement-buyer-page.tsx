@@ -1,8 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Building2, ChartColumn, FileText, Gavel, Landmark, ListOrdered, Package } from 'lucide-react'
+import { BookOpen, Building2, ChartColumn, FileText, Package, ReceiptText } from 'lucide-react'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -13,42 +13,49 @@ import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
-import type { ProcurementBuyerGrain, ProcurementBuyerSearch } from '@/schemas/procurement-buyer'
-import { useProcurementBuyer, useProcurementBuyerDirectCategories, useProcurementBuyerRecords } from '../../hooks/use-procurement-buyer'
+import type { ProcurementBuyerSearch } from '@/schemas/procurement-buyer'
+import { useProcurementBuyer, useProcurementBuyerRecords } from '../../hooks/use-procurement-buyer'
 import { institutionLinkOf, supplierRowName } from '../../lib/buyer-links'
 import { hasAnyRecord, isEmptyYear, perResident, type BuyerProfile, type BuyerRecords } from '../../lib/buyer-model'
-import { awardsNote, changeText, concentrationOf, decemberLede, directFromText, frameworksCount, yearsLede } from '../../lib/buyer-text'
+import { concentrationOf, decemberLede, directFromText, frameworksCount, yearsLede } from '../../lib/buyer-text'
 import { isCaWinnerCode } from '../../lib/contract-award-model'
 import { directPurchasesCount, monthText } from '../../lib/home-format'
 import type { HomeSection } from '../../lib/home-links'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
 import { buildInstitutionDocumentTitle } from '../../lib/procurement-page-titles'
 import { newestYearWithRecords } from '../../lib/profile-model'
-import { RECENT, isPartYear, periodYear, type PeriodChoice } from '../../lib/profile-period'
-import { periodBeforeText, periodText } from '../../lib/profile-period-text'
+import { RECENT, answersChoice, isPartYear, periodYear, type PeriodChoice } from '../../lib/profile-period'
+import { periodText } from '../../lib/profile-period-text'
 import { comparableYears } from '../../lib/supplier-links'
 import { HomeBand } from '../home/home-chrome'
 import { HomeSectionNav } from '../home/home-section-nav'
-import { ProfileFallbackNotice } from '../profile/profile-fallback-notice'
-import { moneyFact } from '../profile/profile-facts'
-import { TimeToggle } from '../profile/profile-time-charts'
-import { AnalyticsLink } from '../supplier/supplier-parts'
 import { OldPortalNote } from '../profile/old-portal-note'
-import { BuyerAwardsBand } from './buyer-awards-band'
-import { AboutBand, HowBand, InstitutionBand, LargestDirectBand, WhatBand, WhoBand, type ReadState } from './buyer-bands'
+import { CategoryBand, LargestDirectBand } from '../profile/profile-bands'
+import { moneyFact, shareFact } from '../profile/profile-facts'
+import { ProfileFallbackNotice } from '../profile/profile-fallback-notice'
+import { TimeToggle } from '../profile/profile-time-charts'
+import { toBand } from '../profile/to-band'
+import { AboutBand, INSTITUTION_IDS, InstitutionBand, InstitutionContracts, WhoBand } from './buyer-bands'
 import { BuyerHead, BuyerHeadPending } from './buyer-head'
 import { BuyerTimeFigure } from './buyer-time'
 
+/** The largest direct purchases as read: a failed read leaves the band its retry, never the page. */
+interface RecordsRead {
+  readonly data: BuyerRecords | undefined
+  readonly isError: boolean
+  readonly retry: () => void
+}
+
 /**
  * `/procurement/institutions/$cui` — one institution's purchases, in the
- * supplier page's design with the roles swapped (promoted from the
- * `/development` prototype procurement/institution-profile, owner's approval
- * of 1 December 2026): a compact head with one sentence, the pinned icon bar,
- * the figures, then one unnumbered band per question — its purchases year by
- * year and month by month, from whom, how, what, the contract awards, its
- * largest direct purchases — and the institution last. Every caveat sits
- * behind one marker beside its band's title; every chart mark has a tooltip on
- * hover, focus and tap.
+ * supplier page's design with the roles swapped, in the shorter shape the
+ * owner chose on 29 December 2026 (docs/design/procurement/features/profile-pages.md):
+ * a compact head with one sentence, the pinned icon bar, the figures, then one
+ * band per question — its purchases year by year and month by month, from whom
+ * it buys directly, what and from whom, its contracts by notice, its largest
+ * direct purchases — and last how to read the figures. Every caveat sits behind
+ * one marker beside its band's title; every chart mark has a tooltip on hover,
+ * focus and tap.
  *
  * Every figure and sentence is computed from the read, so the page holds for
  * a commune, a county hospital, a national road company or a state regie.
@@ -74,73 +81,23 @@ function startArrivalEffects(block: Element, delay: number) {
 }
 
 /**
- * Up to four figures: the period's direct purchases and contract awards, the suppliers, and one weight — per resident
- * for a town hall, else the first supplier's share of the direct-purchase money as the API serves it (owner). The first
- * three open the analysis on their own question. No share of the county: the API serves none.
+ * Up to four figures, each leading to the band that explains it: the period's direct purchases and contract awards, the
+ * suppliers, and one weight — per resident for a town hall, else the first supplier's share of the direct-purchase money
+ * as the API serves it (owner). No share of the county: the API serves none.
  */
 function institutionFacts(profile: BuyerProfile): HubFact[] {
   const { identity, period } = profile
-  const cui = identity.cui
-  const year = periodText(period)
-  const toBand = (id: string) => (label: ReactNode, className: string) => (
-    <a href={`#${id}`} className={className}>
-      {label}
-    </a>
-  )
+  const words = periodText(period)
   const facts: HubFact[] = []
   if (profile.direct.value !== null && (profile.direct.count ?? 0) > 0) {
-    // No change for the first year nor for the year in progress (its last months may still be filling).
-    const change = profile.directPrev ? changeText(profile.direct.value, profile.directPrev.value) : null
-    facts.push({
-      key: 'direct',
-      ...moneyFact(profile.direct.value),
-      label: t`Achiziții directe, ${year}`,
-      note: [profile.direct.count !== null ? directPurchasesCount(profile.direct.count) : null, change ? t`${change} față de ${periodBeforeText(period)}` : null].filter(Boolean).join(' · '),
-      link: (label, className) => (
-        <AnalyticsLink search={institutionLinkOf(cui, { tip: 'directe', period, dupa: 'inregistrari' })} hint={t`achizițiile directe ale instituției din perioadă, în analiză`} kind="figure-direct" className={className}>
-          {label}
-        </AnalyticsLink>
-      ),
-      arrow: true,
-    })
+    facts.push({ key: 'direct', ...moneyFact(profile.direct.value), label: t`Achiziții directe`, note: `${directPurchasesCount(profile.direct.count ?? 0)}, ${words}`, link: toBand('ani') })
   }
   if (profile.awards.count !== null && profile.awards.count > 0) {
     const frameworks = profile.frameworks ?? 0
-    const signed = frameworksCount(frameworks)
-    facts.push({
-      key: 'awards',
-      value: profile.awards.count,
-      digits: 0,
-      label: t`Contracte atribuite, ${year}`,
-      // The framework agreements beside them: the contracts' list below counts both. Their count unread, it says they are not in this one.
-      note: [awardsNote(profile), profile.frameworks === null ? t`fără acordurile-cadru` : frameworks > 0 ? t`plus ${signed}` : null].filter(Boolean).join(' · '),
-      link: (label, className) => (
-        <AnalyticsLink
-          search={institutionLinkOf(cui, { tip: 'contracte', period, dupa: 'inregistrari' })}
-          hint={t`contractele atribuite de instituție în perioadă, în analiză; acordurile-cadru sunt numărate separat acolo`}
-          kind="figure-contracts"
-          className={className}
-        >
-          {label}
-        </AnalyticsLink>
-      ),
-      arrow: true,
-    })
+    facts.push({ key: 'awards', value: profile.awards.count, digits: 0, label: t`Contracte atribuite`, note: frameworks > 0 ? t`${words}, plus ${frameworksCount(frameworks)}` : words, link: toBand('contracte') })
   }
   if (profile.direct.suppliers !== null && profile.direct.suppliers > 0) {
-    facts.push({
-      key: 'firms',
-      value: profile.direct.suppliers,
-      digits: 0,
-      label: t`Furnizori, achiziții directe`,
-      note: year,
-      link: (label, className) => (
-        <AnalyticsLink search={institutionLinkOf(cui, { tip: 'directe', period, dupa: 'firma' })} hint={t`firmele de la care instituția a cumpărat direct în perioadă, în analiză`} kind="figure-firms" className={className}>
-          {label}
-        </AnalyticsLink>
-      ),
-      arrow: true,
-    })
+    facts.push({ key: 'firms', value: profile.direct.suppliers, digits: 0, label: t`Furnizori, achiziții directe`, note: words, link: toBand('de-la-cine') })
   }
   const rate = perResident(profile)
   // The first supplier only while the ranking's first bucket is one supplier: a reserved group is many, not „the first".
@@ -152,18 +109,16 @@ function institutionFacts(profile: BuyerProfile): HubFact[] {
       value: Math.round(rate),
       digits: 0,
       unit: 'lei',
-      label: t`Pe locuitor`,
+      label: t`Achiziții directe pe locuitor`,
       // Months of the year in progress over a whole year's residents: said, so it does not read as a year's.
-      note: isPartYear(period) && period.through ? t`achiziții directe, până în ${monthText(period.through)}` : t`achiziții directe, ${year}`,
+      note: isPartYear(period) && period.through ? t`până în ${monthText(period.through)}` : words,
       link: toBand('despre'),
     })
   } else if (first !== null && top) {
     facts.push({
       key: 'top',
-      value: Math.round(first * 100),
-      digits: 0,
-      unit: '%',
-      label: t`La primul furnizor`,
+      ...shareFact(first),
+      label: t`Achiziții directe de la primul furnizor`,
       note: supplierRowName('direct', { key: top.cui, displayKind: top.displayKind ?? null, displayName: top.displayName ?? null }),
       link: toBand('de-la-cine'),
     })
@@ -183,6 +138,8 @@ export function ProcurementBuyerPage({ cui, search, initial }: { readonly cui: s
   // The last twelve months could not be told when the profile was read: it shows the last complete year, and says so. The records,
   // read for the period asked, never fall back — they wait; once they land, the cutoff reads again, and so is the profile.
   const fellBack = profile !== undefined && !profileQuery.isPlaceholderData && choice === RECENT && profile.period.kind !== 'recent'
+  // The largest purchases stand only under the figures of the period they were read for, as on the supplier's page.
+  const recordsShown = profile !== undefined && !profileQuery.isPlaceholderData && !fellBack && answersChoice(profile.period, choice) ? recordsQuery.data : undefined
   const { refetch: refetchProfile } = profileQuery
   useEffect(() => {
     if (fellBack && recordsQuery.dataUpdatedAt > profileQuery.dataUpdatedAt) void refetchProfile()
@@ -206,11 +163,11 @@ export function ProcurementBuyerPage({ cui, search, initial }: { readonly cui: s
 
   const choose = (patch: Partial<ProcurementBuyerSearch>) => void navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true, resetScroll: false })
   // The last twelve months are the default: they stay out of the URL; a year picked is written.
-  // Another period starts its contracts' list on the first page.
-  const onChoice = (next: PeriodChoice) => choose({ year: next === RECENT ? undefined : next, pagina: undefined })
+  const onChoice = (next: PeriodChoice) => choose({ year: next === RECENT ? undefined : next })
 
   return (
-    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
+    // The pinned section bar covers no link or button that focus moves back to.
+    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [&_:is(a,button)]:scroll-mt-16">
       <RevealStyles />
       <SmearFilters />
       {profile ? (
@@ -219,7 +176,7 @@ export function ProcurementBuyerPage({ cui, search, initial }: { readonly cui: s
           choice={choice}
           busy={profileQuery.isPlaceholderData}
           records={{
-            data: fellBack ? undefined : recordsQuery.data,
+            data: recordsShown,
             isError: recordsQuery.isError,
             retry: () => void recordsQuery.refetch(),
           }}
@@ -263,7 +220,7 @@ function BuyerBody({
   readonly choice: PeriodChoice
   /** Another period is on its way; the one shown stays until it lands. */
   readonly busy: boolean
-  readonly records: ReadState<BuyerRecords>
+  readonly records: RecordsRead
   readonly search: ProcurementBuyerSearch
   readonly choose: (patch: Partial<ProcurementBuyerSearch>) => void
   readonly onChoice: (choice: PeriodChoice) => void
@@ -277,28 +234,21 @@ function BuyerBody({
   const anyRecord = hasAnyRecord(profile)
   const hasDirectYears = profile.directYears.some((point) => (point.value ?? 0) > 0 || (point.count ?? 0) > 0)
   const timeMode = hasDirectYears ? (search.timp ?? 'ani') : 'ani'
-  // The band's default follows the period: a choice equal to it stays out of the URL, and a period with one population ignores it.
-  const hasDirect = (profile.direct.count ?? 0) > 0
-  const hasAwards = (profile.awards.count ?? 0) > 0
-  const whatDefault: ProcurementBuyerGrain = !hasDirect && hasAwards ? 'contracte' : 'directe'
-  const whatBoth = hasDirect && hasAwards
-  const what = whatBoth ? (search.ce ?? whatDefault) : whatDefault
-  // Read for the profile shown once its band shows them: the profile neither waits for them nor fails with them.
-  const directCategories = useProcurementBuyerDirectCategories(cui, profile.period, !empty && what === 'directe' && profile.directPublished)
+  const hasDirect = profile.directPublished && (profile.direct.count ?? 0) > 0
+  // From whom it buys directly has its band while there is something to say: this period's suppliers, or the years before it.
+  const hasSuppliers = profile.directPublished && (profile.direct.count !== 0 || profile.supplierYears.length > 1)
   const pickedYear = periodYear(profile.period)
   const sections: HomeSection[] = [
     ...(anyRecord ? [{ id: 'ani', label: t`An de an`, icon: ChartColumn }] : []),
     ...(empty
       ? []
       : [
-          { id: 'de-la-cine', label: t`De la cine`, icon: Building2 },
-          { id: 'cum', label: t`Cum cumpără`, icon: Gavel },
-          { id: 'ce', label: t`Ce cumpără`, icon: Package },
+          ...(hasSuppliers ? [{ id: 'de-la-cine', label: t`De la cine`, icon: Building2 }] : []),
+          ...(hasDirect ? [{ id: 'ce', label: t`Ce cumpără`, icon: Package }] : []),
           { id: 'contracte', label: t`Contracte`, icon: FileText },
-          // A year before 2018 has no published direct purchase: no band of the largest ones.
-          ...(profile.directPublished ? [{ id: 'cele-mai-mari', label: t`Cele mai mari`, icon: ListOrdered }] : []),
+          ...(hasDirect ? [{ id: 'cele-mai-mari', label: t`Achiziții directe`, icon: ReceiptText }] : []),
         ]),
-    { id: 'despre', label: t`Instituția`, icon: Landmark },
+    { id: 'despre', label: t`Cum citești`, icon: BookOpen },
   ]
 
   return (
@@ -360,24 +310,34 @@ function BuyerBody({
             <EmptyYearBand profile={profile} />
           ) : (
             <>
-              <WhoBand profile={profile} />
-              <HowBand profile={profile} />
-              <WhatBand
-                profile={profile}
-                direct={{ data: directCategories.data, isError: directCategories.isError, retry: () => void directCategories.refetch() }}
-                choice={what}
-                both={whatBoth}
-                onChoice={(next) => choose({ ce: next === whatDefault ? undefined : next })}
-              />
-              {/* The contract awards from the API's floor, every winner named as served; its one pager (`Pager`) pages the list. */}
-              <BuyerAwardsBand
-                profile={profile}
-                order={search.ordine ?? 'noi'}
-                page={search.pagina ?? 1}
-                onOrder={(order) => choose({ ordine: order === 'noi' ? undefined : order, pagina: undefined })}
-                onPage={(page) => choose({ pagina: page === 1 ? undefined : page })}
-              />
-              {profile.directPublished ? <LargestDirectBand profile={profile} records={records} /> : null}
+              {hasSuppliers ? <WhoBand profile={profile} /> : null}
+              {hasDirect ? (
+                <CategoryBand
+                  side="institution"
+                  cui={cui}
+                  period={profile.period}
+                  idPrefix={INSTITUTION_IDS}
+                  analysis={{
+                    search: institutionLinkOf(cui, { tip: 'directe', period: profile.period, dupa: 'categorie' }),
+                    hint: t`achizițiile directe ale instituției pe diviziuni CPV, în analiză`,
+                    kind: 'band-what',
+                  }}
+                />
+              ) : null}
+              <InstitutionContracts profile={profile} order={search.ordine ?? 'noi'} onOrder={(order) => choose({ ordine: order === 'noi' ? undefined : order })} />
+              {hasDirect ? (
+                <LargestDirectBand
+                  side="institution"
+                  period={profile.period}
+                  idPrefix={INSTITUTION_IDS}
+                  read={{ data: records.data?.direct, isError: records.isError, retry: records.retry }}
+                  analysis={{
+                    search: institutionLinkOf(cui, { tip: 'directe', period: profile.period, dupa: 'inregistrari' }),
+                    hint: t`toate achizițiile directe ale instituției din perioadă, în analiză`,
+                    kind: 'largest-direct-all',
+                  }}
+                />
+              ) : null}
             </>
           )}
           <AboutBand profile={profile} />

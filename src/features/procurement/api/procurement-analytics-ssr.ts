@@ -68,6 +68,8 @@ export interface ProcurementAnalyticsServerRead {
   readonly seed: AnalyticsSeed
   /** Every read the question needs, the records aside, was read: the render may be kept by a shared cache. */
   readonly complete: boolean
+  /** A read of the question the server did not get (out of time, a busy API, the bound on contract rankings): the browser asks for what is missing in turn (`in-turn.ts`), never at once. */
+  readonly late?: boolean
   /** The year the cutoff's key was read under, so the browser plans the same keys around a new year. */
   readonly latest?: number
   /**
@@ -142,7 +144,7 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
     // Without the cutoff no read knows its months or its build: the page reads them all in the browser, under its category's name.
     if (cutoff.status !== 'fulfilled') {
       const { landingName } = category ? await readNames() : {}
-      return { seed, complete: false, latest, ...(landingName === undefined ? {} : { landingName }) }
+      return { seed, complete: false, late: true, latest, ...(landingName === undefined ? {} : { landingName }) }
     }
     seed.push({ key: cutoffKey, data: cutoff.value })
     const plan = planAnswer(query, cutoff.value, { topN: 25, years: true })
@@ -210,9 +212,11 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
       else complete = false
     }
     // A read refused for its build: a publication since the cutoff was read. The next render reads a fresh one.
-    const refused = [...settled, ...listed, ...counted].some((read) => read.status === 'rejected' && isStaleBuild(read.reason))
+    const failed = [...settled, ...listed, ...counted].filter((read) => read.status === 'rejected')
+    const refused = failed.some((read) => isStaleBuild(read.reason))
     if (refused) forgetProcurementCutoff(latest)
-    return { seed, complete: complete && !refused, latest, ...(landingName === undefined ? {} : { landingName }) }
+    const late = failed.some((read) => !isStaleBuild(read.reason))
+    return { seed, complete: complete && !refused, ...(late ? { late } : {}), latest, ...(landingName === undefined ? {} : { landingName }) }
   })
   return { ...read, disclosure: pinned?.disclosure ?? null, disclosureReadAt }
 }

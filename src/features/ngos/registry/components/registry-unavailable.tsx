@@ -2,6 +2,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { Trans } from "@lingui/react/macro";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { keepLanguage } from '@/lib/keep-language'
 
 /** The registry page's error: no sample data shown, a read again or a fresh search offered. */
 export function RegistryUnavailable() {
@@ -31,7 +32,7 @@ export function RegistryUnavailable() {
           <Trans>Retry</Trans>
         </Button>
         <Button asChild variant="outline">
-          <Link to="/ngos/registry" search={{}}>
+          <Link to="/ngos/registry" search={keepLanguage as never}>
             <Trans>Restart search</Trans>
           </Link>
         </Button>

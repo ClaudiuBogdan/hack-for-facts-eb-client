@@ -40,7 +40,7 @@ export function TermsContentEn() {
       <div className="prose prose-slate dark:prose-invert max-w-none">
         <h3>Acceptance</h3>
         <p>By using the Service, you agree to these Terms. If you disagree, please do not use the Service.</p>
-        <p>Your use of the Service is also governed by our <Link to="/privacy" className="underline">Privacy Policy</Link> and <Link to="/cookie-policy" className="underline">Cookie Policy</Link>, which describe how we process personal data, including security logs, authentication data, and your communication preferences.</p>
+        <p>Your use of the Service is also governed by our <Link to="/privacy" search={{ lang: 'en' }} className="underline">Privacy Policy</Link> and <Link to="/cookie-policy" search={{ lang: 'en' }} className="underline">Cookie Policy</Link>, which describe how we process personal data, including security logs, authentication data, and your communication preferences.</p>
 
         <h3>Provider information and online contracting</h3>
         <ul>
@@ -199,7 +199,7 @@ export function TermsContentEn() {
         <p>Romanian law and applicable EU law, including GDPR, without prejudice to mandatory consumer protection rules that may apply to you. Disputes fall under the jurisdiction of the competent courts of Romania, except where applicable law grants consumers the right to bring proceedings elsewhere.</p>
 
         <h3>Contact</h3>
-        <p>Transparenta.eu is operated by Claudiu Constantin Bogdan. Contact us at contact@transparenta.eu. See also our <Link to="/privacy" className="underline">Privacy Policy</Link> and <Link to="/cookie-policy" className="underline">Cookie Policy</Link>.</p>
+        <p>Transparenta.eu is operated by Claudiu Constantin Bogdan. Contact us at contact@transparenta.eu. See also our <Link to="/privacy" search={{ lang: 'en' }} className="underline">Privacy Policy</Link> and <Link to="/cookie-policy" search={{ lang: 'en' }} className="underline">Cookie Policy</Link>.</p>
       </div>
     </div>
   )

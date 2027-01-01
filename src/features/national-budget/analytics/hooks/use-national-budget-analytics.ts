@@ -6,12 +6,12 @@
  * the view's reads follow it under new keys. A refused input or a moved lane
  * is never retried as is.
  */
-import { queryOptions, useQuery, useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, useSuspenseQueries, useQuery, useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
 
 import type { BudgetApprovedEdition } from '@/schemas/national-budget-api'
 import type { LawFund } from '../lib/analytics-state'
-import { SYNTHESIS_OF } from '../lib/analytics-view'
-import { printedAnnex } from '../lib/printed-annex'
+import { LAW_FUNDS, SYNTHESIS_OF } from '../lib/analytics-view'
+import { printedAnnex, printedAuthorities } from '../lib/printed-annex'
 import { rowsForLawView, type LawView } from '../lib/law-rows'
 import type { BudgetSeriesBasis, PeriodType } from '@/schemas/national-budget-api'
 import {
@@ -139,10 +139,55 @@ export function useApprovedRecords(input: ApprovedRecordsInput, view: LawView = 
   return useSuspenseQuery(approvedRecordsOptions(client, useSnapshots().approved, input, view)).data
 }
 
-// Share the same compact set of printed rows between the figures and chapter table.
+// A chapter total and a revenue total have different shapes in the early annexes.
+// 0001 carries the fund in subcapitol, so read it separately from the top-level rows.
+function printedQueries(client: QueryClient, snapshot: string, edition: BudgetApprovedEdition, fund: LawFund) {
+  const base = { editionId: edition.id, form: SYNTHESIS_OF[fund], rowRoles: ['DESCRIPTOR'] } as const
+  return [
+    approvedRecordsOptions(client, snapshot, { ...base, chapterLevelOnly: true }, 'chapters'),
+    approvedRecordsOptions(client, snapshot, { ...base, capitols: ['0001'] }),
+  ] as const
+}
+
 export function usePrintedAnnex(edition: BudgetApprovedEdition, fund: LawFund) {
-  const { rows } = useApprovedRecords({ editionId: edition.id, form: SYNTHESIS_OF[fund], rowRoles: ['DESCRIPTOR'] }, 'printed')
-  return printedAnnex(edition, fund, rows)
+  const client = useQueryClient()
+  const snapshot = useSnapshots().approved
+  const [chapters, revenue] = useSuspenseQueries({ queries: printedQueries(client, snapshot, edition, fund) })
+  return printedAnnex(edition, fund, [...chapters.data.rows, ...revenue.data.rows])
+}
+
+export function usePrintedFunds(edition: BudgetApprovedEdition) {
+  const client = useQueryClient()
+  const snapshot = useSnapshots().approved
+  const results = useSuspenseQueries({ queries: LAW_FUNDS.flatMap((fund) => printedQueries(client, snapshot, edition, fund)) })
+  return LAW_FUNDS.map((fund, i) => ({
+    fund,
+    annex: printedAnnex(edition, fund, [...results[2 * i]!.data.rows, ...results[2 * i + 1]!.data.rows]),
+  }))
+}
+
+// One shared result for search, headings, figures and the ranking. The two
+// independent source reads must share the same approved snapshot.
+export function printedAuthorityOptions(client: QueryClient, snapshot: string, edition: BudgetApprovedEdition | null) {
+  return queryOptions({
+    queryKey: [ROOT, 'printed-authorities', snapshot, edition?.id] as const,
+    queryFn: ({ signal }) => guarded(client, async () => {
+      if (!edition || edition.hasConflictingInterpretations) return null
+      const base = { editionId: edition.id, rowRoles: ['DESCRIPTOR'], chapterLevelOnly: true } as const
+      const [state, detail] = await Promise.all([
+        fetchApprovedRecords({ ...base, form: SYNTHESIS_OF.stat }, snapshot, signal),
+        fetchApprovedRecords({ ...base, form: 'STATE_BUDGET_AUTHORITY_DETAIL', capitols: ['5001'] }, snapshot, signal),
+      ])
+      return printedAuthorities(edition, printedAnnex(edition, 'stat', state.rows), detail.rows)
+    }),
+    staleTime: STALE,
+    retry,
+  })
+}
+
+export function usePrintedAuthorities(edition: BudgetApprovedEdition) {
+  const client = useQueryClient()
+  return useSuspenseQuery(printedAuthorityOptions(client, useSnapshots().approved, edition)).data
 }
 
 /** One value's evidence, read when its popover opens (not during the page's render). */

@@ -45,6 +45,22 @@ export function keepPublicMapGone(error: unknown, previous: unknown): unknown {
 /** How long a decoded public map stays fresh (its query's `staleTime`). */
 export const PUBLIC_MAP_STALE_MS = 60_000;
 
+/** The page's loader waits 2 s for the map: slow figures leave it the time to show the title. */
+const FIGURES_WAIT_MS = 1_500;
+
+/**
+ * The map page's own read. The first one does not wait for slow figures: the map comes without them, and the page asks
+ * for them itself. A map the page already has is read again whole, so it never loses the figures it shows.
+ */
+export function readPublicMapForPage(queryClient: QueryClient, publicId: string, signal?: AbortSignal): Promise<unknown> {
+  return fetchPublicMapPayload(publicId, { signal, figuresWaitMs: hasPublicMap(queryClient, publicId) ? undefined : FIGURES_WAIT_MS });
+}
+
+/** Whether the page already has the map: a new read of it must be whole, or the map it has stays. */
+export function hasPublicMap(queryClient: QueryClient, publicId: string): boolean {
+  return queryClient.getQueryData(publicMapQueryKey(publicId)) !== undefined;
+}
+
 type Read = { readonly payload: Promise<unknown>; readonly startedAt: number; readonly abort: AbortController; readonly timer: ReturnType<typeof setTimeout> };
 
 const reads = new Map<string, Read>();
@@ -79,7 +95,7 @@ export function startPublicMapRead(queryClient: QueryClient, publicId: string): 
   if (pending && now - pending.startedAt < HANDOFF_MS) return;
   if (pending) discard(publicId, pending);
   const abort = new AbortController();
-  const payload = fetchPublicMapPayload(publicId, abort.signal);
+  const payload = readPublicMapForPage(queryClient, publicId, abort.signal);
   // A rejection is the page query's to report, if it takes this read.
   payload.catch(() => {});
   const read: Read = { payload, startedAt: now, abort, timer: setTimeout(() => discard(publicId, read), HANDOFF_MS) };

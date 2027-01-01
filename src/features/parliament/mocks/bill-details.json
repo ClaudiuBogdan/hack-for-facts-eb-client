@@ -179,8 +179,8 @@
     "summary": "Inițiativă parlamentară care introduce măsuri de transparență în contractele de consum, consolidarea mecanismelor de soluționare alternativă a litigiilor și sancțiuni pentru practici comerciale înșelătoare.",
     "initiator": {
       "type": "parlamentar",
-      "memberId": "dep-001",
-      "memberName": "Maria Popescu"
+      "memberCount": 1,
+      "members": [{ "memberId": "dep-001", "memberName": "Maria Popescu" }]
     },
     "documents": [
       {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { translatorFor } from '@/lib/i18n'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
@@ -20,6 +22,7 @@ const BILL_23604: ParliamentRecordFacts = {
   title: 'Proiect de Lege pentru aprobarea Ordonanţei de urgenţă a Guvernului nr.40/2026 privind stabilirea unor măsuri la nivelul administraţiei publice centrale',
   summary: 'Proiectul de lege are ca obiect de reglementare stabilirea unor măsuri la nivelul administraţiei publice centrale.',
   status: 'adoptat',
+  chamber: 'camera',
 }
 const BILL_23510: ParliamentRecordFacts = {
   kind: 'bill',
@@ -28,6 +31,7 @@ const BILL_23510: ParliamentRecordFacts = {
   title: 'Proiect de Lege pentru modificarea şi completarea Ordonanţei Guvernului nr.1/2000 privind organizarea activităţii şi funcţionarea instituţiilor de medicină legală',
   summary: 'Proiectul de lege are ca obiect de reglementare modificarea şi completarea Ordonanţei Guvernului nr.1/2000.',
   status: 'la comisii',
+  chamber: 'camera',
 }
 
 describe('parliament record heads (gsc-duplicates-20261207)', () => {
@@ -73,7 +77,7 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
     expect(image(BILL_23604, { locale: 'en' })[0]).not.toContain('lang=en')
     expect(image(BILL_23604, { locale: 'en', imageLang: 'en' })[0]).toBe(`${SITE}/parlament/proiecte/23604/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS.bill}`)
 
-    const vote = { kind: 'vote', path: '/parlament/voturi/camera/cdep%3A37477', chamber: 'camera', title: 'Vot final adoptare', heldAt: '2026-10-21T12:00:00Z', outcome: 'adoptat', votesFor: 210, votesAgainst: 45, abstentions: 1, final: true } as const
+    const vote = { kind: 'vote', path: '/parlament/voturi/camera/cdep%3A37477', chamber: 'camera', title: 'Vot final adoptare', billNumber: null, heldAt: '2026-10-21T12:00:00Z', outcome: 'adoptat', votesFor: 210, votesAgainst: 45, abstentions: 1, final: true } as const
     expect(image(vote)).toEqual([`${SITE}/parlament/voturi/camera/cdep%3A37477/share-image.png?iv=${SHARE_IMAGE_VERSIONS.vote}`, 'Vot: Camera Deputaților, 21 octombrie 2026'])
     expect(image({ ...vote, final: false })).toEqual([undefined, undefined])
   })
@@ -85,6 +89,7 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
         path: '/parlament/voturi/camera/cdep%3A37477',
         chamber: 'camera',
         title: 'Proiectul de Lege privind aprobarea OUG nr. 40/2026',
+        billNumber: null,
         heldAt: '2026-10-21T12:00:00Z',
         outcome: 'adoptat',
         votesFor: 210,
@@ -178,6 +183,37 @@ describe('parliament list heads: page one of each list is indexed, filters and l
     }
   })
 
+  it('is page one under an address that only carries a tag of whoever shared it', async () => {
+    const { buildParliamentListHead, isPageOne } = await import('./parliament-head')
+    // Facebook adds `fbclid` to every link that leaves it, a newsletter `utm_*`: neither is a filter of the list.
+    for (const search of [{ fbclid: 'abc' }, { utm_source: 'newsletter', utm_medium: 'email' }, { lang: 'ro', gclid: 'x' }]) {
+      expect(isPageOne(search, 'agenda')).toBe(true)
+      expect(canonicalOf(buildParliamentListHead({ page: 'agenda', siteUrl: SITE, locale: 'ro', search }))).toEqual(['https://transparenta.eu/parlament/agenda'])
+    }
+    expect(isPageOne({ fbclid: 'abc', q: 'buget' }, 'agenda')).toBe(false)
+  })
+
+  it('counts every key the list reads as a filter, and no other list’s', async () => {
+    const { isPageOne } = await import('./parliament-head')
+    const { ParliamentBillsListSearchSchema, ParliamentMembersListSearchSchema, ParliamentSpeechesSearchSchema, ParliamentVotesListSearchSchema } = await import('@/schemas/parliament-search')
+    const { parseAgendaSearch } = await import('../lib/agenda-format')
+    const { COMMITTEES_LIST_KEYS } = await import('../lib/committees-list-search')
+    const read = {
+      proiecte: Object.keys(ParliamentBillsListSearchSchema.schema().shape),
+      grupuri: Object.keys(ParliamentMembersListSearchSchema.schema().shape),
+      stenograme: Object.keys(ParliamentSpeechesSearchSchema.schema().shape),
+      voturi: Object.keys(ParliamentVotesListSearchSchema.schema().shape),
+      agenda: Object.keys(parseAgendaSearch({})),
+      comisii: [...COMMITTEES_LIST_KEYS],
+      // The main page reads no filter: its old `?tab=` answers 301 before a head is built.
+      hub: [],
+    } as const satisfies Record<Parameters<typeof isPageOne>[1], readonly string[]>
+    const every = new Set(Object.values(read).flat())
+    for (const [page, own] of Object.entries(read) as [keyof typeof read, readonly string[]][]) {
+      for (const key of every) expect(isPageOne({ [key]: 'ceva' }, page), `${page} ${key}`).toBe(!own.includes(key))
+    }
+  })
+
   it('keeps a filtered list, a page size and a later page crawled but unindexed', async () => {
     const { buildParliamentListHead } = await import('./parliament-head')
     for (const search of [{ chamber: 'senat' }, { page: 2 }, { from: '2026-01-01' }, { pageSize: 50 }, { page: 1, pageSize: 10 }]) {
@@ -187,6 +223,24 @@ describe('parliament list heads: page one of each list is indexed, filters and l
     }
   })
 
+})
+
+describe('the groups’ descriptions (owner, 30 Dec 2026)', () => {
+  it('promise members and activity, not a figure for unity that the page does not show', async () => {
+    const { buildParliamentListHead } = await import('./parliament-head')
+    const group = buildParliamentRecordHead({ facts: { kind: 'group', path: '/parlament/grupuri/pnl-senat', name: 'PNL', chamber: 'senat' }, siteUrl: SITE, locale: 'ro' })
+    expect(descriptionOf(group)).toBe('PNL, Senatul. Membri și activitate.')
+    const groups = buildParliamentListHead({ page: 'grupuri', siteUrl: SITE, locale: 'ro', search: {} })
+    expect(descriptionOf(groups)).toBe('Grupurile parlamentare din Camera Deputaților și Senat și membrii lor.')
+  })
+
+  it('have the same promise in the English catalogue: the test build translates nothing', () => {
+    const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8')
+    for (const [source, english] of [
+      ['Membri și activitate.', 'Members and activity.'],
+      ['Grupurile parlamentare din Camera Deputaților și Senat și membrii lor.', 'The parliamentary groups of the Chamber of Deputies and the Senate and their members.'],
+    ]) expect(catalog).toContain(`msgid "${source}"\nmsgstr "${english}"\n`)
+  })
 })
 
 describe('a group’s roster view (Codex review)', () => {
@@ -227,7 +281,7 @@ describe('committees of one name in two legislatures (GSC-001 A5)', () => {
 
 it('labels a joint vote independently of its route and counts one abstention', () => {
   const head = buildParliamentRecordHead({
-    facts: { kind: 'vote', chamber: 'comun', title: 'Vot', path: '/parlament/voturi/camera/test', outcome: 'egalitate', votesFor: 4, votesAgainst: 4, abstentions: 1, heldAt: null, final: false },
+    facts: { kind: 'vote', chamber: 'comun', title: 'Vot', billNumber: null, path: '/parlament/voturi/camera/test', outcome: 'egalitate', votesFor: 4, votesAgainst: 4, abstentions: 1, heldAt: null, final: false },
     siteUrl: SITE, locale: 'ro',
   })
   expect(descriptionOf(head)).toContain('Egalitate: 4 pentru, 4 împotrivă, 1 abținere. Camerele reunite')
@@ -238,6 +292,17 @@ it('qualifies partial and filtered readings', () => {
   const head = { facts, siteUrl: SITE, locale: 'ro' } as const
   expect(descriptionOf(buildParliamentRecordHead(head))).toContain('Transcriere parțială')
   expect(descriptionOf(buildParliamentRecordHead({ ...head, view: FILTERED_VIEW }))).toContain('Extras cu intervențiile')
+})
+
+it('promises the full text for the Chamber and the joint sittings, not for the Senate', () => {
+  const describe = (chamber: string) =>
+    descriptionOf(buildParliamentRecordHead({ facts: { kind: 'sitting', path: '/p', chamber, date: '2026-11-11', speeches: 67, speakers: 27, transcribed: true, partial: false }, siteUrl: SITE, locale: 'ro' }))
+  expect(describe('camera_deputatilor')).toMatch(/ Textul integral al dezbaterii, pe vorbitori\.$/u)
+  expect(describe('comun')).toMatch(/ Textul integral al dezbaterii, pe vorbitori\.$/u)
+  expect(describe('senat')).toMatch(/ Textul dezbaterii, pe vorbitori\.$/u)
+  // The English half comes from the catalogue itself: a test loads no catalogue at the start.
+  const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8')
+  expect(catalog).toContain('msgid "Textul dezbaterii, pe vorbitori."\nmsgstr "The text of the debate, by speaker."')
 })
 
 it('describes the agenda as a plan', async () => {

@@ -277,6 +277,13 @@ export function isNgoRegistryEnabled(): boolean {
   return env.VITE_NGO_REGISTRY_ENABLED;
 }
 
+/** The environments whose builds hold the NGO finder; the API decides who may use it. */
+const NGO_FINDER_ENVIRONMENTS: ReadonlySet<string> = new Set(["development", "ci", "nightly"]);
+
+export function isNgoFinderAvailable(): boolean {
+  return NGO_FINDER_ENVIRONMENTS.has(env.VITE_APP_ENVIRONMENT);
+}
+
 export function isAnafSecondaryLinksEnabled(): boolean {
   return env.VITE_APP_ENVIRONMENT === "development" && env.VITE_ANAF_SECONDARY_LINKS_ENABLED;
 }

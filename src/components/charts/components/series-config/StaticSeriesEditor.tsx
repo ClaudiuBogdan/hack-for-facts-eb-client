@@ -30,7 +30,7 @@ export function StaticSeriesEditor({ series }: StaticSeriesEditorProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Dataset Configuration</CardTitle>
+        <CardTitle><Trans>Dataset Configuration</Trans></CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <DatasetList

@@ -145,6 +145,14 @@ describe('a row', () => {
     expect(screen.getByText(/Clasificarea noastră, după felul inițiativei/)).toBeInTheDocument()
   })
 
+  it("says in words that the Government's registration number decided, never the rule's own name", () => {
+    useBillsList.mockReturnValue({ ...settled, data: page(1, [row({ initiativeKind: 'government', initiativeKindMethod: 'government_number' })], { pageSize: 25 }) })
+    render(<BillsStagesList search={{}} />)
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: /Guvern/ }))
+    expect(screen.getByText(/Clasificarea noastră, după numărul de înregistrare la Guvern/)).toBeInTheDocument()
+    expect(screen.queryByText(/government_number/)).toBeNull()
+  })
+
   it('never makes up a date: a bill the source dated nowhere says so', () => {
     useBillsList.mockReturnValue({ ...settled, data: page(1, [row({ lastUpdatedAt: undefined })], { pageSize: 25 }) })
     render(<BillsStagesList search={{}} />)
@@ -217,6 +225,16 @@ describe('pages (?page=)', () => {
     expect(useBillsList).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, pageSize: 25 }))
     fireEvent.click(screen.getByRole('button', { name: /Arată încă 25/ }))
     expect(lastAddress()).toEqual({ lang: 'en', pageSize: 50 })
+  })
+
+  it('offers no more rows than there are left', () => {
+    state.counts = { ...settled, data: { ...COUNTS, total: 27 } }
+    const rows = Array.from({ length: 25 }, (_, index) => row({ billId: String(index) }))
+    useBillsList.mockReturnValue({ ...settled, data: page(1, rows, { total: 27, totalPages: 2, pageSize: 25 }) })
+    render(<BillsStagesList search={{ q: 'buget' }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Arată încă 2\b/u }))
+    // The question stays the next step, whatever is left.
+    expect(lastAddress()).toEqual(expect.objectContaining({ pageSize: 50 }))
   })
 
   it('opens an old ?page=N, which named no size, on the rows it opened before (pages of 10)', () => {

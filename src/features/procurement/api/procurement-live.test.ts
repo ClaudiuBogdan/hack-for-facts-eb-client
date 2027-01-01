@@ -56,9 +56,6 @@ function aggregateResponse(keyed: (typeof grains)[number] = 'contract') {
     }] : [],
     meta: answerMeta(grain),
   }))
-  const series = (measure: string) => grains.map((grain) => ({
-    grain, measure, bucket: 'month', points: [], meta: answerMeta(grain),
-  }))
   return {
     procurementStats: { blocks: grains.map((grain) => ({
       grain, recordCount: '1', withValueCount: '1', withEstimatedCount: '0',
@@ -71,8 +68,6 @@ function aggregateResponse(keyed: (typeof grains)[number] = 'contract') {
     authorities: breakdown('authority', '111'),
     suppliers: breakdown('supplier', '222'),
     categories: breakdown('cpvDivision'),
-    recordSeries: series('recordCount'),
-    valueSeries: series('valueAwardedSum'),
   }
 }
 
@@ -144,6 +139,8 @@ describe('live procurement adapter', () => {
     expect(analytics.grain).toBe('direct_acquisition')
     expect(analytics.topAuthorities[0]?.authority?.name).toBe('Municipiul Exemplu')
     expect((callsOf('ProcurementAggregates')[0]?.[1] as { scope: Record<string, unknown> }).scope).toMatchObject({ supplierCui: '222', grain: 'direct_acquisition' })
+    // Asked by every company page: what the page shows and nothing more, no months.
+    expect(String(callsOf('ProcurementAggregates')[0]?.[0])).not.toContain('procurementSeries')
     // The scope carries the firm's code: no D6 key given, none set; the signal travels with it.
     expect(callsOf('ProcurementAggregates')[0]?.[2]).not.toHaveProperty('disclosureSeen')
     // No legacy read: no contract list, no supplier records.

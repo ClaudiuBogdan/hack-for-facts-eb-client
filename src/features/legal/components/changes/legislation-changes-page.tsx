@@ -134,7 +134,7 @@ export function LegislationChangesPage({ search }: { readonly search: LegalChang
   const listGate = usePagingGate({ hasMore: list.hasNextPage && listUsable && !emptyPeriod, error: list.error })
   const listRefused = isAuthRequired(list.error)
   const rows = emptyPeriod || !listUsable ? [] : (list.data?.pages.flatMap((page) => page.items) ?? [])
-  const upcomingRows = state.tab === 'schimbari' ? (upcoming.data?.items ?? []) : []
+  const upcomingRows = state.tab === 'schimbari' && upcoming.isSuccess ? upcoming.data.items : []
   const upcomingBlocks = groupChanges(upcomingRows)
   const listBlocks = state.tab === 'schimbari' ? groupChanges(rows) : []
   const described = [...upcomingBlocks, ...listBlocks].some((block) => Boolean(block.source?.description))

@@ -6,8 +6,10 @@ import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead, type BreadcrumbLevel, type RouteHeadImage, type SeoLocale } from '@/lib/page-head'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { createDegradedHeaders } from '@/lib/ssr/page-response'
+import { PARLIAMENT_BILLS_LIST_KEYS, PARLIAMENT_MEMBERS_LIST_KEYS, PARLIAMENT_VOTES_LIST_KEYS } from '@/schemas/parliament-search'
+import { COMMITTEES_LIST_KEYS } from '../lib/committees-list-search'
 import { parliamentListSection, type ParliamentListSectionId } from '../lib/parliament-sections'
-import { formatSittingHeadingDay, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
+import { formatSittingHeadingDay, promisesFullText, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
 
 /**
  * The heads of the parliament pages (gsc-duplicates-20261207). Every bill, vote, member, sitting, committee, group and
@@ -32,12 +34,16 @@ export type ParliamentRecordFacts =
       readonly title: string
       readonly summary: string | null
       readonly status: string | null
+      /** The chamber whose register the number is from. */
+      readonly chamber: 'camera' | 'senat' | null
     }
   | {
       readonly kind: 'vote'
       readonly path: string
       readonly chamber: ParliamentChamberKey
       readonly title: string
+      /** The number of the bill voted on, where exactly one is linked. */
+      readonly billNumber: string | null
       readonly heldAt: string | null
       readonly outcome: 'adoptat' | 'respins' | 'egalitate' | 'necunoscut'
       readonly votesFor: number
@@ -79,7 +85,6 @@ export type ParliamentRecordFacts =
       readonly path: string
       readonly name: string
       readonly chamber: ParliamentChamberKey | null
-      readonly members: number | null
     }
   | {
       readonly kind: 'agenda'
@@ -129,13 +134,26 @@ function formatCount(value: number, locale: SeoLocale): string {
 
 const join = (parts: readonly (string | null | undefined)[], separator = ', ') => parts.filter((part): part is string => Boolean(part)).join(separator)
 
+/** A bill in one sentence of our own words; null where its number or register is not known. */
+function billSentence({ number, chamber }: Extract<ParliamentRecordFacts, { readonly kind: 'bill' }>, translator: I18n): string | null {
+  if (!number || !chamber) return null
+  return translator._(
+    chamber === 'senat'
+      ? msg`Proiectul ${number}, înregistrat la Senat: etapele, documentele și voturile.`
+      : msg`Proiectul ${number}, înregistrat la Camera Deputaților: etapele, documentele și voturile.`,
+  )
+}
+
 /** The record's own name and sentence, in the response's language around the source's words. */
 function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: SeoLocale, filtered: boolean): { readonly title: string; readonly description: string } {
   switch (facts.kind) {
     case 'bill': {
       const title = facts.number ? `${facts.number}: ${clampTitle(facts.title)}` : clampTitle(facts.title)
+      const named = facts.number ? `${facts.number}: ${facts.title}.` : `${facts.title}.`
+      // The source's summary and stage are in Romanian: the English page says the bill in words of its own.
+      if (locale === 'en') return { title, description: billSentence(facts, translator) ?? named }
       const status = facts.status ? translator._(msg`Stadiu: ${facts.status}.`) : null
-      return { title, description: facts.summary ? join([facts.summary], '') : join([facts.number ? `${facts.number}: ${facts.title}.` : `${facts.title}.`, status], ' ') }
+      return { title, description: facts.summary ? facts.summary : join([named, status], ' ') }
     }
     case 'vote': {
       const chamber = translator._(CHAMBER[facts.chamber])
@@ -143,13 +161,15 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
       const votesFor = formatCount(facts.votesFor, locale)
       const votesAgainst = formatCount(facts.votesAgainst, locale)
       const abstentions = facts.abstentions
+      // „Vot final adoptare" is the subject of many votes in one day: the bill tells them apart. Some subjects hold its number.
+      const numbered = (shown: string) => (facts.billNumber && !shown.includes(facts.billNumber) ? facts.billNumber : null)
       const tally = facts.outcome === 'necunoscut' ? null : join([
         translator._(msg`${votesFor} pentru, ${votesAgainst} împotrivă`),
         abstentions === null ? null : translator._(msg`${plural(abstentions, { one: '# abținere', few: '# abțineri', other: '# de abțineri' })}`),
       ])
       return {
-        title: `${translator._(msg`Vot`)}: ${clampTitle(facts.title)}${date ? ` (${date})` : ''}`,
-        description: `${join([translator._(VOTE_RESULT[facts.outcome]), tally], ': ')}. ${join([chamber, date])}. ${facts.title}`,
+        title: `${translator._(msg`Vot`)}: ${join([numbered(clampTitle(facts.title)), clampTitle(facts.title)], ' — ')}${date ? ` (${date})` : ''}`,
+        description: `${join([translator._(VOTE_RESULT[facts.outcome]), tally], ': ')}. ${join([chamber, date])}. ${join([numbered(facts.title), facts.title], ' — ')}`,
       }
     }
     case 'member': {
@@ -164,7 +184,8 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
       // The page's h1, the same message: the served title is English on the Chamber's Romanian page and letter-spaced
       // on the Senate's, so it stays out of the head.
       const name = translator._(sittingHeadingMessage(facts.chamber, formatSittingHeadingDay(facts.date, locale)))
-      const reading = filtered ? msg`Extras cu intervențiile vorbitorilor selectați.` : facts.partial ? msg`Transcriere parțială.` : msg`Textul integral al dezbaterii, pe vorbitori.`
+      const debate = promisesFullText(facts.chamber) ? msg`Textul integral al dezbaterii, pe vorbitori.` : msg`Textul dezbaterii, pe vorbitori.`
+      const reading = filtered ? msg`Extras cu intervențiile vorbitorilor selectați.` : facts.partial ? msg`Transcriere parțială.` : debate
       const counts =
         !filtered && !facts.partial && facts.speeches !== null && facts.speakers !== null
           ? translator._(msg`${formatCount(facts.speeches, locale)} intervenții, ${formatCount(facts.speakers, locale)} vorbitori`)
@@ -185,10 +206,9 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
     }
     case 'group': {
       const chamber = facts.chamber ? translator._(CHAMBER[facts.chamber]) : null
-      const members = facts.members !== null ? translator._(msg`${formatCount(facts.members, locale)} membri`) : null
       return {
         title: join([clampTitle(facts.name), chamber], ' — '),
-        description: `${join([facts.name, chamber, members])}. ${translator._(msg`Membri, coeziunea la vot și activitate.`)}`,
+        description: `${join([facts.name, chamber])}. ${translator._(msg`Membri și activitate.`)}`,
       }
     }
     case 'agenda': {
@@ -345,7 +365,7 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
   grupuri: {
     path: '/parlament/grupuri',
     title: msg`Grupuri parlamentare și parlamentari`,
-    description: msg`Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot.`,
+    description: msg`Grupurile parlamentare din Camera Deputaților și Senat și membrii lor.`,
   },
   comisii: {
     path: '/parlament/comisii',
@@ -364,12 +384,24 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
   },
 }
 
+/** The keys each list reads from its address; the main page reads none. Held to the lists' own schemas by a test. */
+const LIST_KEYS: Readonly<Record<ParliamentListPage, readonly string[]>> = {
+  hub: [],
+  voturi: PARLIAMENT_VOTES_LIST_KEYS,
+  proiecte: PARLIAMENT_BILLS_LIST_KEYS,
+  grupuri: PARLIAMENT_MEMBERS_LIST_KEYS,
+  comisii: COMMITTEES_LIST_KEYS,
+  agenda: ['pagina', 'an', 'q'],
+  stenograme: ['view', 'an', 'camera', 'vorbitor', 'persoana', 'from', 'to', 'q', 'disponibilitate'],
+}
+
 /**
- * Keys that leave a list on its page one: the language and page 1 written out. A page size is a view of its own
- * (seo-ssr, 9 Dec 2026): `noindex,follow`, as a filter or a later page is.
+ * Whether an address leaves a list on its page one: only the list's own keys count, and page 1 written out is page one.
+ * The language, another list's key and the tag of whoever shared the link (`fbclid`, `utm_*`) change nothing the reader
+ * sees. A page size is a view of its own (seo-ssr, 9 Dec 2026): `noindex,follow`, as a filter or a later page is.
  */
-export function isPageOne(search: Readonly<Record<string, unknown>>): boolean {
-  return Object.entries(search).every(([key, value]) => value === undefined || key === 'lang' || (key === 'page' && Number(value) === 1))
+export function isPageOne(search: Readonly<Record<string, unknown>>, page: ParliamentListPage): boolean {
+  return LIST_KEYS[page].every((key) => search[key] === undefined || (key === 'page' && Number(search[key]) === 1))
 }
 
 /**
@@ -392,7 +424,7 @@ export function buildParliamentListHead(input: {
     locale: input.locale,
     title: `${translator._(page.title)}${SITE_SUFFIX}`,
     description: translator._(page.description),
-    indexable: isPageOne(input.search),
+    indexable: isPageOne(input.search, input.page),
   })
 }
 
