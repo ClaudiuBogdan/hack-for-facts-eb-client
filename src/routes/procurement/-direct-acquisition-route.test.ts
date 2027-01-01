@@ -166,6 +166,21 @@ describe('/procurement/direct-acquisitions/$id', () => {
     }
   })
 
+  it('out of search, a page whose context is left to the browser is whole; in search, a context not read is a failed read', () => {
+    vi.stubEnv('DEV', false)
+    try {
+      const loaderData = { id: '1', purchase: directPurchase(), disclosure: 'v1' }
+      const unread = route.headers({ loaderData: { id: '1' } })['Cache-Control']
+      expect(route.headers({ loaderData })['Cache-Control']).toBe(unread)
+      search.open = false
+      expect(route.headers({ loaderData })['Cache-Control']).toBe('private, no-store')
+      expect(unread).not.toBe('private, no-store')
+      expect(route.headers({ loaderData: { ...loaderData, disclosure: null } })['Cache-Control']).toBe(unread)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('names an open page by what was bought and who bought it', () => {
     const loaderData = clearedRender()
     const head = route.head({ params: { id: loaderData.id }, loaderData, match: { context: { locale: 'ro', siteUrl: 'https://transparenta.eu', queryClient: queryClient() } } })

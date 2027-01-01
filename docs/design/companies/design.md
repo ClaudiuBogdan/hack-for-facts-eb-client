@@ -1132,6 +1132,9 @@ under `src/development/prototypes/companies/` (`profile-head`,
   sum: „Nu arătăm achiziții directe ale firmei din 2018 încoace; …"; with
   nothing at all, one text for every company. Pending or failed reads say
   neither.
+- **PNRR commitments say which list they come from**: the day of the
+  ministry's list (`pnrrCommitmentsAsOf`), under their row, in the Markdown and
+  in the page's agent tools. A day that is not known is not said.
 - **„Contracte cu beneficiari PNRR"** (owner, 25 December 2026) closes the
   public-money band in place of the old „Subcontracte PNRR" and its sum: the
   contracts that beneficiaries of PNRR projects declared with the company

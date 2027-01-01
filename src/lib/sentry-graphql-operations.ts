@@ -21,6 +21,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'AnalyticsRanking',
   'AnalyticsRecords',
   'AnalyticsSeries',
+  'AnalyticsSuppliers',
   'BudgetApprovedRecords',
   'BudgetApprovedSeries',
   'BudgetApprovedTotals',

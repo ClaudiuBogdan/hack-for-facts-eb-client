@@ -8,7 +8,7 @@ The Markdown of a company names its newest direct purchases by their kind, as th
 
 ## When individual pages can return
 
-Keep `PURCHASE_RECORDS_IN_SEARCH` off until the API supports `indexing` and `indexingKey` on detail and neighbouring records, both languages pass the release checks, and the release owner approves opening individual pages. With the switch off the client sends the existing queries. Turning it off again is the rollback.
+Keep `PURCHASE_RECORDS_IN_SEARCH` off until the API supports `indexing` and `indexingKey` on detail and neighbouring records, both languages pass the release checks, and the release owner approves opening individual pages. With the switch off the client sends the existing queries. Turning it off again is the rollback. On, the server reads the purchases around each one before it answers (four requests more a view); off, the browser asks for them near their band.
 
 With the switch on, the head and HTTP header use the same test in `purchase-search-eligibility.ts`. Only a complete, current, listed purchase with two named and linked parties and an explicit `OPEN` decision can qualify. When a neighbouring list applies, a successful read is required even if it is empty. Every displayed purchase must have the same nonempty `indexingKey`, which identifies the publication and the rule version. The client never requests the reason. A missing decision, an old API, a late read, or a stale publication keeps the page excluded. A browser cache entry cannot qualify a page.
 

@@ -553,6 +553,33 @@ describe('CompanyProfilePage', () => {
     expect(screen.queryByText('valoare nepublicată')).toBeNull()
   })
 
+  it('says under the PNRR commitments, and nowhere else, which day’s list of the ministry they come from', async () => {
+    const withDay = (pnrrCommitmentsAsOf: string | null, commitments = 3) =>
+      companyProfile({
+        publicMoney: {
+          totalRon: null,
+          flowCount: 0,
+          byFlowType: [
+            { flowType: 'pnrr_payment', totalRon: 700, count: 2 },
+            { flowType: 'pnrr_commitment', totalRon: 900, count: commitments },
+          ],
+          byYear: [{ year: 2024, flowType: 'pnrr_payment', totalRon: 700, count: 2 }],
+          pnrrCommitmentsAsOf,
+        },
+      })
+    const first = render(page(withDay('2026-03-01')))
+    await registryPinned()
+    const line = screen.getByText(/^din lista ministerului din 1 \p{L}+ 2026$/u)
+    expect(line.closest('dt')).toHaveTextContent(/^Angajamente PNRR3 angajamente PNRR, nu plăți/u)
+    first.unmount()
+    for (const profile of [withDay(null), withDay('2026-03-01', 0)]) {
+      const view = render(page(profile))
+      await registryPinned()
+      expect(screen.queryByText(/lista ministerului/u)).toBeNull()
+      view.unmount()
+    }
+  })
+
   it('says so when SEAP returns nothing for records the profile counts: both parts answered, neither has any', async () => {
     slice.current = { data: companyProcurement(), isError: false, refetch: vi.fn() }
     render(page(builder()))

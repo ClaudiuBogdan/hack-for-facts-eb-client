@@ -44,7 +44,7 @@ export function ProcurementContractPage({ id, initialData }: { readonly id: stri
   if (sheet) return <ContractSheetView sheet={sheet} initialContext={initialData?.id === id ? (initialData.context ?? undefined) : undefined} />
   if (sheet === null) return <ContractMissing id={id} />
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <ContractHeadPending>
         {query.isError ? (
           <div className="mt-8">
@@ -64,7 +64,7 @@ export function ProcurementContractPage({ id, initialData }: { readonly id: stri
 function ContractSheetView({ sheet, initialContext }: { readonly sheet: ContractSheet; readonly initialContext?: CtContext }) {
   const contextQuery = useProcurementContractContext(sheet, initialContext)
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <ContractHead sheet={sheet} />
       <RuledFrame className="py-10 sm:py-14">
         <ContractBlock sheet={sheet} />
@@ -77,7 +77,7 @@ function ContractSheetView({ sheet, initialContext }: { readonly sheet: Contract
 /** The API answered and has no such record — distinct from a failed read, which says nothing about the record. */
 function ContractMissing({ id }: { readonly id: string }) {
   return (
-    <div className="bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <ContractHeadShell>
         <div role="status" className="mt-8 max-w-[60ch]">
           <FileQuestion className="size-6 text-muted-foreground" aria-hidden="true" />
