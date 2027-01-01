@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { useLingui } from '@lingui/react'
 import { ChevronDown } from 'lucide-react'
+import { topicsOf } from '../explorer/search/catalog-data'
 import type { Dataset } from './data'
 
 /** Closed until asked for. A native element, so it also opens before the page's scripts run. */
@@ -38,7 +39,7 @@ export function DatasetDetails({
             <ul lang={translation ? 'ro' : 'en'} className="space-y-3">
               {paths.map((path, index) => (
                 <li key={dataset.metadata.paths[index] ?? path} className="text-pretty">
-                  {path.split(' / ').join(' › ')}
+                  {topicsOf(path).join(' › ')}
                 </li>
               ))}
             </ul>

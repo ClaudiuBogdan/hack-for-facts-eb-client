@@ -254,7 +254,9 @@ const toTokens = (query: string): readonly string[] =>
     .filter((token) => /[a-z0-9]/.test(token) && !STOP_WORDS.has(token))
 
 /** The saved catalogue joins the topics with " › ", the published one with " / ". */
-const topicsOf = (path: string): string[] => path.split(/ [›/] /u)
+export const topicsOf = (path: string): string[] =>
+  // Some source folders are visual separators such as "---". Keep them in the original paths.
+  path.split(/ [›/] /u).filter((label) => !/^[-_.]+$/u.test(label))
 
 export function toProduct(source: ProductSource): Product {
   const { title, start, end, paths } = source

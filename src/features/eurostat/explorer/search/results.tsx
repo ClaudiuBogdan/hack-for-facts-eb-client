@@ -13,7 +13,7 @@ import { openingOf, type Destination } from '../chart/opening'
 import { Sparkline } from '../chart/sparkline'
 import { countryName, flagLabel, formatDay, formatValue, metricGroups, type Metric } from '../labels'
 import { useSeriesOf } from '../publication'
-import type { Product } from './catalog-data'
+import { topicsOf, type Product } from './catalog-data'
 
 /** The scroll margin keeps a row reached with the arrows clear of the heading that sticks above it. */
 const ROW =
@@ -268,7 +268,7 @@ function DatasetSummary({ product, title }: { readonly product: Product; readonl
   const { i18n } = useLingui()
   const translation = i18n.locale === 'ro' ? product.metadata?.unofficialRo : null
   const isTranslated = !!translation || title !== product.title
-  const topic = isTranslated ? translation?.paths[0]?.split(' / ').pop() : product.topic
+  const topic = isTranslated ? topicsOf(translation?.paths[0] ?? '').pop() : product.topic
   return (
     <>
       <span className="min-w-0 space-y-0.5">
