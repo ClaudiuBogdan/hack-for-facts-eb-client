@@ -50,6 +50,7 @@ describe('the act loader in the browser', () => {
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
+      quotable: true,
     })
     expect(loaded).toEqual([])
   })

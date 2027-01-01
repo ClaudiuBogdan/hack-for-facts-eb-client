@@ -20,6 +20,8 @@ export type LegalActRouteLoaderData = {
   readonly act?: LegalActDetail | null
   /** What the head says, read from the act by the loader (the head builder never sees the act itself). */
   readonly seo?: LegalActSeoSnapshot
+  /** The act is open (`legalActAccess`): the page offers its quoting tool. */
+  readonly quotable?: boolean
   /** `timed-out`: the server served the page's frame past the SSR deadline, as a 503 no cache keeps. */
   readonly ssrStatus?: 'timed-out'
 }
@@ -109,7 +111,8 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
       act = outcome.value
     }
     if (act === null) throw notFound()
-    return { act, seo: buildLegalActSeoSnapshot(act, legalActAccess(await accessRead)) } satisfies LegalActRouteLoaderData
+    const access = legalActAccess(await accessRead)
+    return { act, seo: buildLegalActSeoSnapshot(act, access), quotable: access.open } satisfies LegalActRouteLoaderData
   },
   // A shell served past the SSR deadline is temporary: no-store for the browser and the CDN, and Retry-After.
   headers: ({ loaderData }) =>
