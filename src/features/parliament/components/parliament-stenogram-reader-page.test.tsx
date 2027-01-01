@@ -364,6 +364,8 @@ describe('„Cine a vorbit" is the speaker filter', () => {
     expect(within(panel).getByText('PSD')).toBeInTheDocument()
     expect(within(panel).getByText(/Grupul este cel de azi al mandatului/)).toBeInTheDocument()
     expect(within(document.getElementById(segmentDomId(2))!).getByText('PSD')).toBeInTheDocument()
+    // The note that says so is on the panel, which is not printed: nor is the group beside a name.
+    expect(within(document.getElementById(segmentDomId(2))!).getByText('PSD').className).toContain('print:hidden')
   })
 
   it('writes a checked person to `vorbitori`, every printed name of theirs, with the language and nothing else', async () => {

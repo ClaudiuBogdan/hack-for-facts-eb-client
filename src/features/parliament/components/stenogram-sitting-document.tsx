@@ -134,7 +134,8 @@ function Turn({
       ) : null}
       <header className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-0.5">
         {segment.speakerName ? <SpeakerName segment={segment} /> : <span className="text-sm text-muted-foreground">{t`Vorbitor netipărit în stenogramă`}</span>}
-        {group ? <span className="text-sm text-muted-foreground">{group}</span> : null}
+        {/* Today's group: the panel beside the text says so, and paper has no panel. */}
+        {group ? <span className="text-sm text-muted-foreground print:hidden">{group}</span> : null}
         {chair ? <span className="text-sm text-muted-foreground">· {t`a condus ședința`}</span> : null}
         {segment.speakerName ? <SpeakerAbsence segment={segment} /> : null}
         {segment.speechKey ? <TurnLink speechKey={segment.speechKey} speakerName={segment.speakerName} onPick={onPick} /> : null}
