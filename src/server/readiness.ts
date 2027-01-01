@@ -5,8 +5,8 @@ import { serverFetch } from 'nitro/app'
  * `/readyz`: whether this server may take visitors. A server that has just started waits until the API is ready with all
  * it needs. From then on it asks only whether the API answers: a slow or missing database behind it is the same for every
  * server and says nothing about this one, but a server that cannot reach the API says that it is unavailable.
- * That later question must get its 200 before the first "ready" too: where something refuses it, a new server never takes
- * visitors, instead of taking them and leaving them again.
+ * That later question must get its 200 before the first "ready" too, in the same check: where something refuses it, a new
+ * server never takes visitors, instead of taking them and leaving them again.
  *
  * A server that has just started also loads the figures of `/pnrr` first, so that nobody meets that page's 503 while
  * servers are replaced one by one.
