@@ -35,7 +35,8 @@ export function AnalysisYearsBand({
   readonly lastYear: number | null
 }) {
   const [every, setEvery] = useState(false)
-  const [hover, setHover] = useState<YearBar | null>(null)
+  // The year alone: its count is the bar's of now, also when a filter or Back changes the bars under the reader.
+  const [hover, setHover] = useState<number | null>(null)
   if (error) {
     return (
       <section className="border-b">
@@ -64,7 +65,8 @@ export function AnalysisYearsBand({
   const chosen = (year: number) => q.an !== null && year >= q.an.from && year <= q.an.to
   const single = q.an !== null && q.an.from === q.an.to ? q.an.from : null
   const labelEvery = bars.length > 24 ? 5 : bars.length > 12 ? 2 : 1
-  const shown = hover ?? (single !== null ? (bars.find((bar) => bar.year === single) ?? null) : null)
+  const barOf = (year: number | null) => bars.find((bar) => bar.year === year)
+  const shown = barOf(hover) ?? barOf(single) ?? null
   // a bar's words, for its label, its tooltip and the readout above the bars
   const label = (bar: YearBar) => {
     const acts = actsCount(bar.acts)
@@ -95,9 +97,9 @@ export function AnalysisYearsBand({
                   type="button"
                   aria-pressed={on}
                   title={text}
-                  onMouseEnter={() => setHover(bar)}
+                  onMouseEnter={() => setHover(bar.year)}
                   onMouseLeave={() => setHover(null)}
-                  onFocus={() => setHover(bar)}
+                  onFocus={() => setHover(bar.year)}
                   onBlur={() => setHover(null)}
                   onClick={() => move({ ...q, an: single === bar.year ? null : { from: bar.year, to: bar.year } })}
                   className="flex h-full w-full flex-col justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
