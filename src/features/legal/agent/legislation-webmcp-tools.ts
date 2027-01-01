@@ -385,8 +385,11 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
         totalMatches: result.actsTotal,
         totalIsLowerBound: result.actsTotal !== null && !result.totalsExhaustive,
         serverCaveats: result.caveats.filter((caveat) => caveat !== LEGAL_SEMANTIC_UNAVAILABLE_CAVEAT),
-        // As the page searches: every status asked for, the repealed ones by name, or one citation with no filter.
-        repealedActsIncluded: filters.stare === 'toate' || filters.stare === 'abrogat' || (filters.stare === 'implicit' && repealedActsSearched(q, filters)),
+        // Every status asked for, the repealed ones by name, or one citation with no filter whose act is held: the server
+        // answers that one from its numbers (`postgres`). For a number it does not hold it searches the words
+        // (`opensearch`), without repealed acts.
+        repealedActsIncluded:
+          filters.stare === 'toate' || filters.stare === 'abrogat' || (filters.stare === 'implicit' && result.engine === 'postgres' && repealedActsSearched(q, filters)),
       },
       lead:
         lead === null
@@ -525,10 +528,12 @@ export type LegalActToolsContext = {
   /** The edition the text render actually served (its served form's id, else the render's document id); null until a render succeeded. */
   readonly renderedDocumentId: string | null
   readonly text: ActTextRead
+  /** Whether the text on the page is its settled answer at this very moment: `text` follows only when the page is drawn. */
+  readonly textSettled: () => boolean
   readonly outline: { readonly status: 'loading' | 'ready' | 'failed'; readonly entries: readonly LegalOutlineEntry[] }
   /** The page says the `?nod=` it was given is not in this text. */
   readonly nodMissed: boolean
-  /** The act is open to quoting (`legalActAccess`): the provision tool is offered on no other. */
+  /** The act is open to quoting, as the route's loader says: the provision tool is offered on no other. */
   readonly quotable: boolean
   /** The words of the block at a path in the text on screen; null when that block is not rendered. */
   readonly readRendered: (path: string) => RenderedProvision | null
@@ -598,7 +603,8 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
                     : 'requested',
               defaultBasis: context.defaultReading.basis,
               // True only once the text render served this very edition; false while the version list's metadata
-              // stands in for it (the text loading, failed, or served under another id).
+              // stands in for it (the text loading, failed, or served under another id), and while the text shown is
+              // asked for again.
               rendered: context.text.status === 'ready' && context.renderedDocumentId === shown.documentId,
               // This edition's own Portal page only: never the act's, which may be another edition's (`portalUrl` on the act).
               portalUrl: portalAddress(shown.sourceUrl),
@@ -708,6 +714,7 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
     const text = context.text
     if (text.status === 'resolving' || text.status === 'loading') return { status: 'loading' }
     if (text.status === 'none' || text.status === 'failed') return { status: 'text-unavailable', text: textOut(), edition: editionOut() }
+    if (!context.textSettled()) return { status: 'loading' }
     // A citation needs its edition: the render served another id than the one asked for, or one that is not this
     // act's own document (no link can pin it). No quote and no link with a bare `nod`.
     const edition = citableEdition()

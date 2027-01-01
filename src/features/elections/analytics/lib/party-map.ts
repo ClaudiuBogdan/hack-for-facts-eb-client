@@ -1,5 +1,4 @@
 import type { ChamberBallot, CountyCouncilBallot, PartyBallot, PresidentBallot } from './map-ballots'
-import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import type { ChamberCountiesResponse, ElectionResultTally, PresidentCountiesResponse, ScopeCountiesResponse } from '@/schemas/elections-results'
 import { placeName } from './display-name'
 import { comparisonBasis, foldLines, lineOfCompetitor, publishedShare, rowShare, voteShare, total, type Line, type LineCount, type ShareBasis } from './lines'
@@ -270,19 +269,4 @@ export function divergingSteps(deltas: readonly number[]): readonly number[] {
   const most = Math.max(0, ...deltas.map((delta) => Math.abs(delta)))
   if (most === 0) return [0]
   return [-(2 * most) / 3, -most / 3, 0, most / 3, (2 * most) / 3]
-}
-
-/**
- * Whether a county's localities can be drawn for these places: the outlines are today's INS localities, so a county
- * whose figures come by other units (București by sector, one outline in the INS file) has nothing to draw them on.
- */
-export function placesDrawable(geometry: UatMapGeometry, county: string, codes: Iterable<string>): boolean {
-  const outlines = new Set(geometry.siruta.filter((_, index) => geometry.county[index] === county))
-  for (const code of codes) if (outlines.has(code)) return true
-  return false
-}
-
-/** A county's localities as the INS outlines name them: the places its locality map draws, by SIRUTA code. */
-export function countyOutlines(geometry: UatMapGeometry, county: string): readonly { readonly code: string; readonly name: string }[] {
-  return geometry.siruta.flatMap((code, index) => (geometry.county[index] === county ? [{ code, name: placeName(geometry.name[index] ?? code) }] : []))
 }

@@ -40,6 +40,19 @@ import {
 import { ActReadingLayout } from './legal-reader-page'
 
 const navigateMock = vi.fn()
+/** Where the reader stands: where they left the entry on show (Back), or at the top (a link). */
+let leftAtStart = false
+const comeTo = (left: number | null) => {
+  leftAtStart = left === 0
+  vi.stubGlobal('scrollY', left ?? 0)
+}
+const forgetPlaces = () => {
+  leftAtStart = false
+  vi.unstubAllGlobals()
+}
+// It asks the router itself, which has only stand-ins here (on a real one: legal-reader-return.router.test.tsx).
+vi.mock('../../hooks/use-left-at-start', () => ({ useLeftAtStart: () => leftAtStart }))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   // The real module under the stand-ins: the contents' links are written by the app's own search serializer.
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
@@ -201,24 +214,28 @@ describe('ActReadingLayout on legal_v2', () => {
       landed.push(this.id)
     }
     const { queryClient, open, page } = openings()
-    const openAt = async (scrollY: number, nod: string | undefined = '0.1.1.7') => {
-      vi.stubGlobal('scrollY', scrollY)
+    const openAt = async (left: number | null, nod: string | undefined = '0.1.1.7') => {
+      comeTo(left)
       const view = open({ nod })
       await waitFor(() => expect(blockOf(view.container)).not.toBeNull())
       await act(async () => undefined)
       return { landings: landed.length, close: view.unmount, show: (next: string) => view.rerender(page({ nod: next })) }
     }
     try {
-      const byLink = await openAt(0)
+      const byLink = await openAt(null)
       expect(byLink.landings).toBe(1)
       byLink.close()
+      // Left at the act's start, under an address that names the provision.
+      const backToStart = await openAt(0)
+      expect(backToStart.landings).toBe(1)
+      backToStart.close()
       const back = await openAt(900)
       expect(back.landings).toBe(1)
       // A place chosen in the contents from there is a landing of its own.
       back.show('0.1.1.6')
       await waitFor(() => expect(landed).toEqual(['tldf-0.1.1.7', 'tldf-0.1.1.6']))
       back.close()
-      const again = await openAt(0)
+      const again = await openAt(null)
       expect(again.landings).toBe(3)
       again.close()
 
@@ -229,7 +246,7 @@ describe('ActReadingLayout on legal_v2', () => {
       await queryClient.invalidateQueries({ queryKey: ['legal', 'outline'], refetchType: 'none' })
       let answer: (data: LegalRenderData) => void = () => undefined
       vi.mocked(fetchLegalRender).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
-      vi.stubGlobal('scrollY', 900)
+      comeTo(900)
       open({ nod: '0.1.1.7' })
       fireEvent.click(within(await screen.findByRole('navigation', { name: /Cuprinsul actului/ })).getByRole('link', { name: /Articolul 1/ }))
       expect(landed).toHaveLength(3)
@@ -237,7 +254,58 @@ describe('ActReadingLayout on legal_v2', () => {
       await waitFor(() => expect(landed).toHaveLength(4))
     } finally {
       vi.mocked(fetchLegalOutline).mockImplementation(async () => [])
-      vi.unstubAllGlobals()
+      forgetPlaces()
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('leaves a reader who left at the start there, also while an old page id is looked up anew', async () => {
+    const landed: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      landed.push(this.id)
+    }
+    try {
+      for (const [place, landings] of [[0, 0], [null, 1]] as const) {
+        comeTo(place)
+        const view = render(<ActReadingLayout act={legalActDetailV2Fixture} docOverride="900012" nod="0.1.1.7" lead={null} fisa={null} />)
+        await waitFor(() => expect(blockOf(view.container)).not.toBeNull())
+        await act(async () => undefined)
+        expect(landed).toHaveLength(landings)
+        view.unmount()
+      }
+    } finally {
+      forgetPlaces()
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('does not land again when the router’s record changes under a reader who stays', async () => {
+    const landed: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      landed.push(this.id)
+    }
+    vi.mocked(fetchLegalOutline).mockImplementation(async (documentId) => [
+      { documentId, path: '0.1.1.7', nodeKind: 'articol', label: 'Articolul 1', numberKey: null, numberStatus: null, depth: 7, orderIndex: 0, charStart: 0, charEnd: 10 },
+    ])
+    try {
+      const { open, page } = openings()
+      const view = open({ nod: '0.1.1.7' })
+      await waitFor(() => expect(landed).toHaveLength(1))
+      // The provision the address names, chosen again: the address stays as it is.
+      fireEvent.click(within(await screen.findByRole('navigation', { name: /Cuprinsul actului/ })).getByRole('link', { name: /Articolul 1/ }))
+      await waitFor(() => expect(landed).toHaveLength(2))
+      // Another move on the page gives its entry the place of the one before; a link away, while it loads, none.
+      for (const place of [true, false]) {
+        leftAtStart = place
+        view.rerender(page({ nod: '0.1.1.7' }))
+        await act(async () => undefined)
+      }
+      expect(landed).toHaveLength(2)
+    } finally {
+      vi.mocked(fetchLegalOutline).mockImplementation(async () => [])
+      forgetPlaces()
       Element.prototype.scrollIntoView = original
     }
   })
@@ -249,24 +317,23 @@ describe('ActReadingLayout on legal_v2', () => {
       landed.push(this.id)
     }
     const view = renderShared(<div />, { queryClient: new QueryClient() })
-    // The router moves the reader between the page's drawing and the answer: to the top by a link, to their place by Back.
-    const show = async (scrollY: number, props: Partial<Parameters<typeof ActReadingLayout>[0]>) => {
+    const show = async (left: number | null, props: Partial<Parameters<typeof ActReadingLayout>[0]>) => {
+      comeTo(left)
       let answer: () => void = () => undefined
       vi.mocked(fetchLegalRender).mockImplementationOnce((documentId) => new Promise((resolve) => (answer = () => resolve(envelopeFor(documentId)))))
       view.rerender(<ActReadingLayout act={legalActDetailV2Fixture} lead={null} fisa={null} {...props} />)
       expect(blockOf(view.container)).toBeNull()
-      vi.stubGlobal('scrollY', scrollY)
       await act(async () => answer())
       await waitFor(() => expect(blockOf(view.container)).not.toBeNull())
     }
     try {
-      await show(0, { nod: '0.1.1.7' })
+      await show(null, { nod: '0.1.1.7' })
       expect(landed).toEqual(['tldf-0.1.1.7'])
-      await show(0, { act: legalActDetailV2UnbridgedFixture })
+      await show(null, { act: legalActDetailV2UnbridgedFixture })
       await show(900, { nod: '0.1.1.7' })
       expect(landed).toHaveLength(1)
-      await show(0, { docOverride: 'f900011' })
-      await show(900, { nod: '0.1.1.7' })
+      await show(null, { docOverride: 'f900011' })
+      await show(0, { nod: '0.1.1.7' })
       expect(landed).toHaveLength(1)
       // Back before an old page id was looked up, of the other law or of this one.
       for (const other of [legalActDetailV2UnbridgedFixture, legalActDetailV2Fixture]) {
@@ -277,10 +344,10 @@ describe('ActReadingLayout on legal_v2', () => {
       }
       // By a link from the other law, the same place is landed on.
       await show(900, { act: legalActDetailV2UnbridgedFixture })
-      await show(0, { nod: '0.1.1.7' })
+      await show(null, { nod: '0.1.1.7' })
       expect(landed).toEqual(['tldf-0.1.1.7', 'tldf-0.1.1.7'])
     } finally {
-      vi.unstubAllGlobals()
+      forgetPlaces()
       Element.prototype.scrollIntoView = original
     }
   })
@@ -294,10 +361,10 @@ describe('ActReadingLayout on legal_v2', () => {
     // The path asked for has no block of its own; the contents place it in `0.1.1.7`.
     const nod = '0.1.1.7.99'
     const entry = { documentId: 'f900012', path: '0.1.1.7', nodeKind: 'articol', label: 'Articolul 1', numberKey: null, numberStatus: null, depth: 7, orderIndex: 0, charStart: 0, charEnd: 10 }
-    const openAt = async (scrollY: number) => {
+    const openAt = async (left: number | null) => {
       let contents: (entries: readonly (typeof entry)[]) => void = () => undefined
       vi.mocked(fetchLegalOutline).mockReturnValueOnce(new Promise((resolve) => (contents = resolve as typeof contents)))
-      vi.stubGlobal('scrollY', scrollY)
+      comeTo(left)
       const { open } = openings()
       const view = open({ nod })
       await waitFor(() => expect(blockOf(view.container)).not.toBeNull())
@@ -308,27 +375,27 @@ describe('ActReadingLayout on legal_v2', () => {
       return { landings: landed.length - before, close: view.unmount }
     }
     try {
-      const byLink = await openAt(0)
+      const byLink = await openAt(null)
       expect(byLink.landings).toBe(1)
       byLink.close()
       expect((await openAt(900)).landings).toBe(0)
     } finally {
-      vi.unstubAllGlobals()
+      forgetPlaces()
       Element.prototype.scrollIntoView = original
     }
   })
 
   it('says on a return too that the text has no such provision', async () => {
-    vi.stubGlobal('scrollY', 900)
     try {
       const { open } = openings()
       const first = open({ nod: '9.9' })
       await screen.findByText(/Nu am găsit fragmentul cerut/)
       first.unmount()
+      comeTo(900)
       open({ nod: '9.9' })
       expect(await screen.findByText(/Nu am găsit fragmentul cerut/)).toBeInTheDocument()
     } finally {
-      vi.unstubAllGlobals()
+      forgetPlaces()
     }
   })
 

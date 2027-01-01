@@ -1,5 +1,5 @@
 import type { ElectionResultTarget } from '../api/elections-catalog-api'
-import { ELECTIONS_PAGE_SIZE, type ElectionContestsSearch, type ElectionsCatalogSearch } from '@/schemas/elections-search'
+import { ELECTIONS_PAGE_SIZE, type ElectionContestsSearch } from '@/schemas/elections-search'
 
 /**
  * The elections pages' query keys, in a module of their own: the routes'
@@ -18,7 +18,6 @@ const ALL = ['elections-catalog'] as const
 
 export const electionsCatalogKeys = {
   all: ALL,
-  events: (search: ElectionsCatalogSearch) => [...ALL, 'events', { page: search.pagina ?? 1, pageSize: ELECTIONS_PAGE_SIZE }] as const,
   event: (eventKey: string) => [...ALL, 'event', eventKey] as const,
   contests: (occurrenceKey: string, search: ElectionContestsSearch) =>
     [

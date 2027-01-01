@@ -27,19 +27,21 @@ import {
   useParliamentCommittee,
   useParliamentCommitteeDocuments,
 } from '../hooks/use-parliament-data'
+import { useDebouncedCommit } from '../hooks/use-debounced-commit'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import {
   committeeChamberLabel,
   committeeRoleLabel,
   formatCommitteeDate,
 } from '../lib/committee-format'
-import { BILL_STATUSES } from '../api/graphql/parliament-bills-list-queries'
+import { BILL_STATUSES, type BillStatus } from '../api/graphql/parliament-bills-list-queries'
 import { matchesBillReference } from '../lib/bill-reference-search'
 import { STATUS_WORD } from '../lib/bills-list-labels'
 import { COMMITTEE_TYPE_BADGES } from '../lib/committee-browse-search'
 import { getRecordTitle, parliamentIntlLocale } from '../lib/formatting'
 import { listReadFailure } from '../lib/list-read-failure'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
+import { COMMITTEE_WORDS_MAX, type CommitteeBillsSearch, type CommitteeBillStage } from '../lib/record-page-search'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { foldText } from '../lib/text-fold'
 import {
@@ -66,6 +68,19 @@ import { ParliamentCardChevron } from './parliament-card-chevron'
  */
 type Props = {
   readonly committeeKey: string
+  /** What the address narrows the bills by, and the way to write a change there: the address decides what is shown. */
+  readonly bills?: CommitteeBillsSearch
+  readonly onBills?: (change: CommitteeBillsSearch) => void
+}
+
+/** The stage in the address, in the words of the bills list's, against the server's. */
+const STATUS_IN_ADDRESS: Readonly<Record<BillStatus, CommitteeBillStage>> = {
+  in_progress: 'lucru',
+  promulgated: 'promulgat',
+  rejected: 'respins',
+  withdrawn: 'retras',
+  lapsed: 'clasat',
+  unknown: 'necunoscut',
 }
 
 /** Bills shown before the reader asks for the rest. */
@@ -433,11 +448,12 @@ function CommitteeDocumentsSection({
 }
 
 /** Committee detail at /parlament/comisii/$committeeKey */
-export function ParliamentCommitteeDetailPage({ committeeKey }: Props) {
+export function ParliamentCommitteeDetailPage({ committeeKey, bills, onBills }: Props) {
   const { data: committee, isPending, isError, refetch } = useParliamentCommittee(committeeKey)
   const [showAllBills, setShowAllBills] = useState(false)
-  const [billQuery, setBillQuery] = useState('')
-  const [billStatus, setBillStatus] = useState('all')
+  // The rows follow each letter typed; the address follows the words.
+  const { draft: billQuery, setDraft: setBillQuery } = useDebouncedCommit(bills?.q, (q) => onBills?.({ q }))
+  const billStatus = BILL_STATUSES.find((status) => STATUS_IN_ADDRESS[status] === bills?.stadiu) ?? 'all'
 
   if (isPending) return <CommitteeDetailSkeleton />
 
@@ -487,8 +503,9 @@ export function ParliamentCommitteeDetailPage({ committeeKey }: Props) {
         setShowAllBills(false)
       }}
       onBillStatus={(value) => {
-        setBillStatus(value)
+        const status = BILL_STATUSES.find((known) => known === value)
         setShowAllBills(false)
+        onBills?.({ stadiu: status && STATUS_IN_ADDRESS[status] })
       }}
     />
   )
@@ -619,12 +636,12 @@ function CommitteeDossier({
   const rosterGroups = useMemo(() => groupRoster(rank, unaffiliated), [rank, unaffiliated])
 
   // The facet options come from the bills actually loaded, so the control can
-  // never offer a state that yields nothing. The state is the server's own stage, in the words of the bills list:
+  // never offer a state that yields nothing, but for the one the address chose. The state is the server's own stage, in the words of the bills list:
   // this read has no steps, and a place guessed without them put rejected and withdrawn bills „La Camera Deputaților".
   const statusOptions = useMemo(() => {
     const seen = new Set(committee.linkedBills.map((bill) => bill.status))
-    return BILL_STATUSES.filter((status) => seen.has(status))
-  }, [committee.linkedBills])
+    return BILL_STATUSES.filter((status) => seen.has(status) || status === billStatus)
+  }, [committee.linkedBills, billStatus])
 
   const matchedBills = useMemo(() => {
     const needle = foldText(billQuery.trim())
@@ -840,6 +857,7 @@ function CommitteeDossier({
                   onChange={(event) => onBillQuery(event.target.value)}
                   placeholder={t`Caută după titlu sau număr…`}
                   aria-label={t`Caută un proiect după titlu sau număr`}
+                  maxLength={COMMITTEE_WORDS_MAX}
                   className={cn(committeeControlClassName, 'w-full pl-9')}
                 />
               </div>

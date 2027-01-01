@@ -159,6 +159,21 @@ describe('EntityPnrrView', () => {
     expect(screen.getAllByText('nu s-a putut citi acum').length).toBeGreaterThanOrEqual(2)
   })
 
+  it.each([
+    ['under the mean and under the projects', {}, 0.14, [true, true]],
+    ['not under the mean when it is not shown', { physical: null }, 0.14, [false, true]],
+    ['not under the projects when none of those shown has one', {}, null, [true, false]],
+  ])('dates the financial percentages, which are older than the list, %s', (_where, totals, financialProgressRatio, [mean, list]) => {
+    const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
+    const row = { ...project, financialProgressRatio }
+    reads.pnrr = { kind: 'ready', data: { ...ready.data, ...totals, projects: { kind: 'ready', data: { rows: [row as never], complete: true } } } }
+    render(<EntityPnrrView cui="4270740" locale="ro" onMainView={vi.fn()} />)
+    const dates = (region: string) => within(screen.getByRole('region', { name: region })).queryAllByText('Paid: financial progress, end of October 2025.')
+
+    expect(dates('PNRR')).toHaveLength(mean ? 1 : 0)
+    expect(dates('Cele mai mari proiecte, după valoare')).toHaveLength(list ? 1 : 0)
+  })
+
   it('opened for an institution with no projects, says so and offers the main view', () => {
     reads.pnrr = { kind: 'none' }
     const onMainView = vi.fn()

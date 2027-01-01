@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MembersListPage, MembersListQuery, MembersListSeat } from '../lib/members-list-state'
 
@@ -352,6 +353,31 @@ describe('the groups and their hemicycles', () => {
     renderPage({})
     expect(screen.getByLabelText('Caută după nume').className).toContain('pointer-fine:h-10')
     expect(screen.getByLabelText('Caută după nume').className).not.toMatch(/\bsm:h-/u)
+  })
+
+  it.each([
+    ['Alege grupul', 'Grupuri', 'Grupurile nu au putut fi încărcate.'],
+    ['Alege județul', 'Județe', 'Lista județelor nu a putut fi încărcată.'],
+  ])('says in a picker that its list failed to load, with a retry the keyboard is on (%s)', async (trigger, name, message) => {
+    const groups = vi.fn()
+    hubResult.value = { data: undefined, isLoading: false, isError: true, refetch: groups }
+    fetchParliamentConstituencies.mockRejectedValue(new Error('down'))
+    renderPage({})
+    await waitFor(() => expect(fetchParliamentConstituencies).toHaveBeenCalledTimes(1))
+    screen.getByRole('button', { name: trigger }).focus()
+    await userEvent.keyboard('{Enter}')
+    const picker = await screen.findByRole('dialog', { name })
+    expect(await within(picker).findByRole('alert')).toHaveTextContent(message)
+    expect(within(picker).queryByText(/Se încarcă/u)).not.toBeInTheDocument()
+    // A plain button, not a thing inside a list of options; the words before it have no field to search in.
+    const retry = within(picker).getByRole('button', { name: 'Reîncearcă' })
+    expect(within(picker).queryByRole('listbox')).not.toBeInTheDocument()
+    await waitFor(() => expect(retry).toHaveFocus())
+    await userEvent.keyboard(name === 'Grupuri' ? '{Enter}' : ' ')
+    if (name === 'Grupuri') expect(groups).toHaveBeenCalledTimes(1)
+    else await waitFor(() => expect(fetchParliamentConstituencies).toHaveBeenCalledTimes(2))
+    // The focus stays in the panel, whatever takes the button's place.
+    await waitFor(() => expect(picker.contains(document.activeElement)).toBe(true))
   })
 
   it('labels the number beside each group in the picker as seats held today', async () => {

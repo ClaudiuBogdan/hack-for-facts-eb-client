@@ -1,6 +1,6 @@
 import { Plural, Trans } from '@lingui/react/macro'
 import type { PnrrComparisonMatch } from '@/schemas/pnrr'
-import { getPaidMonth } from '../lib/comparison-texts'
+import { getPaidMonth } from '../lib/paid-month'
 import { DoneAndPaidText } from './done-and-paid'
 
 /** Which record of a project with several raised the comparisons, and its percentages where only others stand near. */

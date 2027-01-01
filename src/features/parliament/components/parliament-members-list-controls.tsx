@@ -170,6 +170,41 @@ function pickedText(name: string, labels: readonly string[]): string {
 }
 
 /**
+ * A picker's search field and options, or, when its list failed to load, the words for it and a retry: there is nothing
+ * to search then, and a button has no place inside a list of options. The keyboard is put on the retry, as opening the
+ * panel would, and on the panel itself while the list is read again.
+ */
+function PickerChoices({
+  label,
+  failure,
+  onRetry,
+  children,
+}: {
+  readonly label: string
+  readonly failure?: string | undefined
+  readonly onRetry?: (() => void) | undefined
+  readonly children: ReactNode
+}) {
+  if (failure === undefined) return <Command label={label}>{children}</Command>
+  return (
+    <div className="space-y-2 px-3 py-4 text-sm text-muted-foreground">
+      <p role="alert">{failure}</p>
+      <button
+        type="button"
+        autoFocus
+        onClick={(event) => {
+          event.currentTarget.closest<HTMLElement>('[role="dialog"]')?.focus()
+          onRetry?.()
+        }}
+        className="inline-flex min-h-11 items-center rounded-sm border px-3 text-sm font-medium text-foreground hover:bg-muted pointer-fine:min-h-9"
+      >
+        {t`Reîncearcă`}
+      </button>
+    </div>
+  )
+}
+
+/**
  * The county: where a reader finds who represents them ("Găsește reprezentantul" before). Every constituency of the
  * legislature, with the mandates a pick would list; several can be picked. `find=1` (today's link) opens it on arrival
  * and then leaves the address. The seats the source gives no constituency are said, not hidden.
@@ -222,21 +257,14 @@ export function MembersCountyPicker({
         <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(92vw,24rem)] p-0" aria-label={t`Județe`}>
-        <Command label={t`Județe`}>
+        <PickerChoices
+          label={t`Județe`}
+          failure={constituencies.isError && !constituencies.data ? t`Lista județelor nu a putut fi încărcată.` : undefined}
+          onRetry={() => void constituencies.refetch()}
+        >
           <CommandInput placeholder={t`Caută un județ…`} className="h-11 text-base pointer-fine:h-10 sm:text-sm" />
           <CommandList className="max-h-64">
-            {constituencies.isError ? (
-              <div className="space-y-2 px-3 py-4 text-sm text-muted-foreground">
-                <p>{t`Lista județelor nu a putut fi încărcată.`}</p>
-                <button
-                  type="button"
-                  onClick={() => void constituencies.refetch()}
-                  className="inline-flex min-h-11 items-center rounded-sm border px-3 text-sm font-medium text-foreground hover:bg-muted pointer-fine:min-h-9"
-                >
-                  {t`Reîncearcă`}
-                </button>
-              </div>
-            ) : constituencies.data ? (
+            {constituencies.data ? (
               <CommandEmpty>{t`Niciun județ potrivit.`}</CommandEmpty>
             ) : (
               <p className="px-3 py-4 text-sm text-muted-foreground">{t`Se încarcă județele…`}</p>
@@ -270,7 +298,7 @@ export function MembersCountyPicker({
                 : null}
             </p>
           ) : null}
-        </Command>
+        </PickerChoices>
       </PopoverContent>
     </Popover>
   )
@@ -280,10 +308,13 @@ export function MembersCountyPicker({
 export function MembersGroupPicker({
   state,
   groups,
+  onRetry,
   className,
 }: {
   readonly state: MembersListState
   readonly groups: readonly ParliamentGroup[] | undefined
+  /** Given when the groups failed to load. */
+  readonly onRetry?: () => void
   readonly className?: string
 }) {
   const update = useMembersListUpdate()
@@ -300,10 +331,14 @@ export function MembersGroupPicker({
         <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(92vw,24rem)] p-0" aria-label={t`Grupuri`}>
-        <Command label={t`Grupuri`}>
+        <PickerChoices label={t`Grupuri`} failure={!groups && onRetry ? t`Grupurile nu au putut fi încărcate.` : undefined} onRetry={onRetry}>
           <CommandInput placeholder={t`Caută un grup…`} className="h-11 text-base pointer-fine:h-10 sm:text-sm" />
           <CommandList className="max-h-72">
-            {groups ? <CommandEmpty>{t`Niciun grup potrivit.`}</CommandEmpty> : <p className="px-3 py-4 text-sm text-muted-foreground">{t`Se încarcă grupurile…`}</p>}
+            {groups ? (
+              <CommandEmpty>{t`Niciun grup potrivit.`}</CommandEmpty>
+            ) : (
+              <p className="px-3 py-4 text-sm text-muted-foreground">{t`Se încarcă grupurile…`}</p>
+            )}
             {groups
               ? chambers.map((chamber) => (
                   <CommandGroup key={chamber} heading={<ChamberMark chamber={chamber} className="text-xs" />}>
@@ -336,7 +371,7 @@ export function MembersGroupPicker({
               {t`Cifra de lângă fiecare grup este numărul de locuri ocupate azi; lista numără și mandatele încheiate, deci poate avea mai multe rânduri.`}
             </p>
           ) : null}
-        </Command>
+        </PickerChoices>
       </PopoverContent>
     </Popover>
   )

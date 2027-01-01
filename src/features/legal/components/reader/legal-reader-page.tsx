@@ -42,6 +42,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { flushSync } from 'react-dom'
 import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -55,8 +56,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useLegalActAgentTools } from '../../agent/use-legal-act-agent-tools'
 import { fetchLegalRender } from '../../api/legal-render-api'
 import { useAwayFromHead } from '../../hooks/use-away-from-head'
+import { useLeftAtStart } from '../../hooks/use-left-at-start'
 import { useLegalOutline } from '../../hooks/use-legal-outline'
-import { legalRenderQueryKey, useLegalRender } from '../../hooks/use-legal-render'
+import { legalRenderQueryKey, useLegalRender, type LegalRenderRead } from '../../hooks/use-legal-render'
 import { useLegalResolveDocument } from '../../hooks/use-legal-resolve-document'
 import {
   isTextNotYetAvailable,
@@ -121,7 +123,7 @@ type Props = {
   readonly docOverride?: string
   /** `?nod=` — a document_nodes PATH deep link into this text. */
   readonly nod?: string
-  /** The server's signal says the act is open (`legalActAccess`): only then is its quoting tool offered. */
+  /** The act is open (`legalActAccess`) or one of the main codes (`knownAs`): only then is its quoting tool offered. */
   readonly quotable?: boolean
   /** What stands between the act's head and the reading bar, after the way past it to the text. */
   readonly underHead?: React.ReactNode
@@ -222,7 +224,18 @@ export function ActReadingLayout({
   const documentId = probePending ? null : (ownId ?? canonicalId)
   // legal_v2 renders revalidate on every mount (no-store; content can be
   // withdrawn) — legacy generations stay fresh for 30 minutes.
-  const render = useLegalRender(documentId, { legalV2: act.dataSource === 'legal_v2' })
+  const answer = useLegalRender(documentId, { legalV2: act.dataSource === 'legal_v2' })
+  // A later part refused: the text was closed while it was read. The parts on the page go too, as when the first answer
+  // is a refusal, until the document is opened again; the contents are an answer of their own, and stay. A part that
+  // only failed leaves the others in place.
+  const [refused, setRefused] = useState<RefusedText | null>(null)
+  if (refused !== null && refused.documentId !== documentId) setRefused(null)
+  // Drawn at once: nothing of the text is on the page when the next question of an agent comes.
+  const refuse = useCallback((text: RefusedText) => flushSync(() => setRefused(text)), [])
+  const render: LegalRenderRead =
+    refused !== null && refused.documentId === documentId
+      ? { isSuccess: false, isError: true, isLoading: false, data: undefined, error: refused.error, refetch: answer.refetch }
+      : answer
   const override = ownId ?? undefined
   const foreignDoc = resolution?.kind === 'foreign' || probeRefused
   // A `?nod=` belongs to the `?doc=` it came with: when that document is refused, the default text is another
@@ -281,26 +294,33 @@ export function ActReadingLayout({
   // DOCUMENT and nod: the same nod on a different `?doc=` is a new scroll,
   // and there is no separate reset effect to erase a fresh landing.
   const scrollIntentKey = `${documentId ?? ''}::${targetNod ?? ''}`
-  // Back to a text whose place is held (`TEXT_HEIGHTS`): the router has put the reader where they left, and the provision
+  // Back to a text whose place is held (`TEXT_HEIGHTS`): the router puts the reader where they left, and the provision
   // this opening's address names does not pull them away when the text comes. A link to it opens at the top, and lands.
+  // A reader who left at the very start (`useLeftAtStart`) needs no place held, of any text.
   // The page stays mounted from one act or version to the next, so each document opened is asked about, before its own
-  // height is kept. While an old page id is looked up no place is held: that opening lands. (A text drawn at once from
-  // the cache, legacy only, comes before the router's move, which then has the last word.)
-  const reopenedAtRef = useRef<string | null>(null)
+  // height is kept. While an old page id is looked up no place is held: only a return to the start is then known. (A text
+  // drawn at once from the cache, legacy only, comes before the router's move, which then has the last word.)
+  const anchorPath = nodResolution?.entry.path ?? targetNod
+  const leftAtStart = useLeftAtStart(
+    scrollIntentKey,
+    () => render.isSuccess && targetNod !== undefined && anchorPath !== undefined && nodTargetOf(targetNod, anchorPath) !== null,
+  )
+  const reopenedRef = useRef<{ readonly intent: string; readonly atStart: boolean } | null>(null)
   const openedRef = useRef<string | null | undefined>(undefined)
   useLayoutEffect(() => {
     const before = openedRef.current
     const lookup = lookupOf(act.actId, probeId)
     openedRef.current = probePending ? lookup : documentId
     if (before === openedRef.current) return
-    reopenedAtRef.current = documentId !== null && before !== lookup && TEXT_HEIGHTS.has(documentId) ? scrollIntentKey : null
-  }, [act.actId, documentId, probeId, probePending, scrollIntentKey])
+    const held = documentId !== null && before !== lookup && TEXT_HEIGHTS.has(documentId)
+    reopenedRef.current = leftAtStart || held ? { intent: scrollIntentKey, atStart: leftAtStart } : null
+  }, [act.actId, documentId, leftAtStart, probeId, probePending, scrollIntentKey])
   useEffect(() => {
-    const anchorPath = nodResolution?.entry.path ?? targetNod
-    const returned = render.isSuccess && reopenedAtRef.current === scrollIntentKey && window.scrollY > 0
+    const reopened = reopenedRef.current
+    const returned = render.isSuccess && reopened?.intent === scrollIntentKey && (reopened.atStart || window.scrollY > 0)
     const found = targetNod !== undefined && anchorPath !== undefined && nodTargetOf(targetNod, anchorPath) !== null
     // A provision that only the contents can place is found when they come: a return stands until then.
-    if (render.isSuccess && (found || !returned)) reopenedAtRef.current = null
+    if (render.isSuccess && (found || !returned)) reopenedRef.current = null
     if (targetNod === undefined || anchorPath === undefined) return
     if (scrolledForRef.current === scrollIntentKey) return
     if (returned) {
@@ -312,7 +332,7 @@ export function ActReadingLayout({
       setActivePath(anchorPath)
       setNodMissed(false)
     }
-  }, [scrollIntentKey, targetNod, nodResolution, domVersion, render.isSuccess])
+  }, [anchorPath, scrollIntentKey, targetNod, nodResolution, domVersion, render.isSuccess])
 
   // An unresolvable nod is an honest notice, never a guessed scroll — but
   // only once the page can actually judge: outline answered, text actually
@@ -374,7 +394,7 @@ export function ActReadingLayout({
       })
       // Same-nod reselection still deserves a scroll, also while the text of a return is awaited.
       scrolledForRef.current = null
-      reopenedAtRef.current = null
+      reopenedRef.current = null
       // The branch chosen opens at once; the place is lit only once the reader is there. A provision whose part of
       // the text has not loaded is reached (and lit) by the landing above when it arrives, and one that never
       // arrives is never named as the place (Codex review, round 2).
@@ -513,7 +533,7 @@ export function ActReadingLayout({
     if (!render.isError) return
     onMasthead?.(null)
     scrolledForRef.current = null
-    reopenedAtRef.current = null
+    reopenedRef.current = null
   }, [render.isError, onMasthead])
   // The height follows the text when a note opens or a phone is turned. Before the paint, so that the place of the next
   // document asked for is never measured as this one's.
@@ -541,6 +561,7 @@ export function ActReadingLayout({
   // state as it stands — a `?doc=` still resolving, refused or taken, the text and the contents loading, failed or
   // ready. A provision's words are read from the text rendered here; nothing is fetched for them.
   const langParam = addressSearch['lang']
+  const queryClient = useQueryClient()
   useLegalActAgentTools({
     addressLang: langParam === 'en' || langParam === 'ro' ? langParam : null,
     act,
@@ -559,9 +580,14 @@ export function ActReadingLayout({
         ? { status: 'none' }
         : render.isError
           ? { status: 'failed', failure: render.error instanceof LegalRenderFailureError ? render.error.failure : { kind: 'transport', retryable: true } }
-          : render.isSuccess
+          : // Nothing is quoted from a text while it is asked for again: the answer may be that it is closed.
+            render.isSuccess && !render.askedAgain
             ? { status: 'ready', parts: render.data.kind === 'manifest' ? render.data.tldf.chunks.length : null }
             : { status: 'loading' },
+    textSettled: () => {
+      const now = queryClient.getQueryState(legalRenderQueryKey(documentId ?? ''))
+      return now?.status === 'success' && now.fetchStatus === 'idle' && now.data === render.data
+    },
     outline: { status: outlineQuery.isError ? 'failed' : outlineQuery.isSuccess ? 'ready' : 'loading', entries: outline },
     nodMissed,
     quotable,
@@ -783,6 +809,7 @@ export function ActReadingLayout({
                   onMasthead={handleMasthead}
                   chainThroughGroup={nodResolution?.chunkGroupIndex ?? null}
                   onGroupLoaded={onDomGrowth}
+                  onRefused={refuse}
                 />
               )}
               {/* The base route never answers `kind: 'chunk'`; the schema union simply carries it. */}
@@ -987,6 +1014,9 @@ const LEGAL_CHUNK_FETCH_TIMEOUT_MS = 30_000
 
 const logger = createLogger('legal-reader')
 
+/** A document whose later part the server refused to give, and its refusal. */
+type RefusedText = { readonly documentId: string; readonly error: LegalRenderFailureError }
+
 type ChunkSlot =
   | { readonly state: 'pending' }
   | { readonly state: 'loading' }
@@ -1010,6 +1040,7 @@ function ChunkedReader({
   onMasthead,
   chainThroughGroup = null,
   onGroupLoaded,
+  onRefused,
 }: {
   readonly documentId: string
   readonly manifest: TldfManifestPayload
@@ -1019,6 +1050,7 @@ function ChunkedReader({
   readonly onMasthead?: (split: MastheadSplit) => void
   readonly chainThroughGroup?: number | null
   readonly onGroupLoaded?: () => void
+  readonly onRefused: (refused: RefusedText) => void
 }) {
   const queryClient = useQueryClient()
   const groupCount = manifest.chunks.length
@@ -1049,6 +1081,16 @@ function ChunkedReader({
     next[groupIndex] = slot
     slotsRef.current = next
     setSlots(next)
+  }, [])
+
+  // A request outlives the text that made it: its refusal is then no word on the text open now, or on this one opened
+  // again, which asks for its own parts.
+  const openRef = useRef(false)
+  useEffect(() => {
+    openRef.current = true
+    return () => {
+      openRef.current = false
+    }
   }, [])
 
   const loadChunk = useCallback(
@@ -1105,6 +1147,17 @@ function ChunkedReader({
           }
         })
         .catch((error: unknown) => {
+          if (error instanceof LegalRenderFailureError && error.failure.kind === 'restricted') {
+            if (openRef.current) onRefused({ documentId, error })
+            return
+          }
+          // No such part, or no text to serve: the act or the version was closed as a whole (the server then does not say
+          // that it exists), or the text was replaced by one of fewer parts. The first answer, asked for again, tells: a
+          // refusal takes the text away, another generation starts the reader anew, the same one leaves this part failed.
+          // If it cannot be read, the page says that in place of the text, with a retry.
+          if (openRef.current && error instanceof LegalRenderFailureError && (error.failure.kind === 'not_found' || error.failure.kind === 'unavailable')) {
+            void queryClient.invalidateQueries({ queryKey: legalRenderQueryKey(documentId) })
+          }
           // Only the time limit aborts this request. Read the timeout from the
           // signal, not the error: an abort before the response is wrapped by
           // the render lane, one while the body streams arrives raw. Any other
@@ -1125,7 +1178,7 @@ function ChunkedReader({
         })
         .finally(() => clearTimeout(timer))
     },
-    [documentId, manifest, queryClient, setSlot],
+    [documentId, manifest, onRefused, queryClient, setSlot],
   )
 
   // First group loads immediately; the rest wait for the sentinel.

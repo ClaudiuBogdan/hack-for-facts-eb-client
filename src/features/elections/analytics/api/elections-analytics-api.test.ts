@@ -106,6 +106,11 @@ describe('fetchMapCounties', () => {
       const before = legacy['c_' + code]!.tallies.filter(row => row.measure === 'votes')
       expect(scope.tallies.map(row => row.value).sort()).toEqual(before.map(row => row.value).sort())
     }
+    // The probe's rows carry no names. These are read off the recorded answer: whose the two largest counts are.
+    const drawn = chamberCountiesOf('c2024', legacy).counties
+    const firstTwo = (code: string) => [...drawn.find(county => county.code === code)!.votes].sort((a, b) => b.value - a.value).slice(0, 2).map(({ line, value }) => [line, value])
+    expect(firstTwo('CJ')).toEqual([['pnl', 66361], ['usr', 50010]])
+    expect(firstTwo('MS')).toEqual([['udmr', 91373], ['aur', 32396]])
   })
 
   it('preserves constituency votes and reads aggregate turnout for the same publication, including a turnout-only county aggregate', async () => {

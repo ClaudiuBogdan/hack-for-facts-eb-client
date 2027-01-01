@@ -94,6 +94,7 @@ function actContext(overrides: Partial<LegalActToolsContext> = {}): LegalActTool
     shown: findVersion(act, defaultReading.documentId),
     renderedDocumentId: defaultReading.documentId,
     text: { status: 'ready', parts: null },
+    textSettled: () => true,
     outline: { status: 'ready', entries: OUTLINE },
     nodMissed: false,
     quotable: true,
@@ -103,7 +104,7 @@ function actContext(overrides: Partial<LegalActToolsContext> = {}): LegalActTool
 }
 
 describe('the act page’s tools', () => {
-  it('quote a provision only on an act that is open', () => {
+  it('quote a provision only on an act that may be quoted', () => {
     const names = (quotable: boolean) => buildLegalActTools(actContext({ quotable })).map((tool) => tool.name)
     expect(names(true)).toEqual(['get_legal_act', 'get_act_provision'])
     expect(names(false)).toEqual(['get_legal_act'])
@@ -245,22 +246,25 @@ describe('get_legislation_results', () => {
   it('leads with the act a citation names, and lists the rest in page order with source-reported status', async () => {
     const out = await read({
       q: 'Legea 98/2016',
-      answer: { status: 'ready', data: answerOf([actHit('72159', 'Legea nr. 98/2016', 'modificat'), actHit('80000', 'HG nr. 395/2016', null)]), stale: false },
+      answer: { status: 'ready', data: answerOf([actHit('72159', 'Legea nr. 98/2016', 'modificat'), actHit('80000', 'HG nr. 395/2016', null)], { engine: 'postgres' }), stale: false },
       resolveHits: [LAW_98],
     })
     expect(out['changesMayBeMissingAfter']).toBe(LEGAL_CHANGES_KNOWN_UNTIL)
     expect(out).toMatchObject({ status: 'ready', outcome: 'matches', lead: { actId: '72159', citation: 'Legea nr. 98/2016', reportedStatus: 'modificat', url: `${SITE}/legislation/acts/72159` } })
     expect(out['rows']).toEqual([expect.objectContaining({ actId: '80000', reportedStatus: null, automatedDescription: 'Rezumat automat.', issuer: { slug: 'parlamentul', label: expect.any(String) } })])
-    expect(out['search']).toMatchObject({ engine: 'opensearch', searched: 'numbers-names-titles-and-text', totalMatches: 2, totalIsLowerBound: false, repealedActsIncluded: true })
+    expect(out['search']).toMatchObject({ engine: 'postgres', searched: 'numbers-and-names', totalMatches: 2, totalIsLowerBound: false, repealedActsIncluded: true })
   })
 
   it('says whether the list can hold repealed acts, as the page searches', async () => {
-    const included = async (q: string, search: Record<string, unknown> = {}) =>
-      ((await read({ q, filters: readSearchFilters(search), answer: { status: 'ready', data: answerOf([actHit('80000', 'HG nr. 395/2016', null)]), stale: false } }))['search'] as { readonly repealedActsIncluded: boolean }).repealedActsIncluded
+    const included = async (q: string, search: Record<string, unknown> = {}, engine = 'opensearch') =>
+      ((await read({ q, filters: readSearchFilters(search), answer: { status: 'ready', data: answerOf([actHit('80000', 'HG nr. 395/2016', null)], { engine }), stale: false } }))['search'] as { readonly repealedActsIncluded: boolean }).repealedActsIncluded
     expect(await included('codul muncii')).toBe(false)
-    // One citation and no filter finds its act whatever its status.
-    expect(await included('Legea 98/2016')).toBe(true)
+    // One citation and no filter finds its act whatever its status; a number not held is searched among the words.
+    expect(await included('Legea 98/2016', {}, 'postgres')).toBe(true)
+    expect(await included('legea 393/2004')).toBe(false)
     expect(await included('Legea 98/2016', { tip: 'lege' })).toBe(false)
+    // With its year as a filter it may come from the numbers too, and then without repealed acts.
+    expect(await included('Legea 98/2016', { an: '2016' }, 'postgres')).toBe(false)
     expect(await included('codul muncii', { historical: true })).toBe(true)
     expect(await included('codul muncii', { stare: 'abrogat' })).toBe(true)
     // One status by name, and no repealed act among them.
@@ -289,7 +293,7 @@ describe('get_legislation_results', () => {
 
   it('says when no act here carries the number asked for, once the resolver has answered', async () => {
     const asked = { q: 'legea 393/2004', answer: { status: 'ready' as const, data: answerOf([actHit('5', 'Legea nr. 216/2005')]), stale: false } }
-    expect(await read(asked)).toMatchObject({ outcome: 'matches', citedActMissingFromData: true })
+    expect(await read(asked)).toMatchObject({ outcome: 'matches', citedActMissingFromData: true, search: { searched: 'numbers-names-titles-and-text', repealedActsIncluded: false } })
     expect(await read({ ...asked, resolved: false })).toMatchObject({ citedActMissingFromData: false })
     expect(await read({ ...asked, resolveHits: [LAW_98] })).toMatchObject({ citedActMissingFromData: false })
   })
@@ -597,6 +601,8 @@ describe('get_act_provision', () => {
     const stillOnPage = rendered({ '1.1': 'Articolul 1 Obiectul legii.' })
     expect(await ask({ article: '1' }, { text: { status: 'resolving' }, readRendered: stillOnPage })).toEqual({ status: 'loading' })
     expect(await ask({ article: '1' }, { text: { status: 'loading' }, readRendered: stillOnPage })).toEqual({ status: 'loading' })
+    // Asked for again, answered anew or refused, and the page not drawn yet.
+    expect(await ask({ article: '1' }, { textSettled: () => false, readRendered: stillOnPage })).toEqual({ status: 'loading' })
     const failed = await ask({ article: '1' }, { text: { status: 'failed', failure: { kind: 'transport', retryable: true } }, readRendered: stillOnPage })
     expect(failed).toMatchObject({ status: 'text-unavailable' })
     expect(failed).not.toHaveProperty('text', expect.any(String))
