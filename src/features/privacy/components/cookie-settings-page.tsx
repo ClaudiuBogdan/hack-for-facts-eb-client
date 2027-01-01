@@ -19,6 +19,8 @@ import {
   cookieStateFor,
   type OptionalCategoryKey,
 } from '@/features/privacy/lib/consent-categories'
+import { isUmamiDev } from '@/lib/consent'
+import { UmamiPilotChoices } from './umami-pilot-choices'
 import { CookieIllustration } from './cookie-illustration'
 
 /**
@@ -59,7 +61,7 @@ export function CookieSettingsPage({
 }) {
   const language = useLinkLanguage()
   const { i18n } = useLingui()
-  const { saved, draft, hasDecision, hydrated, isDirty, patch, save, essentialOnly, everything } =
+  const { saved, draft, changePilot, hasDecision, hydrated, isDirty, patch, save, essentialOnly, everything } =
     useConsentDraft()
   const rootRef = useRef<HTMLDivElement>(null)
   useRevealOnView(rootRef)
@@ -214,6 +216,9 @@ export function CookieSettingsPage({
                 />
               )
             })}
+            {hydrated && isUmamiDev() && (
+              <UmamiPilotChoices advanced choices={draft.umamiPilot} change={changePilot} canTest={!isDirty} />
+            )}
           </div>
 
           <div

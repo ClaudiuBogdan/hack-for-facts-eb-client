@@ -15,6 +15,8 @@ import {
   cookieStateFor,
   type CookieState,
 } from '@/features/privacy/lib/consent-categories'
+import { isUmamiDev } from '@/lib/consent'
+import { UmamiPilotChoices } from './umami-pilot-choices'
 import { CookieIllustration } from './cookie-illustration'
 import { CookieSettingsLink } from './cookie-settings-link'
 
@@ -140,7 +142,7 @@ function savedCopy(state: CookieState): { readonly title: string; readonly body:
 export function ConsentCard({ onGone }: { readonly onGone: () => void }) {
   const language = useLinkLanguage()
   const { i18n } = useLingui()
-  const { draft, patch, save, essentialOnly, everything } = useConsentDraft()
+  const { draft, hydrated, changePilot, patch, save, essentialOnly, everything } = useConsentDraft()
   const [view, setView] = useState<CardView>('ask')
   const [phase, setPhase] = useState<CardPhase>('entering')
   const [saveFailed, setSaveFailed] = useState(false)
@@ -364,6 +366,7 @@ export function ConsentCard({ onGone }: { readonly onGone: () => void }) {
                     )
                   })}
                 </ul>
+                {hydrated && isUmamiDev() && <UmamiPilotChoices choices={draft.umamiPilot} change={changePilot} />}
               </CollapsibleContent>
             </Collapsible>
 

@@ -75687,3 +75687,63 @@ msgstr "The list includes ministries and other institutions. Each share is the a
 #: src/features/national-budget/analytics/lib/analytics-view.ts:472
 msgid "Cât primește fiecare ordonator principal în legea pe {year}?"
 msgstr "How much does each principal budget holder receive under the {year} budget law?"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:46
+msgid "Asocierea înregistrării cu erorile din Sentry"
+msgstr "Link the recording to Sentry errors"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:44
+msgid "Erori JavaScript în Umami"
+msgstr "JavaScript errors in Umami"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:28
+msgid "Funcții folosite"
+msgstr "Features used"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:43
+msgid "Hărți de clicuri și derulare"
+msgstr "Click and scroll heatmaps"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:45
+msgid "Înregistrarea interacțiunilor (maximum 5 minute)"
+msgstr "Session replay (up to 5 minutes)"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:23
+msgid "Numai pentru teste cu date fictive. Vizitele obișnuite nu sunt înregistrate. Alegerile de test nu se aplică pe site-ul public."
+msgstr "Synthetic tests only. Ordinary visits are not recorded. Test choices do not apply to the public site."
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:39
+msgid "Opțiuni indisponibile în acest test"
+msgstr "Options unavailable in this test"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:28
+msgid "Pagini vizitate"
+msgstr "Pages viewed"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:42
+msgid "Performanța paginilor"
+msgstr "Page performance"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:30
+msgid "Simulează deschiderea unei pagini, fără adresă sau titlu."
+msgstr "Simulate opening a page without its address or title."
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:55
+msgid "Simulează o acțiune"
+msgstr "Simulate an action"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:31
+msgid "Simulează o acțiune, fără căutări, filtre sau identificatori."
+msgstr "Simulate an action without searches, filters or identifiers."
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:52
+msgid "Simulează o vizită"
+msgstr "Simulate a visit"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:41
+msgid "Surse de trafic și campanii"
+msgstr "Traffic sources and campaigns"
+
+#: src/features/privacy/components/umami-pilot-choices.tsx:21
+msgid "Umami · test de dezvoltare"
+msgstr "Umami · development test"
