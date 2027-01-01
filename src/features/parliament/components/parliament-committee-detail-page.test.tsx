@@ -24,6 +24,13 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
+// A visitor who is not signed in, on a site that has sign-in: the page must not close a list the API leaves open.
+vi.mock('@/components/auth/use-paging-gate', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/auth/use-paging-gate')>()
+  const anonymous = { isEnabled: true, isLoaded: true, isSignedIn: false }
+  return { ...actual, usePagingGate: (input: Parameters<typeof actual.usePagingGate>[0]) => actual.pagingGateState(anonymous, input) }
+})
+
 // The page's dates and counts follow its language; these cases read the Romanian page.
 vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => 'ro' }))
 
@@ -298,6 +305,23 @@ describe('ParliamentCommitteeDetailPage — Senate activity is served, not assum
     expect(screen.queryByText(/Documentele comisiei nu au putut fi încărcate/u)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers the sign-in where „more" was when the API refuses the next page, and only then', () => {
+    const document = { documentId: 'd-1', title: 'Raport', type: null, date: null, sourceUrl: 'https://www.senat.ro/x', fileUrl: null }
+    const more = { ...noDocuments, data: { pages: [{ documents: [document], total: 40, hasNextPage: true, endCursor: 'c' }] }, hasNextPage: true }
+    useCommitteeMock.mockReturnValue({ data: detail, isLoading: false })
+    useDocumentsMock.mockReturnValue(more)
+    const open = render(<ParliamentCommitteeDetailPage committeeKey="camera_deputatilor:buget|2024" />)
+    expect(screen.getByRole('button', { name: 'Încarcă mai multe documente' })).toBeInTheDocument()
+    expect(screen.queryByTestId('sign-in-to-see-more')).not.toBeInTheDocument()
+    open.unmount()
+
+    useDocumentsMock.mockReturnValue({ ...more, isError: true, isFetchNextPageError: true, error: Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }) })
+    render(<ParliamentCommitteeDetailPage committeeKey="camera_deputatilor:buget|2024" />)
+    expect(screen.getByText('Raport')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Încarcă mai multe documente' })).not.toBeInTheDocument()
   })
 
   it('attributes the truncation to us, not to the source', () => {

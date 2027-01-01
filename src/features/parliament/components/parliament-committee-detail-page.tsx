@@ -10,6 +10,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -340,6 +342,8 @@ function CommitteeDocumentsSection({
   const documents = dedupeDocuments(data?.pages.flatMap((page) => page.documents) ?? [])
   const shown = documents.length
   const readFailure = listReadFailure({ isError, error, isFetchNextPageError, isRefetching, rowCount: shown })
+  // The API leaves this list open to everyone, so the gate is told of no further page: only a refusal closes it.
+  const gate = usePagingGate({ hasMore: false, error })
   const total = (data?.pages[0]?.total ?? 0).toLocaleString(parliamentIntlLocale(locale))
 
   if (isPending) {
@@ -411,6 +415,8 @@ function CommitteeDocumentsSection({
       </div>
       {readFailure === 'later-page' ? (
         <ListLaterPageFailed onRetry={() => void fetchNextPage()} isRetrying={isFetchingNextPage} />
+      ) : gate === 'sign-in' || gate === 'renew' ? (
+        <SignInToSeeMore state={gate} />
       ) : hasNextPage ? (
         <Button
           type="button"
