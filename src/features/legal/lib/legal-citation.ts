@@ -4,11 +4,10 @@
  * `<type-word> … <number>/<year>` shape such as "Legea 53/2003", "legea nr.
  * 53/2003", "OUG 57 / 2019", "hg 1/2016".
  *
- * DISPLAY heuristic only — it decides which empty-state message the Caută tab
- * shows ("citation not found" vs the phrase-honesty explanation) and lets the
- * mock lane emulate the server's citation shortcut; it never decides which
- * act a query resolves to (the server's parser owns that). If the two
- * grammars ever drift, the cost is a slightly-wrong message, not a wrong act.
+ * The server's parser decides which act a query resolves to. This copy decides whether the page takes a query for one
+ * citation; what the finder then waits for, draws first and may say of a number we do not hold rests on it
+ * (`finderResolverAnswer`, `numberNotHeld`), and so do the empty-state message and the mock lane's act. Where the two
+ * grammars drift apart, these can be wrong.
  */
 
 /** Common Romanian act-type words/abbreviations — the server's alias table. */
@@ -30,7 +29,16 @@ const TYPE_ALIASES: Record<string, string> = {
   decizia: 'decizie',
   decret: 'decret',
   decretul: 'decret',
+  decretlege: 'decret-lege',
 }
+
+/** Kinds that people write out in full, each as its one type word: read by its first word, „Ordonanța de urgență nr. 4/2026" was OG 4/2026. */
+const WRITTEN_OUT: readonly (readonly [RegExp, string])[] = [
+  [/^ordonanta de urgenta(?: a guvernului(?: romaniei)?)?(?= )/u, 'oug'],
+  [/^ordonanta guvernului(?: romaniei)?(?= )/u, 'og'],
+  [/^hotararea? (?:de guvern|guvernului(?: romaniei)?)(?= )/u, 'hg'],
+  [/^decret(?:ul)?[ -]lege(?= )/u, 'decretlege'],
+]
 
 const fold = (value: string): string =>
   value
@@ -39,6 +47,12 @@ const fold = (value: string): string =>
     .toLowerCase()
 
 const DIN_YEAR = /(\d) din (?:\d{1,2} (?:ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie) )?(\d{4})\b/u
+
+/**
+ * „nr. 3.993/2020": the Gazette's dot in a number, which no stored number has. Not the end of a longer number: the
+ * server says it with a look-behind, which Safari before 16.4 cannot read; here what stands before is taken along.
+ */
+const THOUSANDS = /(^|[^\d.]|(?:^|\D)\.)(\d{1,2})\.(\d{3})(?= ?\/)/u
 
 /** „227 din 2015" and „227 din 8 septembrie 2015" written „227/2015", as the server does: the date's year is the act's. */
 const yearAfterSlash = (text: string): string => text.replace(DIN_YEAR, '$1/$2')
@@ -57,13 +71,10 @@ export type LegalCitationShape = {
 export function parseLegalCitationShape(
   raw: string,
 ): LegalCitationShape | null {
-  const text = yearAfterSlash(
-    fold(raw)
-      .replace(/nr\.?/gu, ' ')
-      .replace(/\s+/gu, ' ')
-      .trim(),
-  )
-  const match = /^([a-z]+)\b.*?(\d{1,5})\s*\/\s*(\d{4})\b/u.exec(text)
+  const text = normalizeCitation(raw)
+  // Not the end of a longer number: „1234567/2020" is no 34567/2020, nor „1. 234/2020" a 234/2020. Before the number
+  // stands the type word, or what is no digit and up to three dots or spaces, or four of these (`THOUSANDS`).
+  const match = /^([a-z]+)\b(?:[. ]{0,3}|.*?(?:[^\d. ][. ]{0,3}|[. ]{4}))(\d{1,5})\s*\/\s*(\d{4})\b/u.exec(text)
   if (match === null) return null
   const [, typeWord, num, year] = match
   const actType = TYPE_ALIASES[typeWord ?? '']
@@ -75,31 +86,28 @@ export function parseLegalCitationShape(
 }
 
 /**
- * The server's spelling of a query before its whole-query grammar reads it (`normalize` in the server's
+ * The server's spelling of a query before either grammar reads it (`normalize` in the server's
  * `core/citation.ts`): folded, a dotted type abbreviation („O.U.G.", „H.G.") joined into its word, „nr." dropped, the year after „din" written
- * after a slash.
+ * after a slash, the dot of a thousand dropped, a kind written out in full as its one word.
  */
 function normalizeCitation(raw: string): string {
   const text = fold(raw).trim()
   const dotted = /^(?:[a-z] ?\. ?)+/u.exec(text)?.[0]
   const joined = dotted?.replace(/[ .]/gu, '')
   const head = dotted !== undefined && joined !== undefined && TYPE_ALIASES[joined] !== undefined ? `${joined} ${text.slice(dotted.length)}` : text
-  return yearAfterSlash(
-    head
-      .replace(/\bnr *\.?/gu, ' ')
-      .replace(/\s+/gu, ' ')
-      .trim(),
-  )
+  const spaced = yearAfterSlash(head.replace(/\bnr *\.?/gu, ' ').replace(/\s+/gu, ' ').trim()).replace(THOUSANDS, '$1$2$3')
+  return WRITTEN_OUT.reduce((words, [kind, word]) => words.replace(kind, word), spaced)
 }
 
 /**
  * The query IS one citation: a type word, an optional „nr.", the number and the year, and nothing else. A port of
  * the server's `parseExactCitation` (`hack-for-facts-eb-server/src/modules/legal/core/citation.ts`), the grammar
- * the server answers a citation with. „Legea de modificare a Legii 53/2003", a second citation or issuer words are
- * not one citation: the finder's numbered card is drawn only for a query this reads (review astra-client-12).
+ * the server answers a citation with. „Legea de modificare a Legii 53/2003", a second citation or an issuer beside the
+ * Government („ordinul ministrului finanțelor nr. 1/2020") are not one citation: the finder's numbered card is drawn only for a query this reads (review astra-client-12).
  */
 export function parseExactCitation(raw: string): LegalCitationShape | null {
-  const text = normalizeCitation(raw).replace(/ ?[,;.:?!]+$/u, '')
+  // The English „Law 143/2012" is the same key, and only as the whole query.
+  const text = normalizeCitation(raw).replace(/ ?[,;.:?!]+$/u, '').replace(/^law (?:no\.? )?(?=\d)/u, 'legea ')
   const match = /^([a-z]+) ?(\d{1,5}) ?\/ ?(\d{4})$/u.exec(text)
   if (match === null) return null
   const [, typeWord, num, year] = match

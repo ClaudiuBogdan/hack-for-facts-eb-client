@@ -131,6 +131,15 @@ describe('LegislationActFinder', () => {
     expect(screen.queryByText(LIST_LIMIT)).not.toBeInTheDocument()
   })
 
+  it('reads the English „Law 53/2003" as the citation it is, found or not', async () => {
+    const found = render(<LegislationActFinder search={{ q: 'Law 53/2003' }} />)
+    expect(await screen.findByRole('link', { name: 'Legea nr. 53/2003' })).toHaveAttribute('href', '/legislation/acts/30412')
+    found.unmount()
+    // Under a filter the page cannot say that the number is missing: it asks to check the citation, never the words.
+    render(<LegislationActFinder search={{ q: 'Law 143/2012', an: '2012' }} />)
+    expect(await screen.findByRole('heading', { name: 'Niciun act găsit pentru citarea „Law 143/2012"' })).toBeInTheDocument()
+  })
+
   it('answers an exact citation with one act and an exhaustive count', async () => {
     render(<LegislationActFinder search={{ q: 'Legea 53/2003' }} />)
 
