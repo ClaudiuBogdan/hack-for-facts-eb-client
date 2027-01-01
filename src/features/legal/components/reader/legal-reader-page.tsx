@@ -123,6 +123,8 @@ type Props = {
   readonly nod?: string
   /** The server's signal says the act is open (`legalActAccess`): only then is its quoting tool offered. */
   readonly quotable?: boolean
+  /** What stands between the act's head and the reading bar, after the way past it to the text. */
+  readonly underHead?: React.ReactNode
   /**
    * Fires when the text's masthead is split off: the act's subject
    * ("privind achizițiile publice") completes the page header's den line —
@@ -192,6 +194,7 @@ export function ActReadingLayout({
   docOverride,
   nod,
   quotable = false,
+  underHead,
   onMasthead,
 }: Props) {
   // `?doc=` must name an expression OF THIS ACT. Any other document id is
@@ -574,6 +577,7 @@ export function ActReadingLayout({
       >
         <Trans>Sari la textul actului</Trans>
       </a>
+      {underHead}
 
       <ActReadingBar
         citation={act.displayCitation}

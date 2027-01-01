@@ -21,7 +21,7 @@ function useAnswerInQuestion(actId: string, answer: unknown, reading: boolean): 
 
 function LegalActRoutePage() {
   const { actId } = Route.useParams()
-  const { doc, nod } = Route.useSearch()
+  const { doc, nod, de } = Route.useSearch()
   const loaderData = Route.useLoaderData() as
     | LegalActRouteLoaderData
     | undefined
@@ -60,6 +60,8 @@ function LegalActRoutePage() {
       quotable={loaderData?.quotable === true && !inQuestion}
       {...(doc !== undefined && { docOverride: doc })}
       {...(nod !== undefined && { nod })}
+      {...(de !== undefined && { since: de })}
+      {...(loaderData?.today !== undefined && { today: loaderData.today })}
     />
   )
 }

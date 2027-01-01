@@ -130,6 +130,7 @@ describe('the act route status', () => {
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
       quotable: true,
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown,
     })
   })
 
@@ -153,6 +154,16 @@ describe('the act route status', () => {
     fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
     fetchLegalActAccess.mockResolvedValueOnce(read)
     expect(await load('103524')).toMatchObject({ quotable })
+  })
+
+  it('carries the day in Bucharest, which is ahead of the server’s own at the turn of the year', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T22:30:00Z') })
+    try {
+      fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+      expect(await load('103524')).toMatchObject({ today: '2027-01-01' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('answers 404 without waiting for the access read (review round 1)', async () => {
@@ -184,6 +195,7 @@ describe('the act route under the SSR deadline', () => {
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
       quotable: true,
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown,
     })
     expect(request.setResponseStatus).not.toHaveBeenCalled()
     expect(log.warn).not.toHaveBeenCalled()

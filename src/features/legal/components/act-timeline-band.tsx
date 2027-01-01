@@ -3,9 +3,10 @@ import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 import type { LegalTimelineEntry } from '@/schemas/legal'
-import { formatLegalDate, formatLegalNumber } from '../lib/legal-format'
+import { formatLegalNumber } from '../lib/legal-format'
 import { ActAccordionItem } from './act-accordion'
-import { ACT_RECORD_LINE, ACT_RECORD_MORE } from './reader/act-page-grid'
+import { ActTimelineLine } from './act-timeline-line'
+import { ACT_RECORD_MORE } from './reader/act-page-grid'
 
 type Props = {
   /** Null when the history is not available for this act (bridged on legal_v2). */
@@ -100,26 +101,7 @@ export function ActTimelineBand({ timeline, complete = true, available = true }:
       )}
       <ol id="act-timeline-entries" className="divide-y">
         {visible.map((entry, index) => (
-          <li
-            key={`${entry.label}-${entry.effectiveDate}-${index}`}
-            className={ACT_RECORD_LINE}
-          >
-            <span className="tabular-nums text-muted-foreground">
-              {entry.effectiveDate
-                ? formatLegalDate(entry.effectiveDate, i18n.locale)
-                : t`fără dată`}
-            </span>
-            <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
-              <span className="min-w-0">{entry.label}</span>
-              {entry.eventSource ? (
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {entry.eventSource === 'monitorul-oficial'
-                    ? t`Monitorul Oficial`
-                    : t`Portal`}
-                </span>
-              ) : null}
-            </span>
-          </li>
+          <ActTimelineLine key={`${entry.label}-${entry.effectiveDate}-${index}`} entry={entry} />
         ))}
       </ol>
 

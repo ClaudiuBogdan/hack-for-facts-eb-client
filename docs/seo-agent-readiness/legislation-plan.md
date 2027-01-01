@@ -78,7 +78,8 @@ surface. The switch is one constant, `LEGAL_ACT_TEXT_OPEN` (`src/features/legal/
   - Today's AI text leaves the description, because it is the same text on every act, individual ones included.
   - With `LEGAL_ACT_TEXT_OPEN`, the AI `description` comes back, clamped at a word.
 - **Canonical, hreflang ro/en/x-default, `og:*` and `twitter:*` of the page, `og:locale`.**
-- **Variants (D1):** `?doc=` (another form's text) and `?nod=` (a jump into the text) are `noindex,follow` with no
+- **Variants (D1):** `?doc=` (another form's text), `?nod=` (a jump into the text) and `?de=` (the changes recorded
+  since a day) are `noindex,follow` with no
   canonical. The bare act URL is the indexed page.
 - **JSON-LD** (indexed pages only): a `WebPage` with a breadcrumb (Acasă › Legislație › the act), `about` the act;
   and a schema.org `Legislation`:
