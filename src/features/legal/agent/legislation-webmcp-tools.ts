@@ -528,7 +528,7 @@ export type LegalActToolsContext = {
   readonly outline: { readonly status: 'loading' | 'ready' | 'failed'; readonly entries: readonly LegalOutlineEntry[] }
   /** The page says the `?nod=` it was given is not in this text. */
   readonly nodMissed: boolean
-  /** The act is open to quoting (`legalActAccess`): the provision tool is offered on no other. */
+  /** The act is open to quoting, as the route's loader says: the provision tool is offered on no other. */
   readonly quotable: boolean
   /** The words of the block at a path in the text on screen; null when that block is not rendered. */
   readonly readRendered: (path: string) => RenderedProvision | null
@@ -598,7 +598,8 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
                     : 'requested',
               defaultBasis: context.defaultReading.basis,
               // True only once the text render served this very edition; false while the version list's metadata
-              // stands in for it (the text loading, failed, or served under another id).
+              // stands in for it (the text loading, failed, or served under another id), and while the text shown is
+              // asked for again.
               rendered: context.text.status === 'ready' && context.renderedDocumentId === shown.documentId,
               // This edition's own Portal page only: never the act's, which may be another edition's (`portalUrl` on the act).
               portalUrl: portalAddress(shown.sourceUrl),

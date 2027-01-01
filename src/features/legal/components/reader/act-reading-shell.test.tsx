@@ -32,6 +32,9 @@ import { ActReadingBar } from './act-reading-bar'
 import { ActReadingLayout } from './legal-reader-page'
 
 const navigateMock = vi.fn()
+// It asks the router itself, which has only stand-ins here.
+vi.mock('../../hooks/use-left-at-start', () => ({ useLeftAtStart: () => false }))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   // The real module under the stand-ins: the contents' links are written by the app's own search serializer.
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),

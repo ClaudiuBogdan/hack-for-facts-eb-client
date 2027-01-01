@@ -34,7 +34,7 @@ type Props = {
   readonly docOverride?: string
   /** `?nod=` — a document_nodes PATH deep link into the text. */
   readonly nod?: string
-  /** The server's signal says the act is open; missing or late counts as closed. */
+  /** The act is open or one of the main codes; a signal that is missing or late closes both. */
   readonly quotable?: boolean
   /** `?de=` — the day from which the act's recorded changes are asked. */
   readonly since?: string

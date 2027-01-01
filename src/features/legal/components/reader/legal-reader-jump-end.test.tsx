@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createTestQueryClient, render } from '@/test/test-utils'
 import { fetchLegalRenderMock } from '../../api/legal-render-api.mock'
-import { LegalRenderFailureError } from '../../lib/legal-render-error'
+import { classifyRenderFailure, LegalRenderFailureError } from '../../lib/legal-render-error'
 import {
   LEGACY_FORM_FIELDS,
   legalActDetailFixture,
@@ -24,6 +24,18 @@ import { ActReadingLayout } from './legal-reader-page'
 
 import type { LegalRenderData } from '../../lib/tldf/schemas'
 import type { ReactNode } from 'react'
+
+/** What the page's quoting tool is told of the text. */
+let toldOfText = ''
+vi.mock('../../agent/use-legal-act-agent-tools', () => ({
+  useLegalActAgentTools: ({ text }: { readonly text: { readonly status: string } }) => {
+    toldOfText = text.status
+  },
+}))
+
+/** Whether the reader comes back to the start they left. The hook asks the router itself, which has only stand-ins here. */
+let leftAtStart = false
+vi.mock('../../hooks/use-left-at-start', () => ({ useLeftAtStart: () => leftAtStart }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
@@ -59,7 +71,8 @@ vi.mock('@/lib/logger', async (importOriginal) => {
 /**
  * Chunk requests by index; a hold on any chunk the test wants to release by
  * hand; chunks whose next request fails once (with the render lane's
- * transport error, with a plain Error, or with a payload of the wrong kind);
+ * transport error, with a plain Error, with a payload of the wrong kind, or
+ * with an answer of the server's);
  * and the base (manifest) calls.
  */
 const requests: number[] = []
@@ -68,7 +81,17 @@ const holdChunks = new Set<number>()
 const failOnce = new Set<number>()
 const failPlainOnce = new Set<number>()
 const wrongKindOnce = new Set<number>()
+const answerOnce = new Map<number, { readonly status: number; readonly error: string }>()
 let baseCalls = 0
+/** What the server answers from now on for the whole text: closed (it does not say that it exists), or one of a single part. */
+let wholeText: 'as it was' | 'closed' | 'replaced' = 'as it was'
+/** Keeps the next answer for the whole text back until the test lets it go. */
+let holdWhole: Promise<void> | null = null
+/** A second text in parts, with the blocks of the first. */
+const TWIN = '100019b'
+const fixtureOf = (documentId: string) => (documentId === TWIN ? '100019' : documentId)
+/** The text that took its place, of another generation. */
+const replaced = <T extends { readonly generation: { readonly run_id: number } }>(tldf: T): T => ({ ...tldf, generation: { ...tldf.generation, run_id: tldf.generation.run_id + 1 } })
 
 vi.mock('../../api/legal-render-api', () => ({
   fetchLegalRender: vi.fn(
@@ -78,9 +101,12 @@ vi.mock('../../api/legal-render-api', () => ({
     ): Promise<LegalRenderData> => {
       if (options.chunkIndex === undefined) {
         baseCalls += 1
+        if (holdWhole !== null) await holdWhole
+        if (wholeText === 'closed') throw new LegalRenderFailureError(classifyRenderFailure(404, { ok: false, error: 'NOT_FOUND', message: 'test' }, documentId))
         // The fixture's manifest, given a third group so a chain past part 2 can be seen.
-        const base = await fetchLegalRenderMock(documentId)
+        const base = await fetchLegalRenderMock(fixtureOf(documentId))
         if (base.kind !== 'manifest') return base
+        if (wholeText === 'replaced') return { ...base, chunkCount: 2, tldf: { ...replaced(base.tldf), chunks: base.tldf.chunks.slice(0, 1) } }
         const [first] = base.tldf.chunks
         if (first === undefined) return base
         return {
@@ -114,22 +140,27 @@ vi.mock('../../api/legal-render-api', () => ({
       if (failPlainOnce.delete(index)) {
         throw new Error('boom-detail: socket hang up')
       }
+      const refusal = answerOnce.get(index)
+      if (refusal !== undefined) {
+        answerOnce.delete(index)
+        throw new LegalRenderFailureError(classifyRenderFailure(refusal.status, { ok: false, error: refusal.error, message: 'test' }, documentId))
+      }
       if (wrongKindOnce.delete(index)) {
         // The base read's manifest, where a chunk was asked for.
         return fetchLegalRenderMock(documentId)
       }
       // Part 3 reuses part 1's blocks: only its arrival matters here.
-      const data = await fetchLegalRenderMock(documentId, { chunkIndex: index === 3 ? 1 : index })
-      return data.kind === 'chunk' ? { ...data, chunkIndex: index } : data
+      const data = await fetchLegalRenderMock(fixtureOf(documentId), { chunkIndex: index === 3 ? 1 : index })
+      return data.kind === 'chunk' ? { ...data, chunkIndex: index, tldf: wholeText === 'replaced' ? replaced(data.tldf) : data.tldf } : data
     },
   ),
 }))
 
-const owning = (documentId: string): typeof legalActDetailFixture => ({
+const owning = (...documentIds: readonly string[]): typeof legalActDetailFixture => ({
   ...legalActDetailFixture,
   documents: [
     ...legalActDetailFixture.documents,
-    {
+    ...documentIds.map((documentId) => ({
       documentId,
       versionKind: 'republicare',
       versionDate: null,
@@ -138,7 +169,7 @@ const owning = (documentId: string): typeof legalActDetailFixture => ({
       firstPublicationDate: null,
       render: null,
       ...LEGACY_FORM_FIELDS,
-    },
+    })),
   ],
 })
 
@@ -193,6 +224,9 @@ beforeEach(() => {
   failOnce.clear()
   failPlainOnce.clear()
   wrongKindOnce.clear()
+  answerOnce.clear()
+  wholeText = 'as it was'
+  holdWhole = null
   loggedErrors.length = 0
   baseCalls = 0
   sentinelTop = 2_000
@@ -211,11 +245,9 @@ afterEach(() => {
 
 const renderChunkedAct = ({ nod }: { readonly nod?: string } = {}) => {
   const queryClient = createTestQueryClient()
-  const view = render(
-    <ActReadingLayout act={owning('100019')} docOverride="100019" {...(nod !== undefined && { nod })} lead={null} fisa={null} />,
-    { queryClient },
-  )
-  return { ...view, queryClient }
+  const page = (docOverride: string) => <ActReadingLayout act={owning('100019', '100023', TWIN)} docOverride={docOverride} {...(nod !== undefined && { nod })} lead={null} fisa={null} />
+  const view = render(page('100019'), { queryClient })
+  return { ...view, queryClient, show: (docOverride: string) => view.rerender(page(docOverride)) }
 }
 
 const settle = () =>
@@ -451,5 +483,156 @@ describe('chunked reader: a failed part says only that it failed', () => {
     wrongKindOnce.add(2)
     await failPartTwoThenRetry()
     expect(loggedErrors.some((entry) => entry.includes('manifest'))).toBe(true)
+  }, 60_000)
+})
+
+describe('chunked reader: a part the server answers with a refusal', () => {
+  const textOnPage = () => document.querySelector('#reader-content [id^="tldf-"]')
+
+  it('takes the whole text away when the text is closed, until the document is opened again', async () => {
+    const view = renderChunkedAct()
+    await partOneShown()
+    expect(textOnPage()).not.toBeNull()
+
+    answerOnce.set(2, { status: 403, error: 'RENDER_RESTRICTED' })
+    jumpPastTheEnd()
+    await screen.findByText('Textul acestui document este restricționat', undefined, { timeout: 15_000 })
+    expect(document.querySelector('[id^="tldf-"]')).toBeNull()
+    expect(toldOfText).toBe('failed')
+    expect(screen.queryByRole('button', { name: /Reîncearcă|Încarcă partea/ })).toBeNull()
+
+    // The list of its parts answered again on the same opening (a reconnection) does not bring it back.
+    await act(() => view.queryClient.invalidateQueries({ queryKey: ['legal', 'render'] }))
+    await settle()
+    expect(document.querySelector('[id^="tldf-"]')).toBeNull()
+
+    // Another text of the act is not touched by it, and the way back asks for this one anew.
+    sentinelTop = 2_000
+    view.show('100023')
+    await waitFor(() => expect(textOnPage()).not.toBeNull(), { timeout: 15_000 })
+    const asked = requests.length
+    view.show('100019')
+    await waitFor(() => expect(document.body.textContent).toContain('Afișate 1 din 3 părți'), { timeout: 15_000 })
+    expect(textOnPage()).not.toBeNull()
+    expect(requests.length).toBeGreaterThan(asked)
+  }, 60_000)
+
+  it('does not take away the text open now when a part asked for before it was left is refused late', async () => {
+    holdChunks.add(2)
+    const view = renderChunkedAct()
+    await partOneShown()
+    answerOnce.set(2, { status: 403, error: 'RENDER_RESTRICTED' })
+    jumpPastTheEnd()
+    await waitFor(() => expect(held.has(2)).toBe(true))
+    sentinelTop = 2_000
+    view.show('100023')
+    await waitFor(() => expect(textOnPage()).not.toBeNull(), { timeout: 15_000 })
+    // The same text opened again, with an answer of its own.
+    view.show('100019')
+    await waitFor(() => expect(document.body.textContent).toContain('Afișate 1 din 3 părți'), { timeout: 15_000 })
+    await act(async () => held.get(2)?.())
+    await settle()
+    expect(answerOnce.has(2)).toBe(false)
+    expect(textOnPage()).not.toBeNull()
+  }, 60_000)
+
+  it('keeps a refused text away when a part of the text left before it is refused late', async () => {
+    holdChunks.add(2)
+    const view = renderChunkedAct()
+    await partOneShown()
+    jumpPastTheEnd()
+    await waitFor(() => expect(held.has(2)).toBe(true))
+    holdChunks.clear()
+    sentinelTop = 2_000
+    view.show(TWIN)
+    await waitFor(() => expect(document.body.textContent).toContain('Afișate 1 din 3 părți'), { timeout: 15_000 })
+    answerOnce.set(2, { status: 403, error: 'RENDER_RESTRICTED' })
+    jumpPastTheEnd()
+    await screen.findByText('Textul acestui document este restricționat', undefined, { timeout: 15_000 })
+    answerOnce.set(2, { status: 403, error: 'RENDER_RESTRICTED' })
+    await act(async () => held.get(2)?.())
+    await settle()
+    expect(answerOnce.has(2)).toBe(false)
+    expect(document.querySelector('[id^="tldf-"]')).toBeNull()
+  }, 60_000)
+
+  it.each([
+    ['no such part', 404, 'NOT_FOUND'],
+    ['no text to serve', 409, 'RENDER_UNAVAILABLE'],
+  ])('asks for the whole text again after %s, and takes it away when that is refused too', async (_what, status, error) => {
+    renderChunkedAct()
+    await partOneShown()
+    expect(toldOfText).toBe('ready')
+    answerOnce.set(2, { status, error })
+    wholeText = 'closed'
+    let answer: () => void = () => undefined
+    holdWhole = new Promise((resolve) => (answer = resolve))
+    jumpPastTheEnd()
+    await waitFor(() => expect(baseCalls).toBe(2), { timeout: 15_000 })
+    // Nothing is quoted while the question is open, nor after.
+    await waitFor(() => expect(toldOfText).toBe('loading'))
+    await act(async () => answer())
+    await waitFor(() => expect(document.querySelector('[id^="tldf-"]')).toBeNull(), { timeout: 15_000 })
+    expect(toldOfText).toBe('failed')
+    expect(screen.queryByRole('button', { name: /Reîncearcă partea|Încarcă partea/ })).toBeNull()
+  }, 60_000)
+
+  it('starts anew with the text that took the place of one of more parts', async () => {
+    renderChunkedAct()
+    await partOneShown()
+    answerOnce.set(2, { status: 404, error: 'NOT_FOUND' })
+    wholeText = 'replaced'
+    jumpPastTheEnd()
+    // Only the new text, of one part, is at its end.
+    await screen.findByText(/Sfârșitul textului/, undefined, { timeout: 15_000 })
+    expect(textOnPage()).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Reîncearcă partea/ })).toBeNull()
+  }, 60_000)
+
+  it('leaves the part failed, and the others shown, when the whole text is answered as it was', async () => {
+    renderChunkedAct()
+    await partOneShown()
+    answerOnce.set(2, { status: 404, error: 'NOT_FOUND' })
+    jumpPastTheEnd()
+    await screen.findByRole('button', { name: /Reîncearcă partea 2/ }, { timeout: 15_000 })
+    await settle()
+    expect(baseCalls).toBe(2)
+    await waitFor(() => expect(toldOfText).toBe('ready'))
+    expect(textOnPage()).not.toBeNull()
+    expect(screen.getByRole('button', { name: /Reîncearcă partea 2/ })).toBeInTheDocument()
+  }, 60_000)
+
+  it('leaves a reader who comes back to its start there, and lands one who comes by a link', async () => {
+    const landed = vi.fn()
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = landed
+    try {
+      const part = await fetchLegalRenderMock('100019', { chunkIndex: 1 })
+      const nod = part.kind === 'chunk' ? (part.tldf.blocks[part.tldf.blocks.length - 1]?.id ?? '') : ''
+      for (const [back, landings] of [[true, 0], [false, 1]] as const) {
+        leftAtStart = back
+        const view = renderChunkedAct({ nod })
+        await waitFor(() => expect(document.getElementById(`tldf-${nod}`)).not.toBeNull(), { timeout: 15_000 })
+        await settle()
+        expect(landed).toHaveBeenCalledTimes(landings)
+        view.unmount()
+      }
+    } finally {
+      leftAtStart = false
+      Element.prototype.scrollIntoView = original
+    }
+  }, 60_000)
+
+  it.each([
+    ['a sign-in asked for', 401, 'UNAUTHENTICATED'],
+    ['a fault of the server', 503, 'SERVICE_UNAVAILABLE'],
+    ['a refusal that is not the text’s', 403, 'FORBIDDEN'],
+  ])('keeps the parts shown after %s', async (_what, status, error) => {
+    renderChunkedAct()
+    await partOneShown()
+    answerOnce.set(2, { status, error })
+    jumpPastTheEnd()
+    await screen.findByRole('button', { name: /Reîncearcă partea 2/ }, { timeout: 15_000 })
+    expect(textOnPage()).not.toBeNull()
   }, 60_000)
 })
