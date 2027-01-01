@@ -51,6 +51,7 @@ describe('the act loader in the browser', () => {
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
       quotable: true,
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown,
     })
     expect(loaded).toEqual([])
   })

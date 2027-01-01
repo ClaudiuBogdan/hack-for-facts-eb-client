@@ -89,7 +89,7 @@ import { ActTextAbout } from './act-text-about'
 import { chunkedReaderKey } from './chunked-reader-key'
 import { ContentsRecordLink, GoToArticle, LegalReaderToc } from './legal-reader-toc'
 import { TldfBlocksView } from './tldf-blocks'
-import { keepLanguage } from '@/lib/keep-language'
+import { keepActView } from '../../lib/link-language'
 
 /** The articles from which the contents' box carries the field that jumps to one. */
 const JUMP_FROM = 8
@@ -123,6 +123,8 @@ type Props = {
   readonly nod?: string
   /** The server's signal says the act is open (`legalActAccess`): only then is its quoting tool offered. */
   readonly quotable?: boolean
+  /** What stands between the act's head and the reading bar, after the way past it to the text. */
+  readonly underHead?: React.ReactNode
   /**
    * Fires when the text's masthead is split off: the act's subject
    * ("privind achizițiile publice") completes the page header's den line —
@@ -192,6 +194,7 @@ export function ActReadingLayout({
   docOverride,
   nod,
   quotable = false,
+  underHead,
   onMasthead,
 }: Props) {
   // `?doc=` must name an expression OF THIS ACT. Any other document id is
@@ -574,6 +577,7 @@ export function ActReadingLayout({
       >
         <Trans>Sari la textul actului</Trans>
       </a>
+      {underHead}
 
       <ActReadingBar
         citation={act.displayCitation}
@@ -689,7 +693,7 @@ export function ActReadingLayout({
                         Documentul cerut nu aparține acestui act, așa că afișăm forma
                         textului afișată în mod normal.
                       </Trans>{' '}
-                      <Link to="." search={keepLanguage as never} className="underline underline-offset-2 hover:text-foreground">
+                      <Link to="." search={keepActView as never} className="underline underline-offset-2 hover:text-foreground">
                         <Trans>Elimină parametrul din adresă</Trans>
                       </Link>
                     </p>
@@ -697,7 +701,7 @@ export function ActReadingLayout({
                   {override !== undefined && (
                     <p className="text-xs leading-5 text-muted-foreground">
                       <Trans>Afișezi o versiune anume a textului.</Trans>{' '}
-                      <Link to="." search={keepLanguage as never} className="underline underline-offset-2 hover:text-foreground">
+                      <Link to="." search={keepActView as never} className="underline underline-offset-2 hover:text-foreground">
                         <Trans>Revino la forma afișată în mod normal</Trans>
                       </Link>
                     </p>

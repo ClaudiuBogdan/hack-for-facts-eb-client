@@ -32,6 +32,9 @@ describe('ActTimelineBand', () => {
     expect(line).toHaveClass('grid')
     expect(line?.firstElementChild).toHaveClass('tabular-nums', 'text-muted-foreground')
     expect(line).toHaveTextContent('Portal')
+    // A plain line: no link, and nothing the focus can be sent to.
+    expect(line).not.toHaveAttribute('tabindex')
+    expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('keeps its first twelve events and one control, not a link, for the rest', () => {

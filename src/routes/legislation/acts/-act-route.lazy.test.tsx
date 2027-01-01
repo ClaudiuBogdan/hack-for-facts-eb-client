@@ -9,6 +9,7 @@ const at = (searchStr = '', hash = ''): Location => ({ pathname: ADDRESS, search
 const state = vi.hoisted(() => ({
   loaderData: undefined as unknown,
   actId: '103524',
+  search: {} as Record<string, string>,
   isFetching: false as false | 'beforeLoad' | 'loader',
   location: undefined as unknown,
   /** The route's `useLocation` selector, as last rendered: what it picks decides whether an address change re-renders. */
@@ -21,7 +22,7 @@ vi.mock('@tanstack/react-router', () => ({
   createLazyFileRoute: () => (options: Record<string, unknown>) => ({
     options,
     useParams: () => ({ actId: state.actId }),
-    useSearch: () => ({}),
+    useSearch: () => state.search,
     useLoaderData: () => state.loaderData,
     useMatch: (options: { readonly select: (match: { readonly isFetching: false | 'beforeLoad' | 'loader' }) => unknown }) => options.select({ isFetching: state.isFetching }),
   }),
@@ -52,9 +53,23 @@ beforeEach(() => {
   state.select = undefined
   state.isFetching = false
   state.actId = '103524'
+  state.search = {}
   invalidate.mockReset()
   invalidate.mockImplementation(() => Promise.resolve())
   pageProps.mockReset()
+})
+
+describe('the changes since a day on the act page', () => {
+  it('gets the day of the address and the day of the loader’s read, and neither before there is one', () => {
+    state.loaderData = { ssrStatus: 'timed-out' }
+    const view = render(<Page />)
+    expect(lastProps()).not.toHaveProperty('since')
+    expect(lastProps()).not.toHaveProperty('today')
+    state.loaderData = { act: ACT, seo: {}, today: '2026-12-31' }
+    state.search = { de: '2026-05-19' }
+    view.rerender(<Page />)
+    expect(lastProps()).toMatchObject({ since: '2026-05-19', today: '2026-12-31' })
+  })
 })
 
 /** The quoting tool follows the server's signal; what an earlier opening kept of it does not count while it is read again. */

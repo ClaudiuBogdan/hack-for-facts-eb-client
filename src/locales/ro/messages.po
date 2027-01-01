@@ -834,7 +834,7 @@ msgid "{0, plural, one {# dintr-un alt stat UE} few {# din alte state UE} other 
 msgstr "{0, plural, one {# dintr-un alt stat UE} few {# din alte state UE} other {# din alte state UE}}"
 
 #. placeholder {0}: timeline.length
-#: src/features/legal/components/act-timeline-band.tsx:71
+#: src/features/legal/components/act-timeline-band.tsx:72
 msgid "{0, plural, one {# eveniment} few {# evenimente} other {# de evenimente}}"
 msgstr "{0, plural, one {# eveniment} few {# evenimente} other {# de evenimente}}"
 
@@ -1048,6 +1048,11 @@ msgstr "{0, plural, one {Cel puțin # dosar} few {Cel puțin # dosare} other {Ce
 #: src/features/legal/components/legislation-act-finder.tsx:549
 msgid "{0, plural, one {Cel puțin o potrivire} few {Cel puțin # potriviri} other {Cel puțin # de potriviri}}"
 msgstr "{0, plural, one {Cel puțin o potrivire} few {Cel puțin # potriviri} other {Cel puțin # de potriviri}}"
+
+#. placeholder {0}: changes.past.length
+#: src/features/legal/components/act-changes-since.tsx:169
+msgid "{0, plural, one {De la {day} până azi: o schimbare înregistrată.} few {De la {day} până azi: # schimbări înregistrate.} other {De la {day} până azi: # de schimbări înregistrate.}}"
+msgstr "{0, plural, one {De la {day} până azi: o schimbare înregistrată.} few {De la {day} până azi: # schimbări înregistrate.} other {De la {day} până azi: # de schimbări înregistrate.}}"
 
 #. placeholder {0}: offers.single
 #: src/features/procurement/lib/contract-award-context-text.ts:99
@@ -12853,6 +12858,7 @@ msgstr "Apropie"
 #~ msgstr "ar fi socotiți de două ori: o dată la bugetul care dă, o dată la cel care cheltuie"
 
 #: src/features/justice/components/analysis/analysis-filters.tsx:205
+#: src/features/legal/components/act-changes-since.tsx:116
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:697
 #: src/features/national-budget/home/components/person-budgets.tsx:431
 #: src/features/ngos/registry/components/registry-filters.tsx:444
@@ -12964,6 +12970,10 @@ msgstr "Arată încă {0}"
 msgid "Arată încă {left}"
 msgstr "Arată încă {left}"
 
+#: src/features/legal/components/act-changes-since.tsx:219
+msgid "Arată încă {next}"
+msgstr "Arată încă {next}"
+
 #: src/features/ngos/registry/components/registry-county-map.tsx:25
 msgid "Arată județele ca"
 msgstr "Arată județele ca"
@@ -13010,7 +13020,7 @@ msgstr "Arată mai puțin din notă"
 #: src/features/entity-groups/components/group-members.tsx:158
 #: src/features/justice/components/hub/justice-hub-bands.tsx:322
 #: src/features/justice/components/hub/justice-hub-hero.tsx:136
-#: src/features/legal/components/act-timeline-band.tsx:136
+#: src/features/legal/components/act-timeline-band.tsx:118
 #: src/features/legal/components/act-versions-band.tsx:171
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:124
 #: src/features/ngos/hub/ngo-hub-page.tsx:164
@@ -13091,7 +13101,7 @@ msgid "Arată toate cele {0} din desen"
 msgstr "Arată toate cele {0} din desen"
 
 #. placeholder {0}: formatLegalNumber(ordered.length, i18n.locale)
-#: src/features/legal/components/act-timeline-band.tsx:138
+#: src/features/legal/components/act-timeline-band.tsx:120
 msgid "Arată toate cele {0} evenimente"
 msgstr "Arată toate cele {0} evenimente"
 
@@ -17750,8 +17760,8 @@ msgstr "ce s-a cheltuit peste încasări"
 msgid "Ce s-a cumpărat"
 msgstr "Ce s-a cumpărat"
 
-#: src/features/legal/components/act-timeline-band.tsx:49
-#: src/features/legal/components/act-timeline-band.tsx:69
+#: src/features/legal/components/act-timeline-band.tsx:50
+#: src/features/legal/components/act-timeline-band.tsx:70
 msgid "Ce s-a întâmplat cu acest act"
 msgstr "Ce s-a întâmplat cu acest act"
 
@@ -17784,6 +17794,10 @@ msgstr "Ce s-a votat în ultimele ședințe ale celor două camere, pe zile: câ
 #: src/features/legal/components/changes/legislation-changes-page.tsx:157
 msgid "Ce schimbări"
 msgstr "Ce schimbări"
+
+#: src/features/legal/components/act-changes-since.tsx:98
+msgid "Ce schimbări sunt înregistrate de la o anumită zi?"
+msgstr "Ce schimbări sunt înregistrate de la o anumită zi?"
 
 #: src/features/procurement/components/home/procurement-home-page.tsx:117
 #: src/features/procurement/lib/analytics-questions.ts:53
@@ -18576,6 +18590,10 @@ msgstr "Cele modificate cel mai recent pe portal. Fiecare se deschide cu ședin�
 #: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:361
 #~ msgid "Celelalte achiziții dintre ele vor fi adunate aici din aceleași date ca această pagină."
 #~ msgstr "Celelalte achiziții dintre ele vor fi adunate aici din aceleași date ca această pagină."
+
+#: src/features/legal/components/act-changes-since.tsx:180
+msgid "Cele publicate după {limit} pot lipsi."
+msgstr "Cele publicate după {limit} pot lipsi."
 
 #: src/features/procurement/components/contract/contract-block.tsx:435
 msgid "Celelalte acorduri-cadru din anunț"
@@ -23891,6 +23909,10 @@ msgstr "cu data {dayText}"
 #~ msgid "Cu date"
 #~ msgstr ""
 
+#: src/features/legal/components/act-changes-since.tsx:139
+msgid "Cu dată viitoare"
+msgstr "Cu dată viitoare"
+
 #: src/features/ngos/organization/components/years-matrix.tsx:15
 msgid "cu destinație specială"
 msgstr "cu destinație specială"
@@ -26022,6 +26044,10 @@ msgstr "De la cine cumpără Municipiul Cluj-Napoca direct?"
 #~ msgid "De la data apariției în Monitorul Oficial, un act produce efecte."
 #~ msgstr "De la data apariției în Monitorul Oficial, un act produce efecte."
 
+#: src/features/legal/components/act-changes-since.tsx:109
+msgid "De la data de"
+msgstr "De la data de"
+
 #: src/features/procurement/lib/analytics-text.ts:250
 msgid "de la firme {where}"
 msgstr "de la firme {where}"
@@ -26105,6 +26131,10 @@ msgstr "de proiecte"
 #: src/features/justice/lib/analysis-text.ts:110
 msgid "de proprietate intelectuală"
 msgstr "de proprietate intelectuală"
+
+#: src/features/legal/components/act-changes-since.tsx:136
+msgid "De regulă, ziua unei schimbări este cea în care a intrat în vigoare actul care o face. Unele prevederi se aplică de la altă dată."
+msgstr "De regulă, ziua unei schimbări este cea în care a intrat în vigoare actul care o face. Unele prevederi se aplică de la altă dată."
 
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:485
 msgid "De stat"
@@ -31122,7 +31152,7 @@ msgstr "Eurostat: deficitul pe 2025, a doua notificare (21 octombrie 2026)"
 #~ msgid "Evenimentele fără dată nu pot fi filtrate după perioadă — alege altă vedere pentru un interval de date."
 #~ msgstr "Evenimentele fără dată nu pot fi filtrate după perioadă — alege altă vedere pentru un interval de date."
 
-#: src/features/legal/components/act-timeline-band.tsx:80
+#: src/features/legal/components/act-timeline-band.tsx:81
 msgid "Evenimentele marcate „Monitorul Oficial” sunt susținute de o publicare în Monitor; cele marcate „Portal” provin din evidența Portal Legislativ. Unele trimiteri ale instanțelor la modificări sau completări sunt omise. Trimiterile la abrogări sunt păstrate; abrogările totale susținute doar de o trimitere, fără marcajul Portalului, sunt omise."
 msgstr "Evenimentele marcate „Monitorul Oficial” sunt susținute de o publicare în Monitor; cele marcate „Portal” provin din evidența Portal Legislativ. Unele trimiteri ale instanțelor la modificări sau completări sunt omise. Trimiterile la abrogări sunt păstrate; abrogările totale susținute doar de o trimitere, fără marcajul Portalului, sunt omise."
 
@@ -32248,7 +32278,7 @@ msgstr "fără CUI în SEAP"
 #: src/features/justice/components/case/justice-case-page.tsx:219
 #: src/features/justice/components/company-litigation.tsx:135
 #: src/features/justice/components/court/justice-court-cases.tsx:64
-#: src/features/legal/components/act-timeline-band.tsx:110
+#: src/features/legal/components/act-timeline-line.tsx:26
 #: src/features/legal/components/act-versions-band.tsx:202
 #: src/features/legal/components/act-versions-band.tsx:207
 #: src/features/private-companies/components/profile/company-pnrr-contracts.tsx:60
@@ -32262,6 +32292,10 @@ msgstr "fără dată"
 #: src/features/parliament/lib/stenogram-presentation.ts:165
 msgid "Fără dată"
 msgstr "Fără dată"
+
+#: src/features/legal/components/act-changes-since.tsx:140
+msgid "Fără dată cunoscută"
+msgstr "Fără dată cunoscută"
 
 #: src/features/parliament/components/agenda-list-ledger.tsx:62
 #: src/features/parliament/components/agenda-list-ledger.tsx:102
@@ -37846,6 +37880,10 @@ msgstr "în insolvență"
 msgid "În instanță"
 msgstr "În instanță"
 
+#: src/features/legal/components/act-changes-since.tsx:176
+msgid "În istoricul disponibil nu apar schimbări datate între {day} și azi."
+msgstr "În istoricul disponibil nu apar schimbări datate între {day} și azi."
+
 #: src/features/statistics/components/uat-map/uat-map-lists.tsx:67
 msgid "în județ"
 msgstr "în județ"
@@ -40815,6 +40853,10 @@ msgstr "Istoric voturi"
 #~ msgid "Istoric: captură INS Tempo din {captureMonth}, completat cu ultimul an publicat. Fiecare serie deschide sursa."
 #~ msgstr ""
 
+#: src/features/legal/components/act-changes-since.tsx:161
+msgid "Istoricul acestui act nu este disponibil aici."
+msgstr "Istoricul acestui act nu este disponibil aici."
+
 #: src/features/private-companies/components/profile/company-main-activity.tsx:363
 msgid "Istoricul activității principale presupuse"
 msgstr "Istoricul activității principale presupuse"
@@ -40840,7 +40882,7 @@ msgstr "Istoricul nu a putut fi citit."
 msgid "Istoricul nu e disponibil acum."
 msgstr "Istoricul nu e disponibil acum."
 
-#: src/features/legal/components/act-timeline-band.tsx:53
+#: src/features/legal/components/act-timeline-band.tsx:54
 msgid "Istoricul nu este disponibil pentru acest act."
 msgstr "Istoricul nu este disponibil pentru acest act."
 
@@ -43155,7 +43197,8 @@ msgstr "lista nu e încărcată acum"
 msgid "Lista nu era încărcată la citire"
 msgstr "Lista nu era încărcată la citire"
 
-#: src/features/legal/components/act-timeline-band.tsx:95
+#: src/features/legal/components/act-changes-since.tsx:184
+#: src/features/legal/components/act-timeline-band.tsx:96
 msgid "Lista nu este completă: actul are mai multe evenimente decât s-au putut încărca."
 msgstr "Lista nu este completă: actul are mai multe evenimente decât s-au putut încărca."
 
@@ -46098,8 +46141,8 @@ msgstr "Modificări legislative"
 msgid "Modificări nesalvate"
 msgstr "Modificări nesalvate"
 
-#: src/features/legal/components/act-timeline-band.tsx:50
-#: src/features/legal/components/act-timeline-band.tsx:78
+#: src/features/legal/components/act-timeline-band.tsx:51
+#: src/features/legal/components/act-timeline-band.tsx:79
 msgid "Modificări, completări, abrogări și alte evenimente de statut."
 msgstr "Modificări, completări, abrogări și alte evenimente de statut."
 
@@ -46224,7 +46267,7 @@ msgstr "Monitorizează această instituție"
 #: src/features/entity-search/lib/doc-type-meta.ts:80
 #: src/features/legal/components/act-detail-header.tsx:127
 #: src/features/legal/components/act-publication-band.tsx:111
-#: src/features/legal/components/act-timeline-band.tsx:117
+#: src/features/legal/components/act-timeline-line.tsx:38
 #: src/features/legal/lib/legal-vocabulary.ts:425
 #: src/features/parliament/components/bill-step-links.tsx:140
 msgid "Monitorul Oficial"
@@ -50443,7 +50486,8 @@ msgstr "Nu servim niciun bloc de text pentru această ședință. Adresa oficial
 msgid "Nu spune cum e împărțit între gospodării. Recalculat după Recensământul 2021: seria se rupe în 2021."
 msgstr "Nu spune cum e împărțit între gospodării. Recalculat după Recensământul 2021: seria se rupe în 2021."
 
-#: src/features/legal/components/act-timeline-band.tsx:91
+#: src/features/legal/components/act-changes-since.tsx:183
+#: src/features/legal/components/act-timeline-band.tsx:92
 msgid "Nu știm dacă lista este completă."
 msgstr "Nu știm dacă lista este completă."
 
@@ -55617,7 +55661,7 @@ msgstr "Pornit"
 msgid "pornită pe {started}"
 msgstr "pornită pe {started}"
 
-#: src/features/legal/components/act-timeline-band.tsx:118
+#: src/features/legal/components/act-timeline-line.tsx:38
 msgid "Portal"
 msgstr "Portal"
 
@@ -65899,6 +65943,10 @@ msgstr "Șterge clasificările invalide înainte de a alege alte valori."
 #~ msgid "Șterge doar filtrul teritorial"
 #~ msgstr "Șterge doar filtrul teritorial"
 
+#: src/features/legal/components/act-changes-since.tsx:122
+msgid "Șterge data"
+msgstr "Șterge data"
+
 #: src/features/court-audits/components/audit-reports-page.tsx:98
 #: src/features/elections/catalog/catalog-parts.tsx:227
 #: src/features/parliament/components/agenda-list-toolbar.tsx:140
@@ -75500,6 +75548,10 @@ msgstr "Zilele: de la prima publicare în Monitorul Oficial a actului numit la a
 #: src/features/parliament/components/stenograme-journal.tsx:163
 msgid "Ziua"
 msgstr "Ziua"
+
+#: src/features/legal/components/act-changes-since.tsx:162
+msgid "Ziua aleasă este în viitor. Alege o zi până azi, inclusiv."
+msgstr "Ziua aleasă este în viitor. Alege o zi până azi, inclusiv."
 
 #: src/features/parliament/components/votes-register-page.tsx:98
 msgid "Ziua aleasă se adaugă la filtre; celelalte rămân active."

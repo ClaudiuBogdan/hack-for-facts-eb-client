@@ -65,6 +65,16 @@ describe('LegalActPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('answers what changed since the day of the address right under the act’s head, before its text', () => {
+    render(<LegalActPage actId="103524" since="2020-01-01" today="2026-12-31" />)
+    const answer = screen.getByText('De la January 1, 2020 până azi: o schimbare înregistrată.')
+    // The way past it to the text comes first.
+    expect(screen.getByRole('link', { name: 'Sari la textul actului' }).compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const inOrder = (first: Element, second: Element | null) => second !== null && Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(inOrder(screen.getByRole('heading', { level: 1 }), answer)).toBe(true)
+    expect(inOrder(answer, document.querySelector('#act-text'))).toBe(true)
+  })
+
   it('routes to the official source without opening anything', () => {
     render(<LegalActPage actId="103524" />)
 
