@@ -1073,7 +1073,9 @@ the page's own head, status bar, tabs and filter panel over another query,
   keys leave the address in telemetry (`src/lib/privacy/ngo-finder-filters.ts`).
 - **One row is one organisation**, in the list, its count and the CSV; §15
   counts registry entries. The API counts (`counts`), so there is no split by
-  locality or year, and no tabs or map where it gives no counts.
+  locality or year, and no tabs or map where it gives no counts. With a county
+  and its neighbours the counties are a list only: the map would draw the others
+  at 0, as if they had no organisation.
 - **The activity level** is the API's; the page shows it with the facts it
   rests on, each with its source and date, and what the tax office says
   beside it. A flagged income carries its mark; a missing one is a dash,

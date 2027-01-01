@@ -123,6 +123,8 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   const [open, setOpen] = useState(false)
   const [axis, setAxis] = useAddressed<AnswerAxis>(view.axis, '', (next) => onView({ by: next === 'inregistrari' ? undefined : next }))
   const [countyView, setCountyView] = useAddressed<CountyView>(view.countyView, '', (next) => onView({ view: next === 'map' ? 'map' : undefined }))
+  // The map draws the whole country: with a county and its neighbours it would show all the others at 0, as if they had none.
+  const mapFits = !query.neighbours
   const [asked, setPage] = useAddressed(view.page, key, (next) => onView({ page: next > 1 ? next : undefined }))
   const read = useFinderRead(query, counties, list, asked)
   const refuse = useRefuseFinder()
@@ -210,7 +212,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
           <AxisTabs tabs={['inregistrari', ...tabs]} axis={shownAxis} off={false} recordsLabel={t`Organizații`} onAxis={setAxis} />
           <AnswerPanel axis={shownAxis}>
             <div className="mt-3">
-              {shownAxis === 'judet' && tally ? <CountyViewToggle view={countyView} onView={setCountyView} className="mb-3 mt-1" /> : null}
+              {shownAxis === 'judet' && tally && mapFits ? <CountyViewToggle view={countyView} onView={setCountyView} className="mb-3 mt-1" /> : null}
               {read.failed && !head ? (
                 <div className="py-6">
                   <HubLoadError onRetry={read.retry} />
@@ -226,7 +228,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
                     </button>
                   )}
                 </div>
-              ) : shownAxis === 'judet' && tally && countyView === 'map' ? (
+              ) : shownAxis === 'judet' && tally && mapFits && countyView === 'map' ? (
                 <FinderCountyMap key={key} query={query} counties={counties} tally={tally} />
               ) : shownAxis !== 'inregistrari' && tally ? (
                 <GroupTable key={`${shownAxis}:${key}`} query={query} counties={counties} tally={tally} axis={shownAxis} countHeading={t`Organizații`} onChange={drill} />
@@ -300,8 +302,7 @@ function ListLine({ head, relations }: { readonly head: FinderPage; readonly rel
   )
 }
 
-/** A county of the map is that county alone. */
-const countyAddress = (previous: Record<string, unknown>, next: RegistryQuery) => finderAddress(previous, { ...asFinderQuery(next), neighbours: false })
+const countyAddress = (previous: Record<string, unknown>, next: RegistryQuery) => finderAddress(previous, asFinderQuery(next))
 
 /** The registry's county map, counting organisations. */
 function FinderCountyMap(props: { readonly query: FinderQuery; readonly counties: NgoRegistrySummary['counties']; readonly tally: Tally }) {

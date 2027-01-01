@@ -135,6 +135,19 @@ describe('the finder’s page', () => {
     expect(within(screen.getByRole('navigation', { name: 'Starea în registru' })).getByText('ONG-urile din județul Cluj și din județele vecine, active sau neclare')).toBeInTheDocument()
   })
 
+  it('offers the map of the counties for the whole country, not for a county and its neighbours', async () => {
+    const { unmount } = show({ by: 'judet', view: 'map' })
+    await screen.findByText(/^1 organizație$/)
+    expect(screen.getByRole('button', { name: 'Hartă' })).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+
+    show({ county: 'CLUJ', neighbours: 'yes', by: 'judet', view: 'map' })
+    await screen.findByText(/^1 organizație$/)
+    expect(screen.getByRole('tab', { name: 'Pe județe' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('button', { name: 'Hartă' })).toBeNull()
+    expect(within(screen.getByRole('tabpanel')).getByRole('table')).toBeInTheDocument()
+  })
+
   it('says what puts an organisation on the one level asked for, under the count', async () => {
     show({ county: 'CLUJ', activity: 'unclear' })
     await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
