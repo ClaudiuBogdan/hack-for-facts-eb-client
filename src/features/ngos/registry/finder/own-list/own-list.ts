@@ -92,9 +92,8 @@ export interface Relation {
   readonly label: string | null
 }
 
-export const NOT_ON_LIST: Relation = { id: 'none', word: 'none', label: null }
-
 export function relationsOf(list: OwnList | null): readonly Relation[] {
   if (list === null) return []
-  return [...list.groups.map(({ id, label }, at) => ({ id, label, word: RELATIONS[at] ?? 'none' })), NOT_ON_LIST]
+  // „Not on it" is of this list alone: with another one, somebody else's or the next of one's own, the same link would ask for other organisations.
+  return [...list.groups.map(({ id, label }, at) => ({ id, label, word: RELATIONS[at] ?? 'none' })), { id: `${list.id}-none`, word: 'none' as const, label: null }]
 }

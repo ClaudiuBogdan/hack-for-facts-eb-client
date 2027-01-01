@@ -186,10 +186,8 @@ function BreakdownBody({ page, nodes }: { readonly page: PublicInstitutionsState
         ) : (
         <GroupedItemsDisplay
           groups={groups}
-          title={income ? t`Venituri` : t`Cheltuieli`}
           baseTotal={base}
           searchTerm={search}
-          currentYear={0}
           showTotalValueHeader={Boolean(searchActive)}
           normalization={filter.normalization}
           currency={filter.currency}

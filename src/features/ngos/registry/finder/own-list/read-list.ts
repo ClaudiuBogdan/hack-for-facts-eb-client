@@ -47,7 +47,9 @@ function decode(bytes: ArrayBuffer): string {
 }
 
 export async function readTable(file: File): Promise<Table> {
-  const { data } = Papa.parse<string[]>(decode(await file.arrayBuffer()).trimEnd(), { delimitersToGuess: [',', ';', '\t', '|'] })
+  const { data, errors } = Papa.parse<string[]>(decode(await file.arrayBuffer()).trimEnd(), { delimitersToGuess: [',', ';', '\t', '|'] })
+  // A quotation mark left open takes the rest of the file into one cell: the rows before it are not the user's list.
+  if (errors.some(({ type }) => type === 'Quotes')) throw new Error('The file has a quotation mark that is not closed.')
   const rows = data.map((cells, index) => ({ row: index + 1, cells: cells.map((cell) => cell.trim()) })).filter(({ cells }) => cells.some((cell) => cell !== ''))
   const [first] = rows
   const named = first !== undefined && !first.cells.some((cell) => codeInCell(cell) !== null)

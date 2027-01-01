@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
-import { afterFocusMoves } from '../../components/after-focus-moves'
+import { afterFocusMoves } from '@/components/filters/filter-sheet/filter-sheet-focus'
 import { ACTIVE, CELL, Chip, FIELD, Group, Row } from '../../components/filter-parts'
 import { ACTIVITIES, TRENDS } from '../finder-contract'
 import { finderCuiOf, INCOME_BANDS, localityOf, type FinderQuery } from '../finder-search'
@@ -100,19 +100,23 @@ function TypedFilter({
   readonly onSet: (value: string | null) => void
 }) {
   const [text, setText] = useState('')
-  const [wrong, setWrong] = useState(false)
+  // Applied as the focus leaves, before a tap on another filter; only its chip waits for the focus to land.
+  const [held, setHeld] = useState(false)
+  const [refused, setRefused] = useState(false)
+  // The hint waits too, or it would push away what is being tapped.
+  const wrong = refused && !held
   const hint = useId()
   const apply = () => {
     if (text.trim() === '') return
     const next = read(text)
-    setWrong(next === null)
+    setRefused(next === null)
     if (next === null) return
     setText('')
     onSet(next)
   }
   return (
     <Row label={label}>
-      {value !== null ? (
+      {value !== null && !held ? (
         <Chip label={value} onClear={() => onSet(null)} />
       ) : (
         <form
@@ -125,9 +129,13 @@ function TypedFilter({
             value={text}
             onChange={(event) => {
               setText(event.target.value)
-              setWrong(false)
+              setRefused(false)
             }}
-            onBlur={() => afterFocusMoves(apply)}
+            onBlur={() => {
+              setHeld(true)
+              apply()
+              afterFocusMoves(() => setHeld(false))
+            }}
             placeholder={placeholder}
             aria-label={name}
             aria-invalid={wrong || undefined}

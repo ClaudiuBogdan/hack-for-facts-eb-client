@@ -77,6 +77,57 @@ describe('parseExactCitation', () => {
   })
 })
 
+describe('the citation as people write it out (server 65c43d45, 50cefbee)', () => {
+  it.each([
+    ['Ordonanța de urgență nr. 4/2026', 'oug', '4', 2026],
+    ['Ordonanţa de urgenţă a Guvernului nr. 57/2019', 'oug', '57', 2019],
+    ['Ordonanța Guvernului nr. 2/2001', 'og', '2', 2001],
+    ['Hotărârea Guvernului nr. 1/2016', 'hotarare', '1', 2016],
+    ['Hotărârea Guvernului României nr. 1/2016', 'hotarare', '1', 2016],
+    ['Hotărârea de Guvern nr. 1 din 11 ianuarie 2016', 'hotarare', '1', 2016],
+    ['Decretul-lege nr. 118/1990', 'decret-lege', '118', 1990],
+    ['decret lege 118/1990', 'decret-lege', '118', 1990],
+    ['Ordinul nr. 3.993/2020', 'ordin', '3993', 2020],
+    ['Hotărârea Guvernului nr. 1.146 din 18 septembrie 2007', 'hotarare', '1146', 2007],
+    ['Ordinul nr.1.234 din 2020', 'ordin', '1234', 2020],
+    ['Legea 12.345/2020', 'lege', '12345', 2020],
+  ])('"%s" is one citation', (q, actType, actNumber, actYear) => {
+    expect(parseExactCitation(q)).toEqual({ actType, actNumber, actYear })
+    expect(parseLegalCitationShape(q)).toEqual({ actType, actNumber, actYear })
+  })
+
+  it.each(['Legea 1234567/2020', 'Legea 1.23/2020', 'Legea 1.234.567/2020', 'Legea 1.2345/2020', 'Legea 1. 234/2020', 'Legea 1 . 234/2020', 'Legea 1 234/2020'])(
+    'does not take the end of a longer number for the number: %s',
+    (q) => {
+      expect(parseLegalCitationShape(q)).toBeNull()
+      expect(parseExactCitation(q)).toBeNull()
+    },
+  )
+
+  it('reads a number after a dot of its own, and one that a longer row of dots parts from the digit before, as the server does', () => {
+    expect(parseLegalCitationShape('Legea .1.234/2020')).toEqual({ actType: 'lege', actNumber: '1234', actYear: 2020 })
+    expect(parseLegalCitationShape('Legea 1 . . 234/2020')).toEqual({ actType: 'lege', actNumber: '234', actYear: 2020 })
+  })
+
+  it.each(['Law 143/2012', 'Law No. 143/2012', 'LAW 143 / 2012'])('reads the English "%s" as a whole query only', (q) => {
+    expect(parseExactCitation(q)).toEqual({ actType: 'lege', actNumber: '143', actYear: 2012 })
+    expect(parseLegalCitationShape(q)).toBeNull()
+  })
+
+  it.each(['legea 3.99/2015', 'legea 227 din 8 brumar 2015', 'Law 143/2012 art. 9', 'Law on taxes 143/2012', '50/1991', 'Hotărârea Guvernului Republicii Moldova nr. 1/2016', 'Hotărârea Consiliului Local nr. 1/2016'])(
+    '"%s" is not one citation',
+    (q) => {
+      expect(parseExactCitation(q)).toBeNull()
+    },
+  )
+
+  it('reads a dotted abbreviation as its word in a longer text too', () => {
+    expect(parseLegalCitationShape('O.U.G. nr. 57/2019 privind Codul administrativ')?.actType).toBe('oug')
+    expect(parseLegalCitationShape('H.G.R. 1/2016')?.actType).toBe('hotarare')
+    expect(parseExactCitation('H.G.R. 1/2016')).toBeNull()
+  })
+})
+
 describe('labelCarriesCitation', () => {
   const citation = (q: string) => {
     const shape = parseLegalCitationShape(q)
@@ -118,6 +169,15 @@ describe('numberNotHeld', () => {
     expect(numberNotHeld({ ...asked, unhydratedHits: 2 })).toBe(false)
     expect(numberNotHeld({ ...asked, q: 'statutul aleșilor locali' })).toBe(false)
     expect(numberNotHeld({ ...asked, q: 'legea 393/2004 și legea 215/2001' })).toBe(false)
+  })
+
+  it('is not said when the search has the act under a name without its number', () => {
+    const named = { act: { actType: 'lege', actNumber: '393', actYear: 2004, displayCitation: 'STATUTUL ALEȘILOR LOCALI din 28 septembrie 2004' } }
+    expect(numberNotHeld({ ...asked, acts: [named] })).toBe(false)
+    // An act without a number is not number zero.
+    expect(numberNotHeld({ ...asked, q: 'legea 0/2004', acts: [{ act: { ...named.act, actNumber: null } }] })).toBe(true)
+    // Another type or another year is another act.
+    expect(numberNotHeld({ ...asked, acts: [{ act: { ...named.act, actType: 'hotarare' } }, { act: { ...named.act, actYear: 2005 } }] })).toBe(true)
   })
 
   it('is not said when either of them has the act', () => {

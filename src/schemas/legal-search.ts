@@ -91,7 +91,23 @@ export const LEGAL_EVENT_SOURCES = ['portal', 'monitorul-oficial'] as const
  *  - `nod` — a `document_nodes` PATH deep link (never a node id: ids are
  *    recompile-scoped). A search param, not a hash, so the SSR loader can
  *    target the chunk containing it on giant documents.
+ *  - `de` — the day from which the act's recorded changes are asked
+ *    (`YYYY-MM-DD`, as on the changes page): about the act, whatever text is
+ *    shown. A value that is no calendar day, or one before 1800, is dropped.
  */
+/**
+ * Whether the text is a day of the calendar, `YYYY-MM-DD`. The round-trip guards V8's lenient parse: '2026-02-31' does
+ * NOT parse to NaN — it rolls over to March 3rd. There is no year 0000, though V8 has one.
+ */
+export const isCalendarDay = (value: string): boolean => {
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = Date.parse(value)
+  return !Number.isNaN(parsed) && new Date(parsed).toISOString().slice(0, 10) === value
+}
+
+/** The first day an act's changes may be asked from (`de`): „27" typed for 2027 is the year 0027 to a browser. */
+export const EARLIEST_DAY_ASKED = '1800-01-01'
+
 /** What an unreadable `doc` is caught as, for the object below to drop its `nod` too; never in the output. */
 const UNREADABLE_DOC = '\u0000unreadable'
 
@@ -110,31 +126,23 @@ export const legalReaderSearchSchema = lazySchema(() =>
       // dropped, so the page opens on the text without a jump instead of failing (it answered 500). The app's own
       // links quote a path that looks like a number (`stringifyAppSearch`), so they keep their jump. LEGAL-001.
       nod: z.string().min(1).optional().catch(undefined),
+      de: z.string().refine((day) => isCalendarDay(day) && day >= EARLIEST_DAY_ASKED).optional().catch(undefined),
     })
     // A `nod` is a path in the `doc` it came with: when that `doc` is present but unreadable (`?doc=true&nod=r10`),
     // the same path in the default text may be another provision, so both go. A `nod` alone stays a link into the
-    // default text (review astra-client-12). Both keys are always named: the router merges this result over the
+    // default text (review astra-client-12). The day stays: it is the act's. Every key is always named: the router merges this result over the
     // root's passthrough search, where a key left out would keep the address's raw value.
-    .transform(({ doc, nod }): { doc: string | undefined; nod: string | undefined } =>
-      doc === UNREADABLE_DOC ? { doc: undefined, nod: undefined } : { doc, nod },
+    .transform(({ doc, nod, de }): { doc: string | undefined; nod: string | undefined; de: string | undefined } =>
+      doc === UNREADABLE_DOC ? { doc: undefined, nod: undefined, de } : { doc, nod, de },
     ),
 )
 export type LegalReaderSearch = LazyOutput<typeof legalReaderSearchSchema>
 
 /**
- * A calendar-valid `YYYY-MM-DD`. The round-trip guards V8's lenient parse:
- * '2026-02-31' does NOT parse to NaN — it rolls over to March 3rd — and the
- * server rejects such a date as invalid input, so the URL schema must drop it
- * rather than forward it into an erroring request.
+ * A calendar-valid `YYYY-MM-DD`: the server rejects any other as invalid input, so the URL schema must drop it rather
+ * than forward it into an erroring request.
  */
-const changesFeedDate = () =>
-  z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .refine((value) => {
-      const parsed = Date.parse(value)
-      return !Number.isNaN(parsed) && new Date(parsed).toISOString().slice(0, 10) === value
-    })
+const changesFeedDate = () => z.string().refine(isCalendarDay)
 
 /**
  * URL state for `/legislation/changes` (the redesign, owner 28 November 2026). `.catch(undefined)` drops a

@@ -20,6 +20,10 @@ export type LegalActRouteLoaderData = {
   readonly act?: LegalActDetail | null
   /** What the head says, read from the act by the loader (the head builder never sees the act itself). */
   readonly seo?: LegalActSeoSnapshot
+  /** The act is open (`legalActAccess`): the page offers its quoting tool. */
+  readonly quotable?: boolean
+  /** The day in Bucharest at this read: the page's render on the server and its first one in the browser share it. */
+  readonly today?: string
   /** `timed-out`: the server served the page's frame past the SSR deadline, as a 503 no cache keeps. */
   readonly ssrStatus?: 'timed-out'
 }
@@ -89,10 +93,11 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
         ),
       )
       .catch(() => null)
-    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }, server] = await Promise.all([
+    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }, { bucharestToday }, server] = await Promise.all([
       import('@/features/legal/api/legal-act-api'),
       import('@/features/legal/seo/legal-act-seo-snapshot'),
       import('@/features/legal/seo/legal-act-access'),
+      import('@/features/legal/lib/legal-coverage'),
       serverLimits,
     ])
     let act: LegalActDetail | null
@@ -109,7 +114,8 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
       act = outcome.value
     }
     if (act === null) throw notFound()
-    return { act, seo: buildLegalActSeoSnapshot(act, legalActAccess(await accessRead)) } satisfies LegalActRouteLoaderData
+    const access = legalActAccess(await accessRead)
+    return { act, seo: buildLegalActSeoSnapshot(act, access), quotable: access.open, today: bucharestToday() } satisfies LegalActRouteLoaderData
   },
   // A shell served past the SSR deadline is temporary: no-store for the browser and the CDN, and Retry-After.
   headers: ({ loaderData }) =>

@@ -14,7 +14,7 @@ import { RegistryFilters } from '../components/registry-filters'
 import { RegistryHead, StatusNav } from '../components/registry-head'
 import { RegistryShell } from '../components/registry-list-page'
 import { tallyFromData, type RegistryFigure, type Tally } from '../counts'
-import { queryOf, TABLE_PAGE, type GroupAxis, type RegistryNotes, type RegistryQuery } from '../model'
+import { changeOnto, EMPTY_QUERY, queryOf, TABLE_PAGE, type GroupAxis, type RegistryNotes, type RegistryQuery } from '../model'
 import { withView } from '../registry-search'
 import { useAddressed } from '../use-addressed'
 import { viewOf } from '../view'
@@ -106,7 +106,16 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   const key = finderKey(query)
   const view = viewOf(search)
   const change = (next: RegistryQuery | FinderQuery) =>
-    void navigate({ search: (previous: Record<string, unknown>) => finderAddress(previous, asFinderQuery(next)), resetScroll: false })
+    void navigate({
+      search: (previous: Record<string, unknown>) => {
+        // „Șterge tot" is the empty question itself: it takes out what was typed just before it too.
+        if (next === EMPTY_QUERY || next === EMPTY_FINDER) return finderAddress(previous, EMPTY_FINDER)
+        const { query: before } = queryOf(previous, counties)
+        const latest: FinderQuery = { ...before, ...filtersOf(previous, before.county, relations).filters }
+        return finderAddress(previous, asFinderQuery(changeOnto(latest, query, asFinderQuery(next))))
+      },
+      resetScroll: false,
+    })
   // What the page could not use leaves the address with the first change, a change of view too.
   const onView = (next: Parameters<typeof withView>[1]) =>
     void navigate({ search: (previous: Record<string, unknown>) => withView(withFilters(previous, query), next), replace: true, resetScroll: false })
@@ -114,6 +123,8 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
   const [open, setOpen] = useState(false)
   const [axis, setAxis] = useAddressed<AnswerAxis>(view.axis, '', (next) => onView({ by: next === 'inregistrari' ? undefined : next }))
   const [countyView, setCountyView] = useAddressed<CountyView>(view.countyView, '', (next) => onView({ view: next === 'map' ? 'map' : undefined }))
+  // The map draws the whole country: with a county and its neighbours it would show all the others at 0, as if they had none.
+  const mapFits = !query.neighbours
   const [asked, setPage] = useAddressed(view.page, key, (next) => onView({ page: next > 1 ? next : undefined }))
   const read = useFinderRead(query, counties, list, asked)
   const refuse = useRefuseFinder()
@@ -201,7 +212,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
           <AxisTabs tabs={['inregistrari', ...tabs]} axis={shownAxis} off={false} recordsLabel={t`Organizații`} onAxis={setAxis} />
           <AnswerPanel axis={shownAxis}>
             <div className="mt-3">
-              {shownAxis === 'judet' && tally ? <CountyViewToggle view={countyView} onView={setCountyView} className="mb-3 mt-1" /> : null}
+              {shownAxis === 'judet' && tally && mapFits ? <CountyViewToggle view={countyView} onView={setCountyView} className="mb-3 mt-1" /> : null}
               {read.failed && !head ? (
                 <div className="py-6">
                   <HubLoadError onRetry={read.retry} />
@@ -217,7 +228,7 @@ export function NgoFinderPage({ search }: { readonly search: Record<string, unkn
                     </button>
                   )}
                 </div>
-              ) : shownAxis === 'judet' && tally && countyView === 'map' ? (
+              ) : shownAxis === 'judet' && tally && mapFits && countyView === 'map' ? (
                 <FinderCountyMap key={key} query={query} counties={counties} tally={tally} />
               ) : shownAxis !== 'inregistrari' && tally ? (
                 <GroupTable key={`${shownAxis}:${key}`} query={query} counties={counties} tally={tally} axis={shownAxis} countHeading={t`Organizații`} onChange={drill} />
@@ -291,8 +302,7 @@ function ListLine({ head, relations }: { readonly head: FinderPage; readonly rel
   )
 }
 
-/** A county of the map is that county alone. */
-const countyAddress = (previous: Record<string, unknown>, next: RegistryQuery) => finderAddress(previous, { ...asFinderQuery(next), neighbours: false })
+const countyAddress = (previous: Record<string, unknown>, next: RegistryQuery) => finderAddress(previous, asFinderQuery(next))
 
 /** The registry's county map, counting organisations. */
 function FinderCountyMap(props: { readonly query: FinderQuery; readonly counties: NgoRegistrySummary['counties']; readonly tally: Tally }) {

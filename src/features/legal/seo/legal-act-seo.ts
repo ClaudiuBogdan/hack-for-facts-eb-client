@@ -52,11 +52,11 @@ export function publicCitation({ citation }: { readonly citation: string }, text
 }
 
 /**
- * A view of the act rather than the act (D1): another form's text (`?doc=`) or a jump into the text (`?nod=`). It is
- * `noindex,follow` and names no other address; the bare act URL is the indexed page.
+ * A view of the act rather than the act (D1): another form's text (`?doc=`), a jump into the text (`?nod=`) or the
+ * changes since a day (`?de=`). It is `noindex,follow` and names no other address; the bare act URL is the indexed page.
  */
-export function isLegalActPageVariant(search: { readonly doc?: string; readonly nod?: string }): boolean {
-  return search.doc !== undefined || search.nod !== undefined
+export function isLegalActPageVariant(search: { readonly doc?: string; readonly nod?: string; readonly de?: string }): boolean {
+  return search.doc !== undefined || search.nod !== undefined || search.de !== undefined
 }
 
 type Translate = (descriptor: MessageDescriptor) => string
@@ -214,7 +214,7 @@ export function buildLegalActRouteHead({
   readonly seo: LegalActSeoSnapshot
   readonly locale: SeoLocale
   readonly siteUrl: string
-  readonly search: { readonly doc?: string; readonly nod?: string }
+  readonly search: { readonly doc?: string; readonly nod?: string; readonly de?: string }
   /** The share image's language: English only when the page's URL says so (`shareImageLang`). */
   readonly imageLang?: 'en'
   readonly textOpen?: boolean

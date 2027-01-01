@@ -4,7 +4,7 @@ import { i18n } from '@lingui/core'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { act, createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { NgoFinderPage } from './finder-page'
-import { readOwnList, saveOwnList, type OwnList } from './own-list/own-list'
+import { readOwnList, relationsOf, saveOwnList, type OwnList } from './own-list/own-list'
 import { finderPage, finderRow } from './test/fixtures'
 
 /** The finder with the user's own list: chosen from a file, kept in this browser, sent with each question. */
@@ -130,6 +130,16 @@ describe('choosing the list', () => {
     expect(readOwnList('user-1')).toEqual(LIST)
   })
 
+  it('„not on it” ends with the list: the next one, even with the same label, does not answer an older link', async () => {
+    const [none] = relationsOf(LIST).filter(({ word }) => word === 'none')
+    saveOwnList('user-1', { ...LIST, id: 'list-2' })
+    show({ relation: none!.id })
+    await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
+    expect(asked()).toEqual({ filter: {}, includeNeighbours: false, ownList: [[CLUJ], [FLORESTI]] })
+    fireEvent.click(screen.getByRole('button', { name: '1 atenționare' }))
+    expect(await screen.findByText('Unele filtre din acest link nu au fost aplicate.')).toBeInTheDocument()
+  })
+
   it('a label that stays keeps its id, so the filter in the address still works', async () => {
     saveOwnList('user-1', LIST)
     api.checkCodes.mockResolvedValue(new Set())
@@ -174,14 +184,14 @@ describe('using the list', () => {
     expect(screen.getByRole('heading', { level: 1, hidden: true })).toHaveTextContent('din lista mea („Membru”)')
     expect(within(panel).getByRole('button', { name: /^Membru/, pressed: true })).toHaveTextContent('45')
     fireEvent.click(within(panel).getByRole('button', { name: /^Fără legătură/ }))
-    expect(addressAfter({ relation: 'lmem' })).toEqual({ relation: 'lmem,none' })
+    expect(addressAfter({ relation: 'lmem' })).toEqual({ relation: 'lmem,list-1-none' })
     fireEvent.click(within(panel).getByRole('button', { name: /^Membru/ }))
     expect(addressAfter({ relation: 'lmem' })).toEqual({})
   })
 
   it('goes with the file, its labels too', async () => {
     api.fetchFinderCsv.mockRejectedValue(new Error('offline'))
-    show({ relation: 'none' })
+    show({ relation: 'list-1-none' })
     await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
     fireEvent.click(screen.getByRole('button', { name: 'Exportă CSV' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Descarcă' }))
@@ -197,7 +207,8 @@ describe('using the list', () => {
     show({ relation: 'lmem' })
     fireEvent.click(within(await openPanel()).getByRole('button', { name: 'Șterge lista' }))
     expect(readOwnList('user-1')).toBeNull()
-    expect(addressAfter({ relation: 'lmem', county: 'CLUJ' })).toEqual({})
+    // Another filter chosen in the meantime stays.
+    expect(addressAfter({ relation: 'lmem', county: 'CLUJ' })).toEqual({ county: 'CLUJ' })
     await waitFor(() => expect(asked()).not.toHaveProperty('ownList'))
   })
 

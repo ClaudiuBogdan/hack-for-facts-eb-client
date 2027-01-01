@@ -4,6 +4,7 @@ import { i18n } from '@lingui/core'
 import { createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import COUNTS from '../data/registry-counts.json'
 import { tallyOfCounts, tallyToData, type RegistryCounts } from '../counts'
+import type { RegistryPage } from '../api'
 import { EMPTY_QUERY, selectionKey, type RegistryQuery } from '../model'
 import { row, snapshot } from '../test/fixtures'
 import { NgoRegistryListPage } from './registry-list-page'
@@ -34,7 +35,7 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     params: _params,
-    search: _search,
+    search,
     ...props
   }: {
     readonly children: ReactNode
@@ -42,7 +43,8 @@ vi.mock('@tanstack/react-router', () => ({
     readonly params?: unknown
     readonly search?: unknown
   }) => (
-    <a href={to} {...props}>
+    // The link's own address, asked for by a reader of the English page.
+    <a href={to} data-search={typeof search === 'function' ? JSON.stringify(search({ lang: 'en', q: 'sport' })) : undefined} {...props}>
       {children}
     </a>
   ),
@@ -66,17 +68,17 @@ const rows = Array.from({ length: 30 }, (_, index) =>
   }),
 )
 const firstPage = { edges: rows.map((node, index) => ({ cursor: String(index), node })), pageInfo: { hasNextPage: true, endCursor: '29' }, snapshot }
-const seedOf = (query: RegistryQuery) => ({
+const seedOf = (query: RegistryQuery, page: RegistryPage = firstPage) => ({
   key: selectionKey(query),
-  page: firstPage,
+  page,
   tally: tallyToData(tallyOfCounts(COUNTS as unknown as RegistryCounts, query)!, query.county !== null),
   readAt: Date.now(),
 })
 
 const onSearch = vi.fn()
 const onView = vi.fn()
-const renderPage = (search: Record<string, string>, query: RegistryQuery | null) =>
-  render(<NgoRegistryListPage search={search} seed={query ? seedOf(query) : null} onSearch={onSearch} onView={onView} />, { queryClient: createTestQueryClient() })
+const renderPage = (search: Record<string, string>, query: RegistryQuery | null, page: RegistryPage = firstPage) =>
+  render(<NgoRegistryListPage search={search} seed={query ? seedOf(query, page) : null} onSearch={onSearch} onView={onView} />, { queryClient: createTestQueryClient() })
 
 describe('NgoRegistryListPage', () => {
   beforeEach(() => {
@@ -95,6 +97,17 @@ describe('NgoRegistryListPage', () => {
     expect(within(figures).getByText('354')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Radiate/, pressed: true })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /ASOCIATIA/ })).toHaveLength(25)
+  })
+
+  it('gives a row without a published name no tooltip', () => {
+    renderPage({ county: 'CLUJ', status: 'Radiat' }, CLUJ_RADIATE, { edges: [{ cursor: '0', node: row({ id: 'w', registryNumber: '1/A/2020', name: 'TEXT NEUTRU', nameWithheld: true }) }], pageInfo: { hasNextPage: false, endCursor: null }, snapshot })
+    expect(screen.getByRole('link', { name: 'Nume în curs de verificare' })).not.toHaveAttribute('title')
+    expect(document.body.innerHTML).not.toContain('TEXT NEUTRU')
+  })
+
+  it('keeps an English reader on English pages: the records, and the way back to the hub', () => {
+    renderPage({ county: 'CLUJ', status: 'Radiat' }, CLUJ_RADIATE)
+    for (const link of [screen.getAllByRole('link', { name: /ASOCIATIA/ })[0]!, screen.getByRole('link', { name: 'ONG-uri' })]) expect(link).toHaveAttribute('data-search', '{"lang":"en"}')
   })
 
   it('splits the selection on the axes its filters leave open, and narrows to a row the address can say', () => {

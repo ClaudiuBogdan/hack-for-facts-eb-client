@@ -239,10 +239,8 @@ function GroupedItemsState({
       ) : null}
       <GroupedItemsDisplay
         groups={groups}
-        title={section.groupedItemsTitle[locale]}
         baseTotal={baseTotal}
         searchTerm=""
-        currentYear={CHALLENGE_LESSON_YEAR}
         normalization="total"
         currency={CHALLENGE_LESSON_DEFAULT_CURRENCY}
         subchapterCodePrefix={section.groupedItemsKind === 'expense-economic' ? 'ec' : 'fn'}

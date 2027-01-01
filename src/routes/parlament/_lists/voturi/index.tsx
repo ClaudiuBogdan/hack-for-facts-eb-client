@@ -14,7 +14,7 @@ export const Route = createFileRoute('/parlament/_lists/voturi/')({
   pendingComponent: VotesListPending,
   // Page one, without a filter, is indexed under its own address; a filter, a page size or a later page is crawled,
   // not indexed (owner, 7 Dec 2026, gsc-duplicates-20261207).
-  loaderDeps: ({ search }) => ({ firstPage: isPageOne(search) }),
+  loaderDeps: ({ search }) => ({ firstPage: isPageOne(search, 'voturi') }),
   loader: ({ context, deps, location }) => loadSearchableList('voturi', context.queryClient, deps.firstPage, location.search),
   head: ({ match }) =>
     buildParliamentListHead({ page: 'voturi', siteUrl: match.context.siteUrl ?? getSiteUrl(), locale: match.context.locale, search: match.search }),

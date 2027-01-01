@@ -1,6 +1,6 @@
 # ENT-001: The entity page compares the current quarter with a whole one
 
-**Status:** open, deferred until after go-live by the owner (filed 2026-11-29 09:33 UTC; decision logged 2026-11-29 20:27 UTC). **Priority:** P2: a figure on a public page is wrong in size and sign, but only for the quarter
+**Status:** open, deferred until after go-live by the owner (filed 2026-11-29 09:33 UTC; decision logged 2026-11-29 20:27 UTC); it is on the group page too (2026-12-31). **Priority:** P2: a figure on a public page is wrong in size and sign, but only for the quarter
 in progress. **Related:** QA SEO-036 (client-seo-ssr's tracker), `src/components/entities/partial-year.ts`,
 `EntityFinancialSummary`, `EntityFinancialTrends`, the entity page's `toTrendValues`. Filed by client-entity-analytics at root's
 request (refactor-architecture, 29 November 2026).
@@ -32,10 +32,14 @@ dashed bar and no „(parțial)” on its tick.
 ## Months
 
 A month the API serves is whole: `month=09` reads −4,74% / −7,14% / +159,55% MoM, like any other. So the MoM badge has no partial
-case.
+case. (During the days a month arrives, institution by institution, a group's month can hold some of its members only.)
 
-A month the API does not serve yet is a different fault. `?year=2026&period=MONTH&month=10` (and `month=11`) renders the error
-page („Pagina s-a rupt”) in the server HTML, on Chronos dev as well as locally. It is reported to root apart from this issue.
+A month the API does not serve yet shows „N/A” and no badge. Until 29 November it broke the page; that is repaired.
+
+## The group page (2026-12-31)
+
+`/entities/group/<CUIs>` reads the same rule (`isPartialYear`, years only). On dev, `?year=2026&period=QUARTER&quarter=Q4`:
+Cluj-Napoca −46,05% revenue QoQ, −148,78% balance; Cluj-Napoca with Florești −41,33% revenue QoQ.
 
 ## The chart's growth view
 
@@ -47,9 +51,10 @@ point, with the owner's word on which.
 
 ## What a fix needs
 
-- **The rule:** when is a quarter partial? The current UTC quarter, and any later one, as `isPartialYear` does for years? Or the
-  quarters past the last month the API reports? The API gives no last month today (see `partial-year.ts`), so the first is the
-  client-only rule.
+- **The rule:** when is a quarter partial? The calendar alone is wrong in January, while December still arrives. The page already
+  reads the institution's newest published month for its header (`challenge-entity-latest-report.ts`), and the share image already
+  asks for the quarter's three months (`src/server/share-images/adapters/entity.ts`): use the same months here. A group needs
+  its members' months, which no read gives today.
 - **The words:** „T4 2026 (parțial)” would reuse the id `{label} (parțial)`. The chart's quarter tick and tooltip would follow the
   year's design: dashed bars and the mark on a second line.
 - **The badge:** hidden, as for the year, unless the owner wants a same-months comparison. That needs reads the page does not make

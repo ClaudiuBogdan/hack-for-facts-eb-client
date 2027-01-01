@@ -340,6 +340,8 @@ describe('fetchProcurementSupplier', () => {
     answer({})
     fetchPrivateCompanyProfile.mockResolvedValue(null)
     expect(await fetchProcurementSupplier('103029862', LATEST)).toMatchObject({ partial: false, registryFailed: false })
+    // The page shows none of the company's public money: it is not asked for.
+    expect(fetchPrivateCompanyProfile.mock.calls.map(([cui, , options]) => [cui, options])).toEqual([['103029862', { publicMoney: false }]])
     fetchPrivateCompanyProfile.mockRejectedValue(new Error('registry down'))
     expect(await fetchProcurementSupplier('103029862', LATEST)).toMatchObject({ partial: true, registry: null, registryFailed: true })
   })

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { ArrowLeft, BarChart3, Bug, Shield } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { t } from '@lingui/core/macro'
@@ -18,6 +19,8 @@ import {
   cookieStateFor,
   type OptionalCategoryKey,
 } from '@/features/privacy/lib/consent-categories'
+import { isUmamiDev } from '@/lib/consent'
+import { UmamiPilotChoices } from './umami-pilot-choices'
 import { CookieIllustration } from './cookie-illustration'
 
 /**
@@ -56,8 +59,9 @@ export function CookieSettingsPage({
   /** Navigates to `redirect`. Called after a decision, and by the back button. */
   readonly onReturn: () => void
 }) {
+  const language = useLinkLanguage()
   const { i18n } = useLingui()
-  const { saved, draft, hasDecision, hydrated, isDirty, patch, save, essentialOnly, everything } =
+  const { saved, draft, changePilot, hasDecision, hydrated, isDirty, patch, save, essentialOnly, everything } =
     useConsentDraft()
   const rootRef = useRef<HTMLDivElement>(null)
   useRevealOnView(rootRef)
@@ -212,6 +216,9 @@ export function CookieSettingsPage({
                 />
               )
             })}
+            {hydrated && isUmamiDev() && (
+              <UmamiPilotChoices advanced choices={draft.umamiPilot} change={changePilot} canTest={!isDirty} />
+            )}
           </div>
 
           <div
@@ -272,12 +279,12 @@ export function CookieSettingsPage({
             </Trans>
           </p>
           <p data-reveal className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-            <Link to="/cookie-policy" className={FOOT_LINK_CLASS}>
+            <Link to="/cookie-policy" search={language} className={FOOT_LINK_CLASS}>
               <MonoLabel>
                 <Trans>Politica de cookie-uri</Trans>
               </MonoLabel>
             </Link>
-            <Link to="/privacy" className={FOOT_LINK_CLASS}>
+            <Link to="/privacy" search={language} className={FOOT_LINK_CLASS}>
               <MonoLabel>
                 <Trans>Politica de confidențialitate</Trans>
               </MonoLabel>

@@ -131,6 +131,15 @@ describe('LegislationActFinder', () => {
     expect(screen.queryByText(LIST_LIMIT)).not.toBeInTheDocument()
   })
 
+  it('reads the English „Law 53/2003" as the citation it is, found or not', async () => {
+    const found = render(<LegislationActFinder search={{ q: 'Law 53/2003' }} />)
+    expect(await screen.findByRole('link', { name: 'Legea nr. 53/2003' })).toHaveAttribute('href', '/legislation/acts/30412')
+    found.unmount()
+    // Under a filter the page cannot say that the number is missing: it asks to check the citation, never the words.
+    render(<LegislationActFinder search={{ q: 'Law 143/2012', an: '2012' }} />)
+    expect(await screen.findByRole('heading', { name: 'Niciun act găsit pentru citarea „Law 143/2012"' })).toBeInTheDocument()
+  })
+
   it('answers an exact citation with one act and an exhaustive count', async () => {
     render(<LegislationActFinder search={{ q: 'Legea 53/2003' }} />)
 
@@ -763,6 +772,14 @@ describe('LegislationActFinder', () => {
     expect(document.activeElement).toBe(option)
   })
 
+  it('keeps the end year a reader chooses, before the start year already there', async () => {
+    render(<LegislationActFinder search={{ an: '2020-' }} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
+    const panel = await screen.findByRole('dialog', { name: 'Filtre' })
+    fireEvent.change(within(panel).getByRole('combobox', { name: 'Până la' }), { target: { value: '2010' } })
+    expect(sentSearch(0, { an: '2020-' })).toMatchObject({ an: '2010' })
+  })
+
   it('keeps site-wide URL keys when WebMCP replaces the finder filters', async () => {
     const tools = new Map<string, WebMcpTool>()
     const original = Object.getOwnPropertyDescriptor(document, 'modelContext')
@@ -1052,6 +1069,8 @@ describe('LegislationActFinder', () => {
       expect(await screen.findAllByRole('link', { name: 'Articolul 5' })).toHaveLength(1)
       // the fragment is quoted as served, its opening words included, and a repeated fragment is drawn once
       expect(screen.getByText(/prima/).closest('p')).toHaveTextContent('„Articolul 5 prima renunțare”')
+      // three lines are shown and the rest is cut: a word longer than a line goes on in the next one
+      expect(screen.getByText(/prima/).closest('p')).toHaveClass('line-clamp-3', 'break-words')
       expect(screen.getAllByText(/a doua/)).toHaveLength(1)
     })
 

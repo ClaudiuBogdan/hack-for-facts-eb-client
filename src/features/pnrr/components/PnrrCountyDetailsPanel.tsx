@@ -3,6 +3,7 @@ import type {
   PnrrWorkerMapSelectionSummary,
   PnrrWorkerProjectRow,
 } from '../workers/pnrr-worker-types'
+import { buildMapSelectionSummary } from '../lib/map-selection-summary'
 import { PnrrMapDetailsDrawer } from './PnrrMapDetailsDrawer'
 
 interface PnrrCountyDetailsPanelProps {
@@ -29,60 +30,25 @@ export function PnrrCountyDetailsPanel({
   onProjectClose,
   onBeneficiaryClick,
 }: PnrrCountyDetailsPanelProps) {
-  const countyProjects = county ? projects : []
-  const countyCouncilProject = getCountyCouncilProject(countyProjects, county)
-  const hasCountyProjects = (summary?.projectCount ?? countyProjects.length) > 0
-
-  if (!county || !hasCountyProjects) return null
+  if (!county) return null
+  const stats = summary ?? buildMapSelectionSummary(projects, county)
+  if (stats.projectCount === 0) return null
 
   return (
     <PnrrMapDetailsDrawer
-      open={county !== null}
+      open
       title={county}
       eyebrow={<Trans>County</Trans>}
-      summary={summary}
-      projects={countyProjects}
+      summary={stats}
+      projects={projects}
       onClose={onClose}
       selectedProjectId={selectedProjectId}
       onProjectClick={onProjectClick}
       onProjectClose={onProjectClose}
       onBeneficiaryClick={onBeneficiaryClick}
       footerEntityShortcut={
-        countyCouncilProject
-          ? {
-              cui: countyCouncilProject.cui,
-              label: countyCouncilProject.beneficiary,
-            }
-          : undefined
+        stats.countyCouncil ? { cui: stats.countyCouncil.cui, label: stats.countyCouncil.name } : undefined
       }
     />
-  )
-}
-
-function normalizeCountyText(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .replace(/[^\dA-Z]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function getCountyCouncilProject(
-  projects: readonly PnrrWorkerProjectRow[],
-  county: string | null,
-): PnrrWorkerProjectRow | undefined {
-  const normalizedCounty = county ? normalizeCountyText(county) : null
-  const countyCouncilProjects = projects.filter(
-    (project) => project.cui && project.beneficiaryType === 'county-council',
-  )
-
-  return (
-    countyCouncilProjects.find((project) =>
-      normalizedCounty
-        ? normalizeCountyText(project.beneficiary).includes(normalizedCounty)
-        : false,
-    ) ?? countyCouncilProjects[0]
   )
 }

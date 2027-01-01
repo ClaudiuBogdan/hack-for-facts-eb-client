@@ -361,7 +361,9 @@ describe('the page\'s landmarks and targets', () => {
     expect(toc.closest('aside')).toBeNull()
     await waitFor(() => expect(readerText(container).length).toBeGreaterThan(100))
     expect(screen.getAllByRole('complementary')).toHaveLength(1)
-    // the skip link's target stops under the sticky bar, not behind it
+    // the skip link's target, and the text's own article, stop under the sticky bar, not behind it
+    const target = screen.getByRole('link', { name: 'Sari la textul actului' }).getAttribute('href') ?? ''
+    expect(container.querySelector(target)).toHaveClass('scroll-mt-24')
     expect(container.querySelector('#reader-content')).toHaveClass('scroll-mt-16')
   })
 })

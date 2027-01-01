@@ -1,6 +1,8 @@
 # I18N-002: The act page's own notices have no English text
 
-**Status:** open (filed 26 November 2026). **Owner:** client-legislation. **Priority:** low; an English reader sees Romanian
+**Status:** closed on 31 December 2026: 42 of the 43 strings listed below as interface have an English text, the last one
+was reworded since and has one too. The rest of this page is the state of 26 November 2026, when it was filed.
+**Owner:** client-legislation. **Priority:** low; an English reader sees Romanian
 sentences, nothing is wrong for a Romanian reader. **Related:** `src/locales/{ro,en}/messages.po`,
 `src/features/legal/components/act-*.tsx`, `src/features/legal/components/reader/legal-reader-page.tsx`. Found while
 moving the act page's redesign to the live page; kept out of that work's four parts on purpose.

@@ -88,7 +88,7 @@ describe('pnrr-seo', () => {
           'Valoare (EUR)': 5_000_000,
           'Cod Componentă': 'C12',
           'Progres Tehnic': '100%',
-          'Progres Financiar': '50%',
+          'Progres Financiar': '150%',
         }),
       ],
       search: {
@@ -102,7 +102,7 @@ describe('pnrr-seo', () => {
     expect(snapshot.completedListedFundingRon).toBe(5_000_000)
     expect(snapshot.loanListedFundingRon).toBe(0)
     expect(snapshot.missingFinancialProgressCount).toBe(0)
-    expect(snapshot.anomalyCount).toBe(1)
+    expect(snapshot.comparedProjectCount).toBe(1)
     expect(snapshot.topComponents[0]).toMatchObject({
       id: 'C12',
       count: 1,
@@ -119,7 +119,7 @@ describe('pnrr-seo', () => {
       siteUrl: 'https://transparenta.eu',
       search: {
         components: ['C7', 'C10'],
-        onlyAnomalies: true,
+        excludeMicro: true,
         page: 3,
         mapLat: 45,
       },
@@ -128,7 +128,7 @@ describe('pnrr-seo', () => {
 
     expect(parsedUrl.pathname).toBe('/pnrr/share-image.png')
     expect(parsedUrl.searchParams.get('components')).toBe('["C7","C10"]')
-    expect(parsedUrl.searchParams.get('onlyAnomalies')).toBe('true')
+    expect(parsedUrl.searchParams.get('excludeMicro')).toBe('true')
     expect(parsedUrl.searchParams.get('v')).toBe('20260619-ron5-official-total')
     expect(parsedUrl.searchParams.has('page')).toBe(false)
     expect(parsedUrl.searchParams.has('mapLat')).toBe(false)
@@ -140,7 +140,7 @@ describe('pnrr-seo', () => {
       search: {
         search: '2024',
         beneficiarySearch: 'true',
-        onlyAnomalies: true,
+        excludeMicro: true,
       },
     })
     const parsedSearch = parsePnrrSearchString(new URL(url).search)
@@ -148,7 +148,7 @@ describe('pnrr-seo', () => {
     expect(parsedSearch).toMatchObject({
       search: '2024',
       beneficiarySearch: 'true',
-      onlyAnomalies: true,
+      excludeMicro: true,
     })
   })
 
@@ -186,7 +186,7 @@ describe('pnrr-seo', () => {
       siteUrl: 'https://transparenta.eu',
       snapshot,
       search: {
-        onlyAnomalies: true,
+        excludeMicro: true,
       },
       locale: 'ro',
     })
@@ -199,14 +199,14 @@ describe('pnrr-seo', () => {
       'https://transparenta.eu/pnrr',
     )
     expect(getMetaContent(head.meta, { property: 'og:image' })).toContain(
-      '/pnrr/share-image.png?onlyAnomalies=true',
+      '/pnrr/share-image.png?excludeMicro=true',
     )
     expect(getMetaContent(head.meta, { property: 'og:image:width' })).toBe(
       '1200',
     )
     expect(getMetaContent(head.meta, { property: 'og:locale' })).toBe('ro_RO')
     expect(getMetaContent(head.meta, { name: 'twitter:image' })).toContain(
-      '/pnrr/share-image.png?onlyAnomalies=true',
+      '/pnrr/share-image.png?excludeMicro=true',
     )
 
     const scripts = head.scripts.map((script) => JSON.parse(script.children))

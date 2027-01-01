@@ -63,6 +63,6 @@ export type CookieState = 'whole' | 'bitten' | 'plain'
 export function cookieStateFor(prefs: ConsentPreferences, hasDecision: boolean): CookieState {
   if (!hasDecision) return 'whole'
   if (prefs.analytics && prefs.sentry) return 'bitten'
-  if (!prefs.analytics && !prefs.sentry) return 'plain'
+  if (!prefs.analytics && !prefs.sentry && !prefs.umamiPilot?.pages && !prefs.umamiPilot?.features) return 'plain'
   return 'whole'
 }

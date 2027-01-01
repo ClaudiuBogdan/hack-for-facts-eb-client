@@ -141,9 +141,9 @@ export function AnswerTime({ query, answer, onChange, className }: { readonly qu
               type="button"
               onPointerEnter={() => setActive(point.bucket)}
               onFocus={() => setActive(point.bucket)}
-              onClick={() => onChange(drilled(query, group, point.bucket))}
+              onClick={() => onChange(drilled(query, group, point.bucket, answer.period))}
               className="flex h-full w-full flex-col justify-end"
-              aria-label={`${bucketLabel(point.bucket)}: ${!byValue ? countText(point.count ?? 0) : point.money === null && (point.count ?? 0) > 0 ? t`valoare nepublicată` : moneyText(point.money ?? 0)}`}
+              aria-label={`${[bucketLabel(point.bucket), clippedText(point.bucket, answer.period)].filter(Boolean).join(' ')}: ${!byValue ? countText(point.count ?? 0) : point.money === null && (point.count ?? 0) > 0 ? t`valoare nepublicată` : moneyText(point.money ?? 0)}`}
             >
               <span
                 className={cn('block w-full', active === point.bucket ? 'bg-primary' : 'bg-primary/70', dashed(point.bucket) && 'bg-primary/30 outline-dashed outline-1 -outline-offset-1 outline-primary/70')}

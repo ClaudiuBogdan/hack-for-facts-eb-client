@@ -58,10 +58,11 @@ describe('the finder’s page', () => {
       'ONG-urile din județul Cluj și din județele vecine, active sau probabil active, cu venituri între 100.000 și 1 milion de lei, cu venituri în creștere',
     )
     fireEvent.click(screen.getByRole('button', { name: 'Scoate „și din județele vecine”' }))
-    expect(addressAfter({ lang: 'en', county: 'CLUJ', neighbours: 'yes', trend: 'rising' })).toEqual({
+    // Made to the address as it is by then: another level was chosen while the page still showed the two.
+    expect(addressAfter({ lang: 'en', county: 'CLUJ', neighbours: 'yes', activity: 'unclear', income: '100k-1m', trend: 'rising' })).toEqual({
       lang: 'en',
       county: 'CLUJ',
-      activity: 'active,probably_active',
+      activity: 'unclear',
       income: '100k-1m',
       trend: 'rising',
     })
@@ -132,6 +133,19 @@ describe('the finder’s page', () => {
     await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
     expect(within(screen.getByRole('region', { name: 'Cifre-cheie' })).getAllByRole('term').map((term) => term.textContent)).toEqual([expect.stringMatching(/^Active/), expect.stringMatching(/^Neclare/)])
     expect(within(screen.getByRole('navigation', { name: 'Starea în registru' })).getByText('ONG-urile din județul Cluj și din județele vecine, active sau neclare')).toBeInTheDocument()
+  })
+
+  it('offers the map of the counties for the whole country, not for a county and its neighbours', async () => {
+    const { unmount } = show({ by: 'judet', view: 'map' })
+    await screen.findByText(/^1 organizație$/)
+    expect(screen.getByRole('button', { name: 'Hartă' })).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+
+    show({ county: 'CLUJ', neighbours: 'yes', by: 'judet', view: 'map' })
+    await screen.findByText(/^1 organizație$/)
+    expect(screen.getByRole('tab', { name: 'Pe județe' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('button', { name: 'Hartă' })).toBeNull()
+    expect(within(screen.getByRole('tabpanel')).getByRole('table')).toBeInTheDocument()
   })
 
   it('says what puts an organisation on the one level asked for, under the count', async () => {

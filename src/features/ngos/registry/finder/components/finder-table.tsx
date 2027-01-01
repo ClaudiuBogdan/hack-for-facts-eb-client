@@ -7,6 +7,7 @@ import { formatNgoNumber } from '@/features/ngos/hub/ngo-format'
 import { ngoProfileLink } from '@/features/ngos/lib/ngo-address'
 import { categoryLabel } from '@/features/ngos/organization/words'
 import { isAnafWebServiceUrl } from '@/features/private-companies/lib/company-source-urls'
+import { keepLanguage } from '@/lib/keep-language'
 import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { townLabel } from '../../counts'
@@ -188,6 +189,7 @@ export function FinderTable({
                 <TableCell className="w-full max-w-0 align-top">
                   <Link
                     {...(ngoProfileLink({ cui: row.cui, registryNumber: row.registryNumber }) ?? { to: '/ngos/registry' })}
+                    search={keepLanguage as never}
                     className={cn('line-clamp-2 break-words font-medium hover:underline', row.activity === 'inactive' ? 'text-muted-foreground' : 'text-foreground')}
                     title={row.nameWithheld ? undefined : (row.name ?? undefined)}
                   >

@@ -42,6 +42,13 @@ describe('a file read in the browser', () => {
     expect(listOf(read, { code: 1, label: 2 }).groups).toEqual([{ label: 'Membru', codes: [A] }])
   })
 
+  it.each([
+    ['left open', `Nume,CIF\nUnu,${A}\n"Doi,${B}\nTrei,${C}\n`],
+    ['not doubled inside a name', `Nume,CIF\nUnu,${A}\n"Asociația "Doi" nouă",${B}\nTrei,${C}\n`],
+  ])('refuses a file with a quotation mark %s: rows would be missing without a word', async (_case, text) => {
+    await expect(table(text)).rejects.toThrow('quotation mark')
+  })
+
   it('reads the older Romanian encoding too', async () => {
     // „Relaţie;CIF" and „fundaţie" in windows-1250, where ţ is the byte 0xFE.
     const bytes = [...'Rela'].map((letter) => letter.charCodeAt(0)).concat(0xfe, ...[...`ie;CIF\nfunda`].map((letter) => letter.charCodeAt(0)), 0xfe, ...[...`ie;${A}\n`].map((letter) => letter.charCodeAt(0)))

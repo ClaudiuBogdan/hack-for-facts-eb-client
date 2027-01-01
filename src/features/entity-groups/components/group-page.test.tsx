@@ -671,5 +671,21 @@ describe('GroupPage', () => {
       rerender(<GroupPage cuis={['4267117', '4505359']} tooMany={false} />)
       await waitFor(() => expect(screen.getByTestId('budget-treemap').dataset.path).toBe(''))
     })
+
+    it('goes to the side its button names, also from a drill that crossed to the other one by itself', async () => {
+      twoMembers()
+      fetchCompleteAggregatedLineItemsMock.mockResolvedValue({ nodes: [{ fn_c: '65.02.04', fn_n: 'Învățământ secundar', ec_c: '10.01.01', ec_n: 'Salarii de bază', amount: 1_000, count: 1 }] })
+      renderPage(['4267117', '4505359'])
+      const drill = async (times: number) => {
+        for (let step = 0; step < times; step += 1) await userEvent.click(within(await screen.findByTestId('budget-treemap')).getByRole('button', { name: 'drill' }))
+      }
+      const breakdown = within(await screen.findByTestId('entity-group-breakdown'))
+      // Chapter, subchapter, paragraph: from there the treemap shows what the paragraph's money was spent on.
+      await drill(3)
+      expect(screen.getByTestId('budget-treemap').dataset.path).toContain('65.02.04')
+      await userEvent.click(await breakdown.findByRole('button', { name: /^(?:Arată cum s-au cheltuit banii|Show how the money was spent)$/u }))
+      await waitFor(() => expect(screen.getByTestId('budget-treemap').dataset.path).toBe(''))
+      expect(breakdown.getByRole('button', { name: /^(?:Arată pe ce s-au cheltuit banii|Show where the money was spent)$/u })).toBeInTheDocument()
+    })
   })
 })

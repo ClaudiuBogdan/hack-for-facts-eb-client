@@ -41,8 +41,8 @@ Measured: 7,248 px on a desktop and 11,306 px on a phone (30 December 2026).
 ## Not done yet
 
 - The number of direct purchases still counts every record
-  ([`DA-010`](../issues/DA-010-purchase-count-holds-refused-offers.md)). With it, `despre`
-  says how many records are not counted.
+  ([`DA-010`](../issues/DA-010-purchase-count-holds-refused-offers.md)). The page does not say
+  yet how many records are not counted; `despre` will, with that correction.
 
 ## Code
 

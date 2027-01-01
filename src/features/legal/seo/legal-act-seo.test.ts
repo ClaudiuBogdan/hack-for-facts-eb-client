@@ -167,8 +167,8 @@ describe('the act head, while later repeals and amendments may be missing', () =
 })
 
 describe('the act head, other cases', () => {
-  it('makes ?doc= and ?nod= views noindex, with no canonical, alternates or JSON-LD (D1)', () => {
-    for (const search of [{ doc: '222901' }, { nod: '1.10' }]) {
+  it('makes ?doc=, ?nod= and ?de= views noindex, with no canonical, alternates or JSON-LD (D1)', () => {
+    for (const search of [{ doc: '222901' }, { nod: '1.10' }, { de: '2026-05-19' }]) {
       const head = buildLegalActRouteHead({ act: ACT, locale: 'ro', siteUrl: SITE, search })
       expect(metaOf(head, 'robots')).toBe('noindex,follow')
       expect(linksOf(head, 'canonical')).toEqual([])
@@ -177,7 +177,7 @@ describe('the act head, other cases', () => {
       expect(metaOf(head, 'og:url')).toBeUndefined()
     }
     expect(isLegalActPageVariant({})).toBe(false)
-    expect(isLegalActPageVariant({ doc: undefined, nod: undefined })).toBe(false)
+    expect(isLegalActPageVariant({ doc: undefined, nod: undefined, de: undefined })).toBe(false)
   })
 
   it('maps a partial repeal to PartiallyInForce, and states no text version the page might date otherwise (review #7)', () => {

@@ -93,6 +93,7 @@ export function EntityPnrrView({ cui, locale, onMainView }: { readonly cui: stri
           <Link
             to="/pnrr/organizatii/$cui"
             params={{ cui }}
+            search={locale === 'en' ? { lang: 'en' } : {}}
             preload="intent"
             className={cn(LINK, 'inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-foreground sm:min-h-0')}
           >
@@ -203,6 +204,7 @@ function ProjectRow({ project, locale }: { readonly project: PnrrLiveProject; re
         <Link
           to="/pnrr/proiecte/$projectKey"
           params={{ projectKey: project.projectKey }}
+          search={locale === 'en' ? { lang: 'en' } : {}}
           preload="intent"
           className={cn(LINK, 'text-sm font-medium leading-snug text-foreground [overflow-wrap:anywhere]')}
         >

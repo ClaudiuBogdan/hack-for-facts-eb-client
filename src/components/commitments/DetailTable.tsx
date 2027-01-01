@@ -7,7 +7,7 @@
  * Column headers are clickable for sorting.
  */
 
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from 'react'
 import { AlertCircle, ArrowUpDown, ChevronRight, ChevronDown, Download, Loader2 } from 'lucide-react'
 import { formatCurrency, getCodeAtDepth } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -343,7 +343,7 @@ function ExpandedSubRows({
                       ? (grouping === 'fn' ? `ec:${sub.id}` : `fn:${sub.id}`)
                       : (grouping === 'fn' ? `fn:${sub.id}` : `ec:${sub.id}`)
                   }</span>
-                  {sub.name}
+                  <RowName isExpandable={isExpandable} isExpanded={isSubExpanded}>{sub.name}</RowName>
                 </div>
               </td>
               <td className="p-4 text-right text-muted-foreground text-xs">
@@ -402,9 +402,45 @@ function SortIcon({ column, sortCol, sortDir }: {
     return <ArrowUpDown size={12} className="text-muted-foreground/50 ml-1 inline-block" />
   }
   return (
-    <span className="ml-1 text-foreground inline-block">
+    <span aria-hidden className="ml-1 text-foreground inline-block">
       {sortDir === 'asc' ? '\u25B2' : '\u25BC'}
     </span>
+  )
+}
+
+/** The header sorts as a whole; its button gives the keyboard the same click, which bubbles up to it. */
+function SortableHeader({ column, sortCol, sortDir, onSort, children }: {
+  readonly column: SortColumn
+  readonly sortCol: SortColumn
+  readonly sortDir: SortDir
+  readonly onSort: (column: SortColumn) => void
+  readonly children: ReactNode
+}) {
+  return (
+    <th
+      className={`px-2 py-3 font-semibold border-b border-border cursor-pointer select-none hover:text-foreground ${column === 'name' ? '' : 'text-right'}`}
+      aria-sort={sortCol === column ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
+      onClick={() => onSort(column)}
+    >
+      <button type="button" className="uppercase tracking-wider [text-align:inherit]">
+        {children}
+      </button>
+      <SortIcon column={column} sortCol={sortCol} sortDir={sortDir} />
+    </th>
+  )
+}
+
+/** The name of a row: a button where the row opens. The row takes the click, wherever it falls. */
+function RowName({ isExpandable, isExpanded, children }: {
+  readonly isExpandable: boolean
+  readonly isExpanded: boolean
+  readonly children: ReactNode
+}) {
+  if (!isExpandable) return <span>{children}</span>
+  return (
+    <button type="button" aria-expanded={isExpanded} className="text-left">
+      {children}
+    </button>
   )
 }
 
@@ -576,48 +612,24 @@ export function DetailTable({
         <table className="w-full min-w-[640px] text-left border-collapse">
           <thead>
             <tr className="bg-muted text-muted-foreground text-xs uppercase tracking-wider">
-              <th
-                className="px-2 py-3 font-semibold border-b border-border cursor-pointer select-none hover:text-foreground"
-                onClick={() => toggleSort('name')}
-              >
+              <SortableHeader column="name" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>
                 <Trans>Budget Chapter</Trans>
-                <SortIcon column="name" sortCol={sortCol} sortDir={sortDir} />
-              </th>
-              <th
-                className="px-2 py-3 font-semibold border-b border-border text-right cursor-pointer select-none hover:text-foreground"
-                onClick={() => toggleSort('budget')}
-              >
+              </SortableHeader>
+              <SortableHeader column="budget" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>
                 <Trans>Budget Credits</Trans>
-                <SortIcon column="budget" sortCol={sortCol} sortDir={sortDir} />
-              </th>
-              <th
-                className="px-2 py-3 font-semibold border-b border-border text-right cursor-pointer select-none hover:text-foreground"
-                onClick={() => toggleSort('committed')}
-              >
+              </SortableHeader>
+              <SortableHeader column="committed" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>
                 <Trans>Legal commitments</Trans>
-                <SortIcon column="committed" sortCol={sortCol} sortDir={sortDir} />
-              </th>
-              <th
-                className="px-2 py-3 font-semibold border-b border-border text-right cursor-pointer select-none hover:text-foreground"
-                onClick={() => toggleSort('percent')}
-              >
+              </SortableHeader>
+              <SortableHeader column="percent" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>
                 <Trans>Execution %</Trans>
-                <SortIcon column="percent" sortCol={sortCol} sortDir={sortDir} />
-              </th>
-              <th
-                className="px-2 py-3 font-semibold border-b border-border text-right cursor-pointer select-none hover:text-foreground"
-                onClick={() => toggleSort('paid')}
-              >
+              </SortableHeader>
+              <SortableHeader column="paid" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>
                 <Trans>Payments Made</Trans>
-                <SortIcon column="paid" sortCol={sortCol} sortDir={sortDir} />
-              </th>
-              <th
-                className="px-2 py-3 font-semibold border-b border-border text-right cursor-pointer select-none hover:text-foreground"
-                onClick={() => toggleSort('unpaid')}
-              >
+              </SortableHeader>
+              <SortableHeader column="unpaid" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>
                 {periodMovements ? <Trans>Commitments minus payments</Trans> : <Trans>To Pay</Trans>}
-                <SortIcon column="unpaid" sortCol={sortCol} sortDir={sortDir} />
-              </th>
+              </SortableHeader>
             </tr>
           </thead>
           <tbody className="text-sm">
@@ -650,7 +662,7 @@ export function DetailTable({
                             <ChevronRight size={16} className="text-muted-foreground shrink-0" />
                           )
                         )}
-                        {item.name}
+                        <RowName isExpandable={canExpand} isExpanded={isExpanded}>{item.name}</RowName>
                       </div>
                     </td>
                     <td className="px-2 py-3 text-right text-muted-foreground whitespace-nowrap">

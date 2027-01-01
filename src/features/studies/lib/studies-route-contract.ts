@@ -49,6 +49,12 @@ export type StudyExplorerSearch = LazyOutput<typeof parseStudyExplorerSearch>
 
 export const STUDY_EXPLORER_SEARCH_KEYS = ['siruta', 'compara'] as const
 
+/**
+ * The keys by which each kind of study page shows a selection of the reader's; the catalogue and the other pages have
+ * none. A campaign's `utm_*` or a network's click id is none either: it says how the reader came.
+ */
+export const STUDY_SEARCH_KEYS: Readonly<Partial<Record<string, readonly string[]>>> = { article: ['capitol'], visuals: ['tema'], explorer: STUDY_EXPLORER_SEARCH_KEYS, play: ['loc'] }
+
 /** One selection per game. Numeric codes use the app search codec's number representation. */
 export const parseStudyPlaySearch = lazySchema(
   () =>

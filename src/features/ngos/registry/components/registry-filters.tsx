@@ -5,7 +5,7 @@ import type { NgoRegistryCategoryKey, NgoRegistrySummary } from '@/features/ngos
 import { useWindowSize } from '@/hooks/useWindowSize'
 import { cn } from '@/lib/utils'
 import { useActiveOption } from '../use-active-option'
-import { afterFocusMoves } from './after-focus-moves'
+import { afterFocusMoves } from '@/components/filters/filter-sheet/filter-sheet-focus'
 import { ACTIVE, Announce, CELL, Chip, FIELD, Group, Notice, OPTION, OptionGroup, Options, Row, TALL } from './filter-parts'
 import { categoryLabel, countText, EMPTY_QUERY, filterCount, registryNumberOf, STATUS_ORDER, statusLabel, type RegistryQuery } from '../model'
 import { countyPlaceOf, countyPlaces, searchCounties, type CountyPlace } from '../place'
@@ -232,6 +232,8 @@ function PlaceField({
 
 function NameField({ query, onChange }: { readonly query: RegistryQuery; readonly onChange: Change }) {
   const [value, setValue] = useState('')
+  // Applied as the focus leaves, before a tap on another filter; only its chip waits for the focus to land.
+  const [held, setHeld] = useState(false)
   const apply = () => {
     const words = value.trim().slice(0, 200)
     // Three letters, as the head's search asks: two would match half the registry.
@@ -242,7 +244,7 @@ function NameField({ query, onChange }: { readonly query: RegistryQuery; readonl
   const words = query.q
   return (
     <Row label={t`Numele`}>
-      {words ? (
+      {words && !held ? (
         <Chip label={t`„${words}”`} onClear={() => onChange({ ...query, q: null })} />
       ) : (
         <form
@@ -254,7 +256,11 @@ function NameField({ query, onChange }: { readonly query: RegistryQuery; readonl
           <input
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            onBlur={() => afterFocusMoves(apply)}
+            onBlur={() => {
+              setHeld(true)
+              apply()
+              afterFocusMoves(() => setHeld(false))
+            }}
             placeholder={t`„banca pentru alimente”, „club sportiv”`}
             aria-label={t`Numele conține`}
             className={FIELD}
@@ -267,13 +273,15 @@ function NameField({ query, onChange }: { readonly query: RegistryQuery; readonl
 
 function NumberField({ query, onChange }: { readonly query: RegistryQuery; readonly onChange: Change }) {
   const [value, setValue] = useState('')
+  // As the name's; the hint waits too, or it would push away what is being tapped.
+  const [held, setHeld] = useState(false)
   // Said wrong once the reader has finished typing (left the field or pressed Enter), not from the first digit.
   const [checked, setChecked] = useState(false)
   const hint = useId()
   const typed = value.trim()
   // The usual form or an irregular literal the registry holds („1/A/122"); wrong only where it is no number at all.
   const number = registryNumberOf(typed)
-  const wrong = checked && typed !== '' && number === null
+  const wrong = checked && !held && typed !== '' && number === null
   const apply = () => {
     setChecked(true)
     if (number === null) return
@@ -282,7 +290,7 @@ function NumberField({ query, onChange }: { readonly query: RegistryQuery; reado
   }
   return (
     <Row label={t`Numărul`}>
-      {query.registryNumber ? (
+      {query.registryNumber && !held ? (
         <Chip label={query.registryNumber} onClear={() => onChange({ ...query, registryNumber: null })} />
       ) : (
         <form
@@ -297,7 +305,11 @@ function NumberField({ query, onChange }: { readonly query: RegistryQuery; reado
               setValue(event.target.value)
               setChecked(false)
             }}
-            onBlur={() => afterFocusMoves(apply)}
+            onBlur={() => {
+              setHeld(true)
+              apply()
+              afterFocusMoves(() => setHeld(false))
+            }}
             placeholder="3446/A/2026"
             aria-label={t`Numărul de registru`}
             aria-invalid={wrong || undefined}

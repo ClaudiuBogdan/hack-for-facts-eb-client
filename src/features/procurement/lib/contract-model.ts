@@ -3,7 +3,7 @@ import { buyerName, type BuyerIdentity } from './buyer-model'
 import { cpvDivisionLabelEn, cpvDivisionLabelRo } from './cpv-labels'
 import { cpvKey, type DpLabel, type DpNames } from './direct-purchase-model'
 import { toElicitatieClientUrl } from './elicitatie-client-url'
-import { addFirm, firmKey, nameKey } from './firm-merge'
+import { addFirm, firmKey, isShortenedName, nameKey } from './firm-merge'
 import { DIRECT_COMPARABLE_FROM, homeYear, isUnpublishedProcedure, tidyName, tidyTitle } from './home-model'
 
 /**
@@ -382,7 +382,7 @@ function contractOf(rows: readonly ContractRow[], thisId: string, labels: Readon
   const firmOfRow = new Map<string, string>()
   for (const row of rows) firmOfRow.set(row.id, addFirm(firms, firmOf(row.supplier, labels)))
   // A row that joined a firm by name before that firm got its CUI key: resolve it to where the firm lives now.
-  const resolve = (key: string) => (firms.has(key) ? key : ([...firms.keys()].find((known) => nameKey(firms.get(known)!.name) === key.slice(5)) ?? key))
+  const resolve = (key: string) => (firms.has(key) ? key : ([...firms.entries()].find(([, known]) => !isShortenedName(known.name) && nameKey(known.name) === key.slice(5))?.[0] ?? key))
   const byValue = new Map<string, { value: number | null; date: string | null; ids: string[]; accepted: boolean; firmKeys: Set<string> }>()
   for (const row of rows) {
     const figure = rowFigure(row)
@@ -553,7 +553,7 @@ function withAmendments(contract: CtContract, amendments: readonly CtAmendment[]
 function withWinners(contract: CtContract, read: ContractRead, labels: ReadonlyMap<string, string>): CtContract {
   const winners = read.source?.contract?.winners ?? []
   if (winners.length === 0) return contract
-  const firms = new Map(contract.firms.map((firm) => [firmKey(firm), firm]))
+  const firms = new Map(contract.firms.map((firm, position) => [firmKey(firm, position), firm]))
   for (const winner of winners) {
     const cui = winner.cui.replace(/^0+/u, '') || null
     const key = addFirm(firms, firmOf({ cui, name: winner.name }, labels))

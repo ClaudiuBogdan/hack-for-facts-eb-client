@@ -1,4 +1,5 @@
 import { groupCodeAtDepth } from './entity-budget-group-code'
+import { t } from '@lingui/core/macro'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import {
   type GroupedItemAnalyticsRequest,
@@ -47,7 +48,6 @@ type ChallengeGroupedLineItemsProps = {
   readonly accountCategory: 'ch' | 'vn'
   readonly groupBy: 'fn' | 'ec'
   readonly depth: ChallengeEntityAnalysisTreemapDepth
-  readonly currentYear: number
   readonly normalizationOptions: Pick<
     NormalizationOptions,
     'normalization' | 'currency' | 'inflation_adjusted'
@@ -73,8 +73,6 @@ type SubchapterAccumulator = {
 }
 
 type GroupedLeafDisplayProps = {
-  readonly title: string
-  readonly currentYear: number
   readonly baseTotal: number
   readonly searchTerm: string
   readonly showTotalValueHeader: boolean
@@ -465,8 +463,6 @@ function filterSubchapterGroups(
 }
 
 function GroupedLeafDisplay({
-  title,
-  currentYear,
   baseTotal,
   searchTerm,
   showTotalValueHeader,
@@ -518,9 +514,7 @@ function GroupedLeafDisplay({
     return (
       <div className="flex h-full flex-col items-center justify-center p-4">
         <p className="text-center text-sm text-muted-foreground">
-          {searchTerm
-            ? `No results for "${searchTerm}"`
-            : `No data available for ${title} in ${currentYear}.`}
+          {searchTerm ? t`Niciun rezultat.` : t`No data available`}
         </p>
       </div>
     )
@@ -575,7 +569,6 @@ export function ChallengeEntityGroupedLineItems({
   accountCategory,
   groupBy,
   depth,
-  currentYear,
   normalizationOptions,
   realBaseYear,
   presetSearchTerm,
@@ -893,10 +886,8 @@ export function ChallengeEntityGroupedLineItems({
       {depth === 'chapter' ? (
         <GroupedItemsDisplay
           groups={chapterGroupsToDisplay}
-          title={accountTitle}
           baseTotal={baseTotalToDisplay}
           searchTerm={currentSearchFilterTerm}
-          currentYear={currentYear}
           showTotalValueHeader={currentSearchActive}
           normalization={normalizationOptions.normalization}
           currency={normalizationOptions.currency}
@@ -910,8 +901,6 @@ export function ChallengeEntityGroupedLineItems({
         <GroupedLeafDisplay
           itemType="functional"
           items={paragraphGroupsToDisplay}
-          title={accountTitle}
-          currentYear={currentYear}
           baseTotal={baseTotalToDisplay}
           searchTerm={currentSearchFilterTerm}
           showTotalValueHeader={currentSearchActive}
@@ -925,8 +914,6 @@ export function ChallengeEntityGroupedLineItems({
           itemType="subchapter"
           items={subchapterGroupsToDisplay}
           codePrefix={groupBy}
-          title={accountTitle}
-          currentYear={currentYear}
           baseTotal={baseTotalToDisplay}
           searchTerm={currentSearchFilterTerm}
           showTotalValueHeader={currentSearchActive}

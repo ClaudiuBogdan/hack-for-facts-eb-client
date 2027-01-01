@@ -113,6 +113,9 @@ describe('the filter summary', () => {
 
   it('keeps a range in order', () => {
     expect(withSearchYears(NO_SEARCH_FILTERS, 2020, 2010)).toMatchObject({ from: 2020, to: 2020 })
+    // The year just chosen stays, whichever end it is.
+    expect(withSearchYears(NO_SEARCH_FILTERS, 2020, 2010, 'to')).toMatchObject({ from: 2010, to: 2010 })
+    expect(withSearchYears(NO_SEARCH_FILTERS, 2005, 2010, 'to')).toMatchObject({ from: 2005, to: 2010 })
   })
 })
 

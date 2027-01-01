@@ -85,6 +85,32 @@ describe('fetchRedesignEntitySubordinateRanking', () => {
     })
   })
 
+  it.each([
+    [4, 4],
+    [5, null],
+  ])('counts the institutions only when the list was not cut: %i rows, total %s', async (rows, total) => {
+    vi.mocked(graphqlQuery).mockResolvedValueOnce({
+      budgetEntityRanking: Array.from({ length: rows }, (_, index) => ({
+        entityCui: String(index + 1),
+        entityName: null,
+        amount: '1',
+        perCapita: null,
+        population: null,
+        countyCode: null,
+        entity: null,
+      })),
+    })
+
+    const result = await fetchRedesignEntitySubordinateRanking({
+      entityCui: '4270740',
+      reportPeriod: { type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } },
+      normalizationOptions: { currency: 'RON', inflation_adjusted: false },
+    })
+
+    expect(result.nodes).toHaveLength(rows)
+    expect(result.pageInfo.totalCount).toBe(total)
+  })
+
   it('rejects a multi-period ranking before dispatch', async () => {
     await expect(
       fetchRedesignEntitySubordinateRanking({

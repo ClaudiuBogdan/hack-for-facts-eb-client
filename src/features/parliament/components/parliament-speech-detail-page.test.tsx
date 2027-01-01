@@ -167,6 +167,8 @@ describe('legacy speech links resolve into the canonical sitting reader', () => 
 
     render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
 
+    expect(screen.getByText(/Deschidem stenograma, fără să evidențiem vreun pasaj\./u)).toBeInTheDocument()
+
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(
         expect.objectContaining({ params: { sessionKey: 'canon:cdep:9043' }, search: {}, replace: true }),
@@ -306,6 +308,8 @@ describe('the four states stay distinguishable on the legacy route', () => {
     expect(
       screen.getByText(/nu o putem arăta în contextul dezbaterii/),
     ).toBeInTheDocument()
+    // The link names the site it opens.
+    expect(screen.getByRole('link', { name: 'Deschide ședința la sursă (senat.ro)' })).toHaveAttribute('href', 'https://senat.ro/lista')
     // A lossy Senate link is labelled as a sitting root, never an exact anchor.
     expect(
       screen.getByText(/nu poziția exactă a acestei luări de cuvânt/),

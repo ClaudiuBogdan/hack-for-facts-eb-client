@@ -440,7 +440,7 @@ export function mapCommitteeDetail(
     ...(raw.committeeType ? { committeeType: raw.committeeType } : {}),
     sourceUrl: raw.sourceUrl,
     members: raw.members.map(mapCommitteeMembership),
-    linkedBills: raw.linkedBills.map((b) => mapBillSummary(b)),
+    linkedBills: raw.linkedBills.map((b) => ({ ...mapBillSummary(b), status: b.status })),
     linkedBillsTotal: num(raw.linkedBillsTotal),
     meetingsCount: num(raw.meetingsCount),
   });
@@ -612,6 +612,19 @@ export function mapVoteDetail(
   });
 }
 
+type BillRegistration = Pick<RawParliamentBillSummary, "plxNumber" | "plxYear" | "senateNumber" | "senateYear">;
+
+/**
+ * A bill's complete references. The Senate's own record holds its number bare ("337"), the Chamber's record of the
+ * same bill holds it with the L ("L337"): one L is printed either way.
+ */
+function billReferences(bill: BillRegistration): { readonly plx?: string; readonly senate?: string } {
+  return {
+    ...(bill.plxNumber && bill.plxYear ? { plx: `PL-x ${bill.plxNumber}/${bill.plxYear}` } : {}),
+    ...(bill.senateNumber && bill.senateYear ? { senate: `L${bill.senateNumber.replace(/^L/iu, "")}/${bill.senateYear}` } : {}),
+  };
+}
+
 /**
  * The reference the VOTING chamber itself uses for a bill — "PL-x 518/2026" in
  * the Chamber, "L334/2026" in the Senate.
@@ -625,26 +638,11 @@ export function mapVoteDetail(
  * falls back to the title.
  */
 function formatBillReference(
-  bill:
-    | {
-        plxNumber: string | null;
-        plxYear: number | null;
-        senateNumber: string | null;
-        senateYear: number | null;
-      }
-    | null
-    | undefined,
+  bill: BillRegistration | null | undefined,
   chamber: VoteChamber,
 ): string | undefined {
   if (!bill) return undefined;
-  const plx =
-    bill.plxNumber && bill.plxYear
-      ? `PL-x ${bill.plxNumber}/${bill.plxYear}`
-      : undefined;
-  const senate =
-    bill.senateNumber && bill.senateYear
-      ? `L${bill.senateNumber}/${bill.senateYear}`
-      : undefined;
+  const { plx, senate } = billReferences(bill);
   return chamber === "senat" ? (senate ?? plx) : (plx ?? senate);
 }
 
@@ -1030,9 +1028,13 @@ export function mapBillSummary(
     (events && events.length > 0 ? latestEventDate(events) : null) ??
     undefined;
 
+  const { plx, senate } = billReferences(raw);
+  const references = [plx, senate].filter((reference) => reference !== undefined);
+
   return ParliamentBillSummarySchema.parse({
     billId: raw.billKey,
     number: billNumber(raw),
+    ...(references.length > 0 ? { references } : {}),
     title: raw.title ?? UNTITLED,
     ...(raw.title == null ? { titleMissing: true } : {}),
     billType: classifyBillType(raw),

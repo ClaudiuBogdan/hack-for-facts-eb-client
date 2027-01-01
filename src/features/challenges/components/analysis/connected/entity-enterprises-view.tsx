@@ -114,6 +114,7 @@ export function EntityEnterprisesView({ cui, locale, onMainView }: { readonly cu
           <Link
             to="/public-enterprises/authorities/$cui"
             params={{ cui: authorityCui }}
+            search={locale === 'en' ? { lang: 'en' } : {}}
             preload="intent"
             className={cn(LINK, 'inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-foreground sm:min-h-0')}
           >
@@ -151,7 +152,7 @@ function EnterpriseList({ model, locale }: { readonly model: EnterprisesModel; r
             className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 py-3 sm:grid-cols-[minmax(0,1fr)_7.5rem_7.5rem_5rem]', !open && index >= LIST_ROWS && 'hidden')}
           >
             <div className="row-span-2 min-w-0 sm:row-span-1">
-              <EnterpriseName row={row} />
+              <EnterpriseName row={row} locale={locale} />
               <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                 <ListWord row={row} authorityCui={model.portfolio.authority.cui} down={model.down} />
                 {figureOf(row.enterprise, 'employees') !== null ? (
@@ -186,11 +187,11 @@ function EnterpriseList({ model, locale }: { readonly model: EnterprisesModel; r
   )
 }
 
-function EnterpriseName({ row }: { readonly row: PortfolioRow }) {
+function EnterpriseName({ row, locale }: { readonly row: PortfolioRow; readonly locale: PageLocale }) {
   const { cui, name } = row.enterprise
   const named = name !== null && name.trim() !== '' && name.trim() !== cui
   return (
-    <Link to="/public-enterprises/$cui" params={{ cui }} preload="intent" className={cn(LINK, 'text-sm font-medium text-foreground [overflow-wrap:anywhere]')}>
+    <Link to="/public-enterprises/$cui" params={{ cui }} search={locale === 'en' ? { lang: 'en' } : {}} preload="intent" className={cn(LINK, 'text-sm font-medium text-foreground [overflow-wrap:anywhere]')}>
       {named ? displayName(name) : <span className="text-muted-foreground">{t`Întreprinderea cu CUI ${cui}`}</span>}
     </Link>
   )

@@ -440,17 +440,6 @@ export const categoryRowSchema = z.object({
 
 export type CategoryRow = z.infer<typeof categoryRowSchema>
 
-export const monthlyPointSchema = z.object({
-  /** 'YYYY-MM'. */
-  month: z.string(),
-  flowCount: bigintStringSchema,
-  amountRonSum: decimalStringSchema.nullable(),
-  amountPresentCount: bigintStringSchema.nullable(),
-  amountMissingCount: bigintStringSchema.nullable(),
-})
-
-export type MonthlyPoint = z.infer<typeof monthlyPointSchema>
-
 /**
  * Per-measure money answerability: one stats block can carry different
  * verdicts per money basis (awarded disclosed + estimated abstained). Display
@@ -498,7 +487,6 @@ const procurementGrainAnalyticsSchema = z.object({
   topAuthorities: z.array(topPartyRowSchema),
   topSuppliers: z.array(topPartyRowSchema),
   topCategories: z.array(categoryRowSchema),
-  monthly: z.array(monthlyPointSchema),
   meta: z.object({
     authoritiesRankedBy: z.enum(['count', 'value']).nullable(),
     suppliersRankedBy: z.enum(['count', 'value']).nullable(),
@@ -506,8 +494,6 @@ const procurementGrainAnalyticsSchema = z.object({
     authorities: procurementAnswerMetaSchema.nullable(),
     suppliers: procurementAnswerMetaSchema.nullable(),
     categories: procurementAnswerMetaSchema.nullable(),
-    recordSeries: procurementAnswerMetaSchema,
-    valueSeries: procurementAnswerMetaSchema,
   }),
 })
 

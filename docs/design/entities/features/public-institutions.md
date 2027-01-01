@@ -1,13 +1,13 @@
 # Feature: Public institutions page (`/public-institutions`)
 
-**Status:** on dev (built on 2026-11-25 as b7e36d2bc; site-wide type rules 2026-11-28) ·
+**Status:** live (built on 2026-11-25; site-wide type rules 2026-11-28; corrected against the code on 2026-12-31) ·
 **Prototype:** `/development/entities/analytics` (`yarn dev` only), variant `coloana` ·
 **Code:** `src/features/public-institutions/`, routes `src/routes/public-institutions.tsx` and `.lazy.tsx`
 
 Every public institution's expenses or income for a year, ranked, with what the
 money was made of under the ranking. It replaces `/entity-analytics` in every
-link; the old page stays, unlisted, for the links already out there and for its
-full filter panel.
+link; the old page stays, unlisted, for the links already out there. Both open the
+same full filter panel.
 
 ## Decisions (owner, 2026-11-25)
 
@@ -114,10 +114,15 @@ full filter panel.
 - **Amount thresholds** choose institutions by their own sum. The selection's
   figures would apply them to the whole selection's sum and the breakdown to each
   chapter, so under a threshold the figures are not shown and the breakdown reads
-  the same institutions without it, and says so. The breakdown always reads the
-  ranking's scope: per inhabitant the API ranks the territorial executives only,
-  whatever the address says (`executive = true` in the server's grouped read),
-  and the page's words, figures and breakdown follow it.
+  the whole selection without it, institutions outside the ranking included; its
+  note says only that the threshold does not apply. Per inhabitant the API ranks the
+  territorial executives only, whatever the address says (`executive = true` in the
+  server's grouped read), and the page's words, figures and breakdown follow it.
+- **No period** (taken out in „Filtre”, or an old link without one) reads every year
+  from 2016 on: a fault, [ENT-004](../../../issues/ENT-004-ranking-without-a-period.md).
+- **What the headline does not say:** it names the subject, the year and one chapter.
+  Several filters have no words anywhere:
+  [ENT-005](../../../issues/ENT-005-ranking-words-leave-out-filters.md).
 - **Older links** still open: a period of months or several years hides the
   figures and the comparison; % of GDP presses neither measure, hides the
   figures and orders by its amount when the link asked per inhabitant or by
@@ -153,8 +158,8 @@ resizing, the amount-range slider on the treemap. Each can come back if asked.
 
 Desktop 1440 px and 360 px, on the dev API: no horizontal scroll, no script
 errors; the server HTML holds 25 rows and the four figures; `Cache-Control:
-private, no-store` (CACHE-001), also on the old page; English with the
-`user-locale=en` cookie. Codex `gpt-6.2-sol` xhigh reviewed the change in two
+private, no-store` (CACHE-001), also on the old page; English with `?lang=en` (the
+cookie no longer decides). Codex `gpt-6.2-sol` xhigh reviewed the change in two
 rounds (2026-11-25).
 
 Known and left: a reader whose saved currency in the browser differs from the

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { fetchCompanyRegistry } from '@/features/private-companies/api/company-registry-api'
+import { scopedCompanyRecordQueryKey } from '@/features/private-companies/hooks/use-scoped-company-record'
 import type { AuthContextValue } from '@/lib/auth/auth-store'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { createQueryClient } from '@/lib/queryClient'
@@ -642,6 +643,22 @@ describe('ProcurementSupplierPage', () => {
     expect(screen.getByRole('link', { name: 'Profilul firmei' }).getAttribute('href')).toBe('/companies/9813902')
   })
 
+  it('gives the firm’s size only from figures its statement’s check admits, as the firm’s own page does', () => {
+    const registry = supplierProfile().registry!
+    const [statement] = registry.financials
+    const withStatus = (status: 'reported' | 'held_profile') => ({
+      ...registry,
+      financials: [{ ...statement!, qualification: { ...statement!.qualification, statuses: { ...statement!.qualification.statuses!, turnover: status, employees: status } } }],
+    })
+    const admitted = renderToStaticMarkup(page({}, { choice: 2025, profile: supplierProfile({ registry: withStatus('reported') }) }))
+    expect(admitted).toContain('Angajați, 2025')
+    expect(admitted).toContain('Cifra de afaceri, 2025')
+    const held = renderToStaticMarkup(page({}, { choice: 2025, profile: supplierProfile({ registry: withStatus('held_profile') }) }))
+    expect(held).toContain('Profilul firmei')
+    expect(held).not.toContain('Angajați')
+    expect(held).not.toContain('Cifra de afaceri')
+  })
+
   it('says of a domestic public NGO with no company profile only that none is available — no register absence, no nationality', async () => {
     // Synthetic: a public NGO of the platform (CUI 9900007, the companies reader's own NGO test key) selling to the
     // state. The companies API answers `company: null` for it: it is no public company of the directory, whatever
@@ -1057,7 +1074,7 @@ describe('ProcurementSupplierPage — the firm’s registry facts under the pinn
     registry.company.mockResolvedValue(companyUnder(MOVED))
     fireEvent.click(screen.getByRole('button', { name: 'Arată datele actuale' }))
     await vi.waitFor(() => expect(headLine()).toContain(FIRM_SENTENCE))
-    expect(registry.company).toHaveBeenCalledWith('9813902')
+    expect(registry.company).toHaveBeenCalledWith('9813902', undefined, { publicMoney: false })
     expect(screen.queryByTestId('company-registry-moved')).toBeNull()
   })
 
@@ -1157,7 +1174,7 @@ describe('ProcurementSupplierPage — the firm’s registry facts under the pinn
     registry.capabilities = movedCapabilities(MOVED)
     registry.company.mockResolvedValue(companyUnder(MOVED))
     render(page())
-    await vi.waitFor(() => expect(registry.company).toHaveBeenCalledWith('9813902'))
+    await vi.waitFor(() => expect(registry.company).toHaveBeenCalledWith('9813902', undefined, { publicMoney: false }))
     await vi.waitFor(() => expect(headLine()).toContain(FIRM_SENTENCE))
     expect(screen.queryByTestId('company-registry-moved')).toBeNull()
   })
@@ -1196,7 +1213,7 @@ describe('ProcurementSupplierPage — the company page’s read failing after it
 
   async function readCompanyAgain() {
     await act(async () => {
-      await client.refetchQueries({ queryKey: ['private-company', COMPANY], exact: true })
+      await client.refetchQueries({ queryKey: scopedCompanyRecordQueryKey(COMPANY), exact: true })
     })
   }
 
@@ -1272,7 +1289,7 @@ describe('ProcurementSupplierPage — the company page’s read failing after it
     render(page({}, INITIAL, COMPANY, appQueryClient()))
     // A null is shown silently, like a record being checked: wait for the answer itself and for the registry reads
     // to settle, so the next read is a refetch of an answered query, not a read merged into the first one.
-    await vi.waitFor(() => expect(client.getQueryState(['private-company', COMPANY])?.status).toBe('success'))
+    await vi.waitFor(() => expect(client.getQueryState(scopedCompanyRecordQueryKey(COMPANY))?.status).toBe('success'))
     await vi.waitFor(() => expect(client.isFetching({ queryKey: ['company-registry'] })).toBe(0))
     await act(async () => {})
     expect(headLine()).toMatch(/^În 2025 a vândut direct/u)

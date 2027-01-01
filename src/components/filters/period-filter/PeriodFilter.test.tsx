@@ -137,6 +137,17 @@ describe('PeriodFilter', () => {
       )
     })
 
+    it.each([
+      ['monthly', 'MONTH', '2019-12'],
+      ['quarterly', 'QUARTER', '2019-Q4'],
+    ] as const)('stays in the chosen year when switching to %s', (name, type, date) => {
+      render(<PeriodFilter value={createYearPeriod('2019')} onChange={mockOnChange} />)
+
+      fireEvent.click(screen.getByRole('radio', { name: new RegExp(name, 'i') }))
+
+      expect(mockOnChange).toHaveBeenCalledWith({ type, selection: { dates: [date] } })
+    })
+
     it('calls onChange when switching back to yearly', () => {
       const value = createQuarterPeriod('2024-Q1')
 

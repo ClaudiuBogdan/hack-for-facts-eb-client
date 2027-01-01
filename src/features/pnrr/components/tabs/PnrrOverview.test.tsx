@@ -55,7 +55,6 @@ function makeFilterState(): ReturnType<typeof usePnrrFilterState> {
       beneficiarySortBy: 'value',
       beneficiarySortOrder: 'desc',
       beneficiaryPage: 1,
-      onlyAnomalies: false,
       excludeMicro: false,
       granularity: 'county',
       includeNational: true,
@@ -74,10 +73,8 @@ function makeFilterState(): ReturnType<typeof usePnrrFilterState> {
     setMeasures: vi.fn(),
     setCris: vi.fn(),
     setProgressCategories: vi.fn(),
-    setOnlyAnomalies: vi.fn(),
     setExcludeMicro: vi.fn(),
-    setAnomalyTypes: vi.fn(),
-    setDataQualitySignalTypes: vi.fn(),
+    setComparisons: vi.fn(),
     setGranularity: vi.fn(),
     setEntityTypes: vi.fn(),
     setBeneficiaryTypes: vi.fn(),
@@ -92,7 +89,6 @@ function makeFilterState(): ReturnType<typeof usePnrrFilterState> {
     openBeneficiaryPanel: vi.fn(),
     openMapCountyPanel: vi.fn(),
     openMapUatPanel: vi.fn(),
-    openAnomalyInfoPanel: vi.fn(),
     closePanel: vi.fn(),
     closeProjectPanel: vi.fn(),
     clearFilters: vi.fn(),
@@ -128,8 +124,7 @@ function makeProject(overrides: Partial<PnrrProject>): PnrrProject {
     measureCode: 'I1',
     measureFullCode: 'C4-I1',
     cri: 'test',
-    anomalies: [],
-    dataQualitySignals: [],
+    comparisons: [],
     isReform: false,
     entityType: 'public',
     beneficiaryType: 'other-public',
@@ -261,7 +256,9 @@ describe('PnrrOverview', () => {
     expect(screen.getByText('Received from the EU')).toBeInTheDocument()
     expect(screen.getByText('0')).toBeInTheDocument()
     expect(screen.getByText('110')).toBeInTheDocument()
-    expect(screen.getByText('Includes active and withdrawn projects')).toBeInTheDocument()
+    const payments = screen.getByText('Project payments').parentElement
+    expect(payments).toHaveTextContent(/^Project payments110 EUR$/)
+    expect(payments?.querySelectorAll('dd')).toHaveLength(1)
     expect(screen.queryByText('What changed')).not.toBeInTheDocument()
   })
 
@@ -406,7 +403,7 @@ describe('PnrrOverview', () => {
           'DIRECTIA GENERALA DE ASISTENTA SOCIALA SI PROTECTIA COPILULUI',
         ),
       ).toHaveLength(2)
-      expect(screen.getAllByText(/1 projects/)).toHaveLength(2)
+      expect(screen.getAllByText('1 project', { normalizer: (text) => text.trim() })).toHaveLength(2)
       expect(
         consoleError.mock.calls.some((call) =>
           call.some((argument) =>

@@ -6,7 +6,7 @@ import { markResponseDegraded } from "@/lib/ssr/page-response";
 import type { PnrrSearchState } from "@/schemas/pnrr";
 import type { PnrrServerOverview } from "../workers/pnrr-worker-types";
 import {
-  loadPnrrLiveOverviewRoute,
+  loadPnrrLiveRelease,
   type PnrrLiveRouteLoaderData,
 } from "./pnrr-live-route-loader";
 import {
@@ -15,19 +15,17 @@ import {
 } from "./pnrr-overview-request";
 
 /**
- * The `/pnrr` route's reads. The active release and its publisher-reported
- * MIPE totals come through the release loader (for the head and the visible
- * source dates); the dashboard overview comes from the web server's release
- * model in memory only, so the render never waits for a snapshot and never
- * reads project rows.
+ * The `/pnrr` route's reads. The active release comes through the release
+ * loader (for the head and the visible source dates); the figures come from the
+ * web server's release model in memory only, so the render never waits for a
+ * snapshot and never reads project rows.
  *
  * On the overview tab, a render without that overview, or whose release could
  * not be read, goes out as a 503 (`markResponseDegraded`): the page keeps its
  * frame, its text and its own head, the browser reads the figures, and a
- * crawler comes back instead of keeping a page without them. When only the
- * separate read of the totals fails, the page has its figures from the overview
- * and stays a 200, `no-store`. A withheld release is a complete answer and
- * stays a 200. The other tabs stay a 200 too: only the browser reads their rows.
+ * crawler comes back instead of keeping a page without them. A withheld
+ * release is a complete answer and stays a 200. The other tabs stay a 200 too:
+ * only the browser reads their rows.
  */
 
 const logger = createLogger("pnrr-dashboard-route-loader");
@@ -79,7 +77,7 @@ export async function loadPnrrDashboardRoute({
     input: ServerOverviewInput,
   ) => Promise<PnrrServerOverview | null>;
 }): Promise<PnrrDashboardRouteLoaderData> {
-  const live = await loadPnrrLiveOverviewRoute({ queryClient, blockForSsr });
+  const live = await loadPnrrLiveRelease({ queryClient, blockForSsr });
   if (!blockForSsr || !includeOverview) return live;
   if (!live.head) {
     await markResponseDegraded();

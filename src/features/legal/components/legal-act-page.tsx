@@ -6,6 +6,7 @@ import type { LegalActDetail } from '@/schemas/legal'
 import { useLegalAct } from '../hooks/use-legal-act'
 import { legislationLinkClassName } from '../lib/legislation-theme'
 import { ActAccordion } from './act-accordion'
+import { ActChangesSince } from './act-changes-since'
 import { ActDetailHeader } from './act-detail-header'
 import { bridgeCovers, hasSummaryContent } from '../lib/act-facts'
 import { isWithheld } from '../lib/act-withheld'
@@ -33,6 +34,12 @@ type Props = {
   readonly docOverride?: string
   /** `?nod=` — a document_nodes PATH deep link into the text. */
   readonly nod?: string
+  /** The server's signal says the act is open; missing or late counts as closed. */
+  readonly quotable?: boolean
+  /** `?de=` — the day from which the act's recorded changes are asked. */
+  readonly since?: string
+  /** The day in Bucharest, as the loader read it. */
+  readonly today?: string
 }
 
 /**
@@ -45,6 +52,7 @@ type Props = {
  * view. The reading column reads top to bottom as —
  *
  *  0. header — what this is, is it alive, the act's own masthead
+ *  0b. the changes recorded since a day the reader chooses
  *  1. the summary — the formal description, the clamped plain summary, and
  *     the AI-provenance line carrying the official-source link
  *  1b. what is to know about the text shown — the version, the consolidation
@@ -57,7 +65,7 @@ type Props = {
  * "Cum e structurat" row is gone: the Cuprins in the left nav is the same
  * served outline, always visible instead of folded into a band.
  */
-export function LegalActPage({ actId, initialAct, docOverride, nod }: Props) {
+export function LegalActPage({ actId, initialAct, docOverride, nod, quotable = false, since, today }: Props) {
   const { data, isLoading, isError } = useLegalAct(actId, initialAct)
 
   // The masthead lift, reported by the reader once a text renders: the
@@ -98,8 +106,10 @@ export function LegalActPage({ actId, initialAct, docOverride, nod }: Props) {
       <ActReadingLayout
         act={data}
         onMasthead={setMasthead}
+        underHead={<ActChangesSince key={data.actId} act={data} since={since} today={today} />}
         {...(docOverride !== undefined && { docOverride })}
         {...(nod !== undefined && { nod })}
+        quotable={quotable}
         // The warnings qualify the summary. With a version shown they are
         // worn by the box about the text shown (owner, 26 November 2026, the
         // act page's redesign); otherwise the summary carries them as footer

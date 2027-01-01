@@ -207,6 +207,10 @@ describe('partnersLede', () => {
     const [partner] = consortiumContracts().partners
     const once = { ...consortiumContracts(), partners: ['1', '2'].map((key) => ({ ...partner!, key, contracts: 1 })) }
     expect(partnersLede(read({}, once))).toContain('Partenerii cu cod fiscal sunt 2 firme, fiecare o singură dată.')
+    // A foreign partner has no Romanian code: it is not counted among those with one.
+    const foreign = { ...partner!, key: 'foreign:TR:ANKARA YAPI A.S.', link: null, contracts: 1 }
+    expect(partnersLede(read({}, { ...once, partners: [...once.partners, foreign] }))).toContain('Partenerii cu cod fiscal sunt 2 firme, fiecare o singură dată.')
+    expect(partnersLede(read({}, { ...once, partners: [once.partners[0]!, foreign] }))).not.toContain('cod fiscal')
     expect(partnersLede(read({}, { ...consortiumContracts(), partners: [{ ...partner!, contracts: 25 }] }))).toContain('Cel mai des, cu Dexamart: de 25 de ori.')
   })
 

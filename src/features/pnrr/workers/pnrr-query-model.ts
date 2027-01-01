@@ -21,12 +21,11 @@ import {
   COUNTY_NAME_TO_MNEMONIC,
   MNEMONIC_TO_COUNTY_NAME,
 } from '../lib/county-mnemonics'
+import { buildMapSelectionSummary } from '../lib/map-selection-summary'
 import { getPnrrUatLabelsBySiruta } from '../lib/pnrr-uat-labels'
 import type { PnrrPopulation } from '../lib/pnrr-population'
 import { BUCHAREST_MUNICIPALITY_NATCODE } from '../lib/pnrr-uat-assignment'
 import type {
-  AnomalyType,
-  DataQualitySignalType,
   PnrrBeneficiaryPayment,
   PnrrBeneficiarySortBy,
   PnrrGranularity,
@@ -42,12 +41,13 @@ import type {
 } from '@/schemas/heatmap'
 import type {
   PnrrMapSeriesId,
-  PnrrWorkerAnomalyModel,
+  PnrrWorkerComparisonModel,
   PnrrWorkerBeneficiaryDetail,
   PnrrWorkerBeneficiaryPage,
   PnrrWorkerBeneficiaryRow,
   PnrrWorkerFilterFacets,
   PnrrWorkerHistogramMetric,
+  PnrrWorkerListFigures,
   PnrrWorkerMapModel,
   PnrrWorkerMapSelectionSummary,
   PnrrWorkerMapSeries,
@@ -61,6 +61,7 @@ import type {
   PnrrWorkerQueryResult,
   PnrrWorkerRankedItem,
 } from './pnrr-worker-types'
+import { PNRR_COMPARISON_VALUES, type PnrrComparison } from '@/schemas/pnrr'
 
 /*
  * The PNRR dashboard's models, built from one release's projects. The server
@@ -73,23 +74,24 @@ const PROJECT_PAGE_SIZE_DEFAULT = 25
 const BENEFICIARY_PAGE_SIZE = 25
 const MAP_DETAIL_LIMIT = 100
 
+// Below zero "…" stands between the two limits: a dash beside a minus is hard to read.
 const GAP_BUCKETS = [
-  { min: -Infinity, max: -50, label: '< -50%', color: '#991b1b' },
-  { min: -50, max: -20, label: '-50% -> -20%', color: '#ef4444' },
-  { min: -20, max: 0, label: '-20% -> 0%', color: '#f59e0b' },
-  { min: 0, max: 20, label: '0% -> 20%', color: '#6f6f6f' },
-  { min: 20, max: 50, label: '20% -> 50%', color: '#3b82f6' },
-  { min: 50, max: 100, label: '50% -> 100%', color: '#1d4ed8' },
+  { min: -Infinity, max: -50, label: '< −50%', color: '#991b1b' },
+  { min: -50, max: -20, label: '−50 … −20%', color: '#ef4444' },
+  { min: -20, max: 0, label: '−20 … 0%', color: '#f59e0b' },
+  { min: 0, max: 20, label: '0–20%', color: '#6f6f6f' },
+  { min: 20, max: 50, label: '20–50%', color: '#3b82f6' },
+  { min: 50, max: 100, label: '50–100%', color: '#1d4ed8' },
   { min: 100, max: Infinity, label: '> 100%', color: '#16a34a' },
 ] as const
 
 const PROGRESS_BUCKETS = [
-  { min: 0, max: 10, label: '0% -> 10%', color: '#6f6f6f' },
-  { min: 10, max: 25, label: '10% -> 25%', color: '#d97706' },
-  { min: 25, max: 50, label: '25% -> 50%', color: '#f59e0b' },
-  { min: 50, max: 75, label: '50% -> 75%', color: '#3b82f6' },
-  { min: 75, max: 90, label: '75% -> 90%', color: '#1d4ed8' },
-  { min: 90, max: 100, label: '90% -> 100%', color: '#b6ff00' },
+  { min: 0, max: 10, label: '0–10%', color: '#6f6f6f' },
+  { min: 10, max: 25, label: '10–25%', color: '#d97706' },
+  { min: 25, max: 50, label: '25–50%', color: '#f59e0b' },
+  { min: 50, max: 75, label: '50–75%', color: '#3b82f6' },
+  { min: 75, max: 90, label: '75–90%', color: '#1d4ed8' },
+  { min: 90, max: 100, label: '90–100%', color: '#b6ff00' },
   { min: 100, max: Infinity, label: '> 100%', color: '#16a34a' },
 ] as const
 
@@ -649,12 +651,7 @@ export function findBeneficiaryDetail(
     projects: sortProjects(beneficiaryProjects, 'value', 'desc')
       .slice(0, 100)
       .map(projectToRow),
-    riskProjectCount: beneficiaryProjects.filter(
-      (project) => project.anomalies.length > 0,
-    ).length,
-    dataQualityProjectCount: beneficiaryProjects.filter(
-      (project) => project.dataQualitySignals.length > 0,
-    ).length,
+    comparedProjectCount: beneficiaryProjects.filter((project) => project.comparisons.length > 0).length,
     componentValues: Array.from(beneficiary.componentValues.entries())
       .map(([code, value]) => ({ code, value }))
       .sort((a, b) => b.value - a.value),
@@ -890,36 +887,10 @@ function countUniqueRecords(records: readonly PnrrProjectRecord[]): number {
   return new Set(records.map((record) => getProjectIdentity(record))).size
 }
 
-function buildMapSelectionSummary(
-  projects: readonly PnrrProject[],
-): PnrrWorkerMapSelectionSummary {
-  const projectIds = new Set<string>()
-  const anomalyProjectIds = new Set<string>()
-  const dataQualityProjectIds = new Set<string>()
-  let totalValue = 0
-
-  for (const project of projects) {
-    const projectId = getProjectIdentity(project)
-    projectIds.add(projectId)
-    totalValue += getProjectValue(project)
-
-    if (project.anomalies.length > 0) {
-      anomalyProjectIds.add(projectId)
-    }
-    if (project.dataQualitySignals.length > 0) {
-      dataQualityProjectIds.add(projectId)
-    }
-  }
-
-  return {
-    projectCount: projectIds.size,
-    totalValue,
-    anomalyCount: anomalyProjectIds.size,
-    dataQualityCount: dataQualityProjectIds.size,
-  }
-}
-
-function buildMapSelection(records: readonly PnrrProjectRecord[]): {
+function buildMapSelection(
+  records: readonly PnrrProjectRecord[],
+  county: string | null = null,
+): {
   readonly summary: PnrrWorkerMapSelectionSummary
   readonly projects: readonly PnrrWorkerProjectRow[]
 } {
@@ -930,7 +901,7 @@ function buildMapSelection(records: readonly PnrrProjectRecord[]): {
   )
 
   return {
-    summary: buildMapSelectionSummary(groupedProjects),
+    summary: buildMapSelectionSummary(groupedProjects, county),
     projects: groupedProjects.slice(0, MAP_DETAIL_LIMIT).map(projectToRow),
   }
 }
@@ -1256,6 +1227,7 @@ export function buildMapModel(
   const selectedCountySelection = selectedCounty
     ? buildMapSelection(
         records.filter((record) => record.county === selectedCounty),
+        selectedCounty,
       )
     : null
   const selectedUatSelection = selectedUat
@@ -1311,6 +1283,21 @@ export function buildMapModel(
   }
 }
 
+function buildListFigures(records: readonly PnrrProjectRecord[]): PnrrWorkerListFigures {
+  const sum = (read: (record: PnrrProjectRecord) => number | null | undefined) =>
+    records.reduce((total, record) => total + (record.repeatsOtherRecord ? 0 : (read(record) ?? 0)), 0)
+  return {
+    projectCount: new Set(records.map(getProjectIdentity)).size,
+    recordCount: records.length,
+    valueParts: {
+      eu: sum((record) => record.listedFundingRon),
+      national: sum((record) => record.nationalContributionRon),
+      vat: sum((record) => record.vatValueRon),
+      notCovered: sum((record) => record.ineligibleValueRon),
+    },
+  }
+}
+
 export function buildFilterFacets(
   records: readonly PnrrProjectRecord[],
 ): PnrrWorkerFilterFacets {
@@ -1331,6 +1318,7 @@ export function buildFilterFacets(
   }
 
   return {
+    list: buildListFigures(records),
     components: Array.from(
       new Set(records.map((record) => record.componentCode)),
     ).sort(),
@@ -1362,71 +1350,40 @@ export function buildFilterFacets(
   }
 }
 
-export function buildAnomalyModel(
+/**
+ * The tab of the comparisons, largest projects first. `projects` are those of
+ * the other filters: the comparisons chosen pick the rows, never the counts.
+ */
+export function buildComparisonModel(
   projects: readonly PnrrProject[],
   search: Partial<PnrrSearchState>,
-): PnrrWorkerAnomalyModel {
-  const riskProjects = projects.filter(
-    (project) => project.anomalies.length > 0,
-  )
-  const dataQualityProjects = projects.filter(
-    (project) => project.dataQualitySignals.length > 0,
-  )
-  const activeAnomalyTypes = search.anomalyTypes
-  const activeDataQualitySignalTypes = search.dataQualitySignalTypes
-  const hasRiskFilter = (activeAnomalyTypes?.length ?? 0) > 0
-  const hasDataQualityFilter = (activeDataQualitySignalTypes?.length ?? 0) > 0
-  const hasSignalFilter = hasRiskFilter || hasDataQualityFilter
-  const displayed = projects.filter((project) => {
-    if (search.onlyAnomalies && project.anomalies.length === 0) {
-      return false
-    }
-
-    if (!hasSignalFilter) {
-      return (
-        project.anomalies.length > 0 || project.dataQualitySignals.length > 0
-      )
-    }
-
-    const matchesRisk =
-      hasRiskFilter &&
-      activeAnomalyTypes!.some((type) =>
-        project.anomalies.includes(type as AnomalyType),
-      )
-    const matchesDataQuality =
-      hasDataQualityFilter &&
-      activeDataQualitySignalTypes!.some((type) =>
-        project.dataQualitySignals.includes(type as DataQualitySignalType),
-      )
-
-    return matchesRisk || matchesDataQuality
-  })
-
-  const sortBy = search.sortBy ?? 'value'
-  const sortOrder = search.sortOrder ?? 'desc'
-  const pageSize = Math.min(
-    100,
-    Math.max(1, search.pageSize ?? PROJECT_PAGE_SIZE_DEFAULT),
-  )
-  const sorted = sortProjects(displayed, sortBy, sortOrder)
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
-  const page = Math.min(Math.max(1, search.page ?? 1), totalPages)
-  const start = (page - 1) * pageSize
+): PnrrWorkerComparisonModel {
+  const { comparisonCounts, comparedProjectCount } = computeAggregates(flattenPnrrProjectRecords(projects))
+  const chosen = search.comparisons?.length ? search.comparisons : PNRR_COMPARISON_VALUES
+  const matching = projects.filter((project) => chosen.some((comparison) => project.comparisons.includes(comparison)))
+  const published = projects.map(getPaidPercentageState)
 
   return {
-    riskCount: riskProjects.length,
-    riskValue: riskProjects.reduce(
-      (sum, project) => sum + getProjectValue(project),
-      0,
-    ),
-    dataQualityCount: dataQualityProjects.length,
-    dataQualityValue: dataQualityProjects.reduce(
-      (sum, project) => sum + getProjectValue(project),
-      0,
-    ),
-    rows: sorted.slice(start, start + pageSize).map(projectToRow),
-    totalCount: displayed.length,
+    projectCount: projects.length,
+    comparedProjectCount,
+    comparisonCounts,
+    lowAfterEndAtZeroCount: projects.filter(isLowAfterEndAtZero).length,
+    withoutPaidPercentageCount: published.filter((state) => state === 'none').length,
+    withPartialPaidPercentageCount: published.filter((state) => state === 'part').length,
+    page: buildProjectPage(matching, { ...search, sortBy: 'value', sortOrder: 'desc' }),
   }
+}
+
+/** Every record that raised the comparison stands at 0%: perhaps only its report is missing. */
+function isLowAfterEndAtZero(project: PnrrProject): boolean {
+  const raised = (project.records ?? [project]).filter((record) => record.comparisons.includes('low-after-end'))
+  return raised.length > 0 && raised.every((record) => record.techProgress === 0)
+}
+
+function getPaidPercentageState(project: PnrrProject): 'all' | 'part' | 'none' {
+  const records = (project.records ?? [project]).filter((record) => !record.repeatsOtherRecord)
+  const published = records.filter((record) => typeof record.finProgress === 'number').length
+  return published === 0 ? 'none' : published === records.length ? 'all' : 'part'
 }
 
 /** The overview without its map preview: what the server renders for `/pnrr`. */
@@ -1500,6 +1457,25 @@ function formatProgressForCsv(
   return progress
 }
 
+/** The file is Romanian whatever the page's language, like its other columns of this kind. */
+const CSV_COMPARISON_NAMES: Readonly<Record<PnrrComparison, string>> = {
+  'low-after-end': 'Sub 30% realizat, după data de finalizare',
+  'paid-at-zero': 'Plăți la 0% realizat',
+  'over-100-paid': 'Peste 100% plătit',
+  'paid-far-ahead': 'Plătit cu mult peste realizat',
+}
+
+/** With several records, those that raised a comparison: the file's other columns are those of the largest. */
+function formatComparisonsForCsv({ comparisonMatches = [], recordCount = 1 }: PnrrProject): string {
+  return comparisonMatches
+    .map(({ comparison, measureFullCode, techProgress, finProgress, endDate }) => {
+      const name = CSV_COMPARISON_NAMES[comparison]
+      const percent = (value: number | null) => (value === null ? 'fără procent' : `${value}%`)
+      return recordCount < 2 ? name : `${name} (${measureFullCode}: realizat ${percent(techProgress)}, plătit ${percent(finProgress)}, finalizare ${endDate ?? 'nepublicată'})`
+    })
+    .join('; ')
+}
+
 export function buildCsv(
   projects: readonly PnrrProject[],
   search: Partial<PnrrSearchState>,
@@ -1535,8 +1511,7 @@ export function buildCsv(
     'Impact',
     'Progres tehnic raportat',
     'Progres financiar raportat',
-    'Semnale de risc',
-    'Anomalii de date',
+    'Ce merită verificat',
     ...(PNRR_TITLE_FLAG_SERVED ? ['Title note'] : []),
   ]
   const rows = sortProjects(
@@ -1573,8 +1548,7 @@ export function buildCsv(
     project.impact ?? '',
     formatProgressForCsv(project.techProgress),
     formatProgressForCsv(project.finProgress),
-    project.anomalies.join(', '),
-    project.dataQualitySignals.join(', '),
+    formatComparisonsForCsv(project),
     // Beside an empty title, why: the API withholds it. Empty where the source gives none.
     ...(PNRR_TITLE_FLAG_SERVED ? [project.titleWithheld ? "The title is not shown because it may contain a person's name." : ''] : []),
   ])
@@ -1622,16 +1596,7 @@ export function buildPnrrQueryResult(
 ): PnrrWorkerQueryResult {
   const search = payload.search ?? {}
   const projects = getFilteredProjects(model, search, filteredProjectsCache)
-  const signalBaseProjects = getFilteredProjects(
-    model,
-    {
-      ...search,
-      onlyAnomalies: undefined,
-      anomalyTypes: undefined,
-      dataQualitySignalTypes: undefined,
-    },
-    filteredProjectsCache,
-  )
+  const comparisonBaseProjects = getFilteredProjects(model, { ...search, comparisons: undefined }, filteredProjectsCache)
   const records = flattenPnrrProjectRecords(projects)
   const aggregates = computeAggregates(projects)
   const mapSeriesId = payload.mapSeriesId ?? 'total-value'
@@ -1641,7 +1606,7 @@ export function buildPnrrQueryResult(
     overview: buildOverview(model, projects, records, aggregates, search),
     projectPage: buildProjectPage(projects, search),
     beneficiaryPage: buildBeneficiaryPage(projects, search),
-    anomalyModel: buildAnomalyModel(signalBaseProjects, search),
+    comparisonModel: buildComparisonModel(comparisonBaseProjects, search),
     mapModel: buildMapModel(records, search, mapSeriesId, granularity),
     filterFacets: buildFilterFacets(model.records),
     meta: buildQueryMeta(model, aggregates),

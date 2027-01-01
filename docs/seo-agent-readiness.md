@@ -155,7 +155,10 @@ buildRouteHead({
     layout (`useLegalActAgentTools`). The `?doc=` state (`own`, `resolving`, `refused`), the text and the
     contents states come from the layout, so another edition is never read in place of the one asked
     for. A provision's words are read from the rendered text (`#reader-content`, `tldf-{path}`), the
-    Portal's notes left out, at most 2,000 characters; a part of a long text not loaded yet has `text: null`.
+    Portal's notes left out, cut after 2,000 characters; a part of a long text not loaded yet has `text: null`.
+    `repealMark` says whether the page marks the provision as repealed, whole or in part; the passages stand between
+    `[repealed]` and `[/repealed]`. `no-mark` does not say that the provision is in force: not every repeal is marked in
+    the texts. A path that names a Portal note answers `portal-note`.
     A quote needs its edition (review-06): `edition-refused` under a refused `?doc=`, `edition-unverified` when the
     render served another id or one that is not the act's own; `ambiguous` (paths and headings) for an article
     number used twice; `path-not-verified` for a `nod` known only through a heading above it. An edition's

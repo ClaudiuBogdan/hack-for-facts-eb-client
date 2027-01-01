@@ -227,6 +227,16 @@ describe('pages (?page=)', () => {
     expect(lastAddress()).toEqual({ lang: 'en', pageSize: 50 })
   })
 
+  it('offers no more rows than there are left', () => {
+    state.counts = { ...settled, data: { ...COUNTS, total: 27 } }
+    const rows = Array.from({ length: 25 }, (_, index) => row({ billId: String(index) }))
+    useBillsList.mockReturnValue({ ...settled, data: page(1, rows, { total: 27, totalPages: 2, pageSize: 25 }) })
+    render(<BillsStagesList search={{ q: 'buget' }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Arată încă 2\b/u }))
+    // The question stays the next step, whatever is left.
+    expect(lastAddress()).toEqual(expect.objectContaining({ pageSize: 50 }))
+  })
+
   it('opens an old ?page=N, which named no size, on the rows it opened before (pages of 10)', () => {
     render(<BillsStagesList search={{ page: 3 }} />)
     expect(useBillsList).toHaveBeenLastCalledWith(expect.objectContaining({ page: 3, pageSize: 10 }))

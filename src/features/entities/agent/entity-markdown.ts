@@ -62,11 +62,12 @@ export type EntityMarkdownInput = {
   readonly now?: Date
 }
 
-type ExtraSection<T> = { readonly status: 'ready'; readonly items: readonly T[]; readonly total: number } | { readonly status: 'unavailable' }
+type ExtraSection<T, Total = number> = { readonly status: 'ready'; readonly items: readonly T[]; readonly total: Total } | { readonly status: 'unavailable' }
 
 export type EntityMarkdownExtras = {
   readonly chapters?: ExtraSection<{ readonly code: string; readonly name: string; readonly amount: number }>
-  readonly subordinates?: ExtraSection<{ readonly cui: string; readonly name: string; readonly amount: number | null }>
+  /** Their total is null when the read was cut and does not say how many there are. */
+  readonly subordinates?: ExtraSection<{ readonly cui: string; readonly name: string; readonly amount: number | null }, number | null>
 }
 
 const EXTRAS_LIMIT = 10
@@ -422,7 +423,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
         })
       lines.push(
         // The ranking serves its first few institutions and no total: always said to be the top of the list.
-        total > shown ? t._(msg`Primele ${shown} din ${total} instituții, după cheltuielile raportate.`) : t._(msg`Primele ${shown} instituții, după cheltuielile raportate; pagina are lista completă.`),
+        total !== null && total > shown ? t._(msg`Primele ${shown} din ${total} instituții, după cheltuielile raportate.`) : t._(msg`Primele ${shown} instituții, după cheltuielile raportate; pagina are lista completă.`),
         '',
         `| ${t._(msg`Instituție`)} | CUI | ${labels.expenses} |`,
         '|---|---|---:|',

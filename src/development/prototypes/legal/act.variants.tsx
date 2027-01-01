@@ -361,7 +361,7 @@ function LiveText({
   // As on the live page: the form the render says it served wins over the listed one, and the default's caveats are said.
   const shownId = render.data?.servedForm?.documentId ?? render.data?.documentId ?? documentId
   const shown = withServedForm(findVersion(act, shownId), render.data?.servedForm ?? null)
-  const waiting = documentId !== null && (render.isPending || (manifest !== null && loadedParts === 0 && !failed))
+  const waiting = documentId !== null && (render.isLoading || (manifest !== null && loadedParts === 0 && !failed))
   const textState =
     documentId === null ? (
       <ActTextState

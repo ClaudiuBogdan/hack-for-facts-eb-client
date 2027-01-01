@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Trans } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
 import { formatNumber, cn } from '@/lib/utils'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
@@ -150,7 +150,7 @@ export function PnrrProgressHistogram({
               </span>{' '}
               <span className="font-bold">{formatNumber(totalRecordCount)}</span>{' '}
               <span className="text-[var(--pnrr-muted)]">
-                <Trans>records with complete data</Trans>
+                <Plural value={totalRecordCount} one="record with complete data" other="records with complete data" />
               </span>
             </span>
           )}
