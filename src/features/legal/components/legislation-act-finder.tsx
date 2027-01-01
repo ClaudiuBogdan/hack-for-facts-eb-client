@@ -648,7 +648,7 @@ function Answer({
             </p>
           ) : notHeld ? (
             <NumberNotHeld q={q} id="search-empty-title" />
-          ) : parseLegalCitationShape(q) !== null ? (
+          ) : citation !== null || parseLegalCitationShape(q) !== null ? (
             <>
               <h2 id="search-empty-title" className="text-xl font-semibold tracking-tight text-foreground wrap-anywhere">
                 {t`Niciun act găsit pentru citarea „${q}"`}

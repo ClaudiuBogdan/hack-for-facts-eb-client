@@ -89,7 +89,7 @@ export async function fetchLegalSearchMock(
 
   // Citation shortcut — no status caveats (the server's early return skips
   // them; its version-provenance caveat is not fabricated here).
-  const shape = parseLegalCitationShape(q)
+  const shape = parseExactCitation(q) ?? parseLegalCitationShape(q)
   if (shape !== null) {
     const exact = legislationFinderFixture.find(
       (row) =>
