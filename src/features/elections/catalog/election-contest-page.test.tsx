@@ -20,7 +20,6 @@ vi.mock('@tanstack/react-router', async () => {
   return { Link: MockElectionsLink, useNavigate: () => vi.fn() }
 })
 vi.mock('../api/elections-catalog-api', () => ({
-  fetchElectionEvents: vi.fn(),
   fetchElectionEvent,
   fetchElectionContests: vi.fn(),
   fetchElectionContest,
@@ -72,6 +71,7 @@ describe('a contest’s page', () => {
     })
     renderContest({ initialContest: allocation, initialEvent: event({ eventKey, family: 'parliamentary', year: 2016 }), initialResult: result() })
     expect(screen.getByRole('heading', { level: 1, name: /^Mandate ale minorităților alocate la nivel național, 11 (?:decembrie|December) 2016$/u })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Rezultatul din toată țara' })).toHaveAttribute('href', '/alegeri/ro:parliamentary:2016')
   })
 
   it('names the place and office, and states the contest’s facts with its ballot day', async () => {
@@ -94,6 +94,7 @@ describe('a contest’s page', () => {
     expect(factOf('Stare')).toHaveTextContent('Ținut')
     expect(factOf('Cheia scrutinului')).toHaveTextContent(KEY)
     expect(screen.getByRole('link', { name: 'Alegeri locale 2024' })).toHaveAttribute('href', '/alegeri/ro:local:2024')
+    expect(screen.getByRole('link', { name: 'Rezultatul întregii alegeri' })).toHaveAttribute('href', '/alegeri/ro:local:2024')
     expect(fetchElectionResult).toHaveBeenCalledWith(CONTEST, expect.any(AbortSignal))
   })
 
@@ -435,6 +436,22 @@ describe('a contest in another place', () => {
     expect(heading()).toMatch(/^Județul Cluj, /u)
   })
 
+  it('reads and shows the chosen county’s own votes, and the country’s again after it', async () => {
+    const votesFor = (first: string, second: string) => [votes(independent('ANA EXEMPLU'), first, null), votes(independent('ION EXEMPLU'), second, null)]
+    const country = result({ tallies: votesFor('7001', '6002') })
+    const county = result({ tallies: votesFor('503', '404'), place: COUNTY_PLACE })
+    fetchElectionResult.mockImplementation(async (target: { readonly jurisdiction: { readonly placeKey: string } }) => (target.jurisdiction.placeKey === 'county:CJ' ? county : country))
+    const page = (scopeKey?: string) => <ElectionContestPage contestKey={PRESIDENT.contestKey} initialContest={PRESIDENT} initialEvent={ONE_DAY} {...(scopeKey ? { scopeKey } : {})} />
+    const view = renderContest({ initialContest: PRESIDENT, initialEvent: ONE_DAY, initialResult: country })
+    expect(ranking()[0]).toHaveTextContent(/7[.,]001/u)
+    view.rerender(page('county:CJ'))
+    await vi.waitFor(() => expect(ranking()[0]).toHaveTextContent(/503/u))
+    expect(ranking().map((row) => row.textContent)).toEqual([expect.stringMatching(/503/u), expect.stringMatching(/404/u)])
+    expect(document.body).not.toHaveTextContent(/7[.,]001|6[.,]002/u)
+    view.rerender(page())
+    await vi.waitFor(() => expect(ranking()[0]).toHaveTextContent(/7[.,]001/u))
+  })
+
   it('holds a locality’s name while it is read, and goes back to the contest’s own where the place has no result', async () => {
     let answer: (value: null) => void = () => undefined
     fetchElectionResult.mockReturnValue(new Promise((resolve) => (answer = resolve)))
@@ -458,5 +475,15 @@ describe('a contest in another place', () => {
     const ballot = contest({ contestKey: `${occurrenceKey}:referendum:q1:national`, occurrenceKey, eventKey: 'ro:referendum:2018', office: 'referendum:q1', ballotQuestion: 'Întrebare', race: null, jurisdiction: NATION })
     renderContest({ initialContest: ballot, initialEvent: event({ eventKey: 'ro:referendum:2018', family: 'referendum', year: 2018, occurrences: [vote] }), scopeKey: 'county:CJ', initialResult: result({ race: null, place: COUNTY_PLACE }) })
     expect(screen.getByText(/^În toată țara:/u)).toHaveTextContent('Cvorumul de participare nu a fost atins')
+  })
+
+  it('says a city’s referendum of the city, in a sector too', () => {
+    const occurrenceKey = 'ro:referendum:2024:2024-11-24'
+    const vote = { ...EVENT.occurrences[0]!, occurrenceKey, eventKey: 'ro:referendum:2024', ballotDate: '2024-11-24', referendumValidity: 'valid_binding' as const, offices: [{ office: 'referendum:q1', contests: 1 }] }
+    const city = { placeKey: 'uat:179132', placeType: 'uat', sirutaCode: '179132', countyCode: 'B', name: 'MUNICIPIUL BUCUREȘTI', countyName: 'MUNICIPIUL BUCUREȘTI' } as const
+    const ballot = contest({ contestKey: `${occurrenceKey}:referendum:q1:uat:179132`, occurrenceKey, eventKey: 'ro:referendum:2024', office: 'referendum:q1', ballotQuestion: 'Întrebare', race: null, jurisdiction: city })
+    renderContest({ initialContest: ballot, initialEvent: event({ eventKey: 'ro:referendum:2024', family: 'referendum', year: 2024, occurrences: [vote] }), scopeKey: 'uat:179169', initialResult: result({ race: null, place: { ...city, placeKey: 'uat:179169', sirutaCode: '179169', name: 'SECTORUL 3' } }) })
+    expect(screen.getByText(/^Municipiul București: Validat/u)).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('În toată țara')
   })
 })

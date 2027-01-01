@@ -499,7 +499,7 @@ export function ElectionsAnalyticsPage({
     : view === 'referendum' && search.referendum ? formatIsoDate(locale, REFERENDUM_QUESTIONS[chosenReferendum].day) : undefined
   const question = heading?.comparison ? i18n._(heading.message)
     : harta && localitySection(choice, 'prezenta') ? t`Prezența pe localități`
-    : harta && localitySection(choice, 'diferente') ? t`Diferența dintre primii doi la primărie`
+    : harta && choice.dupa === 'diferente' ? t`Diferența dintre primii doi la primărie`
     : harta && isReferendumBallot(mapBallot) ? t`Cum au răspuns alegătorii la referendum`
     : harta && isPresidentBallot(mapBallot) ? t`Unde e puternic un candidat` : spec.question
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))

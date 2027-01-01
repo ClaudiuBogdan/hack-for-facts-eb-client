@@ -86,6 +86,7 @@ describe('the front-door county map', () => {
     expect(fetchCountyTurnout).not.toHaveBeenCalled()
     mockAllIsIntersecting(true)
     await map.findByLabelText('Cluj: 50.0%')
+    expect(screen.getByText(/18 mai 2025, calculată din cifrele oficiale/u, { selector: 'p' })).toBeVisible()
     expect(fetchCountyTurnout).toHaveBeenCalledOnce()
     expect(fetchLocalMandates).not.toHaveBeenCalled()
     expect(fetchPresident2025).not.toHaveBeenCalled()

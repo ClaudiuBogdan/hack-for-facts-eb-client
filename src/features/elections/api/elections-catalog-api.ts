@@ -18,7 +18,6 @@ import {
   type ElectionEvent,
   type ElectionEventPage,
   type ElectionResult,
-  type ElectionsCatalogSearch,
 } from '@/schemas/elections-catalog'
 
 /**
@@ -105,10 +104,6 @@ export async function fetchElectionEventsPage(page: number, pageSize: number, si
   if (!response.ok) throw new Error(`Election catalog request failed (${response.status})`)
   const { data, meta } = eventsResponseSchema.parse(await response.json())
   return { items: data, ...meta.page, hasMore: meta.hasMore }
-}
-
-export function fetchElectionEvents(search: ElectionsCatalogSearch, signal?: AbortSignal): Promise<ElectionEventPage> {
-  return fetchElectionEventsPage(search.pagina ?? 1, ELECTIONS_PAGE_SIZE, signal)
 }
 
 export async function fetchElectionEvent(eventKey: string, signal?: AbortSignal): Promise<ElectionEvent | null> {

@@ -11,15 +11,16 @@ import type { ElectionContestPage, ElectionContestsSearch, ElectionEvent } from 
 import { useAnalyticsFormat } from '../analytics/lib/analytics-format'
 import { useElectionEvent } from '../hooks/use-elections-catalog'
 import { ballotDaysOf, countyOnlyOffices, selectBallotDay } from '../lib/election-days'
+import { BallotCounts } from '../results/components/ballot-counts'
 import { ContestCards } from '../results/components/contest-cards'
 import { ContestList } from '../results/components/contest-list'
 import { CountyStory } from '../results/components/county-story'
 import { CountyTotals } from '../results/components/county-totals'
 import { EditionNeighbours, EditionStrip } from '../results/components/edition-strip'
-import { ElectionPicture } from '../results/components/election-picture'
+import { ElectionPicture, ReferendumPicture } from '../results/components/election-picture'
 import { ElectionResults, EntryState } from '../results/components/election-results'
 import { PlaceSearchBand } from '../results/components/place-search-band'
-import { ResultFigures, ResultLoading, ResultTrail } from '../results/components/result-frame'
+import { ResultBand, ResultFigures, ResultLoading, ResultTrail } from '../results/components/result-frame'
 import { TurnoutSection } from '../results/components/turnout-section'
 import { ViewNotes } from '../results/components/view-notes'
 import { useEditions } from '../results/hooks/use-editions'
@@ -124,8 +125,10 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
   const days = ballotDaysOf(event)
   const validity = days.find((day) => day.referendumValidity)?.referendumValidity
   const annulled = leading?.source.day.status === 'annulled'
-  // An annulment is said whatever became of the figures.
-  const answer = view ? electionAnswer({ event, view, views, format }) : annulled ? t`Alegerile au fost anulate.` : null
+  // The owner, 31 December 2026: these votes stay, and the page names their source. Official ones will not carry the code.
+  const isCopied = event.eventKey === 'ro:parliamentary:2014' && views.some((item) => item.result?.tallies.some((row) => row.measure === 'votes' && row.issues.includes('REFERENCE_SECONDARY_SOURCE')))
+  const several = event.family === 'referendum' && entries.length > 1
+  const answer = several ? t`${entries.length} întrebări în aceeași zi.` : view ? electionAnswer({ event, view, views, format }) : annulled ? t`Alegerile au fost anulate.` : null
   const mapped = views.filter(hasCounties)
   const drawn = entries.filter((entry) => entry.source.kind === 'mayoralties' || ballotOf(entry.source) !== null).map((entry) => entry.source.office)
   const listDay = selectBallotDay(event, search.data) ?? selectBallotDay(event, undefined)
@@ -167,8 +170,13 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
                   ))}
                 </p>
                 {/* Several questions have each its own, beside it. */}
-                {view && !(event.family === 'referendum' && views.length > 1) ? <ViewNotes view={view} /> : null}
+                {view && !several ? <ViewNotes view={view} /> : null}
               </div>
+              {isCopied ? (
+                <p className="mt-4 max-w-[60ch] text-sm text-muted-foreground">
+                  <Trans>Voturile pe liste vin din copia păstrată de Rezultate Vot și nu sunt verificate cu un document oficial. Prezența și mandatele vin din documente oficiale.</Trans>
+                </p>
+              ) : null}
               {answer || validity ? (
                 <p className="mt-5 max-w-[40ch] text-pretty text-lg leading-snug text-foreground sm:text-xl">
                   {answer} {validity ? <ReferendumValidity validity={validity} /> : null}
@@ -182,7 +190,9 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
             {/* On a phone the picture comes before the figures. */}
             {nothing ? null : (
               <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-                {view ? (
+                {event.family === 'referendum' && leading ? (
+                  <ReferendumPicture entries={entries} onRetry={retry} />
+                ) : view ? (
                   <ElectionPicture event={event} view={view} views={views} onOffice={(total) => onSearchChange({ ...search, total })} />
                 ) : leading ? (
                   <EntryState entry={leading} onRetry={retry} />
@@ -195,7 +205,7 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
                 )}
               </div>
             )}
-            {view ? <ResultFigures figures={electionFigures({ event, view, views, format })} /> : null}
+            {view && !several ? <ResultFigures figures={electionFigures({ event, view, views, format })} /> : null}
           </div>
         </RuledFrame>
       </header>
@@ -207,9 +217,17 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
       <ElectionResults event={event} entries={entries} leading={leading?.source.key ?? null} onRetry={retry} />
       {isLocal ? null : story}
       {countyOffices.length > 0 && listDay ? <CountyTotals event={event} day={listDay} offices={countyOffices} search={search} onSearchChange={onSearchChange} /> : null}
-      {counted ? <TurnoutSection event={event} view={counted} label={counted === view && views.length < 2 ? null : sourceLabel(i18n, counted.source)} onlyCountry={!isLocal && !partial && place === null && drawn.length === 0} /> : null}
+      {several && views.length > 0 ? (
+        <ResultBand id="prezenta" title={<Trans>Prezența</Trans>}>
+          <div className="grid gap-10 lg:grid-cols-2">
+            {views.map(({ source, result }) => result ? (
+              <BallotCounts key={source.key} result={result} referendum title={sourceLabel(i18n, source)} />
+            ) : null)}
+          </div>
+        </ResultBand>
+      ) : counted ? <TurnoutSection event={event} view={counted} label={counted === view && views.length < 2 ? null : sourceLabel(i18n, counted.source)} onlyCountry={!isLocal && !partial && place === null && drawn.length === 0} /> : null}
       <ContestList event={event} search={search} onSearchChange={onSearchChange} initialContests={initialContests} />
-      <Record event={event} />
+      <Record event={event} isCopied={isCopied} />
       <EditionNeighbours editions={editions} current={event.eventKey} />
     </>
   )
@@ -225,7 +243,7 @@ function turnoutViewOf(view: View | null, views: readonly View[]): View | null {
 }
 
 /** The record for whoever cites it: closed until asked for. */
-function Record({ event }: { readonly event: ElectionEvent }) {
+function Record({ event, isCopied }: { readonly event: ElectionEvent; readonly isCopied: boolean }) {
   const { i18n } = useLingui()
   return (
     <section className="border-b">
@@ -234,18 +252,18 @@ function Record({ event }: { readonly event: ElectionEvent }) {
           <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline-offset-4 hover:underline">
             <Trans>Despre aceste date</Trans>
           </summary>
-          <ElectionsFactList className="mt-4 pb-4" facts={eventFacts(event, i18n)} />
+          <ElectionsFactList className="mt-4 pb-4" facts={eventFacts(event, i18n, isCopied)} />
         </details>
       </RuledFrame>
     </section>
   )
 }
 
-function eventFacts(event: ElectionEvent, i18n: I18n): readonly ElectionsFact[] {
+function eventFacts(event: ElectionEvent, i18n: I18n, isCopied: boolean): readonly ElectionsFact[] {
   return [
     { label: <Trans>Tip</Trans>, value: familyLabel(i18n, event.family) },
     { label: <Trans>An</Trans>, value: String(event.year) },
-    { label: <Trans>Surse</Trans>, value: <Trans>Autoritatea Electorală Permanentă, Biroul Electoral Central</Trans> },
+    { label: <Trans>Surse</Trans>, value: isCopied ? <Trans>Autoritatea Electorală Permanentă, Biroul Electoral Central; voturile pe liste: Rezultate Vot</Trans> : <Trans>Autoritatea Electorală Permanentă, Biroul Electoral Central</Trans> },
     {
       label: <Trans>Cifre publicate pe platformă</Trans>,
       value: <time dateTime={event.publication.activatedAt}>{formatIsoDate(i18n.locale, event.publication.activatedAt)}</time>,

@@ -19,12 +19,13 @@ const seats = (label: string, value: string) => votes(label, value, null, { meas
 
 describe('what an election’s page says', () => {
   const rounds = election('presidential', 2019, [['2019-11-10', { offices: office('president') }], ['2019-11-24', { round: 'r2', kind: 'runoff', offices: office('president') }]])
-  const people = (...rows: readonly (readonly [string, string, string])[]) => result({ tallies: rows.map(([name, value, percent]) => votes(independent(name), value, percent)), turnout: [turnout('voted', '9359673')] })
+  const round = (voted: string, ...rows: readonly (readonly [string, string, string])[]) => result({ tallies: rows.map(([name, value, percent]) => votes(independent(name), value, percent)), turnout: [turnout('voted', voted)] })
+  const people = (...rows: readonly (readonly [string, string, string])[]) => round('9359673', ...rows)
 
   it('names who led the last presidential round, and how many voted in each', () => {
-    const views = viewsOf(rounds, [people(['ANA EXEMPLU', '40', '40.00'], ['ION EXEMPLU', '35', '35.00'], ['DAN EXEMPLU', '25', '25.00']), people(['ION EXEMPLU', '66', '66.00'], ['ANA EXEMPLU', '34', '34.00'])])
+    const views = viewsOf(rounds, [people(['ANA EXEMPLU', '40', '40.00'], ['ION EXEMPLU', '35', '35.00'], ['DAN EXEMPLU', '25', '25.00']), round('10031762', ['ION EXEMPLU', '66', '66.00'], ['ANA EXEMPLU', '34', '34.00'])])
     expect(say(rounds, views)).toBe('Ion Exemplu a primit cele mai multe voturi în turul 2.')
-    expect(count(rounds, views)).toEqual(['9,36 mil. au votat în turul 1', '9,36 mil. au votat în turul 2', '3 candidați în turul 1'])
+    expect(count(rounds, views)).toEqual(['9,36 mil. au votat în turul 1', '10,03 mil. au votat în turul 2', '3 candidați în turul 1'])
   })
 
   it('says of an annulled round that it was annulled before it says who was ahead', () => {

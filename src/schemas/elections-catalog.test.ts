@@ -8,7 +8,6 @@ import {
   isElectionOffice,
   isElectionRecordKey,
   parseElectionContestsSearch,
-  parseElectionsCatalogSearch,
 } from './elections-catalog'
 
 /** As the API serves them on 2026-10-28 (dev), names of places and parties only. */
@@ -113,13 +112,6 @@ describe('the keys and offices', () => {
 describe('the addresses', () => {
   it('bounds the page by GraphQL Int, the tighter of its two bounds', () => {
     expect(ELECTIONS_MAX_PAGE).toBe(Math.min(2_147_483_647, Math.floor(Number.MAX_SAFE_INTEGER / ELECTIONS_PAGE_SIZE)))
-  })
-
-  it('/alegeri keeps only a valid page', () => {
-    expect(parseElectionsCatalogSearch(undefined)).toEqual({})
-    expect(parseElectionsCatalogSearch({ pagina: 2, an: 2024, tip: 'local' })).toEqual({ pagina: 2 })
-    expect(parseElectionsCatalogSearch({ pagina: 0 })).toEqual({})
-    expect(parseElectionsCatalogSearch({ pagina: ELECTIONS_MAX_PAGE + 1 })).toEqual({})
   })
 
   it('an event keeps a ballot date, an office, a place type, a county and a page the API accepts, each on its own', () => {
