@@ -149,12 +149,15 @@ export function numberNotHeld(input: {
   readonly q: string
   /** The resolver's acts, or null while it has not answered this question (or failed). */
   readonly hits: readonly unknown[] | null
-  readonly acts: readonly { readonly act: { readonly actType: string; readonly displayCitation: string } }[]
+  readonly acts: readonly { readonly act: { readonly actType: string; readonly actNumber?: string | null; readonly actYear?: number | null; readonly displayCitation: string } }[]
   readonly unhydratedHits: number
   readonly narrowed: boolean
   readonly stale: boolean
 }): boolean {
   const citation = parseExactCitation(input.q)
   if (citation === null || input.narrowed || input.stale || input.hits === null || input.hits.length > 0 || input.unhydratedHits > 0) return false
-  return !input.acts.some(({ act }) => act.actType === citation.actType && labelCarriesCitation(act.displayCitation, citation))
+  // By its own number and year too: a law can be shown by its name alone („CODUL FISCAL din 22 decembrie 2003").
+  const isAsked = (act: (typeof input.acts)[number]['act']) =>
+    (/^\d+$/u.test(act.actNumber ?? '') && Number(act.actNumber) === Number(citation.actNumber) && act.actYear === citation.actYear) || labelCarriesCitation(act.displayCitation, citation)
+  return !input.acts.some(({ act }) => act.actType === citation.actType && isAsked(act))
 }

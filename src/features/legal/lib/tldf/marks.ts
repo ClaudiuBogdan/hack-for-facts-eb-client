@@ -36,6 +36,8 @@ export interface SlicedRun {
  */
 export interface MarkIndex {
   readonly sorted: readonly TldfMark[]
+  /** For each place in `sorted`, the furthest end up to it: a mark that holds others ends after them, so the ends alone are in no order. */
+  readonly reach: readonly number[]
   readonly containsNonBmp: boolean
 }
 
@@ -46,7 +48,9 @@ export function buildMarkIndex(
   const sorted = [...marks].sort(
     (a, b) => a.span[0] - b.span[0] || a.span[1] - b.span[1],
   )
-  return { sorted, containsNonBmp }
+  let furthest = 0
+  const reach = sorted.map((mark) => (furthest = Math.max(furthest, mark.span[1])))
+  return { sorted, reach, containsNonBmp }
 }
 
 function overlapping(index: MarkIndex, span: TldfSpan): TldfMark[] {
@@ -58,8 +62,7 @@ function overlapping(index: MarkIndex, span: TldfSpan): TldfMark[] {
   let hi = index.sorted.length
   while (lo < hi) {
     const mid = (lo + hi) >>> 1
-    const mark = index.sorted[mid]
-    if (mark !== undefined && mark.span[1] <= start) lo = mid + 1
+    if ((index.reach[mid] ?? 0) <= start) lo = mid + 1
     else hi = mid
   }
   const result: TldfMark[] = []

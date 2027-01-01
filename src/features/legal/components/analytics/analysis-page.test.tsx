@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
+import { act, createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthContextValue } from '@/lib/auth/auth-store'
 import type { LegalAnalyticsArgs, LegalAnalyticsView } from '@/schemas/legal-analytics'
@@ -281,6 +281,33 @@ describe('the analysis page', () => {
       fireEvent.mouseEnter(fullest)
       expect(within(band).getByText('2022: 20 de acte', { selector: 'p' })).toBeInTheDocument()
       expect(screen.getByTestId('analysis-figure-year')).toHaveTextContent('20 de acte')
+    })
+
+    it('says of a year under the pointer what its bar says now, after the selection changed', async () => {
+      let laws = 300
+      intercept = (view, args) => (view === 'series' ? fetchLegalAnalyticsMock('series', args).then((answer) => ({ ...answer, data: { ...answer.data, years: [{ year: 2020, acts: [laws] }, { year: 2021, acts: [2] }], unknownYear: 0 } })) : undefined)
+      const queryClient = createTestQueryClient()
+      render(<LegislationAnalyticsPage />, { queryClient })
+      const band = await yearsBand()
+      fireEvent.focus(within(band).getByRole('button', { name: '2020: 300 de acte' }))
+      expect(within(band).getByText('2020: 300 de acte', { selector: 'p' })).toBeInTheDocument()
+      laws = 5000
+      await act(async () => void (await queryClient.refetchQueries()))
+      expect(await within(band).findByRole('button', { name: '2020: 5.000 de acte' })).toBeInTheDocument()
+      expect(within(band).getByText('2020: 5.000 de acte', { selector: 'p' })).toBeInTheDocument()
+    })
+
+    it('still marks the incomplete year when the head failed and the years answered', async () => {
+      // In whatever order the years come, a stray one among them.
+      intercept = (view, args) => {
+        if (view === 'head') return Promise.reject(new LegalAnalyticsError('invalid', 'refused', 400))
+        if (view !== 'series') return undefined
+        return fetchLegalAnalyticsMock('series', args).then((answer) => ({ ...answer, data: { ...answer.data, years: [{ year: 2999, acts: [1] }, ...[...answer.data.years].reverse()] } }))
+      }
+      renderPage()
+      const band = await yearsBand()
+      expect(within(band).getByText(new RegExp(`^${literal(INCOMPLETE)}\\.`, 'u'))).toBeInTheDocument()
+      expect(within(band).getByRole('button', { name: new RegExp(`· ${literal(INCOMPLETE)}$`, 'u') })).toBeInTheDocument()
     })
 
     it('says the fullest year is unknown when the years read failed, never a loading bar', async () => {

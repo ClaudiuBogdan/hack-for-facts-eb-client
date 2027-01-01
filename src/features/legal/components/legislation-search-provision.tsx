@@ -68,7 +68,7 @@ export function LegislationSearchProvision({ actId, group }: { readonly actId: s
         <p className="text-xs font-medium text-foreground">{label}</p>
       )}
       {group.fragments.map((fragment) => (
-        <p key={fragment} className="mt-1 line-clamp-3 max-w-[75ch] text-sm leading-6 text-foreground/90">
+        <p key={fragment} className="mt-1 line-clamp-3 max-w-[75ch] break-words text-sm leading-6 text-foreground/90">
           „{highlighted(fragment)}”
         </p>
       ))}

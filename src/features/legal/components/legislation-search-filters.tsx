@@ -322,7 +322,7 @@ export function LegislationFilterPanel({
               </select>
             </Row>
             <Row label={t`Până la`}>
-              <select aria-label={t`Până la`} className={FIELD} value={filters.to ?? ''} onChange={(event) => onChange(withSearchYears(filters, filters.from, event.target.value === '' ? null : Number(event.target.value)))}>
+              <select aria-label={t`Până la`} className={FIELD} value={filters.to ?? ''} onChange={(event) => onChange(withSearchYears(filters, filters.from, event.target.value === '' ? null : Number(event.target.value), 'to'))}>
                 <option value="">{t`azi`}</option>
                 {years.map((year) => (
                   <option key={year} value={year}>

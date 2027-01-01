@@ -143,7 +143,7 @@ type Props = {
  * own text takes the full text colour for as long: muted small print on the
  * tint would fall under 4.5:1.
  */
-/** The text's article: the skip link's target, which must land under the sticky reading bar and not behind it. */
+/** The text's article: a jump to it lands under the sticky reading bar and not behind it. */
 const READER_CONTENT = 'scroll-mt-16'
 
 const NOD_HIGHLIGHT = ['bg-foreground/10!', 'text-foreground!'] as const
@@ -506,7 +506,7 @@ export function ActReadingLayout({
       {/* Right under the act's head: the ways back to the start show once it has left the screen. */}
       <div ref={markerRef} aria-hidden />
       <a
-        href="#reader-content"
+        href="#act-text"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:px-3 focus:py-2"
       >
         <Trans>Sari la textul actului</Trans>
@@ -598,12 +598,14 @@ export function ActReadingLayout({
           />
         ) : null}
 
-        <main key="content" className={cn(ACT_COLUMN, 'lg:col-start-2 lg:row-start-3 print:max-w-none')}>
+        {/* The page's one main landmark is the app's. */}
+        <div key="content" className={cn(ACT_COLUMN, 'lg:col-start-2 lg:row-start-3 print:max-w-none')}>
           {/* No "Textul actului" heading (user decision 2026-08-11): the page
               header IS the text's masthead now, and the chrome between them
-              only restated it. The section keeps its id — external links and
-              the versions band still target #act-text. */}
-          <section id="act-text" aria-label={t`Textul actului`} className="scroll-mt-24 pt-5">
+              only restated it. The section keeps its id — external links,
+              the versions band and the skip link target #act-text, which is
+              there also while there is no text. */}
+          <section id="act-text" tabIndex={-1} aria-label={t`Textul actului`} className="scroll-mt-24 pt-5">
             {/* No standing fidelity caption (user decision 2026-08-12): the
                 provenance story lives in the summary footer and the fișa.
                 Only CONTEXTUAL notices render here; the version itself is
@@ -735,7 +737,7 @@ export function ActReadingLayout({
 
           {/* The floating way back, beside the text from 72rem. */}
           {away ? <ActToStartButton placement="column" onToStart={toStart} /> : null}
-        </main>
+        </div>
       </div>
 
       {/* The same way back below 72rem, in the window's corner. */}

@@ -91,9 +91,12 @@ export function LegislationAnalysis({
   // The figures are the layer's: dated by the day it was computed (the seeded head), never by the corpus, which may
   // be loaded past the layer. The year of the corpus it was computed on is incomplete, whatever the calendar says
   // (`incompleteYear`): its bar is a part of a year, and says so.
-  const lastYear = h?.years.max ?? null
-  const computed = h ? formatLegalDate(h.layer.builtAt, i18n.locale) : ''
-  const incomplete = h ? incompleteYear(lastYear, h.layer.releaseBuiltAt) : null
+  // Every answer carries its layer: with no head, the years that did answer still say which one is a part.
+  const layer = h?.layer ?? years.data?.layer
+  const corpusYear = Number(layer?.releaseBuiltAt.slice(0, 4) ?? 0)
+  const lastYear = h?.years.max ?? years.data?.data.years.find((row) => row.year === corpusYear)?.year ?? null
+  const computed = layer ? formatLegalDate(layer.builtAt, i18n.locale) : ''
+  const incomplete = layer ? incompleteYear(lastYear, layer.releaseBuiltAt) : null
   const year = incomplete === null ? '' : String(incomplete)
   const partial: PartialYear | null = incomplete === null ? null : { year: incomplete, label: t`${year}: an incomplet (strat calculat pe ${computed})` }
   const warnings: string[] = []
