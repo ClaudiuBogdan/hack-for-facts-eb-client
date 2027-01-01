@@ -17,11 +17,11 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toggle } from '@/components/ui/toggle'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
-import { formatNumber } from '@/lib/utils'
+import { cn, formatNumber } from '@/lib/utils'
 import type { MetricId } from '@/features/eurostat/model'
 import type { Destination } from '../chart/opening'
-import { metricList } from '../labels'
-import { usePublication } from '../publication'
+import { metricList, type Metric } from '../labels'
+import { useIsSaved, usePublication } from '../publication'
 import {
   findNamedMetric,
   loadCatalog,
@@ -38,11 +38,12 @@ const FIRST_ROWS = 20
 const MORE_ROWS = 30
 /** The wait for a pause in typing before the published catalogue is asked. */
 const TYPING_PAUSE_MS = 200
-/** A single letter is in nearly every title. */
+/** A single letter is in nearly every title, so the published catalogue stays whole until the second one. */
 const SHORTEST_QUERY = 2
 const ALL_THEMES = 'all'
 const NO_FILTERS: CatalogFilters = { theme: '', romania: false, union: false }
 const NO_PRODUCTS: readonly Product[] = []
+const NO_METRICS: readonly Metric[] = []
 
 /** Eurostat's top-level topics in Romanian; one missing here keeps its English name. */
 function themeLabel(theme: string): string {
@@ -99,20 +100,21 @@ export function Catalog({
         className="flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[min(52rem,calc(100vw-2rem))] sm:border"
       >
         {/* Mounted with the dialog, so each opening starts from a clean search. */}
-        <CatalogSearch open={open} {...selection} />
+        <CatalogSearch open={open} charts={selection} />
       </DialogContent>
     </Dialog>
   )
 }
 
-function CatalogSearch({
+/** The search itself: in the explorer's dialog beside its charts, or on a page of its own, without any. */
+export function CatalogSearch({
   open,
-  current,
-  destination,
-  onSelect,
-}: SelectionProps & {
+  charts,
+}: {
   /** False while the dialog is still fading out. */
   readonly open: boolean
+  /** The dialog's charts. Without them this is part of a page: no indicator can open, and nothing closes. */
+  readonly charts?: SelectionProps
 }) {
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<CatalogFilters>(NO_FILTERS)
@@ -122,9 +124,9 @@ function CatalogSearch({
   const inputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const publication = usePublication()
-  /** The page asks the API; the gallery, without a publication, searches the whole saved catalogue here. */
-  const isPublished = publication !== undefined
+  const chartsPublication = usePublication()
+  /** The page asks the API; only the gallery searches the whole saved catalogue here. */
+  const isPublished = !useIsSaved()
   const deferredQuery = useDeferredValue(query)
   const pausedQuery = useDebouncedValue(query, TYPING_PAUSE_MS)
   const listedQuery = isPublished ? pausedQuery : deferredQuery
@@ -140,15 +142,20 @@ function CatalogSearch({
   const products = catalog.data?.products ?? NO_PRODUCTS
 
   const hasFilters = Boolean(filters.theme) || filters.romania || filters.union
-  const isBrowsing = isPublished ? query.trim().length >= SHORTEST_QUERY : Boolean(deferredQuery.trim()) || hasFilters
+  /** The reader asks for something. Until then a few subjects are suggested. */
+  const hasQuestion = isPublished ? query.trim().length >= SHORTEST_QUERY : Boolean(deferredQuery.trim()) || hasFilters
+  /** The published catalogue is listed even without a question, a page at a time. */
+  const isBrowsing = isPublished || hasQuestion
   const context = readQuery(query)
   const listed = readQuery(listedQuery)
   const saved = useMemo(
     () => (isBrowsing ? searchProducts(products, listed.text, filters) : NO_PRODUCTS),
     [products, listed.text, filters, isBrowsing]
   )
-  const published = usePublishedSearch(publication, listedQuery.trim().length >= SHORTEST_QUERY ? listed.text : '')
-  const metrics = searchMetrics(metricList(), context.metricText, filters.theme, products)
+  /** The subject the datasets on screen answer. */
+  const subject = isPublished && listedQuery.trim().length < SHORTEST_QUERY ? '' : listed.text.trim()
+  const published = usePublishedSearch({ text: subject, enabled: isPublished })
+  const metrics = charts ? searchMetrics(metricList(), context.metricText, filters.theme, products) : NO_METRICS
 
   const source = isPublished ? published : catalog
   /** The dataset rows on screen answer the query in the field. */
@@ -203,7 +210,7 @@ function CatalogSearch({
       const named = event.key === 'Enter' ? findNamedMetric(metrics, query) : undefined
       if (named) {
         event.preventDefault()
-        onSelect(named.id)
+        charts?.onSelect(named.id)
       } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
         event.preventDefault()
         // Indicators come first and always match the field; datasets can be a moment behind it.
@@ -237,21 +244,31 @@ function CatalogSearch({
   const isEmpty = source.isSuccess && isBrowsing && isReady && metrics.length === 0 && datasets.length === 0 && !hasMore
   const waitingText = t`Se încarcă rezultatele. Vei trece automat la primul.`
   const loadingText = isPublished ? t`Se caută seturile de date` : t`Se încarcă catalogul`
-  const countText = isPublished
-    ? t`Indicatori cu grafic: ${metricCount}. Seturi de date afișate: ${datasetCount}.`
-    : t`Indicatori cu grafic: ${metricCount}. Seturi de date: ${datasetCount}.`
+  const countText = !charts
+    ? t`Seturi de date afișate: ${datasetCount}.`
+    : isPublished
+      ? t`Indicatori cu grafic: ${metricCount}. Seturi de date afișate: ${datasetCount}.`
+      : t`Indicatori cu grafic: ${metricCount}. Seturi de date: ${datasetCount}.`
+  const savedSize = catalog.isSuccess ? formatNumber(products.length) : null
+  const publishedSize = published.total === undefined ? undefined : formatNumber(published.total)
 
   return (
-    <div ref={rootRef} onKeyDown={handleKeyDown} className="flex min-h-0 flex-1 flex-col">
-      {/* The search field is the visible heading of the dialog. */}
-      <DialogHeader className="sr-only">
-        <DialogTitle>
-          <Trans>Caută în datele Eurostat</Trans>
-        </DialogTitle>
-        <DialogDescription>
-          <Trans>Caută în română, în engleză sau după codul setului.</Trans>
-        </DialogDescription>
-      </DialogHeader>
+    <div ref={rootRef} onKeyDown={handleKeyDown} className={cn('flex flex-col', charts && 'min-h-0 flex-1')}>
+      {charts ? (
+        // The search field is the visible heading of the dialog.
+        <DialogHeader className="sr-only">
+          <DialogTitle>
+            <Trans>Caută în datele Eurostat</Trans>
+          </DialogTitle>
+          <DialogDescription>
+            <Trans>Caută în română, în engleză sau după codul setului.</Trans>
+          </DialogDescription>
+        </DialogHeader>
+      ) : (
+        <h2 className="sr-only">
+          <Trans>Caută în catalog</Trans>
+        </h2>
+      )}
 
       <div className="shrink-0 border-b border-border">
         <div className="flex h-14 items-center border-b-2 border-border pl-4 pr-1.5 has-[input:focus-visible]:border-primary sm:pl-6 sm:pr-3.5">
@@ -267,8 +284,8 @@ function CatalogSearch({
             value={query}
             onChange={(event) => changeQuery(event.target.value)}
             onBlur={() => setIsQueued(false)}
-            aria-label={t`Caută indicatori și seturi de date`}
-            placeholder={t`Caută un indicator sau cod`}
+            aria-label={charts ? t`Caută indicatori și seturi de date` : t`Caută seturi de date`}
+            placeholder={charts ? t`Caută un indicator sau cod` : t`Caută un subiect sau cod`}
             className="h-full min-w-0 flex-1 text-ellipsis rounded-none border-0 bg-transparent pl-2.5 pr-0 text-base sm:px-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 md:text-base dark:bg-transparent"
           />
           {query ? (
@@ -286,17 +303,19 @@ function CatalogSearch({
               </span>
             </Button>
           ) : null}
-          <DialogClose asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t`Închide`}
-              className="size-11 shrink-0 md:size-9"
-            >
-              <X aria-hidden="true" />
-            </Button>
-          </DialogClose>
+          {charts ? (
+            <DialogClose asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t`Închide`}
+                className="size-11 shrink-0 md:size-9"
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </DialogClose>
+          ) : null}
         </div>
 
         {/* The published search takes only words. Filtering its pages here would hide how much was left out. */}
@@ -352,23 +371,26 @@ function CatalogSearch({
 
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className={cn(
+          'space-y-4',
+          // On a page of its own the list scrolls with the page.
+          charts
+            ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]'
+            : 'pb-4'
+        )}
       >
-        {!isBrowsing && !isError ? (
-          <Starters
-            size={isPublished ? undefined : catalog.isSuccess ? formatNumber(products.length) : null}
-            onPick={searchFor}
-          />
+        {!hasQuestion && !isError ? (
+          <Starters size={!isPublished ? savedSize : published.isPending ? null : publishedSize} onPick={searchFor} />
         ) : null}
 
-        {metrics.length > 0 ? (
+        {charts && metrics.length > 0 ? (
           <MetricResults
             metrics={metrics}
-            current={current}
-            destination={destination}
+            current={charts.current}
+            destination={charts.destination}
             queryYear={context.year}
             hasManyYears={context.years.length > 1}
-            onSelect={onSelect}
+            onSelect={charts.onSelect}
           />
         ) : null}
 
@@ -377,7 +399,11 @@ function CatalogSearch({
         {isError ? (
           <div role="alert" className="space-y-3 px-4 pt-4 sm:px-6">
             <p className="text-sm">
-              <Trans>Catalogul Eurostat nu s-a încărcat. Indicatorii cu grafic pot fi căutați în continuare.</Trans>
+              {charts ? (
+                <Trans>Catalogul Eurostat nu s-a încărcat. Indicatorii cu grafic pot fi căutați în continuare.</Trans>
+              ) : (
+                <Trans>Catalogul Eurostat nu s-a încărcat. Încearcă din nou peste câteva momente.</Trans>
+              )}
             </p>
             <Button
               type="button"
@@ -400,8 +426,13 @@ function CatalogSearch({
         {isBrowsing && datasets.length > 0 && isReady ? (
           <DatasetResults
             products={datasets}
-            total={isPublished ? undefined : saved.length}
-            unmatched={metrics.length === 0 ? listed.text.trim() : ''}
+            catalogue={isPublished ? published.publication : undefined}
+            hasOtherCharts={
+              isPublished && chartsPublication !== undefined && chartsPublication !== published.publication
+            }
+            isWhole={subject === '' && !hasFilters}
+            total={isPublished ? published.total : saved.length}
+            unmatched={charts && metrics.length === 0 ? subject : ''}
             isThemed={Boolean(filters.theme)}
             isCoverageFiltered={filters.romania || filters.union}
             hasUnapplied={hasUnapplied}
@@ -456,7 +487,7 @@ function CatalogSearch({
   )
 }
 
-/** Ways into the full catalogue, before anything is typed. One line that scrolls sideways on a phone. */
+/** Ways into the full catalogue and its size, before anything is typed. One line that scrolls sideways on a phone. */
 function Starters({
   size,
   onPick,

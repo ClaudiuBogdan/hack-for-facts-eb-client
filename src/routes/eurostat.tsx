@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { EurostatPage, ReleaseMissing } from '@/features/eurostat/explorer/explorer.page'
+import { eurostatHead } from '@/features/eurostat/explorer/head'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
 import { createLogger } from '@/lib/logger'
@@ -13,11 +13,16 @@ import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 /** No HTML is sent until the loader ends; past this the browser reads the release itself. */
 const SSR_DEADLINE_MS = 5_000
 
+/** What the head needs to name the page. In the browser only a read that is already cached can tell. */
+type LoaderData = RecordUnread & { readonly catalogueOnly?: true }
+
 /**
  * `/eurostat` — Romania beside the EU or one member state, one Eurostat indicator at a time, from our published copy.
  * `publication` pins the release, so a shared link keeps its figures; without it the current release is shown. A pinned
  * release that is not published is a 404, never another release. The explorer reads the rest of the address
  * (`indicator`, `peer`, `year`, `view`) and reports what it cannot use.
+ *
+ * While only the catalogue is published, the read answers `null`, which is no failure: the page is the catalogue.
  *
  * The server puts the release in the query cache, which carries it to the browser. One that fails is taken out again, or
  * the browser would receive the error instead of reading.
@@ -27,7 +32,7 @@ export const Route = createFileRoute('/eurostat')({
   loaderDeps: ({ search }) => ({
     publication: (search as Record<string, unknown>).publication,
   }),
-  loader: async ({ context, deps, abortController }): Promise<RecordUnread> => {
+  loader: async ({ context, deps, abortController }): Promise<LoaderData> => {
     const { ReleaseMissingError, fetchRelease, readPin, releaseQueryOptions } =
       await import('@/features/eurostat/explorer/release')
     const pin = readPin(deps.publication)
@@ -35,15 +40,15 @@ export const Route = createFileRoute('/eurostat')({
     const options = releaseQueryOptions(pin)
     if (!shouldBlockLoaderForSsr()) {
       void context.queryClient.prefetchQuery(options)
-      return {}
+      return context.queryClient.getQueryData(options.queryKey) === null ? { catalogueOnly: true } : {}
     }
     try {
-      await context.queryClient.fetchQuery({
+      const release = await context.queryClient.fetchQuery({
         ...options,
         queryFn: () => fetchRelease(pin, withDeadline(abortController.signal, SSR_DEADLINE_MS)),
         retry: false,
       })
-      return {}
+      return release === null ? { catalogueOnly: true } : {}
     } catch (error) {
       context.queryClient.removeQueries({
         queryKey: options.queryKey,
@@ -62,19 +67,14 @@ export const Route = createFileRoute('/eurostat')({
     'CDN-Cache-Control': 'no-store',
   }),
   // Kept out of search until the page is released (docs/design/eurostat/launch-plan.md).
-  head: ({ match }) => {
-    const translator = translatorFor(match.context.locale, match.pathname)
-    return buildRouteHead({
+  head: ({ match, loaderData }) =>
+    buildRouteHead({
       siteUrl: match.context.siteUrl ?? getSiteUrl(),
       path: '/eurostat',
       locale: match.context.locale,
-      title: `${translator._(msg`România în Europa, în date Eurostat`)} — Transparenta.eu`,
-      description: translator._(
-        msg`Compară România cu Uniunea Europeană sau cu un stat membru: finanțe publice, sărăcie, șomaj și PIB pe locuitor, din datele publicate de Eurostat.`
-      ),
+      ...eurostatHead(translatorFor(match.context.locale, match.pathname), loaderData?.catalogueOnly === true),
       indexable: false,
-    })
-  },
+    }),
   component: EurostatPage,
   notFoundComponent: ReleaseMissing,
 })

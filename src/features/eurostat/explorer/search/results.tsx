@@ -262,6 +262,9 @@ function DatasetRow({ product }: { readonly product: Product }) {
 
 export function DatasetResults({
   products,
+  catalogue,
+  hasOtherCharts,
+  isWhole,
   total,
   unmatched,
   isThemed,
@@ -274,7 +277,13 @@ export function DatasetResults({
 }: {
   /** The rows on screen. */
   readonly products: readonly Product[]
-  /** All the datasets found in the gallery's saved catalogue. The published search does not count them. */
+  /** The published release the rows come from; undefined for the gallery's saved catalogue. */
+  readonly catalogue?: string
+  /** The charts beside the list show another release than `catalogue`. */
+  readonly hasOtherCharts: boolean
+  /** Nothing narrows the list. */
+  readonly isWhole: boolean
+  /** All the datasets that match, when they are counted. */
   readonly total?: number
   /** The subject no indicator answers; empty when a chart is listed or nothing was typed. */
   readonly unmatched: string
@@ -292,7 +301,7 @@ export function DatasetResults({
   const listRef = useRef<HTMLUListElement>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const firstNewRow = useRef<number | null>(null)
-  const isSaved = total !== undefined
+  const release = catalogue?.slice(0, 12)
   const totalText = formatNumber(total ?? 0)
   const shown = formatNumber(products.length)
 
@@ -320,10 +329,10 @@ export function DatasetResults({
     <section aria-labelledby="eurostat-datasets-heading">
       <div className={cn(STICKY_HEADING, 'flex items-baseline justify-between gap-x-4')}>
         <h3 id="eurostat-datasets-heading" className="text-sm font-semibold">
-          <Trans>Seturi de date Eurostat</Trans>
+          {isWhole ? <Trans>Toate seturile de date Eurostat</Trans> : <Trans>Seturi de date Eurostat</Trans>}
         </h3>
-        <p className="text-xs text-muted-foreground tabular-nums">
-          {isSaved ? (
+        <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          {total !== undefined ? (
             <Trans>
               {shown} din {totalText}
             </Trans>
@@ -349,11 +358,18 @@ export function DatasetResults({
               <Trans>Tabelele se deschid la Eurostat, în engleză.</Trans>{' '}
             </>
           )}
-          {isSaved ? (
+          {release === undefined ? (
             <Trans>Catalog din 29 decembrie 2026.</Trans>
           ) : (
-            <Trans>„Doar metadate” înseamnă că valorile se găsesc numai la Eurostat.</Trans>
+            <Trans>
+              „Doar metadate” înseamnă că versiunea{' '}
+              <span className="font-mono" title={catalogue}>
+                {release}
+              </span>{' '}
+              a catalogului nu conține valorile setului.
+            </Trans>
           )}{' '}
+          {hasOtherCharts ? <Trans>Graficele folosesc altă versiune, cu propriile valori.</Trans> : null}{' '}
           {isCoverageFiltered ? <Trans>Filtrele verifică doar codurile geografice.</Trans> : null}{' '}
           <Trans>Unele valori pot lipsi.</Trans>
         </p>

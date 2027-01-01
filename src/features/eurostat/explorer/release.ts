@@ -22,7 +22,13 @@ const METRIC_IDS = [
 
 const HOME = 'RO'
 const GEOS: ReadonlySet<string> = new Set([...MEMBERS, EU])
-const RELEASE_ID = /^[0-9a-f]{64}$/u
+export const RELEASE_ID = /^[0-9a-f]{64}$/u
+/** The API's code for a catalogue that is published before any release with figures. */
+const CATALOGUE_ONLY = 'CATALOGUE_ONLY'
+const CATALOGUE_ONLY_STALE_MS = 60_000
+
+/** Every cached search of the catalogue. Here, so that the explorer can drop them without loading the search. */
+export const CATALOGUE_SEARCH_KEY = ['eurostat', 'catalog-search'] as const
 
 /** A date, alone or at the start of a time: the page prints the day. */
 const stampSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}(?:$|[T ])/u)
@@ -65,10 +71,10 @@ const releaseSchema = z.object({
 
 export type PublishedRelease = Release & { readonly publication: string }
 
-/** The release the address asks for is not published. Another one is never shown in its place. */
+/** The release the address asks for is not published, or has no figures. Another one is never shown in its place. */
 export class ReleaseMissingError extends Error {
   constructor(publication: string) {
-    super(`Eurostat release ${publication} is not published`)
+    super(`Eurostat release ${publication} has no published figures`)
     this.name = 'ReleaseMissingError'
   }
 }
@@ -79,14 +85,28 @@ export function readPin(value: unknown): string | undefined | null {
   return typeof value === 'string' && RELEASE_ID.test(value) ? value : null
 }
 
-/** Our own published copy, whole: the pinned release, or the current one. Eurostat is never asked. */
-export async function fetchRelease(publication?: string, signal?: AbortSignal): Promise<PublishedRelease> {
+const problemSchema = z.object({ code: z.unknown().optional(), error: z.unknown().optional() })
+
+/** Only the API's own code counts. Any other 404, such as an API without this endpoint, stays a failure. */
+async function isCatalogueOnly(response: Response): Promise<boolean> {
+  const problem = problemSchema.safeParse(await response.json().catch(() => null))
+  return problem.success && [problem.data.code, problem.data.error].includes(CATALOGUE_ONLY)
+}
+
+/**
+ * Our own published copy, whole: the pinned release, or the current one. Eurostat is never asked. `null` is an answer
+ * too, and only to a request without a pin: the catalogue is published, and no release with figures is.
+ */
+export async function fetchRelease(publication?: string, signal?: AbortSignal): Promise<PublishedRelease | null> {
   const query = publication === undefined ? '' : `?${new URLSearchParams({ publication })}`
   const response = await fetchPublicApi(`${getApiBaseUrl()}/api/v1/eurostat/explorer${query}`, {
     signal,
     referrerPolicy: API_FETCH_REFERRER_POLICY,
   })
-  if (response.status === 404 && publication !== undefined) throw new ReleaseMissingError(publication)
+  if (response.status === 404) {
+    if (publication !== undefined) throw new ReleaseMissingError(publication)
+    if (await isCatalogueOnly(response)) return null
+  }
   if (!response.ok) throw new Error(`Eurostat explorer request failed (${response.status})`)
   const release = releaseSchema.parse(await response.json())
   if (publication !== undefined && release.publication !== publication) {
@@ -97,12 +117,14 @@ export async function fetchRelease(publication?: string, signal?: AbortSignal): 
 
 /**
  * A published release never changes. The current one is also kept for the visit, so the figures do not move under the
- * reader; `ReleaseControls` looks for a newer one when asked.
+ * reader; `ReleaseControls` looks for a newer one when asked. The catalogue alone has no such control, so a later visit
+ * asks again whether figures are published, but never under a reader who is searching.
  */
 export const releaseQueryOptions = (publication?: string) =>
   queryOptions({
     queryKey: ['eurostat', 'explorer', publication ?? 'current'],
     queryFn: ({ signal }) => fetchRelease(publication, signal),
-    staleTime: Infinity,
+    staleTime: (query) => (query.state.data === null ? CATALOGUE_ONLY_STALE_MS : Infinity),
+    refetchOnReconnect: false,
     retry: (failures, error) => failures < 1 && !(error instanceof ReleaseMissingError),
   })

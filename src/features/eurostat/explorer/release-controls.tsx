@@ -9,7 +9,7 @@ import type { MetricId } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
 import { formatDay } from './labels'
 import { useRelease } from './publication'
-import { fetchRelease, releaseQueryOptions, type PublishedRelease } from './release'
+import { CATALOGUE_SEARCH_KEY, fetchRelease, releaseQueryOptions, type PublishedRelease } from './release'
 
 type Props = {
   readonly publication: string
@@ -55,10 +55,8 @@ export function ReleaseControls({ publication, metric, retrieved, onOpened }: Pr
 
   const pin = () => {
     // The same figures under their own address: nothing is read again.
-    queryClient.setQueryData(releaseQueryOptions(publication).queryKey, {
-      publication,
-      series,
-    })
+    const shown: PublishedRelease = { publication, series }
+    queryClient.setQueryData(releaseQueryOptions(publication).queryKey, shown)
     writeRelease(publication)
     // This button leaves once the link holds the release.
     checkButton.current?.focus({ preventScroll: true })
@@ -66,6 +64,8 @@ export function ReleaseControls({ publication, metric, retrieved, onOpened }: Pr
 
   const open = (release: PublishedRelease) => {
     queryClient.setQueryData(releaseQueryOptions().queryKey, release)
+    // The catalogue may have moved on too: the next search asks for the latest one.
+    queryClient.removeQueries({ queryKey: CATALOGUE_SEARCH_KEY })
     if (isPinned) writeRelease(undefined)
     onOpened()
   }
@@ -73,6 +73,7 @@ export function ReleaseControls({ publication, metric, retrieved, onOpened }: Pr
   const status = () => {
     if (check.isPending) return t`Se caută ultima versiune…`
     if (check.isError) return t`Nu am putut verifica ultima versiune. Datele afișate au rămas neschimbate.`
+    if (latest === null) return t`Acum nu este publicată o versiune curentă a graficelor. Datele afișate au rămas neschimbate.`
     if (!latest) return ''
     return isLatest
       ? t`Aceasta este ultima versiune publicată.`

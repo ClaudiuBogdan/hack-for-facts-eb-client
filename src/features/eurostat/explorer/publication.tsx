@@ -10,9 +10,15 @@ export type Release = {
 
 export const ReleaseContext = createContext<Release | null>(null)
 
-/** The release on screen, which every other read of the page must name. Undefined in the gallery. */
+/** The release whose figures are on screen. Undefined in the gallery, and where no figures are published. */
 export function usePublication(): string | undefined {
   return use(ReleaseContext)?.publication
+}
+
+/** The gallery's saved copy is on screen. False without any release, when only the catalogue is published. */
+export function useIsSaved(): boolean {
+  const release = use(ReleaseContext)
+  return release !== null && release.publication === undefined
 }
 
 export function useRelease(): Release {

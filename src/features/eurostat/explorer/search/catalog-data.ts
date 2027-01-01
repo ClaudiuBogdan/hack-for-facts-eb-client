@@ -29,7 +29,10 @@ export interface ProductSource {
   /** Whether the dataset has the geographic code; `null` when its catalogue entry does not say. */
   readonly hasRomania: boolean | null
   readonly hasUnion: boolean | null
-  /** Whether its values are in the publication. Undefined in the gallery, whose catalogue has none. */
+  /**
+   * Whether its values are in the release this catalogue belongs to, which need not be the one the charts show.
+   * Undefined in the gallery, whose catalogue has none.
+   */
   readonly isAvailable?: boolean
 }
 
