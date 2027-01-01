@@ -744,6 +744,7 @@ describe('the contract populations’ first year', () => {
     const { beforeComparableNote } = await import('../lib/analytics-text')
     expect(beforeComparableNote('contracte', '2018-01-01')).toMatch(/înainte de .*2018 nu sunt încă publicate/u)
     expect(beforeComparableNote('acorduri', null)).toContain('înainte de 2021 nu sunt încă publicate')
+    expect(beforeComparableNote('directe', null)).toBe('Achizițiile directe sunt publicate din 2018; dinainte pot apărea doar înregistrări izolate.')
   })
 })
 

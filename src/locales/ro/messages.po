@@ -8391,6 +8391,10 @@ msgstr "Achizițiile directe sunt numărate din {0} până la {1}; anii de dinai
 msgid "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
 msgstr "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
 
+#: src/features/procurement/lib/analytics-text.ts:161
+msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}; dinainte pot apărea doar înregistrări izolate."
+msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}; dinainte pot apărea doar înregistrări izolate."
+
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:216
 #~ msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 #~ msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
@@ -8403,7 +8407,6 @@ msgstr "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
 msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 
-#: src/features/procurement/lib/analytics-text.ts:161
 #: src/features/procurement/lib/buyer-text.ts:107
 msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}."
 msgstr "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}."

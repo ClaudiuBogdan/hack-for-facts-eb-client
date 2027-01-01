@@ -500,7 +500,7 @@ describe('what the figures cover, in the agent files', () => {
     const line = lineOf(procurement, '- `perioada`')
     expect(line).toMatch(new RegExp(`Direct purchases begin in January ${DIRECT_COMPARABLE_FROM}: an earlier period is not covered, not zero\\.`, 'u'))
     // The page's own words and its question „din 2018".
-    expect(read('src/features/procurement/lib/analytics-text.ts')).toContain('Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}.')
+    expect(read('src/features/procurement/lib/analytics-text.ts')).toContain('Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}')
     expect(read('src/features/procurement/lib/analytics-questions.ts')).toContain(`from: '${DIRECT_COMPARABLE_FROM}-01'`)
   })
 

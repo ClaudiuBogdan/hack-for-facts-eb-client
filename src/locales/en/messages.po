@@ -8391,6 +8391,10 @@ msgstr "Direct purchases are counted from {0} to {1}; earlier years are not in t
 msgid "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
 msgstr "direct purchases are published from {DIRECT_COMPARABLE_FROM}"
 
+#: src/features/procurement/lib/analytics-text.ts:161
+msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}; dinainte pot apărea doar înregistrări izolate."
+msgstr "Direct purchases are published from {DIRECT_COMPARABLE_FROM}; only isolated earlier records can appear."
+
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:216
 #~ msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 #~ msgstr "Direct purchases are published from {DIRECT_COMPARABLE_FROM}: an earlier year is unknown, not empty. The current year runs to SEAP's last complete month. Amounts are in each year's lei, not adjusted for inflation."
@@ -8403,7 +8407,6 @@ msgstr "direct purchases are published from {DIRECT_COMPARABLE_FROM}"
 msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Anul incomplet merge până la ultima lună cu destule date în SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
 msgstr "Direct purchases are published from {DIRECT_COMPARABLE_FROM}: an earlier year is unknown, not empty. The incomplete year runs through the last month with enough data in SEAP. Amounts are in each year's lei, not adjusted for inflation."
 
-#: src/features/procurement/lib/analytics-text.ts:161
 #: src/features/procurement/lib/buyer-text.ts:107
 msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}."
 msgstr "Direct purchases are published from {DIRECT_COMPARABLE_FROM}."
