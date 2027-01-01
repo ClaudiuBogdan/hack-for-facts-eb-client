@@ -85,11 +85,13 @@ describe('web readiness', () => {
     return { asked, given }
   }
   const ready = async () => Response.json({ ready: true })
+  const notReady = async () => Response.json({ ready: false })
   const alive = async () => Response.json({ status: 'ok' })
+  const refused = async () => new Response('{}', { status: 403 })
   const unreachable = async (): Promise<Response> => { throw new Error('connection failed') }
 
   it('waits until the API is ready, then asks only whether it answers', async () => {
-    const answers = { ready: async () => Response.json({ ready: false }), live: alive }
+    const answers = { ready: notReady, live: alive }
     const { asked } = api(answers)
     const check = await runningServer()
     // An API that answers is not enough to begin with.
@@ -106,7 +108,7 @@ describe('web readiness', () => {
   })
 
   it.each([
-    ['is refused', async () => new Response('{}', { status: 403 })],
+    ['is refused', refused],
     ['gets no answer', unreachable],
   ])('is not ready for the first time while the question it asks from then on %s', async (_what, blocked) => {
     const answers = { ready, live: blocked }
@@ -114,27 +116,35 @@ describe('web readiness', () => {
     const check = await runningServer()
     for (let i = 0; i < 3; i++) expect((await check()).status).toBe(503)
 
-    // The good half of a failed check is not kept: both must come together.
-    answers.ready = async () => Response.json({ ready: false })
+    // The good half of a failed check is not kept: both must come together, however often each has come alone.
+    answers.ready = notReady
     answers.live = alive
-    expect((await check()).status).toBe(503)
+    for (let i = 0; i < 2; i++) expect((await check()).status).toBe(503)
     answers.ready = ready
     expect((await check()).status).toBe(200)
   })
 
-  it('ends an answer that comes after the other question has failed, and counts it for nothing', async () => {
+  it.each([
+    ['ready', 'live', ready, notReady, alive],
+    ['live', 'ready', alive, refused, ready],
+  ] as const)('ends an answer of /%s that comes after /%s has failed, and counts it for nothing', async (late, other, good, bad, otherGood) => {
     let finish = (_answer: Response): void => undefined
-    const answers = { ready: () => new Promise<Response>((resolve) => { finish = resolve }), live: unreachable }
+    const answers = { ready: unreachable, live: unreachable }
+    answers[late] = () => new Promise<Response>((resolve) => { finish = resolve })
     const { asked, given } = api(answers)
     const check = await runningServer()
     expect((await check()).status).toBe(503)
-    finish(Response.json({ ready: true }))
+    finish(await good())
     await vi.waitFor(() => expect(given.map(({ bodyUsed }) => bodyUsed)).toEqual([true]))
 
-    asked.length = 0
-    answers.ready = ready
-    expect((await check()).status).toBe(503)
-    expect(asked).toEqual(['/api/v1/ready', '/api/v1/live'])
+    // The other question gets its good answer only now, when this one no longer does.
+    answers[late] = bad
+    answers[other] = otherGood
+    for (let i = 0; i < 2; i++) {
+      asked.length = 0
+      expect((await check()).status).toBe(503)
+      expect(asked).toEqual(['/api/v1/ready', '/api/v1/live'])
+    }
   })
 
   it.each([
