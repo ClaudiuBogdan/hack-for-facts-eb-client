@@ -3,8 +3,8 @@
  * members, and a head kept out of the index. Spec: docs/superpowers/specs/2026-12-05-entity-groups-design.md.
  *
  * Every read is answered here, none by the live API (TEST-001):
- * - The server render's two reads (the identity of the seven CUIs, then the income and expense series of the confirmed
- *   members, here all seven, in 2016–2026)
+ * - The server render's three reads (the identity of the seven CUIs, then the income and expense series of the confirmed
+ *   members, here all seven, in 2016–2026, beside the newest whole year, 2025)
  *   come from tests/fixtures/ssr-api, written by hand for this spec (the figures are made up, not recorded):
  *   EntityGroupIdentity-865ecbbe01ee, and GetExecutionLineItemsAnalytics-2bd614f0ef4c (principal report) and
  *   -4af8642e0a40 (detailed). Their 2026 figures (the page's default year since 6 Dec 2026) are `PRINCIPAL` and `DETAILED`
@@ -262,6 +262,10 @@ test.describe('Entity group page', () => {
     })
     page.on('pageerror', (error) => errors.push(`page error: ${error.message}`))
     const { reportTypes } = await answerBrowserReads(page)
+    const borders: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/geojson/')) borders.push(request.url())
+    })
 
     const response = await page.goto(CANONICAL)
     expect(response?.status()).toBe(200)
@@ -278,8 +282,13 @@ test.describe('Entity group page', () => {
     await expect(page.getByText('Vezi datele graficului', { exact: true })).toHaveCount(1)
 
     // The map: the six sectors in the outline, the City Hall (no shape on the UAT map) named under it.
+    // It starts when the reader comes near it: until then its place is there and no borders are asked for.
     const map = page.getByTestId('entity-group-map')
+    await expect(map).toBeVisible()
+    expect(borders).toEqual([])
     await map.scrollIntoViewIfNeeded()
+    // Unseen until the borders are here: its place is held.
+    await expect(page.getByTestId('entity-group-map-off')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByTestId('entity-group-map-off')).toHaveText('1 din 7 instituții nu are un teritoriu pe hartă: Municipiul București', { timeout: 15_000 })
     expect((await map.getAttribute('data-map-members'))?.split(',').sort()).toEqual(SECTORS.map((sector) => sector.siruta).sort())
 
@@ -328,6 +337,8 @@ test.describe('Entity group page', () => {
     expect(html).toContain(TITLE)
     expect(html).toContain(MEMBERS[1].name)
     expect(html).toMatch(/>9,84\s*mld\.?</u)
+    // The newest whole year is the API's (2025, `BudgetAsOf`), so 2026 is marked, whatever the server's date.
+    expect(html).toContain('2026 (parțial)')
   })
 
   test('leaving transfers out lowers the expenses card and keeps the balance whole, and the address says so', async ({ page }) => {

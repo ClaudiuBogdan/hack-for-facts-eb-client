@@ -5,6 +5,13 @@
 export const DIRECT_COMPARABLE_FROM = 2018
 
 /**
+ * The last year SEAP's data holds whole: direct purchases and contract awards, both through December. Set by hand, never
+ * from the calendar, and moved together with the API's constant of the same name (`page-cutoff.ts`). The year after it is
+ * an incomplete year, also once the calendar has ended it. See docs/issues/PROC-009.
+ */
+export const SEAP_WHOLE_YEAR = 2025
+
+/**
  * Whether a span of months (`2018-01`) or years (`2018`) holds January to March 2018. SEAP's old portal recorded each
  * product as a purchase of its own until then: a number of purchases there is about twice a later one, a sum is not.
  */

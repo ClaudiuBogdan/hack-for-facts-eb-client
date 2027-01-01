@@ -8,10 +8,10 @@
 import type { ExecutionGridInput } from '@/features/national-budget/analytics/api/national-budget-api'
 import type { BudgetApprovedEdition, BudgetCreditType, BudgetNationalCatalog, BudgetNationalSeries, BudgetObservation, BudgetSection, BudgetSeriesBasis } from '@/schemas/national-budget-api'
 import { itemOfRand, type AdvancedState } from './analytics-state'
-import { SECTION_OF, itemLabel, lastCompleteYear, periodText, reasonText } from './analytics-view'
+import { type ExecPeriod, SECTION_OF, itemLabel, lastCompleteYear, periodText, reasonText } from './analytics-view'
 import { plotOf } from './exact'
 import { SECTION_ROOT, cutLines } from './lines'
-import { lastWholeQuarter, periodsBetween, toAnalyticsSeries, yearOf, type PeriodLabel } from './series'
+import { lastWholeQuarter, periodsBetween, shiftYears, toAnalyticsSeries, yearOf, type PeriodLabel } from './series'
 
 /** The bulletins' populations. */
 export type Population = 'cheltuieli' | 'venituri' | 'sold'
@@ -33,8 +33,6 @@ export type Cell = {
   readonly value: number | null
   readonly exact: string | null
   readonly reason: string | null
-  readonly start: string
-  readonly end: string
 }
 
 /** A series' periods by label, through the chart contract: a value only where the period vouches for it. */
@@ -44,7 +42,7 @@ export function cellsOf(result: BudgetNationalSeries | undefined): ReadonlyMap<s
   return new Map(
     result.periods.map((period) => {
       const exact = series.pointDetails[period.date]?.exact ?? null
-      return [period.date, { value: plotOf(exact), exact, reason: period.reason, start: period.periodStart, end: period.periodEnd }] as const
+      return [period.date, { value: plotOf(exact), exact, reason: period.reason }] as const
     }),
   )
 }
@@ -63,13 +61,35 @@ export function yearsInput(catalog: BudgetNationalCatalog, itemIds: readonly str
   return { itemIds, basis: 'FULL_YEAR', period: { type: 'YEAR', interval: { start: catalog.execution.coverage.firstMonth.slice(0, 4), end: String(lastCompleteYear(catalog.execution.coverage)) } } }
 }
 
-/** The time tab's window: every year; the last eight years by quarter; the last 36 months. */
-export function windowInput(catalog: BudgetNationalCatalog, itemIds: readonly string[], state: Pick<AdvancedState, 'pas' | 'cumulat'>): ExecutionGridInput {
-  const last = catalog.execution.coverage.lastMonth
+// The annual grid is also used by the trend, table and period selector.
+// Non-annual comparisons must retain both the exact window and its basis.
+export function comparisonInput(catalog: BudgetNationalCatalog, itemIds: readonly string[], period: ExecPeriod): ExecutionGridInput {
+  if (period.type === 'YEAR') return yearsInput(catalog, itemIds)
+  return { itemIds, basis: period.basis, period: { type: period.type, dates: [shiftYears(period.label, -1), period.label] } }
+}
+
+/** Keep an older selection in view. An unfiltered visit still opens on the newest bulletin. */
+export function historyEnd(catalog: BudgetNationalCatalog, selected?: string | null): string {
+  const { firstMonth, lastMonth } = catalog.execution.coverage
+  if (!selected) return lastMonth
+  const year = Math.min(yearOf(lastMonth), Math.max(yearOf(firstMonth), yearOf(selected)))
+  return year === yearOf(lastMonth) ? lastMonth : `${year}-12`
+}
+
+export function historyMonths(catalog: BudgetNationalCatalog, selected?: string | null) {
+  const end = historyEnd(catalog, selected)
+  return periodsBetween('MONTH', catalog.execution.coverage.firstMonth, end).slice(-36)
+}
+
+export function windowInput(catalog: BudgetNationalCatalog, itemIds: readonly string[], state: Pick<AdvancedState, 'pas' | 'cumulat' | 'perioada'>): ExecutionGridInput {
   if (state.pas === 'an') return yearsInput(catalog, itemIds)
-  if (state.pas === 'trimestru') return { itemIds, basis: 'PERIOD_DIFFERENCE', period: { type: 'QUARTER', interval: { start: `${yearOf(last) - 7}-Q1`, end: lastWholeQuarter(last) } } }
-  const months = periodsBetween('MONTH', `${yearOf(last) - 3}-01`, last).slice(-36)
-  return { itemIds, basis: state.cumulat ? 'YTD' : 'PERIOD_DIFFERENCE', period: { type: 'MONTH', interval: { start: months[0]!, end: last } } }
+  if (state.pas === 'trimestru') {
+    const last = historyEnd(catalog, state.perioada)
+    const start = `${Math.max(yearOf(catalog.execution.coverage.firstMonth), yearOf(last) - 7)}-Q1`
+    return { itemIds, basis: 'PERIOD_DIFFERENCE', period: { type: 'QUARTER', interval: { start, end: lastWholeQuarter(last) } } }
+  }
+  const months = historyMonths(catalog, state.perioada)
+  return { itemIds, basis: state.cumulat ? 'YTD' : 'PERIOD_DIFFERENCE', period: { type: 'MONTH', interval: { start: months[0]!, end: months[months.length - 1]! } } }
 }
 
 export function focusOf(state: AdvancedState, catalog: BudgetNationalCatalog, tip: Population): string {
@@ -121,4 +141,13 @@ export const creditTypeOf = (state: Pick<AdvancedState, 'credite'>): BudgetCredi
 export function editionOf(catalog: BudgetNationalCatalog, year: number | null): BudgetApprovedEdition | null {
   const editions = [...catalog.approved.editions].sort((a, b) => b.budgetYear - a.budgetYear)
   return year === null ? (editions[0] ?? null) : (editions.find((edition) => edition.budgetYear === year) ?? null)
+}
+
+// More than 20 explicit IDs exceeds the public API limit. Larger catalogs
+// are narrowed by ID on the response path, as are all annual series.
+export function visibleEditionIds(editions: readonly Pick<BudgetApprovedEdition, 'id' | 'budgetYear'>[]) {
+  if (editions.length === 0 || editions.length > 20) return undefined
+  // The annual axis refuses two candidate editions for the same year.
+  if (new Set(editions.map((edition) => edition.budgetYear)).size !== editions.length) return undefined
+  return editions.map((edition) => edition.id)
 }

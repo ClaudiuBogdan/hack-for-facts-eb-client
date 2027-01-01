@@ -10,7 +10,7 @@ import type { RouterContext } from "@/router-context";
 import appCss from "@/index.css?url";
 import interLatinFont from "@/assets/fonts/inter-latin.woff2?url";
 import { env, getRuntimeConfigBootstrapScript, getSiteUrl } from "@/config/env";
-import { shareCardFor, shareCardMeta, type ShareCardId } from "@/lib/share-cards";
+import { shareCardFor, shareCardMeta, SITE_SHARE_WORDS, type ShareCardId } from "@/lib/share-cards";
 import { siteOrganizationId } from "@/lib/site-organization";
 import {
   DEFAULT_LOCALE,
@@ -134,8 +134,7 @@ function RootComponent() {
 function getGlobalHead({ card, english }: { readonly card: ShareCardId; readonly english: boolean }) {
   const site = getSiteUrl();
   const title = "Transparenta.eu";
-  const description =
-    "Explore Romania public finance data with charts, maps, and analytics.";
+  const { title: socialTitle, description } = SITE_SHARE_WORDS[english ? "en" : "ro"];
   const fontPreloads = import.meta.env.PROD
     ? [
         {
@@ -171,18 +170,12 @@ function getGlobalHead({ card, english }: { readonly card: ShareCardId; readonly
       { name: "description", content: description },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: title },
-      {
-        property: "og:title",
-        content: `${title} - Romania Public Finance Data`,
-      },
+      { property: "og:title", content: socialTitle },
       { property: "og:description", content: description },
       // The picture a shared link shows: the card of the page's section, in the language of its address (the root's
       // `beforeLoad` reads it there, never from a cookie). A page with a card of its own sets all of these tags.
       ...shareCardMeta({ card, locale: english ? "en" : "ro", siteUrl: site }),
-      {
-        name: "twitter:title",
-        content: `${title} - Romania Public Finance Data`,
-      },
+      { name: "twitter:title", content: socialTitle },
       { name: "twitter:description", content: description },
       {
         name: "keywords",

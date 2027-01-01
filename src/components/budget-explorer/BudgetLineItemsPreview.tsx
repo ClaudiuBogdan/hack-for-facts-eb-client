@@ -55,7 +55,6 @@ export function BudgetLineItemsPreview({ data, isLoading, filter, groupBy }: Bud
 
     const groupsToDisplay = groupBy === 'ec' ? economicGroups : filter.account_category === 'vn' ? filteredIncomeGroups : filteredExpenseGroups
     const baseTotalToDisplay = filter.account_category === 'vn' ? incomeBase : expenseBase
-    const title = filter.account_category === 'ch' ? 'Expenses' : 'Income'
 
     if (isLoading) {
         return <EntityAnalyticsLineItemsSkeleton itemCount={10} />
@@ -77,10 +76,8 @@ export function BudgetLineItemsPreview({ data, isLoading, filter, groupBy }: Bud
 
             <GroupedItemsDisplay
                 groups={groupsToDisplay}
-                title={title}
                 baseTotal={baseTotalToDisplay}
                 searchTerm=""
-                currentYear={0}
                 showTotalValueHeader={false}
                 normalization={filter.normalization}
                 subchapterCodePrefix={groupBy}

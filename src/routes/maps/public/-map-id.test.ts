@@ -41,10 +41,17 @@ vi.mock('@/lib/i18n', async () => {
 });
 
 const canServerRenderTableRowsMock = vi.fn(() => true);
+const opensWithRefusedSeriesMock = vi.fn(() => false);
 const readServerUatNamesMock = vi.fn(async () => [['1001', 'Alba', 'Alba']]);
-vi.mock('@/features/map-viewer/model/use-map-viewer-data', () => ({ canServerRenderTableRows: canServerRenderTableRowsMock }));
+vi.mock('@/features/map-viewer/model/use-map-viewer-data', () => ({ canServerRenderTableRows: canServerRenderTableRowsMock, opensWithRefusedSeries: opensWithRefusedSeriesMock }));
 vi.mock('@/features/map-viewer/model/map-viewer-uat-names', () => ({
   mapViewerUatNamesQueryOptions: (mapViewType: string) => ({ queryKey: ['map-viewer-uat-names', mapViewType], queryFn: readServerUatNamesMock }),
+}));
+
+// The response's status belongs to a request; the site-wide test holds it (`-late-record-heads.test.tsx`).
+vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
+  markRecordUnread: async () => ({ recordUnread: true }),
 }));
 
 // The server's path only: the browser's loader never imports the decoding hooks.
@@ -269,17 +276,21 @@ describe('maps public route loader', () => {
   it.each([
     ['a 503', new AdvancedMapAnalyticsApiError('Service unavailable', 503)],
     ['a network failure', new TypeError('fetch failed')],
-  ])('keeps %s as the original error while server-rendering', async (_label, failure) => {
+  ])('leaves the map to the browser after %s while server-rendering, never a failed page', async (_label, failure) => {
     const queryClient = {
       getQueryData: vi.fn(),
       getQueryState: vi.fn(),
       ensureQueryData: vi.fn().mockRejectedValue(failure),
+      cancelQueries: vi.fn(),
+      removeQueries: vi.fn(),
     };
     const loader = await importLoader();
 
     await expect(
       asServerRender(() => loader({ context: { queryClient }, params: { mapId: 'public-map-6' } })),
-    ).rejects.toBe(failure);
+    ).resolves.toEqual({ head: undefined, recordUnread: true });
+    // The failed read does not travel with the page: the browser starts its own.
+    expect(queryClient.removeQueries).toHaveBeenCalledWith({ queryKey: ['advanced-map-analytics', 'public', 'public-map-6'], exact: true });
     expect(notFoundMock).not.toHaveBeenCalled();
   });
 });
@@ -329,6 +340,16 @@ describe('maps public route: server-rendered head and table names', () => {
     expect(built.meta).toContainEqual({ title: 'Cheltuieli pe zone — Transparenta.eu' })
     expect(built.meta).toContainEqual({ name: 'description', content: 'Cheltuieli pe zone metropolitane' })
     expect(built.links.filter((link) => link.rel === 'canonical')).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/maps/public/73dyMJXG1FLg' }])
+  })
+
+  it('keeps a map out of search while it opens with a refused series, under its own title', async () => {
+    opensWithRefusedSeriesMock.mockReturnValueOnce(true)
+    const { data } = await serverLoad({})
+    const { Route } = await import('./$mapId')
+    const { head } = Route as unknown as { head: (input: Record<string, unknown>) => { meta: unknown[] } }
+    const built = head({ match: { loaderData: data, context: { locale: 'ro', siteUrl: 'https://transparenta.eu' } }, params: { mapId: '73dyMJXG1FLg' } })
+    expect(built.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+    expect(built.meta).toContainEqual({ title: 'Cheltuieli pe zone — Transparenta.eu' })
   })
 
   it('keeps the root’s head for a not-found match and for a map the browser has not read yet', async () => {

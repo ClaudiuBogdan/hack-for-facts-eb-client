@@ -13,6 +13,7 @@ import {
   mapMemberInitiatives,
   mapMemberProfile,
   mapMemberVotingHistory,
+  mapParliamentVoteActivity,
   mapVoteDetail,
   mapVoteListItem,
 } from "./parliament-mappers";
@@ -225,6 +226,18 @@ describe("mapVoteDetail (golden anchor)", () => {
     expect(mapVoteDetail(goldenVoteDetail)).not.toHaveProperty("tallyMismatch");
   });
 
+  it("prints a Senate reference with one L, whichever way the API holds the number", () => {
+    // The Senate's own record holds "337", the Chamber's record of the same bill "L337".
+    const reference = (senateNumber: string) =>
+      mapVoteDetail({
+        ...goldenVoteDetail,
+        chamber: "senat",
+        voteLinks: [{ role: null, resolutionStatus: "linked", billKey: "21864", bill: { title: "Un proiect", plxNumber: "406", plxYear: 2024, senateNumber, senateYear: 2024 } }],
+      } as unknown as Parameters<typeof mapVoteDetail>[0]).billLinks?.map((link) => link.billNumber);
+    expect(reference("L337")).toEqual(["L337/2024"]);
+    expect(reference("337")).toEqual(["L337/2024"]);
+  });
+
   it("primes the vote-summary cache so sync getters resolve", () => {
     mapVoteDetail(goldenVoteDetail);
     expect(lookupVoteSummary("camera", "cdep:29892")?.tally.pentru).toBe(275);
@@ -333,6 +346,21 @@ describe("mapVoteListItem", () => {
 });
 
 describe("a law's day of promulgation", () => {
+  it("is said only on the law's listed record: the two chambers print different days for some laws", () => {
+    const page = (canonicalBillKey: string | null, day: string | null) =>
+      mapBillDetail({ ...goldenBill, canonicalBillKey, promulgatedAt: day, promulgatedAtBasis: day ? "decree_event" : "undated_decree" }).lawMilestone;
+    for (const listed of [goldenBill.billKey, null]) {
+      expect(page(listed, "2023-12-20")).toMatchObject({ promulgatedAt: "2023-12-20" });
+      expect(page(listed, null)).toMatchObject({ promulgationDayMissing: true });
+    }
+    for (const day of ["2023-12-20", null]) {
+      const secondRecord = page("the-listed-record", day);
+      expect(secondRecord).toMatchObject({ lawNumber: goldenBill.finalLawNumber });
+      expect(secondRecord).not.toHaveProperty("promulgatedAt");
+      expect(secondRecord).not.toHaveProperty("promulgationDayMissing");
+    }
+  });
+
   const law = (promulgatedAt: string | null, promulgatedAtBasis: string | null) => mapBillDetail({ ...goldenBill, promulgatedAt, promulgatedAtBasis }).lawMilestone;
 
   it("is the day of the decree, whichever chamber's steps gave it", () => {
@@ -340,6 +368,16 @@ describe("a law's day of promulgation", () => {
       expect(law("2023-12-20", basis)).toMatchObject({ promulgatedAt: "2023-12-20" });
       expect(law("2023-12-20", basis)).not.toHaveProperty("promulgationDayMissing");
     }
+  });
+
+  it("names the chamber whose steps gave the day, where the API says so", () => {
+    const source = (billKey: string, promulgatedAtBasis: string) =>
+      mapBillDetail({ ...goldenBill, billKey, dossierBillKeys: ["12760", "senat:379-2012"], canonicalBillKey: null, promulgatedAt: "2023-12-20", promulgatedAtBasis }).lawMilestone?.promulgatedAtSource;
+    expect(source("12760", "decree_event")).toBe("camera");
+    expect(source("12760", "twin_decree_event")).toBe("senat");
+    expect(source("senat:379-2012", "decree_event")).toBe("senat");
+    expect(source("senat:379-2012", "twin_decree_event")).toBe("camera");
+    expect(source("12760", "a_later_value")).toBeUndefined();
   });
 
   it("counts in the law's own year or in the December before it, and otherwise nothing is said", () => {
@@ -509,6 +547,12 @@ describe("values the source did not serve", () => {
     expect("currentStageLabelIsFallback" in printed).toBe(false);
   });
 
+  it("gives every registration number of a bill, the Senate's with one L", () => {
+    expect(mapBillSummary(bill).references).toEqual(["L286/2026"]);
+    expect(mapBillSummary({ ...bill, plxNumber: "406", plxYear: 2024, senateNumber: "L337", senateYear: 2024 }).references).toEqual(["PL-x 406/2024", "L337/2024"]);
+    expect(mapBillSummary({ ...bill, senateYear: null }).references).toBeUndefined();
+  });
+
   it("flags a missing bill or vote title and keeps the Romanian placeholder", () => {
     const untitled = mapBillSummary({ ...bill, title: null });
     expect(untitled.title).toBe("(fără titlu)");
@@ -634,6 +678,37 @@ describe("mapBillDetail (golden anchor)", () => {
       "12760-doc-1",
       "senat:123-2012-doc-1",
     ]);
+  });
+
+  it("takes the bill's current text from the dated steps, not from the end of the documents list", () => {
+    const step = { ...goldenBill.events[0]!, sourceBillKey: "7733" };
+    const adopted = {
+      ...step,
+      position: 2,
+      eventDate: "2007-03-20",
+      stepKind: "adopted",
+      docs: [{ href: "https://www.senat.ro/legis/PDF/2006/06L998FS.PDF?nocache=true", kind: "pdf", text: "forma adoptată de Senat" }],
+    };
+    // As the API joins a bill of both chambers: the list ends with the Senate's page of opinions, under the bill's title.
+    const documents = [
+      { sourceBillKey: "7733", url: "https://www.cdep.ro/comisii/juridica/doc/2007/rp234.doc", label: "Raport comisie", kind: "doc", position: 12 },
+      { sourceBillKey: "senat:998-2006", url: "https://www.senat.ro/LegiProiectAdmin.aspx?Cod=11741", label: "Propunere legislativă X", kind: "senate_opinions", position: 2 },
+    ];
+    const bill = { ...goldenBill, finalLawNumber: null, finalLawYear: null, documents };
+
+    expect(mapBillDetail({ ...bill, events: [step, adopted] }).currentText).toEqual({
+      url: "https://www.senat.ro/legis/PDF/2006/06L998FS.PDF?nocache=true",
+      label: "Forma adoptată de Senat",
+    });
+    expect(mapBillDetail({ ...bill, events: [step] })).not.toHaveProperty("currentText");
+    // `goldenBill` has a carried vote of 4 May 2022: linked as the final one, it may have adopted a newer text.
+    const finalVote = [{ voteKey: "cdep:29892", role: "final_adoption", resolutionStatus: "linked" }];
+    expect(mapBillDetail({ ...bill, events: [step, adopted], voteLinks: finalVote })).not.toHaveProperty("currentText");
+    // The steps of that very day say it was rejected: the text stands.
+    const rejected = { ...step, position: 3, eventDate: "2022-05-04", stepKind: "rejected" };
+    expect(mapBillDetail({ ...bill, events: [step, adopted, rejected], voteLinks: finalVote }).currentText?.label).toBe("Forma adoptată de Senat");
+    const broken = { ...adopted, docs: [{ href: "https://", kind: "pdf", text: "forma adoptată de Senat" }] };
+    expect(mapBillDetail({ ...bill, events: [step, broken] })).not.toHaveProperty("currentText");
   });
 
   it("uses the server statusText for the stage label + classifies billType (Gap 2)", () => {
@@ -842,7 +917,7 @@ describe("mapMemberProfile", () => {
 
   it.each([
     ["observed_response", "raspuns"],
-    ["no_response_observed", "fara_raspuns_inregistrat"],
+    ["no_response_observed", undefined],
     ["parse_incomplete", undefined],
     ["not_extracted", undefined],
     ["a_state_added_later", undefined],
@@ -862,21 +937,23 @@ describe("mapMemberProfile", () => {
   });
 
   it.each([
-    ["question", "fara_raspuns_inregistrat"],
-    ["interpellation", "fara_raspuns_inregistrat"],
-    ["interpellation_pm", "fara_raspuns_inregistrat"],
-    ["political_declaration", undefined],
-  ])("says of a %s without an answer: %s", (controlType, status) => {
+    ["question", "no_response_observed"],
+    ["interpellation", "no_response_observed"],
+    ["interpellation_pm", "no_response_observed"],
+    ["political_declaration", "no_response_observed"],
+    // The Senate lists declarations with the questions; none asks for an answer.
+    ["political_declaration", "observed_response"],
+  ])("says nothing of a %s with %s", (controlType, responseEvidenceState) => {
     const profile = mapMemberProfile({
       mandateKey: "1:2024:1",
       fullName: null,
       constituencyName: null,
       legislature: "2024",
-      controlItems: { total: 1, items: [{ itemKey: "c1", controlType, title: "Q", itemDate: null, responseEvidenceState: "no_response_observed" }] },
+      controlItems: { total: 1, items: [{ itemKey: "c1", controlType, title: "Q", itemDate: null, responseEvidenceState }] },
       declarations: [],
     });
     expect(profile.writtenQuestions).toHaveLength(1);
-    expect(profile.writtenQuestions[0]?.status).toBe(status);
+    expect(profile.writtenQuestions[0]?.status).toBeUndefined();
   });
 
   it("asks for the recorded answer, never for the way the question was put", () => {
@@ -1035,5 +1112,27 @@ describe("the law a bill became, for the link to its page", () => {
     expect(actIdOf([link("linked_mo", "9"), link("linked", "145905")])).toBe("145905");
     // The law itself is still named.
     expect(mapBillDetail({ ...goldenBill, actLinks: [link("linked_mo", null)] }).lawMilestone?.lawNumber).toBe("423");
+  });
+});
+
+describe("a new kind of value from the API", () => {
+  it("leaves a bill readable: a row of an unknown kind stays a step of the timeline", () => {
+    const [first, ...others] = goldenBill.events;
+    const bill = mapBillDetail({ ...goldenBill, events: [{ ...first!, rowKind: "a_later_kind" }, ...others] });
+    expect(bill.timeline).toHaveLength(goldenBill.events.length);
+    const step = bill.timeline.find((entry) => entry.position === first!.position)!;
+    expect(step.description).toBeTruthy();
+    expect(step.rowKind).toBeUndefined();
+  });
+
+  it("leaves the votes calendar readable: a gap of an unknown status is still a gap", () => {
+    const coverage = {
+      chamber: "senat", sourceSystem: "senat", scope: "Divizuni", sourceUrl: "https://www.senat.ro/", sourceAvailableFrom: null, observedFrom: "2001-01-01",
+      observedThrough: "2026-12-28", finalizedThrough: "2026-12-16", asOf: "2026-12-28", ranges: [{ from: "2001-01-01", to: "2026-12-28" }],
+      gaps: [{ date: "2026-12-07", status: "A_LATER_STATUS", reason: null }],
+    };
+    const activity = mapParliamentVoteActivity({ year: 2026, availableYears: [2026], days: [{ date: "2026-12-07", total: 10, camera: 0, senat: 10, comun: 0 }], coverage: [coverage] } as Parameters<typeof mapParliamentVoteActivity>[0]);
+    expect(activity.days).toHaveLength(1);
+    expect(activity.coverage[0]!.gaps).toEqual([{ date: "2026-12-07", status: "A_LATER_STATUS", reason: null }]);
   });
 });

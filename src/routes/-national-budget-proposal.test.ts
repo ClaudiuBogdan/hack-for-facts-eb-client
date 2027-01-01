@@ -55,3 +55,11 @@ describe('2027 state budget proposal', () => {
     expect(proposalSearch({ linie: 'd650', q: 'x'.repeat(100) })).toEqual({ q: 'x'.repeat(80) })
   })
 })
+
+describe('table links', () => {
+  it('keeps only the supported directions and sort keys', () => {
+    for (const sens of ['crestere','scadere','schimbat']) {
+      for (const ordine of ['diferenta','procent','nume']) expect(proposalSearch({sens,ordine})).toEqual({sens,ordine})
+    }
+  })
+})

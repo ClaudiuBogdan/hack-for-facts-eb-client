@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { Trans } from '@lingui/react/macro'
 import { CAMPAIGN_TERMS_PATH } from '@/features/campaigns/buget/constants'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,7 @@ export function NotificationLegalNotice({
   showGeneralTerms = false,
   className,
 }: Props) {
+  const language = useLinkLanguage()
   if (!showCampaignTerms && !showGeneralTerms) {
     return null
   }
@@ -43,11 +45,11 @@ export function NotificationLegalNotice({
         <p>
           <Trans>
             Platform notifications are subject to the{' '}
-            <Link to="/terms" className={LINK_CLASS_NAME}>
+            <Link to="/terms" search={language} className={LINK_CLASS_NAME}>
               Transparenta.eu Terms of Use
             </Link>{' '}
             and{' '}
-            <Link to="/privacy" className={LINK_CLASS_NAME}>
+            <Link to="/privacy" search={language} className={LINK_CLASS_NAME}>
               Privacy Policy
             </Link>
             .

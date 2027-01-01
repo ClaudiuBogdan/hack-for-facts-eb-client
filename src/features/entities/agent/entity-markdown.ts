@@ -2,6 +2,7 @@ import { FOREXEBUG_REPORTS_URL } from '../lib/execution-source'
 import { msg } from '@lingui/core/macro'
 import type { QueryClient } from '@tanstack/react-query'
 import { COURT_COSTS_LAW_ACT, resolveEntityExplainerParagraph } from '@/features/challenges/components/analysis/challenge-entity-analysis-explainer-copy'
+import { entityCiteUrl } from '@/features/entities/lib/entity-cite-url'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import { isPartialYear as isPartialYearOf } from '@/components/entities/partial-year'
@@ -15,7 +16,7 @@ import { populationSourceLink } from '@/lib/population-methodology'
 import { functionalChapterOf } from '@/lib/functional-chapter'
 import { challengeEntitySubordinateRankingQueryOptions } from '@/features/challenges/components/analysis/challenge-entity-analysis-queries'
 import { translatorFor } from '@/lib/i18n'
-import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
+import type { SeoLocale } from '@/lib/page-head'
 import { cell, mdText, mdUrl } from '@/lib/markdown-text'
 
 /**
@@ -61,11 +62,12 @@ export type EntityMarkdownInput = {
   readonly now?: Date
 }
 
-type ExtraSection<T> = { readonly status: 'ready'; readonly items: readonly T[]; readonly total: number } | { readonly status: 'unavailable' }
+type ExtraSection<T, Total = number> = { readonly status: 'ready'; readonly items: readonly T[]; readonly total: Total } | { readonly status: 'unavailable' }
 
 export type EntityMarkdownExtras = {
   readonly chapters?: ExtraSection<{ readonly code: string; readonly name: string; readonly amount: number }>
-  readonly subordinates?: ExtraSection<{ readonly cui: string; readonly name: string; readonly amount: number | null }>
+  /** Their total is null when the read was cut and does not say how many there are. */
+  readonly subordinates?: ExtraSection<{ readonly cui: string; readonly name: string; readonly amount: number | null }, number | null>
 }
 
 const EXTRAS_LIMIT = 10
@@ -194,11 +196,19 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const path = `/entities/${encodeURIComponent(snapshot.cui)}`
   const t = translatorFor(locale, path)
   const htmlUrl = `${siteUrl}${path}${search}`
-  const frontMatter = (extra: readonly string[] = []) => [
+  /** This view's own query with one setting changed, or taken out: a link that drops the report type opens another total. */
+  const queryWith = (key: string, value: string | null) => {
+    const query = new URLSearchParams(search)
+    if (locale === 'en') query.set('lang', 'en')
+    if (value === null) query.delete(key)
+    else query.set(key, value)
+    return query.size > 0 ? `?${query.toString()}` : ''
+  }
+  const frontMatter = (url: string, extra: readonly string[] = []) => [
     '---',
     `title: ${JSON.stringify(head.title ?? `CUI ${snapshot.cui}`)}`,
     `description: ${JSON.stringify(head.description ?? '')}`,
-    `url: ${JSON.stringify(htmlUrl)}`,
+    `url: ${JSON.stringify(url)}`,
     ...(head.canonical ? [`canonical: ${JSON.stringify(head.canonical)}`] : []),
     `language: ${locale}`,
     `cui: ${JSON.stringify(snapshot.cui)}`,
@@ -210,7 +220,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
 
   // Past the SSR deadline the loader has no entity: say so, never a nameless page.
   if (!snapshot.name || loaderData.ssrBootstrapStatus === 'timed-out') {
-    return [...frontMatter(), `# CUI ${mdText(snapshot.cui)}`, '', t._(msg`Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde.`), ''].join('\n')
+    return [...frontMatter(htmlUrl), `# CUI ${mdText(snapshot.cui)}`, '', t._(msg`Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde.`), ''].join('\n')
   }
 
   const name = mdText(formatEntityDisplayName(snapshot.name, locale))
@@ -230,10 +240,11 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const yearLabel = (label: string) => (isPartialYear(label) ? t._(msg`${label} (parțial)`) : label)
   const periodLabel =
     period === 'QUARTER' && quarter ? `${quarter} ${year}` : period === 'MONTH' && month ? `${month}.${year}` : yearLabel(String(year))
+  // Per inhabitant the base is named where the figure is: the population by domicile (INS POP107D, linked under the sources), not residents.
   const unitLine = (constantPrices: boolean) => perCapita
     ? constantPrices
-      ? t._(msg`Sume în ${currency} pe locuitor, la prețuri constante.`)
-      : t._(msg`Sume în ${currency} pe locuitor, la prețuri curente.`)
+      ? t._(msg`Sume în ${currency} pe locuitor (populația după domiciliu), la prețuri constante.`)
+      : t._(msg`Sume în ${currency} pe locuitor (populația după domiciliu), la prețuri curente.`)
     : constantPrices
       ? t._(msg`Sume în ${currency}, la prețuri constante.`)
       : t._(msg`Sume în ${currency}, la prețuri curente.`)
@@ -274,8 +285,21 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const execution = loaderData.entityPageBootstrap.executionContext
   const requestedType = execution.effectiveReportType ?? execution.reportType
   const reportType = requestedType === 'DETAILED' || requestedType === 'SECONDARY_AGGREGATED' ? requestedType : 'PRINCIPAL_AGGREGATED'
+  // What this answer's figures were read with. Its `url` names all of it, also what the address asked for left open.
+  const read = { ...snapshot.filterContext, reportType, inflationAdjusted: inflationAdjusted && notAdjustedYear === null }
+  const citeUrl = (settings: typeof read) => entityCiteUrl({ siteUrl, cui: snapshot.cui, settings, locale })
+  // The totals are at current prices and the evolution at constant ones: one address cannot open both.
+  const evolutionApart = notAdjustedYear !== null && income.size + expenses.size > 0
   const lines = [
-    ...frontMatter([`period: ${JSON.stringify(periodLabel)}`, `currency: ${currency}`, `normalization: ${normalization}`, `report_type: ${reportType}`]),
+    ...frontMatter(citeUrl(read), [
+      `period: ${JSON.stringify(periodLabel)}`,
+      `currency: ${currency}`,
+      `normalization: ${normalization}`,
+      `report_type: ${reportType}`,
+      ...(evolutionApart ? [`evolution_url: ${JSON.stringify(citeUrl({ ...read, inflationAdjusted: true }))}`] : []),
+      // The year whose prices constant-price amounts are in: it moves with the index, and no address keeps it.
+      ...((read.inflationAdjusted || evolutionApart) && details?.cpiBaseYear ? [`price_base_year: ${details.cpiBaseYear}`] : []),
+    ]),
     `# ${name}`,
     '',
     header.join(' · '),
@@ -307,7 +331,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
         reportType,
         // No blanket adjustment claim when the year's figures are nominal (the lines above say which are real).
         inflationAdjusted: inflationAdjusted && notAdjustedYear === null,
-        copyVariant: details?.is_uat ? 'city-hall' : 'entity',
+        copyVariant: (reportType === 'DETAILED' ? snapshot.ownReportType : reportType) === 'SECONDARY_AGGREGATED' ? 'secondary-creditor' : details?.is_uat ? 'city-hall' : 'entity',
       }),
       '',
     )
@@ -388,14 +412,23 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     } else {
       const shown = extras.subordinates.items.length
       const total = extras.subordinates.total
+      // As each amount was read: the institution's own report under this one. Without an amount per inhabitant, its total (the page does the same).
+      const subordinateUrl = (item: (typeof extras.subordinates.items)[number]) =>
+        entityCiteUrl({
+          siteUrl,
+          cui: item.cui,
+          settings: { ...read, reportType: 'DETAILED', mainCreditorCui: snapshot.cui, normalization: item.amount === null ? 'total' : normalization, showPeriodGrowth: false },
+          locale,
+          markdown: true,
+        })
       lines.push(
         // The ranking serves its first few institutions and no total: always said to be the top of the list.
-        total > shown ? t._(msg`Primele ${shown} din ${total} instituții, după cheltuielile raportate.`) : t._(msg`Primele ${shown} instituții, după cheltuielile raportate; pagina are lista completă.`),
+        total !== null && total > shown ? t._(msg`Primele ${shown} din ${total} instituții, după cheltuielile raportate.`) : t._(msg`Primele ${shown} instituții, după cheltuielile raportate; pagina are lista completă.`),
         '',
         `| ${t._(msg`Instituție`)} | CUI | ${labels.expenses} |`,
         '|---|---|---:|',
         ...extras.subordinates.items.map(
-          (item) => `| [${mdText(formatEntityDisplayName(item.name, locale))}](${siteUrl}/entities/${encodeURIComponent(item.cui)}.md${locale === 'en' ? '?lang=en' : ''}) | ${mdText(item.cui)} | ${cell(money(item.amount))} |`,
+          (item) => `| [${mdText(formatEntityDisplayName(item.name, locale))}](${subordinateUrl(item)}) | ${mdText(item.cui)} | ${cell(money(item.amount))} |`,
         ),
         '',
       )
@@ -417,9 +450,9 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     `## ${t._(msg`Alte forme ale paginii`)}`,
     '',
     `- [${t._(msg`Pagina (HTML)`)}](${htmlUrl})`,
-    `- [${locale === 'en' ? 'Română' : 'English'}](${localizedPageUrl({ siteUrl, path, locale: locale === 'en' ? 'ro' : 'en' })})`,
+    `- [${locale === 'en' ? 'Română' : 'English'}](${siteUrl}${path}${queryWith('lang', locale === 'en' ? null : 'en')})`,
     ...(period === 'YEAR' && periods.length > 1
-      ? [`- ${t._(msg`Alți ani`)}: ${periods.slice(-5).map((label) => `[${label}](${siteUrl}${path}.md?year=${encodeURIComponent(label)}${locale === 'en' ? '&lang=en' : ''})`).join(', ')}`]
+      ? [`- ${t._(msg`Alți ani`)}: ${periods.slice(-5).map((label) => `[${label}](${siteUrl}${path}.md${queryWith('year', label)})`).join(', ')}`]
       : []),
     `- [${t._(msg`Parametrii adresei`)}](${siteUrl}/ai/entities-parameters.json)`,
     `- [${t._(msg`Ghidul site-ului pentru agenți`)}](${siteUrl}/llms.txt)`,

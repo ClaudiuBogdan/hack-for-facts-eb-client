@@ -19,13 +19,13 @@ vi.mock('@/lib/user-preferences', () => ({
 const { Route } = await import('./entity-analytics')
 
 const route = Route as unknown as {
-  readonly beforeLoad: (input: { readonly context: { readonly queryClient: unknown }; readonly search: Record<string, unknown> }) => Promise<unknown>
+  readonly beforeLoad: (input: Record<string, unknown>) => Promise<unknown>
 }
 
 /** The table's page as the loader asked for it: the page is the key's fifth part (`entityAnalyticsQueryOptions`). */
 async function pagesRead(search: Record<string, unknown>): Promise<readonly unknown[]> {
   const prefetchQuery = vi.fn(async () => undefined)
-  await route.beforeLoad({ context: { queryClient: { prefetchQuery } }, search })
+  await route.beforeLoad({ context: { queryClient: { prefetchQuery } }, search, location: { search, hash: '' }, abortController: new AbortController() })
   const calls = prefetchQuery.mock.calls as unknown as readonly (readonly [{ readonly queryKey: readonly unknown[] }])[]
   return calls.map(([options]) => options.queryKey[4])
 }

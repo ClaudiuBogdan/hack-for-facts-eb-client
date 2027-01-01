@@ -20,7 +20,7 @@ const table = (entries) => `var manifest = {${entries}};\nasync function getServ
 function validate(files) {
   const dir = mkdtempSync(join(tmpdir(), "validate-build-"));
   try {
-    const all = { "server/index.mjs": "export default 1;\n", "public/assets/entry.js": "export const a = 1;\n", "public/assets/share/places.json": SHAPES, "server/_ssr/ssr.mjs": table(""), ...files };
+    const all = { "server/index.mjs": "export default 1;\n", "public/assets/entry.js": lists("assets/page.js"), "server/_ssr/chain.mjs": chain("/assets/react.js"), "public/assets/share/places.json": SHAPES, "server/_ssr/ssr.mjs": table(""), ...files };
     for (const [path, contents] of Object.entries(all)) {
       mkdirSync(dirname(join(dir, path)), { recursive: true });
       writeFileSync(join(dir, path), contents);
@@ -36,6 +36,20 @@ const literal = (css) => `export const css = ${JSON.stringify(css)};\n`;
 
 test("passes when the server's inlined sheet equals an emitted stylesheet", () => {
   const result = validate({ "server/_ssr/router.mjs": literal(SHEET), "public/assets/index-a.css": `${SHEET}\n` });
+  assert.ok(result.ok, result.output);
+});
+
+test("fails when browser JavaScript holds a look-behind that an older Safari cannot read", () => {
+  const sheet = { "server/_ssr/router.mjs": `${literal(SHEET)}export const own = /(?<=a)b/u;\n`, "public/assets/index-a.css": SHEET };
+  for (const file of ["public/assets/page.js", "public/worker.js"]) {
+    for (const pattern of ["/(?<=a)b/u", "/(?<!a)b/gu"]) {
+      const result = validate({ ...sheet, [file]: `export const mark = ${pattern};\n` });
+      assert.ok(!result.ok);
+      assert.match(result.output, /(page|worker)\.js: \/\(\?<[=!]a\)b/);
+    }
+  }
+  // The server reads it, a pattern in a string is read only when it is used, and these two are no look-behind.
+  const result = validate({ ...sheet, "public/assets/page.js": 'export const later = "(?<=a)b"; export const own = [/[(?<=]/, /\\(?<=/];\n' });
   assert.ok(result.ok, result.output);
 });
 
@@ -105,4 +119,28 @@ test("fails when it finds no table of server functions", () => {
   const result = validate({ "server/_ssr/router.mjs": literal(SHEET), "public/assets/index-a.css": SHEET, "server/_ssr/ssr.mjs": "export default 1;\n" });
   assert.ok(!result.ok);
   assert.match(result.output, /holds no table of server functions/);
+});
+
+// The preload lists beside dynamic imports, as Vite writes them, and the script chain in the server bundle.
+const lists = (...files) => `const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=[${files.map((file) => JSON.stringify(file)).join(",")}])))=>i.map(i=>d[i]);\n`;
+const chain = (...files) => `var script_chain_default = { "entryGraph": [${files.map((file) => JSON.stringify(file)).join(", ")}], "catalogues": {} };\n`;
+const sheets = { "server/_ssr/styles.mjs": literal(SHEET), "public/assets/index-a.css": SHEET };
+
+test("passes when the preload lists name only files the entry has not loaded", () => {
+  const result = validate({ ...sheets, "server/_ssr/router.mjs": chain("/assets/react.js"), "public/assets/entry.js": lists("assets/page.js", "assets/page.css") });
+  assert.ok(result.ok, result.output);
+});
+
+test("fails when a preload list names a file the entry has already loaded", () => {
+  const result = validate({ ...sheets, "server/_ssr/router.mjs": chain("/assets/react.js"), "public/assets/page.js": lists("assets/other.js", "assets/react.js") });
+  assert.ok(!result.ok);
+  assert.match(result.output, /page\.js: .*already loaded.*assets\/react\.js/);
+});
+
+test("fails when it finds no script chain, or no preload list, to compare", () => {
+  for (const files of [{ "public/assets/entry.js": lists("assets/page.js") }, { "server/_ssr/router.mjs": chain("/assets/react.js"), "public/assets/entry.js": "export const a = 1;\n" }, { "server/_ssr/router.mjs": chain("/assets/react.js"), "public/assets/entry.js": lists() }]) {
+    const result = validate({ ...sheets, "server/_ssr/chain.mjs": "", ...files });
+    assert.ok(!result.ok);
+    assert.match(result.output, /no (?:script chain|preload lists)/);
+  }
 });

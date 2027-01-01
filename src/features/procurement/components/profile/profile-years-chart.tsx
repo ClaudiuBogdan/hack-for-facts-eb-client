@@ -144,7 +144,7 @@ export function ProfileYearsChart({
                 aria-label={[
                   `${y}: ${point?.value != null ? moneyText(point.value) : point?.count ? '—' : noDirect(y)}`,
                   count > 0 ? contractsCount(count) : null,
-                  isPart ? (cutoff.direct ? t`an în curs, până în ${monthText(cutoff.direct)}` : t`an în curs`) : null,
+                  isPart ? (cutoff.direct ? t`an incomplet, până în ${monthText(cutoff.direct)}` : t`an incomplet`) : null,
                 ]
                   .filter(Boolean)
                   .join(', ')}

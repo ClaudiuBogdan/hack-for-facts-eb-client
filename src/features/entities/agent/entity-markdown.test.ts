@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo'
-import { loadEntityMarkdownExtras, renderEntityMarkdown, type EntityMarkdownLoaderData } from './entity-markdown'
+import { entitySearchSchema } from '@/components/entities/validation'
+import { parseAppSearch } from '@/lib/router-search-codec'
+import { loadEntityMarkdownExtras, renderEntityMarkdown, type EntityMarkdownExtras, type EntityMarkdownLoaderData } from './entity-markdown'
+import { buildEntityWebMcpTools } from './entity-webmcp-tools'
 
 // `msg` is mocked to the interpolated Romanian source in tests; the stand-in
 // translator marks English so the tests see which language was asked for.
@@ -47,10 +50,10 @@ const DETAILS = {
   balanceTrend: series([['2024', -5], ['2025', 10], ['2026', 10]]),
 }
 
-function render(overrides: { snapshot?: Partial<EntitySeoSnapshot>; details?: unknown; locale?: 'ro' | 'en'; status?: string; canonical?: string } = {}) {
+function render(overrides: { snapshot?: Partial<EntitySeoSnapshot>; details?: unknown; locale?: 'ro' | 'en'; status?: string; canonical?: string; reportType?: string; search?: string; extras?: EntityMarkdownExtras } = {}) {
   const loaderData: EntityMarkdownLoaderData = {
     entityPageBootstrap: {
-      executionContext: { effectiveReportType: 'PRINCIPAL_AGGREGATED' },
+      executionContext: { effectiveReportType: (overrides.reportType ?? 'PRINCIPAL_AGGREGATED') as 'PRINCIPAL_AGGREGATED' },
       exactQueryInputs: { entityDetails: {} as never },
       loaderPayload: { entitySeoSnapshot: { ...SNAPSHOT, ...overrides.snapshot } },
     },
@@ -62,17 +65,38 @@ function render(overrides: { snapshot?: Partial<EntitySeoSnapshot>; details?: un
     head: { title: 'Municipiul Bucuresti — Buget 2025 — Transparenta.eu', description: 'Descriere.', canonical: overrides.canonical ?? 'https://transparenta.eu/entities/4267117' },
     locale: overrides.locale ?? 'ro',
     siteUrl: 'https://transparenta.eu',
-    search: '',
+    search: overrides.search ?? '',
+    extras: overrides.extras,
     now: NOW,
   })
 }
 
 describe('renderEntityMarkdown', () => {
+  it('keeps the view in its links to another year and to the other language: city hall alone never turns into the larger total', () => {
+    const linksOf = (markdown: string) => [...markdown.matchAll(/\[(\d{4}|English|Română)\]\(([^)]+)\)/gu)].map(([, label, url]) => [label, url])
+    const own = linksOf(render({ reportType: 'DETAILED', search: '?year=2024&report_type=DETAILED&currency=EUR' }))
+    expect(own).toContainEqual(['English', 'https://transparenta.eu/entities/4267117?year=2024&report_type=DETAILED&currency=EUR&lang=en'])
+    const years = own.filter(([label]) => /^\d/u.test(label!))
+    expect(years.length).toBeGreaterThan(1)
+    for (const [year, url] of years) expect(url).toBe(`https://transparenta.eu/entities/4267117.md?year=${year}&report_type=DETAILED&currency=EUR`)
+    const english = linksOf(render({ locale: 'en', reportType: 'DETAILED', search: '?report_type=DETAILED&lang=en' }))
+    expect(english).toContainEqual(['Română', 'https://transparenta.eu/entities/4267117?report_type=DETAILED'])
+    for (const [year, url] of english.filter(([label]) => /^\d/u.test(label!))) expect(url).toBe(`https://transparenta.eu/entities/4267117.md?report_type=DETAILED&lang=en&year=${year}`)
+    // A creditor as the site's own addresses write it, in quotation marks: its value stays.
+    const creditor = linksOf(render({ reportType: 'DETAILED', search: '?year=2024&report_type=DETAILED&main_creditor_cui=%224267117%22' })).filter(([label]) => /^\d/u.test(label!))
+    expect(creditor.length).toBeGreaterThan(1)
+    for (const [, url] of creditor) expect(new URL(url!).searchParams.get('main_creditor_cui')).toBe('"4267117"')
+    // English stays English where the query was withheld.
+    for (const [year, url] of linksOf(render({ locale: 'en' })).filter(([label]) => /^\d/u.test(label!))) expect(url).toBe(`https://transparenta.eu/entities/4267117.md?lang=en&year=${year}`)
+    // Without a view the addresses stay as short as they were.
+    expect(linksOf(render())).toContainEqual(['English', 'https://transparenta.eu/entities/4267117?lang=en'])
+  })
+
   it('opens with front matter from the head, then the heading the page shows', () => {
     const markdown = render()
 
     expect(markdown.startsWith('---\ntitle: "Municipiul Bucuresti — Buget 2025 — Transparenta.eu"\n')).toBe(true)
-    expect(markdown).toContain('url: "https://transparenta.eu/entities/4267117"\ncanonical: "https://transparenta.eu/entities/4267117"\n')
+    expect(markdown).toMatch(/\nurl: "https:\/\/transparenta\.eu\/entities\/4267117\?year=2025&[^"]+"\ncanonical: "https:\/\/transparenta\.eu\/entities\/4267117"\n/u)
     expect(markdown).toContain('report_type: PRINCIPAL_AGGREGATED')
     expect(markdown).toContain('](https://extranet.anaf.mfinante.gov.ro/anaf/extranet/EXECUTIEBUGETARA/Rapoarte_Forexe/)')
     expect(markdown).toContain('retrieved: 2026-11-28T12:00:00.000Z')
@@ -123,7 +147,13 @@ describe('renderEntityMarkdown', () => {
     const perCapita = render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, normalization: 'per_capita' } } })
     const quarter = render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, period: 'QUARTER', quarter: 'Q2' } } })
 
-    expect(perCapita).toContain('Sume în RON pe locuitor, la prețuri curente.')
+    // The base is named where the figure is: an institution's amounts per inhabitant are divided by the population by domicile (POP107D), which the sources link.
+    expect(perCapita).toContain('Sume în RON pe locuitor (populația după domiciliu), la prețuri curente.')
+    expect(render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, normalization: 'per_capita', inflationAdjusted: true } } })).toContain('Sume în RON pe locuitor (populația după domiciliu), la prețuri constante.')
+    expect(perCapita).not.toMatch(/reziden/u)
+    // Total amounts are divided by nothing.
+    expect(render()).toContain('Sume în RON, la prețuri curente.')
+    expect(render()).not.toContain('domiciliu')
     expect(quarter).toContain('## Execuția bugetară Q2 2025')
     expect(quarter).not.toContain('Față de anul anterior')
   })
@@ -158,6 +188,14 @@ describe('renderEntityMarkdown', () => {
 
     expect(markdown).toContain('agregate la nivel de ordonator principal de credite')
     expect(markdown).toContain('[Populația, INS](https://transparenta.eu/ins/seturi/POP107D)')
+  })
+
+  it('names the secondary creditor in the explainer, also when only its own report is asked', () => {
+    // As the loader hands them over: the shown report is the default one, and another report of the institution's own stands beside it.
+    const secondary = (reportType: string, own?: string) => render({ reportType, snapshot: { defaultReportType: reportType, ownReportType: own }, details: { ...DETAILS, is_uat: false } })
+    expect(secondary('SECONDARY_AGGREGATED')).toContain('agregate la nivel de ordonator secundar de credite')
+    expect(secondary('DETAILED', 'SECONDARY_AGGREGATED')).toContain('Instituțiile finanțate prin ea nu sunt incluse.')
+    expect(secondary('PRINCIPAL_AGGREGATED', 'SECONDARY_AGGREGATED')).toContain('agregate la nivel de ordonator principal de credite')
   })
 
   it('says of a court with two fiscal codes what the other one has, linked (ENT-Y1J0)', () => {
@@ -229,7 +267,7 @@ describe('renderEntityMarkdown', () => {
     // The code leads to its page; one the site's list does not name stays plain.
     expect(markdown).toMatch(/\| Învățământ \| \[65\]\(https:\/\/transparenta\.eu\/classifications\/functional\/65\) \| 50/u)
     expect(markdown).toMatch(/\| 95 \| 95 \| 1/u)
-    expect(markdown).toContain('[Scoala Gimnaziala Nr 1](https://transparenta.eu/entities/123.md)')
+    expect(markdown).toContain('[Scoala Gimnaziala Nr 1](https://transparenta.eu/entities/123.md?')
   })
 
   it('says a section could not be read, never that there is none', () => {
@@ -237,6 +275,119 @@ describe('renderEntityMarkdown', () => {
 
     expect(markdown).toContain('Cheltuielile pe capitole nu au putut fi citite acum')
     expect(markdown).toContain('Instituțiile subordonate nu au putut fi citite acum')
+  })
+})
+
+describe('the address the markdown gives to cite', () => {
+  const frontMatterOf = (markdown: string) =>
+    Object.fromEntries(markdown.split('---\n')[1]!.trim().split('\n').map((line) => [line.slice(0, line.indexOf(':')), line.slice(line.indexOf(':') + 2)]))
+  const addressOf = (markdown: string, key = 'url') => JSON.parse(frontMatterOf(markdown)[key] ?? 'null') as string | null
+  const settingsOf = (url: string) => entitySearchSchema.parse(parseAppSearch(new URL(url).search))
+  const context = SNAPSHOT.filterContext
+
+  it('names every setting of the figures in its url, and leaves the canonical and the link to the page bare', () => {
+    const markdown = render()
+
+    expect(addressOf(markdown)).toBe('https://transparenta.eu/entities/4267117?year=2025&period=YEAR&report_type=PRINCIPAL_AGGREGATED&normalization=total&currency=RON&inflation_adjusted=false')
+    expect(addressOf(markdown, 'canonical')).toBe('https://transparenta.eu/entities/4267117')
+    expect(markdown).toContain('[Pagina (HTML)](https://transparenta.eu/entities/4267117)')
+    // Of the request's own query it takes nothing.
+    expect(addressOf(render({ search: '?year=2025&ref=popescu' }))).toBe(addressOf(markdown))
+  })
+
+  it.each([
+    ['the default view', { context: {}, reportType: 'PRINCIPAL_AGGREGATED' }, {}],
+    ['euro at constant prices, own report', { context: { currency: 'EUR', inflationAdjusted: true }, reportType: 'DETAILED' }, { currency: 'EUR', inflation_adjusted: true }],
+    ['a quarter, per inhabitant', { context: { period: 'QUARTER', quarter: 'Q2', normalization: 'per_capita' }, reportType: 'PRINCIPAL_AGGREGATED' }, { period: 'QUARTER', quarter: 'Q2', normalization: 'per_capita' }],
+    ['a month and a creditor', { context: { period: 'MONTH', month: '11', mainCreditorCui: '4305857' }, reportType: 'DETAILED' }, { period: 'MONTH', month: '11', main_creditor_cui: '4305857', report_type: 'DETAILED' }],
+    ['the evolution as growth', { context: { showPeriodGrowth: true }, reportType: 'SECONDARY_AGGREGATED' }, { show_period_growth: true }],
+  ] as const)('is the address the page tool gives for the same view: %s', async (_name, view, search) => {
+    for (const locale of ['ro', 'en'] as const) {
+      const markdown = render({ locale, reportType: view.reportType, snapshot: { filterContext: { ...context, ...view.context } } })
+      const tools = buildEntityWebMcpTools({
+        cui: '4267117',
+        locale,
+        siteUrl: 'https://transparenta.eu',
+        snapshot: SNAPSHOT,
+        readDetails: () => ({ ...DETAILS, totalIncome: 1, default_report_type: view.reportType }) as never,
+        search: { year: 2025, ...search },
+        navigate: vi.fn(),
+        searchEntities: vi.fn(),
+      })
+      const summary = (await tools.find((tool) => tool.name === 'get_entity_summary')!.execute({}, { signal: new AbortController().signal })) as { readonly url: string }
+
+      expect(addressOf(markdown)).toBe(summary.url)
+    }
+  })
+
+  it('in a year with no price index yet, names current prices for its totals and constant ones for the evolution', () => {
+    const real = { filterContext: { ...context, year: 2026, inflationAdjusted: true } }
+    const markdown = render({ snapshot: real, details: { ...DETAILS, notInflationAdjustedYear: 2026, cpiBaseYear: 2025 } })
+
+    expect(settingsOf(addressOf(markdown)!)).toMatchObject({ year: 2026, inflation_adjusted: false })
+    expect(settingsOf(addressOf(markdown, 'evolution_url')!)).toMatchObject({ year: 2026, inflation_adjusted: true })
+    // The year of those prices is the index's newest: no address keeps it.
+    expect(frontMatterOf(markdown)).toMatchObject({ price_base_year: '2025' })
+    // One address where both were read alike.
+    const indexed = render({ snapshot: { filterContext: { ...context, inflationAdjusted: true } }, details: { ...DETAILS, cpiBaseYear: 2025 } })
+    expect(settingsOf(addressOf(indexed)!)).toMatchObject({ inflation_adjusted: true })
+    expect(frontMatterOf(indexed)).toMatchObject({ price_base_year: '2025' })
+    expect(frontMatterOf(indexed)).not.toHaveProperty('evolution_url')
+    expect(frontMatterOf(render())).not.toHaveProperty('price_base_year')
+    // A quarter of that year has no evolution at constant prices: nothing more to cite.
+    const none = { incomeTrend: series([]), expenseTrend: series([]), balanceTrend: series([]), notInflationAdjustedYear: 2026, cpiBaseYear: 2025 }
+    const quarter = frontMatterOf(render({ snapshot: { filterContext: { ...real.filterContext, period: 'QUARTER', quarter: 'Q1' } }, details: { ...DETAILS, ...none } }))
+    expect(quarter).not.toHaveProperty('evolution_url')
+    expect(quarter).not.toHaveProperty('price_base_year')
+  })
+
+  it('keeps the address asked for in an answer that read nothing', () => {
+    expect(addressOf(render({ snapshot: { name: undefined }, status: 'timed-out', search: '?year=2025' }))).toBe('https://transparenta.eu/entities/4267117?year=2025')
+  })
+
+  it('names the settings without totals too, and nothing else of the address asked for', () => {
+    const none = { totalIncome: null, totalExpenses: null, budgetBalance: null }
+    const nothing = { ...DETAILS, incomeTrend: series([]), expenseTrend: series([]), balanceTrend: series([]) }
+    for (const details of [DETAILS, nothing]) expect(addressOf(render({ snapshot: none, details, search: '?year=2025&expenseSearch=text&other=1' }))).toBe(addressOf(render()))
+  })
+
+  describe('of a subordinate institution', () => {
+    const rowAddress = (overrides: Parameters<typeof render>[0], amount: number | null = 7) => {
+      const markdown = render({ ...overrides, extras: { subordinates: { status: 'ready', total: 1, items: [{ cui: '123', name: 'SCOALA', amount }] } } })
+      return markdown.match(/\[Scoala\]\(([^)]+)\)/u)![1]!
+    }
+
+    it('opens the detailed report under this institution, as its amount was read', () => {
+      expect(rowAddress({})).toBe(
+        'https://transparenta.eu/entities/123.md?year=2025&period=YEAR&report_type=DETAILED&main_creditor_cui=%224267117%22&normalization=total&currency=RON&inflation_adjusted=false',
+      )
+      const quarter = rowAddress({
+        locale: 'en',
+        snapshot: {
+          filterContext: { ...context, period: 'QUARTER', quarter: 'Q3', currency: 'EUR', inflationAdjusted: true, normalization: 'per_capita', showPeriodGrowth: true },
+        },
+      })
+      expect(quarter).toBe(
+        'https://transparenta.eu/entities/123.md?year=2025&period=QUARTER&quarter=Q3&report_type=DETAILED&main_creditor_cui=%224267117%22&normalization=per_capita&currency=EUR&inflation_adjusted=true&lang=en',
+      )
+    })
+
+    it('keeps this institution as the creditor when the view itself is under another one', () => {
+      // The rows are always the reports made under this institution (`fetchRedesignEntitySubordinateRanking`).
+      expect(settingsOf(rowAddress({ reportType: 'DETAILED', snapshot: { filterContext: { ...context, mainCreditorCui: '4305857' } } }))).toMatchObject({
+        main_creditor_cui: '4267117',
+        report_type: 'DETAILED',
+      })
+    })
+
+    it('names current prices in a year with no price index yet', () => {
+      const real = { filterContext: { ...context, year: 2026, inflationAdjusted: true } }
+      expect(settingsOf(rowAddress({ snapshot: real, details: { ...DETAILS, notInflationAdjustedYear: 2026 } }))).toMatchObject({ year: 2026, inflation_adjusted: false })
+    })
+
+    it('opens the total where there is no amount per inhabitant, as the page itself does', () => {
+      expect(settingsOf(rowAddress({ snapshot: { filterContext: { ...context, normalization: 'per_capita' } } }, null))).toMatchObject({ normalization: 'total' })
+    })
   })
 })
 

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { hashKey, keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
@@ -165,7 +165,16 @@ export function useCompanyAnalysisRelease(pin: string | null) {
 
 // ──────────────────────────────────────────────────────────── the answer ──
 
-function usePlanned<T>(read: PlannedRead<T> | null, options: { readonly keepPrevious?: boolean; readonly authScoped?: boolean } = {}) {
+/**
+ * The previous rows, only while more of the same are read: a breakdown's key ends with its number of rows
+ * (`companyAnalyticsKeys`). Another measure's, year's or filter's rows never stand under this question's names.
+ */
+function rowsKeptFor(key: readonly unknown[]) {
+  const question = hashKey(key.slice(0, -1))
+  return <D>(previous: D | undefined, query: { readonly queryKey: readonly unknown[] } | undefined): D | undefined => (query && hashKey(query.queryKey.slice(0, -1)) === question ? previous : undefined)
+}
+
+function usePlanned<T>(read: PlannedRead<T> | null, options: { readonly keepRows?: boolean; readonly authScoped?: boolean } = {}) {
   const seeded = useSeeded()
   return useQuery({
     queryKey: read?.key ?? [...companyAnalyticsKeys.all, 'idle'],
@@ -174,7 +183,7 @@ function usePlanned<T>(read: PlannedRead<T> | null, options: { readonly keepPrev
     staleTime: STALE,
     // A later page refused to a visitor who is not signed in is the same answer again: never retried.
     retry: (count, error) => !isReleaseRefused(error) && !isCursorRefused(error) && !isCapabilityRefused(error) && !isAuthRequired(error) && count < 2,
-    ...(options.keepPrevious ? { placeholderData: keepPreviousData } : {}),
+    ...(options.keepRows && read ? { placeholderData: rowsKeptFor(read.key) } : {}),
     ...(options.authScoped ? { meta: AUTH_SCOPED_META } : {}),
     ...(read ? seeded<T>(read) : {}),
   })
@@ -186,10 +195,7 @@ export function useCompanyAnalysisStats(question: ResolvedQuestion | null) {
 
 export function useCompanyAnalysisBreakdown(question: ResolvedQuestion | null, dimension: CompanyAnalysisDimension, topN: number, enabled = true) {
   const read = question && enabled ? planBreakdown(question, dimension, topN) : null
-  const query = usePlanned(read, { keepPrevious: true })
-  // The rows of another grouping are no placeholder for this one.
-  const stale = query.isPlaceholderData && query.data?.dimension !== dimension
-  return { ...query, data: stale ? undefined : query.data }
+  return usePlanned(read, { keepRows: true })
 }
 
 export function useCompanyAnalysisSeries(question: ResolvedQuestion | null, release: CompanyAnalysisRelease | undefined, enabled = true) {

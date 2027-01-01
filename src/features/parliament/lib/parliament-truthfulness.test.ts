@@ -177,6 +177,17 @@ describe("bill event dates render date-only", () => {
 });
 
 describe("historical mandate periods do not say present", () => {
+  it("prints the day of a mandate as the source gives it, west of Romania too", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      expect(formatMemberMandatePeriod("2024-12-21", "2025-12-18")).toBe("21 decembrie 2024 – 18 decembrie 2025");
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it("uses the recorded end date when the start date is unavailable", () => {
     expect(formatMemberMandatePeriod(undefined, "2025-12-18")).toBe(
       "Încheiat la 18 decembrie 2025",
@@ -552,7 +563,30 @@ describe("who initiated a bill has ONE producer, and it is the evidence", () => 
     );
     expect(detail.initiator.type).toBe("parlamentar");
     expect(detail.initiator.departmentName).toBeUndefined();
-    expect(detail.initiator.memberName).toBeUndefined();
+    expect(detail.initiator.members).toEqual([]);
+  });
+
+  it("never names the Government when members are listed, whatever the source calls the bill", () => {
+    // PARL-EBJ4: the Chamber prints "Proiect de Lege" on members' bills too, and the server gives no classification there.
+    const members = ["Unu Ana", "Doi Ion", "Trei Eva", "Patru Dan"].map((fullName, i) => ({ mandateKey: `2:2024:${i}`, fullName, groupName: null }));
+    const detail = mapBillDetail(
+      billRaw({ title: "Proiect de Lege X", billType: "Proiect de Lege X", initiatorType: null, initiators: members }),
+    );
+    expect(detail.billType).toBe("parlamentar");
+    expect(detail.initiator).toEqual({
+      type: "parlamentar",
+      memberCount: 4,
+      members: [
+        { memberId: "2:2024:0", memberName: "Unu Ana" },
+        { memberId: "2:2024:1", memberName: "Doi Ion" },
+        { memberId: "2:2024:2", memberName: "Trei Eva" },
+      ],
+    });
+  });
+
+  it("keeps the Government for a \"Proiect de Lege\" without listed members", () => {
+    const detail = mapBillDetail(billRaw({ title: "Proiect de Lege X", billType: "Proiect de Lege X", initiators: [] }));
+    expect(detail.initiator).toEqual({ type: "guvern", departmentName: "Guvernul României" });
   });
 
   it("keeps the classification and the rule that produced it together", () => {

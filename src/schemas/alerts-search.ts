@@ -41,17 +41,18 @@ export type AlertView = LazyOutput<typeof alertViewEnum>;
 export const alertEditorModeEnum = lazySchema(() => z.enum(['create', 'edit']));
 export type AlertEditorMode = LazyOutput<typeof alertEditorModeEnum>;
 
+// An unknown view or mode, or a number to copy from, opens the page's first state: a failure here is a 500 for the whole page.
 export const alertUrlStateSchema = lazySchema(() => z.object({
   alert: alertSchema.schema().default(() => alertSchema.schema().parse({})),
-  view: alertViewEnum.schema().default('overview'),
-  mode: alertEditorModeEnum.schema().default('edit'),
+  view: alertViewEnum.schema().default('overview').catch('overview'),
+  mode: alertEditorModeEnum.schema().default('edit').catch('edit'),
 }).describe('Router search schema used when creating or editing alerts.'));
 
 export type AlertUrlState = LazyOutput<typeof alertUrlStateSchema>;
 
 export const newAlertSearchSchema = lazySchema(() => z.object({
   alert: alertSchema.schema().optional(),
-  view: alertViewEnum.schema().default('overview'),
-  copyFrom: z.string().optional(),
+  view: alertViewEnum.schema().default('overview').catch('overview'),
+  copyFrom: z.string().optional().catch(undefined),
   preset: alertSchema.schema().partial().optional(),
 }));

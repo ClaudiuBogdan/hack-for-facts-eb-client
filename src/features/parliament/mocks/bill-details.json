@@ -16,6 +16,10 @@
       "type": "guvern",
       "departmentName": "Ministerul Finanțelor"
     },
+    "currentText": {
+      "label": "Forma adoptată de Cameră",
+      "url": "https://www.cdep.ro/pls/legis/legis_pck.htp_act?ida=3"
+    },
     "documents": [
       {
         "documentId": "pl-x-2026-buget-doc-1",
@@ -175,8 +179,8 @@
     "summary": "Inițiativă parlamentară care introduce măsuri de transparență în contractele de consum, consolidarea mecanismelor de soluționare alternativă a litigiilor și sancțiuni pentru practici comerciale înșelătoare.",
     "initiator": {
       "type": "parlamentar",
-      "memberId": "dep-001",
-      "memberName": "Maria Popescu"
+      "memberCount": 1,
+      "members": [{ "memberId": "dep-001", "memberName": "Maria Popescu" }]
     },
     "documents": [
       {

@@ -1,5 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { entitySearchSchema } from '@/components/entities/validation'
 import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo'
+import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
+import { USER_CURRENCY_STORAGE_KEY, USER_INFLATION_ADJUSTED_STORAGE_KEY } from '@/lib/user-preferences'
+import { Route } from '@/routes/entities.$cui'
+import { DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { buildEntityWebMcpTools, readObservedEntityDetails, type EntityWebMcpContext } from './entity-webmcp-tools'
 
@@ -77,15 +82,46 @@ describe('buildEntityWebMcpTools', () => {
       view: { year: 2025, period: 'YEAR', currency: 'RON' },
       figures: { revenue: 100, spending: 90, balance: 10 },
       partialYear: false,
-      url: 'https://transparenta.eu/entities/4267117?year=2025',
-      markdownUrl: 'https://transparenta.eu/entities/4267117.md?year=2025',
+      url: 'https://transparenta.eu/entities/4267117?year=2025&period=YEAR&normalization=total&currency=RON&inflation_adjusted=false',
+      markdownUrl: 'https://transparenta.eu/entities/4267117.md?year=2025&period=YEAR&normalization=total&currency=RON&inflation_adjusted=false',
     })
     expect(JSON.stringify(result)).not.toContain('Not on the page')
   })
 
+  it('names the base of the population it gives: by domicile, on the budget view and on the INS tab', async () => {
+    // No table: Bucharest's sectors, such as this page's own city, are not in INS's table POP107D.
+    const sources = ['Budget execution reports of public entities, published by the Ministry of Finance', 'Population by domicile on 1 January: INS']
+    const budget = tools()
+    const ins = tools({ search: { view: 'ins' }, readDetails: () => undefined, readIdentity: () => ({ uat: { population: 2124150 } as never, annualPopulation: { year: 2025, population: 2124150 } as never }) })
+    for (const { byName, signal } of [budget, ins]) {
+      const result = (await byName('get_entity_summary').execute({}, { signal })) as { readonly sources: readonly string[] }
+      expect(result.sources).toEqual(sources)
+      expect(JSON.stringify(result)).not.toMatch(/resident|POP107D/iu)
+    }
+  })
+
+  it('names that base under the evolution too, when its amounts are per inhabitant', async () => {
+    const perInhabitant = (points: Array<[string, number]>) => ({ ...series(points), yAxis: { name: 'A', type: 'FLOAT' as const, unit: 'RON/capita' } })
+    const details = { cui: '4267117', name: 'MUNICIPIUL BUCURESTI', totalIncome: 100, totalExpenses: 90, budgetBalance: 10, incomeTrend: perInhabitant([['2025', 100]]), expenseTrend: perInhabitant([['2025', 90]]), balanceTrend: perInhabitant([['2025', 10]]) }
+    const { byName, signal } = tools({ search: { year: 2025, normalization: 'per_capita' }, readDetails: () => details as never })
+
+    expect(await byName('get_entity_budget_evolution').execute({}, { signal })).toMatchObject({ unit: 'RON/capita', perInhabitantBase: 'Population by domicile on 1 January: INS' })
+    // In total amounts the answer has no such field.
+    expect(await tools().byName('get_entity_budget_evolution').execute({}, { signal })).not.toHaveProperty('perInhabitantBase')
+    expect(tools().byName('get_entity_budget_evolution').description).toContain('`perInhabitantBase`')
+  })
+
+  it('names the tab the page shows, never an unknown word of the address', async () => {
+    const { byName, signal } = tools({ search: { view: 'other-word' } })
+    const result = await byName('get_entity_summary').execute({}, { signal })
+
+    expect(result).toMatchObject({ view: { tab: 'main-info' } })
+    expect(JSON.stringify(result)).not.toContain('other-word')
+  })
+
   it('keeps the explicit scope on both citations and drops unrelated keys', async () => {
     const { byName, signal } = tools({ search: { year: 2024, report_type: 'DETAILED', main_creditor_cui: '4267117', inflation_adjusted: false, other: 'ignored' } })
-    const suffix = '?year=2024&report_type=DETAILED&main_creditor_cui=4267117&inflation_adjusted=false'
+    const suffix = '?year=2024&period=YEAR&report_type=DETAILED&main_creditor_cui=%224267117%22&normalization=total&currency=RON&inflation_adjusted=false'
     expect(await byName('get_entity_summary').execute({}, { signal })).toMatchObject({
       url: 'https://transparenta.eu/entities/4267117' + suffix,
       markdownUrl: 'https://transparenta.eu/entities/4267117.md' + suffix,
@@ -119,7 +155,7 @@ describe('buildEntityWebMcpTools', () => {
     expect(await byName('get_entity_summary').execute({}, { signal })).toMatchObject({
       view: { year: 2025, period: 'YEAR', month: null, currency: 'RON', inflationAdjusted: false },
       figures: null, executionSource: null, status: 'loading',
-      url: 'https://transparenta.eu/entities/4267117?year=2025',
+      url: 'https://transparenta.eu/entities/4267117?year=2025&period=YEAR&normalization=total&currency=RON&inflation_adjusted=false',
     })
   })
 
@@ -129,11 +165,21 @@ describe('buildEntityWebMcpTools', () => {
     expect(await byName('get_entity_budget_evolution').execute({}, { signal })).toEqual({
       status: 'ready',
       unit: 'RON',
+      priceBaseYear: null,
       periods: [
         { period: '2025', revenue: 100, spending: 90, balance: 10, partial: false },
         { period: '2026', revenue: 70, spending: 60, balance: 10, partial: true },
       ],
+      url: 'https://transparenta.eu/entities/4267117?year=2025&period=YEAR&normalization=total&currency=RON&inflation_adjusted=false',
     })
+  })
+
+  it('in a year with no price index yet, cites current prices for the totals and constant ones for the evolution', async () => {
+    const details = { cui: '4267117', name: 'MUNICIPIUL BUCURESTI', totalIncome: 70, totalExpenses: 60, budgetBalance: 10, notInflationAdjustedYear: 2026, cpiBaseYear: 2025, incomeTrend: series([['2025', 100]]), expenseTrend: series([['2025', 90]]), balanceTrend: series([['2025', 10]]) }
+    const { byName, signal } = tools({ search: { year: 2026, inflation_adjusted: true }, readDetails: () => details as never })
+
+    expect(await byName('get_entity_summary').execute({}, { signal })).toMatchObject({ view: { inflationAdjusted: false, priceBaseYear: null }, url: expect.stringContaining('inflation_adjusted=false') })
+    expect(await byName('get_entity_budget_evolution').execute({}, { signal })).toMatchObject({ priceBaseYear: 2025, url: expect.stringMatching(/year=2026&.*inflation_adjusted=true$/u) })
   })
 
   it('marks a year partial until the details read has all its months, also in January', async () => {
@@ -195,7 +241,8 @@ describe('buildEntityWebMcpTools', () => {
     const result = (await byName('get_entity_summary').execute({}, { signal })) as Record<string, unknown> & { entity: Record<string, unknown> }
 
     expect(result.entity.population).toEqual({ value: 2124150, year: 2025 })
-    expect(result.url).toBe('https://transparenta.eu/entities/4267117?view=ins')
+    // The year of that population is part of the address.
+    expect(result.url).toBe(`https://transparenta.eu/entities/4267117?view=ins&year=${DEFAULT_SELECTED_YEAR}&period=YEAR&normalization=total&currency=RON&inflation_adjusted=false`)
     expect(result.markdownUrl).toBeNull()
     expect(result.figures).toBeNull()
   })
@@ -228,5 +275,125 @@ describe('buildEntityWebMcpTools', () => {
     await expect(byName('get_entity_summary').execute({ extra: 1 }, { signal })).rejects.toThrow(/Invalid input/u)
     expect(navigate).toHaveBeenCalledWith({ cui: '4305857', search: { lang: 'en' } })
     await expect(byName('open_entity').execute({ cui: 'abc' }, { signal })).rejects.toThrow(/Not a CUI/u)
+  })
+})
+
+type Reader = { readonly currency: 'RON' | 'EUR' | 'USD'; readonly adjusted: boolean }
+type Read = Readonly<Record<string, unknown>>
+
+/** The reader's own settings, as the page saves them. */
+function savedBy(reader: Reader | null) {
+  window.localStorage.clear()
+  if (!reader) return
+  window.localStorage.setItem(USER_CURRENCY_STORAGE_KEY, JSON.stringify(reader.currency))
+  window.localStorage.setItem(USER_INFLATION_ADJUSTED_STORAGE_KEY, JSON.stringify(reader.adjusted))
+}
+
+/** What the page reads for an address: the router's parser, the route's schema and the route's own loader, with that reader's settings. */
+async function readBy(reader: Reader | null, query: string, ownReportType: string): Promise<Read> {
+  savedBy(reader)
+  const details = { cui: '4267117', name: 'X', default_report_type: ownReportType }
+  const queryClient = { ensureQueryData: async () => details, getQueryData: () => details, getQueryState: () => undefined }
+  const load = Route.options.loader as unknown as (input: unknown) => Promise<{ readonly entityPageBootstrap: { readonly exactQueryInputs: { readonly entityDetails: Read } } }>
+  const loaded = await load({
+    context: { queryClient },
+    params: { cui: '4267117' },
+    location: { search: entitySearchSchema.parse(parseAppSearch(query)) },
+    abortController: new AbortController(),
+  })
+  return loaded.entityPageBootstrap.exactQueryInputs.entityDetails
+}
+
+describe('the address get_entity_summary gives as the source of its figures', () => {
+  afterEach(() => window.localStorage.clear())
+
+  const NOMINAL_LEI: Reader = { currency: 'RON', adjusted: false }
+  const ADJUSTED_EURO: Reader = { currency: 'EUR', adjusted: true }
+  const summaryOf = async (query: string, details: Read = {}) => {
+    const { byName, signal } = tools({
+      search: entitySearchSchema.parse(parseAppSearch(query)),
+      locale: query.includes('lang=en') ? 'en' : 'ro',
+      readDetails: () => ({ cui: '4267117', name: 'X', totalIncome: 100, totalExpenses: 90, budgetBalance: 10, default_report_type: 'PRINCIPAL_AGGREGATED', ...details }) as never,
+    })
+    return (await byName('get_entity_summary').execute({}, { signal })) as {
+      readonly url: string
+      readonly markdownUrl: string
+      readonly view: Read
+    }
+  }
+  const queryOf = (url: string) => new URL(url).search
+
+  // The address on screen, the report the page reads for it, who reads it, and who opens the answer's address later.
+  const CASES: ReadonlyArray<readonly [name: string, query: string, report: string, reader: Reader | null, opener: Reader]> = [
+    ['a bare address', '', 'PRINCIPAL_AGGREGATED', null, ADJUSTED_EURO],
+    ['nominal lei by the address', '?year=2024&currency=RON&inflation_adjusted=false', 'DETAILED', ADJUSTED_EURO, ADJUSTED_EURO],
+    ["the reader's own euro and constant prices", '?year=2024', 'PRINCIPAL_AGGREGATED', ADJUSTED_EURO, NOMINAL_LEI],
+    ['a value the page cannot read', '?year=2024&currency=XYZ', 'PRINCIPAL_AGGREGATED', ADJUSTED_EURO, NOMINAL_LEI],
+    ['an older euro alias', '?year=2023&normalization=total_euro', 'SECONDARY_AGGREGATED', NOMINAL_LEI, { currency: 'USD', adjusted: true }],
+    ['per inhabitant by an older euro alias', '?year=2023&normalization=per_capita_euro', 'PRINCIPAL_AGGREGATED', null, { currency: 'USD', adjusted: true }],
+    ['a quarter the address does not name', '?year=2025&period=QUARTER', 'PRINCIPAL_AGGREGATED', null, ADJUSTED_EURO],
+    ['a month of one digit', '?year=2025&period=MONTH&month=03', 'PRINCIPAL_AGGREGATED', null, ADJUSTED_EURO],
+    ['a month of two digits', '?year=2025&period=MONTH&month=11', 'PRINCIPAL_AGGREGATED', null, ADJUSTED_EURO],
+    ['a report and a creditor', '?year=2024&report_type=DETAILED&main_creditor_cui=4305857', 'DETAILED', null, ADJUSTED_EURO],
+    ['a report by its commitments name', '?year=2024&report_type=COMMITMENT_SECONDARY_AGGREGATED', 'SECONDARY_AGGREGATED', null, ADJUSTED_EURO],
+    ['the evolution as growth, in English', '?year=2024&show_period_growth=true&lang=en', 'PRINCIPAL_AGGREGATED', null, ADJUSTED_EURO],
+  ]
+
+  it.each(CASES)('opens what was read, for a reader with other settings: %s', async (_name, query, report, reader, opener) => {
+    // The control: the page itself reads this for the address on screen.
+    const read = await readBy(reader, query, report)
+    const { url, markdownUrl } = await summaryOf(query, { default_report_type: report })
+
+    // Another report would be the institution's own one, if the address left it open.
+    const other = report === 'DETAILED' ? 'PRINCIPAL_AGGREGATED' : 'DETAILED'
+    expect(await readBy(opener, queryOf(url), other)).toEqual(read)
+    expect(queryOf(markdownUrl)).toBe(queryOf(url))
+  })
+
+  it.each(CASES)('is written as the router writes it, so opening it moves nowhere: %s', async (_name, query, report, reader) => {
+    savedBy(reader)
+    const { url } = await summaryOf(query, { default_report_type: report })
+    const raw = parseAppSearch(queryOf(url))
+
+    // The server's own check: the address read, validated and written again.
+    expect(stringifyAppSearch({ ...raw, ...entitySearchSchema.parse(raw) })).toBe(queryOf(url))
+    expect(Object.keys(raw)).toEqual(expect.arrayContaining(['year', 'period', 'report_type', 'normalization', 'currency', 'inflation_adjusted']))
+  })
+
+  it('names every setting in one order, the default ones too', async () => {
+    expect((await summaryOf('')).url).toBe(
+      `https://transparenta.eu/entities/4267117?year=${DEFAULT_SELECTED_YEAR}&period=YEAR&report_type=PRINCIPAL_AGGREGATED&normalization=total&currency=RON&inflation_adjusted=false`,
+    )
+    expect((await summaryOf('?lang=en&main_creditor_cui=4305857&month=11&period=MONTH&currency=EUR&year=2025')).url).toBe(
+      'https://transparenta.eu/entities/4267117?year=2025&period=MONTH&month=%2211%22&report_type=PRINCIPAL_AGGREGATED&main_creditor_cui=%224305857%22&normalization=total&currency=EUR&inflation_adjusted=false&lang=en',
+    )
+  })
+
+  it('names current prices for a year with no price index yet, whatever was asked', async () => {
+    savedBy(ADJUSTED_EURO)
+    const { url, view } = await summaryOf('?year=2026', { notInflationAdjustedYear: 2026, cpiBaseYear: 2025 })
+
+    expect(view).toMatchObject({ currency: 'EUR', inflationAdjusted: false, priceBaseYear: null })
+    expect(await readBy(ADJUSTED_EURO, queryOf(url), 'DETAILED')).toMatchObject({ inflation_adjusted: false, currency: 'EUR' })
+  })
+
+  it('says which report and creditor were read, also when the address does not', async () => {
+    expect((await summaryOf('', { default_report_type: 'SECONDARY_AGGREGATED' })).view).toMatchObject({ reportType: 'SECONDARY_AGGREGATED', mainCreditorCui: null })
+    expect((await summaryOf('?report_type=DETAILED&main_creditor_cui=4305857', { default_report_type: 'DETAILED' })).view).toMatchObject({
+      reportType: 'DETAILED',
+      mainCreditorCui: '4305857',
+    })
+  })
+
+  it('says what no address can keep: the year of the constant prices', async () => {
+    expect((await summaryOf('?year=2024&inflation_adjusted=true', { cpiBaseYear: 2025 })).view).toMatchObject({ inflationAdjusted: true, priceBaseYear: 2025 })
+  })
+
+  it('copies nothing else from the address', async () => {
+    const { url } = await summaryOf('?view=overview&expenseSearch=popescu&main_creditor_cui=abc&treemap_path=65&utm_source=x&year=2025')
+
+    expect(Object.keys(parseAppSearch(queryOf(url)))).toEqual(['year', 'period', 'report_type', 'normalization', 'currency', 'inflation_adjusted'])
+    const { byName, signal } = tools({ search: { view: 'popescu' } })
+    expect(await byName('get_entity_summary').execute({}, { signal })).toMatchObject({ url: expect.not.stringContaining('popescu') })
   })
 })

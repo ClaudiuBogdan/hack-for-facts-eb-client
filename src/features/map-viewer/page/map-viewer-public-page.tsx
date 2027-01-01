@@ -30,7 +30,7 @@ import { createMapViewerZoomHandle } from '../map/map-viewer-zoom'
 import { resolveUnusualK } from '@/features/map-analysis/components/unusual-k'
 import type { MapAnalysisReader, MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report'
 import { mapSeriesIdOf, resolveAnalysisSeriesId } from '../model/map-analysis-input'
-import type { MapViewerModel } from '../model/map-viewer-model'
+import { isActiveSeriesRefused, type MapViewerModel } from '../model/map-viewer-model'
 import { isFailedMapValuesQuery } from '../model/map-viewer-values-queries'
 import { MapViewerAnalysis, type MapViewerAnalysisProps } from './map-viewer-analysis'
 import type { ViewerBody } from './map-viewer-body'
@@ -53,7 +53,7 @@ import {
   type MapViewerPageView,
 } from './map-viewer-page-search'
 import { publicMapDocumentTitle } from './map-viewer-public-head'
-import { PAGE_FRAME } from './map-viewer-public-page-pending'
+import { MapViewerPublicPagePending, PAGE_FRAME } from './map-viewer-public-page-pending'
 import { MapAnalyticsPublicMapUnavailable } from './map-viewer-public-unavailable'
 import { useMapViewerPage } from './use-map-viewer-page'
 
@@ -142,20 +142,20 @@ export function SelectionScopeWatch({
   return null
 }
 
-/** The values failed while the map itself was read: a small mark and the words, beside the mounted viewer. */
+/** The values failed while the map itself was read: a small mark and the words. */
 export function ValuesFailed({ className }: Readonly<{ className?: string }>) {
   return (
     <p role="alert" className={cn('flex items-center gap-2 text-sm', className)}>
       <span className="size-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
-      <span className="min-w-0 truncate">{t`The map could not be loaded. Try again later.`}</span>
+      <span className="min-w-0 truncate">{t`The map could not be loaded.`}</span>
     </p>
   )
 }
 
 /**
- * A failed values request in the Table or the Analysis view, at every width: what failed, and a retry of the failed
- * requests behind it (the series data, the population and its shapes; `isFailedMapValuesQuery`). The map view says it
- * in its title card from `md`.
+ * A failed values request, in every view and at every width: what failed, and a retry of the failed requests behind it
+ * (the series data, the population and its shapes; `isFailedMapValuesQuery`). In the map view it is a card in the
+ * middle of the map, where „Loading data…" was (owner, 29 Dec).
  */
 function ValuesFailedState({ mapViewType, className }: Readonly<{ mapViewType: MapViewerModel['mapViewType']; className?: string }>) {
   const queryClient = useQueryClient()
@@ -297,9 +297,7 @@ export function MapViewerPageShell({
         setDrawerOpener(opener)
         setDrawerOpen(true)
       }}
-    >
-      {viewer && onMap && model.status === 'error' ? <ValuesFailed className="mt-1 hidden text-xs md:flex" /> : null}
-    </MapViewerTitleCard>
+    />
   )
 
   const details = selected ? <MapViewerDetails model={model} selected={selected} onClose={close} placement="overlay" className={DETAILS_CARD} /> : null
@@ -387,6 +385,16 @@ export function MapViewerPageShell({
                   tapTooltip={false}
                 />
               ) : null}
+              {onMap && model.status === 'error' ? (
+                <div className={cn('pointer-events-none absolute inset-0 grid place-items-center', panelOpen && 'md:pr-93')}>
+                  <ValuesFailedState mapViewType={model.mapViewType} className={cn(CARD, 'pointer-events-auto px-5 py-4')} />
+                </div>
+              ) : null}
+              {onMap && model.status === 'ready' && isActiveSeriesRefused(model) ? (
+                <div className={cn('pointer-events-none absolute inset-0 grid place-items-center', panelOpen && 'md:pr-93')}>
+                  <p role="status" className={cn(CARD, 'px-5 py-4 text-sm')}>{t`Serie indisponibilă`}</p>
+                </div>
+              ) : null}
               {!onMap && model.status === 'error' ? besideCards(topClear, <ValuesFailedState mapViewType={model.mapViewType} className={inColumn ? 'md:max-w-5xl' : undefined} />) : null}
               {shownView === 'table' && model.status !== 'error'
                 ? besideCards(topClear, <MapViewerTable model={model} mode="page" height={PAGE_MAP_HEIGHT} selected={selected} onSelect={onSelectedChange} />)
@@ -445,14 +453,15 @@ export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavai
   const queryClient = useQueryClient()
   // The route's head names the map on the server path; after a client navigation the page names the tab itself.
   // An unavailable map (unpublished since the cache read it) no longer names the tab.
+  // One not read yet has no name to give it.
   const unavailable = body === 'unavailable'
-  useClientDocumentTitle(model.title && !unavailable ? publicMapDocumentTitle(model.title, i18n) : null)
+  const available = body === 'viewer'
+  useClientDocumentTitle(model.title && available ? publicMapDocumentTitle(model.title, i18n) : null)
   useEffect(() => {
     if (unavailable) onUnavailable?.()
   }, [unavailable, onUnavailable])
   // The map shown (a republished map read after a cached 404, a read that failed and succeeded on its retry): the
   // route makes its head again if it had none (Astra r2 3).
-  const available = body === 'viewer'
   useEffect(() => {
     if (available) onAvailable?.()
   }, [available, onAvailable])
@@ -534,6 +543,8 @@ export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavai
     const retry = () => void queryClient.refetchQueries({ queryKey: publicMapQueryKey(publicId) })
     return <MapAnalyticsPublicMapUnavailable isNotFound={body === 'unavailable'} onRetry={retry} />
   }
+  // Not read yet: the frame the route shows while it waits, never the views of an untitled map.
+  if (body === 'place') return <MapViewerPublicPagePending />
 
   // Leaving Analysis on a series of the report's default rule that the map would not show for this address: the series
   // goes into the address with the view, so the map and the table stay on it.

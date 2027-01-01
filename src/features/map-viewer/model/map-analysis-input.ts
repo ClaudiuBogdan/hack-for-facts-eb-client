@@ -193,7 +193,7 @@ export function resolveAnalysisSeriesId(
  * its own data changes (the report's statistics and canvases are memoised on them).
  */
 export function useMapAnalysisInput(model: MapViewerModel, names: ReadonlyMap<string, MapViewerUatName>): MapAnalysisInput {
-  const { series: modelSeries, activeGroupWorkspace, groupAggregates, status, activeSeriesId, bins, valuesBySiruta } = model
+  const { refusedSeriesIds, series: modelSeries, activeGroupWorkspace, groupAggregates, status, activeSeriesId, bins, valuesBySiruta } = model
   const { domainsBySeriesId, unfilteredValuesBySeriesId } = model.tableData
   const allSeries = model.mapState.series
   const series = useMemo(() => reportSeriesOf({ series: modelSeries, domainsBySeriesId, allSeries }), [allSeries, domainsBySeriesId, modelSeries])
@@ -217,7 +217,7 @@ export function useMapAnalysisInput(model: MapViewerModel, names: ReadonlyMap<st
   const hasValueFilters = model.mapState.valueFilters.rules.some((rule) => rule.enabled)
   const sourceLabel = mapViewerSource(model).text
   return useMemo<MapAnalysisInput>(
-    () => ({ series, activeSeriesId, vectors, uatMeta, placeKind, groups, classBand, hasValueFilters, sourceLabel }),
-    [activeSeriesId, classBand, groups, hasValueFilters, placeKind, series, sourceLabel, uatMeta, vectors],
+    () => ({ series, activeSeriesId, vectors, uatMeta, placeKind, groups, classBand, hasValueFilters, refusedSeriesIds, sourceLabel }),
+    [activeSeriesId, classBand, groups, hasValueFilters, placeKind, refusedSeriesIds, series, sourceLabel, uatMeta, vectors],
   )
 }

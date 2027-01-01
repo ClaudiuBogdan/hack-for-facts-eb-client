@@ -1,7 +1,7 @@
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, Download, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
@@ -11,7 +11,6 @@ import { getParliamentVoteSummary } from '../api/parliament-api-sync'
 import {
   formatBillDate,
   formatBillUpdatedAt,
-  getChamberLabel,
 } from '../lib/formatting'
 import {
   getBillCurrentStageLabel,
@@ -32,12 +31,7 @@ import { BillLawName } from './bill-law-name'
 import { billDetailCardClassName, billDetailSectionTitleClassName } from '../lib/bill-detail-theme'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { AiSummaryCard } from './ai-summary-card'
-import { ParliamentChamberMark } from './parliament-hub-panel'
 import { VoteChamberVoteCard } from './vote-chamber-vote-card'
-import {
-  PARLIAMENT_CAMERA_MARK,
-  PARLIAMENT_SENAT_MARK,
-} from '../lib/hub-theme'
 
 type Props = {
   readonly bill: ParliamentBillDetail
@@ -90,11 +84,6 @@ function BillProcedureFact({
 /** Detalii tab — main bill overview matching UK Parliament Details layout */
 export function BillDetailsTab({ bill }: Props) {
   const locale = useParliamentLocale()
-  const currentDocument = bill.documents[bill.documents.length - 1]
-  const originColor =
-    bill.originatingChamber === 'camera'
-      ? PARLIAMENT_CAMERA_MARK
-      : PARLIAMENT_SENAT_MARK
   // Keep each summary PAIRED with its edge role: the cards all carry the bill's
   // own title, so the role and the chamber are the only things that tell a
   // procedural division apart from the final vote.
@@ -167,6 +156,10 @@ export function BillDetailsTab({ bill }: Props) {
     ? getInitiatorClassificationLabel(bill.initiatorClassification)
     : undefined
   const classificationMethod = getInitiatorMethodExplanation(bill.initiatorClassification?.method)
+  const initiators = bill.initiator.members ?? []
+  const initiatorCount = bill.initiator.memberCount ?? initiators.length
+  const oneInitiator = initiatorCount === 1 ? initiators[0] : undefined
+  const otherInitiators = initiatorCount - initiators.length
   const senateCod = bill.senateCod
   const governmentRegistration = bill.governmentRegistration
   // The law-milestone line, worded here in the page's language. The mapper also writes it into `summary` in
@@ -305,15 +298,15 @@ export function BillDetailsTab({ bill }: Props) {
               <ChevronRight className="h-5 w-5 text-parliament-muted" aria-hidden />
             </div>
           ) : null}
-          {bill.initiator.memberId && bill.initiator.memberName ? (
+          {oneInitiator ? (
             <Link
               to="/parlament/membri/$memberId"
               search={parliamentSiteKeys as never}
-              params={{ memberId: bill.initiator.memberId }}
+              params={{ memberId: oneInitiator.memberId }}
               className="flex items-center gap-4 px-5 py-4 hover:bg-parliament-surface focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parliament-focus"
             >
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-parliament-surface text-sm font-bold text-parliament-muted">
-                {bill.initiator.memberName
+                {oneInitiator.memberName
                   .split(' ')
                   .map((part) => part[0])
                   .join('')
@@ -321,13 +314,36 @@ export function BillDetailsTab({ bill }: Props) {
               </div>
               <div>
                 <p className="text-base font-bold text-parliament-link underline-offset-2 hover:underline">
-                  {bill.initiator.memberName}
+                  {oneInitiator.memberName}
                 </p>
                 <p className="text-sm text-parliament-muted">
                   {t`Inițiator parlamentar`}
                 </p>
               </div>
             </Link>
+          ) : null}
+          {!oneInitiator && initiators.length > 0 ? (
+            <div className="px-5 py-4">
+              <p className="text-base font-bold text-parliament-fg">
+                {plural(initiatorCount, { one: '# parlamentar', few: '# parlamentari', other: '# de parlamentari' })}
+              </p>
+              <p className="mt-1 text-sm leading-6 text-parliament-muted">
+                {initiators.map(({ memberId, memberName }, index) => (
+                  <Fragment key={memberId}>
+                    {index > 0 ? ', ' : null}
+                    <Link
+                      to="/parlament/membri/$memberId"
+                      search={parliamentSiteKeys as never}
+                      params={{ memberId }}
+                      className="text-parliament-link underline underline-offset-2 hover:text-parliament-link-hover"
+                    >
+                      {memberName}
+                    </Link>
+                  </Fragment>
+                ))}
+                {otherInitiators > 0 ? <> {plural(otherInitiators, { one: 'și încă unul', few: 'și încă #', other: 'și încă #' })}</> : null}
+              </p>
+            </div>
           ) : null}
           {/*
             A parliamentary bill whose initiators we could not resolve to member
@@ -340,7 +356,7 @@ export function BillDetailsTab({ bill }: Props) {
             member profiles. "The source does not allow us to identify them"
             would be an unproven claim about the source.
           */}
-          {!bill.initiator.departmentName && !bill.initiator.memberName ? (
+          {!bill.initiator.departmentName && initiators.length === 0 ? (
             <p className="px-5 py-4 text-sm text-parliament-muted">
               {t`Nu am putut lega inițiatorii acestui proiect de fișele de parlamentar din baza noastră.`}
             </p>
@@ -489,60 +505,22 @@ export function BillDetailsTab({ bill }: Props) {
         </section>
       ) : null}
 
-      {currentDocument ? (
+      {bill.currentText ? (
         <section>
           <h2 className={billDetailSectionTitleClassName}>{t`Versiunea curentă a proiectului`}</h2>
           <div className={cn(billDetailCardClassName, 'mt-4 max-w-3xl overflow-hidden')}>
             <div className="flex flex-col gap-4 border-l-4 border-parliament-link p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-base font-bold text-parliament-resource">{currentDocument.label}</p>
-                {currentDocument.versionLabel ? (
-                  <p className="mt-1 text-sm text-parliament-muted">
-                    {currentDocument.versionLabel}
-                  </p>
-                ) : null}
-              </div>
+              <p className="text-base font-bold text-parliament-resource">{bill.currentText.label}</p>
               <Button
                 asChild
                 variant="outline"
                 className="rounded-none border-2 border-parliament-link text-parliament-link hover:bg-parliament-link/5"
               >
-                <a href={currentDocument.url} target="_blank" rel="noopener noreferrer">
+                <a href={bill.currentText.url} target="_blank" rel="noopener noreferrer">
                   <Download className="mr-2 h-4 w-4" />
                   {t`Descarcă document`}
                 </a>
               </Button>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-parliament-border px-5 py-3">
-              {currentDocument.publishedAt ? (
-                <p className="text-sm text-parliament-muted">
-                  {formatBillDate(currentDocument.publishedAt, locale)}
-                </p>
-              ) : (
-                <span />
-              )}
-              {currentDocument.chamber ? (
-                <div className="flex items-center gap-2">
-                  <ParliamentChamberMark
-                    color={
-                      currentDocument.chamber === 'camera'
-                        ? PARLIAMENT_CAMERA_MARK
-                        : PARLIAMENT_SENAT_MARK
-                    }
-                    className="mt-0"
-                  />
-                  <span className="text-sm text-parliament-muted">
-                    {getChamberLabel(currentDocument.chamber)}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <ParliamentChamberMark color={originColor} className="mt-0" />
-                  <span className="text-sm text-parliament-muted">
-                    {getChamberLabel(bill.originatingChamber)}
-                  </span>
-                </div>
-              )}
             </div>
           </div>
         </section>

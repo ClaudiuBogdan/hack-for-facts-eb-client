@@ -11,6 +11,7 @@ import {
   romanianNeedsDe,
   shouldNameRecord,
   sourceRecordShortLabel,
+  billStagesViewSearch,
 } from './bill-stages-view'
 
 const step = (
@@ -257,5 +258,15 @@ describe('chronologySpanDays', () => {
       ['cd'],
     )
     expect(chronologySpanDays(entries)).toBeUndefined()
+  })
+})
+
+describe('billStagesViewSearch', () => {
+  it('keeps the language when the view changes, and only that', () => {
+    const english = { lang: 'en', vedere: 'camere', altceva: 'x' }
+    expect(billStagesViewSearch('fise')(english)).toEqual({ vedere: 'fise', lang: 'en' })
+    // The default view leaves no param of its own behind: the plain address stays the canonical one.
+    expect(billStagesViewSearch('cronologic')(english)).toEqual({ lang: 'en' })
+    expect(billStagesViewSearch('cronologic')({ vedere: 'fise' })).toEqual({})
   })
 })

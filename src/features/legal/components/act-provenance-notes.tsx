@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 import { AlertTriangle, Info } from 'lucide-react'
 import type { LegalActDetail } from '@/schemas/legal'
-import { hasSummaryContent, headPublication } from '../lib/act-facts'
+import { hasSummaryContent, headPublication, isStatusReadInTexts } from '../lib/act-facts'
 import { repealSaid } from '../lib/act-repeal'
 import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { isWithheld } from '../lib/act-withheld'
@@ -56,8 +56,7 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
   const clause = reviewedRepealOf(act.actId)?.clause
   // Where the status comes from (owner, 24 December 2026): read in the texts, the Portal's own mark for any other repealed
   // act (the server keeps no repeal that only a link states), or derived. An act with no known status shows none to explain.
-  const signal = act.statusEvidence?.signal
-  const readInTexts = signal === 'held_text' || signal === 'reviewed_text'
+  const readInTexts = isStatusReadInTexts(act)
   const hasNoStatus = act.status === null || isUnknownStatus(act.status)
 
   const notes: ReadonlyArray<{

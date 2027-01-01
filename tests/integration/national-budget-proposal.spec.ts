@@ -6,7 +6,7 @@ import { waitForHydration } from '../utils/test-helpers'
 
 const route = '/national-budget/2027/proiect'
 const proposalAsset =
-  /\/(?:national-budget\.2027\.proiect(?:\.lazy)?[-.]|proposal(?:\.[\w-]+)?[-.]|budget-proposal\.|budget\.json$|(?:Besley|SofiaSans\w*)[-.])/u
+  /\/(?:national-budget\.2027\.proiect(?:\.lazy)?[-.]|proposal(?:\.[\w-]+)?[-.]|budget-proposal\.|budget\.json$|filing-2027[-.]|verify-totals[-.]|(?:Besley|SofiaSans\w*)[-.])/u
 
 test('the landing page requests no proposal data, chart, translations or stylesheet', async ({ page }) => {
   const proposalFiles: string[] = []
@@ -312,4 +312,76 @@ test.describe('server rendering', () => {
     await budget.locator('#tabel').getByRole('link', { name: 'Învățământ', exact: true }).click()
     await expect(budget.locator('#alocari')).toContainText('49.193.626.000 lei')
   })
+})
+
+test('a grouped reduction opens the cuts first and uses the selected baseline', async ({ page }) => {
+  await page.goto(route + '?lista=domenii')
+  await waitForHydration(page)
+  const article = page.locator('article[data-budget]')
+  await article.locator('.change-half:not([data-up]) .change-strip').last().click()
+  await expect(page).toHaveURL(/sens=scadere/)
+  const table = article.locator('#tabel')
+  await expect(table.locator('tbody tr')).toHaveCount(12)
+  await expect(table.locator('tbody tr').first()).toContainText('Transporturi')
+  await expect(table.getByRole('status')).toContainText('−50,22')
+  await table.getByRole('combobox', { name: 'Ordonează după' }).click()
+  await page.getByRole('option', { name: 'Variația în %' }).click()
+  await expect(page).toHaveURL(/ordine=procent/)
+  const first = await table.locator('tbody tr').first().innerText()
+  await page.reload()
+  await waitForHydration(page)
+  await expect(table.locator('tbody tr')).toHaveCount(12)
+  expect(await table.locator('tbody tr').first().innerText()).toBe(first)
+  await table.getByRole('link', { name: /Șterge filtrele/ }).click()
+  await expect(table.locator('tbody tr')).toHaveCount(21)
+})
+
+test('whole acronyms come before substrings, and the breakdown exports the same pair', async ({ page }) => {
+  await page.goto(route)
+  await waitForHydration(page)
+  const field = page.locator('article[data-budget] header').getByRole('combobox')
+  for (const [term, id] of [
+    ['SIE', 'i32'],
+    ['ANI', 'i30'],
+    ['MAI', 'i19'],
+    ['scoli', 'd65'],
+  ]) {
+    await field.fill(term)
+    await expect(page.locator('[role="option"]').first()).toHaveAttribute('href', new RegExp('linie=' + id))
+  }
+  await field.press('Enter')
+  await expect(page).toHaveURL(/linie=d65/)
+  const detail = page.locator('#alocari')
+  await detail.getByRole('combobox', { name: 'Compară cu' }).click()
+  await page.getByRole('option', { name: 'Bugetul inițial pe 2026' }).click()
+  await expect(page).toHaveURL(/baza=initial/)
+  const promise = page.waitForEvent('download')
+  await detail.getByRole('button', { name: /CSV/ }).click()
+  const file = await promise
+  const rows = Papa.parse<Record<string, string>>(await readFile(await file.path(), 'utf8'), {
+    delimiter: ';',
+    header: true,
+    skipEmptyLines: true,
+  })
+  expect(rows.errors).toEqual([])
+  expect(rows.data.find((row) => row.cod_institutie === '25')).toMatchObject({
+    cod_domeniu: '65',
+    reper: 'initial26',
+    proiect_2027_lei: '49193626000',
+  })
+})
+
+test('the 2026 estimate links to its original page, without checking the API on load', async ({ page }) => {
+  const totals: string[] = []
+  page.on('request', (request) => {
+    if (request.postData()?.includes('budgetApprovedTotals') || request.url().includes('verify-totals-')) totals.push(request.url())
+  })
+  await page.goto(route + '?linie=i25#comparatii')
+  await waitForHydration(page)
+  const section = page.locator('#comparatii')
+  await expect(section).toContainText('51.064.859.000 lei')
+  await expect(section).toContainText('+110.300.000 lei')
+  await expect(section.getByRole('link', { name: 'Proiectul din 21 decembrie' })).toHaveAttribute('href', /2027\/anexa3\/.*#page=\d+$/u)
+  await expect(section.getByRole('link', { name: /Anexa 3/ })).toHaveAttribute('href', /2027\/raport\/anexa3\/.*#page=\d+$/u)
+  expect(totals).toEqual([])
 })

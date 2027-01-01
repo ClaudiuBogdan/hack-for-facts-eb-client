@@ -75,6 +75,8 @@ export interface EntityDetailsData {
   entity_type?: string | null;
   /** Reports a budget but is not on the public institutions list: its page is not indexed. */
   unlisted?: true;
+  /** The public list names no other institution above it; absent when it names one, or does not say. */
+  stands_alone?: true;
   /** A court's other fiscal code, and which of its costs that one has; absent for every other institution. */
   courtCostsCounterpart?: { readonly cui: string; readonly name: string; readonly holds: 'STAFF_COSTS' | 'OTHER_COSTS' };
   is_uat?: boolean | null;
@@ -301,32 +303,6 @@ export async function getEntityRelationships(
   return fetchRedesignEntityRelationships(cui);
 }
 
-export async function getEntityReports(
-  cui: string,
-  params?: {
-    limit?: number;
-    offset?: number;
-    year?: number;
-    period?: string;
-    type?: GqlReportType;
-    sort?: { by: string; order: "ASC" | "DESC" };
-  },
-): Promise<ReportConnection | null> {
-  const filter: ReportsFilterInput = {
-    entity_cui: cui,
-    ...(params?.year !== undefined ? { reporting_year: params.year } : {}),
-    ...(params?.period !== undefined
-      ? { reporting_period: params.period }
-      : {}),
-    ...(params?.type !== undefined ? { report_type: params.type } : {}),
-  };
-  return fetchRedesignReportsConnection(
-    filter,
-    params?.limit ?? 10,
-    params?.offset ?? 0,
-  );
-}
-
 export interface ReportsFilterInput {
   entity_cui?: string;
   reporting_year?: number;
@@ -439,31 +415,3 @@ export async function searchEntities(
     throw error; // Or return [];
   }
 }
-
-export const filterLineItems = (
-  items: readonly ExecutionLineItem[],
-  filter: string | undefined,
-): readonly ExecutionLineItem[] => {
-  if (!filter) return items;
-
-  return items.filter((item) => {
-    const ecCode = item.economicClassification?.economic_code || "";
-
-    switch (filter) {
-      case "economic:all":
-        return true;
-      case "economic:personal":
-        return ecCode.startsWith("10");
-      case "economic:goods":
-        return ecCode.startsWith("20");
-      case "economic:others":
-        return !ecCode.startsWith("10") && !ecCode.startsWith("20");
-      case "anomaly:missing":
-        return item.anomaly === "MISSING_LINE_ITEM";
-      case "anomaly:value_changed":
-        return item.anomaly === "YTD_ANOMALY";
-      default:
-        return true;
-    }
-  });
-};

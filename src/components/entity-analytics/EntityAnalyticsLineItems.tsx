@@ -186,10 +186,8 @@ export const EntityAnalyticsLineItems: React.FC<
         ) : (
           <GroupedItemsDisplay
             groups={groupsToDisplay}
-            title={title}
             baseTotal={baseTotalToDisplay}
             searchTerm={currentSearchTerm}
-            currentYear={0} // Year is not applicable here
             showTotalValueHeader={!!currentSearchActive}
             normalization={filter.normalization}
             currency={filter.currency}

@@ -194,8 +194,8 @@ function synthesizeInitiator(bill: ParliamentBillSummary) {
   }
   return {
     type: 'parlamentar' as const,
-    memberId: 'dep-001',
-    memberName: 'Maria Popescu',
+    memberCount: 1,
+    members: [{ memberId: 'dep-001', memberName: 'Maria Popescu' }],
   }
 }
 

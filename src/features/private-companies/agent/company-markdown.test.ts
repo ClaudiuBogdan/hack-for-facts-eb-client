@@ -162,6 +162,7 @@ describe('renderCompanyMarkdown', () => {
   it('has no direct-purchase column when no year has a direct purchase (CSEO-034)', () => {
     const money = section(render({ payers: { status: 'ok', read: READ } }, loaderData(companyProfile({ publicMoney: { ...PROFILE.publicMoney!, byFlowType: PROFILE.publicMoney!.byFlowType.filter((flow) => flow.flowType !== 'direct_acquisition'), byYear: PROFILE.publicMoney!.byYear.filter((row) => row.flowType !== 'direct_acquisition') } }))), 'Bani publici')
     expect(money).toContain('514.500 lei')
+    expect(money).not.toContain('în tranșe')
     expect(money).not.toMatch(/achiziți\p{L}* direct/iu)
   })
 
@@ -190,6 +191,8 @@ describe('renderCompanyMarkdown', () => {
     expect(negative).toMatch(/Plăți PNRR \(sume publicate de minister\), 2023–2024: 600 lei \(3 înregistrări de plată\)/u)
     expect(negative).toContain('O plată corectată poate apărea în mai multe înregistrări')
     expect(negative).toContain('Un an poate fi negativ')
+    // Said once, for past years too: no year here is the running one.
+    expect(negative.split('Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi.')).toHaveLength(2)
     expect(money(400)).not.toContain('Un an poate fi negativ')
   })
 

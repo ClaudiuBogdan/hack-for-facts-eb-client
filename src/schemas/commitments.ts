@@ -40,7 +40,6 @@ export type Normalization =
   | 'per_capita_euro'
   | 'percent_gdp'
 export type Currency = 'RON' | 'EUR' | 'USD'
-export type AnomalyType = 'YTD_ANOMALY' | 'MISSING_LINE_ITEM'
 
 // ─────────────────────────────────────────────────────────────────
 // Filter Inputs
@@ -194,60 +193,6 @@ export type CommitmentsSummaryResult =
   | CommitmentsAnnualSummary
 
 // ─────────────────────────────────────────────────────────────────
-// Line Items
-// ─────────────────────────────────────────────────────────────────
-
-export interface CommitmentsLineItem {
-  id: string
-  year: number
-  month: number
-  report_type: CommitmentsReportType
-
-  entity_cui: string
-  entity_name: string
-  main_creditor_cui: string | null
-
-  budget_sector_id: number
-  budget_sector_name: string
-  funding_source_id: number
-  funding_source_name: string
-  functional_code: string
-  functional_name: string
-  economic_code: string | null
-  economic_name: string | null
-
-  // YTD metrics
-  credite_angajament: number
-  limita_credit_angajament: number
-  credite_bugetare: number
-  credite_angajament_initiale: number
-  credite_bugetare_initiale: number
-  credite_angajament_definitive: number
-  credite_bugetare_definitive: number
-  credite_angajament_disponibile: number
-  credite_bugetare_disponibile: number
-  receptii_totale: number
-  plati_trezor: number
-  plati_non_trezor: number
-  receptii_neplatite: number
-
-  // Monthly deltas
-  monthly_plati_trezor: number
-  monthly_plati_non_trezor: number
-  monthly_receptii_totale: number
-  monthly_receptii_neplatite_change: number
-  monthly_credite_angajament: number
-
-  // Period flags
-  is_quarterly: boolean
-  quarter: number | null
-  is_yearly: boolean
-
-  // Data quality
-  anomaly: AnomalyType | null
-}
-
-// ─────────────────────────────────────────────────────────────────
 // Aggregated
 // ─────────────────────────────────────────────────────────────────
 
@@ -282,33 +227,6 @@ export interface CommitmentsAnalyticsSeries {
   xAxis: Axis
   yAxis: Axis
   data: CommitmentsAnalyticsDataPoint[]
-}
-
-// ─────────────────────────────────────────────────────────────────
-// Commitment vs Execution
-// ─────────────────────────────────────────────────────────────────
-
-export interface CommitmentExecutionDataPoint {
-  period: string
-  commitment_value: number
-  execution_value: number
-  difference: number
-  difference_percent: number | null
-  commitment_growth_percent: number | null
-  execution_growth_percent: number | null
-  difference_growth_percent: number | null
-}
-
-export interface CommitmentExecutionComparison {
-  frequency: PeriodType
-  data: CommitmentExecutionDataPoint[]
-  total_commitment: number
-  total_execution: number
-  total_difference: number
-  overall_difference_percent: number | null
-  matched_count: number
-  unmatched_commitment_count: number
-  unmatched_execution_count: number
 }
 
 // ─────────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { daDetail, daRecord, directPurchase } from '../lib/direct-purchase.fixture'
 import { homeYear } from '../lib/home-model'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
@@ -19,7 +19,9 @@ const { fetchDirectPurchase, fetchDirectPurchaseContext } = await import('./proc
  */
 
 type Handler = (variables: Record<string, unknown>) => unknown
+/** Autumn of the year in progress: it has finished months behind it, whatever day the suite runs. */
 const LATEST = homeYear()
+const TODAY = new Date(`${LATEST + 1}-09-27T10:00:00Z`)
 
 /** The raw record as the API answers it (the mapper's input, before the source URL is rewritten). */
 function rawRecord(fields: Record<string, unknown> = {}) {
@@ -49,7 +51,12 @@ const NAMES_ANSWER = {
 }
 
 beforeEach(() => {
+  vi.setSystemTime(TODAY)
   graphqlQuery.mockReset()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('the purchase', () => {
@@ -269,6 +276,28 @@ describe('the context', () => {
     expect(variablesOf('ProcurementDirectPurchaseBuyer')?.buyerYear).toMatchObject({ from: `${PART}-01`, to: month(7) })
     expect(context).toMatchObject({ year: PART, through: month(7), last: { year: PART, through: month(7) } })
     expect(context.years?.find((point) => point.year === PART)).toEqual({ year: PART, count: 3, value: 30 })
+  })
+
+  it('reads the pair’s years through a purchase dated after the year in progress', async () => {
+    const next = `${PART + 1}-01`
+    answer({
+      ...handlers,
+      ProcurementDirectPurchasePair: () => ({
+        pairYearsCount: series([[`${LATEST}`, '1'], [`${PART}`, '4'], [`${PART + 1}`, '3']]),
+        pairYearsValue: series([[`${LATEST}`, '10'], [`${PART}`, '40'], [`${PART + 1}`, '30']]),
+        pairPartCount: series([[next, '2'], [`${PART + 1}-02`, '1']]),
+        pairPartValue: series([[next, '20'], [`${PART + 1}-02`, '10']]),
+      }),
+    })
+    const january = directPurchase({ publicationDate: `${next}-14`, finalizationDate: `${next}-15` })
+    const context = await fetchDirectPurchaseContext({ ...input, day: `${next}-14`, yearDay: `${next}-15` }, january)
+    expect(variablesOf('ProcurementDirectPurchasePair')).toMatchObject({ pairYearsCount: { to: `${PART + 1}-12` }, pairPartCount: { year: PART + 1 } })
+    expect(context).toMatchObject({ year: PART + 1, through: next, last: { year: PART + 1, through: next } })
+    expect(context.years).toEqual([
+      { year: LATEST, count: 1, value: 10 },
+      { year: PART, count: 4, value: 40 },
+      { year: PART + 1, count: 2, value: 20 },
+    ])
   })
 
   it('leaves a failed part out — null, never a zero — and says so', async () => {

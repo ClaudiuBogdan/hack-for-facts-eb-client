@@ -9,6 +9,7 @@ import { t } from '@lingui/core/macro'
 import { AlertTriangle, Minus, Plus, RefreshCw, ShoppingBasket, Tag, Users } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useInView } from 'react-intersection-observer'
 import { getEntityFeatureInfo } from '@/components/entities/utils'
 import { EntityFinancialSummary, type EntityFinancialSummaryTrend } from '@/components/entities/EntityFinancialSummary'
 import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
@@ -65,6 +66,7 @@ import type { MapEntitySelection } from '@/features/advanced-map-analytics/types
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics'
 import { ChallengeEntityAnalysisLoadingShell } from './challenge-entity-analysis-loading-shell'
 import { ChallengeEntityAnalysisExplainer } from './challenge-entity-analysis-explainer'
+import type { ExplainerSubject } from './challenge-entity-analysis-explainer-copy'
 import { CourtCodesLine } from './court-codes-line'
 import { ChallengeCommitmentsExplainer } from './challenge-commitments-explainer'
 import { EntityBudgetDistributionSection } from './entity-budget-distribution-section'
@@ -109,7 +111,7 @@ import {
   type ChallengeEntitySubordinateCardItem,
 } from './challenge-entity-subordinates-section'
 import { quietChunkLoad } from '@/lib/quiet-chunk-load'
-import { DeferredSectionGate } from './challenge-entity-deferred-section-gate'
+import { DeferredSectionGate, MAP_START_MARGIN } from './challenge-entity-deferred-section-gate'
 import { useEntityTransfersView } from './use-entity-transfers-view'
 import { useEntityConnectedPresence } from './connected/use-entity-connected-presence'
 import {
@@ -275,6 +277,11 @@ const DeferredEntityEnterprisesView = lazy(() =>
     default: module.EntityEnterprisesView,
   })),
 )
+const DeferredEntityAuditReportsView = lazy(() =>
+  import('./connected/entity-audit-reports-view').then((module) => ({
+    default: module.EntityAuditReportsView,
+  })),
+)
 const DeferredEntityPnrrView = lazy(() =>
   import('./connected/entity-pnrr-view').then((module) => ({
     default: module.EntityPnrrView,
@@ -332,6 +339,7 @@ const CHALLENGE_ENTITY_VIEW_LABELS = {
     ins: 'INS',
     'public-enterprises': 'Întreprinderi publice',
     pnrr: 'PNRR',
+    get 'audit-reports'() { return t`Rapoarte de audit` },
     profile: 'Contact',
   },
   en: {
@@ -341,6 +349,7 @@ const CHALLENGE_ENTITY_VIEW_LABELS = {
     ins: 'INS',
     'public-enterprises': 'Public enterprises',
     pnrr: 'PNRR',
+    get 'audit-reports'() { return t`Rapoarte de audit` },
     profile: 'Contact',
   },
 } as const satisfies Record<'ro' | 'en', Record<ChallengeEntityAnalysisView, string>>
@@ -697,13 +706,16 @@ function toChallengeEntityReportType(
 /**
  * The map's frame while its code and data load. With the map's own description
  * as its words, a reader without JavaScript (or an agent) learns what the map
- * shows instead of a "loading" note that never ends (QA SEO-014).
+ * shows instead of a "loading" note that never ends (QA SEO-014). As tall as
+ * the map card (its 84px header and the map), so nothing below moves when the
+ * map arrives.
  */
 function MapPreviewSectionFallback({ description }: { readonly description?: string }) {
-  const text = description?.replace(/\*\*/g, '').trim()
+  // Its first line, a sentence; the settings and lists after it are Markdown, for the card's own description window.
+  const text = description?.split('\n', 1).join('').replace(/\*\*/g, '').trim()
   return (
     <Card className="overflow-hidden rounded-[28px] border-border/50">
-      <CardContent className="flex h-[420px] flex-col items-center justify-center gap-1 p-6 sm:h-[460px]">
+      <CardContent className="flex h-[504px] flex-col items-center justify-center gap-1 p-6 sm:h-[544px]">
         {/* The spinner is the status; the description is plain text a screen reader reads once, not a live region. */}
         <LoadingSpinner />
         {text ? <p className="max-w-md text-center text-sm text-muted-foreground">{text}</p> : <span className="sr-only">{t`Loading map...`}</span>}
@@ -1005,10 +1017,11 @@ export function ChallengeEntityAnalysisPage({
       ),
     [entityCui, entityRelationshipsQuery.data?.parents],
   )
-  const shouldUseEntityDefaultReportType =
-    !isIndependentNativeView && pageVariant === 'entities' &&
+  const isReportTypeOpen =
+    pageVariant === 'entities' &&
     !hasExplicitReportType &&
     stateReportType === 'PRINCIPAL_AGGREGATED'
+  const shouldUseEntityDefaultReportType = !isIndependentNativeView && isReportTypeOpen
   const shouldInferMainCreditorFromParent =
     !isIndependentNativeView && pageVariant !== 'entities' && !shouldUseEntityDefaultReportType
   const inferredMainCreditorCui =
@@ -1201,8 +1214,10 @@ export function ChallengeEntityAnalysisPage({
 
     return 'UAT'
   }, [isCountyLevelMapEntity])
+  // The map starts when its section comes near the screen; the other views have no section, so they never start it.
+  const { ref: mapSectionRef, inView: isMapNear } = useInView({ rootMargin: MAP_START_MARGIN, triggerOnce: true })
   const entityGeoJsonQuery = useGeoJsonData(entityMapViewType, {
-    enabled: supportsEntityMapPreview,
+    enabled: supportsEntityMapPreview && isMapNear,
   })
   const entityGeoJsonData = entityGeoJsonQuery.data
   const parentMainCreditorEntities = useMemo(
@@ -1232,11 +1247,19 @@ export function ChallengeEntityAnalysisPage({
   const queriedEntityDefaultReportType = toChallengeEntityReportType(
     entityDetailsQuery.data?.default_report_type,
   )
+  // The report the institution itself makes, whichever one is shown: from the view's own read, else from the route's
+  // (which names it apart only when it showed another one).
+  const institutionReportType = toChallengeEntityReportType(
+    overviewEntity?.entity_report_type ??
+    ((ssrLoaderPayload?.entitySeoSnapshot?.ownReportType ?? ssrLoaderPayload?.entitySeoSnapshot?.defaultReportType) as GqlReportType | null | undefined),
+  )
   const isSecondaryCreditorEntity =
     entityDetailsQuery.data?.entity_type === 'secondary_creditor' ||
-    ssrLoaderPayload?.entitySeoSnapshot?.entityType === 'secondary_creditor'
-  const selectedReportType =
-    isIndependentNativeView ? stateReportType : shouldForceDetailedForParentMainCreditorSection
+    ssrLoaderPayload?.entitySeoSnapshot?.entityType === 'secondary_creditor' ||
+    institutionReportType === 'SECONDARY_AGGREGATED'
+  const selectedReportType = isIndependentNativeView
+    ? (isReportTypeOpen ? institutionReportType : undefined) ?? stateReportType
+    : shouldForceDetailedForParentMainCreditorSection
       ? 'DETAILED'
       : shouldUseEntityDefaultReportType
         ? (
@@ -1267,11 +1290,18 @@ export function ChallengeEntityAnalysisPage({
       : selectedReportType === 'DETAILED'
         ? rememberedAggregateReportType
         : 'PRINCIPAL_AGGREGATED'
+  // Of the shown totals, and for an institution's own figures of the totals they are part of.
+  const explainedReportType = selectedReportType === CHALLENGE_ENTITY_DETAILED_REPORT_TYPE ? aggregateReportType : selectedReportType
+  const explainerSubject: ExplainerSubject =
+    explainedReportType === 'SECONDARY_AGGREGATED' ? 'secondary-creditor' : isUatEntity ? 'city-hall' : 'entity'
   const reportTypeOptions = useMemo(
     () => [aggregateReportType, CHALLENGE_ENTITY_DETAILED_REPORT_TYPE] as const,
     [aggregateReportType],
   )
-  const canChangeReportType = !shouldForceDetailedForParentMainCreditorSection
+  // An institution that funds no other makes only the detailed report: a switch from it would open an empty page.
+  const showsItsOnlyReport =
+    selectedReportType === CHALLENGE_ENTITY_DETAILED_REPORT_TYPE && institutionReportType === CHALLENGE_ENTITY_DETAILED_REPORT_TYPE
+  const canChangeReportType = !shouldForceDetailedForParentMainCreditorSection && !showsItsOnlyReport
   useEffect(() => {
     if (isIndependentNativeView) return
     rememberedAggregateReportTypeRef.current = {
@@ -1287,12 +1317,12 @@ export function ChallengeEntityAnalysisPage({
       })),
     [parentMainCreditorEntities],
   )
-  // The procurement view shows no budget line: its items are read when a view that shows them opens.
+  // The procurement view and the audit reports show no budget line: its items are read when a view that shows them opens.
   // One decision for the page: the details say whether the selected year has a price index
   // (`notInflationAdjustedYear`); with real values asked for, the line items wait for it and follow it.
   const lineItemsNominalYear = confirmedBudget?.notInflationAdjustedYear ?? null
   const shouldEnableEntityLineItemsQuery =
-    !isIndependentNativeView && activeView !== 'contracts' && (!shouldUseEntityDefaultReportType ||
+    !isIndependentNativeView && activeView !== 'contracts' && activeView !== 'audit-reports' && (!shouldUseEntityDefaultReportType ||
     entityDetailsReportType === selectedReportType) &&
     (!queryNormalizationOptions.inflation_adjusted || confirmedBudget !== undefined)
   const entityLineItemsQueryParams = useMemo(
@@ -1639,6 +1669,8 @@ export function ChallengeEntityAnalysisPage({
   const isEntityPublicMapViewportReady = useMemo(
     () =>
       supportsEntityMapPreview &&
+      // A query that has not started is not loading either: without this the map would open on the fallback centre.
+      isMapNear &&
       Boolean(entityDetailsQuery.data) &&
       !entityDetailsQuery.isFetching &&
       (
@@ -1652,6 +1684,7 @@ export function ChallengeEntityAnalysisPage({
       entityGeoJsonData,
       entityGeoJsonQuery.error,
       entityGeoJsonQuery.isLoading,
+      isMapNear,
       supportsEntityMapPreview,
     ],
   )
@@ -2237,6 +2270,13 @@ export function ChallengeEntityAnalysisPage({
         })
       }
 
+      if (connected.audits || activeView === 'audit-reports') {
+        views.push({
+          id: 'audit-reports',
+          label: CHALLENGE_ENTITY_VIEW_LABELS[locale]['audit-reports'],
+        })
+      }
+
       views.push({
         id: 'profile',
         label: CHALLENGE_ENTITY_VIEW_LABELS[locale].profile,
@@ -2253,6 +2293,7 @@ export function ChallengeEntityAnalysisPage({
       locale,
       connected.enterprises,
       connected.pnrr,
+      connected.audits,
       activeView,
     ],
   )
@@ -2474,6 +2515,7 @@ export function ChallengeEntityAnalysisPage({
                 <ChallengeCommitmentsExplainer
                   periodMovements={isRedesignOnlyApi && reportPeriod.type !== "YEAR"}
                   locale={locale}
+                  subject={explainerSubject}
                   reportType={selectedReportType}
                   inflationAdjusted={appliedInflationAdjusted}
                   isPerCapita={normalizationMode === 'per_capita'}
@@ -2532,6 +2574,13 @@ export function ChallengeEntityAnalysisPage({
           </Suspense>
         )
 
+      case 'audit-reports':
+        return (
+          <Suspense fallback={<EntityViewContentFallback />}>
+            <DeferredEntityAuditReportsView cui={entityCui} locale={locale} onMainView={() => handleViewChange('main-info')} />
+          </Suspense>
+        )
+
       case 'profile':
         return (
           <Suspense fallback={<EntityViewContentFallback />}>
@@ -2550,7 +2599,8 @@ export function ChallengeEntityAnalysisPage({
               realBaseYear={cpiBaseYear}
               notAdjustedYear={notAdjustedYear}
               onShowNominal={canChangeInflation ? showNominalValues : undefined}
-              copyVariant={isUatEntity ? 'city-hall' : 'entity'}
+              copyVariant={explainerSubject}
+              onlyReport={showsItsOnlyReport}
               courtLine={entity.courtCostsCounterpart ? <CourtCodesLine counterpart={entity.courtCostsCounterpart} /> : null}
               reportLine={transfersView.reportLine}
               transfersLine={transfersView.transfersLine}
@@ -2649,7 +2699,7 @@ export function ChallengeEntityAnalysisPage({
             </div>
 
             {supportsEntityMapPreview ? (
-              <div className="space-y-3">
+              <div ref={mapSectionRef} className="space-y-3">
                 {isPublicMapPreviewReady ? (
                   <Suspense fallback={<MapPreviewSectionFallback description={locale === 'ro' ? selectedMapPreviewCopy.mapDescription : undefined} />}>
                     <DeferredMapAnalyticsPublicPreviewCard

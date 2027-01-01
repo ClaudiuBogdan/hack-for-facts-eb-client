@@ -201,7 +201,6 @@ export function EntityBudgetDistribution(props: DistributionProps & { readonly g
           accountCategory={treemapAccountCategory}
           groupBy={treemapPrimary}
           depth={treemapDepth}
-          currentYear={selectedYear}
           normalizationOptions={lineItemsNormalizationOptions}
           realBaseYear={cpiBaseYear}
           presetSearchTerm={groupedLineItemsPresetSearchTerm}

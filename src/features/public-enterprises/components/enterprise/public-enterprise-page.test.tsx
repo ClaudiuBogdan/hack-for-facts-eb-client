@@ -64,7 +64,6 @@ const SEVEN = [7, 6, 5, 4, 3, 2, 1] as const
 const BUYER = buyerProfile({
   identity: { ...buyerProfile().identity, cui: '789401', name: 'Tursib SA' },
   period: recentPeriod('2026-05'),
-  categories: { contract: [] },
   // DA-009: direct-purchase firms are named by the gated names on their own buckets.
   directSuppliers: {
     rankedBy: 'value',
@@ -214,6 +213,8 @@ describe('PublicEnterprisePage', () => {
     renderPage()
     const money = band('achizitii')
     expect(within(money).getByText(/a făcut 293 de achiziții directe/u)).toBeInTheDocument()
+    // How the last month is chosen, under the band.
+    expect(money.textContent).toContain('Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări.')
     // Read for the profile's own period, once the band is shown.
     expect(await within(money).findByText(/Drumuri, poduri/u)).toBeInTheDocument()
     expect(directCategories).toHaveBeenCalledWith('789401', BUYER.period, expect.anything())

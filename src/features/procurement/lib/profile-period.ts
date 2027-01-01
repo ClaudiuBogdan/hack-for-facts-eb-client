@@ -2,16 +2,16 @@ import { DIRECT_COMPARABLE_FROM } from './home-model'
 
 /**
  * What a procurement profile describes (a buyer's page, a firm's). By default
- * the last twelve months SEAP has complete — the newest data, a whole year's
+ * the last twelve months with enough data in SEAP — the newest data, a whole year's
  * worth of months, compared with the twelve before; or a calendar year: a
  * complete one, compared with the year before, or the year in progress, read
  * through SEAP's cutoff and compared with nothing (a few months against a
  * whole year's, their last ones may still be filling).
  *
- * The twelve months' change keeps one caveat: the cutoff takes a month once
- * it holds half a typical month's records, so the window's last month may
- * still be filling — the change can read a few points low, never a year's
- * worth. Said in the design doc (§15), not on the page.
+ * The twelve months' change keeps one caveat: the cutoff takes a finished
+ * month once it holds half a typical month's records, so the window's last
+ * month may still gain some — the change can read a few points low, never a
+ * year's worth. The pages' notes say the rule (`cutoffRuleText`).
  *
  * The cutoff is the earlier of the two populations' — direct purchases' and
  * contracts' — so one date covers the page; the months after it are the feed
@@ -48,7 +48,7 @@ export interface Period extends ProfilePeriod {
   /** The twelve months the period spans, oldest first: its month-by-month reads. */
   readonly months: readonly string[]
   readonly scope: PeriodScope
-  /** What the change compares with: the twelve months before, the whole year before; null for 2019 (the year before is legacy SEAP) and the year in progress. */
+  /** What the change compares with: the twelve months before, the whole year before; null for every year up to the first one published whole (2018) and for the year in progress. */
   readonly before: PeriodScope | null
   /** The record lists' date range. */
   readonly range: { readonly gte: string; readonly lte: string }
@@ -97,7 +97,7 @@ export function recentWindow(cutoff: Cutoff | null): { readonly from: string; re
 }
 
 /**
- * The year asked for, when a page can describe it (its first year — 2019, or a buyer's earlier contract-award year,
+ * The year asked for, when a page can describe it (its first year — 2018, or a buyer's earlier contract-award year,
  * `profileFirstYear` — through the year in progress); anything else, and no year, is the last twelve months.
  */
 export function periodChoice(requested: number | undefined, latest: number, first: number = DIRECT_COMPARABLE_FROM): PeriodChoice {
@@ -105,9 +105,9 @@ export function periodChoice(requested: number | undefined, latest: number, firs
 }
 
 /**
- * A buyer page's first year (owner, 1 December 2026): 2019, when direct purchases are published from, or the
+ * A buyer page's first year (owner, 1 December 2026): 2018, when direct purchases are published from, or the
  * contract awards' floor year when the API serves an earlier one (`meta.caAwardDayFrom`). A floor inside a year still
- * offers that year: its contract-award list starts at the floor. No floor read keeps 2019.
+ * offers that year: its contract-award list starts at the floor. No floor read keeps 2018.
  */
 export function profileFirstYear(contractFloor: string | null | undefined): number {
   const year = contractFloor && /^\d{4}-\d{2}-\d{2}$/u.test(contractFloor) ? Number(contractFloor.slice(0, 4)) : DIRECT_COMPARABLE_FROM
@@ -188,6 +188,11 @@ export function answersChoice(period: ProfilePeriod, choice: PeriodChoice): bool
 /** The calendar year a page describes; null for the last twelve months. */
 export function periodYear(period: ProfilePeriod): number | null {
   return period.kind === 'year' ? period.year : null
+}
+
+/** Whether a period's months lie in two calendar years: a day of it is then said with its year. */
+export function spansTwoYears(period: ProfilePeriod): boolean {
+  return Number(period.from.slice(0, 4)) !== period.year
 }
 
 /** A link to another profile page on the same period: its year — or nothing, the last twelve months being the default. */

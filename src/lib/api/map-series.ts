@@ -134,7 +134,8 @@ function buildRequestBody(request: GroupedSeriesDataRequest): GroupedSeriesApiRe
 }
 
 export async function fetchGroupedSeriesData(
-  request: GroupedSeriesDataRequest
+  request: GroupedSeriesDataRequest,
+  { signal }: { readonly signal?: AbortSignal } = {}
 ): Promise<GroupedSeriesDataResponse> {
   const endpoint = `${getApiBaseUrl()}${GROUPED_SERIES_ENDPOINT_PATH}`;
   const headers: Record<string, string> = {
@@ -153,6 +154,7 @@ export async function fetchGroupedSeriesData(
       referrerPolicy: API_FETCH_REFERRER_POLICY,
       headers,
       body: JSON.stringify(buildRequestBody(request)),
+      ...(signal ? { signal } : {}),
     }, usesPrivateDataset ? { required: true } : false);
 
     const rawText = await response.text();

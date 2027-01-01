@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
 import { readdirSync, statSync, existsSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
+import { basename, join, sep } from "node:path";
 import { spawnSync } from "node:child_process";
+import ts from "typescript";
 
 const outputDir = process.argv[2] ?? ".output";
 const serverEntry = join(outputDir, "server", "index.mjs");
@@ -90,6 +91,30 @@ if (javascriptFiles.length === 0) {
 
 for (const file of outputJavaScriptFiles) {
   checkJavaScriptSyntax(file);
+}
+
+// Safari reads a look-behind in a pattern only from 16.4 (March 2023). An older one, which the build supports
+// (`build.target` in vite.config.ts), refuses the whole file that holds one as a literal: with the first script of a page
+// every button and menu is dead. A pattern put together in a string is read only when it is used, so the text alone is no
+// proof: the file is parsed.
+const lookBehind = /\(\?<[=!]/;
+// An escaped bracket and the characters of a class are no group.
+const holdsLookBehind = (literal) => lookBehind.test(literal.replace(/\\./gsu, "").replace(/\[[^\]]*\]/gu, ""));
+const publicJavaScriptFiles = outputJavaScriptFiles.filter((file) => file.startsWith(join(outputDir, "public") + sep));
+const unreadablePatterns = publicJavaScriptFiles.flatMap((file) => {
+  const contents = readFileSync(file, "utf8");
+  if (!lookBehind.test(contents)) return [];
+  const found = [];
+  const visit = (node) => {
+    if (ts.isRegularExpressionLiteral(node) && holdsLookBehind(node.text)) found.push(`${file}: ${node.text.slice(0, 120)}`);
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(file, contents, ts.ScriptTarget.ESNext, false, ts.ScriptKind.JS));
+  return found;
+});
+
+if (unreadablePatterns.length > 0) {
+  fail(`Browser JavaScript holds a look-behind that Safari before 16.4 cannot read:\n${unreadablePatterns.join("\n")}\nWrite the pattern so that it takes the character before it along, in a group.`);
 }
 
 const scannedFiles = walkFiles(outputDir).filter((file) =>
@@ -223,6 +248,28 @@ if (serverFunctionTables.length === 0) {
 for (const { file, empty } of serverFunctionTables) {
   if (!empty) {
     fail(`${file}: the table of server functions is not empty. Use a route instead, or ask for a decision first.`);
+  }
+}
+
+// Vite writes beside every dynamic import the files to preload for it. Files the entry imports are left out of these
+// lists (config/script-chain-plugin.ts): a browser has loaded them before any code runs, and naming them cost every
+// page 12 KB. The server bundle holds the entry's files as the build collected them. If either is ever written another
+// way, this check fails rather than passing without having compared anything.
+const fileNames = (list) => [...list.matchAll(/["'`]([^"'`]+)["'`]/g)].map((match) => basename(match[1]));
+const loadedWithEntry = new Set(
+  serverJavaScriptFiles.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/"?entryGraph"?:\s*\[([^\]]*)\]/g)].flatMap((match) => fileNames(match[1]))),
+);
+if (loadedWithEntry.size === 0) {
+  fail("The server bundle holds no script chain with the entry's files (config/script-chain-plugin.ts).");
+}
+const preloadLists = publicJavaScript.flatMap(({ file, contents }) => [...contents.matchAll(/__vite__mapDeps=[^[]*\[([^\]]*)\]/g)].map((match) => ({ file, names: fileNames(match[1]) })));
+if (!preloadLists.some(({ names }) => names.length > 0)) {
+  fail("The browser's JavaScript holds no preload lists; see how Vite writes them now and update this check.");
+}
+for (const { file, names } of preloadLists) {
+  const again = names.filter((name) => loadedWithEntry.has(name));
+  if (again.length > 0) {
+    fail(`${file}: its preload list names ${again.length} file(s) the entry has already loaded: ${again.slice(0, 5).map((name) => `assets/${name}`).join(", ")}`);
   }
 }
 

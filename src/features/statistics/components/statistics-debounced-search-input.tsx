@@ -23,7 +23,7 @@ const SIZES = {
   lg: {
     field: 'h-12 pl-11 pr-11 text-base md:text-base',
     icon: 'left-3.5 h-5 w-5',
-    clear: 'right-2.5 h-8 w-8',
+    clear: 'right-0.5 h-11 w-11',
   },
 } as const
 
@@ -35,6 +35,7 @@ type Props = {
   readonly ariaLabel: string
   readonly clearLabel: string
   readonly size?: keyof typeof SIZES
+  readonly maxLength?: number
   readonly className?: string
 }
 
@@ -55,6 +56,7 @@ export function StatisticsDebouncedSearchInput({
   ariaLabel,
   clearLabel,
   size = 'default',
+  maxLength,
   className,
 }: Props) {
   const sizing = SIZES[size]
@@ -109,6 +111,7 @@ export function StatisticsDebouncedSearchInput({
         aria-label={ariaLabel}
         placeholder={placeholder}
         value={draft}
+        maxLength={maxLength}
         onChange={(event) => setDraft(event.target.value)}
         // The field sits on the page surface and queries the white band under
         // it, so it takes the card's white too. DESIGN.md §Elevation: borders

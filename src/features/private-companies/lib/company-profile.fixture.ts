@@ -201,7 +201,6 @@ export function grainAnalytics(
     topAuthorities: [...(fields.authorities ?? [])],
     topSuppliers: [],
     topCategories: [...(fields.categories ?? [])],
-    monthly: [],
     meta: {
       authoritiesRankedBy: fields.rankedBy ?? 'value',
       suppliersRankedBy: null,
@@ -209,8 +208,6 @@ export function grainAnalytics(
       authorities: answerMeta(grain),
       suppliers: null,
       categories: answerMeta(grain),
-      recordSeries: answerMeta(grain),
-      valueSeries: answerMeta(grain),
     },
   }
 }

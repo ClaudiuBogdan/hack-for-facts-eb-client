@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro'
+import { nameWithCounty } from '@/lib/name-with-county'
 import { normalizeRomanianDiacritics } from './territory'
 
 /**
@@ -90,4 +91,9 @@ export function comparisonPlaceName(raw: string): { readonly name: string; reado
     default:
       return { name, kind: null }
   }
+}
+
+/** The place's name in a title, with its county where the name does not already say it: many places share a name. */
+export function placeNameInTitle(rawName: string, countyName: string | null | undefined): string {
+  return nameWithCounty(comparisonPlaceName(rawName).name, countyName)
 }

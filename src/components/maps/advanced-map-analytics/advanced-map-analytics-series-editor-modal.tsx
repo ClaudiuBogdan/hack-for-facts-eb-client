@@ -55,6 +55,7 @@ import {
 } from '@/features/advanced-map-analytics/uploaded-map-dataset';
 import type { AdvancedMapDatasetDetail } from '@/features/advanced-map-datasets/api/schemas';
 import { useBufferedCommittedValue } from '@/lib/hooks/useBufferedCommittedValue';
+import { defaultYearRange } from '@/schemas/chart-defaults';
 
 const GEOJSON_DATASET_DEFAULT_LABEL = msg`GeoJSON dataset`;
 const COUNTY_FILTER_PREFIX_LABEL = msg`County`;
@@ -657,11 +658,11 @@ function GeoJsonDatasetSeriesEditor({
   );
 
   const CountyFilterList = useMemo(
-    () => createStaticGeoJsonFilterList(countyListOptions, t`No counties available.`),
+    () => createStaticGeoJsonFilterList(countyListOptions, t`County Filters`, t`No counties available.`),
     [countyListOptions]
   );
   const RegionFilterList = useMemo(
-    () => createStaticGeoJsonFilterList(regionListOptions, t`No regions available.`),
+    () => createStaticGeoJsonFilterList(regionListOptions, t`Region Filters`, t`No regions available.`),
     [regionListOptions]
   );
 
@@ -738,7 +739,7 @@ function GeoJsonDatasetSeriesEditor({
 
                 const shouldAutoLabel = shouldAutoUpdateGeoJsonLabel(draft.label, draft.datasetKey);
                 draft.datasetKey = nextDatasetKey as GeoJsonDatasetKey;
-                if (draft.datasetKey === 'annualPopulation') draft.year ??= new Date().getFullYear();
+                if (draft.datasetKey === 'annualPopulation') draft.year ??= defaultYearRange.end;
 
                 if (shouldAutoLabel) {
                   draft.label = getGeoJsonDatasetLabel(draft.datasetKey);
@@ -802,6 +803,7 @@ function normalizeSelectedFilterIds(values: Array<OptionItem<string | number>>):
 
 function createStaticGeoJsonFilterList(
   options: OptionItem<number>[],
+  name: string,
   emptyMessage: string
 ) {
   function StaticGeoJsonFilterList({
@@ -818,7 +820,7 @@ function createStaticGeoJsonFilterList(
       <ListContainerSimple
         height={options.length * optionHeight}
         className="min-h-[10rem]"
-        ariaLabel={emptyMessage}
+        ariaLabel={name}
       >
         {options.map((option, index) => (
           <ListOption

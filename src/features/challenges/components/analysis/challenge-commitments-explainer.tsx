@@ -4,10 +4,13 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import type { ChallengeLocale } from '../../types'
+import type { ExplainerSubject } from './challenge-entity-analysis-explainer-copy'
 
 type ChallengeCommitmentsExplainerProps = {
   readonly periodMovements?: boolean
   readonly locale: ChallengeLocale
+  /** Whom the first sentence is about: only a city hall is called one. */
+  readonly subject: ExplainerSubject
   readonly reportType: Extract<
     GqlReportType,
     'PRINCIPAL_AGGREGATED' | 'SECONDARY_AGGREGATED' | 'DETAILED'
@@ -25,6 +28,14 @@ const EXPLAINER_COPY = {
       'Această pagină arată angajamentele bugetare agregate la nivel de ordonator principal. Totalurile includ atât primăria, cât și instituțiile finanțate prin același ordonator principal.',
     detailedPrimary:
       'Această pagină arată doar angajamentele bugetare raportate direct de primărie. Instituțiile finanțate prin același ordonator principal nu sunt incluse.',
+    aggregatedEntity:
+      'Această pagină arată angajamentele bugetare agregate la nivel de ordonator principal. Totalurile includ atât angajamentele raportate direct de entitate, cât și instituțiile finanțate prin același ordonator principal.',
+    detailedEntity:
+      'Această pagină arată doar angajamentele bugetare raportate direct de această entitate. Instituțiile finanțate prin același ordonator principal nu sunt incluse.',
+    aggregatedSecondaryCreditor:
+      'Această pagină arată angajamentele bugetare agregate la nivel de ordonator secundar. Totalurile includ atât angajamentele raportate direct de entitate, cât și instituțiile finanțate prin ea.',
+    detailedSecondaryCreditor:
+      'Această pagină arată doar angajamentele bugetare raportate direct de această entitate. Instituțiile finanțate prin ea nu sunt incluse.',
     perCapita:
       'Valorile sunt afișate per capita, împărțite la numărul de locuitori.',
     inflationAdjusted:
@@ -44,6 +55,14 @@ const EXPLAINER_COPY = {
       'This page shows budget commitments aggregated at the main-creditor level. Totals include both the city hall and institutions financed through the same main creditor.',
     detailedPrimary:
       'This page shows only the budget commitments reported directly by the city hall. Institutions financed through the same main creditor are excluded.',
+    aggregatedEntity:
+      'This page shows budget commitments aggregated at the main-creditor level. Totals include both the commitments reported directly by the entity and the institutions financed through the same main creditor.',
+    detailedEntity:
+      'This page shows only the budget commitments reported directly by this entity. Institutions financed through the same main creditor are excluded.',
+    aggregatedSecondaryCreditor:
+      'This page shows budget commitments aggregated at the secondary-creditor level. Totals include both the commitments reported directly by the entity and the institutions financed through it.',
+    detailedSecondaryCreditor:
+      'This page shows only the budget commitments reported directly by this entity. Institutions financed through it are not included.',
     perCapita:
       'Values are displayed per capita, divided by the number of inhabitants.',
     inflationAdjusted:
@@ -59,6 +78,7 @@ const EXPLAINER_COPY = {
 
 export function ChallengeCommitmentsExplainer({
   locale,
+  subject,
   periodMovements = false,
   reportType,
   inflationAdjusted,
@@ -66,10 +86,12 @@ export function ChallengeCommitmentsExplainer({
 }: ChallengeCommitmentsExplainerProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const copy = EXPLAINER_COPY[locale]
-  const primaryParagraph =
-    reportType !== 'DETAILED'
-      ? copy.aggregatedPrimary
-      : copy.detailedPrimary
+  const [aggregated, detailed] = {
+    'city-hall': [copy.aggregatedPrimary, copy.detailedPrimary],
+    entity: [copy.aggregatedEntity, copy.detailedEntity],
+    'secondary-creditor': [copy.aggregatedSecondaryCreditor, copy.detailedSecondaryCreditor],
+  }[subject]
+  const primaryParagraph = reportType === 'DETAILED' ? detailed : aggregated
 
   const filterSuffix = [
     isPerCapita ? copy.perCapita : null,

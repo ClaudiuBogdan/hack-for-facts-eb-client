@@ -91,11 +91,15 @@ describe('routeAgentRequest', () => {
     expect(readMarkdownRequest(routed)).toBeNull()
   })
 
-  it('leaves APIs and server functions their own Accept', () => {
-    for (const url of ['/api/v1/graphql?x=1', '/_serverFn/abc']) {
-      const original = request(url, { headers: { accept: 'application/json' } })
-      expect(routeAgentRequest(original)).toBe(original)
+  it('adds the same fallback under /api and /assets, where an unknown address is the router’s 404 too', () => {
+    for (const url of ['/api/pnrr/overview?part=csv', '/api/no-such-address', '/assets/no-such-file.css']) {
+      expect(routeAgentRequest(request(url, { headers: { accept: 'application/json' } })).headers.get('accept')).toBe('application/json, text/html;q=0.01')
     }
+  })
+
+  it('leaves the backend proxy its own Accept', () => {
+    const original = request('/backend/api/v1/short-links', { headers: { accept: 'application/json' } })
+    expect(routeAgentRequest(original)).toBe(original)
   })
 
   it('keeps a file route’s own types first: the fallback only adds text/html at the lowest weight', () => {

@@ -137,6 +137,8 @@ const publicareMatchesIssue = (
   const issue = /\bnr\.\s*(\d{1,3}(?:\.\d{3})+|\d+)/iu.exec(text)
   if (issue === null) return false
   const after = text.slice(issue.index + issue[0].length)
+  // „nr. 390 bis" is another print than „nr. 390": the header does not name it, so the text's own line stays.
+  if (/^\s*bis\b/iu.test(after)) return false
   return Number((issue[1] ?? '').replace(/\./gu, '')) === issueNumber && readRomanianDay(after) === issueDate
 }
 

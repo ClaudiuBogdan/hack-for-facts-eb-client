@@ -138,10 +138,10 @@ type MatchLike = {
   readonly params?: Readonly<Record<string, string>>
 }
 
-/** The page's own JSON-LD (the deepest match's head), written after the markdown as a fenced block, as Cloudflare's converter does. */
+/** The page's own JSON-LD (the deepest match's head), written after the markdown, each object in a fenced block of its own. */
 function jsonLdBlock(leaf: MatchLike): string {
-  const blocks = (leaf.headScripts ?? []).filter((script) => script.type === 'application/ld+json' && script.children).map((script) => script.children)
-  return blocks.length > 0 ? `\n\`\`\`json\n${blocks.join('\n')}\n\`\`\`\n` : ''
+  const objects = (leaf.headScripts ?? []).filter((script) => script.type === 'application/ld+json' && script.children)
+  return objects.map((script) => `\n\`\`\`json\n${script.children}\n\`\`\`\n`).join('')
 }
 
 /** Whether the deepest matched route can answer in markdown (the HTML answer then names its alternate). */
@@ -216,8 +216,10 @@ function markdownHeaders({
   }
   if (!indexable) headers.set('x-robots-tag', 'noindex')
   headers.set('content-type', 'text/markdown; charset=utf-8')
-  headers.set('vary', 'Accept')
-  headers.set('content-signal', CONTENT_SIGNAL)
+  const vary = headers.get('vary')?.split(',').map((field) => field.trim().toLowerCase()) ?? []
+  if (!vary.includes('*') && !vary.includes('accept')) headers.append('vary', 'Accept')
+  // A closed profile keeps its page policy even on the generic Markdown 404.
+  if (!headers.has('content-signal')) headers.set('content-signal', CONTENT_SIGNAL)
   headers.set('x-markdown-tokens', String(Math.floor(new TextEncoder().encode(body).length / 4)))
   if (html) headers.append('link', html.canonical ? `<${html.url}>; rel="canonical"` : `<${html.url}>; rel="alternate"; type="text/html"`)
   headers.append('link', DESCRIBEDBY_LINK)

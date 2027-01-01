@@ -103,6 +103,17 @@ describe('StatisticsTerritoryHubPage', () => {
     expect(document.title).toContain('Cluj-Napoca')
   })
 
+  it.each([
+    ['COMUNA IZVOARELE', 'Giurgiu', 'Izvoarele (Giurgiu)'],
+    ['COMUNA ALBAC', 'Alba', 'Albac (Alba)'],
+    ['MUNICIPIUL CLUJ-NAPOCA', 'Cluj', 'Cluj-Napoca'],
+  ])('keeps the server’s title in the browser: %s of %s with its county', (name, countyName, named) => {
+    const hub = territoryHubFixture('54975')!
+    useStatisticsTerritoryHubMock.mockReturnValue(createTerritoryHubQueryStub({ data: { ...hub, identity: { ...hub.identity, name, countyName } } }))
+    mount()
+    expect(document.title).toBe(`${named} · Statistici INS — Transparenta.eu`)
+  })
+
   it('places the town under its county, and Bucharest — its own county cell — under the country alone', () => {
     mount()
     expect(screen.getByRole('navigation', { name: 'Ierarhie teritorială' })).toHaveTextContent(/România.*Cluj-Napoca/)

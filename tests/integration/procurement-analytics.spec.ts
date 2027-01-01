@@ -9,6 +9,7 @@
 import { test, expect } from '../utils/ssr-api/test'
 import { waitForPageReady } from '../utils/test-helpers'
 import { LEGACY_PROCUREMENT_OFF, legacyProcurementOff } from '../utils/legacy-procurement'
+import { SEAP_WHOLE_YEAR } from '../../src/features/procurement/lib/direct-years'
 import type { Page } from '@playwright/test'
 
 /**
@@ -37,25 +38,21 @@ const graphqlSettled = (page: Page) => expect.poll(() => inFlight.get(page)?.siz
 const ROUTE = '/procurement/analytics'
 
 /**
- * The front door reads the last complete calendar year (`homeYear()`), and its recordings (tests/fixtures/ssr-api) are
- * keyed on it: they were recorded for 2025. From January 2027 the page asks for 2026, which no recording answers, so its
- * specs skip, saying so, until they are recorded again (SSR_API_MODE=record) and this year moved on.
+ * The front door reads the last year whole in SEAP's data (`SEAP_WHOLE_YEAR`), and its recordings (tests/fixtures/ssr-api)
+ * are keyed on it: the commit that moves that year records them again (SSR_API_MODE=record).
  *
  * The charts' two browser reads (ProcurementHomeTrends and the winners' AnalyticsRanking) were recorded on 1 December
  * 2026, after the API had published again since the snapshot the other recordings share. A record run takes every read
  * again, so only these two were kept, and each answer's disclosure key was set to the snapshot's (the page refuses an
- * answer served under another publication than the release state it read).
+ * answer served under another publication than the release state it read). The year's drawing (AnalyticsRecords, 50
+ * rows) was recorded the same way on 29 December 2026.
  */
-const FRONT_DOOR_RECORDED_YEAR = 2025
-/** The year the front door reads, as `homeYear()` derives it (the page's model module carries Lingui macros a spec can't load). */
-const homeYear = () => new Date().getFullYear() - 1
-const FRONT_DOOR_RERECORD = `The front door's recordings are for ${FRONT_DOOR_RECORDED_YEAR}: record them again for the page's year (SSR_API_MODE=record) and move FRONT_DOOR_RECORDED_YEAR.`
 
 /** The address's params, as the page wrote them. */
 const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams)
 const pathname = (page: Page) => new URL(page.url()).pathname
-/** The explorer's own default when a link named no period: the previous calendar year. */
-const LAST_YEAR = String(new Date().getFullYear() - 1)
+/** The period an old link lands on when it named none: the last year whole in SEAP's data. */
+const LAST_YEAR = String(SEAP_WHOLE_YEAR)
 
 test.describe('Procurement analytics — addresses and controls', () => {
   test('an old explorer list lands on the same records', async ({ page }) => {
@@ -106,14 +103,12 @@ test.describe('Procurement analytics — addresses and controls', () => {
   })
 
   test('/procurement is still the front door', async ({ page }) => {
-    test.skip(homeYear() !== FRONT_DOOR_RECORDED_YEAR, FRONT_DOOR_RERECORD)
     await page.goto('/procurement')
     await waitForPageReady(page)
     expect(pathname(page)).toBe('/procurement')
   })
 
   test('the front door lists the national contract awards and draws its charts: the year’s largest, who buys and wins, how and when', async ({ page }) => {
-    test.skip(homeYear() !== FRONT_DOOR_RECORDED_YEAR, FRONT_DOOR_RERECORD)
     // The year's largest are in the server's HTML, before any script: the award's link, and an association said as one.
     const html = await (await page.request.get('/procurement')).text()
     expect(html).toMatch(/href="\/procurement\/contract-awards\/elicitatie_api_pub(?::|%3A)ca(?::|%3A)100548706(?::|%3A)106357678"/u)
@@ -122,25 +117,31 @@ test.describe('Procurement analytics — addresses and controls', () => {
     await page.goto('/procurement')
     await waitForPageReady(page)
     // The figures under the header, then the map, then a band per question (owner, 1 December 2026).
-    await expect(page.locator('section[id]').evaluateAll((bands) => bands.map((band) => band.id))).resolves.toEqual(['judete', 'ce', 'mari', 'cine-cumpara', 'cine-vinde', 'cum', 'in-timp', 'recente'])
+    await expect(page.locator('section[id]').evaluateAll((bands) => bands.map((band) => band.id))).resolves.toEqual(['judete', 'ce', 'cine', 'mari', 'cum', 'in-timp', 'despre'])
     // Each award opens its own page, the whole list the analysis.
     const largest = page.locator('#mari')
     await expect(largest.locator('a[href^="/procurement/contract-awards/"]').first()).toBeVisible()
-    await expect(largest.getByRole('link', { name: 'Vezi toate în analiză' })).toHaveAttribute('href', /\/procurement\/analytics\?.*tip=contracte/u)
-    // The charts' reads are the browser's: the buyers by awarded value, who wins (a reserved group never a link), the value bands.
-    await expect(page.locator('#cine-cumpara a[href^="/procurement/institutions/"]').first()).toBeVisible()
-    // The contract buyers, ranked by awarded value (owner, 1 December 2026): the switch shows the national read's own rows.
-    await page.locator('#cine-cumpara').getByRole('radio', { name: 'Contracte', exact: true }).click()
+    await expect(largest.getByRole('link', { name: 'Toate contractele din 2025' })).toHaveAttribute('href', /\/procurement\/analytics\?.*tip=contracte/u)
+    // The year's largest as a drawing, the browser's own read.
+    await expect(largest.getByRole('img', { name: /^Cele mai mari din 2025, după dată și valoare: 50 de contracte din / })).toBeVisible()
+    // Who buys and who wins, side by side, by awarded value: what no firm holds is a sentence, never a row or a link.
     await expect(page.locator('#cine-cumpara a[href^="/procurement/institutions/36727850"]')).toBeVisible()
     const sellers = page.locator('#cine-vinde')
-    await expect(sellers.getByText('Contracte în asociere, neatribuite unei firme')).toBeVisible()
+    await expect(sellers.locator('a[href^="/procurement/suppliers/"]').first()).toBeVisible()
+    await expect(sellers.getByText(/din valoare au fost câștigate de firme în asociere/u)).toBeVisible()
     await expect(sellers.locator('a[href*="joint"], a[href*="withheld"]')).toHaveCount(0)
+    // One choice of money for both sides: the direct purchases are the national read's own rows.
+    await page.locator('#cine').getByRole('radio', { name: 'Achiziții directe', exact: true }).click()
+    await expect(page).toHaveURL(/[?&]cine=directe/u)
+    await expect(page.locator('#cine-cumpara a[href^="/procurement/institutions/"]').first()).toBeVisible()
+    await expect(sellers.getByText(/firme în asociere/u)).toHaveCount(0)
     await expect(page.locator('#cum').getByText('sub 1.000 lei')).toBeVisible()
     await expect(page.locator('#in-timp').getByRole('button', { name: /^decembrie 2025: /u })).toBeVisible()
-    // The newest complete month's, read in the browser once the national read gives the month.
-    const recent = page.locator('#recente')
-    await expect(recent.getByRole('heading', { name: /^Cele mai mari din /u })).toBeVisible()
-    await expect(recent.locator('a[href^="/procurement/contract-awards/"]').first()).toBeVisible()
+    // The newest complete month's, read in the browser once the reader asks for them.
+    await largest.getByRole('radio', { name: /^octombrie 2026$/u }).click()
+    await expect(largest.getByText(/^Cel mai mare publicat până acum din octombrie 2026: /u)).toBeVisible()
+    await expect(largest.getByRole('img')).toHaveCount(0)
+    await expect(page.locator('#despre').getByText('Acord-cadru', { exact: true })).toBeVisible()
     await expect(page.getByText(/vine în curând/u)).toHaveCount(0)
     await graphqlSettled(page)
   })

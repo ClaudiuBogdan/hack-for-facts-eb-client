@@ -1,8 +1,22 @@
 # Procurement — Domain Design
 
-> Build-ready design decisions for the procurement domain. Pairs with `ux.md` and
-> the per-feature files in `features/`. Labels: **Fact** / **Decision** /
-> **Assumption**. Open questions are blockers only.
+> **This is the dated record of decisions, in the order they were made.** It says why a page is as
+> it is. For how a page works today, start at [`README.md`](README.md). Labels: **Fact** /
+> **Decision** / **Assumption**.
+
+| Section | Read it as | Today |
+| --- | --- | --- |
+| 1 to 11 | the plan of June and July 2026, before the pages existed | [`README.md`](README.md) |
+| 12 Front page | the layout is history; the population it divides by (§12.4) holds | [`features/home-page.md`](features/home-page.md) |
+| 13 Institution, 14 Supplier | the layouts are history; links with the figure's own scope (§13.3), the whole value of a joint award and the limits on comparing with a turnover (§14.3) hold | [`features/profile-pages.md`](features/profile-pages.md) |
+| 15 The last twelve months | the window, the cutoff and the comparisons hold; its first years do not, links into the analysis use `perioada`, and the county's share is gone | [`periods.md`](periods.md) |
+| 16, 20 Direct purchase | the record and its surroundings hold; under the release a line has no share, a refusal says less, and an offer made again is one of the same day or the six after | [`features/direct-purchase.md`](features/direct-purchase.md), §24 |
+| 17 Older contract page, 22 Procedure | history: the pages are hidden | [`PROC-001`](../../issues/PROC-001-legacy-procurement-reads.md) |
+| 18 Analysis | one question in the address, grouping, drilling and the filter sheet hold; **its address keys, its filters and its caching do not** | [`features/analytics.md`](features/analytics.md) |
+| 19 Categories, 21 Controls, 25 Head of the analysis | hold, except that a record is linked only when it has a page, an institution's page has no category bars, and the year menu starts in 2018 or at the first year with awards | [`features/analytics.md`](features/analytics.md) |
+| 23 The test pass | the scope of frameworks, the order and pages of the list, what an export says and the awarded value hold; the rest is history | [`money-and-counts.md`](money-and-counts.md) |
+| 24 Direct purchases, release 1 | holds for publication; what may be kept is in §24.4 to §24.5a, and the HTML of these pages is `no-store` | [`features/direct-purchase.md`](features/direct-purchase.md) |
+| 26 Direct purchases from 2018 | still holds | [`periods.md`](periods.md) |
 
 ---
 
@@ -508,7 +522,7 @@ scrapper's `docs/procurement/PROCUREMENT_TYPES_AND_VALUES_EXPLAINED.md`,
 | Buyer county | `buyerCounty` ÷ INS POP105A (1 Jan 2025) | registered office: central institutions sit in București | yes, as a rate per resident, with the method beside the map |
 | Supplier rankings | `supplier` | consortium money belongs to no firm | direct by value; contracts by count, said |
 | Concentration / HHI, same-day splitting, amendment inflation, single-bid | — | gated, stale or not served | **not on the page** |
-| Freshness | monthly `recordCount` | derived: the last month holding ≥ half a typical month | "date până în …" (contracts ≈ May 2026, direct ≈ May 2026 on this build); months after it are drawn as incomplete, never as a collapse |
+| Freshness | monthly `recordCount` | derived: the last finished month holding ≥ half a typical month (§15) | "date până în …" (contracts ≈ May 2026, direct ≈ May 2026 on this build); months after it are drawn as incomplete, never as a collapse |
 
 ### 12.2 The variants
 
@@ -566,6 +580,9 @@ the years. Band order now: 01 Ce se cumpără · 02 Cine vinde · 03 Pe județe 
   alone on the right, so names do not truncate at 390px.
 
 ### 12.4 Promoted (27 September 2026)
+
+*Superseded 29 December 2026 in the bands and the address: see
+[`features/home-page.md`](features/home-page.md).*
 
 **Where the code went**
 
@@ -812,6 +829,9 @@ The owner picked **`dosar`** ("I love it").
 
 ### 13.3 Promoted (27 September 2026)
 
+*Superseded 29 December 2026 in the bands and the address: see
+[`features/profile-pages.md`](features/profile-pages.md).*
+
 **Where the code went.** `api/procurement-buyer-api.ts` (the profile: three
 multi-root requests and the identity side by side, then names + each top
 supplier's years + the county's total; the records beside them), `api/graphql/procurement-buyer-queries.ts`,
@@ -1026,6 +1046,9 @@ into the code.
 
 ### 14.3 Promoted (28 September 2026)
 
+*Superseded 29 December 2026 in the bands and the address: see
+[`features/profile-pages.md`](features/profile-pages.md).*
+
 **Where the code went.** `api/procurement-supplier-api.ts` (the profile),
 `api/graphql/procurement-supplier-queries.ts` (rows, partners, names),
 `api/procurement-supplier-ssr.ts` (500 firm-years, ten minutes, partial reads
@@ -1068,7 +1091,7 @@ for the company profile.
 - The year in progress is read through SEAP's cutoff — the earlier of the two
   populations' — and compared with nothing: its last months may still be
   filling, so a change would partly measure the feed. The head says the date
-  („Date actualizate până la 31 mai 2026"), or „An în curs: date incomplete"
+  („Date actualizate până la 31 mai 2026"), or „An incomplet"
   when no cutoff reaches the year; every label keeps the plain year. A
   client's link opens the institution's page on the same year; explorer
   links for the year in progress carry its months (`dateFrom`/`dateTo`),
@@ -1131,7 +1154,7 @@ SEAP has complete, the owner's call: the newest data, and a whole year's
 worth of months. The period list at the right end of the head's top row
 („Perioada") offers „Ultimele 12 luni" first, with its months and figures
 („iunie 2025 – mai 2026 · 28,5 mil. lei · 6 contracte"), then the years —
-2026 kept, marked „în curs" — down to 2019. No `year` in the URL is the
+2026 kept, marked „incomplet" — down to 2019. No `year` in the URL is the
 last twelve months; a year picked is written.
 
 **Why it beats the year in progress as the default.** Twelve months end at
@@ -1177,10 +1200,28 @@ profile, and once they land (the cutoff reads again) the profile is read
 again. The newest-year default of the morning (a loader that first resolved
 which year to open) is gone: the choice is known from the URL alone.
 
-**One caveat, kept off the page.** The cutoff takes a month once it holds
-half a typical month's records, so the window's last month may still be
-filling: the change against the twelve months before can read a few points
-low — never a year's worth, as comparing a year in progress would.
+**How the last month is chosen, said on the page** (owner, 27 December 2026;
+until then kept off it). The cutoff takes the last month that is over, by
+Romania's date, and holds at least half a typical month's records. A month
+still running never counts, however full: SEAP's purchases arrive daily, and on
+27 December the analysis compared December's days so far with a whole
+December. Nor does the December that would make an incomplete year whole
+(owner, 28 December 2026): on 1 January it is over and holds most of its
+records, and the analysis would compare 2026 with 2025 while its last days are
+missing. It counts once `SEAP_WHOLE_YEAR` moves. A finished month may still gain records, so the change against the
+twelve months before can read a few points low — never a year's worth, as
+comparing a year in progress would. Each page's notes say the rule once
+(`cutoffRuleText`): the front door's months, both profile pages, the entity's
+procurement view, the analytics' „Cum am calculat" and the enterprise page. The
+month is „ultima lună cu destule date", never „completă". The API's sitemap
+counts through the same month (server `page-cutoff.ts`): a change to the rule is
+a change to both.
+
+**Which year is whole** is said by the data, not by the calendar:
+`SEAP_WHOLE_YEAR` moves by hand, once purchases and awards both reach that
+year's December. Until then the year is „an incomplet" on every page, also after
+it has ended (`docs/issues/PROC-009`), and the company pages' chart of public
+money marks it with the same constant.
 
 Reviewed by Opus 5.5 (xhigh). Its findings, fixed: records beside a
 fallen-back profile, a fallback that went unmarked (and so cached), the floor
@@ -1370,6 +1411,8 @@ the hospital's direct-purchase money in 2025).
 - **Context is the purchase's own year** (the year in progress through the
   cutoff), not the last twelve months: a 2021 purchase's page describes
   2021, whenever it is read. Party links carry that year.
+  A purchase dated after the year in progress carries the pair's years on to its own
+  month, so the count and the chart hold it; every year not whole in SEAP is dashed.
 - **The receipt is sorted by money**, numbered as SEAP lists it, with each
   line's share; a line the value leaves out is struck and said; the total is
   the purchase's value.
@@ -2000,13 +2043,15 @@ brief was critiqued by Codex `gpt-6-astra` (xhigh) before the build.
   unused declared variable is a 400. The page sends each read as its own
   request, so one failure leaves the rest of the answer.
 - **Populations.** Direct purchases: clean money without VAT, comparable
-  from 2019. Contracts: award rows and framework rows together; money
-  provisional (framework ceilings and call-offs; ~25.7% of rows valued);
-  counts are rows (an association member or a lot is a row); a firm's money
-  withholds association money (`valueWithheldAssociationSum`). Frameworks:
+  from 2019. Contracts: ordinary contracts and call-offs, money provisional;
+  one record per contract, also when it was won jointly or covers several
+  lots; a firm's money withholds association money
+  (`valueWithheldAssociationSum`). Frameworks:
   ceilings, not spend. Both populations are complete through May 2026
   (`readCutoffOutcome`).
-- **The record kind splits only SEAP's export.** e-licitatie's award
+- **The record kind split only SEAP's export** (as read in September 2026;
+  the contract build since then holds one source from 2021 and names every
+  record's role). e-licitatie's award
   notices carry no kind, so their frameworks and call-offs are awards
   (scrapper `PROCUREMENT_SERVING_REVIEW_2026-08-05.md`), and from January
   2026 the rows come mostly from e-licitatie: framework rows fall from
@@ -2031,7 +2076,7 @@ URL keys:
 | Population | `tip` | `directe` (default) · `contracte` · `acorduri` |
 | Period | `perioada` | the last 12 months to the cutoff (default) · `2025` · `2024-01..2025-06` |
 | Who buys | `cumparator` · `regiune` · `judet` · `localitate` | a CUI · a region · a county code · a SIRUTA |
-| Who sells | `firma` · `regiune_firma` · `judet_firma` · `localitate_firma` | the same, for the firm's seat |
+| Who sells | `furnizor` (as planned here: `firma`, which today only groups) · `regiune_firma` · `judet_firma` · `localitate_firma` (not served) | the same, for the firm's seat |
 | What | `cpv` | a digit prefix: 2 = division … 8 = code |
 | How | `procedura` | a SEAP procedure label (contracts, frameworks) |
 | Narrowers | `titlu` · `valoare` | a title substring · `min..max` lei |
@@ -2120,11 +2165,15 @@ the map files after the figures).
   seat, not where the money is spent.
 - **The cutoff is national**, from the population's monthly counts; never
   from a narrow selection.
-- **Contracts and frameworks past 2025 are said to be mixed:** a note under
-  the headline when the period reaches 2026, the 2026 bars dashed („fără
-  deosebirea acordurilor-cadru"), and no change figure for either
-  population in any window (`kindSplitUntil`, `changes: false` in the
-  registry). Framework records open newest first — there is no value to
+- **Contracts and frameworks say which year is incomplete** (owner, 30
+  December 2026): a note when the period reaches the year SEAP does not hold
+  whole yet, for contracts with the reason (call-offs are usually published
+  about a year after they are signed), its bars dashed, and no change figure
+  for either population in any window (`openFrom`, from `SEAP_WHOLE_YEAR`,
+  and `changes: false` in the registry). A contract count holds ordinary
+  contracts and call-offs, never a framework. A contract won jointly or over
+  several lots counts once; in the ranking by firm, one won jointly stands in
+  its own row and in no firm's. Framework records open newest first — there is no value to
   rank them by.
 - **Facets are one band below the answer**, not a permanent side panel
   (Astra: three facet dimensions cannot feed four panels, and they compete
@@ -2296,7 +2345,8 @@ stays as it was; three versions of it are added:
   table — records, lei, the average, the share with a bar — whose headers
   rank by their column (the server ranks: the top 25 by lei is not the top
   25 by count); in time, a row per period. On a phone the table keeps the
-  name and the column it ranks by.
+  name and the column it ranks by; since 30 December 2026 also the share, after the name,
+  with its bar under it.
 
 **The filter panel** (`analytics.filters.tsx`) holds the whole query:
 population; period (the last 12 months, a year, two months applied when the
@@ -2487,11 +2537,12 @@ answer's, before the source line:
   („MLD. LEI, FĂRĂ TVA", „MII DE CONTRACTE ATRIBUITE"), so the bars read
   without pointing. The years the page's window covers are solid, the rest
   light. A year the data does not finish is dashed and says „până în mai"
-  under its label. So is a year whose sources mix, e.g. contracts from 2026.
+  under its label. So is, for contracts and frameworks, the year SEAP does
+  not hold whole yet (§18.4).
 - **The tooltip**, on pointing or focus, gives the year's count, its lei
   („fără TVA" or „provizoriu"), the change on the year before (only for
-  whole years of a population that compares), the kind-split note for mixed
-  years, and what a click does („Clic: doar 2024", or „Anul ales"). It sits
+  whole years of a population that compares), the note of an incomplete
+  year, and what a click does („Clic: doar 2024", or „Anul ales"). It sits
   beside the column, at the top of the plot, and never covers its bar.
 - **A click takes the year** as the page's period. On a touch screen the
   first tap shows the tooltip and the second takes the year.
@@ -2660,8 +2711,9 @@ it: „yes, delete".
     redirects read old links with.
   - The shared pieces the category page, the entity page's authority slice,
     the detail pages and the company profile still use.
-  - The record search (`useProcurementSearch`), the ranking cards and the
-    monthly chart.
+  - The record search (`useProcurementSearch`).
+  - The ranking cards, the monthly chart, the record card and what only they
+    used went on 30 December 2026: no page reached them any more.
 - **Found no longer anywhere.** The buyer map (the region, county and
   locality choropleth, with its territory drawer), the full-text search over
   every record field, and the status, value-quality, source and review-signal
@@ -3222,8 +3274,9 @@ fixes, and what they decide:
 - **The records list's order and page are in the address** (`ordine=data`,
   `pagina=N`, defaults left out): a reload, a shared link and Back keep
   them, and a new question starts them over. Phones order by date from the
-  title column's header ("Cele mai noi"). The server reads the page the
-  address holds.
+  title column's header ("Cele mai noi"). Where sign-in is
+  configured the server reads the first page; a later one is read in the
+  browser once the reader is known to be signed in.
 - **Keyboard:** a ranking row's label is a button that drills as the row's
   click does; the collapsed sidebar keeps each link's name for screen
   readers.
@@ -3554,7 +3607,8 @@ the page. The HTML the server sent still carries it, which is the CDN's window.
     it, and it runs whatever the caches hold.
   - Past `UNREADABLE_AFTER_MS` (660 s) the tab is unreadable. It clears the router cache, purges if it holds
     watched answers or seeded pages, refuses every watched read before its request (the roots' query-default
-    `persister`), and shows a notice. The gate and the seed check also test elapsed time themselves, so a tab
+    `persister`), and shows a notice over a page it is about: one with a mounted watched query, or a route the
+    server gave such an answer (`useWatchedPage`). The gate and the seed check also test elapsed time themselves, so a tab
     whose timer has not run yet takes no new seed and starts no watched read past the bound. What it already shows
     stays until the timer runs and purges (a suspended tab, on resuming).
   - A reading whose completion time is after the tab went unreadable restores it, and the page is read afresh.

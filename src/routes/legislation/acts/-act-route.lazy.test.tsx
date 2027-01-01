@@ -8,6 +8,9 @@ type Location = { readonly pathname: string; readonly searchStr: string; readonl
 const at = (searchStr = '', hash = ''): Location => ({ pathname: ADDRESS, searchStr, hash, href: `${ADDRESS}${searchStr}${hash ? `#${hash}` : ''}` })
 const state = vi.hoisted(() => ({
   loaderData: undefined as unknown,
+  actId: '103524',
+  search: {} as Record<string, string>,
+  isFetching: false as false | 'beforeLoad' | 'loader',
   location: undefined as unknown,
   /** The route's `useLocation` selector, as last rendered: what it picks decides whether an address change re-renders. */
   select: undefined as ((location: never) => unknown) | undefined,
@@ -18,9 +21,10 @@ const pageProps = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({
   createLazyFileRoute: () => (options: Record<string, unknown>) => ({
     options,
-    useParams: () => ({ actId: '103524' }),
-    useSearch: () => ({}),
+    useParams: () => ({ actId: state.actId }),
+    useSearch: () => state.search,
     useLoaderData: () => state.loaderData,
+    useMatch: (options: { readonly select: (match: { readonly isFetching: false | 'beforeLoad' | 'loader' }) => unknown }) => options.select({ isFetching: state.isFetching }),
   }),
   useRouter: () => ({ invalidate, state: { location: state.location } }),
   useLocation: (options?: { readonly select?: (location: never) => unknown }) => {
@@ -47,9 +51,81 @@ const selected = (location: Location) => state.select?.(location as never)
 beforeEach(() => {
   state.location = at()
   state.select = undefined
+  state.isFetching = false
+  state.actId = '103524'
+  state.search = {}
   invalidate.mockReset()
   invalidate.mockImplementation(() => Promise.resolve())
   pageProps.mockReset()
+})
+
+describe('the changes since a day on the act page', () => {
+  it('gets the day of the address and the day of the loader’s read, and neither before there is one', () => {
+    state.loaderData = { ssrStatus: 'timed-out' }
+    const view = render(<Page />)
+    expect(lastProps()).not.toHaveProperty('since')
+    expect(lastProps()).not.toHaveProperty('today')
+    state.loaderData = { act: ACT, seo: {}, today: '2026-12-31' }
+    state.search = { de: '2026-05-19' }
+    view.rerender(<Page />)
+    expect(lastProps()).toMatchObject({ since: '2026-05-19', today: '2026-12-31' })
+  })
+})
+
+/** The quoting tool follows the server's signal; what an earlier opening kept of it does not count while it is read again. */
+describe('whether the act page may offer its quoting tool', () => {
+  const OPEN = { act: ACT, seo: {}, quotable: true }
+  /** One page, through the states the router's match takes. */
+  const page = () => {
+    state.loaderData = OPEN
+    const view = render(<Page />)
+    return (isFetching: typeof state.isFetching, loaderData: unknown = state.loaderData) => {
+      state.isFetching = isFetching
+      state.loaderData = loaderData
+      view.rerender(<Page />)
+      return lastProps()?.quotable
+    }
+  }
+
+  it('on an open act, and on no closed one', () => {
+    const at = page()
+    expect(at(false)).toBe(true)
+    expect(at(false, { ...OPEN, quotable: false })).toBe(false)
+  })
+
+  it('stays through a jump within the page, which reads nothing again', () => {
+    const at = page()
+    expect(at('beforeLoad')).toBe(true)
+    expect(at(false)).toBe(true)
+  })
+
+  it('not while the act is read again, and from the new answer on', () => {
+    const at = page()
+    expect(at('loader')).toBe(false)
+    // The router hands the new answer over before it says that the read has ended.
+    expect(at('loader', { ...OPEN })).toBe(true)
+    expect(at(false)).toBe(true)
+  })
+
+  it('judges each act by its own answer, one opened after the other', () => {
+    const at = page()
+    expect(at('loader')).toBe(false)
+    // Another act the router still holds, read again too.
+    state.actId = '72159'
+    const other = { ...OPEN }
+    expect(at('loader', other)).toBe(false)
+    expect(at(false)).toBe(false)
+    expect(at(false, { ...OPEN })).toBe(true)
+  })
+
+  it('not on the old answer when that read was cancelled', () => {
+    const at = page()
+    expect(at('loader')).toBe(false)
+    expect(at('beforeLoad')).toBe(false)
+    expect(at(false)).toBe(false)
+    expect(at('loader')).toBe(false)
+    expect(at(false, { ...OPEN, quotable: false })).toBe(false)
+  })
 })
 
 /**
@@ -76,6 +152,8 @@ describe('the act page after a late server render', () => {
     state.loaderData = { act: ACT, seo: {} }
     view.rerender(<Page />)
     expect(lastProps()?.initialAct).toBe(ACT)
+    // Open only when the loader says so.
+    expect(lastProps()?.quotable).toBe(false)
     expect(invalidate).toHaveBeenCalledTimes(1)
   })
 

@@ -178,14 +178,21 @@ export async function fetchExecutionGrid(
       ),
     ),
   )
-  const byId = new Map(answers.flatMap((answer) => answer.results).map((result) => [result.item.itemId, result]))
-  return {
-    snapshot: answers[0]?.snapshot ?? snapshot,
-    results: itemIds.flatMap((itemId) => {
-      const result = byId.get(itemId)
-      return result ? [result] : []
-    }),
-  }
+  // An absent period is carried as a gap inside a series. A missing
+  // series or a response from another bulletin is a failed read.
+  const results = answers.flatMap((answer, index) => {
+    const expected = chunks[index]
+    const byId = new Map(answer.results.map((result) => [result.item.itemId, result]))
+    if (answer.snapshot !== snapshot || byId.size !== expected.length || answer.results.length !== expected.length) {
+      throw new NationalBudgetApiError('malformed', 'Inconsistent national budget grid')
+    }
+    return expected.map((id) => {
+      const row = byId.get(id)
+      if (!row || row.basis !== basis || row.unit !== 'RON') throw new NationalBudgetApiError('malformed', 'Unexpected budget series')
+      return row
+    })
+  })
+  return { snapshot, results }
 }
 
 /** One item at one date, with the releases its value was read from: a value's evidence. */
@@ -213,7 +220,7 @@ export type ObservationsInput = {
   readonly measures?: readonly ('AMOUNT' | 'GDP_SHARE' | 'GDP_DENOMINATOR')[]
 }
 
-/** The printed observations of some months (current period only; the BGC's unless `inputs` says otherwise), every page. `truncated` when the bound cut them. */
+/** The printed observations of some months (current period only; the BGC's unless `inputs` says otherwise), every page or an error. */
 export async function fetchObservations(
   { months, inputs = ['BGC'], components, sections, lineItems, measures }: ObservationsInput,
   snapshot: string,
@@ -230,6 +237,7 @@ export async function fetchObservations(
   }
   const rows: BudgetObservation[] = []
   let after: string | null = null
+  const cursors = new Set<string>()
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const answer: z.infer<typeof budgetObservationConnectionSchema> = await read(
       EXECUTION_OBSERVATIONS_QUERY,
@@ -238,13 +246,15 @@ export async function fetchObservations(
       budgetObservationConnectionSchema,
       signal,
     )
+    if (answer.snapshot !== snapshot) throw new NationalBudgetApiError('malformed', 'Mixed budget snapshots')
     rows.push(...answer.edges.map((edge) => edge.node))
     if (!answer.pageInfo.hasNextPage) return { rows, truncated: false }
-    // More pages promised without a cursor to reach them: what was read is short, and says so.
-    if (!answer.pageInfo.endCursor) return { rows, truncated: true }
-    after = answer.pageInfo.endCursor
+    const cursor = answer.pageInfo.endCursor
+    if (!cursor || cursors.has(cursor) || !answer.edges.length) throw new NationalBudgetApiError('malformed', 'Incomplete budget page')
+    cursors.add(cursor)
+    after = cursor
   }
-  return { rows, truncated: true }
+  throw new NationalBudgetApiError('malformed', 'Incomplete observation grid')
 }
 
 // ───────────────────────────────────────────────────────────── approved ──
@@ -278,7 +288,7 @@ export async function fetchApprovedTotals(input: ApprovedTotalsInput, snapshot: 
 }
 
 export type ApprovedSeriesInput = {
-  readonly axis: { readonly targetYearsOfEdition: string } | { readonly editionsForTarget: { readonly targetYear: number } } | { readonly ownYearApprovals: Record<string, never> }
+  readonly axis: { readonly targetYearsOfEdition: string } | { readonly editionsForTarget: { readonly targetYear: number } } | { readonly ownYearApprovals: { readonly editionIds?: readonly string[] } }
   readonly fund: BudgetFund
   readonly total: BudgetApprovedTotalKey
   readonly creditType?: BudgetCreditType
@@ -307,6 +317,7 @@ export type ApprovedRecordsInput = {
   readonly rowRoles?: readonly ('DESCRIPTOR' | 'CREDIT')[]
   readonly creditTypes?: readonly BudgetCreditType[]
   readonly capitols?: readonly string[]
+  readonly chapterLevelOnly?: boolean
 }
 
 /** A law form's records as printed, in source order, native thousand lei, every page. */
@@ -318,6 +329,7 @@ export async function fetchApprovedRecords(
   const input = { source: { edition: { editionId, form } }, ...filters }
   const rows: BudgetApprovedRecord[] = []
   let after: string | null = null
+  const cursors = new Set<string>()
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const answer: z.infer<typeof budgetApprovedRecordConnectionSchema> = await read(
       APPROVED_RECORDS_QUERY,
@@ -326,11 +338,14 @@ export async function fetchApprovedRecords(
       budgetApprovedRecordConnectionSchema,
       signal,
     )
+    if (answer.snapshot !== snapshot) throw new NationalBudgetApiError('malformed', 'Mixed budget snapshots')
+    if (answer.unit !== 'THOUSAND_LEI') throw new NationalBudgetApiError('malformed', 'Invalid native budget record unit')
     rows.push(...answer.edges.map((edge) => edge.node))
     if (!answer.pageInfo.hasNextPage) return { rows, truncated: false }
-    // More pages promised without a cursor to reach them: what was read is short, and says so.
-    if (!answer.pageInfo.endCursor) return { rows, truncated: true }
-    after = answer.pageInfo.endCursor
+    const cursor = answer.pageInfo.endCursor
+    if (!cursor || cursors.has(cursor) || !answer.edges.length) throw new NationalBudgetApiError('malformed', 'Incomplete budget page')
+    cursors.add(cursor)
+    after = cursor
   }
-  return { rows, truncated: true }
+  throw new NationalBudgetApiError('malformed', 'Incomplete approved records')
 }

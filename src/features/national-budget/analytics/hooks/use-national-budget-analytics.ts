@@ -6,8 +6,13 @@
  * the view's reads follow it under new keys. A refused input or a moved lane
  * is never retried as is.
  */
-import { queryOptions, useQuery, useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, useSuspenseQueries, useQuery, useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
 
+import type { BudgetApprovedEdition } from '@/schemas/national-budget-api'
+import type { LawFund } from '../lib/analytics-state'
+import { LAW_FUNDS, SYNTHESIS_OF } from '../lib/analytics-view'
+import { printedAnnex, printedAuthorities } from '../lib/printed-annex'
+import { rowsForLawView, type LawView } from '../lib/law-rows'
 import type { BudgetSeriesBasis, PeriodType } from '@/schemas/national-budget-api'
 import {
   NationalBudgetApiError,
@@ -38,8 +43,19 @@ export function nationalCatalogOptions() {
   return queryOptions({ queryKey: nationalCatalogKey, queryFn: ({ signal }) => fetchNationalCatalog(signal), staleTime: STALE, retry })
 }
 
+// The law reader also holds dated PDF proposals under its APPROVED measure.
+// Keep them on the dedicated page, out of rankings labelled as enacted laws.
+export function lawCatalog(catalog: Awaited<ReturnType<typeof fetchNationalCatalog>>) {
+  const editions = catalog.approved.editions.filter(edition =>
+    edition.id !== '2027:project_2027_assumed_20261223_pdf_v1' &&
+    edition.id !== '2027:dev_2027_assumed_20261223_pdf_v1'
+  )
+  if (editions.length === catalog.approved.editions.length) return catalog
+  return { ...catalog, approved: { ...catalog.approved, editions } }
+}
+
 export function useNationalCatalog() {
-  return useSuspenseQuery(nationalCatalogOptions()).data
+  return useSuspenseQuery({ ...nationalCatalogOptions(), select: lawCatalog }).data
 }
 
 /** A data read that, when its lane moved, sends the catalog to be read again before it fails. */
@@ -86,10 +102,13 @@ export function approvedSeriesOptions(client: QueryClient, snapshot: string, inp
   })
 }
 
-export function approvedRecordsOptions(client: QueryClient, snapshot: string, input: ApprovedRecordsInput) {
+export function approvedRecordsOptions(client: QueryClient, snapshot: string, input: ApprovedRecordsInput, view: LawView = 'all') {
   return queryOptions({
-    queryKey: [ROOT, 'records', snapshot, input] as const,
-    queryFn: ({ signal }) => guarded(client, () => fetchApprovedRecords(input, snapshot, signal)),
+    queryKey: [ROOT, 'records', snapshot, input, view] as const,
+    queryFn: ({ signal }) => guarded(client, async () => {
+      const result = await fetchApprovedRecords(input, snapshot, signal)
+      return { ...result, rows: rowsForLawView(result.rows, view) }
+    }),
     staleTime: STALE,
     retry,
   })
@@ -115,9 +134,60 @@ export function useApprovedSeries(input: ApprovedSeriesInput) {
   return useSuspenseQuery(approvedSeriesOptions(client, useSnapshots().approved, input)).data
 }
 
-export function useApprovedRecords(input: ApprovedRecordsInput) {
+export function useApprovedRecords(input: ApprovedRecordsInput, view: LawView = 'all') {
   const client = useQueryClient()
-  return useSuspenseQuery(approvedRecordsOptions(client, useSnapshots().approved, input)).data
+  return useSuspenseQuery(approvedRecordsOptions(client, useSnapshots().approved, input, view)).data
+}
+
+// A chapter total and a revenue total have different shapes in the early annexes.
+// 0001 carries the fund in subcapitol, so read it separately from the top-level rows.
+function printedQueries(client: QueryClient, snapshot: string, edition: BudgetApprovedEdition, fund: LawFund) {
+  const base = { editionId: edition.id, form: SYNTHESIS_OF[fund], rowRoles: ['DESCRIPTOR'] } as const
+  return [
+    approvedRecordsOptions(client, snapshot, { ...base, chapterLevelOnly: true }, 'chapters'),
+    approvedRecordsOptions(client, snapshot, { ...base, capitols: ['0001'] }),
+  ] as const
+}
+
+export function usePrintedAnnex(edition: BudgetApprovedEdition, fund: LawFund) {
+  const client = useQueryClient()
+  const snapshot = useSnapshots().approved
+  const [chapters, revenue] = useSuspenseQueries({ queries: printedQueries(client, snapshot, edition, fund) })
+  return printedAnnex(edition, fund, [...chapters.data.rows, ...revenue.data.rows])
+}
+
+export function usePrintedFunds(edition: BudgetApprovedEdition) {
+  const client = useQueryClient()
+  const snapshot = useSnapshots().approved
+  const results = useSuspenseQueries({ queries: LAW_FUNDS.flatMap((fund) => printedQueries(client, snapshot, edition, fund)) })
+  return LAW_FUNDS.map((fund, i) => ({
+    fund,
+    annex: printedAnnex(edition, fund, [...results[2 * i]!.data.rows, ...results[2 * i + 1]!.data.rows]),
+  }))
+}
+
+// One shared result for search, headings, figures and the ranking. The two
+// independent source reads must share the same approved snapshot.
+export function printedAuthorityOptions(client: QueryClient, snapshot: string, edition: BudgetApprovedEdition | null) {
+  return queryOptions({
+    queryKey: [ROOT, 'printed-authorities', snapshot, edition?.id] as const,
+    queryFn: ({ signal }) => guarded(client, async () => {
+      if (!edition || edition.hasConflictingInterpretations) return null
+      const base = { editionId: edition.id, rowRoles: ['DESCRIPTOR'], chapterLevelOnly: true } as const
+      const [state, detail] = await Promise.all([
+        fetchApprovedRecords({ ...base, form: SYNTHESIS_OF.stat }, snapshot, signal),
+        fetchApprovedRecords({ ...base, form: 'STATE_BUDGET_AUTHORITY_DETAIL', capitols: ['5001'] }, snapshot, signal),
+      ])
+      return printedAuthorities(edition, printedAnnex(edition, 'stat', state.rows), detail.rows)
+    }),
+    staleTime: STALE,
+    retry,
+  })
+}
+
+export function usePrintedAuthorities(edition: BudgetApprovedEdition) {
+  const client = useQueryClient()
+  return useSuspenseQuery(printedAuthorityOptions(client, useSnapshots().approved, edition)).data
 }
 
 /** One value's evidence, read when its popover opens (not during the page's render). */

@@ -46,6 +46,7 @@ const CHALLENGE_VIEW_BY_LEGACY_ENTITY_VIEW: Record<string, ChallengeEntityAnalys
   'ins-stats': 'ins',
   'public-enterprises': 'public-enterprises',
   pnrr: 'pnrr',
+  'audit-reports': 'audit-reports',
   profile: 'profile',
 }
 

@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from 'react'
 import { i18n } from '@lingui/core'
 import userEvent from '@testing-library/user-event'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { formatNumber } from '@/lib/utils'
 import { act, createTestQueryClient, render, screen, waitFor, within } from '@/test/test-utils'
@@ -73,7 +73,8 @@ vi.mock('@/features/challenges/components/analysis/challenge-entity-grouped-line
 const { GroupPage } = await import('./group-page')
 
 const identityNode = (cui: string, name: string) => ({ node: { cui, name, isUat: true, category: 'uat_sector', territorialSirutaCode: null } })
-const identities = (...nodes: readonly ReturnType<typeof identityNode>[]) => ({ referencePublicEntities: { edges: nodes } })
+/** The answer to both GraphQL reads the page makes itself: who the members are, and the newest whole year. */
+const identities = (...nodes: readonly ReturnType<typeof identityNode>[]) => ({ referencePublicEntities: { edges: nodes }, budgetAsOf: { latestCompleteYear: 2025 } })
 
 const SERIES_VALUES: Readonly<Record<string, number>> = { income: 23_620_000_000, expense: 23_610_000_000, total: 23_610_000_000, 'per-capita': 11_115 }
 const seriesAnswer = (inputs: readonly { readonly seriesId: string }[]) =>
@@ -142,6 +143,62 @@ describe('GroupPage', () => {
         { fn_c: '84.02', fn_n: 'Transporturi', ec_c: '51.02.12', ec_n: 'Transferuri de capital', amount: 480_000_000, count: 1 },
         { fn_c: '65.02', fn_n: 'Învățământ', ec_c: '10.01.01', ec_n: 'Salarii de bază', amount: 22_130_000_000, count: 7 },
       ],
+    })
+  })
+
+  describe('on the first day of a new year, with December not reported yet', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-01T08:00:00Z') })
+      search = {}
+      fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+      getChartAnalyticsMock.mockImplementation(async (inputs: readonly SeriesInput[]) =>
+        isTransfersRead(inputs) ? transfersAnswer(inputs) : seriesAnswer(inputs).map((series) => ({ ...series, data: series.data.map(({ x, y }) => ({ x: String(Number(x) + 1), y })) })),
+      )
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    const answerWholeYear = (latestCompleteYear: number | null) =>
+      graphqlQueryMock.mockImplementation(async (query: string) =>
+        query.includes('budgetAsOf') ? { budgetAsOf: { latestCompleteYear } } : identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')),
+      )
+
+    it('keeps the year partial while the API calls only the year before whole: marked, and compared with nothing', async () => {
+      answerWholeYear(2025)
+
+      renderPage(['4267117', '4505359'])
+
+      expect((await screen.findAllByText(/2026 \(parțial\)/u)).length).toBeGreaterThan(0)
+      expect(await screen.findByText(compactFigure(SERIES_VALUES.income ?? 0), { exact: false })).toBeInTheDocument()
+      expect(screen.queryByText(/11,11%/u)).toBeNull()
+      // The evolution and its table take the same year, not the calendar's.
+      expect(trendsPropsMock).toHaveBeenLastCalledWith(expect.objectContaining({ latestCompleteYear: 2025 }))
+    })
+
+    it('compares the year with the one before once the API calls it whole', async () => {
+      answerWholeYear(2026)
+
+      renderPage(['4267117', '4505359'])
+
+      expect((await screen.findAllByText(/11,11%/u)).length).toBeGreaterThan(0)
+      expect(screen.queryByText(/parțial/u)).toBeNull()
+    })
+
+    it.each([
+      ['has not answered yet', () => new Promise(() => {})],
+      ['cannot be read', () => Promise.reject(new Error('API down'))],
+      ['does not say', () => Promise.resolve({ budgetAsOf: { latestCompleteYear: null } })],
+    ])('never takes the year just ended as whole on its own: the API %s', async (_case, answer) => {
+      graphqlQueryMock.mockImplementation((query: string) =>
+        query.includes('budgetAsOf') ? answer() : Promise.resolve(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1'))),
+      )
+
+      renderPage(['4267117', '4505359'])
+
+      expect((await screen.findAllByText(/2026 \(parțial\)/u)).length).toBeGreaterThan(0)
+      expect(await screen.findByText(compactFigure(SERIES_VALUES.income ?? 0), { exact: false })).toBeInTheDocument()
+      expect(screen.queryByText(/11,11%/u)).toBeNull()
+      expect(trendsPropsMock).toHaveBeenLastCalledWith(expect.objectContaining({ latestCompleteYear: 2025 }))
     })
   })
 
@@ -613,6 +670,22 @@ describe('GroupPage', () => {
       search = { year: 2025 }
       rerender(<GroupPage cuis={['4267117', '4505359']} tooMany={false} />)
       await waitFor(() => expect(screen.getByTestId('budget-treemap').dataset.path).toBe(''))
+    })
+
+    it('goes to the side its button names, also from a drill that crossed to the other one by itself', async () => {
+      twoMembers()
+      fetchCompleteAggregatedLineItemsMock.mockResolvedValue({ nodes: [{ fn_c: '65.02.04', fn_n: 'Învățământ secundar', ec_c: '10.01.01', ec_n: 'Salarii de bază', amount: 1_000, count: 1 }] })
+      renderPage(['4267117', '4505359'])
+      const drill = async (times: number) => {
+        for (let step = 0; step < times; step += 1) await userEvent.click(within(await screen.findByTestId('budget-treemap')).getByRole('button', { name: 'drill' }))
+      }
+      const breakdown = within(await screen.findByTestId('entity-group-breakdown'))
+      // Chapter, subchapter, paragraph: from there the treemap shows what the paragraph's money was spent on.
+      await drill(3)
+      expect(screen.getByTestId('budget-treemap').dataset.path).toContain('65.02.04')
+      await userEvent.click(await breakdown.findByRole('button', { name: /^(?:Arată cum s-au cheltuit banii|Show how the money was spent)$/u }))
+      await waitFor(() => expect(screen.getByTestId('budget-treemap').dataset.path).toBe(''))
+      expect(breakdown.getByRole('button', { name: /^(?:Arată pe ce s-au cheltuit banii|Show where the money was spent)$/u })).toBeInTheDocument()
     })
   })
 })

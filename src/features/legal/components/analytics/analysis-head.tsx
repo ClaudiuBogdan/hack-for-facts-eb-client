@@ -17,6 +17,7 @@ import type { Move } from '../../lib/analytics-view'
 import { formatLegalDate } from '../../lib/legal-format'
 import { AddFilter, CopyLink, FiltersButton, NotesMarker, PeriodMenu, QuestionsMenu } from './analysis-controls'
 import { AnalyticsProblem } from './analytics-notes'
+import { keepLanguage } from '@/lib/keep-language'
 
 /** The figures' date, at the head's right: the day the analysis layer was computed (nothing until the head loads). */
 function Freshness({ head, locale }: { readonly head: LegalAnalyticsHead | undefined; readonly locale: string }) {
@@ -89,7 +90,7 @@ export function AnalysisHead({
         <CornerTicks />
         <div className="flex items-center justify-between gap-4">
           <MonoLabel className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <Link to="/legislation" className="group inline-flex min-h-11 items-center gap-1.5 hover:text-foreground sm:min-h-0">
+            <Link to="/legislation" search={keepLanguage as never} className="group inline-flex min-h-11 items-center gap-1.5 hover:text-foreground sm:min-h-0">
               <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
               <span>{t`Legislație`}</span>
             </Link>

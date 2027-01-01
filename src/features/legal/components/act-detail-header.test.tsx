@@ -41,6 +41,21 @@ describe('ActDetailHeader — the legal_v2 bridge line', () => {
     expect(screen.getByText('Starea, legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține.')).toBeInTheDocument()
   })
 
+  it('never calls the status missing under a status it shows (LEG-GFST)', () => {
+    const rest = 'Legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține.'
+    const cases = [
+      { status: 'abrogat' as const, repeal: { from: '2007-07-26', by: null } },
+      { status: 'iesit-din-vigoare' as const, rejectedBy: { actId: '1', name: 'Legea nr. 8/2017' } },
+      { status: 'necunoscut' as const },
+    ]
+    for (const facts of cases) {
+      const { unmount } = render(<ActDetailHeader act={{ ...legalActDetailV2UnbridgedFixture, ...facts }} />)
+      expect(screen.getByText(rest)).toBeInTheDocument()
+      expect(screen.queryByText(/^Starea, legăturile/)).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
   it('gives no such reason for a known status, a stated repeal included', () => {
     for (const act of [legalActDetailV2Fixture, { ...legalActDetailV2Fixture, status: 'abrogat' as const, repeal: { from: '2026-08-25', by: null } }]) {
       const { unmount } = render(<ActDetailHeader act={act} />)
@@ -226,7 +241,7 @@ describe('ActDetailHeader — the act\'s facts, each under its name', () => {
     expect(fact('Tip')).toBe('Lege')
     expect(fact('Emitent')).toBe('Parlamentul României')
     // The date in the reader's language (the tests run in English).
-    expect(fact('În vigoare din')).toBe('May 26, 2016')
+    expect(fact('Intrare în vigoare')).toBe('May 26, 2016')
     // The fixture's one sure publication: issue 5, part I, of 7 January 2020. The citation's own words stay Romanian.
     expect(fact('Publicat în')).toBe('Monitorul Oficial nr. 5 (Partea I) din January 7, 2020')
   })
@@ -280,7 +295,7 @@ describe('ActDetailHeader — the act\'s facts, each under its name', () => {
   it('leaves out a fact the act does not have, name and all', () => {
     render(<ActDetailHeader act={{ ...act, issuerSlug: null, entryIntoForce: null }} />)
     expect(screen.queryByText('Emitent', { selector: 'dt' })).not.toBeInTheDocument()
-    expect(screen.queryByText('În vigoare din', { selector: 'dt' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Intrare în vigoare', { selector: 'dt' })).not.toBeInTheDocument()
     expect(fact('Tip')).toBe('Lege')
   })
 

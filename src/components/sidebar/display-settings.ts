@@ -16,8 +16,9 @@ const NONE = { currency: false, inflation: false } as const
 
 const RULES: ReadonlyArray<readonly [path: RegExp, settings: DisplaySettings]> = [
   // An entity page and the town-hall pages under it (the budget challenge
-  // among them); not the search pages, nor the campaign's map selector.
-  [/^\/entities\/[^/]+/, BOTH],
+  // among them); not the search pages, nor the campaign's map selector, nor a
+  // group of institutions and its editor, whose figures are always in lei.
+  [/^\/entities\/(?!group(?:\/|$))[^/]+/, BOTH],
   [/^\/primarie\/(?!harta(?:\/|$))[^/]+/, BOTH],
   // The map, the map analytics editor and its published maps.
   [/^\/maps?(?:\/|$)/, BOTH],

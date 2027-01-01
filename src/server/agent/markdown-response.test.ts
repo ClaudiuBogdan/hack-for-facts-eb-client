@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { CLOSED_COMPANY_CONTENT_SIGNAL } from '@/features/private-companies/seo/company-profile-access'
 
 const renderEntityMarkdown = vi.hoisted(() => vi.fn((_input: unknown) => '# Municipiul Bucuresti\n'))
 const hasEntityMarkdown = vi.hoisted(() => vi.fn((_loaderData: unknown) => true))
@@ -72,6 +73,47 @@ describe('respondWithMarkdown', () => {
       const response = await respond(leaf, 200, kind)
       expect(response?.headers.get('content-type')).toMatch(/^text\/markdown/u)
       expect(await response?.text()).toContain(expected)
+    }
+  })
+
+  it.each(['GET', 'HEAD'])('keeps a closed profile’s restrictions on a %s for its missing Markdown', async (method) => {
+    const leaf = { routeId: '/companies/$cui', loaderData: { seo: { open: false } } }
+    const responseHeaders = new Headers({ 'Content-Signal': CLOSED_COMPANY_CONTENT_SIGNAL, Vary: 'Origin' })
+    const response = await respondWithMarkdown({
+      router: routerWith(leaf),
+      request: new Request('https://example.test/companies/1', { method }),
+      responseHeaders,
+      status: 200,
+      kind: 'suffix',
+    })
+
+    expect(response?.status).toBe(404)
+    expect(response?.headers.get('content-signal')).toBe('search=no, ai-input=no, ai-train=no')
+    expect(response?.headers.get('vary')).toBe('Origin, Accept')
+    expect(responseHeaders.get('vary')).toBe('Origin')
+    expect(response?.headers.get('x-robots-tag')).toBe('noindex')
+    expect(response?.headers.get('cache-control')).toBe('private, no-store')
+    expect(response?.headers.get('link')).not.toContain('companies')
+    const body = await response?.text()
+    expect(body).not.toContain('# Company')
+    if (method === 'HEAD') expect(body).toBe('')
+  })
+
+  it.each([
+    ['Origin, Cookie', 'Origin, Cookie, Accept'],
+    ['Cookie, aCcEpT', 'Cookie, aCcEpT'],
+    ['*', '*'],
+  ])('respects existing Vary keys on public Markdown (%s)', async (vary, expected) => {
+    for (const kind of ['accept', 'suffix'] as const) {
+      const response = await respondWithMarkdown({
+        router: routerWith(ENTITY_LEAF),
+        request: new Request('https://example.test/entities/1'),
+        responseHeaders: new Headers({ vary }),
+        status: 200,
+        kind,
+      })
+      expect(response?.headers.get('vary')).toBe(expected)
+      expect(response?.headers.get('content-signal')).toBe('search=yes, ai-input=yes, ai-train=no')
     }
   })
 
@@ -166,6 +208,14 @@ describe('respondWithMarkdown', () => {
     const body = await (await respond(leaf))?.text()
 
     expect(body).toMatch(/```json\n\{"@context":"https:\/\/schema\.org","@graph":\[\]\}\n```\n$/u)
+  })
+
+  it('gives each of the page’s JSON-LD objects a block of its own: two in one are no JSON', async () => {
+    const objects = [{ '@type': 'Dataset', name: 'A' }, { '@type': 'BreadcrumbList', itemListElement: [] }]
+    const leaf = { ...ENTITY_LEAF, headScripts: objects.map((object) => ({ type: 'application/ld+json', children: JSON.stringify(object) })) }
+    const body = (await (await respond(leaf))?.text()) ?? ''
+
+    expect([...body.matchAll(/```json\n(.*?)\n```/gsu)].map(([, block]) => JSON.parse(block!))).toEqual(objects)
   })
 
   it('keeps the degraded 503 (past the SSR deadline) as a 503, with its Retry-After', async () => {

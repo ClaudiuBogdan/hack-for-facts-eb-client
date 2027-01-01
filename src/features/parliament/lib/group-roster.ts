@@ -85,6 +85,16 @@ export function resolveGroupLegislature(
 }
 
 /**
+ * The keys of a member's group link: the group as the member's OWN term seated it, read from the mandate key
+ * (`2:2016:33`). Without them a mandate of 2016 led to the group's 2024 page, or to a group that no longer exists.
+ * A mandate of the latest term adds nothing: the plain address is the canonical one.
+ */
+export function memberGroupSearch(memberId: string): { readonly legislatura?: string } {
+  const legislature = toLegislature(memberId.split(':')[1])
+  return legislature === null || legislature === LATEST_LEGISLATURE ? {} : { legislatura: legislature }
+}
+
+/**
  * Whether the shown legislature is the sitting one.
  *
  * `current: true` on the server means "seat held TODAY", so pairing it with a
@@ -139,12 +149,13 @@ export function selectRosterMembers(
   members: readonly ParliamentMember[],
   search: ParliamentGroupDetailSearch,
 ): readonly ParliamentMember[] {
-  const q = search.q ? foldText(search.q) : undefined
+  // Every word of the name typed, in any order: the page prints the given name first, the source the surname.
+  const words = search.q ? foldText(search.q).split(/\s+/u) : []
   return members
     .filter((member) => {
       if (search.judet && member.judetSlug !== search.judet) return false
-      if (!q) return true
-      return foldText(`${member.lastName} ${member.firstName}`).includes(q)
+      const name = foldText(`${member.lastName} ${member.firstName}`)
+      return words.every((word) => name.includes(word))
     })
     .sort(
       (left, right) =>
@@ -198,28 +209,4 @@ export function matchCohesionRow(
   if (!rows?.length) return undefined
   const target = foldText(groupName)
   return rows.find((row) => foldText(row.groupName) === target)
-}
-
-/** Rank within the chamber, 1 = most cohesive. Ties share the better rank. */
-export function cohesionRank(
-  row: ParliamentGroupCohesion,
-  rows: readonly ParliamentGroupCohesion[],
-): { rank: number; total: number } {
-  const scored = rows.filter((candidate) => candidate.cohesionIndex !== undefined)
-  const ahead = scored.filter(
-    (candidate) => (candidate.cohesionIndex ?? 0) > (row.cohesionIndex ?? 0),
-  ).length
-  return { rank: ahead + 1, total: scored.length }
-}
-
-export type CohesionBand = 'high' | 'medium' | 'low'
-
-/**
- * Turn the index into words. A bare "0.871" tells a citizen nothing; the band
- * is what carries the meaning, and the number stays alongside it.
- */
-export function cohesionBand(index: number): CohesionBand {
-  if (index >= 0.85) return 'high'
-  if (index >= 0.7) return 'medium'
-  return 'low'
 }

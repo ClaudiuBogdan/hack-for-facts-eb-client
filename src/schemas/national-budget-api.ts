@@ -100,20 +100,8 @@ export const budgetApprovedEditionSchema = z.object({
   id: z.string(),
   budgetYear: z.number().int(),
   publication: z.string(),
-  lineCount: z.number().int(),
   hasConflictingInterpretations: z.boolean(),
-  slots: z.array(z.object({ field: z.string(), measure: budgetApprovedMeasureSchema, measureYear: z.number().int(), lineCount: z.number().int() })),
-  forms: z.array(
-    z.object({
-      form: budgetApprovedFormSchema,
-      fund: budgetFundSchema,
-      recordCount: z.number().int(),
-      lineCount: z.number().int(),
-      creditTypes: z.array(budgetCreditTypeSchema),
-      authorityCount: z.number().int().nullable(),
-      sources: z.array(z.object({ sourceFileId: z.string(), document: budgetSourceDocumentSchema })),
-    }),
-  ),
+  slots: z.array(z.object({ measureYear: z.number().int() })),
 })
 export type BudgetApprovedEdition = z.infer<typeof budgetApprovedEditionSchema>
 
@@ -121,17 +109,6 @@ export const budgetNationalCatalogSchema = z.object({
   snapshots: z.object({ approved: z.string(), execution: z.string() }),
   approved: z.object({
     editions: z.array(budgetApprovedEditionSchema),
-    totals: z.array(
-      z.object({
-        key: budgetApprovedTotalKeySchema,
-        scope: z.enum(['FUND', 'AUTHORITY']),
-        forms: z.array(budgetApprovedFormSchema),
-        rowRole: budgetRowRoleSchema,
-        capitol: z.string(),
-        label: z.string(),
-        requiresCreditType: z.boolean(),
-      }),
-    ),
   }),
   execution: z.object({
     coverage: budgetExecutionCoverageSchema,
@@ -165,7 +142,9 @@ export const budgetNationalSeriesSchema = z.object({
   basis: budgetSeriesBasisSchema,
   unit: budgetValueUnitSchema,
   series: dataSeriesSchema,
-  periods: z.array(budgetSeriesPeriodSchema),
+  // The dense grid displays amounts and gap reasons. The single-cell
+  // evidence query below retains the printed interval and derivation.
+  periods: z.array(budgetSeriesPeriodSchema.pick({ date: true, status: true, reason: true })),
 })
 export type BudgetNationalSeries = z.infer<typeof budgetNationalSeriesSchema>
 

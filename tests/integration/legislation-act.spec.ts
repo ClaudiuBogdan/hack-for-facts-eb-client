@@ -186,10 +186,21 @@ test.describe('Act page', () => {
     test.skip(other === null, 'the act has one readable version on this corpus')
     // the chosen version's text is read once it is chosen: waited for, so the read is this test's, recorded and answered
     const read = page.waitForResponse((response) => response.url().includes(`/legal/documents/${String(other)}/render`))
+    // so are its contents, asked in parts until one names no next (`fetchLegalOutlineLive`): ended before the last, this
+    // test left that read to the next one's check
+    const contents = page.waitForResponse(async (response) => {
+      if (response.request().method() !== 'POST' || !response.url().endsWith('/graphql')) return false
+      const asked = response.request().postDataJSON() as { query: string; variables?: { documentId?: string } }
+      if (!asked.query.includes('legalDocumentOutline(') || asked.variables?.documentId !== other) return false
+      const answer = (await response.json()) as { errors?: unknown; data?: { legalDocumentOutline?: { entries: unknown[]; next: string | null } } }
+      const outline = answer.data?.legalDocumentOutline
+      return answer.errors !== undefined || outline === undefined || outline.next === null || outline.entries.length === 0
+    })
     await select.selectOption(other)
     // the select also takes the reader to the text's start (`#act-text`)
     await expect(page).toHaveURL(new RegExp(`[?&]doc=${String(other)}(?:[&#]|$)`, 'u'))
     await read
+    expect(await (await contents).json(), 'the last part of its contents').toMatchObject({ data: { legalDocumentOutline: { next: null } } })
   })
 })
 

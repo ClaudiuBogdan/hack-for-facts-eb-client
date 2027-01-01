@@ -26,6 +26,7 @@ export const CHALLENGE_ENTITY_ANALYSIS_VIEW_VALUES = [
   'ins',
   'public-enterprises',
   'pnrr',
+  'audit-reports',
   'profile',
 ] as const
 export type ChallengeEntityAnalysisView =

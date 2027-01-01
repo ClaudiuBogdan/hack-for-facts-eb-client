@@ -46,9 +46,13 @@ export function isInstitution(entity: { readonly reference: object | null; reado
   return entity.reference !== null || entity.budget?.presence === true || (entity.budget?.reportType ?? null) !== null;
 }
 
+/** The report an institution makes, as the budget view reads it: a type the API does not name is the detailed one. */
+const reportTypeMade = (reportType: string | null): EntityDetailsData["entity_report_type"] =>
+  reportType === "EXECUTION_AGG_PRINCIPAL" ? "PRINCIPAL_AGGREGATED" : reportType === "EXECUTION_AGG_SECONDARY" ? "SECONDARY_AGGREGATED" : "DETAILED";
+
 const QUERY = `query EntityIdentity($cui: CUI!, $populationYear: Int! = 1, $includePopulation: Boolean! = false) {
   entity(cui: $cui) {
-    cui organization { name } reference { cui } budget { presence reportType }
+    cui organization { name } reference { cui isUat } budget { presence reportType }
     annualPopulation(year: $populationYear) @include(if: $includePopulation) {
       territoryId year population
       metadata { sourceYearMin sourceYearMax maxCarryAge carriedCount provisionalCount sourceUrl }
@@ -62,7 +66,7 @@ const responseSchema = z.object({
       cui: z.string(),
       annualPopulation: AnnualPopulationSchema.nullable().optional(),
       organization: z.object({ name: z.string() }).nullable(),
-      reference: z.object({ cui: z.string() }).nullable(),
+      reference: z.object({ cui: z.string(), isUat: z.boolean() }).nullable(),
       budget: z.object({ presence: z.boolean(), reportType: z.string().nullable() }).nullable(),
       territory: EntityTerritorySchema.nullable(),
     })
@@ -74,7 +78,7 @@ export async function fetchEntityIdentity(
   cui: string,
   signal?: AbortSignal,
   populationYear?: number,
-): Promise<Pick<EntityDetailsData, "cui" | "name" | "uat" | "annualPopulation" | "is_territorial_executive"> | null> {
+): Promise<Pick<EntityDetailsData, "cui" | "name" | "is_uat" | "uat" | "entity_report_type" | "annualPopulation" | "is_territorial_executive"> | null> {
   if (!/^[0-9]{1,10}$/.test(cui)) throw new RangeError("Invalid entity CUI");
   signal?.throwIfAborted();
   const raw = await graphqlQuery<unknown>(
@@ -92,6 +96,8 @@ export async function fetchEntityIdentity(
     ...(populationYear === undefined ? {} : { annualPopulation: annual, is_territorial_executive: annual !== null }),
     cui,
     name: entity.organization?.name ?? cui,
+    is_uat: entity.reference?.isUat ?? false,
+    entity_report_type: entity.budget === null ? undefined : reportTypeMade(entity.budget.reportType),
     uat: territory === null || populationYear === undefined ? territory : { ...territory, population: annual?.population ?? null },
   };
 }

@@ -3,25 +3,26 @@ import type { ReactNode } from 'react'
 import { Link, type LinkOptions } from '@tanstack/react-router'
 import { msg, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { ArrowUpRight } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
-import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { COMPANY_HUB_SNAPSHOT } from '@/features/private-companies/lib/hub-snapshot'
 import { HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
-import type { ProcurementHomeMap, ProcurementHomeRecent } from '@/schemas/procurement-home'
+import type { ProcurementHomeMap } from '@/schemas/procurement-home'
 import type { StatisticsHubCountyLayer } from '@/schemas/statistics'
-import { categoryOfCode } from '../../lib/home-categories'
-import { monthText } from '../../lib/home-format'
-import { perResidents, type NationalRead, type RecentRecord } from '../../lib/home-model'
+import { frameworksCount } from '../../lib/buyer-text'
+import { contractsCount } from '../../lib/home-format'
+import { perResidents, type NationalRead } from '../../lib/home-model'
 import { countyLede } from '../../lib/home-text'
 import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
 import { countyRecordsSearch, startSearches } from '../../lib/home-links'
-import { HOME_RECENT_RECORDS } from '../../hooks/use-procurement-home'
-import type { HomeAwards } from '../../lib/home-awards'
-import { Bone, HomeBand, ProvisionalMark, TextPending, type NationalState } from './home-chrome'
-import { AwardRows, PendingRows, RecordRows } from './home-rows'
+import { Bone, HomeBand, TextPending, type NationalState } from './home-chrome'
+import { Glossary } from '../profile/glossary'
+import { SuppliersNote } from '../profile/suppliers-note'
+import { OUT_LINK_CLASS, QUIET_NOTE_CLASS } from '../supplier/supplier-parts'
 import { takesFilter } from '../../lib/analytics-model'
 
 /** A lede the national read writes, until it lands: two lines, three on a phone. */
@@ -72,6 +73,7 @@ export function HomeCountiesBand({
 }) {
   const layer = useMemo(() => (read ? countyLayer(read, indicator) : null), [read, indicator])
   const { i18n } = useLingui()
+  const language = useLinkLanguage()
   // Resolved here, through `i18n`, so a locale switch re-renders the band.
   const definition = useMemo<HubCountyBandDefinition>(
     () =>
@@ -79,6 +81,8 @@ export function HomeCountiesBand({
         ? {
             legend: i18n._(msg`Achiziții directe pe locuitor, ${year}, după județul instituției`),
             unit: i18n._(msg`lei`),
+            // A county's card is read, and photographed, without the legend: it says the whole unit.
+            countUnit: () => i18n._(msg`lei pe locuitor`),
             digits: 0,
             caveat: i18n._(
               msg`Calculat de Transparenta.eu: valoarea achizițiilor directe ale instituțiilor din județ, fără TVA, împărțită la populația INS din 1 ianuarie ${POPULATION_YEAR}; media țării, pe aceeași bază. Instituțiile centrale au sediul în București.`,
@@ -99,7 +103,7 @@ export function HomeCountiesBand({
   // A county opens exactly the population it counts: its direct purchases, or its contract awards (frameworks apart) — none
   // while the contract tabs cannot take a county (PROC-003): a link without it would answer a wider question.
   const countyLink =
-    indicator === 'contracte' && !takesFilter('contracte', 'loc') ? null : (code: string): LinkOptions => ({ to: '/procurement/analytics', search: countyRecordsSearch(indicator, code, year) })
+    indicator === 'contracte' && !takesFilter('contracte', 'loc') ? null : (code: string): LinkOptions => ({ to: '/procurement/analytics', search: { ...countyRecordsSearch(indicator, code, year), ...language } })
   // A rate needs its denominator from the same year (DESIGN.md log, 2026-09-25): until the population read catches up, no map.
   const sameYear = POPULATION_YEAR === year
   return (
@@ -193,143 +197,35 @@ function CountyBandPending({ caveat, source }: { readonly caveat: ReactNode; rea
   )
 }
 
-// ──────────────────────────────────────────────────────── the newest ──
+// ─────────────────────────────────────────────── how to read, and on ──
 
-export function HomeRecentBand({
-  month,
-  national,
-  recent,
-  kind,
-  onKind,
-}: {
-  /** The shown population's own newest complete month; null when the source has none yet, undefined until the national read says. */
-  readonly month: string | null | undefined
-  readonly national: NationalState
-  /** The shown population's records: the direct purchases', or the contract awards'. */
-  readonly recent:
-    | { readonly kind: 'directe'; readonly data: readonly RecentRecord[] | undefined; readonly isError: boolean; readonly retry: () => void }
-    | { readonly kind: 'contracte'; readonly data: HomeAwards | undefined; readonly isError: boolean; readonly retry: () => void }
-  readonly kind: ProcurementHomeRecent
-  readonly onKind: (kind: ProcurementHomeRecent) => void
-}) {
-  const { i18n } = useLingui()
-  const categoryOf = (record: RecentRecord) => (record.cpvCode ? i18n._(categoryOfCode(record.cpvCode).label) : null)
-  const count = recent.kind === 'contracte' ? recent.data?.rows.length : recent.data?.length
+/** The page's end: its words, each said once, and the three ways into the analysis; each opens exactly the answer it names. */
+export function HomeReadingBand({ read, year }: { readonly read: NationalRead | undefined; readonly year: number }) {
+  const language = useLinkLanguage()
+  const searches = startSearches(year)
+  const ways: readonly { readonly key: string; readonly search: AnalyticsUrlSearch; readonly label: ReactNode }[] = [
+    { key: 'awards', search: searches.awards, label: read?.contract.count != null ? t`${contractsCount(read.contract.count)} din ${year}` : t`Contractele din ${year}` },
+    { key: 'frameworks', search: searches.frameworks, label: read?.frameworks != null ? t`${frameworksCount(read.frameworks)} din ${year}` : t`Acordurile-cadru din ${year}` },
+    { key: 'rankings', search: searches.rankings, label: t`Clasamente și filtre` },
+  ]
   return (
-    <HomeBand id="recente" labelledBy="procurement-home-recent-title">
-      <HubSectionHead
-        titleId="procurement-home-recent-title"
-        title={month && !(recent.kind === 'contracte' && recent.data?.newestFirst) ? <Trans>Cele mai mari din {monthText(month)}</Trans> : <Trans>Cele mai noi</Trans>}
-        lede={
-          month ? (
-            kind === 'contracte' ? (
-              <>
-                {/* Ordered by date when the API refuses the value order: the lede says what the list holds then. */}
-                {recent.kind === 'contracte' && recent.data?.newestFirst ? (
-                  <Trans>Contractele atribuite în {monthText(month)}, cea mai nouă lună completă din SEAP, cele mai noi întâi.</Trans>
-                ) : (
-                  <Trans>Contractele atribuite cu cea mai mare valoare publicată în {monthText(month)}, cea mai nouă lună completă din SEAP.</Trans>
-                )}{' '}
-                <ProvisionalMark plain />
-              </>
-            ) : (
-              <Trans>Achizițiile directe cu cea mai mare valoare finalizate în {monthText(month)}, cea mai nouă lună completă din SEAP, fără TVA.</Trans>
-            )
-          ) : month === undefined && !national.isError ? (
-            NATIONAL_LEDE_PENDING
-          ) : null
-        }
-        aside={
-          <IndicatorToggle
-            label={t`Tipul`}
-            options={[
-              { key: 'contracte', label: t`Contracte` },
-              { key: 'directe', label: t`Achiziții directe` },
-            ]}
-            value={kind}
-            onChange={onKind}
-          />
-        }
-      />
+    <HomeBand id="despre" labelledBy="procurement-home-reading-title">
+      <HubSectionHead titleId="procurement-home-reading-title" title={<Trans>Cum citești cifrele</Trans>} />
       <div className="mt-8" data-reveal>
-        {month === undefined ? (
-          national.isError ? (
-            <HubLoadError onRetry={national.retry} />
-          ) : (
-            <PendingRows plain shape="record" rows={HOME_RECENT_RECORDS} />
-          )
-        ) : month === null ? (
-          <p className="border-y py-4 text-sm text-muted-foreground">
-            <Trans>SEAP nu are încă o lună completă pentru acestea.</Trans>
-          </p>
-        ) : recent.isError && !recent.data ? (
-          <HubLoadError onRetry={recent.retry} />
-        ) : count === undefined ? (
-          <PendingRows plain shape="record" rows={HOME_RECENT_RECORDS} />
-        ) : recent.kind === 'contracte' && recent.data?.unavailable ? (
-          <p className="border-y py-4 text-sm text-muted-foreground">
-            <Trans>Lista contractelor atribuite nu e disponibilă acum.</Trans>
-          </p>
-        ) : count === 0 ? (
-          <p className="border-y py-4 text-sm text-muted-foreground">
-            <Trans>SEAP nu are încă înregistrări cu valoare pentru această lună.</Trans>
-          </p>
-        ) : recent.kind === 'contracte' ? (
-          <AwardRows plain awards={recent.data?.rows ?? []} />
-        ) : (
-          <RecordRows plain records={recent.data ?? []} lead="title" fallbackTitle={categoryOf} />
-        )}
-        {recent.kind === 'contracte' && recent.data?.newestFirst ? (
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            <Trans>Valoarea nu poate ordona lista acum: contractele lunii, cele mai noi întâi.</Trans>
-          </p>
-        ) : null}
+        <Glossary>
+          <div className={`mt-8 max-w-[80ch] ${QUIET_NOTE_CLASS}`}>
+            <SuppliersNote />
+          </div>
+          <nav aria-label={t`Mai departe`} className="mt-10 flex flex-wrap gap-x-8 gap-y-1 border-t pt-4">
+            {ways.map((way) => (
+              <Link key={way.key} to="/procurement/analytics" search={{ ...way.search, ...language }} className={OUT_LINK_CLASS}>
+                {way.label}
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            ))}
+          </nav>
+        </Glossary>
       </div>
     </HomeBand>
   )
 }
-
-// ─────────────────────────────────────────────────────── ways in ──
-
-/** Three ways into the analytics page; each card opens exactly the answer it names. */
-export function HomeStartBand({ year }: { readonly year: number }) {
-  const searches = startSearches(year)
-  return (
-    <section aria-labelledby="procurement-home-start-title">
-      <RuledFrame className="py-14 sm:py-20">
-        <HubSectionHead titleId="procurement-home-start-title" title={<Trans>De aici poți începe</Trans>} />
-        <div className="mt-8" data-reveal>
-          <ul className="grid gap-px border bg-border/70 sm:grid-cols-3">
-            <StartCard
-              search={searches.awards}
-              title={<Trans>Contractele atribuite în {year}</Trans>}
-              body={<Trans>Fiecare contract, cu instituția, firmele câștigătoare și valoarea publicată.</Trans>}
-            />
-            <StartCard
-              search={searches.frameworks}
-              title={<Trans>Acordurile-cadru din {year}</Trans>}
-              body={<Trans>Plafoanele în care instituțiile cumpără apoi, fără o nouă licitație: un maxim posibil, nu o cheltuială.</Trans>}
-            />
-            <StartCard
-              search={searches.rankings}
-              title={<Trans>Clasamente</Trans>}
-              body={<Trans>Instituțiile, firmele și categoriile, după număr și valoare, pe ani.</Trans>}
-            />
-          </ul>
-        </div>
-      </RuledFrame>
-    </section>
-  )
-}
-
-function StartCard({ search, title, body }: { readonly search: AnalyticsUrlSearch; readonly title: ReactNode; readonly body: ReactNode }) {
-  return (
-    <li>
-      <Link to="/procurement/analytics" search={search} className="block h-full bg-background p-5 transition-colors hover:bg-muted/40">
-        <span className="block text-base font-semibold tracking-tight text-foreground">{title}</span>
-        <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">{body}</span>
-      </Link>
-    </li>
-  )
-}
-

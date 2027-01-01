@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { homeYear } from '../lib/home-model'
 
 const graphqlQuery = vi.fn()
@@ -16,7 +16,9 @@ const { fetchContract, fetchContractContext } = await import('./procurement-cont
  */
 
 type Handler = (variables: Record<string, unknown>) => unknown
+/** Autumn of the year in progress: it has finished months behind it, whatever day the suite runs. */
 const LATEST = homeYear()
+const TODAY = new Date(`${LATEST + 1}-09-27T10:00:00Z`)
 const PART = LATEST + 1
 
 function answer(handlers: Readonly<Record<string, Handler>>) {
@@ -72,7 +74,12 @@ const NAMES = {
 }
 
 beforeEach(() => {
+  vi.setSystemTime(TODAY)
   graphqlQuery.mockReset()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('the contract', () => {

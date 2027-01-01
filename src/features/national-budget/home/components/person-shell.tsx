@@ -6,6 +6,8 @@ import { ChevronDown } from 'lucide-react'
 
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { BandRead } from '@/features/national-budget/analytics/components/analytics-parts'
+import { monthShort } from '../lib/home-format'
+import { reasonText } from '../../analytics/lib/analytics-view'
 import { monthText } from '@/features/national-budget/analytics/lib/analytics-format'
 import { nationalCatalogOptions, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
@@ -40,7 +42,7 @@ export function PageYearProvider({ children }: { readonly children: ReactNode })
  * a menu of every year in a grid of four, newest first, the chosen one
  * filled, the year in progress marked with a dot and named under the grid.
  */
-export function YearPicker({ className, label = true }: { readonly className?: string; readonly label?: boolean }) {
+export function YearPicker({ className, label = true, compact = false }: { readonly className?: string; readonly label?: boolean; readonly compact?: boolean }) {
   const { picked: view, views, setYear } = usePageYear()
   const running = views.filter((entry) => entry.partial)
   const item =
@@ -55,7 +57,14 @@ export function YearPicker({ className, label = true }: { readonly className?: s
           className="group inline-flex h-10 items-center gap-2.5 rounded-md border border-border bg-background pl-4 pr-3 text-base font-semibold tabular-nums outline-none transition-colors hover:border-foreground/30 focus-visible:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/30 data-[state=open]:border-foreground/40"
         >
           {view.year}
-          {view.partial ? <span className="text-sm font-normal text-muted-foreground">{until(view)}</span> : null}
+          {view.partial && (
+            <>
+              <span className={cn('text-sm font-normal text-muted-foreground', compact && 'hidden lg:inline')}>{until(view)}</span>
+              {compact && <span className="text-xs font-normal text-muted-foreground lg:hidden">
+                {monthShort(1)}–{monthShort(Number(view.month.slice(5)))}
+              </span>}
+            </>
+          )}
           <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
         </DropdownMenu.Trigger>
       </div>
@@ -85,18 +94,28 @@ export function YearPicker({ className, label = true }: { readonly className?: s
 
 function YearItems({ views, className, until }: { readonly views: readonly YearView[]; readonly className: string; readonly until: (entry: YearView) => string }) {
   const unfinished = useUnfinishedYears(views)
-  return views.map((entry) => (
+  return <>
+    {views.map((entry) => (
     <DropdownMenu.RadioItem
       key={entry.year}
       value={String(entry.year)}
       disabled={unfinished.has(entry.year)}
+      title={unfinished.has(entry.year) ? reasonText(unfinished.get(entry.year) ?? null) : undefined}
       className={className}
       aria-label={entry.partial ? t`${entry.year}, în curs, ${until(entry)}` : String(entry.year)}
     >
       {entry.year}
       {entry.partial ? <span aria-hidden="true" className="size-1.5 rounded-full bg-current opacity-60" /> : null}
     </DropdownMenu.RadioItem>
-  ))
+    ))}
+    {unfinished.size > 0 && (
+      <div className="col-span-4 mt-2 space-y-1 border-t px-1 pt-2 text-xs text-muted-foreground">
+        {[...unfinished].map(([year, reason]) => (
+          <p key={year}><span className="font-medium tabular-nums text-foreground">{year}</span> · {reasonText(reason)}</p>
+        ))}
+      </div>
+    )}
+  </>
 }
 
 /**

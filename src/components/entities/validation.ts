@@ -7,6 +7,9 @@ import { lazySchema, type LazyOutput } from "@/lib/route-contract";
 import { GqlReportTypeEnum } from "@/schemas/reporting";
 
 
+/** A setting written as true or false. Another word is no answer: `z.coerce` read "no" as a yes. */
+const booleanSetting = () => z.union([z.boolean(), z.enum(['true', 'false']).transform((value) => value === 'true')])
+
 export const entitySearchSchema = lazySchema(() => z.object({
     lang: z
         .enum(['ro', 'en'])
@@ -15,7 +18,7 @@ export const entitySearchSchema = lazySchema(() => z.object({
     view: z
         .string()
         .optional()
-        .describe('Which view to render for the entity page. Current values: main-info, contracts, commitments, ins, public-enterprises, pnrr, profile. Legacy values like overview, map, income-trends, and expense-trends are normalized to main-info.'),
+        .describe('Which view to render for the entity page. Current values: main-info, contracts, commitments, ins, public-enterprises, pnrr, audit-reports, profile. Legacy values like overview, map, income-trends, and expense-trends are normalized to main-info.'),
     // The reporting period's keys are hand-edited and shared most: a value the page cannot read is dropped (the
     // page's default stands), never a crash of the whole render (a 500 for `?month=10` until 2026-11-29).
     period: z
@@ -26,6 +29,7 @@ export const entitySearchSchema = lazySchema(() => z.object({
     year: z
         .coerce
         .number()
+        .int()
         .min(defaultYearRange.start)
         .max(defaultYearRange.end)
         .optional()
@@ -45,7 +49,7 @@ export const entitySearchSchema = lazySchema(() => z.object({
         .describe('Quarter as Q1..Q4. Requires period=QUARTER. Example: ?quarter=Q4'),
     report_type: GqlReportTypeEnum
         .optional()
-        .describe('Report type. Mirrors GraphQL GqlReportType. Example: Executie bugetara agregata la nivel de ordonator principal'),
+        .describe('The reports the figures come from: DETAILED (the institution alone), SECONDARY_AGGREGATED or PRINCIPAL_AGGREGATED (with the institutions under it). Example: ?report_type=PRINCIPAL_AGGREGATED'),
     main_creditor_cui: z
         .preprocess(textSearchValue, z.string())
         .optional()
@@ -79,14 +83,10 @@ export const entitySearchSchema = lazySchema(() => z.object({
     currency: currencySchema.schema()
         .optional()
         .describe('Output currency (RON, EUR, USD). The selected currency is preserved when percent_gdp redirects to total.'),
-    inflation_adjusted: z
-        .coerce
-        .boolean()
+    inflation_adjusted: booleanSetting()
         .optional()
         .describe('Adjust values for inflation (constant prices). This setting is preserved on redirect to total.'),
-    show_period_growth: z
-        .coerce
-        .boolean()
+    show_period_growth: booleanSetting()
         .optional()
         .describe('Whether to show period-over-period growth (%) for trends.'),
     // Line items filter state (shared across all views)

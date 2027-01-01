@@ -21,7 +21,7 @@ const { noteKey, resetNewestKeyForTests } = await import('@/lib/disclosure-key')
  * own and failing on its own; no legacy read.
  */
 
-const ANALYTICS = { grain: 'direct_acquisition', topAuthorities: [], meta: { recordSeries: { canonicalScope: '' } } }
+const ANALYTICS = { grain: 'direct_acquisition', topAuthorities: [], stats: { recordCount: '0', meta: { canonicalScope: '' } } }
 const purchase = (id: string, buyer: { fiscalCode: string | null; displayKind: string; name: string | null } | null) => ({
   purchaseId: id,
   code: 'DA37709621',
@@ -59,7 +59,7 @@ describe('fetchCompanyProcurement', () => {
       const analysis = figures(records)
       const answers = []
       for (const canonicalScope of ['grain=direct_acquisition&supplierCui=37443961', 'grain=direct_acquisition&supplierCui=withheld', '']) {
-        analytics.fetchProcurementSupplierDirectAnalytics.mockResolvedValue({ ...analysis, meta: { ...analysis.meta, recordSeries: { ...analysis.meta.recordSeries, canonicalScope } } })
+        analytics.fetchProcurementSupplierDirectAnalytics.mockResolvedValue({ ...analysis, stats: { ...analysis.stats, meta: { ...analysis.stats.meta, canonicalScope } } })
         graphqlQuery.mockResolvedValue(records ? NEWEST : { newest: { ...NEWEST.newest, items: [] } })
         const read = toCompanyProcurementRead(await fetchCompanyProcurement('37443961'))
         answers.push({ read, grains: paymentGrainsOf(read) })

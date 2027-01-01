@@ -904,7 +904,10 @@ describe('entities route', () => {
 
       const named = await loaderFor({ cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', uat: { county_name: 'CLUJ' } }, '4305857')
       expect(named.entityPageBootstrap.loaderPayload.entitySeoSnapshot).toMatchObject({ name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ' })
-
+      expect(named.entityPageBootstrap.loaderPayload.entitySeoSnapshot).not.toHaveProperty('townHall')
+      // A town hall's title names its county on this view too.
+      const hall = await loaderFor({ cui: '5182159', name: 'COMUNA IZVOARELE', is_uat: true, uat: { county_name: 'GIURGIU' } }, '5182159')
+      expect(hall.entityPageBootstrap.loaderPayload.entitySeoSnapshot).toMatchObject({ townHall: true, countyName: 'GIURGIU' })
     })
 
     it('opts an errored match (no loader data) out of caching', async () => {

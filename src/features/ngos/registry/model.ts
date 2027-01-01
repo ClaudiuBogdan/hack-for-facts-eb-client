@@ -151,6 +151,15 @@ export function searchOf(query: RegistryQuery): Record<string, string> {
   return search
 }
 
+/**
+ * What `next` changed in the question on the screen, made to the one the address holds by now. Two changes can come from one
+ * screen: on a phone a tap on another filter comes before the words just typed are applied, and neither may undo the other.
+ */
+export function changeOnto<Query extends object>(latest: Query, shown: Query, next: Query): Query {
+  const changed = Object.entries(next).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(shown[key as keyof Query]))
+  return { ...latest, ...Object.fromEntries(changed) }
+}
+
 /** A selection's identity, for what belongs to one selection (a read, the table's page): its address. */
 export function selectionKey(query: RegistryQuery): string {
   return JSON.stringify(searchOf(query))

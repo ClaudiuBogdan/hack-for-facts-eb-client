@@ -1,13 +1,46 @@
+import { useQuery } from '@tanstack/react-query'
+import { useHydrated } from '@tanstack/react-router'
+import { Button } from '@/components/ui/button'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { ChevronDown } from 'lucide-react'
-import { edition, findLine, publicBudget, state } from './api/proposal'
-import { useProposalTotals } from './api/use-proposal-totals'
+import { ChevronDown, RefreshCw } from 'lucide-react'
+import { total, edition, findLine, publicBudget, state } from './api/proposal'
+import { verifyTotals } from './api/verify-totals'
 import { exact } from './numbers'
 import { Outbound, Section, sectionTitle } from './shared'
 
+// The API is a check on this dated extract. Never overwrite one side of the
+// chart with a newer edition, and don't fetch the analytics module on landing.
+function CheckTotals() {
+  const { refetch, isFetching, isError, isSuccess, data } = useQuery({
+    queryKey: ['national-budget', 'proposal', 'verify', edition.release],
+    queryFn: ({ signal }) => verifyTotals(signal),
+    enabled: false,
+    retry: false,
+  })
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+      <Button type="button" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+        <RefreshCw aria-hidden="true" />
+        {isFetching ? t`Verificăm sumele…` : t`Verifică totalurile în API`}
+      </Button>
+      <span role="status" className="max-w-prose">
+        {isFetching
+          ? null
+          : isError
+            ? t`Nu am putut confirma toate sumele. Pagina păstrează datele din 23 decembrie.`
+            : isSuccess && !data
+              ? t`Răspunsul API este incomplet sau diferă de ediția afișată. Sumele de pe pagină rămân cele din 23 decembrie.`
+              : isSuccess
+                ? t`Totalul național și toate cele 55 de bugete coincid cu datele din API pentru această versiune.`
+                : t`Compară totalul național și cele 55 de bugete cu aceeași versiune din API.`}
+      </span>
+    </div>
+  )
+}
+
 export function Sources() {
-  const { total } = useProposalTotals()
+  const hydrated = useHydrated()
   const { docket, law2026, bill, release } = edition
   const proposed = publicBudget.proposalRon
   const before = publicBudget.preliminary2026Ron
@@ -30,8 +63,9 @@ export function Sources() {
         <div className="space-y-4">
           <p>
             <Trans>
-              Am folosit forma proiectului pentru care Guvernul și-a angajat răspunderea în Parlament pe 23 decembrie 2026.
-              Estimările pentru 2026 provin din proiectul depus pe 21 decembrie.
+              Am folosit forma proiectului pentru care Guvernul și-a angajat răspunderea în Parlament pe 23 decembrie 2026. Pentru
+              comparația cu 2026 am păstrat estimările Guvernului din proiectul depus pe 21 decembrie, deoarece acestea nu mai apar în
+              anexele actualizate.
             </Trans>
           </p>
           <p>
@@ -43,8 +77,8 @@ export function Sources() {
           </p>
           <p>
             <Trans>
-              Pentru Ministerul Finanțelor – Acțiuni Generale am folosit suma din anexa 3/65/02. La titlul 61, aceasta este cu
-              639,253 milioane de lei mai mică decât suma din articolul 40 alineatul (1) al proiectului.
+              Pentru Ministerul Finanțelor – Acțiuni Generale am folosit suma din anexa 3/65/02. La titlul 61, aceasta este cu 639,253
+              milioane de lei mai mică decât suma din articolul 40 alineatul (1) al proiectului.
             </Trans>{' '}
             <Outbound url={findLine('i65')!.filed2027.url.split('#')[0] + '#page=12'}>{t`Anexa 3/65/02, p. 12`}</Outbound> ·{' '}
             <Outbound url={bill.url + '#page=47'}>{t`Art. 40, p. 47`}</Outbound>
@@ -58,8 +92,8 @@ export function Sources() {
           </p>
           <p>
             <Trans>
-              Comparăm sume în lei, fără ajustare pentru inflație. Calculăm diferențele din sumele exacte, apoi le rotunjim. Procentele
-              se raportează la suma cu care comparăm. O celulă goală în document rămâne fără valoare și în tabel.
+              Comparăm sume în lei, fără ajustare pentru inflație. Calculăm diferențele din sumele exacte, apoi le rotunjim.
+              Procentele se raportează la suma cu care comparăm. O celulă goală în document rămâne fără valoare și în tabel.
             </Trans>
           </p>
         </div>
@@ -107,6 +141,7 @@ export function Sources() {
           ))}
         </dl>
       </details>
+      {hydrated && <CheckTotals />}
       <p className="mt-5 text-pretty text-[13px] text-foreground/75">
         {t`Date verificate pe 23 decembrie 2026. Pagina nu se actualizează automat.`}
         <span className="ml-1 break-words">{release}</span>

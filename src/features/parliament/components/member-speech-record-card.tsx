@@ -207,7 +207,7 @@ export function MemberSpeechRecordCard({
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-parliament-link underline underline-offset-4 hover:text-parliament-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus"
           >
             <BookOpen className="h-3.5 w-3.5" aria-hidden />
-            <Trans>Vezi în stenograma completă a ședinței</Trans>
+            <Trans>Vezi în stenograma ședinței</Trans>
           </Link>
         </div>
       ) : null}

@@ -37,7 +37,8 @@ export function BillStagesTab({ bill, view, onViewChange }: Props) {
     bill.dossierBillIds.length > 0 ? bill.dossierBillIds : [bill.billId]
   const isMergedDossier =
     new Set(steps.map((step) => step.sourceBillKey ?? bill.billId)).size > 1
-  const hint = BILL_STAGES_VIEW_HINTS[active]
+  // Both hints speak of two records side by side: a bill with one has nothing to explain.
+  const hint = isMergedDossier ? BILL_STAGES_VIEW_HINTS[active] : undefined
 
   return (
     <div className="space-y-6">
@@ -55,13 +56,7 @@ export function BillStagesTab({ bill, view, onViewChange }: Props) {
           rail carries no hint: it would only restate what is on screen. */}
       {hint ? (
         <p className="max-w-4xl text-sm leading-6 text-parliament-muted">
-          {i18n._(hint)}
-          {isMergedDossier ? (
-            <>
-              {' '}
-              {t`Nu am eliminat suprapunerile: ambele sunt înregistrări oficiale.`}
-            </>
-          ) : null}
+          {i18n._(hint)} {t`Nu am eliminat suprapunerile: ambele sunt înregistrări oficiale.`}
         </p>
       ) : null}
 

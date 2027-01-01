@@ -1,5 +1,6 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
+import { SEAP_WHOLE_YEAR } from './direct-years'
 
 /**
  * The front door's read model: what `/procurement` may say about public
@@ -75,7 +76,7 @@ export interface CountyFigure {
 }
 
 export interface NationalRead {
-  /** The calendar year the page describes: the last complete one. */
+  /** The year the page describes: the last one whole in SEAP's data. */
   readonly year: number
   readonly contract: PopulationFigures
   /** Framework agreements signed in the year: counted only (a ceiling is not a purchase). */
@@ -85,8 +86,6 @@ export interface NationalRead {
   /** Direct-acquisition sellers by value (contract money of a firm leaves out its consortia). */
   /** Null while D6 is enforced and the release is off: the API refuses direct purchases' supplier rankings (said, never blank). */
   readonly directSellers: Ranking | null
-  /** The served share of the contract awards' buyers past the ranking (the API's `other` bucket); null when it served none. */
-  readonly contractBuyersRest: number | null
   readonly counties: Readonly<Record<HomeGrain, readonly CountyFigure[]>>
   /** Direct acquisitions per year, from the first comparable year. */
   readonly directYears: readonly YearPoint[]
@@ -116,27 +115,40 @@ export interface RecentRecord {
 
 // ─────────────────────────────────────────────────────────── the year ──
 
-/** The year the page describes: the last complete calendar year. */
-export function homeYear(now: Date = new Date()): number {
-  return now.getFullYear() - 1
+/** The year the page describes: the last one whole in SEAP's data, not in the calendar. */
+export function homeYear(): number {
+  return SEAP_WHOLE_YEAR
 }
 
 export { DIRECT_COMPARABLE_FROM, holdsOldPortal } from './direct-years'
 
+/** The month now running in Romania, `YYYY-MM`. */
+function runningMonth(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(now).slice(0, 7)
+}
+
 /**
- * The newest month the source is complete enough to read: the last month
- * holding at least half the records of a typical month of the described
- * year. SEAP's feed stops in steps, so its newest months thin out before
- * they end — shown as they are, they would read as a collapse.
+ * The newest month with enough data to read: the last finished month holding
+ * at least half the records of a typical month of the described year. SEAP's
+ * feed stops in steps, so its newest months thin out before they end — shown
+ * as they are, they would read as a collapse. A month still running never
+ * counts, however full: its days so far would be compared with a whole month.
+ * Nor does the December after the described year: it would make its own year
+ * whole, which only `SEAP_WHOLE_YEAR` says. The pages say the rule
+ * (`cutoffRuleText`); the API's sitemap keeps the same one.
  */
-export function cutoffMonth(points: readonly MonthPoint[], year: number): string | null {
+export function cutoffMonth(points: readonly MonthPoint[], year: number, now: Date = new Date()): string | null {
   const typical = points
     .filter((point) => point.month.startsWith(`${year}-`))
     .map((point) => point.count)
     .sort((a, b) => a - b)
   const median = typical[Math.floor(typical.length / 2)]
   if (median === undefined || median <= 0) return null
-  const full = points.filter((point) => point.count >= median / 2).map((point) => point.month).sort()
+  const running = runningMonth(now)
+  const full = points
+    .filter((point) => point.month < running && point.month !== `${year + 1}-12` && point.count >= median / 2)
+    .map((point) => point.month)
+    .sort()
   return full[full.length - 1] ?? null
 }
 

@@ -1111,10 +1111,8 @@ export function LessonGroupedExplorer({
         <TabsContent value="income" className="mt-4">
           <GroupedItemsDisplay
             groups={[...financialData.filteredIncomeGroups]}
-            title={copy.revenueTab}
             baseTotal={financialData.incomeBase}
             searchTerm=""
-            currentYear={CHALLENGE_LESSON_YEAR}
             normalization="total"
             currency={CHALLENGE_LESSON_DEFAULT_CURRENCY}
           />
@@ -1123,10 +1121,8 @@ export function LessonGroupedExplorer({
         <TabsContent value="expenses" className="mt-4">
           <GroupedItemsDisplay
             groups={[...financialData.filteredExpenseGroups]}
-            title={copy.spendingTab}
             baseTotal={financialData.expenseBase}
             searchTerm=""
-            currentYear={CHALLENGE_LESSON_YEAR}
             normalization="total"
             currency={CHALLENGE_LESSON_DEFAULT_CURRENCY}
           />
@@ -1261,10 +1257,8 @@ export function LessonClassificationCrosswalk({
         <TabsContent value="functional" className="mt-4">
           <GroupedItemsDisplay
             groups={[...financialData.filteredExpenseGroups]}
-            title={copy.functionalTab}
             baseTotal={financialData.expenseBase}
             searchTerm=""
-            currentYear={CHALLENGE_LESSON_YEAR}
             normalization="total"
             currency={CHALLENGE_LESSON_DEFAULT_CURRENCY}
           />
@@ -1273,10 +1267,8 @@ export function LessonClassificationCrosswalk({
         <TabsContent value="economic" className="mt-4">
           <GroupedItemsDisplay
             groups={[...financialData.filteredEconomicGroups]}
-            title={copy.economicTab}
             baseTotal={financialData.expenseBase}
             searchTerm=""
-            currentYear={CHALLENGE_LESSON_YEAR}
             normalization="total"
             currency={CHALLENGE_LESSON_DEFAULT_CURRENCY}
             subchapterCodePrefix="ec"

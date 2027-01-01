@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { results } from '@/features/court-audits/test/fixtures'
 import { buyerProfile } from '@/features/procurement/lib/buyer.fixture'
 import { downLanes, portfolioFigures, portfolioRows } from '@/features/public-enterprises/lib/authority-portfolio-model'
 import { portfolioFixture } from '@/features/public-enterprises/lib/test/portfolio-fixture'
 import type { EnterprisesModel, PnrrModel, ReadState } from './entity-connected-data'
 import { EntityConnectedCards } from './entity-connected-cards'
 
-const reads = vi.hoisted(() => ({ enterprises: { kind: 'none' } as unknown, pnrr: { kind: 'none' } as unknown, procurement: { kind: 'none' } as unknown }))
-vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a> }))
+const reads = vi.hoisted(() => ({ audits: { kind: 'none' } as unknown, enterprises: { kind: 'none' } as unknown, pnrr: { kind: 'none' } as unknown, procurement: { kind: 'none' } as unknown }))
+vi.mock('@tanstack/react-router', () => ({ useMatches: () => false, Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a> }))
+vi.mock('./use-entity-audit-reports', () => ({ useEntityAuditReports: () => reads.audits }))
 vi.mock('./use-entity-procurement', () => ({ useEntityProcurement: () => reads.procurement }))
 vi.mock('./entity-connected-data', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./entity-connected-data')>()),
@@ -37,9 +39,23 @@ const cards = () => [...document.querySelectorAll('[data-testid^="entity-card-"]
 
 describe('EntityConnectedCards', () => {
   beforeEach(() => {
+    reads.audits = { kind: 'none' }
     reads.enterprises = enterprises
     reads.pnrr = pnrr
     reads.procurement = { kind: 'none' }
+  })
+
+  it('shows the other cards while the audit read is slow or fails, then places the reports last', () => {
+    const page = <EntityConnectedCards cui="1000000" year={2024} locale="ro" onOpenView={vi.fn()} />
+    for (const kind of ['loading', 'error']) {
+      reads.audits = { kind }
+      const { unmount } = render(page)
+      expect(cards()).toEqual(['entity-card-enterprises', 'entity-card-pnrr'])
+      unmount()
+    }
+    reads.audits = { kind: 'ready', data: results() }
+    render(page)
+    expect(cards()).toEqual(['entity-card-enterprises', 'entity-card-pnrr', 'entity-card-audit-reports'])
   })
 
   it('puts the procurement card first, before the enterprises and PNRR (owner, 6 Dec 2026)', () => {

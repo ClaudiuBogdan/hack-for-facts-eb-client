@@ -38,12 +38,12 @@ const TYPE_OF: Readonly<Record<PopulationId, RecordType>> = { directe: 'direct-p
 
 /**
  * What a row's `valueRon` is, per population, as the page's list and its „Cum am calculat" define it: a direct
- * purchase's counted value (lei, without VAT), a standalone contract's awarded value (lei, provisional), and for a
- * framework agreement none.
+ * purchase's counted value (lei, without VAT), a contract's awarded value (lei, provisional; the list does not
+ * state its VAT), which may be an order under a framework agreement, and for a framework agreement none.
  */
 export const VALUE_BASIS: Readonly<Record<PopulationId, string>> = {
   directe: 'counted-direct-purchase-value-ron-excluding-vat',
-  contracte: 'awarded-value-ron-provisional-standalone-contracts',
+  contracte: 'awarded-value-ron-provisional-vat-not-stated',
   acorduri: 'none-listed-framework-ceiling-is-not-spend',
 }
 
@@ -58,10 +58,10 @@ export const ProcurementRecordsInput = z
   .object({
     type: z
       .enum(RECORD_TYPES)
-      .describe('Which records: direct-purchases (SEAP direct acquisitions), contract-awards (standalone contracts awarded) or framework-agreements.'),
+      .describe('Which records: direct-purchases (SEAP direct acquisitions), contract-awards (contracts awarded; may include orders under framework agreements) or framework-agreements.'),
     buyerCui: CUI_INPUT.optional().describe('The buying institution’s fiscal code (CUI), for example "4305857".'),
     supplierCui: CUI_INPUT.optional().describe('The supplier’s fiscal code (CUI), for example "14837428".'),
-    year: z.number().int().min(Number(FIRST_MONTH.slice(0, 4))).max(2099).optional().describe('One calendar year, for example 2024; the year in progress runs to the data’s last month.'),
+    year: z.number().int().min(Number(FIRST_MONTH.slice(0, 4))).max(2099).optional().describe('One calendar year, for example 2024; a year whose data is not complete yet runs to the data’s last month, and one after the data gives the latest 12 months.'),
     fromMonth: MONTH_INPUT.optional().describe('First month of a period, as YYYY-MM (with toMonth; not with year).'),
     toMonth: MONTH_INPUT.optional().describe('Last month of a period, as YYYY-MM (with fromMonth).'),
     order: z.enum(['value', 'newest']).optional().describe('value: largest first (not for framework-agreements); newest: newest first. Default: value where the type has one, else newest.'),
@@ -181,11 +181,13 @@ export function buildProcurementAnalyticsTools(context: ProcurementAnalyticsTool
     const tip = query.tip
     const rows = data.rows.slice(0, RECORDS_PAGE)
     const caveats = [
-      ...(tip !== 'directe' ? ['consortium-listed-once-per-member-value-once'] : []),
+      ...(tip !== 'directe' ? ['joint-award-member-shares-unavailable'] : []),
       ...(data.valueOrderWithheld === true ? ['value-order-withheld-newest-first'] : []),
       // A withheld supplier's code matches no record (D6): an empty list under a supplier is no evidence of none.
       ...(rows.length === 0 && query.filters.furnizor ? ['supplier-scope-empty-may-be-withheld'] : []),
       ...(context.period?.replaced ? ['period-after-data-recent-months-shown'] : []),
+      // Refused, expired and unconfirmed purchases are listed too, but for a value range, which keeps the counted ones; how many carry the value is not read here.
+      ...(tip === 'directe' && rows.length > 0 && query.valoare === null ? ['total-records-may-include-refused-or-unconfirmed-counted-total-not-given'] : []),
     ]
     return {
       status: 'ready',
@@ -197,7 +199,8 @@ export function buildProcurementAnalyticsTools(context: ProcurementAnalyticsTool
       totalRecords: data.total,
       rows: rows.map((row) => rowOut(row, tip)),
       // More than this page holds: the next pages are for signed-in visitors on the page.
-      laterPages: RECORDS_PAGE < Math.min(data.total ?? 0, RECORDS_WINDOW) ? 'sign-in-required' : 'none',
+      // An unknown total is not zero: after a full page there may be more.
+      laterPages: data.total === null ? (rows.length < RECORDS_PAGE ? 'none' : 'unknown') : RECORDS_PAGE < Math.min(data.total, RECORDS_WINDOW) ? 'sign-in-required' : 'none',
       // The page is reading this list again (a newer answer may replace it).
       refreshing: read.fetching,
       caveats,
@@ -221,7 +224,7 @@ export function buildProcurementAnalyticsTools(context: ProcurementAnalyticsTool
       name: 'get_procurement_records',
       title: 'Procurement records on this page',
       description:
-        'Reads the first page of the records list this page shows (at most 25 rows): record ID, on-site link, title, buyer, supplier (withheld:true when the site does not name it), date and valueRon with its basis (a framework agreement lists none; no amount is a payment), the total, the period, data cutoff and caveat codes. loading while it loads; not-records-view when the page groups the records; later pages are not returned.',
+        'Reads the first page (up to 25 rows) of the records list shown: record ID, on-site link, title, buyer, supplier (withheld:true: withheld or none recorded), date and valueRon (none for framework agreements; never a payment), period, data cutoff and caveat codes. totalRecords counts the matching records, not purchases made (direct purchases may be refused or unconfirmed), null when unknown. loading while it loads; not-records-view when the page groups the records; later pages are not returned.',
       inputSchema: NO_INPUT_SCHEMA,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {

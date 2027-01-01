@@ -157,8 +157,8 @@ export function buildProcurementRecordTools(context: ProcurementRecordToolsConte
         publishedAmount: award.nativeAmount,
         publishedCurrency: award.currency,
         vat: award.vatBasis === 'excluded' || award.vatBasis === 'included' ? award.vatBasis : 'not-stated',
-        // Under identity review: shown, in no total.
-        inTotals: !award.underReview,
+        // Under review, or without a published amount: shown, in no total.
+        inTotals: award.counted,
         // A consortium's award: the whole contract's amount; SEAP publishes no member's share.
         wholeContractOfConsortium: consortium,
         sourceFlags: award.flags.flatMap((flag) => {

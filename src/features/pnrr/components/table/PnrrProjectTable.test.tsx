@@ -47,8 +47,7 @@ const PROJECT: PnrrProject = {
   measureCode: 'I3',
   measureFullCode: 'C4-I3',
   cri: 'MTI',
-  anomalies: [],
-  dataQualitySignals: [],
+  comparisons: [],
   isReform: false,
   entityType: 'public',
   beneficiaryType: 'other-public',
@@ -91,7 +90,6 @@ function makeFilterState(
       beneficiarySortBy: 'value',
       beneficiarySortOrder: 'desc',
       beneficiaryPage: 1,
-      onlyAnomalies: false,
       excludeMicro: false,
       granularity: 'county',
       includeNational: false,
@@ -110,10 +108,8 @@ function makeFilterState(
     setMeasures: vi.fn(),
     setCris: vi.fn(),
     setProgressCategories: vi.fn(),
-    setOnlyAnomalies: vi.fn(),
     setExcludeMicro: vi.fn(),
-    setAnomalyTypes: vi.fn(),
-    setDataQualitySignalTypes: vi.fn(),
+    setComparisons: vi.fn(),
     setGranularity: vi.fn(),
     setEntityTypes: vi.fn(),
     setBeneficiaryTypes: vi.fn(),
@@ -128,7 +124,6 @@ function makeFilterState(
     openBeneficiaryPanel: vi.fn(),
     openMapCountyPanel: vi.fn(),
     openMapUatPanel: vi.fn(),
-    openAnomalyInfoPanel: vi.fn(),
     closePanel: vi.fn(),
     closeProjectPanel: vi.fn(),
     clearFilters: vi.fn(),
@@ -269,7 +264,23 @@ describe('PnrrProjectTable', () => {
 
     expect(screen.getAllByText('Test Project')).toHaveLength(2)
     expect(screen.getAllByText('+1').length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByText(/1 projects/)).toBeInTheDocument()
+    expect(screen.getByText('1 project')).toBeInTheDocument()
+  })
+
+  it('signs a project that may be listed twice, in the table and on its card, and no other', () => {
+    usePnrrProjectDetailMock.mockReturnValue({ data: undefined })
+    const rows = [PROJECT, { ...PROJECT, id: 'project-2', possibleDuplicateMeasure: 'C7-I17' }]
+    render(<PnrrProjectTable page={makePage(rows)} filterState={makeFilterState()} />)
+
+    expect(
+      screen.getAllByRole('img', {
+        name: 'Possible duplicate: also listed under measure C7-I17, with the same title and amounts. Both are counted.',
+      }),
+    ).toHaveLength(2)
+    // The card is one button: its description carries the sign to a screen reader.
+    const [plain, signed] = screen.getAllByRole('button', { name: /Open project details/ }).filter((element) => element.tagName === 'DIV')
+    expect(plain).not.toHaveAccessibleDescription()
+    expect(signed).toHaveAccessibleDescription(/^Possible duplicate: also listed under measure C7-I17/)
   })
 
   it('renders worker-sorted technical progress rows', () => {

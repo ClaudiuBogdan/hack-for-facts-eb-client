@@ -45,6 +45,7 @@ export default function BudgetMap({ measureId }: { readonly measureId: MeasureId
   const siruta = useMemo(() => labels?.uats.id ?? [], [labels])
   const values = useMemo(() => (figures ? measureValues(measure, siruta, figures) : []), [measure, siruta, figures])
   const scale = useMemo(() => measure.scale(values), [measure, values])
+  const coverage = useMemo(() => coverageOf(values), [values])
   const valueOf = useMemo(() => {
     const bySiruta = new Map(siruta.map((code, i) => [code, values[i] ?? null]))
     return (code: string) => bySiruta.get(code) ?? null
@@ -139,7 +140,7 @@ export default function BudgetMap({ measureId }: { readonly measureId: MeasureId
           measure={measure}
           scale={figures ? scale : null}
           active={valueOf(tooltip?.siruta ?? popover?.siruta ?? '')}
-          coverage={figures && labels ? coverageOf(values) : null}
+          coverage={figures && labels ? coverage : null}
           // The capital's sentence holds its line until the figures say whether it applies.
           outsideMap={figures ? outsideMap : 1}
           locale={locale}

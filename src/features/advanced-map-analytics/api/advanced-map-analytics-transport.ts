@@ -195,10 +195,16 @@ function isInternalMapId(value: string): boolean {
 /**
  * A public map's response, unwrapped from its envelope and not yet decoded. A
  * 404 for what looks like an internal map ID says which ID to use instead.
+ * `figuresWaitMs`: how long the API may wait for the map's figures before it
+ * answers without them; left out, the answer always has them.
  */
-export async function fetchPublicMapPayload(publicId: string, signal?: AbortSignal): Promise<unknown> {
+export async function fetchPublicMapPayload(
+  publicId: string,
+  { signal, figuresWaitMs }: { readonly signal?: AbortSignal; readonly figuresWaitMs?: number } = {}
+): Promise<unknown> {
+  const wait = figuresWaitMs === undefined ? '' : `?figuresWaitMs=${figuresWaitMs}`;
   try {
-    return unwrapData(await publicRequest(`/${encodeURIComponent(publicId)}`, signal));
+    return unwrapData(await publicRequest(`/${encodeURIComponent(publicId)}${wait}`, signal));
   } catch (error) {
     if (
       error instanceof AdvancedMapAnalyticsApiError &&

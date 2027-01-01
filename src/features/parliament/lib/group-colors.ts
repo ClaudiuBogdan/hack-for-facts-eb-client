@@ -35,7 +35,7 @@ export interface GroupColorInput {
 function partyKey(input: GroupColorInput): string {
   const raw = (input.name?.trim() || input.groupId?.trim() || '').toString()
   const folded = foldSlug(raw)
-  return folded.replace(/-(camera_deputatilor|camera-deputatilor|senat|comun)$/, '')
+  return folded.replace(/-(camera_deputatilor|camera-deputatilor|camera|senat|comun)$/, '')
 }
 
 /**

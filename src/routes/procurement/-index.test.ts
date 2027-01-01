@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { SEAP_WHOLE_YEAR } from '@/features/procurement/lib/direct-years'
 // The publication a server render was read under (D6): known unless a test says otherwise.
 vi.mock('@/features/procurement/api/procurement-da-release-status', () => ({ seededUnder: async (read: () => Promise<object>) => ({ ...(await read()), disclosure: 'v1' }) }))
 
@@ -17,13 +18,13 @@ const route = Route as unknown as {
 }
 
 // The explorer's own default when a link named no period: the previous calendar year.
-const LAST_YEAR = new Date().getFullYear() - 1
+const LAST_YEAR = SEAP_WHOLE_YEAR
 
 describe('/procurement', () => {
   it('sends an old explorer link to /procurement/analytics, its question in the page’s words, with what else it carried, less its own choices', async () => {
     let thrown: unknown
     try {
-      await route.beforeLoad({ abortController: new AbortController(), location: { search: { view: 'list', q: 'spital', lang: 'en', cumparatori: 'contracte' } } })
+      await route.beforeLoad({ abortController: new AbortController(), location: { search: { view: 'list', q: 'spital', lang: 'en', cine: 'directe', firme: 'directe', cumparatori: 'contracte', recente: 'directe' } } })
     } catch (error) {
       thrown = error
     }
@@ -35,7 +36,7 @@ describe('/procurement', () => {
 
   it('keeps a front-door link on the front door', async () => {
     await expect(route.beforeLoad({ abortController: new AbortController(), location: { search: {} } })).resolves.toBeUndefined()
-    await expect(route.beforeLoad({ abortController: new AbortController(), location: { search: { cumparatori: 'contracte', lang: 'en' } } })).resolves.toBeUndefined()
+    await expect(route.beforeLoad({ abortController: new AbortController(), location: { search: { cine: 'directe', lang: 'en' } } })).resolves.toBeUndefined()
   })
 
   it('is kept by no shared cache, whatever its loader read (CACHE-002)', () => {

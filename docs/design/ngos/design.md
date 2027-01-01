@@ -1049,3 +1049,58 @@ not the purpose or the special-register number — one list shared by the page
 and both counting scripts (`scripts/lib/ngo-registry-repeat.mjs`), and no
 longer calls a number year before 1990 or after the export a typing slip: it
 is not counted, its meaning unknown, the number kept as published.
+
+## 20. The finder: advanced filters on the registry list (2026-12-28)
+
+`/ngos/registry` turns into the finder for a visitor who has its permission:
+the page's own head, status bar, tabs and filter panel over another query,
+`ngoFinder`. Everybody else keeps §15's page, unchanged.
+
+- **The API decides.** The page asks `ngoFinderAccess` in the browser, for a
+  signed-in visitor only, and loads the finder's code on its yes. A no, an
+  error and a timeout are the same: the list of §15. A refused read or file
+  brings that list back.
+- **The server's document never depends on it.** The document is cached for
+  everyone. The finder's eight keys (`cui`, `neighbours`, `locality`,
+  `income`, `trend`, `activity`, `relation`, `groups`) are not in the route's
+  search contract, so the server neither reads nor redirects on them;
+  `tests/integration/ngo-registry-filters.spec.ts` holds the document to be
+  the same with and without them.
+- **The address** holds the question, as on every page. A fiscal code has 2
+  to 10 digits, the other keys a closed list of values (a locality: letters);
+  anything else is not used, sent or shown back. Where the page does not
+  apply the keys, one sentence says that some filters were not applied. The
+  keys leave the address in telemetry (`src/lib/privacy/ngo-finder-filters.ts`).
+- **One row is one organisation**, in the list, its count and the CSV; §15
+  counts registry entries. The API counts (`counts`), so there is no split by
+  locality or year, and no tabs or map where it gives no counts. With a county
+  and its neighbours the counties are a list only: the map would draw the others
+  at 0, as if they had no organisation.
+- **The activity level** is the API's; the page shows it with the facts it
+  rests on, each with its source and date, and what the tax office says
+  beside it. A flagged income carries its mark; a missing one is a dash,
+  never zero; a missing statement is „nu o avem", never „nu a depus".
+- **Six groups** (religious bodies; hunting and fishing; inter-municipal
+  development; mutual aid; breeders and growers; owners and tenants) are in
+  the list at first (the owner, 29 December 2026). A line under the count says
+  how many there are, which groups, and that the mark comes from the
+  registry's type or from words in the name; a button in it hides them from
+  the list, the counts and the file (`groups=hidden`). A row says „grup după
+  tip sau nume", never that the organisation is one.
+- **The user's own list** (`finder/own-list/`) is a CSV read in the browser.
+  Only values that pass a fiscal code's check digit leave the computer, from a
+  column the file names or the user picks, never one guessed from its content:
+  a telephone looks like a code. The API says which codes it does not know;
+  the rest stay in this browser's storage under the account's id, until the
+  user deletes them or chooses another file, and go with each question, by
+  place. The labels leave the browser only with a file, for its column; the
+  address holds a random id for each. After a new export of the registry the
+  page asks for the file again, since codes it did not know are not kept.
+- **The CSV goes into other programs**, so its first line names the columns.
+  „Exportă CSV" opens a panel that says how to read the file; a box, off at
+  first, puts the notes on the sources above that line (`includeNotes`).
+- **Builds.** `isNgoFinderAvailable` (`src/config/env.ts`) names the
+  environments that have it.
+
+Code: `src/features/ngos/registry/finder/` (`finder-access.ts` is all the
+plain page loads of it).

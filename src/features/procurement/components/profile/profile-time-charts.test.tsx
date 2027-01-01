@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { countYearsOf } from '../../lib/profile-model'
-import { CountByYear, MonthsGrid, YearsChart, type YearColumn, type YearsChartText } from './profile-time-charts'
+import { MonthsGrid, YearsChart, type YearColumn, type YearsChartText } from './profile-time-charts'
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: () => false,
   Link: ({ children, to, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: unknown }) => (
     <a href={to} data-search={JSON.stringify(search ?? {})} {...props}>
       {children}
@@ -47,11 +47,11 @@ describe('YearsChart', () => {
   it('says the year in progress is computed by Transparenta.eu only where its caller sums it', () => {
     const columns = [column(2025), column(2026, { part: true })]
     const { unmount } = wrap(<YearsChart columns={columns} picked={2025} hasDirect partYear={2026} through="2026-05" text={TEXT} partComputed onChoice={vi.fn()} />)
-    expect(screen.getByText(/^2026: an în curs, până în .+, calculat de Transparenta\.eu din lunile publicate$/u)).toBeInTheDocument()
+    expect(screen.getByText(/^2026: an incomplet, până în .+, calculat de Transparenta\.eu din lunile publicate$/u)).toBeInTheDocument()
     unmount()
     // A bar the API counts itself (a supplier's contracts): no such words.
     wrap(<YearsChart columns={columns} picked={2025} hasDirect={false} partYear={2026} through="2026-05" text={TEXT} onChoice={vi.fn()} />)
-    expect(screen.getByText(/^2026: an în curs, până în /u).textContent).not.toContain('Transparenta.eu')
+    expect(screen.getByText(/^2026: an incomplet, până în /u).textContent).not.toContain('Transparenta.eu')
   })
 
   it('says once for the whole chart when every year is a sum of months (the supplier page)', () => {
@@ -59,7 +59,7 @@ describe('YearsChart', () => {
     wrap(<YearsChart columns={columns} picked={2025} hasDirect partYear={2026} through="2026-05" text={TEXT} allComputed onChoice={vi.fn()} />)
     expect(screen.getAllByText(/calculat[ăe]* de Transparenta\.eu/u)).toHaveLength(1)
     expect(screen.getByText('Achizițiile directe pe ani: sume calculate de Transparenta.eu din lunile publicate.')).toBeInTheDocument()
-    expect(screen.getByText(/^2026: an în curs, până în /u).textContent).not.toContain('Transparenta.eu')
+    expect(screen.getByText(/^2026: an incomplet, până în /u).textContent).not.toContain('Transparenta.eu')
   })
 
   it('keeps its table for assistive technology in a clipped box of its own, so a phone never scrolls sideways', () => {
@@ -83,6 +83,23 @@ describe('YearsChart', () => {
     expect(within(row).getAllByText('nepublicate')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: /^2020,/u }))
     expect(onChoice).toHaveBeenCalledWith(2020)
+  })
+
+  it('draws the contracts of the year in progress unfinished too, as the purchases above them', () => {
+    wrap(<YearsChart columns={[column(2025), column(2026, { part: true })]} picked={2025} hasDirect partYear={2026} through="2026-05" text={TEXT} onChoice={vi.fn()} />)
+    const contracts = (year: number) => [...screen.getByRole('button', { name: new RegExp(`^${year},`, 'u') }).querySelectorAll('span.w-1\\/2')].map((bar) => bar.className).join()
+    expect(contracts(2026)).toContain('border-dashed')
+    expect(contracts(2026)).toContain('bg-chart-2/20')
+    expect(contracts(2025)).toContain('bg-chart-2')
+    expect(contracts(2025)).not.toContain('border-dashed')
+  })
+
+  it('counts the contracts in its page’s own words, in the column’s name and its tooltip', () => {
+    const text = { ...TEXT, contractsText: (count: number) => `${count} de amândouă felurile` }
+    wrap(<YearsChart columns={[column(2025)]} picked={null} hasDirect partYear={null} through={null} text={text} onChoice={vi.fn()} />)
+    const year = screen.getByRole('button', { name: /^2025, .+, 10 achiziții directe, 3 de amândouă felurile$/u })
+    fireEvent.focus(year)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('3 de amândouă felurile')
   })
 
   it('thins the year labels past ten columns on narrow screens, the picked year always named', () => {
@@ -134,18 +151,5 @@ describe('MonthsGrid', () => {
     expect(cells.filter((cell) => cell.tabIndex === 0).map((cell) => cell.getAttribute('aria-label'))).toEqual(['martie 2019: 100 lei'])
     expect(within(grid).getByRole('button', { name: 'decembrie 2020: date incomplete' })).toBeInTheDocument()
     expect(within(grid).getAllByRole('link').map((link) => link.getAttribute('data-search'))).toEqual(['{"perioada":2020}', '{"perioada":2019}'])
-  })
-})
-
-describe('CountByYear', () => {
-  it('names each year’s count, the year in progress in its own words', () => {
-    wrap(<CountByYear points={countYearsOf([{ year: 2019, count: 5 }, { year: 2021, count: 7 }], 2022)} partYear={2022} partLabel="2022: an în curs" picked={2021} caption="Firme pe an" label="Firme pe an" countOf={(count) => `${count} firme`} />)
-    // A year between two the series names had none, and is drawn as none.
-    expect(screen.getAllByRole('button').map((bar) => bar.getAttribute('aria-label'))).toEqual(['2019: 5 firme', '2020: 0 firme', '2021: 7 firme', '2022: 0 firme'])
-    expect(screen.getAllByText('2022: an în curs').length).toBeGreaterThan(0)
-  })
-
-  it('draws nothing for no answer', () => {
-    expect(countYearsOf(null, 2026)).toEqual([])
   })
 })

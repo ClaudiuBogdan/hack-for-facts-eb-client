@@ -70,8 +70,27 @@ describe('suggestFilters', () => {
 describe('absorbTriggers', () => {
   it('lifts the matched words out and keeps the rest as typed', () => {
     expect(absorbTriggers('firma dedeman', getSearchFilter('company'))).toBe('dedeman')
-    expect(absorbTriggers('Legea  227/2015', getSearchFilter('legal_act'))).toBe('227/2015')
+    expect(absorbTriggers('legea achizițiilor publice', getSearchFilter('legal_act'))).toBe('achizițiilor publice')
     expect(absorbTriggers('dedeman firma', getSearchFilter('company'))).toBe('dedeman')
+  })
+
+  it.each(['Legea 227/2015', 'Legea nr . 98/2016', 'Legea nr .98/2016', 'Legea 98/2016:', 'Legea nr. 98, HG nr. 1/2016', 'legea 98 / 2016', 'legea 98', 'HG 98/2016', 'OUG nr.57/2019', 'Legea nr. 227 din 8 septembrie 2015', 'ordonanța de urgență a Guvernului nr. 57/2019', 'Hotărârea Guvernului nr. 1.146/2007', 'legea 98/2016 și legea 95/2006'])(
+    'keeps the word that says which act a number is: %s',
+    (typed) => {
+      expect(absorbTriggers(typed, getSearchFilter('legal_act'))).toBe(typed)
+    },
+  )
+
+  it.each([
+    ['legislație Legea 98/2016', 'Legea 98/2016'],
+    ['Legea 98/2016 legis', 'Legea 98/2016'],
+    ['legea 98 legislație', 'legea 98'],
+    ['ordonanțe 98/2016', '98/2016'],
+    ['legislație 2026', '2026'],
+    ['legea bugetului 2026', 'bugetului 2026'],
+    ['legea 5 zile', '5 zile'],
+  ])('lifts out the words for laws in general, and a kind that no act’s number follows: %s', (typed, left) => {
+    expect(absorbTriggers(typed, getSearchFilter('legal_act'))).toBe(left)
   })
 
   it('removes every word that earned the chip, not just the first', () => {

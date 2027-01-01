@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { keepLanguage } from '@/lib/keep-language'
 import { cn } from '@/lib/utils'
 
 export type SortOption = 'newest' | 'oldest' | 'a-z' | 'z-a' | 'favorites-first'
@@ -160,7 +161,7 @@ function Head({ totalCount, favoritesCount, onReload }: ChartsListRedesignProps)
           )}
         />
         <Button asChild className="gap-2">
-          <Link to="/charts/new">
+          <Link to="/charts/new" search={keepLanguage as never}>
             <Plus className="size-4" aria-hidden="true" />
             <Trans>Create chart</Trans>
           </Link>
@@ -204,7 +205,7 @@ function NoCharts() {
         <Trans>Create your first chart to start visualizing public spending data.</Trans>
       </p>
       <Button asChild className="mt-1 gap-2">
-        <Link to="/charts/new">
+        <Link to="/charts/new" search={keepLanguage as never}>
           <Plus className="size-4" aria-hidden="true" />
           <Trans>Create your first chart</Trans>
         </Link>

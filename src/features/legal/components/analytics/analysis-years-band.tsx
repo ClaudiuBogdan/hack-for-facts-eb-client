@@ -10,12 +10,12 @@ import { actsAfterOffChart, actsBeforeOffChart, actsWithoutYearOffChart } from '
 import { BAND_FIRST_YEAR, actsAfter, actsBefore, actsCount, bandWindow, yearBars, type YearBar } from '../../lib/analytics-years-band'
 import { AnalyticsProblem } from './analytics-notes'
 
-/** The layer's last year when it is in progress, and its note: its bar is a part of a year. */
+/** The incomplete year (`incompleteYear`) and its note: its bar is a part of a year. */
 export type PartialYear = { readonly year: number; readonly label: string }
 
 /**
  * The selection's acts a year, under every answer: from 1990 unless the reader asks for every year, the chosen
- * period dark, the layer's year in progress dashed and named. A click on a year asks the same question of that
+ * period dark, the incomplete year dashed and named. A click on a year asks the same question of that
  * year; on the chosen year, of every year again. An empty selection keeps its axis.
  */
 export function AnalysisYearsBand({
@@ -35,7 +35,8 @@ export function AnalysisYearsBand({
   readonly lastYear: number | null
 }) {
   const [every, setEvery] = useState(false)
-  const [hover, setHover] = useState<YearBar | null>(null)
+  // The year alone: its count is the bar's of now, also when a filter or Back changes the bars under the reader.
+  const [hover, setHover] = useState<number | null>(null)
   if (error) {
     return (
       <section className="border-b">
@@ -64,7 +65,8 @@ export function AnalysisYearsBand({
   const chosen = (year: number) => q.an !== null && year >= q.an.from && year <= q.an.to
   const single = q.an !== null && q.an.from === q.an.to ? q.an.from : null
   const labelEvery = bars.length > 24 ? 5 : bars.length > 12 ? 2 : 1
-  const shown = hover ?? (single !== null ? (bars.find((bar) => bar.year === single) ?? null) : null)
+  const barOf = (year: number | null) => bars.find((bar) => bar.year === year)
+  const shown = barOf(hover) ?? barOf(single) ?? null
   // a bar's words, for its label, its tooltip and the readout above the bars
   const label = (bar: YearBar) => {
     const acts = actsCount(bar.acts)
@@ -95,9 +97,9 @@ export function AnalysisYearsBand({
                   type="button"
                   aria-pressed={on}
                   title={text}
-                  onMouseEnter={() => setHover(bar)}
+                  onMouseEnter={() => setHover(bar.year)}
                   onMouseLeave={() => setHover(null)}
-                  onFocus={() => setHover(bar)}
+                  onFocus={() => setHover(bar.year)}
                   onBlur={() => setHover(null)}
                   onClick={() => move({ ...q, an: single === bar.year ? null : { from: bar.year, to: bar.year } })}
                   className="flex h-full w-full flex-col justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

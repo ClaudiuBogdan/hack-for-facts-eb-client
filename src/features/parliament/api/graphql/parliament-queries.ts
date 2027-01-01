@@ -8,6 +8,7 @@
  *   hack-for-facts-eb-server/src/modules/parliament/shell/graphql/typedefs.ts
  */
 import { z } from "zod";
+import { BillStatusSchema } from "@/schemas/parliament";
 
 // ---------------------------------------------------------------------------
 // Shared raw fragments
@@ -1375,6 +1376,9 @@ export const rawBillSummarySchema = z.object({
 });
 export type RawParliamentBillSummary = z.infer<typeof rawBillSummarySchema>;
 
+/** A bill's stage (`ParliamentBill.status`). An open string on the server: a value this client does not know reads as `unknown`. */
+export const rawBillStatusSchema = z.string().transform((value) => BillStatusSchema.safeParse(value).data ?? "unknown");
+
 export const parliamentBillsResponseSchema = z.object({
   parliamentBills: z.object({
     total: z.number(),
@@ -1801,6 +1805,7 @@ export const PARLIAMENT_COMMITTEE_QUERY = /* GraphQL */ `
         title
         finalLawNumber
         finalLawYear
+        status
         statusText
         billType
         lastEventDate
@@ -1813,7 +1818,7 @@ export const PARLIAMENT_COMMITTEE_QUERY = /* GraphQL */ `
 
 const rawCommitteeDetailSchema = rawCommitteeNodeSchema.extend({
   members: z.array(rawCommitteeMembershipSchema),
-  linkedBills: z.array(rawBillSummarySchema),
+  linkedBills: z.array(rawBillSummarySchema.extend({ status: rawBillStatusSchema })),
   linkedBillsTotal: z.number(),
   meetingsCount: z.number(),
 });

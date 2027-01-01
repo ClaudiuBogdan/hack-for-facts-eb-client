@@ -155,6 +155,18 @@ describe('fetchGroupedSeriesData', () => {
     });
   });
 
+  it('ends with the reader’s time limit', async () => {
+    fetchMock.mockImplementation((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason))));
+    const limit = new AbortController();
+
+    const reading = fetchGroupedSeriesData(createSeriesRequest(), { signal: limit.signal });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    limit.abort(new Error('late'));
+
+    await expect(reading).rejects.toThrow('late');
+  });
+
   it('posts grouped-series request without auth when token is missing', async () => {
 
     const request = createSeriesRequest();

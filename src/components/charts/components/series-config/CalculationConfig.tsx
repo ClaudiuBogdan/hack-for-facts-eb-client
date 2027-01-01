@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { hasCalculationCycle } from '@/lib/chart-calculation-utils';
 import { SeriesGroupConfiguration } from '@/schemas/charts';
 import { toast } from 'sonner';
+import { t } from '@lingui/core/macro';
 import { useChartStore } from '../../hooks/useChartStore';
 import { CalculationEditor } from './CalculationEditor';
 import { Trans } from '@lingui/react/macro';
@@ -33,7 +34,7 @@ export function CalculationConfig({ series }: Readonly<CalculationConfigProps>) 
           chart={chart}
           validateCalculation={(nextCalculation) => {
             if (hasCalculationCycle(series.id, nextCalculation, chart.series)) {
-              return 'This change would create a circular dependency.';
+              return t`The calculation would depend on itself.`;
             }
             return null;
           }}

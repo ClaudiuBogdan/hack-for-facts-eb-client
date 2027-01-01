@@ -89,3 +89,24 @@ describe('an unaffiliated member, who is in no group', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 })
+
+describe("a member's group link", () => {
+  const groupLinks = () => screen.getAllByRole('link').map((link) => link.getAttribute('href')).filter((href) => href?.startsWith('/parlament/grupuri/'))
+
+  it("opens the group in the member's own term, from the header and from the career card", () => {
+    const past = deputy({ memberId: '2:2016:33', groupId: 'psd-camera_deputatilor', groupName: 'PSD', judetSlug: 'cluj', judetName: 'CLUJ', isCurrent: false })
+    const { unmount } = render(<MemberDetailHero member={past} />)
+    expect(groupLinks()).toEqual(['/parlament/grupuri/psd-camera_deputatilor?legislatura=2016'])
+    unmount()
+    const seat = render(<MemberDetailHero member={{ ...past, judetSlug: '', judetName: '' }} />)
+    expect(groupLinks()).toEqual(['/parlament/grupuri/psd-camera_deputatilor?legislatura=2016'])
+    seat.unmount()
+    render(<MemberOverviewTab member={past} />)
+    expect(groupLinks()).toEqual(['/parlament/grupuri/psd-camera_deputatilor?legislatura=2016'])
+  })
+
+  it('stays the plain address for a mandate of the latest term, ended or not', () => {
+    render(<MemberDetailHero member={deputy({ isCurrent: false, judetSlug: 'cluj', judetName: 'CLUJ' })} />)
+    expect(groupLinks()).toEqual(['/parlament/grupuri/camera-minoritati?'])
+  })
+})

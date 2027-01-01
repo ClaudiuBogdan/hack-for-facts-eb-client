@@ -117,15 +117,33 @@ export function nextSearch(previous: Record<string, unknown>, patch: Partial<Adv
   return next
 }
 
-/** The filters that differ from the defaults: the count on the „Filtre" button. */
+// The period menu and the line picker are independent of this sheet.
+// Clearing a fund or a law year also clears the row scoped to that law.
+export function resetFilters(state: AdvancedState): Partial<AdvancedState> {
+  if (state.tip !== 'lege' && state.tip !== 'ministere') return { buget: null }
+  return {
+    an: null, credite: DEFAULTS.credite,
+    ...(state.tip === 'lege' ? { fond: DEFAULTS.fond } : {}),
+    ...(state.an !== null || (state.tip === 'lege' && state.fond !== DEFAULTS.fond) ? { rand: null } : {}),
+  }
+}
+
+// The two older laws have one amount per chapter without a credit split.
+export function usesPrintedChapters(state: AdvancedState) {
+  return state.tip === 'lege' && state.dupa === 'capitole' && state.linie === 'cheltuieli' && (state.an === 2016 || state.an === 2017)
+}
+
+export function usesPrintedAmounts(state: AdvancedState) {
+  return usesPrintedChapters(state) || ((state.an === 2016 || state.an === 2017) &&
+    (state.tip === 'ministere' || (state.tip === 'lege' && state.dupa === 'fonduri')))
+}
+
 export function filterCount(state: AdvancedState): number {
   const execution = state.tip !== 'lege' && state.tip !== 'ministere'
   let count = 0
-  if (state.perioada !== null && execution) count += 1
   if (state.an !== null && !execution) count += 1
-  if (state.rand && !(execution && state.dupa === 'categorii')) count += 1
   if (state.buget && execution) count += 1
-  if (state.credite !== DEFAULTS.credite && !execution) count += 1
+  if (state.credite !== DEFAULTS.credite && !execution && !usesPrintedAmounts(state)) count += 1
   if (state.fond !== DEFAULTS.fond && state.tip === 'lege') count += 1
   return count
 }

@@ -4,7 +4,7 @@ import { aggregate, breakdownFixture, bucket, releaseFixture, seriesFixture } fr
 import { drillScope, nextDimension } from './company-analytics-drill'
 import { boundOf } from './company-analytics-filter-model'
 import { placeName } from './company-analytics-text'
-import { breakdownRows, cohortSentence, companiesCountText, groupLabel, partialYears, pointText, severalPlacesText } from './company-analytics-view'
+import { breakdownRows, cohortSentence, companiesCountText, groupLabel, partialYears, partialYearText, pointText, severalPlacesText } from './company-analytics-view'
 
 /**
  * What the page draws from the answers: nothing reported is said as such
@@ -109,6 +109,13 @@ describe('place words', () => {
 describe('years', () => {
   it('calls a last year with fewer statements partial, and no year complete', () => {
     expect([...partialYears(releaseFixture())]).toEqual([2025])
+  })
+
+  it('says how many statements the last year lacks against the one before, never that they are still being filed', () => {
+    expect(partialYearText(releaseFixture(), 2025, 'ro')).toBe('2025 poate fi incomplet: avem 902.043 de situații financiare, cu 63.170 mai puține decât pentru 2024.')
+    expect(partialYearText(releaseFixture(), 2024, 'ro')).toBeNull()
+    const years = releaseFixture().years.map((year) => (year.fiscalYear === 2025 ? { ...year, statements: '965213' } : year))
+    expect(partialYearText(releaseFixture({ years }), 2025, 'ro')).toBeNull()
   })
 
   it('says why a year has no figure, and the exact figure with who reported it otherwise', () => {

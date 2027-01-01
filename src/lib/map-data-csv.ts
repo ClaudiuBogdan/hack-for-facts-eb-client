@@ -12,6 +12,8 @@ type BuildMapDataCsvParams = {
   readonly unit: string
   readonly transformValue?: (value: number) => number
   readonly uatMetadataBySiruta?: ReadonlyMap<string, MapDataUatMetadata>
+  /** After the common columns: a name, and its cell for a territory's county letters or SIRUTA code. */
+  readonly extraColumns?: Readonly<Record<string, (territoryCode: string) => string | number>>
 }
 
 export type MapDataUatMetadata = {
@@ -92,7 +94,9 @@ export function buildMapDataCsv({
   unit,
   transformValue = (value) => value,
   uatMetadataBySiruta,
+  extraColumns = {},
 }: BuildMapDataCsvParams): string {
+  const extraCells = Object.values(extraColumns)
   const rows = data.map((point) => {
     const isUat = 'siruta_code' in point
     const uatMetadata = isUat
@@ -120,12 +124,14 @@ export function buildMapDataCsv({
       transformValue(point.amount),
       indicator,
       unit,
+      ...extraCells.map((cell) => cell(isUat ? point.siruta_code : point.county_code)),
     ]
       .map(escapeCsvCell)
       .join(',')
   })
 
-  return [MAP_DATA_COLUMNS.join(','), ...rows].join('\r\n')
+  const columns = [...MAP_DATA_COLUMNS, ...Object.keys(extraColumns)]
+  return [columns.join(','), ...rows].join('\r\n')
 }
 
 /** Download UTF-8 CSV with a BOM so Romanian diacritics open correctly in Excel. */

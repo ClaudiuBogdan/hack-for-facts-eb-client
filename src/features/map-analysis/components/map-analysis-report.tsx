@@ -243,6 +243,7 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
 
   const facts: SeriesFacts | undefined = summary ? { series, vector, summary, kind, scale, nameOf, onShow } : undefined
   const memberLabel = memberSeries?.label ?? ''
+  const refused = input.refusedSeriesIds?.has(series.id) ?? false
   const groups = input.groups
 
   return (
@@ -251,14 +252,14 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
         series={series}
         options={input.series}
         onSeriesChange={(next) => onReaderChange({ seriesId: next })}
-        coverage={t`${covered} of ${universeText} have data`}
+        coverage={refused ? '' : t`${covered} of ${universeText} have data`}
         sourceLabel={input.sourceLabel}
         hasValueFilters={input.hasValueFilters}
         authorControls={authorControls}
       />
 
       {!facts ? (
-        <SectionNote className="border-t pt-6">{t`The series has no values.`}</SectionNote>
+        <SectionNote className="border-t pt-6">{refused ? t`Serie indisponibilă` : t`The series has no values.`}</SectionNote>
       ) : (
         // Keyed by the series: a bar, a list or a point chosen on one series is not one of the next. Until measured, the
         // charts drawn for the default width are clipped to the report (a phone's first paint, before hydration).
@@ -285,7 +286,7 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
             />
           ) : null}
           {shown.relations && drawn > 3 ? (
-            <RelationsSection facts={facts} versus={versus} versusVector={versusVector} options={versusOptions} width={width} onVersusChange={(next) => onReaderChange({ versusId: next })} />
+            <RelationsSection facts={facts} versus={versus} versusVector={versusVector} isVersusRefused={input.refusedSeriesIds?.has(versus?.id ?? '') ?? false} options={versusOptions} width={width} onVersusChange={(next) => onReaderChange({ versusId: next })} />
           ) : null}
         </div>
       )}

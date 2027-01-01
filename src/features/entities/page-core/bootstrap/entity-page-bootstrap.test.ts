@@ -38,7 +38,8 @@ function createEntityDetails(): EntityDetailsData {
     name: 'Consiliul Judetean Test',
     default_report_type: 'PRINCIPAL_AGGREGATED',
     entity_type: 'admin_county_council',
-    is_uat: true,
+    is_uat: false,
+    is_territorial_executive: true,
     uat: {
       county_name: 'Cluj',
       population: 700000,
@@ -158,11 +159,23 @@ describe('entity-page-bootstrap', () => {
     })).toStrictEqual(baseSnapshot)
   })
 
+  it('says of a town hall that it is one, and nothing of another institution', () => {
+    const of = (is_uat: boolean) => buildEntityPageSeoSnapshot({ executionContext: createExecutionContext(), entity: { ...createEntityDetails(), is_uat } })
+    expect(of(true)).toMatchObject({ townHall: true })
+    expect(of(false)).not.toHaveProperty('townHall')
+  })
+
   it("carries the institution's own report only where the view shows another", () => {
     const own = (entity_report_type?: 'DETAILED' | 'PRINCIPAL_AGGREGATED') => buildEntityPageSeoSnapshot({ executionContext: createExecutionContext(), entity: { ...createEntityDetails(), entity_report_type } })
     expect(own('DETAILED')).toMatchObject({ defaultReportType: 'PRINCIPAL_AGGREGATED', ownReportType: 'DETAILED' })
     expect(own('PRINCIPAL_AGGREGATED')).not.toHaveProperty('ownReportType')
     expect(own()).not.toHaveProperty('ownReportType')
+  })
+
+  it('carries that no institution stands above only when it is known', () => {
+    const of = (stands_alone?: true) => buildEntityPageSeoSnapshot({ executionContext: createExecutionContext(), entity: { ...createEntityDetails(), stands_alone } })
+    expect(of(true).standsAlone).toBe(true)
+    expect(of()).not.toHaveProperty('standsAlone')
   })
 
   it('returns SSR placeholder params consistently regardless of blocking query selection', async () => {

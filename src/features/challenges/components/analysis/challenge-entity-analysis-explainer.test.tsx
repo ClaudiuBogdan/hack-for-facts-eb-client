@@ -52,6 +52,18 @@ describe('ChallengeEntityAnalysisExplainer', () => {
     ).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['ro', 'SECONDARY_AGGREGATED', /agregate la nivel de ordonator secundar de credite\. .*instituțiile finanțate prin ea\./, /ordonator(ul)? principal/],
+    ['ro', 'DETAILED', /Instituțiile finanțate prin ea nu sunt incluse\./, /ordonator(ul)? principal/],
+    ['en', 'SECONDARY_AGGREGATED', /at the secondary-creditor level\. .*the institutions financed through it\./, /main creditor/],
+    ['en', 'DETAILED', /Institutions financed through it are not included\./, /main creditor/],
+  ] as const)('never speaks of a main creditor to a secondary one (%s, %s)', (locale, reportType, words, wrong) => {
+    const { container } = render(<ChallengeEntityAnalysisExplainer locale={locale} reportType={reportType} inflationAdjusted={false} copyVariant="secondary-creditor" />)
+    fireEvent.click(screen.getByRole('button', { name: /Citește mai mult|Read more/ }))
+    expect(container).toHaveTextContent(words)
+    expect(container).not.toHaveTextContent(wrong)
+  })
+
   it('renders generic detailed entity copy in English', () => {
     render(
       <ChallengeEntityAnalysisExplainer

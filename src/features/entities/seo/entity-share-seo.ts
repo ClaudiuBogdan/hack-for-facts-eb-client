@@ -1,6 +1,7 @@
 import { FOREXEBUG_REPORTS_URL } from "../lib/execution-source";
 import { canonicalEntityCui } from '../lib/entity-page-views';
 import { isExecutionReport, pinnedCityHallScope, sharedBudgetPart, type BudgetPart } from './budget-part';
+import { countyOutsideBucharest, nameWithCounty } from '@/lib/name-with-county'
 import { isCardName } from '@/lib/share-image-name'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { msg } from "@lingui/core/macro";
@@ -39,8 +40,12 @@ export type EntitySeoSnapshot = {
   readonly cui: string;
   readonly name?: string | null;
   readonly entityType?: string | null;
+  /** A town hall (`EntityDetailsData.is_uat`): its title names the county. */
+  readonly townHall?: true;
   /** A budget reporter that is not on the public institutions list (`EntityDetailsData.unlisted`): never indexed. */
   readonly unlisted?: true;
+  /** No other institution stands above it (`EntityDetailsData.stands_alone`); absent when one does, or it is not known. */
+  readonly standsAlone?: true;
   /** The report the view shows. */
   readonly defaultReportType?: string | null;
   /** The institution's own report, which the page opens with, where the view shows another. */
@@ -113,14 +118,6 @@ export function buildEntityShareImageUrl(params: {
 function foldName(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("ro-RO");
 }
-
-/** "Comuna Ciugud (Alba)": the county, unless the name already carries it ("Municipiul Bucuresti"). */
-function nameWithPlace(name: string, countyName: string | null | undefined, locale: SeoLocale): string {
-  const county = countyName?.trim() ? formatEntityDisplayName(countyName, locale) : null;
-  if (!county || foldName(name).includes(foldName(county))) return name;
-  return `${name} (${county})`;
-}
-
 
 /**
  * The schema.org type the entity really is. Public authorities and the
@@ -236,7 +233,9 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
   // a gross amount for the page's client-side transfer exclusion.
   const { mainCreditorCui, reportType } = snapshot.filterContext;
   const shown = snapshot.defaultReportType;
-  const requestedReport = search?.report_type;
+  // An address that names no report: /primarie opens the aggregated one, /entities the institution's own.
+  const onPrimarie = contract.routePolicy.routeId === 'primarie';
+  const requestedReport = search?.report_type ?? (onPrimarie ? 'PRINCIPAL_AGGREGATED' : undefined);
   const matchesReport = requestedReport === undefined
     ? reportType === undefined && (snapshot.ownReportType == null || snapshot.ownReportType === shown)
     : requestedReport === shown && (reportType === undefined || reportType === shown);
@@ -245,15 +244,17 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
     isExecutionReport(shown) && matchesReport &&
     search?.main_creditor_cui === mainCreditorCui &&
     (mainCreditorCui === undefined || canonicalEntityCui(mainCreditorCui) === mainCreditorCui) &&
-    (contract.routePolicy.routeId !== 'primarie' || pinnedCityHallScope(requestedReport, mainCreditorCui));
+    (!onPrimarie || snapshot.standsAlone === true || pinnedCityHallScope(requestedReport, mainCreditorCui));
   const part = matches ? sharedBudgetPart({
     ownReport: snapshot.ownReportType, shownReport: shown, mainCreditorCui, spent: snapshot.totalExpenses,
   }) : null;
 
   const name = formatEntityDisplayName(sourceName, locale);
   const { year, currency } = snapshot.filterContext;
-  const title = `${name} — ${translator._(msg`Buget ${year}`)} — ${SITE_NAME}`;
-  const subjectWithPlace = nameWithPlace(name, snapshot.countyName, locale);
+  const county = snapshot.countyName?.trim() ? formatEntityDisplayName(snapshot.countyName, locale) : null;
+  // Hundreds of town halls share their name and rank: their title says the county.
+  const title = `${snapshot.townHall ? nameWithCounty(name, countyOutsideBucharest(county)) : name} — ${translator._(msg`Buget ${year}`)} — ${SITE_NAME}`;
+  const subjectWithPlace = county && !foldName(name).includes(foldName(county)) ? `${name} (${county})` : name;
   // The placeholders keep the name `subject`: it is part of each message's catalogue id.
   const genericSentence = (subject: string) =>
     translator._(msg`${subject}: execuția bugetară în ${year}, veniturile, cheltuielile și evoluția lor, din datele oficiale.`);
@@ -282,7 +283,6 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
   const indexable = contract.routePolicy.isIndexable && !isStateVariant && !snapshot.unlisted;
   const canonical = localizedPageUrl({ siteUrl, path, locale });
   const entityId = `${localizedPageUrl({ siteUrl, path, locale: "ro" })}#entity`;
-  const county = snapshot.countyName?.trim() ? formatEntityDisplayName(snapshot.countyName, locale) : null;
 
   const jsonLd = indexable
     ? [

@@ -6,8 +6,8 @@ import type { MessageDescriptor } from '@lingui/core'
  *
  * Every figure here is an official published statistic, the newest annual one
  * its institution has released, checked against the institution's own data
- * before being written down (last checked 22 November 2026: INS Tempo for the
- * two INS figures, with Eurostat carrying the same numbers; the Ministry's
+ * before being written down (last checked 29 December 2026: INS Tempo and
+ * Eurostat for GDP and population, both carrying the same numbers; the Ministry's
  * December bulletin, as the platform's own budget pages hold it, for the other
  * two). They are hardcoded rather than fetched on purpose: they are annual, and
  * a landing page should not pay for a network round trip to state the size of
@@ -22,14 +22,20 @@ import type { MessageDescriptor } from '@lingui/core'
  * `DESIGN.md` §Data Trust requires source, date and confidence beside every
  * claim, so each fact carries its own and the UI renders them. `publication`
  * names the primary document for whoever re-verifies the figure; `link` is
- * where a reader goes from the tile — the platform's own page on the same
- * data, where the series, its source and its revisions are in full.
+ * where a reader goes from the tile, and it shows the same figure: the same
+ * measure, period, unit and revision. The platform's own page on the data,
+ * with the series in full, or the publisher's release while the platform
+ * holds an older revision.
  */
 
-/** Where a tile leads: an INS dataset's page, or a view of the national budget's analysis page. */
+/**
+ * Where a tile leads: an INS dataset's page, a view of the national budget's analysis page, or an official release a person can open. A
+ * budget view names its year: without one the page opens the year in progress.
+ */
 export type NationalFactLink =
   | { readonly dataset: string }
-  | { readonly budget: { readonly tip?: 'sold'; readonly perioada?: number } }
+  | { readonly budget: { readonly tip?: 'sold'; readonly perioada: number } }
+  | { readonly release: string }
 
 export type NationalFact = {
   /** Stable identity for rendering; two facts can share a publication. */
@@ -50,10 +56,17 @@ export type NationalFact = {
 
 export const NATIONAL_FACTS: readonly NationalFact[] = [
   {
-    // INS, 1,929,930.0 million lei at current prices: the „PIB" row of Tempo
-    // matrix CON111B for 2025, last updated 9 Oct 2026. Eurostat
-    // (`nama_10_gdp`, updated 11 Nov 2026) carries the same number, flagged
-    // provisional.
+    // 1,929,930.0 million lei at current prices, provisional: the „PIB" row of
+    // INS Tempo matrix CON111B for 2025, last updated 9 Oct 2026, and Eurostat
+    // `nama_10_gdp` (updated 23 Dec 2026, flagged provisional).
+    //
+    // The tile names Eurostat and leads to its release of 21 Oct 2026, which
+    // prints this number („GDP mp (million RON)", Romania, 2025). The deficit
+    // in that table is ESA 2010, never the cash deficit below. The
+    // platform's own CON111B page held the April figure when this was checked
+    // (29 Dec 2026): once it shows 1,929,930.0, the source is INS again and the
+    // link the dataset, with the GDP row chosen in its address (its default
+    // row is the output, a larger number).
     //
     // The fourth figure for this year: 1,910,390.1 million in the first
     // provisional (6 Mar 2026), 1,916,404.9 million in the second (9 Apr
@@ -64,9 +77,10 @@ export const NATIONAL_FACTS: readonly NationalFact[] = [
     digits: 0,
     unit: msg`mld. lei`,
     label: msg`Produs intern brut`,
-    source: msg`INS · 2025 · provizoriu`,
-    publication: 'INS, PIB 2025, date provizorii; Tempo CON111B, actualizat 9 octombrie 2026',
-    link: { dataset: 'CON111B' },
+    // The release has a table for every country: the row and the column that hold the figure.
+    source: msg`Eurostat · România, GDP mp, 2025 · prețuri curente, provizoriu`,
+    publication: 'Eurostat, a doua notificare din 2026 (21 octombrie 2026), tabelul României; aceeași cifră în INS Tempo CON111B, actualizat 9 octombrie 2026',
+    link: { release: 'https://ec.europa.eu/eurostat/web/products-euro-indicators/w/2-21102026-ap' },
   },
   {
     // Ministry of Finance, consolidated general budget, full year 2025:
@@ -110,8 +124,8 @@ export const NATIONAL_FACTS: readonly NationalFact[] = [
     source: msg`MFin · 2025 · date operative`,
     publication:
       'MFin, execuția bugetului general consolidat la 31.12.2025 (publicat 27 ian. 2026)',
-    // The balance, year by year.
-    link: { budget: { tip: 'sold' } },
+    // The balance, year by year, with 2025 as the year shown.
+    link: { budget: { tip: 'sold', perioada: 2025 } },
   },
   {
     // INS, 19,041,322 people at 1 January 2026, provisional: Tempo matrix

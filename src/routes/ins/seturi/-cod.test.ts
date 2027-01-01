@@ -359,6 +359,16 @@ describe('/ins/seturi/$cod loader', () => {
     expect(meta[0]).toEqual({ title: 'Populația după domiciliu (POP107D) — Transparenta.eu' })
   })
 
+  it('gives the Dataset the whole definition: its end can say what the count leaves out', async () => {
+    const route = await importRoute()
+    const definition = `Numărul persoanelor cu domiciliul în România. ${'Se numără după adresa din actul de identitate. '.repeat(6)}Nu se ține cont de reședința obișnuită.`
+    const dataset = detailDataset({ name_en: 'Population by domicile', definition_ro: definition })
+    const { meta, scripts } = route.head({ match: ROMANIAN, loaderData: { tier0: detailTier0({ dataset }), scopeKey: 'k', failed: false } })
+    const node = (scripts ?? []).map((script: { readonly children?: string }) => JSON.parse(script.children ?? '{}') as Record<string, unknown>).find((entry) => entry['@type'] === 'Dataset')
+    expect(node?.description).toBe(definition)
+    expect(String(meta.find((tag) => tag.name === 'description')?.content).length).toBeLessThanOrEqual(161)
+  })
+
   it('describes a markup-only definition with the generic line, never an empty tag', async () => {
     const route = await importRoute()
     const { meta } = route.head({

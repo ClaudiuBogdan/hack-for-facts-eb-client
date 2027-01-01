@@ -516,6 +516,17 @@ describe('MapAnalysisReport: the maths audits', () => {
     expect(section('Groups').querySelectorAll('.bg-status-partial-fg')).toHaveLength(4)
   })
 
+  it('names no substitute in a „first member” group where no member has a value', () => {
+    const input = reportInput()
+    const series = input.series.map((entry) =>
+      entry.id === 'expenses-metro' ? { ...entry, definition: { ...entry.definition, aggregation: 'first' } as unknown as typeof entry.definition } : entry,
+    )
+    const rows = input.groups!.rows.map((row, index) => (index === 0 ? { ...row, value: undefined, status: 'empty' as const, membersWithValue: 0, firstMemberMissing: true } : row))
+    renderReport({ input: { ...input, series, groups: { ...input.groups!, rows } }, reader: { seriesId: 'expenses-metro' } })
+    expect(section('Groups')).not.toHaveTextContent('another member’s value stands in')
+    expect(section('Groups').querySelector('.bg-status-partial-fg')).toBeNull()
+  })
+
   it('heads a per-inhabitant group value „Per inhabitant”, a percentage „Value”, a sum „Total” (ruling 8)', () => {
     const input = reportInput()
     const perCapitaSource = { ...input.series[1]!, unit: 'RON/capita', definition: { ...input.series[1]!.definition, filter: { normalization: 'per_capita' } } as unknown as (typeof input.series)[number]['definition'] }
@@ -583,6 +594,13 @@ describe('MapAnalysisReport: the maths audits', () => {
     expect(within(relations).queryByText(/^Spearman ρ = /u)).toBeNull()
     expect(within(relations).getByText('We cannot measure the relationship: “Populație” has the same value in every place.')).toBeInTheDocument()
     expect(within(relations).queryByText('Too few points for a trend.')).toBeNull()
+  })
+
+  it('calls a „față de” series the API refuses unavailable, not short of values', () => {
+    renderReport({ input: { ...withVector('population', [], []), refusedSeriesIds: new Set(['population']) } })
+    const relations = section('Relations')
+    expect(within(relations).getByText('Serie indisponibilă')).toBeInTheDocument()
+    expect(within(relations).queryByText(/Too few places/)).toBeNull()
   })
 
   it('lists no place far from a trend every point lies on (round 2, M-6)', () => {

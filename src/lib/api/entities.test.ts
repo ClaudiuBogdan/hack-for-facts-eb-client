@@ -20,35 +20,16 @@ vi.mock("@/lib/graphql/graphql-client", () => ({
 }));
 
 import {
-  filterLineItems,
   getEntityDetails,
   getEntityProfile,
   getEntityRelationships,
-  getEntityReports,
   getEntityRoutingSummary,
   getReportsConnection,
   getEntityExecutionLineItems,
   searchEntities,
-  type ExecutionLineItem,
 } from "./entities";
 import { fetchLatestExecutionMonth } from "./entities-redesign";
 import { graphqlQuery } from "@/lib/graphql/graphql-client";
-
-// Helper to create mock line items
-function createLineItem(
-  overrides: Partial<ExecutionLineItem> = {},
-): ExecutionLineItem {
-  return {
-    line_item_id: "test-id",
-    account_category: "ch",
-    funding_source_id: 1,
-    ytd_amount: 1000,
-    quarterly_amount: 250,
-    monthly_amount: 100,
-    amount: 1000,
-    ...overrides,
-  };
-}
 
 describe("entities api", () => {
   beforeEach(() => {
@@ -186,6 +167,27 @@ describe("entities api", () => {
       const result = await getEntityDetails({ ...mockParams, cui: "4565300" });
       expect(vi.mocked(graphqlQuery).mock.calls[0]?.[0]).toContain("courtCostsCounterpart { cui name holds }");
       expect(result?.courtCostsCounterpart).toEqual(expected);
+    });
+
+    it.each([
+      ["no institution above", { cui1: null, cui2: null }, true],
+      ["only itself above", { cui1: " 4305857 ", cui2: "" }, true],
+      ["one above", { cui1: "4192910", cui2: null }, undefined],
+      ["one above beside itself", { cui1: "4305857", cui2: "4192910" }, undefined],
+      ["an answer that does not say", undefined, undefined],
+    ])("says that an institution stands alone only when the list says so: %s", async (_what, parents, expected) => {
+      vi.mocked(graphqlQuery).mockResolvedValueOnce({
+        entity: {
+          cui: "4305857",
+          organization: null,
+          territory: null,
+          reference: { name: "MUNICIPIUL CLUJ-NAPOCA", address: null, entityType: "uat", isUat: true, isTerritorialExecutive: true, defaultReportType: null, territory: null, parents },
+          budget: { presence: true, reportType: "EXECUTION_AGG_PRINCIPAL" },
+        },
+      }).mockResolvedValueOnce({ summary: [] });
+      const result = await getEntityDetails({ ...mockParams, cui: "4305857" });
+      expect(vi.mocked(graphqlQuery).mock.calls[0]?.[0]).toContain("parents { cui1 cui2 }");
+      expect(result?.stands_alone).toBe(expected);
     });
 
     it("carries the data's newest complete year, which decides the partial year", async () => {
@@ -487,44 +489,6 @@ describe("entities api", () => {
     });
   });
 
-  describe("getEntityReports", () => {
-    it("should return reports connection", async () => {
-      const mockResponse = {
-        budgetReports: {
-          items: [
-            {
-              reportId: "1",
-              entityCui: "123456",
-              entityName: "Test Entity",
-              reportType: "Executie bugetara detaliata",
-              mainCreditorCui: null,
-              reportDate: "2024-12-31",
-              reportingYear: 2024,
-              budgetSectorId: 1,
-              downloadLinks: [],
-            },
-          ],
-          total: 1,
-          estimated: false,
-          caveats: [],
-        },
-      };
-      vi.mocked(graphqlQuery).mockResolvedValue(mockResponse);
-
-      const result = await getEntityReports("123456");
-
-      expect(graphqlQuery).toHaveBeenCalledWith(
-        expect.stringContaining("query GetEntityReports"),
-        expect.objectContaining({ filter: { entityCui: { eq: "123456" } } }),
-        expect.objectContaining({ operationName: "entity-reports" }),
-      );
-      expect(result?.nodes[0]).toMatchObject({
-        report_id: "1",
-        reporting_year: 2024,
-      });
-    });
-  });
-
   describe("getReportsConnection", () => {
     it("should return reports connection", async () => {
       const mockResponse = {
@@ -548,6 +512,43 @@ describe("entities api", () => {
         nodes: [],
         pageInfo: { totalCount: 0, hasNextPage: false, hasPreviousPage: false },
       });
+    });
+
+    it("gives each report the names the page reads", async () => {
+      vi.mocked(graphqlQuery).mockResolvedValue({
+        budgetReports: {
+          items: [
+            {
+              reportId: "1",
+              entityCui: "123456",
+              entityName: "Test Entity",
+              reportType: "Executie bugetara detaliata",
+              mainCreditorCui: "654321",
+              reportDate: "2024-12-31",
+              reportingYear: 2024,
+              budgetSectorId: 2,
+              downloadLinks: ["https://example.test/report.xlsx"],
+            },
+          ],
+          total: 1,
+          estimated: false,
+          caveats: [],
+        },
+      });
+
+      const result = await getReportsConnection({ entity_cui: "123456" });
+
+      expect(result.nodes).toEqual([
+        {
+          report_id: "1",
+          reporting_year: 2024,
+          report_type: "Executie bugetara detaliata",
+          report_date: "2024-12-31",
+          download_links: ["https://example.test/report.xlsx"],
+          main_creditor: { cui: "654321", name: "654321" },
+          budgetSector: { sector_id: "2", sector_description: "2" },
+        },
+      ]);
     });
 
     it("maps report dates and commitment report labels to the redesign filter", async () => {
@@ -896,173 +897,6 @@ describe("entities api", () => {
     it("accepts an empty native result", async () => {
       vi.mocked(graphqlQuery).mockResolvedValue({ referencePublicEntities: { edges: [] } });
       await expect(searchEntities("test")).resolves.toEqual([]);
-    });
-  });
-});
-
-describe("filterLineItems", () => {
-  const sampleItems: readonly ExecutionLineItem[] = [
-    createLineItem({
-      line_item_id: "1",
-      economicClassification: {
-        economic_code: "10.01",
-        economic_name: "Personnel",
-      },
-    }),
-    createLineItem({
-      line_item_id: "2",
-      economicClassification: {
-        economic_code: "10.02",
-        economic_name: "Salaries",
-      },
-    }),
-    createLineItem({
-      line_item_id: "3",
-      economicClassification: {
-        economic_code: "20.01",
-        economic_name: "Goods",
-      },
-    }),
-    createLineItem({
-      line_item_id: "4",
-      economicClassification: {
-        economic_code: "20.05",
-        economic_name: "Services",
-      },
-    }),
-    createLineItem({
-      line_item_id: "5",
-      economicClassification: {
-        economic_code: "30.01",
-        economic_name: "Capital",
-      },
-    }),
-    createLineItem({
-      line_item_id: "6",
-      economicClassification: null,
-      anomaly: "MISSING_LINE_ITEM",
-    }),
-    createLineItem({
-      line_item_id: "7",
-      economicClassification: {
-        economic_code: "10.03",
-        economic_name: "Bonuses",
-      },
-      anomaly: "YTD_ANOMALY",
-    }),
-  ];
-
-  describe("no filter", () => {
-    it("returns all items when filter is undefined", () => {
-      const result = filterLineItems(sampleItems, undefined);
-      expect(result).toHaveLength(7);
-    });
-
-    it("returns all items when filter is empty string", () => {
-      const result = filterLineItems(sampleItems, "");
-      expect(result).toHaveLength(7);
-    });
-  });
-
-  describe("economic:all filter", () => {
-    it("returns all items", () => {
-      const result = filterLineItems(sampleItems, "economic:all");
-      expect(result).toHaveLength(7);
-    });
-  });
-
-  describe("economic:personal filter", () => {
-    it("returns only items with economic code starting with 10", () => {
-      const result = filterLineItems(sampleItems, "economic:personal");
-
-      expect(result).toHaveLength(3);
-      expect(
-        result.every((item) =>
-          item.economicClassification?.economic_code.startsWith("10"),
-        ),
-      ).toBe(true);
-    });
-  });
-
-  describe("economic:goods filter", () => {
-    it("returns only items with economic code starting with 20", () => {
-      const result = filterLineItems(sampleItems, "economic:goods");
-
-      expect(result).toHaveLength(2);
-      expect(
-        result.every((item) =>
-          item.economicClassification?.economic_code.startsWith("20"),
-        ),
-      ).toBe(true);
-    });
-  });
-
-  describe("economic:others filter", () => {
-    it("returns items with economic code not starting with 10 or 20", () => {
-      const result = filterLineItems(sampleItems, "economic:others");
-
-      // Should include 30.01 and the null classification item
-      expect(result).toHaveLength(2);
-      expect(
-        result.every((item) => {
-          const code = item.economicClassification?.economic_code || "";
-          return !code.startsWith("10") && !code.startsWith("20");
-        }),
-      ).toBe(true);
-    });
-  });
-
-  describe("anomaly:missing filter", () => {
-    it("returns only items with MISSING_LINE_ITEM anomaly", () => {
-      const result = filterLineItems(sampleItems, "anomaly:missing");
-
-      expect(result).toHaveLength(1);
-      expect(result[0]!.anomaly).toBe("MISSING_LINE_ITEM");
-    });
-  });
-
-  describe("anomaly:value_changed filter", () => {
-    it("returns only items with YTD_ANOMALY", () => {
-      const result = filterLineItems(sampleItems, "anomaly:value_changed");
-
-      expect(result).toHaveLength(1);
-      expect(result[0]!.anomaly).toBe("YTD_ANOMALY");
-    });
-  });
-
-  describe("unknown filter", () => {
-    it("returns all items for unknown filter values", () => {
-      const result = filterLineItems(sampleItems, "unknown:filter");
-      expect(result).toHaveLength(7);
-    });
-  });
-
-  describe("edge cases", () => {
-    it("handles empty items array", () => {
-      const result = filterLineItems([], "economic:personal");
-      expect(result).toHaveLength(0);
-    });
-
-    it("handles items with null economic classification", () => {
-      const itemsWithNull: readonly ExecutionLineItem[] = [
-        createLineItem({ line_item_id: "1", economicClassification: null }),
-        createLineItem({
-          line_item_id: "2",
-          economicClassification: {
-            economic_code: "10.01",
-            economic_name: "Test",
-          },
-        }),
-      ];
-
-      const personalResult = filterLineItems(
-        itemsWithNull,
-        "economic:personal",
-      );
-      expect(personalResult).toHaveLength(1);
-
-      const othersResult = filterLineItems(itemsWithNull, "economic:others");
-      expect(othersResult).toHaveLength(1);
     });
   });
 });

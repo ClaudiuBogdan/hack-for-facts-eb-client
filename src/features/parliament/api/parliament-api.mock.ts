@@ -60,6 +60,7 @@ import {
   ParliamentVoteDetailSchema,
   ParliamentVoteSummarySchema,
   ParliamentVotesListSchema,
+  type BillStatus,
 } from '@/schemas/parliament'
 import type { ParliamentVotesFilterInput } from './graphql/parliament-filters'
 import { toGraphqlVoteChamber } from './graphql/parliament-translate'
@@ -1191,6 +1192,22 @@ export async function fetchParliamentCommitteesMock(params: {
   return { committees: filtered, hasNextPage: false }
 }
 
+/** A fixture bill's stage, read off its own place: what the server serves as `ParliamentBill.status`. */
+export function mockBillStatus(bill: ParliamentBillSummary): BillStatus {
+  switch (bill.currentLocation) {
+    case 'promulgat':
+      return 'promulgated'
+    case 'respins':
+      return 'rejected'
+    case 'retras':
+      return 'withdrawn'
+    case 'clasat':
+      return 'lapsed'
+    default:
+      return 'in_progress'
+  }
+}
+
 export async function fetchParliamentCommitteeMock(
   committeeKey: string,
 ): Promise<ParliamentCommitteeDetail | null> {
@@ -1200,6 +1217,7 @@ export async function fetchParliamentCommitteeMock(
   const linkedBills = detail.linkedBillIds
     .map((id) => bills.find((b) => b.billId === id))
     .filter((b): b is ParliamentBillSummary => Boolean(b))
+    .map((bill) => ({ ...bill, status: mockBillStatus(bill) }))
   return ParliamentCommitteeDetailSchema.parse({
     ...base,
     members: detail.members,

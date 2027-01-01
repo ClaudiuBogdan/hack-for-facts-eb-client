@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { CategoryNameError, chartsStore, type ChartCategory } from "@/components/charts/local-store/charts-store";
 import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 
 type ActiveTab = "all" | "favorites" | `category:${string}`;
 
@@ -36,7 +37,7 @@ export const ChartCategories = memo(function ChartCategories({
   const handleCreateCategory = useCallback(async () => {
     const name = newCategoryName.trim();
     if (!name) {
-      toast.error("Please enter a category name");
+      toast.error(t`Enter a category name`);
       return;
     }
     try {
@@ -45,7 +46,7 @@ export const ChartCategories = memo(function ChartCategories({
       setIsCreateCategoryOpen(false);
       setNewCategoryName("");
       onChangeActiveTab(`category:${created.id}`);
-      toast.success("Category created");
+      toast.success(t`Category created`);
     } catch (err: unknown) {
       toast.error(err instanceof CategoryNameError ? err.message : t`Failed to create category`);
     }
@@ -67,14 +68,14 @@ export const ChartCategories = memo(function ChartCategories({
     const name = renameCategoryName.trim();
     if (!id) return;
     if (!name) {
-      toast.error("Please enter a category name");
+      toast.error(t`Enter a category name`);
       return;
     }
     try {
       await chartsStore.renameCategory(id, name);
       onCategoriesChange(await chartsStore.loadCategories());
       setIsRenameCategoryOpen(false);
-      toast.success("Category renamed");
+      toast.success(t`Category renamed`);
     } catch {
       toast.error(t`Failed to rename the category`);
     }
@@ -92,7 +93,7 @@ export const ChartCategories = memo(function ChartCategories({
       }
       refreshCharts(); // the charts lose the category, and the list its tab: one read brings both
       if (activeTab === `category:${id}`) onChangeActiveTab("all");
-      toast.success("Category deleted");
+      toast.success(t`Category deleted`);
     },
     [categories, activeTab, onChangeActiveTab, refreshCharts]
   );
@@ -115,8 +116,8 @@ export const ChartCategories = memo(function ChartCategories({
         size="icon"
         className="ml-1 h-7 w-7"
         onClick={() => setIsCreateCategoryOpen(true)}
-        aria-label="New category"
-        title="New category"
+        aria-label={t`New category`}
+        title={t`New category`}
       >
         <Plus className="h-4 w-4" />
       </Button>
@@ -124,9 +125,9 @@ export const ChartCategories = memo(function ChartCategories({
       <Dialog open={isCreateCategoryOpen} onOpenChange={setIsCreateCategoryOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create category</DialogTitle>
+            <DialogTitle><Trans>New category</Trans></DialogTitle>
             <DialogDescription>
-              Group charts with a custom category. You can search by category using #hashtag.
+              <Trans>Group charts in a category. Find it in the search with #name.</Trans>
             </DialogDescription>
           </DialogHeader>
           <div className="py-2">
@@ -139,9 +140,9 @@ export const ChartCategories = memo(function ChartCategories({
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsCreateCategoryOpen(false)}>
-              Cancel
+              <Trans>Cancel</Trans>
             </Button>
-            <Button onClick={handleCreateCategory}>Create</Button>
+            <Button onClick={handleCreateCategory}><Trans>Create</Trans></Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -149,9 +150,9 @@ export const ChartCategories = memo(function ChartCategories({
       <Dialog open={isRenameCategoryOpen} onOpenChange={setIsRenameCategoryOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rename category</DialogTitle>
+            <DialogTitle><Trans>Rename category</Trans></DialogTitle>
             <DialogDescription>
-              Update the category name. You can still search it with #hashtag.
+              <Trans>Change the category's name. Find it in the search with #name.</Trans>
             </DialogDescription>
           </DialogHeader>
           <div className="py-2">
@@ -164,9 +165,9 @@ export const ChartCategories = memo(function ChartCategories({
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsRenameCategoryOpen(false)}>
-              Cancel
+              <Trans>Cancel</Trans>
             </Button>
-            <Button onClick={submitRenameCategory}>Save</Button>
+            <Button onClick={submitRenameCategory}><Trans>Save</Trans></Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -207,18 +208,18 @@ function CategoryTab({ category, selected, onRename, onDelete, onSelect }: Categ
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuItem onClick={onRename}>
-            <Pencil className="h-4 w-4" /> Rename
+            <Pencil className="h-4 w-4" /> <Trans>Rename</Trans>
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="text-destructive">
-              <Trash2 className="h-4 w-4" /> Delete
+              <Trash2 className="h-4 w-4" /> <Trans>Delete</Trans>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuItem className="text-destructive" onClick={onDelete}>
-                Confirm Delete
+                <Trans>Confirm delete</Trans>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Cancel</DropdownMenuItem>
+              <DropdownMenuItem><Trans>Cancel</Trans></DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         </DropdownMenuContent>

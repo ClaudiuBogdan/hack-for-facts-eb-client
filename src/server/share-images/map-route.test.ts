@@ -42,6 +42,14 @@ describe('public map share image', () => {
     expect((await load())?.image).toBeNull()
   })
 
+  it('waits for the figures, and draws no picture without them', async () => {
+    const { loadMapShare } = await import('./adapters/map')
+    const { groupedSeriesData: _figures, ...data } = publicRead.data
+    read.mockResolvedValue(data)
+    await expect(loadMapShare({ params: { publicId }, signal: request.signal })).rejects.toThrow()
+    expect(read).toHaveBeenCalledExactlyOnceWith(publicId, { signal: request.signal })
+  })
+
   it('draws at most 200 characters of a map\'s name, and none of half a character', async () => {
     const { loadMapShare } = await import('./adapters/map')
     const data = structuredClone(publicRead.data)

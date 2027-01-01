@@ -16,13 +16,22 @@ export function HubSectionHead({
   lede,
   aside,
   titleId,
+  marker,
 }: {
   readonly index?: string
   readonly title: ReactNode
+  /** The band's info button, beside the title and not in it: the heading's name stays its words. */
+  readonly marker?: ReactNode
   readonly lede?: ReactNode
   readonly aside?: ReactNode
   readonly titleId?: string
 }) {
+  const heading = (
+    // With a marker the two arrive as one.
+    <h2 id={titleId} data-reveal={marker ? undefined : true} className={cn(index && 'mt-3', 'text-2xl font-semibold tracking-tight text-foreground sm:text-3xl')}>
+      {title}
+    </h2>
+  )
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
       <div className="min-w-0">
@@ -31,9 +40,14 @@ export function HubSectionHead({
             {index}
           </MonoLabel>
         ) : null}
-        <h2 id={titleId} data-reveal className={cn(index && 'mt-3', 'text-2xl font-semibold tracking-tight text-foreground sm:text-3xl')}>
-          {title}
-        </h2>
+        {marker ? (
+          <div data-reveal className="flex items-center gap-2">
+            {heading}
+            {marker}
+          </div>
+        ) : (
+          heading
+        )}
         {lede ? (
           <p data-reveal className="mt-3 max-w-[56ch] text-base leading-relaxed text-muted-foreground">
             {lede}

@@ -497,6 +497,24 @@ describe('CompanyProfilePage', () => {
     expect(screen.queryByText(/^Un an poate fi negativ/)).toBeNull()
   })
 
+  it('says which years are not whole yet under the chart, also after the calendar has ended them (owner, 28 December 2026)', async () => {
+    const paid = (...years: readonly number[]) =>
+      companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_payment', totalRon: 100, count: 3 }], byYear: years.map((year) => ({ year, flowType: 'pnrr_payment', totalRon: 50, count: 1 })) } })
+    const said = () => within(document.getElementById('bani-publici') as HTMLElement).queryByText(/nu sunt încă întregi/u)?.textContent ?? null
+    const first = render(page(paid(2025, 2026)))
+    await registryPinned()
+    expect(said()).toBe('Datele pentru 2026 nu sunt încă întregi: bara lui nu e un an întreg.')
+    expect(screen.getByRole('slider', { name: /^Înregistrări de bani publici pe an/ }).getAttribute('aria-valuetext')).toContain('an incomplet')
+    first.unmount()
+    const second = render(page(paid(2026, 2027)))
+    await registryPinned()
+    expect(said()).toBe('Datele pentru 2026 și 2027 nu sunt încă întregi: barele lor nu sunt ani întregi.')
+    second.unmount()
+    render(page(paid(2024, 2025)))
+    await registryPinned()
+    expect(said()).toBeNull()
+  })
+
   it('explains a year of PNRR payments below zero under the chart', async () => {
     const byYear = [
       { year: 2023, flowType: 'pnrr_payment', totalRon: 300, count: 2 },
@@ -505,6 +523,8 @@ describe('CompanyProfilePage', () => {
     render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_payment', totalRon: 100, count: 3 }], byYear } })))
     await registryPinned()
     expect(screen.getByText('Un an poate fi negativ: ministerul retrage uneori, printr-o corecție, plăți din anii anteriori.')).toBeInTheDocument()
+    // Said for past years too, once: the ministry's newest payments can be missing in any of them.
+    expect(screen.getByText('Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi.')).toBeInTheDocument()
   })
 
   it('shows PNRR payments that add up to exactly 0 as 0 lei, and their year as a year with records', async () => {
@@ -528,6 +548,8 @@ describe('CompanyProfilePage', () => {
     render(page(companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [cancelled], byYear: [{ year: 2024, ...cancelled }] } })))
     await registryPinned()
     expect(document.querySelector('#bani-publici')).toHaveTextContent(/cu valori publicate de 0\slei\./u)
+    // No chart to stand under: said under the list.
+    expect(screen.getByText('Ministerul publică plățile PNRR în tranșe: cele mai recente pot lipsi.')).toBeInTheDocument()
     expect(screen.queryByText('valoare nepublicată')).toBeNull()
   })
 

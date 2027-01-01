@@ -166,7 +166,8 @@ export function StenogrameYearSelect({ model, className }: { readonly model: Ste
     <ChoiceSelect
       label={sittings ? t`Anul ședințelor` : t`Anul intervențiilor`}
       value={value}
-      onChange={(next) => model.commit({ an: next === ALL ? undefined : Number(next) })}
+      // Dates win over the year, so a year chosen over them would change nothing: it takes their place.
+      onChange={(next) => model.commit({ an: next === ALL ? undefined : Number(next), from: undefined, to: undefined })}
       groups={[{ options: [...(optional ? [{ value: ALL, label: t`Toți anii` }] : []), ...years.map((year) => ({ value: String(year), label: String(year) }))] }]}
       triggerClassName={cn(SELECT_CLASS, 'tabular-nums', optional && model.search.an !== undefined && STENOGRAME_SET_CLASS, className)}
     />

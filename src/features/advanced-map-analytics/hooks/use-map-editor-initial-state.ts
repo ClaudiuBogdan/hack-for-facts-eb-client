@@ -5,7 +5,7 @@ import type { AdvancedMapAnalyticsMapDetail } from '@/features/advanced-map-anal
 import { getLatestLocalMapSnapshot } from '@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
 import { isAfterResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
-import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
+import { AdvancedMapAnalyticsUrlStateSchema, type AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 import { isUntitledMap } from '@/features/maps-hub/utils/maps-format';
 
 interface UseMapEditorInitialStateInput {
@@ -128,9 +128,10 @@ export function useMapEditorInitialState({
       try {
         // Only the automatic versions resume work: the author's own (and the backups before an import or an export)
         // are restored from Versiuni. Nor those written before the resume barrier (a return to the saved map, a leave
-        // without saving): they stay in Versiuni, and the saved map opens.
+        // without saving): they stay in Versiuni, and the saved map opens. Nor one that cannot be read.
         const latestLocalSnapshot = await getLatestLocalMapSnapshot(mapId, 'auto');
-        if (latestLocalSnapshot && isAfterResumeBarrier(mapId, latestLocalSnapshot.updatedAt)) {
+        const localMapState = AdvancedMapAnalyticsUrlStateSchema.safeParse(latestLocalSnapshot?.mapState);
+        if (latestLocalSnapshot && localMapState.success && isAfterResumeBarrier(mapId, latestLocalSnapshot.updatedAt)) {
           const latestLocalSnapshotUpdatedAtMs = toTimestampMs(latestLocalSnapshot.updatedAt);
           const shouldUseLocalSnapshot =
             Number.isFinite(latestLocalSnapshotUpdatedAtMs) &&
@@ -139,7 +140,7 @@ export function useMapEditorInitialState({
 
           if (shouldUseLocalSnapshot) {
             newestDraftTimestampMs = latestLocalSnapshotUpdatedAtMs;
-            resolvedMapState = latestLocalSnapshot.mapState;
+            resolvedMapState = localMapState.data;
             resolvedDescription = latestLocalSnapshot.mapDescription;
             resolvedOpenedTitle = latestLocalSnapshot.openedTitle;
           }

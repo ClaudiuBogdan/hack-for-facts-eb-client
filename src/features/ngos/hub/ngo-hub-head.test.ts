@@ -33,9 +33,9 @@ describe('the head’s English', () => {
   it('has an English description in the catalog, with Romanian’s plural forms reduced to English ones', () => {
     const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8')
     // A live entry, not an obsolete `#~` one kept from an earlier wording.
-    const entry = catalog.split('\n\n').find((block) => /^msgid "\{registered, plural, one \{Un ONG înregistrat și/m.test(block))
+    const entry = catalog.split('\n\n').find((block) => /^msgid "\{registered, plural, one \{Un ONG înregistrat la \{day\} și/m.test(block))
     expect(entry).toBeDefined()
-    expect(entry).toMatch(/msgstr "\{registered, plural, one \{One registered NGO.*other \{# registered NGOs/)
+    expect(entry).toMatch(/msgstr "\{registered, plural, one \{One registered NGO on \{day\}.*other \{# registered NGOs/)
   })
 })
 
@@ -48,7 +48,8 @@ describe('buildNgoHubHead', () => {
     expect(head.meta[0]).toEqual({ title: 'ONG-urile din România — Transparenta.eu' })
     const description = (meta('description') as { content: string }).content
     const ro = new Intl.NumberFormat('ro-RO')
-    expect(description).toContain(`${ro.format(FIGURES.registered)} de ONG-uri înregistrate`)
+    // The register is counted on its reading day, not at the end of the year of new entries.
+    expect(description).toContain(`${ro.format(FIGURES.registered)} de ONG-uri înregistrate la 20 septembrie 2026`)
     expect(description).toContain(`${ro.format(FIGURES.added)} noi în ${FIGURES.year}`)
     expect(description).toMatch(new RegExp(`\\d+,\\d mld\\. lei venituri ale sectorului non-profit în ${FIGURES.financeYear}`))
     expect(meta('og:description')).toEqual({ property: 'og:description', content: description })
@@ -77,7 +78,7 @@ describe('buildNgoHubHead', () => {
       url: 'https://transparenta.eu/ngos',
       isBasedOn: ['https://rnong.just.ro/registru-ong', NGO_FINANCE_SUMMARY.source.dataset, 'https://insse.ro'],
       dateModified: NGO_REGISTRY_SUMMARY.capturedAt,
-      temporalCoverage: `2001/${NGO_FINANCE_SUMMARY.year}`,
+      temporalCoverage: `2001/${NGO_REGISTRY_SUMMARY.capturedAt}`,
     })
   })
 

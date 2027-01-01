@@ -22,6 +22,7 @@ type EntityPageSeoEntity = Pick<
   | 'name'
   | 'entity_type'
   | 'unlisted'
+  | 'stands_alone'
   | 'is_uat'
   | 'is_territorial_executive'
   | 'default_report_type'
@@ -120,7 +121,9 @@ export function buildEntityPageSeoSnapshot(params: {
     ...baseSnapshot,
     name: params.entity.name,
     entityType: params.entity.entity_type,
+    ...(params.entity.is_uat ? { townHall: true as const } : {}),
     ...(params.entity.unlisted ? { unlisted: true as const } : {}),
+    ...(params.entity.stands_alone ? { standsAlone: true as const } : {}),
     defaultReportType: params.entity.default_report_type,
     ...(params.entity.entity_report_type && params.entity.entity_report_type !== params.entity.default_report_type ? { ownReportType: params.entity.entity_report_type } : {}),
     countyName: params.entity.uat?.county_name,

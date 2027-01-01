@@ -7,7 +7,8 @@ import type { PnrrProject, PnrrSearchState } from '@/schemas/pnrr'
 import { apiFetch } from '@/lib/api/api-auth'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
-import type { PnrrMapSeriesId } from './usePnrrMapSeries'
+import { attemptChunkRecovery } from '@/lib/chunk-recovery'
+import { isUpdateAvailableError } from '@/lib/errors-utils'
 import { pnrrLiveQueryKeys } from './use-pnrr-live-data'
 import { usePnrrDashboardReleaseId } from '../lib/pnrr-release-context'
 import {
@@ -27,10 +28,11 @@ import {
 import type {
   PnrrServerOverview,
   PnrrServerOverviewMapPreview,
-  PnrrWorkerAnomalyModel,
+  PnrrWorkerComparisonModel,
   PnrrWorkerBeneficiaryDetail,
   PnrrWorkerBeneficiaryPage,
   PnrrWorkerFilterFacets,
+  PnrrMapSeriesId,
   PnrrWorkerMapModel,
   PnrrWorkerProjectPage,
 } from '../workers/pnrr-worker-types'
@@ -60,11 +62,14 @@ export class PnrrDashboardReleaseMismatchError extends Error {
 }
 
 const DASHBOARD_RETRY_COUNT = 1
+const INCOMPLETE_ANSWER_RETRY_MS = 30_000
+const RELOAD_WAIT_MS = 10_000
 
-/** Never a release mismatch (the release is re-read) nor a page refused for want of sign-in (the same visitor gets the same answer). */
+/** Never a release mismatch (the release is re-read), an answer of another app version (the page is reloaded) nor a page refused for want of sign-in (the same visitor gets the same answer). */
 function retryUnlessReleaseMismatch(failureCount: number, error: unknown) {
   return (
     !(error instanceof PnrrDashboardReleaseMismatchError) &&
+    !isUpdateAvailableError(error) &&
     !isAuthRequired(error) &&
     failureCount < DASHBOARD_RETRY_COUNT
   )
@@ -102,6 +107,13 @@ async function fetchPinned(
       ? await readReleaseFromBody(response)
       : response.headers.get(PNRR_DASHBOARD_RELEASE_HEADER)
 
+  if (response.ok && servedReleaseId === null) {
+    const error = new Error('The answer is of another app version')
+    // One quiet reload brings page and server together. The page goes on loading until then, and says that it failed
+    // where the reload does not come (the reader stopped it).
+    if (attemptChunkRecovery(error)) await new Promise((resolve) => setTimeout(resolve, RELOAD_WAIT_MS))
+    throw error
+  }
   if (response.status === 409 || (response.ok && servedReleaseId !== releaseId)) {
     void queryClient.invalidateQueries({ queryKey: pnrrLiveQueryKeys.status() })
     throw new PnrrDashboardReleaseMismatchError(releaseId, servedReleaseId)
@@ -132,16 +144,18 @@ function sameReleasePlaceholder<TData>(releaseId: string | null) {
     previousQuery?.queryKey[1] === releaseId ? previousData : undefined
 }
 
-type PartOptions = {
+type PartOptions<TResult> = {
   readonly enabled: boolean
   readonly params?: PnrrOverviewPartParams
   readonly keepPrevious?: boolean
+  /** An answer that lacks something is asked for again, now and then while it is shown. */
+  readonly isComplete?: (data: TResult) => boolean
 }
 
 function usePnrrDashboardPart<TResult>(
   part: PnrrOverviewPart,
   search: Partial<PnrrSearchState> | undefined,
-  options: PartOptions,
+  options: PartOptions<TResult>,
 ) {
   const releaseId = usePnrrDashboardReleaseId()
   const queryClient = useQueryClient()
@@ -151,6 +165,9 @@ function usePnrrDashboardPart<TResult>(
     part,
     buildPnrrDashboardPartSearch(part, search),
   )
+
+  const isIncomplete = (data: TResult | undefined) =>
+    data !== undefined && options.isComplete?.(data) === false
 
   return useQuery<TResult>({
     queryKey: pnrrDashboardPartQueryKey(releaseId, part, partKey),
@@ -167,8 +184,9 @@ function usePnrrDashboardPart<TResult>(
         laterPage,
       ),
     enabled: options.enabled && releaseId !== null,
-    // A release-pinned answer never changes.
-    staleTime: Infinity,
+    // A complete release-pinned answer never changes.
+    staleTime: ({ state }) => (isIncomplete(state.data) ? 0 : Infinity),
+    refetchInterval: ({ state }) => (isIncomplete(state.data) ? INCOMPLETE_ANSWER_RETRY_MS : false),
     retry: retryUnlessReleaseMismatch,
     placeholderData:
       options.keepPrevious === false
@@ -250,11 +268,11 @@ export function usePnrrBeneficiaryPage(
   )
 }
 
-export function usePnrrAnomalyModel(
+export function usePnrrComparisonModel(
   search: Partial<PnrrSearchState> | undefined,
   options: { readonly enabled: boolean },
 ) {
-  return usePnrrDashboardPart<PnrrWorkerAnomalyModel>(
+  return usePnrrDashboardPart<PnrrWorkerComparisonModel>(
     'anomalies',
     search,
     options,
@@ -278,7 +296,11 @@ export function usePnrrMapModel(
   return usePnrrDashboardPart<{ readonly mapModel: PnrrWorkerMapModel }>(
     'map',
     search,
-    { ...options, params: { series: mapSeriesId } },
+    {
+      ...options,
+      params: { series: mapSeriesId },
+      isComplete: ({ mapModel }) => mapModel.seriesId !== 'per-capita' || mapModel.populationYears !== undefined,
+    },
   )
 }
 

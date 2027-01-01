@@ -1,3 +1,4 @@
+import { SuppliersNote } from '../profile/suppliers-note'
 import { useState, type ReactNode } from 'react'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
@@ -9,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useSearchResults } from '@/features/landing/hooks/use-landing-search'
 import { humanizeProcurementCaveat, isSourceDisclosure } from '../../lib/caveat-text'
 import { procurementHrefOf } from '../../lib/home-links'
+import { cutoffRuleText } from '../../lib/profile-period-text'
 import { cn } from '@/lib/utils'
 import {
   groupProblem,
@@ -111,7 +113,8 @@ export function AddFilter({
                   // D6: no firm is offered by name as a direct purchase's supplier — the registry names it, not its direct purchases.
                   if (supplier && query.tip === 'directe') return null
                   return (
-                    <CommandItem key={hit.id} value={`org-${hit.id}`} onSelect={() => pick(withFilter(query, supplier ? 'furnizor' : 'cumparator', 'cui', cui))}>
+                    // The last term's rows, dimmed while the next is read, are not picked for it (as in the panel).
+                    <CommandItem key={hit.id} value={`org-${hit.id}`} disabled={!search.isCurrent} onSelect={() => pick(withFilter(query, supplier ? 'furnizor' : 'cumparator', 'cui', cui))}>
                       <span className="min-w-0 flex-1 truncate">{hit.title}</span>
                       <MonoLabel className="text-muted-foreground">{supplier ? t`firmă` : t`instituție`}</MonoLabel>
                     </CommandItem>
@@ -327,6 +330,8 @@ export function MethodBody({ query, answer, className }: { readonly query: Query
               : t`Lunile: ${answer.period.from} – ${answer.period.to}.`}
           </p>
         ) : null}
+        {answer.cutoff ? <p>{cutoffRuleText()}</p> : null}
+        {answer.concentration.data?.firms != null ? <SuppliersNote /> : null}
         {query.valoare ? <p>{t`Un filtru de valoare păstrează doar înregistrările cu valoare publicată; și numărul lor se schimbă.`}</p> : null}
         {query.titlu ? <p>{t`„Titlul conține" caută în titlu, fără diacritice ignorate: „deszăpezire" și „deszapezire" dau răspunsuri diferite.`}</p> : null}
         {adds !== null ? <p>{adds ? t`Rândurile listei, cu „Restul" și cele necunoscute, se adună la total.` : t`Rândurile listei nu se adună exact la total: citirile nu sunt din același moment.`}</p> : null}

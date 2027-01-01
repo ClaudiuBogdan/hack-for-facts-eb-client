@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { BarChart3, Building2, Factory, FileStack, FileText, HandCoins, LayoutDashboard } from 'lucide-react'
+import { BarChart3, Building2, Factory, FileSearch, FileStack, FileText, HandCoins, LayoutDashboard } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
   type ChallengeEntityAnalysisView,
@@ -19,6 +19,7 @@ export const VIEW_ICONS: Record<ChallengeEntityAnalysisView, LucideIcon> = {
   // A factory, not the sidebar's building: „Contact" already wears that one.
   'public-enterprises': Factory,
   pnrr: FileStack,
+  'audit-reports': FileSearch,
   profile: Building2,
 }
 

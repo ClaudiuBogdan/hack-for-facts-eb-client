@@ -4,7 +4,8 @@ import { renderToString } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FUNKY } from '@/features/ngos/organization/test/fixtures'
 import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
-import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
+import { parseRouterSearch, stringifyAppSearch } from '@/lib/router-search-codec'
+import { SITE_SHARE_WORDS } from '@/lib/share-cards'
 
 /**
  * What the server sends a crawler (GSC-001): the site's real route tree, each route's own `beforeLoad`, loader and
@@ -72,7 +73,7 @@ vi.mock('@lingui/core', async (importOriginal) => {
 
 const { createQueryClient } = await import('@/lib/queryClient')
 const { MARKDOWN_RENDERERS } = await import('@/server/agent/markdown-response')
-const { knownSitemapTypes, sitemapPathOf } = await import('@/server/sitemap/child-sitemaps')
+const { knownSitemapTypes, respondChildSitemap, sitemapPathOf, STUDIES_SITEMAP_PATH } = await import('@/server/sitemap/child-sitemaps')
 const { routeTree } = await import('@/routeTree.gen')
 
 const routerFor = (href: string) =>
@@ -80,7 +81,7 @@ const routerFor = (href: string) =>
     routeTree,
     history: createMemoryHistory({ initialEntries: [href] }),
     context: { queryClient: createQueryClient() },
-    parseSearch: parseAppSearch,
+    parseSearch: parseRouterSearch,
     stringifySearch: stringifyAppSearch,
     isServer: true,
   })
@@ -161,6 +162,33 @@ async function serverAnswer(href: string) {
 const SITE = 'https://transparenta.eu'
 /** The same page in English: `lang=en`, or the language of its path. */
 const english = (href: string) => (href.startsWith('/ro/') ? href.replace(/^\/ro\//u, '/en/') : `${href}${href.includes('?') ? '&' : '?'}lang=en`)
+
+describe('an address that is almost one of ours', () => {
+  it('is not found under a language the lessons do not have', async () => {
+    for (const path of ['/fr/learning', '/fr/learning/budget-basics', '/EN/learning']) expect(await serverAnswer(path), path).toMatchObject({ status: 404 })
+    for (const path of ['/ro/learning', '/en/learning']) expect(await serverAnswer(path), path).toMatchObject({ status: 200 })
+  })
+
+  it('keeps what an old NGO address wrote encoded: a question mark in a name does not start a query', async () => {
+    expect(await serverAnswer('/ong/registry/12%3Fpart%3D1?lang=en')).toEqual({ status: 301, location: '/ngos/registry/12%3Fpart%3D1?lang=en' })
+  })
+})
+
+describe('an address with a key named constructor', () => {
+  it.each(['/', '/public-institutions', '/legislation'])('%s answers as without it', async (path) => {
+    expect(await serverAnswer(`${path}?constructor=null`)).toMatchObject({ status: 200, title: ((await serverAnswer(path)) as { readonly title: unknown }).title })
+  })
+})
+
+describe('a ranking of institutions at an address with a value it cannot read', () => {
+  it.each(['/public-institutions', '/entity-analytics'])('%s answers with one move to the address without it, and then with the page', async (path) => {
+    for (const [query, clean] of [['?page=abc&lang=en', '?lang=en'], ['?view=zz', ''], ['?filter=%7B%22account_category%22%3A', '']]) {
+      const { status, location } = (await serverAnswer(`${path}${query}`)) as { readonly status: number; readonly location?: string | null }
+      expect({ status, location }, query).toEqual({ status: 307, location: `${path}${clean}` })
+      expect(await serverAnswer(location!)).toMatchObject({ status: 200 })
+    }
+  })
+})
 
 describe('the site’s address in a head', () => {
   // The render Cloudflare may share is rebuilt from its address alone, without the header that says it came over https.
@@ -686,6 +714,8 @@ const CONFIGURED = 'https://configured.example'
 const addressesOf = (id: string, { canonical, pair, markdown, crumbs }: Awaited<ReturnType<typeof serverAnswer>>) =>
   JSON.stringify(id === '/national-budget/2027/proiect' ? { canonical } : { canonical, pair, markdown, crumbs })
 const routeAt = (pathname: string) => routerFor('/').getMatchedRoutes(pathname).foundRoute?.id.replace('/_lists', '')
+/** What the root says of a page without words of its own. */
+const SITE_DESCRIPTIONS: readonly string[] = Object.values(SITE_SHARE_WORDS).map(({ description }) => description)
 /** An address in each list of the sitemap the API fills. */
 const LISTED: Readonly<Record<string, string>> = {
   entities: '4305857',
@@ -718,8 +748,21 @@ describe('every route of the site', () => {
     for (const path of [...sections, ...records]) expect(IN_SEARCH, path).toContain(routeAt(path))
   })
 
+  it('lists the published studies at addresses that lead nowhere else, in both languages', async () => {
+    const file = await respondChildSitemap(STUDIES_SITEMAP_PATH.replace('/sitemap-', ''), { env: {} })
+    const listed = [...(await file.text()).matchAll(/<loc>([^<]*)<\/loc>/gu)].map(([, loc]) => loc!)
+    expect(listed.length).toBeGreaterThan(1)
+    for (const address of listed) {
+      const href = address.replace(SITE, '')
+      expect(await serverAnswer(href), address).toMatchObject({ status: 200, robots: ['index,follow'], canonical: [address] })
+      expect(await serverAnswer(english(href)), english(address)).toMatchObject({ status: 200 })
+    }
+  })
+
   it.each(PAGES.filter(({ sample }) => sample))('$id', async ({ id, sample }) => {
     const { href, data, loader = id, crumbs } = sample!
+    // The service knows no such link; one that is only away is a 503 (`-share-code.test.ts`).
+    if (id === '/share/$code') vi.stubGlobal('fetch', async () => Response.json({ ok: false }, { status: 404 }))
     for (const locale of ['ro', 'en'] as const) {
       if (data !== undefined) read = { loader, data: typeof data === 'function' ? data(locale) : data }
       const address = locale === 'en' ? english(href) : href
@@ -744,6 +787,11 @@ describe('every route of the site', () => {
       delete site.env.VITE_SITE_URL
       const kept = IN_SEARCH.includes(id) && !(locale === 'en' && NO_PAIR[id] === ROMANIAN_STUDY)
       expect(page.robots, `${address}: a page in search stands in IN_SEARCH, in both languages`).toEqual([kept ? 'index,follow' : expect.stringMatching(/^noindex/u)])
+      // Also a study's English address, which is kept out of search.
+      if (IN_SEARCH.includes(id)) {
+        expect(page.description, address).toHaveLength(1)
+        expect(SITE_DESCRIPTIONS, `${address} has a description of its own`).not.toContain(page.description![0])
+      }
       if (!kept) {
         expect({ crumbs: page.crumbs, pair: page.pair, markdown: page.markdown }, `${address} is kept out of search: no breadcrumb, no other address`).toEqual({ crumbs: [], pair: [], markdown: [] })
         expect(page.canonical, address).toHaveLength(id in NAMES_ITSELF ? 1 : 0)
@@ -755,8 +803,6 @@ describe('every route of the site', () => {
       const inEnglish = NO_PAIR[id] === ROMANIAN_ONLY ? inRomanian : `${SITE}${english(path)}`
       expect(page.title, address).toHaveLength(1)
       expect(page.title![0], address).not.toBe('Transparenta.eu')
-      expect(page.description, address).toHaveLength(1)
-      expect(page.description![0], address).not.toMatch(/^Explore Romania public finance data/u)
       expect(page.canonical, address).toEqual([locale === 'en' ? inEnglish : inRomanian])
       if (id in NO_PAIR) expect(page.pair, NO_PAIR[id]).toEqual([])
       else expect(page.pair, address).toEqual([`ro ${inRomanian}`, `en ${inEnglish}`, `x-default ${inRomanian}`])

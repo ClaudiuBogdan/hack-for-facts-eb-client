@@ -9,7 +9,7 @@ import { activeEdges } from '@/features/national-budget/analytics/lib/analytics-
 import { focusOf, labelOf, pointsOf } from '@/features/national-budget/analytics/lib/analytics-data'
 import { inSentence, moneyText } from '@/features/national-budget/analytics/lib/analytics-format'
 import type { AdvancedState, BudgetKey } from '@/features/national-budget/analytics/lib/analytics-state'
-import { BRIDGE_COMPONENTS, BUDGET_COMPONENTS, budgetPhrase, changeText, componentLabel, type ExecPeriod, periodShort, periodText, SECTION_OF } from '@/features/national-budget/analytics/lib/analytics-view'
+import { BRIDGE_COMPONENTS, BUDGET_COMPONENTS, budgetPhrase, changeText, componentLabel, type ExecPeriod, periodText, SECTION_OF } from '@/features/national-budget/analytics/lib/analytics-view'
 import { exactText, plotOf } from '@/features/national-budget/analytics/lib/exact'
 import { shiftYears } from '@/features/national-budget/analytics/lib/series'
 import { cn } from '@/lib/utils'
@@ -94,8 +94,8 @@ export function BudgetsAnswer({
         className={cn('group', emphasis && 'font-semibold', target && 'cursor-pointer', state.buget === component && 'bg-muted/50')}
         onClick={target ? () => onChange(target) : undefined}
       >
-        <TableCell className={cn('text-right font-mono text-xs tabular-nums text-muted-foreground', edge)}>{index ?? ''}</TableCell>
-        <TableCell className={cn('max-w-[11rem] sm:max-w-md', edge)}>
+        <TableCell className={cn('hidden text-right font-mono text-xs tabular-nums text-muted-foreground min-[375px]:table-cell', edge)}>{index ?? ''}</TableCell>
+        <TableCell className={cn('w-full max-w-0', edge)}>
           <span className="flex items-center gap-1">
             {target ? (
               <button
@@ -104,13 +104,13 @@ export function BudgetsAnswer({
                   event.stopPropagation()
                   onChange(target)
                 }}
-                className="line-clamp-2 text-left hover:underline sm:line-clamp-none sm:truncate"
+                className="min-w-0 whitespace-normal text-left [overflow-wrap:anywhere] hover:underline"
                 title={t`În timp`}
               >
                 {name}
               </button>
             ) : (
-              <span className="truncate">{name}</span>
+              <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{name}</span>
             )}
             {target ? <LineChart className="hidden size-3.5 shrink-0 text-muted-foreground sm:inline sm:opacity-0 sm:group-hover:opacity-100" aria-hidden="true" /> : null}
             <EvidenceIcon label={name}>{() => <ObservationEvidence row={observation} />}</EvidenceIcon>
@@ -118,6 +118,9 @@ export function BudgetsAnswer({
         </TableCell>
         <TableCell className={cn('whitespace-nowrap text-right tabular-nums', edge)} title={observation.value ? `${exactText(observation.value)} lei` : undefined}>
           {lei !== null && observation.value ? moneyText(observation.value) : t`gol în sursă`}
+          {!balance && <div className="mt-1 text-xs font-normal md:hidden">
+            <ChangeCell text={changeText(observation.value, before.get(component)?.value ?? null)} />
+          </div>}
         </TableCell>
         {balance ? null : (
           <TableCell className={cn('hidden sm:table-cell', edge)}>
@@ -142,11 +145,14 @@ export function BudgetsAnswer({
       <Table containerClassName="overflow-visible">
         <TableHeader className={STICKY_HEAD}>
           <TableRow>
-            <TableHead className="w-8 text-right">#</TableHead>
+            <TableHead className="hidden w-8 text-right min-[375px]:table-cell">#</TableHead>
             <TableHead>{t`${label}, ${when}`}</TableHead>
-            <TableHead className="text-right font-semibold text-foreground">{t`Lei`}</TableHead>
+            <TableHead className="text-right font-semibold text-foreground">
+              {t`Lei`}
+              {!balance && <span className="mt-1 ml-auto block max-w-32 whitespace-normal text-right text-xs font-normal text-muted-foreground md:hidden">{t`Față de ${period.type === 'YEAR' ? previous.slice(0, 4) : periodText(previous, 'YTD')}`}</span>}
+            </TableHead>
             {balance ? null : <TableHead className="hidden w-32 text-right sm:table-cell">{t`Cota`}</TableHead>}
-            {balance ? null : <TableHead className="hidden whitespace-nowrap text-right md:table-cell">{t`Față de ${periodShort(previous)}`}</TableHead>}
+            {balance ? null : <TableHead className="hidden w-32 whitespace-normal py-2 text-right md:table-cell">{t`Față de ${period.type === 'YEAR' ? previous.slice(0, 4) : periodText(previous, 'YTD')}`}</TableHead>}
             <TableHead className="hidden w-32 whitespace-nowrap lg:table-cell">{span}</TableHead>
           </TableRow>
         </TableHeader>
@@ -154,7 +160,7 @@ export function BudgetsAnswer({
           {budgets.map((component, index) => row(component, index + 1))}
           {bridge.length > 0 ? (
             <TableRow className="hover:bg-transparent">
-              <TableCell />
+              <TableCell className="hidden min-[375px]:table-cell" />
               <TableCell colSpan={balance ? 3 : 5} className="pt-5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {t`De la bugete la consolidat`}
               </TableCell>
@@ -266,7 +272,7 @@ function BudgetTime({
 }) {
   const tip = state.tip as Population
   const component = state.buget!
-  const window = budgetWindow(catalog, pas)
+  const window = budgetWindow(catalog, pas, state.perioada)
   const { rows } = useSuspenseQuery(budgetLinesOptions(useQueryClient(), catalog, tip, component, window.months)).data
   const months = printedFrom(window.months, rows)
   return (

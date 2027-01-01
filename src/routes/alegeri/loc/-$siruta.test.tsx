@@ -30,6 +30,7 @@ const route = Route as unknown as {
   readonly head: (input: { readonly params: { readonly siruta: string }; readonly loaderData?: Record<string, unknown>; readonly match: { readonly context: { readonly locale: string; readonly siteUrl?: string } } }) => {
     readonly meta: readonly Record<string, string>[]
     readonly links: readonly Record<string, string>[]
+    readonly scripts: readonly { readonly children: string }[]
   }
 }
 
@@ -107,6 +108,40 @@ describe('/alegeri/loc/$siruta', () => {
     expect(head.links).toContainEqual({ rel: 'canonical', href: 'https://request.example/alegeri/loc/54975' })
     const commune = route.head({ params: { siruta: '119386' }, loaderData: { siruta: '119386', identity: { siruta: '119386', name: 'SÂNGER', countyCode: 'MS', countyName: 'MUREȘ', shape: 'locality' } }, match: { context: { locale: 'ro' } } })
     expect(commune.meta[0]?.['title']).toMatch(/^Sânger \(Mureș\) — /u)
+  })
+
+  /** The head's three names of a place: its title, its structured data and the last step of its breadcrumb. */
+  const namesOf = (name: string, countyCode: string, locale: string, shape = 'locality') => {
+    const head = route.head({ params: { siruta: '1' }, loaderData: { siruta: '1', identity: { siruta: '1', name, countyCode, countyName: null, shape } }, match: { context: { locale } } })
+    const [page, trail] = head.scripts.map(({ children }) => JSON.parse(children)) as [{ about: { name: string } }, { itemListElement: { name: string }[] }]
+    return [head.meta[0]?.['title']?.split(' — ')[0], page.about.name, trail.itemListElement[trail.itemListElement.length - 1]?.name]
+  }
+
+  // The six places whose name holds their county's only inside a longer word („Alba" in „Albac").
+  it.each([
+    ['ALBAC', 'AB', 'Albac (Alba)'],
+    ['VĂRĂDIA DE MUREȘ', 'AR', 'Vărădia de Mureș (Arad)'],
+    ['ORAȘ OCNA SIBIULUI', 'SB', 'Oraș Ocna Sibiului (Sibiu)'],
+    ['ORAȘ MIERCUREA SIBIULUI', 'SB', 'Oraș Miercurea Sibiului (Sibiu)'],
+    ['POIANA SIBIULUI', 'SB', 'Poiana Sibiului (Sibiu)'],
+    ['MUNICIPIUL TIMIȘOARA', 'TM', 'Municipiul Timișoara (Timiș)'],
+  ])('says the county of %s everywhere the head names it', (name, countyCode, expected) => {
+    for (const locale of ['ro', 'en']) expect(namesOf(name, countyCode, locale)).toEqual([expected, expected, expected])
+  })
+
+  it('leaves the county out where the name says it as a word, and for the Capital', () => {
+    expect(namesOf('MUNICIPIUL SATU MARE', 'SM', 'ro')[0]).toBe('Municipiul Satu Mare')
+    expect(namesOf('DĂRĂȘTI-ILFOV', 'IF', 'ro')[0]).toBe('Dărăști-Ilfov')
+    for (const locale of ['ro', 'en']) expect(namesOf('MUNICIPIUL BUCUREȘTI', 'B', locale, 'capital')[0]).not.toContain('(')
+  })
+
+  it.each([['ro', ''], ['en', '?lang=en']])('gives the page one address in %s: its canonical, its structured data and its breadcrumb', (locale, query) => {
+    const head = route.head({ params: { siruta: '54975' }, loaderData: { siruta: '54975', identity: IDENTITY }, match: { context: { locale, siteUrl: 'https://request.example' } } })
+    const [page, trail] = head.scripts.map(({ children }) => JSON.parse(children)) as [{ '@type': string; url: string; inLanguage: string }, { itemListElement: { item: string }[] }]
+    const address = `https://request.example/alegeri/loc/54975${query}`
+    expect(head.links).toContainEqual({ rel: 'canonical', href: address })
+    expect(page).toMatchObject({ '@type': 'WebPage', url: address, inLanguage: locale })
+    expect(trail.itemListElement[trail.itemListElement.length - 1]?.item).toBe(address)
   })
 
   it('keeps a place the server could not read out of the index, naming no SIRUTA; a 404 has no head', () => {

@@ -1,4 +1,5 @@
 import { i18n } from '@lingui/core'
+import { mockAllIsIntersecting } from 'react-intersection-observer/test-utils'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getChallengeEntityMapPreviewDefinition } from '@/features/challenges/components/analysis/challenge-entity-public-maps'
@@ -86,10 +87,13 @@ const VIEW: GroupView = {
 }
 const REPORT_PERIOD: ReportPeriodInput = { type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } }
 
-function renderSection(members: readonly GroupIdentity[], view: GroupView = VIEW, locale: 'ro' | 'en' = 'en') {
-  return render(
+/** The section, near the screen unless told otherwise. */
+function renderSection(members: readonly GroupIdentity[], view: GroupView = VIEW, locale: 'ro' | 'en' = 'en', near = true) {
+  const section = render(
     <GroupMapSection members={members} title="Grup de 7 instituții publice" view={view} reportPeriod={REPORT_PERIOD} periodLabel="2025" locale={locale} onMapKeyChange={vi.fn()} />,
   )
+  mockAllIsIntersecting(near)
+  return section
 }
 
 beforeEach(() => {
@@ -151,6 +155,54 @@ describe('GroupMapSection', () => {
     expect(geoJsonMock).toHaveBeenCalled()
     expect(geoJsonMock.mock.calls.every(([, options]) => options?.enabled === false)).toBe(true)
     expect(cardPropsMock).not.toHaveBeenCalled()
+  })
+
+  it('starts the map only near the screen, fitted to the members from the first draw', async () => {
+    geoJsonMock.mockImplementation((_type, options) => ({ data: options?.enabled ? geoJson(SECTOR_CODES) : undefined, isError: false, refetch: vi.fn() }))
+    renderSection(SECTORS, VIEW, 'en', false)
+    // Its place and its buttons are there; nothing is asked for.
+    expect(screen.getByText('Loading map...')).toBeInTheDocument()
+    expect(screen.getByTestId('entity-group-map')).toHaveAttribute('data-map-members', '')
+    expect(geoJsonMock.mock.calls.every(([, options]) => options?.enabled === false)).toBe(true)
+
+    mockAllIsIntersecting(true)
+    await screen.findByTestId('group-map-card')
+    const first = cardPropsMock.mock.calls[0]?.[0] as { mapCenterOverride?: [number, number] }
+    expect(first.mapCenterOverride?.[0]).toBeCloseTo(44.405, 2)
+    expect(first.mapCenterOverride?.[1]).toBeCloseTo(26.03, 1)
+  })
+
+  it('draws no map far from the screen, even with the GeoJSON already here', async () => {
+    renderSection(SECTORS, VIEW, 'en', false)
+    expect(screen.getByText('Loading map...')).toBeInTheDocument()
+    // Long enough for the card's own code, which a wrong start would load.
+    await import('@/features/advanced-map-analytics/components/map-analytics-public-preview-card')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(cardPropsMock).not.toHaveBeenCalled()
+  })
+
+  it('holds the off-map line’s place, unseen, until the GeoJSON is here', () => {
+    geoJsonMock.mockReturnValue({ data: undefined, isError: false, refetch: vi.fn() })
+    renderSection([CITY_HALL, ...SECTORS, institution('1', 'DIRECȚIA A')])
+    const line = screen.getByTestId('entity-group-map-off')
+    expect(line).toHaveTextContent(/^2 din 8 /u)
+    expect(line.parentElement).toHaveClass('invisible')
+  })
+
+  it('shows the off-map line once the GeoJSON is here', async () => {
+    renderSection([CITY_HALL, ...SECTORS])
+    await screen.findByTestId('group-map-card')
+    expect(screen.getByTestId('entity-group-map-off').parentElement).not.toHaveClass('invisible')
+  })
+
+  it('says a failed read only near the screen, so one left by another page is tried again', () => {
+    geoJsonMock.mockReturnValue({ data: undefined, isError: true, refetch: vi.fn() })
+    renderSection(SECTORS, VIEW, 'en', false)
+    expect(screen.getByTestId('entity-group-map')).toBeInTheDocument()
+    expect(screen.queryByText('Nu am putut încărca harta.')).not.toBeInTheDocument()
+
+    mockAllIsIntersecting(true)
+    expect(screen.getByText('Nu am putut încărca harta.')).toBeInTheDocument()
   })
 
   it('names the members in place of the map when none has a shape on it', () => {
@@ -219,7 +271,7 @@ describe('GroupMapSection', () => {
   it('shows the map’s description while it loads in Romanian only, as the entity page', () => {
     geoJsonMock.mockReturnValue({ data: undefined, isError: false, refetch: vi.fn() })
     const { container, unmount } = renderSection(SECTORS, VIEW, 'ro')
-    expect(container.querySelector('p.line-clamp-3')?.textContent).toMatch(/\S/u)
+    expect(container.querySelector('p.line-clamp-3')?.textContent).toBe('Harta prezintă cheltuielile UAT din România pentru perioada 2025.')
     unmount()
 
     const english = renderSection(SECTORS, VIEW, 'en')

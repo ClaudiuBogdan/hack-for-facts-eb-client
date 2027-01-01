@@ -62,7 +62,7 @@ function Under({ line }: { readonly line?: BudgetLine }) {
 }
 
 export function Flow({ line }: { readonly line?: BudgetLine }) {
-  const { vedere } = route.useSearch()
+  const vedere = route.useSearch({select: search => search.vedere})
   const axis = line?.kind ?? (vedere === 'ce' ? 'domain' : 'institution')
   const byInstitution = axis === 'institution'
   const jump = line ? '#alocari' : '#tabel'

@@ -24,6 +24,7 @@ const api = vi.hoisted(() => ({
   prepareAdvancedMapAnalyticsMapDelete: vi.fn(),
   listAdvancedMapAnalyticsSnapshots: vi.fn(),
   getAdvancedMapAnalyticsMap: vi.fn(),
+  getAdvancedMapAnalyticsSnapshot: vi.fn(),
 }))
 vi.mock('@/features/advanced-map-analytics/api/advanced-map-analytics-api', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -419,6 +420,18 @@ describe('the maps tab', () => {
     expect(within(dialog).getAllByRole('button', { name: 'Copy' })).toHaveLength(2)
   })
 
+  it('versions dialog: a version that cannot be read makes no copy, and never an empty one', async () => {
+    const id = freshId('m')
+    api.listAdvancedMapAnalyticsMaps.mockResolvedValue([summary({ id, title: 'Veche', snapshotCount: 2, lastSnapshotId: 'v2' })])
+    api.listAdvancedMapAnalyticsSnapshots.mockResolvedValue({ snapshots: [snapshot({ snapshotId: 'v2' }), snapshot({ snapshotId: 'v1' })], page: 1, pageSize: 20, total: 2, hasNextPage: false })
+    api.getAdvancedMapAnalyticsSnapshot.mockRejectedValueOnce(new Error('unreadable'))
+    const router = open()
+    await chooseFromMenu('Veche', 'Copy from another version…')
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Copy' }))[1]!)
+    await waitFor(() => expect(sonner.toast.error).toHaveBeenCalledWith("The copy couldn't be made. Try again."))
+    expect(router.state.location.pathname).toBe('/maps/editor')
+  })
+
   it('versions dialog: „Arată încă” reads the next page, and „Copiază” opens that version as a copy with lang', async () => {
     const id = freshId('m')
     api.listAdvancedMapAnalyticsMaps.mockResolvedValue([summary({ id, title: 'Lungă', snapshotCount: 25, lastSnapshotId: 'v25' })])
@@ -441,7 +454,9 @@ describe('the maps tab', () => {
 
     const copies = within(dialog).getAllByRole('button', { name: 'Copy' })
     expect(copies).toHaveLength(25)
+    api.getAdvancedMapAnalyticsSnapshot.mockResolvedValueOnce(version(1))
     fireEvent.click(copies[24])
+    expect(api.getAdvancedMapAnalyticsSnapshot).toHaveBeenLastCalledWith(id, 'v1')
     // Owner 10 Dec: under the map's title now, as a copy; not the version's name.
     await expectCopyOpened(router, 'Lungă (copy)')
   })

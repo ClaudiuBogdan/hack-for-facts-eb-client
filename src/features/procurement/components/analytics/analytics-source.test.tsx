@@ -27,6 +27,7 @@ const answerWith = (caveats: readonly string[]) =>
     cutoff: CUTOFF,
     period: null,
     figures: { data: { now: { records: null, undated: null, caveats }, before: null }, isError: false, retry: () => undefined },
+    concentration: { data: { firms: 173, top1: null, top5: null }, isError: false },
     ranking: { data: undefined },
     scopes: { now: null, years: null },
   }) as unknown as Answer
@@ -62,6 +63,9 @@ describe('the analytics method', () => {
     const { container } = render(<MethodBody query={query} answer={answerWith([GATE, REPORTED, CATALOGUE_UNKNOWN])} />)
     const text = container.textContent ?? ''
     expect(text).toContain('Notele sursei:')
+    // The number of suppliers holds the unnamed ones as one.
+    expect(text).toContain('Furnizorii fără nume sau cod afișat sunt numărați împreună, ca unul singur. Achizițiile fără furnizor în date nu intră în acest număr.')
+    expect(text).toContain('Ne oprim la ultima lună încheiată care are cel puțin jumătate din înregistrările unei luni obișnuite. Decembrie intră abia când avem tot anul. Se mai pot adăuga înregistrări.')
     expect(text).not.toContain('în engleză')
     expect(text).not.toContain(GATE)
     expect(container.querySelectorAll('li')).toHaveLength(1)

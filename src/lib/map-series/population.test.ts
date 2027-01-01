@@ -31,7 +31,7 @@ describe('population map source', () => {
       createDefaultAdvancedMapAnalyticsSeries('geojson-dataset-series'),
     ).toMatchObject({
       datasetKey: 'annualPopulation',
-      year: new Date().getFullYear(),
+      year: 2026,
     });
     expect(
       GeoJsonDatasetSeriesConfigurationSchema.parse({

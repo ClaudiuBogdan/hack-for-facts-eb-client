@@ -36,7 +36,7 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 | D1, variants | The bare URL (and its `?lang=en` twin) is the indexed page. Any of the page's own view-state search keys other than `lang` makes a variant: `noindex,follow`, no canonical, no `og:url`, no hreflang. |
 | D3, markdown | A page answers markdown only from its **own renderer**, written from its loader data. There is no HTML-to-markdown converter. A page without one answers markdown requests with HTML (never TanStack's 500). |
 | D5 | Entities named after a person are treated like any other; nothing beyond what the page prints goes anywhere (C13). |
-| Titles | "Name — Context — Transparenta.eu", using the page heading's casing. |
+| Titles | "Name — Context — Transparenta.eu", using the page heading's casing. The title of a town hall, and of an authority with public enterprises, names its county, "Comuna Izvoarele (Giurgiu) — …", when the name does not already say it by whole words, except in Bucharest (`src/lib/name-with-county.ts`). |
 | Held | Page caching (all pages stay `private, no-store`), generated sitemaps (owner, 1 Dec: approved for every detail type, released step by step; see Discovery files), indexing on Chronos dev, `llms-full.txt`, `/skills/SKILL.md`. |
 
 ## The page contract, and how `/entities/$cui` meets it
@@ -48,7 +48,7 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 | C5 JSON-LD | `WebPage` (with `about` and a breadcrumb) plus the entity, typed by its category (`GovernmentOrganization`, `EducationalOrganization`, `Hospital`… else `Organization`), with the CUI as `taxID`/`identifier`. Indexed pages only; always through `serializeForInlineScript`. | `schemaOrgTypeForEntity`, `buildEntityRouteHead` |
 | C6 body | The h1, the KPI cards, and the chart's data **as a table** in the server's HTML (collapsed `<details>` under the chart). A loading frame says what will load, never only "Se încarcă". | `EntityFinancialTrendsTable`, `MapPreviewSectionFallback` |
 | C7 semantics | One `<main>` (the shell's); the site notice is no heading; charts have an accessible name. | `src/components/app/app-shell.tsx`, `SidebarInset asChild`, `page-notice.tsx` |
-| C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
+| C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url` with every setting the figures were read with, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `report_type`, `evolution_url` and `price_base_year` where constant prices need them, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
 | C9 discovery | `<link rel="describedby" href="/llms.txt">` and `<link rel="alternate" type="text/markdown">`; the same as `Link` headers. | root head; `src/server.ts` |
 | C10 URL state | Every view setting in search params. Parameters published as JSON Schema generated from the route's zod schema, so they cannot drift. | `src/routes/ai/entities-parameters[.]json.ts` |
 | C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts`, `src/features/public-institutions/agent/`, `src/features/legal/agent/legislation-webmcp-tools.ts`, `src/features/procurement/agent/` |
@@ -95,8 +95,11 @@ buildRouteHead({
 
 - **Request routing** (`representation.ts`): a GET or HEAD that prefers `text/markdown`, or a
   `.md` address on a path in `MARKDOWN_PAGE_PATHS`, goes to the router as a marked HTML
-  request. Any other `Accept` gets `text/html;q=0.01` added, except on APIs and server
-  functions. The marker is honoured for GET and HEAD only, and a client cannot set it.
+  request. Any other `Accept` gets `text/html;q=0.01` added, except on the backend proxy.
+  The marker is honoured for GET and HEAD only, and a client cannot set it.
+- **Methods** (`src/server/request-method.ts`): a method an address does not take gets 405
+  with `Allow`, and `OPTIONS` gets 204 with the same list. A route that takes more than GET
+  and HEAD is added to the list there.
 - **Registry** (`markdown-response.ts`): `MARKDOWN_RENDERERS['<routeId>'] = { covers, prepare?, render }`.
   - `covers(loaderData)`: which views have a markdown form; the other tabs answer in HTML.
   - `prepare`: reads made for the markdown only, each under its own deadline, never for a
@@ -139,8 +142,9 @@ buildRouteHead({
   - `get_institutions_ranking` reads the on-screen selection and its reporting coverage. It returns up to
     25 rows from the first public page, using the existing ranking query.
   - `set_institutions_view` changes the visible ranking and returns its first-page address. Row links
-    open the institution's budget page, carrying the year and measure where supported. The budget page
-    reports its own amounts.
+    open the institution's budget page. The addresses the ranking answers with (`url`, `entityPageUrl`)
+    name every setting its rows were read with, so another reader's currency, prices or a later default
+    year change nothing. The budget page reports its own amounts.
 - **Legislation** (`src/features/legal/agent/`; webmcp-law-05, 3 Dec 2026):
   - `/legislation/search`: `search_legislation` writes `q` and every filter key as the page's form and
     panel do (a new history entry); `get_legislation_results` reads the page's own search and resolver
@@ -151,7 +155,10 @@ buildRouteHead({
     layout (`useLegalActAgentTools`). The `?doc=` state (`own`, `resolving`, `refused`), the text and the
     contents states come from the layout, so another edition is never read in place of the one asked
     for. A provision's words are read from the rendered text (`#reader-content`, `tldf-{path}`), the
-    Portal's notes left out, at most 2,000 characters; a part of a long text not loaded yet has `text: null`.
+    Portal's notes left out, cut after 2,000 characters; a part of a long text not loaded yet has `text: null`.
+    `repealMark` says whether the page marks the provision as repealed, whole or in part; the passages stand between
+    `[repealed]` and `[/repealed]`. `no-mark` does not say that the provision is in force: not every repeal is marked in
+    the texts. A path that names a Portal note answers `portal-note`.
     A quote needs its edition (review-06): `edition-refused` under a refused `?doc=`, `edition-unverified` when the
     render served another id or one that is not the act's own; `ambiguous` (paths and headings) for an article
     number used twice; `path-not-verified` for a `nod` known only through a heading above it. An edition's
@@ -187,6 +194,8 @@ buildRouteHead({
 
 - **`public/llms.txt`** follows the llmstxt.org shape: H1, summary blockquote, notes, then an H2
   per domain with `[name](url): notes`. A domain adds its line when it gains markdown or a parameters file.
+  It opens with three tasks (compare municipal spending, trace a purchase, check an INS statistic), each with its
+  guide and the look-alike to avoid, and stays under 6,000 characters: details go in `public/api-guide.md`.
   Its readers fetch addresses, so an entry says what the server's answer holds and what only a browser
   loads; browser tools get one sentence there and the last section of `public/api-guide.md`.
 - **`src/server/agent/discovery-files.test.ts`** checks what can go stale: every address the files name is
@@ -197,11 +206,11 @@ buildRouteHead({
   deliberate. Chronos dev still answers disallow-all through the crawl guard.
 - **`/ai/<page>-parameters.json`** is a server route generated from the route's zod schema.
 - **The landing's markdown:** `/index.md`, or `/` asked with `Accept: text/markdown` (owner, 2 Dec 2026, by the question tool: "Landing .md + llms.txt").
-  - It is written by `src/features/landing/agent/landing-markdown.ts` from the modules the page renders, so the two cannot drift: the head's title and description, the hero line (`landing-copy.ts`), the national figures (`national-facts.ts`), the start-here institutions (`start-here-institutions.ts`), and every offered section (`landing-groups.ts`, gates applied).
+  - It is written by `src/features/landing/agent/landing-markdown.ts` from the modules the page renders, so the two cannot drift: the head's title and description, the hero line (`landing-copy.ts`), the national figures (`national-facts.ts`: each links to a page that shows the same figure; the budget links carry the year in the address), the start-here institutions (`start-here-institutions.ts`), and every offered section (`landing-groups.ts`, gates applied).
   - It leaves out the team band and the browser-only budget map.
   - The landing has no loader, so its registry entry is `static`. The HTML names its twin (`<link rel="alternate" type="text/markdown" href="/index.md">` and the `Link` header). Headers are the page's: `private, no-store`.
 - **`/sitemap.xml`** is a sitemap index, served by a server route (`src/routes/sitemap[.]xml.ts`). It lists `/sitemap-sections.xml` and, on production only, the generated child sitemaps (below). Every sitemap file sits at the root: a sitemap covers only addresses under its own folder.
-- **`public/sitemap-sections.xml`** lists 36 public section pages, including the static MCP connection guide added on 22 December. It contains no query parameters or record identifiers.
+- **`public/sitemap-sections.xml`** lists 38 public section pages, including the static MCP connection guide added on 22 December and the two lists of budget codes added on 29 December. It contains no query parameters or record identifiers.
   - **Decision:** owner, 1 Dec 2026, "32 now, design all types". personal-data's review the same day gave GO for exactly these 32, provided the digit and query bans below stay.
   - **Added 10 Dec 2026:** `/parlament/voturi`, `/parlament/proiecte` and `/parlament/grupuri`, the Parliament lists that moved from `/parlament?tab=…` to their own addresses (owner, by the question tool: "Yes, add the three"). personal-data cleared exactly these three on 9 Dec. Filtered and later pages stay `noindex`, and a record- or member-level address needs a new review.
   - **Inclusion rule:** a page goes in when it is a section's front door or a distinct sub-page and its bare address:
@@ -221,7 +230,7 @@ buildRouteHead({
     - the reader's own screens: `/charts` (saved charts), `/cookies` (settings);
     - canonical elsewhere: `/entity-analytics`;
     - empty `ssr: false` shells: the `/pnrr/*` sub-pages (which also redirect in the browser), `/agent`;
-    - `/classifications/*`: an empty shell then. Since 24 Dec 2026 the server's HTML holds the page (GSC-001 T3); whether it joins the list is open.
+    - `/classifications/*`: an empty shell then. The server's HTML holds the page since 24 Dec 2026 (GSC-001 T3); its two lists joined on 29 Dec.
     - redirects and 404s.
 - **The child sitemaps** (`/sitemap-<type>-<part>.xml`, `src/server/sitemap/child-sitemaps.ts`) list detail pages.
   - **Decision:** the owner approved the design on 1 Dec 2026 ("Approve as reviewed"), with personal-data's conditions G1–G6. Step 1 (public bodies, with the server-built snapshot) is approved too: the owner, "Ok, go ahead".

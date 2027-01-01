@@ -9,8 +9,7 @@ import { getHeatmapColor } from '@/components/maps/utils'
 import { ROMANIA_BOUNDS, SOURCE, UAT_LABEL_TEXT, uatLabelLayer, type MapTheme } from '@/features/landing/lib/budget-map-style'
 import { createContinuousGradient } from '@/lib/map-bins/bins'
 import { MapDecimal, getMapDecimalRanges, createMapDecimalNormalizer, readMapDecimal } from '@/lib/map-series/decimal'
-import type { AdvancedMapAnalyticsMapLayers, MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
-import type { Operand } from '@/schemas/charts'
+import type { AdvancedMapAnalyticsMapLayers, MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
 import type { MapViewerBins, MapViewerGroupAggregate, MapViewerModel } from '../model/map-viewer-model'
 
 /**
@@ -286,31 +285,6 @@ export function resolveClickTarget({
 }
 
 /**
- * The active series and every series it is made from, through grouped sources and calculation operands, each once
- * (the active one first): whose sources the source line names and whose warnings concern the map.
- */
-export function seriesLineage(activeSeriesId: string | undefined, allSeries: readonly MapSupportedSeries[]): MapSupportedSeries[] {
-  const byId = new Map(allSeries.map((series) => [series.id, series]))
-  const lineage: MapSupportedSeries[] = []
-  const seen = new Set<string>()
-  const visit = (id: string) => {
-    const series = byId.get(id)
-    if (!series || seen.has(id)) return
-    seen.add(id)
-    lineage.push(series)
-    if (series.type === 'map-grouped-value-series') visit(series.sourceSeriesId)
-    if (series.type !== 'aggregated-series-calculation') return
-    const operands = (operand: Operand) => {
-      if (typeof operand === 'string') visit(operand)
-      else if (typeof operand === 'object') operand.args.forEach(operands)
-    }
-    operands(series.calculation)
-  }
-  if (activeSeriesId !== undefined) visit(activeSeriesId)
-  return lineage
-}
-
-/**
  * The map frame's size. Fixed at `height` (the embed); or, with `fitWidth` (the page), three quarters of the frame's
  * width, at least 280 px and at most `height`: Romania fitted to a phone's width fills the frame without empty bands.
  * Or, with `fill`, its parent's height (a full-bleed page whose box is sized by the viewport). Plain CSS, so the server
@@ -364,6 +338,14 @@ export interface MapViewerHover {
   readonly value: string
   readonly missing: boolean
   readonly notes: readonly string[]
+}
+
+/**
+ * A place or a group under a series the API refuses: no value, no count and no reason of the series' own, which would
+ * all say that data is missing.
+ */
+export function refusedSeriesHover(title: string): MapViewerHover {
+  return { title, value: t`Serie indisponibilă`, missing: true, notes: [] }
 }
 
 export function buildUatHover({
@@ -453,6 +435,7 @@ export function buildMapHover({
   unit,
   noDataText,
   hasActiveSeries,
+  isSeriesRefused,
 }: {
   readonly status: ModelStatus
   readonly siruta: string
@@ -466,9 +449,12 @@ export function buildMapHover({
   readonly noDataText: string
   /** Without an active series there is no value to show (not a missing one): the unit is named only. */
   readonly hasActiveSeries: boolean
+  /** The API gives no values for the active series. */
+  readonly isSeriesRefused: boolean
 }): MapViewerHoverContent | null {
   if (status !== 'ready') return null
   if (!hasActiveSeries) return { main: { title: unitName, value: '', missing: false, notes: [] } }
+  if (isSeriesRefused) return { main: refusedSeriesHover(unitName) }
   const uat = () => buildUatHover({ name: unitName, unit, noDataText, ...readUatValue({ siruta, valuesBySiruta, unfilteredValuesBySiruta }) })
   const group = activeGroupWorkspace?.groups.find((entry) => entry.memberSirutaCodes.includes(siruta))
   if (!group) return { main: uat() }

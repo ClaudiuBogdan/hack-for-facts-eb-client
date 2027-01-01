@@ -15,6 +15,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AchizitiiRouteRouteImport } from './routes/achizitii/route'
 import { Route as AgentRouteImport } from './routes/agent'
 import { Route as AlegeriRouteRouteImport } from './routes/alegeri/route'
+import { Route as AuditReportsRouteImport } from './routes/audit-reports'
 import { Route as BudgetExplorerRouteImport } from './routes/budget-explorer'
 import { Route as BugetNational2026RouteImport } from './routes/buget-national-2026'
 import { Route as BugeteLocale2026RouteImport } from './routes/bugete-locale-2026'
@@ -263,6 +264,11 @@ const AlegeriRouteRoute = AlegeriRouteRouteImport.update({
   path: '/alegeri',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuditReportsRoute = AuditReportsRouteImport.update({
+  id: '/audit-reports',
+  path: '/audit-reports',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/audit-reports.lazy').then((d) => d.Route))
 const BudgetExplorerRoute = BudgetExplorerRouteImport.update({
   id: '/budget-explorer',
   path: '/budget-explorer',
@@ -1817,6 +1823,7 @@ export interface FileRoutesByFullPath {
   '/procurement': typeof ProcurementRouteRouteWithChildren
   '/studii': typeof StudiiRouteRouteWithChildren
   '/agent': typeof AgentRoute
+  '/audit-reports': typeof AuditReportsRoute
   '/budget-explorer': typeof BudgetExplorerRoute
   '/buget-national-2026': typeof BugetNational2026Route
   '/bugete-locale-2026': typeof BugeteLocale2026RouteWithChildren
@@ -2042,6 +2049,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agent': typeof AgentRoute
+  '/audit-reports': typeof AuditReportsRoute
   '/budget-explorer': typeof BudgetExplorerRoute
   '/buget-national-2026': typeof BugetNational2026Route
   '/bugete-locale-2026': typeof BugeteLocale2026RouteWithChildren
@@ -2262,6 +2270,7 @@ export interface FileRoutesById {
   '/procurement': typeof ProcurementRouteRouteWithChildren
   '/studii': typeof StudiiRouteRouteWithChildren
   '/agent': typeof AgentRoute
+  '/audit-reports': typeof AuditReportsRoute
   '/budget-explorer': typeof BudgetExplorerRoute
   '/buget-national-2026': typeof BugetNational2026Route
   '/bugete-locale-2026': typeof BugeteLocale2026RouteWithChildren
@@ -2496,6 +2505,7 @@ export interface FileRouteTypes {
     | '/procurement'
     | '/studii'
     | '/agent'
+    | '/audit-reports'
     | '/budget-explorer'
     | '/buget-national-2026'
     | '/bugete-locale-2026'
@@ -2721,6 +2731,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/agent'
+    | '/audit-reports'
     | '/budget-explorer'
     | '/buget-national-2026'
     | '/bugete-locale-2026'
@@ -2940,6 +2951,7 @@ export interface FileRouteTypes {
     | '/procurement'
     | '/studii'
     | '/agent'
+    | '/audit-reports'
     | '/budget-explorer'
     | '/buget-national-2026'
     | '/bugete-locale-2026'
@@ -3173,6 +3185,7 @@ export interface RootRouteChildren {
   ProcurementRouteRoute: typeof ProcurementRouteRouteWithChildren
   StudiiRouteRoute: typeof StudiiRouteRouteWithChildren
   AgentRoute: typeof AgentRoute
+  AuditReportsRoute: typeof AuditReportsRoute
   BudgetExplorerRoute: typeof BudgetExplorerRoute
   BugetNational2026Route: typeof BugetNational2026Route
   BugeteLocale2026Route: typeof BugeteLocale2026RouteWithChildren
@@ -3320,6 +3333,13 @@ declare module '@tanstack/react-router' {
       path: '/alegeri'
       fullPath: '/alegeri'
       preLoaderRoute: typeof AlegeriRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audit-reports': {
+      id: '/audit-reports'
+      path: '/audit-reports'
+      fullPath: '/audit-reports'
+      preLoaderRoute: typeof AuditReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/budget-explorer': {
@@ -5439,6 +5459,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProcurementRouteRoute: ProcurementRouteRouteWithChildren,
   StudiiRouteRoute: StudiiRouteRouteWithChildren,
   AgentRoute: AgentRoute,
+  AuditReportsRoute: AuditReportsRoute,
   BudgetExplorerRoute: BudgetExplorerRoute,
   BugetNational2026Route: BugetNational2026Route,
   BugeteLocale2026Route: BugeteLocale2026RouteWithChildren,
@@ -5572,3 +5593,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

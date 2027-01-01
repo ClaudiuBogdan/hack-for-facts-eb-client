@@ -21,9 +21,9 @@ export interface RecentOption {
   readonly figures: string | null
 }
 
-function yearFigures(points: ProfileYearPoints, year: number): string | null {
+function yearFigures(points: ProfileYearPoints, year: number, contractsText?: (count: number) => string): string | null {
   const direct = points.direct.find((point) => point.year === year)
-  return periodFiguresText(direct?.value ?? null, points.contracts.find((point) => point.year === year)?.count ?? 0, direct?.count ?? 0)
+  return periodFiguresText(direct?.value ?? null, points.contracts.find((point) => point.year === year)?.count ?? 0, direct?.count ?? 0, contractsText)
 }
 
 /**
@@ -39,6 +39,7 @@ export function ProfileYearSelect({
   value,
   latest,
   recent,
+  contractsText,
   emptyLabel,
   uncovered,
   uncoveredLabel,
@@ -53,6 +54,8 @@ export function ProfileYearSelect({
   /** The last complete year. */
   readonly latest: number
   readonly recent: RecentOption | null
+  /** A year's number of contracts in the page's words, where they are not contracts alone (a firm's). */
+  readonly contractsText?: (count: number) => string
   /** A year with nothing: „fără vânzări" on a firm's page, „fără achiziții" on a buyer's. */
   readonly emptyLabel: string
   /** A year whose figures are not all counted (a supplier's contract awards before the floor): said with `uncoveredLabel`, never as empty. */
@@ -80,7 +83,7 @@ export function ProfileYearSelect({
           {/* The trigger shows the period alone; the list shows each with its figures. */}
           <SelectValue>{value === RECENT ? t`Ultimele 12 luni` : value}</SelectValue>
         </SelectTrigger>
-        <SelectContent align="end" className="min-w-72 rounded-none">
+        <SelectContent align="end" className="max-w-[calc(100vw-1.5rem)] min-w-72 rounded-none">
           <SelectItem value={RECENT} textValue={t`Ultimele 12 luni`} className="rounded-none py-2">
             <span className="flex w-full flex-col gap-0.5">
               <span className="font-semibold text-foreground">
@@ -97,7 +100,7 @@ export function ProfileYearSelect({
           </SelectItem>
           <SelectSeparator />
           {years.map((option) => {
-            const figures = points ? yearFigures(points, option) : null
+            const figures = points ? yearFigures(points, option, contractsText) : null
             return (
               <SelectItem key={option} value={String(option)} textValue={String(option)} className="rounded-none py-2">
                 <span className="flex w-full items-baseline gap-4">
@@ -105,7 +108,7 @@ export function ProfileYearSelect({
                   {option > latest ? (
                     <MonoLabel className="text-amber-700 dark:text-amber-300">
                       <span className="sr-only">, </span>
-                      {t`în curs`}
+                      {t`incomplet`}
                     </MonoLabel>
                   ) : null}
                   {points ? (

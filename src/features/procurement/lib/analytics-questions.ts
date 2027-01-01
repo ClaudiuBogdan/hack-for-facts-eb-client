@@ -1,6 +1,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import { DEFAULT_QUERY, POPULATIONS, repaired, takesFilter, type FilterKey, type PopulationId, type Query } from './analytics-model'
+import { DEFAULT_QUERY, POPULATIONS, groupProblem, repaired, takesFilter, type FilterKey, type GroupBy, type PopulationId, type Query } from './analytics-model'
+import { SEAP_WHOLE_YEAR } from './direct-years'
 
 /**
  * Ready questions: each a query on the same engine, so a question is a link
@@ -18,12 +19,14 @@ export interface Question {
   readonly query: Query
   /** The filters the question is about: without one it would be another, wider question (PROC-003). */
   readonly asks: readonly FilterKey[]
+  /** The grouping that answers it: by another one the page would answer another question. */
+  readonly answeredBy: GroupBy
   readonly trap?: MessageDescriptor
 }
 
 const CLUJ = { level: 'judet', values: ['CJ'] }
-// The questions over years run to the end of the current one: the page stops at the data's cutoff.
-const THROUGH = `${new Date().getFullYear()}-12`
+// The questions over years run to the end of the first incomplete one: the page stops at the data's cutoff.
+const THROUGH = `${SEAP_WHOLE_YEAR + 1}-12`
 
 function question(id: string, group: QuestionGroup, text: MessageDescriptor, patch: Partial<Query> & { readonly tip?: PopulationId }, trap?: MessageDescriptor): Question {
   const tip = patch.tip ?? DEFAULT_QUERY.tip
@@ -38,13 +41,14 @@ function question(id: string, group: QuestionGroup, text: MessageDescriptor, pat
       return repaired(raw)
     },
     asks,
+    answeredBy: raw.dupa,
     ...(trap ? { trap } : {}),
   }
 }
 
-/** Whether the question's population takes every filter it is about: one it cannot take is not offered (PROC-003). */
+/** Whether the page can answer the question itself: its population takes every filter it is about (PROC-003) and groups by what answers it (PROC-002). */
 export function questionServed(question: Question): boolean {
-  return question.asks.every((key) => takesFilter(question.query.tip, key))
+  return question.asks.every((key) => takesFilter(question.query.tip, key)) && groupProblem(question.query, question.answeredBy) === null
 }
 
 export const QUESTION_GROUPS: readonly { readonly id: QuestionGroup; readonly title: MessageDescriptor }[] = [
@@ -59,7 +63,7 @@ export const QUESTION_GROUPS: readonly { readonly id: QuestionGroup; readonly ti
 export const QUESTIONS: readonly Question[] = [
   question('cheltuie-direct', 'cumpara', msg`Ce instituții cheltuie cel mai mult prin achiziții directe?`, { dupa: { axis: 'cumparator', level: 'cui' } }, msg`Instituțiile centrale își au sediul în București.`),
   question('cumpara-judet', 'cumpara', msg`Cine cumpără cel mai mult în județul Cluj?`, { filters: { loc: CLUJ }, dupa: { axis: 'cumparator', level: 'cui' } }),
-  question('atribuie-contracte', 'cumpara', msg`Ce instituții atribuie cele mai multe contracte?`, { tip: 'contracte', dupa: { axis: 'cumparator', level: 'cui' } }, msg`Numărăm rânduri: o asociere sau un lot contează de mai multe ori.`),
+  question('atribuie-contracte', 'cumpara', msg`Ce instituții atribuie cele mai multe contracte?`, { tip: 'contracte', dupa: { axis: 'cumparator', level: 'cui' } }, msg`Un contract pentru mai multe loturi sau câștigat de mai multe firme se numără o singură dată.`),
   question(
     'negociere',
     'cumpara',
@@ -75,7 +79,7 @@ export const QUESTIONS: readonly Question[] = [
   ),
 
   question('vand-direct', 'vinde', msg`Ce firme vând cel mai mult statului direct?`, { dupa: { axis: 'furnizor', level: 'cui' } }, msg`În frunte: telefonia, magazinele en-gros și de bricolaj, farmaciile — cumpărături mici și multe; nicio firmă nu ia nici jumătate de procent din bani.`),
-  question('castiga-contracte', 'vinde', msg`Ce firme câștigă cele mai multe contracte?`, { tip: 'contracte', dupa: { axis: 'furnizor', level: 'cui' } }, msg`Rânduri, nu contracte; o firmă cu două CUI-uri apare de două ori.`),
+  question('castiga-contracte', 'vinde', msg`Ce firme câștigă cele mai multe contracte?`, { tip: 'contracte', dupa: { axis: 'furnizor', level: 'cui' } }, msg`Contractele câștigate împreună cu alte firme apar separat. O firmă cu două CUI-uri apare de două ori.`),
   question(
     'constructii',
     'vinde',
@@ -96,11 +100,11 @@ export const QUESTIONS: readonly Question[] = [
   question('local', 'unde', msg`Cumpără local instituțiile din județul Cluj?`, { filters: { loc: CLUJ }, dupa: { axis: 'loc_firma', level: 'judet' } }, msg`Sediul firmei nu e locul lucrării.`),
   question('unde-castiga', 'unde', msg`Unde câștigă contracte firmele din județul Cluj?`, { tip: 'contracte', filters: { loc_firma: CLUJ }, dupa: { axis: 'loc', level: 'judet' } }),
 
-  question('din-2018', 'cand', msg`Cum au evoluat achizițiile directe din 2018?`, { period: { kind: 'months', from: '2018-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'year' } }, msg`Lei ai fiecărui an, neajustați cu inflația; anul în curs e parțial.`),
+  question('din-2018', 'cand', msg`Cum au evoluat achizițiile directe din 2018?`, { period: { kind: 'months', from: '2018-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'year' } }, msg`Lei ai fiecărui an, neajustați cu inflația; ultimul an poate fi incomplet.`),
   question('decembrie', 'cand', msg`Se cumpără mai mult în decembrie?`, { period: { kind: 'months', from: '2023-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'month' } }),
-  question('trimestre', 'cand', msg`Cum au evoluat contractele, pe trimestre?`, { tip: 'contracte', period: { kind: 'months', from: '2022-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'quarter' } }, msg`Sursele acoperă diferit fiecare an, iar din 2026 rândurile vin mai ales din e-licitație: urmăriți forma, nu nivelul.`),
+  question('trimestre', 'cand', msg`Cum au evoluat contractele, pe trimestre?`, { tip: 'contracte', period: { kind: 'months', from: '2022-01', to: THROUGH }, dupa: { axis: 'timp', bucket: 'quarter' } }, msg`Ultimele trimestre sunt incomplete: contractele subsecvente apar în SEAP, de obicei, abia la circa un an după semnare.`),
 
-  question('proceduri', 'cum', msg`Cum atribuie statul contractele?`, { tip: 'contracte', dupa: { axis: 'procedura', level: 'tip' } }, msg`Se numără doar contractele de sine stătătoare: plafoanele acordurilor-cadru și contractele subsecvente nu intră.`),
+  question('proceduri', 'cum', msg`Cum atribuie statul contractele?`, { tip: 'contracte', dupa: { axis: 'procedura', level: 'tip' } }, msg`Se numără contractele obișnuite și cele subsecvente; acordurile-cadru nu intră.`),
   question(
     'directe-mari',
     'cum',

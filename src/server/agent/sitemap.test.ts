@@ -23,6 +23,8 @@ const SECTION_PATHS = [
   '/',
   '/national-budget',
   '/national-budget/analytics',
+  '/classifications/functional',
+  '/classifications/economic',
   '/public-institutions',
   '/map',
   '/procurement',
@@ -86,7 +88,7 @@ describe('public/sitemap-sections.xml', () => {
     expect(rest.trim()).toBe('')
   })
 
-  it('lists exactly the 36 reviewed section pages', () => {
+  it('lists exactly the 38 reviewed section pages', () => {
     expect(listedPaths(SITEMAP)).toEqual(SECTION_PATHS)
   })
 

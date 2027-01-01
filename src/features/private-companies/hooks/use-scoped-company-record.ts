@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
+import { DA_QUERY_CACHE } from '@/features/procurement/lib/disclosure-cache'
 import { classifyRegistryError, isRegistryRefusal } from '../api/company-registry-errors'
-import { privateCompanyProfileQueryKey, privateCompanyProfileQueryOptions } from './use-private-company-profile'
+import { fetchPrivateCompanyProfile } from '../api/private-company-api'
 import { boundScopeKey, type CompanyRegistryScope } from './use-company-registry-scope'
 import { useDocumentBootstrap } from './use-document-bootstrap'
 
@@ -26,8 +27,8 @@ import { useDocumentBootstrap } from './use-document-bootstrap'
  *   hidden, never guessed — also what an earlier success of that read left in
  *   the cache, once a newer read of it has failed.
  *
- * It reuses the full profile query other pages read (`privateCompanyProfileQueryOptions`; the company page
- * reads its profile without the public money, under its own key) and the page's pin; no cache of its own. A record under another scope makes the
+ * It asks for the profile without its public money, so no record shown through it may print one, and keeps it apart
+ * from the company page's own answer, under the page's pin. A record under another scope makes the
  * page re-read the registry, once per such answer.
  */
 export type ScopedCompanyRecord =
@@ -36,6 +37,9 @@ export type ScopedCompanyRecord =
   | { readonly status: 'checking' }
   | { readonly status: 'moved' }
   | { readonly status: 'unavailable' }
+
+/** Its own key, under the profile's root: never an answer another page read or gave up. */
+export const scopedCompanyRecordQueryKey = (cui: string) => ['private-company', cui, 'beside-another-page'] as const
 
 const scopeOf = (record: PrivateCompanyProfile) => record.registry.registry.scopeKey
 
@@ -52,7 +56,11 @@ export function useScopedCompanyRecord(
   // The company page's own read is the record's source when the page's record is of another scope, or its read is pending.
   const fromStandalone = pinned !== null && !givenCurrent
   const standalone = useQuery({
-    ...privateCompanyProfileQueryOptions(cui),
+    ...DA_QUERY_CACHE,
+    queryKey: scopedCompanyRecordQueryKey(cui),
+    queryFn: () => fetchPrivateCompanyProfile(cui, undefined, { publicMoney: false }),
+    // Each answer its own object, as every read of a profile (`privateCompanyProfileQueryOptions`).
+    structuralSharing: false,
     enabled: fromStandalone,
   })
   const read = standalone.data
@@ -78,7 +86,7 @@ export function useScopedCompanyRecord(
   useEffect(() => {
     if (!report || !refused || pinnedKey === null || refusedUnder.current === pinnedKey) return
     refusedUnder.current = pinnedKey
-    void queryClient.invalidateQueries({ queryKey: privateCompanyProfileQueryKey(cui), exact: true })
+    void queryClient.invalidateQueries({ queryKey: scopedCompanyRecordQueryKey(cui), exact: true })
     report()
   }, [report, refused, pinnedKey, queryClient, cui])
 

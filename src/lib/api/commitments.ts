@@ -9,11 +9,9 @@ import { graphqlRequest } from './graphql'
 import type {
   CommitmentsFilterInput,
   CommitmentsSummaryResult,
-  CommitmentsLineItem,
   CommitmentsAggregatedItem,
   CommitmentsAnalyticsSeries,
   CommitmentsMetric,
-  CommitmentExecutionComparison,
   Connection,
 } from '@/schemas/commitments'
 import type { ReportPeriodInput } from '@/schemas/reporting'
@@ -95,56 +93,6 @@ const COMMITMENTS_SUMMARY_QUERY = /* GraphQL */ `
   }
 `
 
-const COMMITMENTS_LINE_ITEMS_QUERY = /* GraphQL */ `
-  query CommitmentsLineItems($filter: CommitmentsFilterInput!, $limit: Int, $offset: Int) {
-    commitmentsLineItems(filter: $filter, limit: $limit, offset: $offset) {
-      nodes {
-        id
-        year
-        month
-        report_type
-        entity_cui
-        entity_name
-        budget_sector_id
-        budget_sector_name
-        funding_source_id
-        funding_source_name
-        functional_code
-        functional_name
-        economic_code
-        economic_name
-        credite_angajament
-        limita_credit_angajament
-        credite_bugetare
-        credite_angajament_initiale
-        credite_bugetare_initiale
-        credite_angajament_definitive
-        credite_bugetare_definitive
-        credite_angajament_disponibile
-        credite_bugetare_disponibile
-        receptii_totale
-        plati_trezor
-        plati_non_trezor
-        receptii_neplatite
-        monthly_plati_trezor
-        monthly_plati_non_trezor
-        monthly_receptii_totale
-        monthly_receptii_neplatite_change
-        monthly_credite_angajament
-        is_quarterly
-        quarter
-        is_yearly
-        anomaly
-      }
-      pageInfo {
-        totalCount
-        hasNextPage
-        hasPreviousPage
-      }
-    }
-  }
-`
-
 const COMMITMENTS_AGGREGATED_QUERY = /* GraphQL */ `
   query CommitmentsAggregated($input: CommitmentsAggregatedInput!) {
     commitmentsAggregated(input: $input) {
@@ -177,31 +125,6 @@ const COMMITMENTS_ANALYTICS_QUERY = /* GraphQL */ `
   }
 `
 
-const COMMITMENT_VS_EXECUTION_QUERY = /* GraphQL */ `
-  query CommitmentVsExecution($input: CommitmentExecutionComparisonInput!) {
-    commitmentVsExecution(input: $input) {
-      frequency
-      data {
-        period
-        commitment_value
-        execution_value
-        difference
-        difference_percent
-        commitment_growth_percent
-        execution_growth_percent
-        difference_growth_percent
-      }
-      total_commitment
-      total_execution
-      total_difference
-      overall_difference_percent
-      matched_count
-      unmatched_commitment_count
-      unmatched_execution_count
-    }
-  }
-`
-
 // ─────────────────────────────────────────────────────────────────
 // API Functions
 // ─────────────────────────────────────────────────────────────────
@@ -215,17 +138,6 @@ export async function fetchCommitmentsSummary(
     commitmentsSummary: Connection<CommitmentsSummaryResult>
   }>(COMMITMENTS_SUMMARY_QUERY, { filter, limit, offset })
   return data.commitmentsSummary
-}
-
-export async function fetchCommitmentsLineItems(
-  filter: CommitmentsFilterInput,
-  limit = 50,
-  offset = 0
-): Promise<Connection<CommitmentsLineItem>> {
-  const data = await graphqlRequest<{
-    commitmentsLineItems: Connection<CommitmentsLineItem>
-  }>(COMMITMENTS_LINE_ITEMS_QUERY, { filter, limit, offset })
-  return data.commitmentsLineItems
 }
 
 export interface CommitmentsAggregatedInput {
@@ -306,20 +218,6 @@ export async function fetchCommitmentsAnalytics(
     commitmentsAnalytics: CommitmentsAnalyticsSeries[]
   }>(COMMITMENTS_ANALYTICS_QUERY, { inputs })
   return data.commitmentsAnalytics
-}
-
-export interface CommitmentExecutionComparisonInput {
-  filter: CommitmentsFilterInput
-  commitments_metric?: CommitmentsMetric
-}
-
-export async function fetchCommitmentVsExecution(
-  input: CommitmentExecutionComparisonInput
-): Promise<CommitmentExecutionComparison> {
-  const data = await graphqlRequest<{
-    commitmentVsExecution: CommitmentExecutionComparison
-  }>(COMMITMENT_VS_EXECUTION_QUERY, { input })
-  return data.commitmentVsExecution
 }
 
 // ─────────────────────────────────────────────────────────────────

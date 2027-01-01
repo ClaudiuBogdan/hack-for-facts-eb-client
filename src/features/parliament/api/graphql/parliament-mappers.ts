@@ -75,6 +75,7 @@ import {
   fromGraphqlVoteChamber,
   type GraphqlChamber,
 } from "./parliament-translate";
+import { currentBillText } from "../../lib/bill-current-text";
 import { resolveGroupColor } from "../../lib/group-colors";
 import { foldSlug, foldText } from "../../lib/text-fold";
 import type {
@@ -439,7 +440,7 @@ export function mapCommitteeDetail(
     ...(raw.committeeType ? { committeeType: raw.committeeType } : {}),
     sourceUrl: raw.sourceUrl,
     members: raw.members.map(mapCommitteeMembership),
-    linkedBills: raw.linkedBills.map((b) => mapBillSummary(b)),
+    linkedBills: raw.linkedBills.map((b) => ({ ...mapBillSummary(b), status: b.status })),
     linkedBillsTotal: num(raw.linkedBillsTotal),
     meetingsCount: num(raw.meetingsCount),
   });
@@ -611,6 +612,19 @@ export function mapVoteDetail(
   });
 }
 
+type BillRegistration = Pick<RawParliamentBillSummary, "plxNumber" | "plxYear" | "senateNumber" | "senateYear">;
+
+/**
+ * A bill's complete references. The Senate's own record holds its number bare ("337"), the Chamber's record of the
+ * same bill holds it with the L ("L337"): one L is printed either way.
+ */
+function billReferences(bill: BillRegistration): { readonly plx?: string; readonly senate?: string } {
+  return {
+    ...(bill.plxNumber && bill.plxYear ? { plx: `PL-x ${bill.plxNumber}/${bill.plxYear}` } : {}),
+    ...(bill.senateNumber && bill.senateYear ? { senate: `L${bill.senateNumber.replace(/^L/iu, "")}/${bill.senateYear}` } : {}),
+  };
+}
+
 /**
  * The reference the VOTING chamber itself uses for a bill — "PL-x 518/2026" in
  * the Chamber, "L334/2026" in the Senate.
@@ -624,26 +638,11 @@ export function mapVoteDetail(
  * falls back to the title.
  */
 function formatBillReference(
-  bill:
-    | {
-        plxNumber: string | null;
-        plxYear: number | null;
-        senateNumber: string | null;
-        senateYear: number | null;
-      }
-    | null
-    | undefined,
+  bill: BillRegistration | null | undefined,
   chamber: VoteChamber,
 ): string | undefined {
   if (!bill) return undefined;
-  const plx =
-    bill.plxNumber && bill.plxYear
-      ? `PL-x ${bill.plxNumber}/${bill.plxYear}`
-      : undefined;
-  const senate =
-    bill.senateNumber && bill.senateYear
-      ? `L${bill.senateNumber}/${bill.senateYear}`
-      : undefined;
+  const { plx, senate } = billReferences(bill);
   return chamber === "senat" ? (senate ?? plx) : (plx ?? senate);
 }
 
@@ -896,11 +895,12 @@ function classifyBillTypeFromText(
  * by generalising from a handful of rows ordered by key instead of classifying
  * the whole population. The counts above are the whole population.
  *
- * Bills with no server classification (22,706) keep the text rule unchanged.
+ * Bills with no server classification (22,706) keep the text rule, except where
+ * the page itself lists members as initiators: those are never the Government's
+ * (PARL-EBJ4; the Chamber prints "Proiect de Lege" on members' bills too).
  */
-function classifyBillType(
-  raw: Pick<RawParliamentBillSummary, "billType" | "title" | "initiatorType">,
-): BillType {
+function classifyBillType(raw: BillSummarySource): BillType {
+  if (raw.initiators?.length) return "parlamentar";
   const fromText = classifyBillTypeFromText(raw.billType, raw.title);
   // Only reachable now for a title that LEADS with the ordinance form, i.e. one
   // bill in the live corpus. "More specific and true" beats "less specific and
@@ -993,8 +993,11 @@ function billYear(raw: RawParliamentBillSummary): number {
   return raw.plxYear ?? raw.senateYear ?? new Date().getFullYear();
 }
 
+/** A bill's summary fields; a bill read on its own page also brings its listed initiators. */
+type BillSummarySource = RawParliamentBillSummary & Partial<Pick<RawParliamentBillDetail, "initiators">>;
+
 export function mapBillSummary(
-  raw: RawParliamentBillSummary,
+  raw: BillSummarySource,
   events?: readonly RawParliamentBillEvent[],
 ): ParliamentBillSummary {
   const originatingChamber = deriveOriginatingChamber(raw);
@@ -1025,9 +1028,13 @@ export function mapBillSummary(
     (events && events.length > 0 ? latestEventDate(events) : null) ??
     undefined;
 
+  const { plx, senate } = billReferences(raw);
+  const references = [plx, senate].filter((reference) => reference !== undefined);
+
   return ParliamentBillSummarySchema.parse({
     billId: raw.billKey,
     number: billNumber(raw),
+    ...(references.length > 0 ? { references } : {}),
     title: raw.title ?? UNTITLED,
     ...(raw.title == null ? { titleMissing: true } : {}),
     billType: classifyBillType(raw),
@@ -1245,12 +1252,22 @@ const NO_PROMULGATION_DAY: ReadonlySet<string> = new Set(["undated_decree", "no_
  * A day counts only in the law's own year or in the December before it (laws 1 to 9 of 1998 were signed in December
  * 1997): the source prints a few in a wrong year (Law 6/2016), and then the page says nothing at all. The missing day
  * is said only of a bill that has steps from the Chamber.
+ *
+ * This line stands only on the law's listed record: the two chambers print different days for 3% of the laws, and a law
+ * has one day. The steps keep each chamber's own day, with its source.
  */
 function promulgationOf(
-  raw: Pick<RawParliamentBillDetail, "billKey" | "dossierBillKeys" | "finalLawYear" | "promulgatedAt" | "promulgatedAtBasis">,
-): Pick<ParliamentBillLawMilestone, "promulgatedAt" | "promulgationDayMissing"> {
+  raw: Pick<RawParliamentBillDetail, "billKey" | "canonicalBillKey" | "dossierBillKeys" | "finalLawYear" | "promulgatedAt" | "promulgatedAtBasis">,
+): Pick<ParliamentBillLawMilestone, "promulgatedAt" | "promulgatedAtSource" | "promulgationDayMissing"> {
   const { promulgatedAt: day, finalLawYear: year } = raw;
-  if (day) return year != null && (day.startsWith(`${year}-`) || day.startsWith(`${year - 1}-12-`)) ? { promulgatedAt: day } : {};
+  if (raw.canonicalBillKey && raw.canonicalBillKey !== raw.billKey) return {};
+  if (day) {
+    if (year == null || !(day.startsWith(`${year}-`) || day.startsWith(`${year - 1}-12-`))) return {};
+    // The record whose step gave the day: this one, or the other chamber's.
+    const twin = raw.dossierBillKeys?.find((key) => key !== raw.billKey);
+    const source = { decree_event: raw.billKey, twin_decree_event: twin }[raw.promulgatedAtBasis ?? ""];
+    return { promulgatedAt: day, ...(source ? { promulgatedAtSource: source.startsWith("senat:") ? "senat" : "camera" } : {}) };
+  }
   const hasChamberSteps = (raw.dossierBillKeys ?? [raw.billKey]).some((key) => !key.startsWith("senat:"));
   return hasChamberSteps && NO_PROMULGATION_DAY.has(raw.promulgatedAtBasis ?? "") ? { promulgationDayMissing: true } : {};
 }
@@ -1268,7 +1285,6 @@ export function mapBillDetail(
   const dossierBillIds = raw.dossierBillKeys ?? [raw.billKey];
   const timeline = buildBillTimeline(raw.events, dossierBillIds, raw.billKey);
 
-  const initiator = raw.initiators[0];
   // A parliamentary bill whose initiators we could not RESOLVE to member rows is
   // still a parliamentary bill. It used to fall through to the `guvern` arm and
   // print "Guvernul României" — naming the wrong initiator on 1,244 live bills
@@ -1278,12 +1294,10 @@ export function mapBillDetail(
     summary.billType === "parlamentar"
       ? {
           type: "parlamentar" as const,
-          ...(initiator
-            ? {
-                memberId: initiator.mandateKey,
-                memberName: initiator.fullName ?? undefined,
-              }
-            : {}),
+          memberCount: raw.initiators.length,
+          members: raw.initiators
+            .slice(0, 3)
+            .flatMap(({ mandateKey, fullName }) => (fullName ? [{ memberId: mandateKey, memberName: fullName }] : [])),
         }
       : summary.billType === "cetateni"
         ? {
@@ -1319,6 +1333,14 @@ export function mapBillDetail(
     ? mapBillAiMetadata(raw.aiMetadata)
     : undefined;
 
+  const relatedVotes = mapBillRelatedVotes(raw);
+  const currentText = currentBillText({
+    events: raw.events,
+    isLaw: Boolean(raw.finalLawNumber),
+    carriedFinalVoteDays: relatedVotes.flatMap((vote) =>
+      vote.linkRole === "final_adoption" && vote.outcome === "adoptat" && vote.heldAt ? [vote.heldAt.slice(0, 10)] : [],
+    ),
+  });
   const governmentRegistration = buildGovernmentRegistration(raw);
   // Kept as OUR classification with the rule that produced it, separately from
   // `billType` — which the same value now drives, but which the page prints as
@@ -1371,9 +1393,10 @@ export function mapBillDetail(
             ]
           : [];
       }),
+    ...(absoluteUrl(currentText?.url) ? { currentText } : {}),
     timeline,
     ...(lawMilestone ? { lawMilestone } : {}),
-    relatedVotes: mapBillRelatedVotes(raw),
+    relatedVotes,
     // Server-merged twin-pair dossier keys (requested view first); falls back
     // to the single requested key on servers without the field yet.
     dossierBillIds,
@@ -1659,13 +1682,13 @@ function buildBillTimeline(
 // ── member profile (speeches / questions / initiatives → UI shape) ──────────
 
 /**
- * Whether an answer is recorded, from the evidence of our reading. Nothing is said of a question not read, or not read
- * whole, nor of a political declaration, which the Senate lists with the questions and which asks for no answer.
+ * That an answer is recorded, from the evidence of our reading. Without one nothing is said: most pages are read within
+ * days of the question, before an answer is due, and the API does not serve the day of the reading. Nor is anything
+ * said of a political declaration, which the Senate lists with the questions and which asks for no answer.
  */
 function questionStatus(controlType: string | null | undefined, evidence: string | null | undefined): Pick<MemberWrittenQuestion, "status"> {
   if (controlType === "political_declaration") return {};
   if (evidence === "observed_response") return { status: "raspuns" };
-  if (evidence === "no_response_observed") return { status: "fara_raspuns_inregistrat" };
   return {};
 }
 

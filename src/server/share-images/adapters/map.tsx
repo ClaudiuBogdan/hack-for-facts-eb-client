@@ -17,12 +17,13 @@ export async function loadMapShare({ params: { publicId }, signal }: {
   readonly params: { readonly publicId: string }
   readonly signal: AbortSignal
 }): Promise<MapShareData | null> {
-  const payload = await fetchPublicMapPayload(publicId, signal).catch((error: unknown) => {
+  const payload = await fetchPublicMapPayload(publicId, { signal }).catch((error: unknown) => {
     if (error instanceof AdvancedMapAnalyticsApiError && NO_PUBLIC_MAP.has(error.status)) return null
     throw error
   })
   if (payload === null) return null
-  const map = decodePublicMapPayload(payload)
+  // Whole: a map without its figures would be kept as its picture, an empty country.
+  const map = decodePublicMapPayload(payload, { whole: true })
   if (map.publicId !== publicId || signal.aborted) return null
   const config = map.lastSnapshot.config
   const title = [...publicMapHeadOf(map)?.title ?? ''].slice(0, NAME_CHARACTERS).join('')

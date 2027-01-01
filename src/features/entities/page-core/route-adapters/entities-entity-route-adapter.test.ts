@@ -274,6 +274,7 @@ describe('normalizeEntitiesEntityRouteView', () => {
   it('keeps the public-enterprises and PNRR views, and still sends an unknown view to the main one', () => {
     expect(normalizeEntitiesEntityRouteView('public-enterprises')).toBe('public-enterprises')
     expect(normalizeEntitiesEntityRouteView('pnrr')).toBe('pnrr')
+    expect(normalizeEntitiesEntityRouteView('audit-reports')).toBe('audit-reports')
     expect(normalizeEntitiesEntityRouteView('nothing-like-it')).toBe('main-info')
   })
 })

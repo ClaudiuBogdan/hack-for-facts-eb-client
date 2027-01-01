@@ -13,10 +13,10 @@ import { stopCounting } from '@/features/landing/components/count-up'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { useAnalyticsState } from '@/features/national-budget/analytics/hooks/use-analytics-state'
 import { useBudgetFigures } from '@/features/national-budget/analytics/hooks/use-budget-lines'
-import { approvedRecordsOptions, approvedTotalsOptions, executionGridOptions, observationsOptions, useApprovedSeries, useExecutionGrid, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
-import { type BarPoint, cellsOf, creditTypeOf, editionOf, focusOf, gdpShares, itemsOf, labelOf, largestShare, pointsOf, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
+import { approvedRecordsOptions, approvedTotalsOptions, executionGridOptions, observationsOptions, useApprovedSeries, usePrintedAnnex, usePrintedAuthorities, useExecutionGrid, useNationalCatalog } from '@/features/national-budget/analytics/hooks/use-national-budget-analytics'
+import { type BarPoint, visibleEditionIds, cellsOf, comparisonInput, creditTypeOf, editionOf, focusOf, gdpShares, itemsOf, labelOf, largestShare, pointsOf, yearsInput } from '@/features/national-budget/analytics/lib/analytics-data'
 import { inSentence, moneyText, monthText, shortName } from '@/features/national-budget/analytics/lib/analytics-format'
-import { TABS, itemOfRand, type AdvancedState, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
+import { TABS, usesPrintedAmounts, itemOfRand, type AdvancedState, type Tip } from '@/features/national-budget/analytics/lib/analytics-state'
 import { approvedStatusText, budgetPhrase, budgetWhen, changeOf, chapterLabel, componentLabel, cumulativeOf, type ExecPeriod, execPeriodOf, FUND_OF, fundLabel, headlineParts, headlineText, isExecution, lastCompleteYear, lawText, periodText, populationLabel, previousText, SECTION_OF, shareOf, SPENDING_TOTAL_OF, TOP_DEPTH, yearsOfLaw } from '@/features/national-budget/analytics/lib/analytics-view'
 import { absDecimal, exactFigure, isNegative, plotOf, thousandToLei } from '@/features/national-budget/analytics/lib/exact'
 import { SECTION_ROOT, cutLines } from '@/features/national-budget/analytics/lib/lines'
@@ -31,7 +31,8 @@ import { BudgetCategoriesAnswer, BudgetTimeAnswer, BudgetYears, BudgetsAnswer } 
 import { ContentsSheet, SearchButton } from './analytics-contents'
 import { AnswerBar, FiltersButton, FilterSheet, LawYearMenu, PeriodMenu, QuestionsMenu, Trail } from './analytics-controls'
 import { CategoriesAnswer, TimeAnswer } from './analytics-execution'
-import { AuthoritiesAnswer, ChaptersAnswer, EditionsAnswer, FundsAnswer } from './analytics-law'
+import { printedAmount } from '../lib/printed-annex'
+import { AuthoritiesAnswer, ChaptersAnswer, EditionsAnswer, FundsAnswer, PrintedChapters, PrintedAuthorities, PrintedFunds } from './analytics-law'
 import { BandRead, NotesMarker, ShareIcon, TablePending, Unavailable } from './analytics-parts'
 import { PeriodBars } from './analytics-period-bars'
 
@@ -110,7 +111,7 @@ function Advanced({ state, set }: { readonly state: AdvancedState; readonly set:
   useBarHeight(page, bar)
   return (
     <div ref={page} className="relative w-full overflow-x-clip bg-background [--bar-h:2.8rem] sm:[--bar-h:2.75rem]">
-      <Head state={state} catalog={catalog} period={period} asked={asked} edition={edition} lawYear={lawYear} onChange={move} onFilters={() => setFilters(true)} />
+      <Head state={state} catalog={catalog} period={period} asked={asked} edition={edition} lawYear={lawYear} onChange={move} onFilters={() => setFilters(true)} onContents={() => setContents(true)} />
       <PopulationNav barRef={bar} state={state} onChange={move} onSearch={() => setContents(true)} />
       <FiguresRead model={shown} stale={stale} />
       <AnswerSection live={model} shown={shown} stale={stale} />
@@ -338,6 +339,7 @@ function Head({
   lawYear,
   onChange,
   onFilters,
+  onContents,
 }: {
   readonly state: AdvancedState
   readonly catalog: BudgetNationalCatalog
@@ -347,6 +349,7 @@ function Head({
   readonly lawYear: number
   readonly onChange: (patch: Partial<AdvancedState>) => void
   readonly onFilters: () => void
+  readonly onContents: () => void
 }) {
   const execution = isExecution(state.tip)
   const coverage = catalog.execution.coverage
@@ -356,11 +359,14 @@ function Head({
   return (
     <section className="relative border-b" aria-labelledby="budget-advanced-title">
       <TwoLayerLattice idPrefix="budget-advanced-head" />
-      <RuledFrame className="py-10 sm:py-12 lg:py-14">
+      <RuledFrame className="py-7 sm:py-9 lg:py-10">
         <CornerTicks />
         <div className="flex items-center justify-between gap-4">
           <MonoLabel className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <Link to="/national-budget" search={((previous: Record<string, unknown>) => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})) as never} className="group inline-flex items-center gap-1.5 hover:text-foreground">
+            <Link to="/national-budget" search={((previous: Record<string, unknown>) => ({
+                ...(typeof previous.lang === 'string' ? { lang: previous.lang } : {}),
+                ...(execution && state.perioada ? { an: yearOf(period.label) } : {}),
+              })) as never} className="group inline-flex items-center gap-1.5 hover:text-foreground">
               <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
               <span>{t`Bugetul național`}</span>
             </Link>
@@ -372,7 +378,7 @@ function Head({
           <span className="hidden text-xs text-muted-foreground sm:inline">{fresh}</span>
         </div>
         <p className="mt-2 text-right text-xs text-muted-foreground sm:hidden">{fresh}</p>
-        <Headline state={state} catalog={catalog} period={execution ? period : null} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} />
+        <Headline state={state} catalog={catalog} period={execution ? period : null} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} onContents={onContents} />
         {/* The period (or the law's year) opens the row under the question, as on the other analysis pages. */}
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           {execution ? (
@@ -401,6 +407,7 @@ function Headline({
   lawYear,
   onChange,
   onFilters,
+  onContents,
 }: {
   readonly state: AdvancedState
   readonly catalog: BudgetNationalCatalog
@@ -409,15 +416,17 @@ function Headline({
   readonly lawYear: number
   readonly onChange: (patch: Partial<AdvancedState>) => void
   readonly onFilters: () => void
+  readonly onContents: () => void
 }) {
   if (state.tip === 'ministere' && state.dupa === 'aprobat' && state.rand && edition) {
     // The ministry's name is a read of its own, in its own boundary: while it reads, or if it fails, the question names the code.
+    const Name = usesPrintedAmounts(state) ? PrintedAuthorityHeadline : AuthorityHeadline
     const byCode = (
-      <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: t`ordonatorul cu codul ${state.rand}` })} onChange={onChange} onFilters={onFilters} />
+      <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: t`ordonatorul cu codul ${state.rand}` })} onChange={onChange} onFilters={onFilters} onContents={onContents} />
     )
     return (
       <BandRead fallback={byCode} quiet={byCode} resetKey={`${edition.id}|${state.credite}`}>
-        <AuthorityHeadline state={state} catalog={catalog} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} />
+        <Name state={state} catalog={catalog} edition={edition} lawYear={lawYear} onChange={onChange} onFilters={onFilters} onContents={onContents} />
       </BandRead>
     )
   }
@@ -438,6 +447,7 @@ function Headline({
       })}
       onChange={onChange}
       onFilters={onFilters}
+      onContents={onContents}
     />
   )
 }
@@ -449,6 +459,12 @@ function Headline({
  * name shown until the new read is in (another ministry of the same law is
  * already in the read).
  */
+function PrintedAuthorityHeadline({ state, edition, lawYear, onChange, onFilters, onContents }: Parameters<typeof AuthorityHeadline>[0]) {
+  const annex = usePrintedAuthorities(edition)
+  const name = annex?.authorities.find((row) => row.authority.code === state.rand)?.authority.name ?? t`ordonatorul cu codul ${state.rand ?? ''}`
+  return <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: name })} onChange={onChange} onFilters={onFilters} onContents={onContents} />
+}
+
 function AuthorityHeadline({
   state,
   catalog,
@@ -456,6 +472,7 @@ function AuthorityHeadline({
   lawYear,
   onChange,
   onFilters,
+  onContents,
 }: {
   readonly state: AdvancedState
   readonly catalog: BudgetNationalCatalog
@@ -463,6 +480,7 @@ function AuthorityHeadline({
   readonly lawYear: number
   readonly onChange: (patch: Partial<AdvancedState>) => void
   readonly onFilters: () => void
+  readonly onContents: () => void
 }) {
   const client = useQueryClient()
   const editionId = useDeferredValue(edition.id)
@@ -471,17 +489,19 @@ function AuthorityHeadline({
     approvedTotalsOptions(client, catalog.snapshots.approved, { totals: ['AUTHORITY_EXPENDITURE_5001'], editionIds: [editionId], creditTypes: [credit], measures: ['APPROVED'] }),
   )
   const name = cells.find((cell) => cell.authority?.code === state.rand)?.authority?.name ?? t`ordonatorul cu codul ${state.rand ?? ''}`
-  return <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: name })} onChange={onChange} onFilters={onFilters} />
+  return <HeadlineText parts={headlineParts({ state, period: null, rowLabel: null, lawYear, authorityName: name })} onChange={onChange} onFilters={onFilters} onContents={onContents} />
 }
 
 function HeadlineText({
   parts,
   onChange,
   onFilters,
+  onContents,
 }: {
   readonly parts: ReturnType<typeof headlineParts>
   readonly onChange: (patch: Partial<AdvancedState>) => void
   readonly onFilters: () => void
+  readonly onContents: () => void
 }) {
   const text = headlineText(parts)
   const { box, title } = useFittedHeadline(text)
@@ -495,7 +515,7 @@ function HeadlineText({
             ) : part.role === 'row' || part.role === 'budget' ? (
               // The ✕ is a badge on the phrase's corner, out of the sentence: shown on hover or focus, always on a touch screen.
               <span className="group/phrase relative">
-                <Phrase onClick={onFilters}>{part.text}</Phrase>
+                <Phrase onClick={part.role === 'row' ? onContents : onFilters}>{part.text}</Phrase>
                 <button
                   type="button"
                   onClick={() => onChange(part.role === 'budget' ? { buget: null } : { rand: null })}
@@ -540,9 +560,9 @@ function PopulationNav({
   // Under the sidebar (z-40), which widens over the page on hover: at the same z-index the bar, later in the document, covered it.
   return (
     <nav ref={barRef} aria-label={t`Ce citești`} className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
-      <RuledFrame className="flex items-center gap-2 py-0 sm:gap-6">
+      <RuledFrame className="flex items-center gap-1 py-0 lg:gap-6">
         <SearchButton onClick={onSearch} className="order-last border-l pl-1 sm:order-first sm:border-l-0" />
-        <ol className="grid min-w-0 flex-1 grid-cols-5 sm:ml-auto sm:flex sm:flex-none sm:gap-6">
+        <ol className="flex min-w-0 flex-1 justify-between gap-1 sm:ml-auto sm:gap-2 lg:flex-none lg:gap-6">
           {ORDER.map((tip) => {
             const active = state.tip === tip
             const Icon = ICONS[tip]
@@ -553,12 +573,12 @@ function PopulationNav({
                   aria-pressed={active}
                   onClick={() => onChange({ tip })}
                   className={cn(
-                    'flex h-full min-h-11 w-full flex-col items-center gap-1 border-b-2 py-2 text-center text-[0.6875rem] leading-tight sm:text-left transition-colors sm:w-auto sm:flex-row sm:items-center sm:gap-2 sm:py-0 sm:text-sm',
+                    'flex h-full min-h-11 w-full flex-col items-center gap-1 border-b-2 py-2 text-center text-[0.6875rem] leading-tight transition-colors min-[400px]:text-xs md:w-auto md:flex-row md:gap-1.5 md:py-0 md:text-left md:text-[13px] lg:text-sm',
                     active ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <Icon className={cn('size-4 shrink-0', active && 'text-primary')} aria-hidden="true" />
-                  {populationLabel(tip)}
+                  <span className="max-w-[4.2rem] [overflow-wrap:anywhere] md:max-w-none">{populationLabel(tip)}</span>
                 </button>
               </li>
             )
@@ -669,7 +689,9 @@ function Figures(props: {
     ) : state.tip === 'sold' ? (
       <BalanceFigures {...props} />
     ) : props.edition ? (
-      state.tip === 'ministere' ? (
+      usesPrintedAmounts(state) && !props.edition.hasConflictingInterpretations ? (
+        state.tip === 'ministere' ? <PrintedAuthorityFigures edition={props.edition} state={state} /> : <PrintedFigures edition={props.edition} state={state} />
+      ) : state.tip === 'ministere' ? (
         <AuthorityFigures {...props} edition={props.edition} />
       ) : (
         <LawFigures {...props} edition={props.edition} />
@@ -710,11 +732,7 @@ function SectionFigures({ catalog, period, tip }: { readonly catalog: BudgetNati
   const before = shiftYears(period.label, -1)
   const [{ data: grid }, { data: gdp }] = useSuspenseQueries({
     queries: [
-      executionGridOptions(client, snapshot, {
-        itemIds,
-        basis: period.basis,
-        period: { type: period.type, dates: [before, period.label] },
-      }),
+      executionGridOptions(client, snapshot, comparisonInput(catalog, itemIds, period)),
       observationsOptions(client, snapshot, {
         months: [period.releaseMonth],
         components: ['general_consolidated_budget'],
@@ -783,11 +801,7 @@ function BalanceFigures({ catalog, period }: { readonly catalog: BudgetNationalC
   const itemIds = itemsOf(catalog, 'sold')
   const [{ data: grid }, { data: gdp }] = useSuspenseQueries({
     queries: [
-      executionGridOptions(client, snapshot, {
-        itemIds,
-        basis: period.basis,
-        period: { type: period.type, dates: [before, period.label] },
-      }),
+      executionGridOptions(client, snapshot, comparisonInput(catalog, itemIds, period)),
       observationsOptions(client, snapshot, {
         months: [period.releaseMonth],
         components: ['general_consolidated_budget'],
@@ -811,6 +825,22 @@ function BalanceFigures({ catalog, period }: { readonly catalog: BudgetNationalC
   const cover = revenue !== null && spending !== null ? shareOf(revenue, spending) : null
   if (cover !== null) facts.push(percent('cover', cover, t`Veniturile acoperă`, t`din cheltuieli`, 1))
   return <Band facts={facts} empty={t`Buletinele nu au o valoare pentru ${when}.`} />
+}
+
+function PrintedFigures({ edition, state }: { readonly edition: BudgetApprovedEdition; readonly state: AdvancedState }) {
+  const annex = usePrintedAnnex(edition, state.fond)
+  if (!annex) return null
+  const year = edition.budgetYear
+  const approved = printedAmount(annex.total, year)
+  const revenue = printedAmount(annex.revenue, year)
+  const balance = printedAmount(annex.balance, year)
+  const next = annex.years.includes(year + 1) ? printedAmount(annex.total, year + 1) : null
+  const facts: HubFact[] = []
+  if (approved !== null) add(facts, money('spending', thousandToLei(approved), t`Cheltuieli aprobate`, fundLabel(state.fond)))
+  if (revenue !== null) add(facts, money('revenue', thousandToLei(revenue), t`Venituri prevăzute`, fundLabel(state.fond)))
+  if (balance !== null) add(facts, money('balance', absDecimal(thousandToLei(balance)), isNegative(balance) ? t`Deficit prevăzut` : t`Excedent prevăzut`, fundLabel(state.fond)))
+  if (next !== null) add(facts, money('next', thousandToLei(next), t`Estimare pentru ${year + 1}`, lawText(year)))
+  return <Band facts={facts} empty={t`Nu am putut verifica sumele din această anexă.`} />
 }
 
 function LawFigures({ catalog, state, edition }: { readonly catalog: BudgetNationalCatalog; readonly state: AdvancedState; readonly edition: BudgetApprovedEdition }) {
@@ -868,6 +898,30 @@ function AuthorityFigures({ catalog, state, edition }: { readonly catalog: Budge
   const rows = approved
     .flatMap((cell) => (cell.authority ? [{ code: cell.authority.code, name: cell.authority.name, status: cell.status, lei: plotOf(cell.value), exact: cell.value }] : []))
     .sort((a, b) => (b.lei ?? -Infinity) - (a.lei ?? -Infinity))
+  return authorityBand(state, year, rows, approvedTotal, next, (code) => ahead.find((cell) => cell.authority?.code === code)?.value ?? null)
+}
+
+function PrintedAuthorityFigures({ edition, state }: { readonly edition: BudgetApprovedEdition; readonly state: AdvancedState }) {
+  const annex = usePrintedAuthorities(edition)
+  if (!annex) return null
+  const year = edition.budgetYear
+  const rows = annex.authorities.map((record) => {
+    const exact = thousandToLei(printedAmount(record, year)!)
+    return { code: record.authority.code, name: record.authority.name, status: 'AVAILABLE' as const, exact, lei: plotOf(exact) }
+  }).sort((a, b) => (b.lei ?? -Infinity) - (a.lei ?? -Infinity))
+  const next = annex.years.includes(year + 1) ? printedAmount(annex.total, year + 1) : null
+  return authorityBand(state, year, rows, thousandToLei(printedAmount(annex.total, year)!), next === null ? null : thousandToLei(next), (code) => {
+    if (next === null) return null
+    const value = printedAmount(annex.authorities.find((row) => row.authority.code === code), year + 1)
+    return value === null ? null : thousandToLei(value)
+  })
+}
+
+function authorityBand(
+  state: AdvancedState, year: number,
+  rows: readonly { readonly code: string; readonly name: string; readonly exact: string | null; readonly status: BudgetApprovedStatus }[],
+  approvedTotal: string | null, next: string | null, forecast: (code: string) => string | null,
+) {
   const empty = t`Legea pe ${year} nu are ordonatori în date.`
   const facts: HubFact[] = []
   const opened = state.rand ? rows.findIndex((row) => row.code === state.rand) : -1
@@ -880,7 +934,7 @@ function AuthorityFigures({ catalog, state, edition }: { readonly catalog: Budge
     const share = shareOf(own.exact, approvedTotal)
     if (share !== null && approvedTotal !== null) facts.push(percent('share', share, t`Din bugetul de stat`, moneyText(approvedTotal), 1))
     facts.push({ key: 'rank', value: opened + 1, digits: 0, label: t`Locul între ordonatori`, note: t`din ${rows.length}, după suma aprobată`, link: asIs })
-    const estimate = ahead.find((cell) => cell.authority?.code === own.code)?.value ?? null
+    const estimate = forecast(own.code)
     if (estimate !== null) add(facts, money('next', estimate, t`Estimare pentru ${year + 1}`, t`${name}, din ${lawText(year)}`))
     return <Band facts={facts} empty={empty} />
   }
@@ -931,7 +985,7 @@ function Answer({
     if (state.dupa === 'timp') return <TimeAnswer state={state} catalog={catalog} period={period} onChange={onChange} titleId="budget-advanced-title" />
     return <CategoriesAnswer state={state} catalog={catalog} period={period} onChange={onChange} />
   }
-  if (!edition && state.tip === 'lege' && state.dupa === 'legi') return <EditionsAnswer state={state} catalog={catalog} lawYear={lawYear} onChange={onChange} />
+  if (!edition && catalog.approved.editions.length && state.tip === 'lege' && state.dupa === 'legi') return <EditionsAnswer state={state} catalog={catalog} lawYear={lawYear} onChange={onChange} />
   if (!edition) {
     // The figures above already say the year asked has no law: the answer is the way to the newest one.
     const newest = yearsOfLaw(catalog.approved.editions)[0]
@@ -955,6 +1009,12 @@ function Answer({
   // one way; the totals already answer such a cell as ambiguous.
   if (edition.hasConflictingInterpretations && ((state.tip === 'ministere' && state.rand) || (state.tip === 'lege' && state.dupa === 'capitole'))) {
     return <Unavailable>{t`Legea pe ${edition.budgetYear}: ${approvedStatusText('AMBIGUOUS')}.`}</Unavailable>
+  }
+  if (usesPrintedAmounts(state)) {
+    if (edition.hasConflictingInterpretations) return <Unavailable>{approvedStatusText('AMBIGUOUS')}</Unavailable>
+    if (state.tip === 'ministere') return <PrintedAuthorities state={state} edition={edition} onChange={onChange} />
+    if (state.dupa === 'fonduri') return <PrintedFunds state={state} edition={edition} />
+    return <PrintedChapters state={state} edition={edition} onChange={onChange} />
   }
   if (state.tip === 'ministere') return <AuthoritiesAnswer state={state} catalog={catalog} edition={edition} onChange={onChange} />
   if (state.dupa === 'legi') return <EditionsAnswer state={state} catalog={catalog} lawYear={lawYear} onChange={onChange} />
@@ -999,7 +1059,7 @@ function YearsBand({
             ) : execution ? (
               <ExecutionYears state={state} catalog={catalog} period={period} onChange={onChange} titleId={titleId} />
             ) : (
-              <LawYears state={state} lawYears={lawYears} lawYear={lawYear} onChange={onChange} titleId={titleId} />
+              lawYears.length === 0 ? <Unavailable>{noLawText(state.an)}</Unavailable> : <LawYears editions={catalog.approved.editions} state={state} lawYears={lawYears} lawYear={lawYear} onChange={onChange} titleId={titleId} />
             )}
           </KeptRead>
         </div>
@@ -1038,6 +1098,7 @@ function ExecutionYears({
 }
 
 function LawYears({
+  editions,
   state,
   lawYears,
   lawYear,
@@ -1045,6 +1106,7 @@ function LawYears({
   titleId,
 }: {
   readonly state: AdvancedState
+  readonly editions: readonly BudgetApprovedEdition[]
   /** The laws the catalog holds: the bars run over their years. */
   readonly lawYears: readonly number[]
   readonly lawYear: number
@@ -1054,7 +1116,7 @@ function LawYears({
   const fund = state.tip === 'ministere' ? 'stat' : state.fond
   const total = state.tip !== 'ministere' && state.linie === 'venituri' ? 'REVENUE_TOTAL' : SPENDING_TOTAL_OF[fund]
   const series = useApprovedSeries({
-    axis: { ownYearApprovals: {} },
+    axis: { ownYearApprovals: { editionIds: visibleEditionIds(editions) } },
     fund: FUND_OF[fund],
     total,
     ...(total === 'REVENUE_TOTAL' ? {} : { creditType: creditTypeOf(state) }),
@@ -1062,19 +1124,24 @@ function LawYears({
   })
   const chart = toAnalyticsSeries('approved', series)
   const points: BarPoint[] = series.periods.map((item) => {
-    const exact = chart.pointDetails[item.date]?.exact ?? null
+    // A series can cover years between the visible editions. Match its ID,
+    // even when a proposal and a law have the same budget year.
+    const rejected = item.status === 'AVAILABLE' && !editions.some((edition) => edition.id === item.edition?.id && edition.budgetYear === Number(item.date))
+    const exact = rejected ? null : chart.pointDetails[item.date]?.exact ?? null
     return {
       label: item.date,
       value: plotOf(exact),
       exact,
-      gap: exact ? undefined : approvedGap(item.status),
+      gap: exact ? undefined : approvedGap(rejected ? 'AMBIGUOUS' : item.status),
       title: t`${lawText(Number(item.date))}, aprobat pentru ${item.date}`,
     }
   })
   return (
     <PeriodBars
       points={points}
-      caption={t`${inSentence(fundLabel(fund))}, ${total === 'REVENUE_TOTAL' ? t`venituri prevăzute` : t`cheltuieli aprobate`} de legea fiecărui an`}
+      caption={usesPrintedAmounts(state) && total !== 'REVENUE_TOTAL'
+        ? `${inSentence(fundLabel(fund))}, ${state.credite === 'angajament' ? t`credite de angajament` : t`credite bugetare`}. ${t`Graficul compară doar anii în care legea precizează tipul creditelor. Sumele din 2016 și 2017 apar separat, în tabele.`}`
+        : t`${inSentence(fundLabel(fund))}, ${total === 'REVENUE_TOTAL' ? t`venituri prevăzute` : t`cheltuieli aprobate`} de legea fiecărui an`}
       selected={String(lawYear)}
       onSelect={(label) => onChange({ an: Number(label), rand: null })}
       labelledBy={titleId}
@@ -1130,7 +1197,7 @@ function Pending({ state }: { readonly state: AdvancedState }) {
   return (
     <div aria-busy="true">
       <section className="relative border-b">
-        <RuledFrame className="py-10 sm:py-12 lg:py-14">
+        <RuledFrame className="py-7 sm:py-9 lg:py-10">
           <MonoLabel className="text-muted-foreground">{t`Bugetul național / Analize avansate`}</MonoLabel>
           <h1 className="mt-6 text-3xl font-extrabold tracking-tighter text-foreground sm:mt-8 sm:text-5xl">
             <Bone className="w-4/5" />
