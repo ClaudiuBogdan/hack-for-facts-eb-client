@@ -120,7 +120,7 @@ const PAGES = ([
   ['/national-budget/analytics', 'general'],
   ['/pnrr/proiecte/pnrr-project-v1%3Aexemplu', 'general'],
   // A release the source holds back has no card; one not read in time leaves the page its own (below).
-  ['/pnrr', 'general', { seeded: true, head: { releaseId: 'pnrr-release-v1:exemplu', releaseState: 'abstained', mipeProjectsAsOf: null, ordsPaymentsCaptureAsOf: null, reportedProjectCount: null } }],
+  ['/pnrr', 'general', { seeded: true, head: { releaseId: 'pnrr-release-v1:exemplu', releaseState: 'abstained', mipeProjectsAsOf: null, ordsPaymentsCaptureAsOf: null } }],
 ] as readonly (readonly [href: string, card: ShareCardId, loaderData?: unknown])[]).map(([href, card, loaderData]) => ({ href, card, loaderData }))
 
 describe('the share picture in the server’s head', () => {
