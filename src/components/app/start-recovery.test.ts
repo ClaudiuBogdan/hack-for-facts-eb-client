@@ -9,17 +9,17 @@ describe('startRecoveryScript', () => {
   let stop: () => void = () => undefined
 
   function load(href: string) {
-    vi.stubGlobal('location', { href, replace, reload })
+    vi.stubGlobal('location', { href, origin: new URL(href).origin, replace, reload })
     const add = vi.spyOn(window, 'addEventListener')
     window.eval(startRecoveryScript({ message: 'Pagina nu s-a încărcat complet.', reload: 'Reîncarcă pagina' }))
     const [type, listener, capture] = add.mock.calls[0]!
     add.mockRestore()
     stop = () => window.removeEventListener(type, listener as EventListener, capture as boolean)
   }
-  function fail(type = 'module') {
+  function fail(type = 'module', src: string | null = 'https://transparenta.eu/assets/index-X.js') {
     const script = document.createElement('script')
     script.type = type
-    script.setAttribute('src', '/assets/index-X.js')
+    if (src !== null) script.src = src
     document.body.append(script)
     script.dispatchEvent(new Event('error'))
   }
@@ -65,10 +65,24 @@ describe('startRecoveryScript', () => {
     expect(replace).toHaveBeenCalledOnce()
   })
 
-  it('does not reload offline, nor for a script that is not the page’s own start', () => {
+  it.each([
+    ['from another address', 'module', 'https://example.org/assets/index-X.js'],
+    ['from an address that only begins like ours', 'module', 'https://transparenta.eu.example.org/assets/index-X.js'],
+    ['of this address, outside /assets/', 'module', 'https://transparenta.eu/other/index-X.js'],
+    ['written into the page', 'module', null],
+    ['that is no module', 'text/javascript', 'https://transparenta.eu/assets/index-X.js'],
+  ])('does nothing for a script %s', (_what, type, src) => {
     load('https://transparenta.eu/')
-    fail('text/javascript')
+    fail(type, src)
+    expect(replace).not.toHaveBeenCalled()
     expect(document.querySelector('[role=alert]')).toBeNull()
+    // The page's one reload is still there for a start file.
+    fail()
+    expect(replace).toHaveBeenCalledOnce()
+  })
+
+  it('does not reload offline', () => {
+    load('https://transparenta.eu/')
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     fail()
     expect(replace).not.toHaveBeenCalled()
