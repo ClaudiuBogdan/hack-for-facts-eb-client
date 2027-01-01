@@ -13266,9 +13266,8 @@ msgstr "Arie"
 msgid "armata"
 msgstr "armata"
 
-#: src/components/commitments/CommitmentsTable.tsx:186
-msgid "Arrears"
-msgstr "Arierate"
+#~ msgid "Arrears"
+#~ msgstr "Arierate"
 
 #: src/features/legal/components/reader/legal-reader-toc.tsx:251
 msgid "Art."
@@ -14604,7 +14603,6 @@ msgstr "Capitol Bugetar"
 msgid "Budget credits"
 msgstr "Credite bugetare"
 
-#: src/components/commitments/CommitmentsTable.tsx:150
 #: src/components/commitments/DetailTable.tsx:590
 msgid "Budget Credits"
 msgstr "Credite Bugetare"
@@ -20160,9 +20158,8 @@ msgstr "Clasificația funcțională: pentru ce (învățământ, sănătate, ap�
 msgid "classification"
 msgstr "clasificare"
 
-#: src/components/commitments/CommitmentsTable.tsx:119
-msgid "Classification"
-msgstr "Clasificare"
+#~ msgid "Classification"
+#~ msgstr "Clasificare"
 
 #: src/components/common/classification-info-link.tsx:130
 #: src/components/common/classification-info-link.tsx:177
@@ -21021,7 +21018,6 @@ msgstr "Starea angajamentelor"
 msgid "Commitment Trends"
 msgstr "Tendințe angajamente"
 
-#: src/components/commitments/CommitmentsTable.tsx:159
 #: src/components/commitments/IntervalTable.tsx:137
 msgid "Commitments"
 msgstr "Angajamente"
@@ -42638,12 +42634,9 @@ msgstr "rândul {line}:"
 #~ msgid "Line Chart"
 #~ msgstr "Grafic linie"
 
-#: src/components/commitments/CommitmentsTable.tsx:71
-msgid "Line item disappeared - possible reclassification"
-msgstr "Element dispărut - posibilă reclasificare"
+#~ msgid "Line item disappeared - possible reclassification"
+#~ msgstr "Element dispărut - posibilă reclasificare"
 
-#: src/components/commitments/CommitmentsTable.tsx:295
-#: src/components/commitments/CommitmentsTable.tsx:402
 #: src/components/filters/EntityAnalyticsFilter.tsx:447
 msgid "Line Items"
 msgstr "Linii bugetare"
@@ -45885,11 +45878,8 @@ msgstr "Minoritățile naționale"
 #~ msgid "Minus operațiunile financiare"
 #~ msgstr "Minus operațiunile financiare"
 
-#: src/components/commitments/CommitmentsTable.tsx:70
 #: src/components/entities/views/ins-stats-view.formatters.ts:17
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-formatting.ts:11
-#: src/features/challenges/components/analysis/challenge-entity-anomaly-summary.tsx:36
-#: src/features/challenges/components/analysis/challenge-entity-anomaly-summary.tsx:59
 msgid "Missing"
 msgstr "Lipsă"
 
@@ -48443,9 +48433,8 @@ msgstr "Niciun grafic încă"
 msgid "No classifications found"
 msgstr "Nu au fost găsite clasificări"
 
-#: src/components/commitments/CommitmentsTable.tsx:287
-msgid "No commitment data available"
-msgstr "Nu există date despre angajamente"
+#~ msgid "No commitment data available"
+#~ msgstr "Nu există date despre angajamente"
 
 #: src/features/private-companies/components/search/private-company-search-page.tsx:280
 #~ msgid "No companies match these filters. Try a shorter name or remove a filter."
@@ -53552,10 +53541,9 @@ msgstr "Payload"
 
 #: src/components/commitments/CategoryChart.tsx:70
 #: src/components/commitments/CategoryChart.tsx:154
-#: src/components/commitments/commitments-trends.tsx:449
-#: src/components/commitments/CommitmentsTable.tsx:177
 #: src/components/commitments/LinearBudgetFlow.tsx:132
 #: src/components/commitments/LinearBudgetFlow.tsx:211
+#: src/components/commitments/commitments-trends.tsx:449
 msgid "Payments"
 msgstr "Plăți"
 
@@ -58790,7 +58778,6 @@ msgstr "Realizat {year}"
 #~ msgid "Realizat {year}, lei"
 #~ msgstr "Realizat {year}, lei"
 
-#: src/components/commitments/CommitmentsTable.tsx:168
 #: src/components/commitments/LinearBudgetFlow.tsx:205
 msgid "Receipts"
 msgstr "Recepții"
@@ -65032,7 +65019,6 @@ msgstr "Sosirile în structurile de cazare, 2018–2025, pentru țară sau pentr
 
 #: src/components/charts/components/filters-details/StaticSeriesFilter.tsx:31
 #: src/components/charts/components/series-config/StaticSeriesEditor.tsx:50
-#: src/components/commitments/CommitmentsTable.tsx:231
 #: src/components/commitments/IntervalTable.tsx:146
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1617
 msgid "Source"
@@ -72350,9 +72336,8 @@ msgstr "Utilități"
 msgid "Utilities & territory"
 msgstr "Utilități și administrarea teritoriului"
 
-#: src/components/commitments/CommitmentsTable.tsx:204
-msgid "Utilization"
-msgstr "Utilizare"
+#~ msgid "Utilization"
+#~ msgstr "Utilizare"
 
 #: src/components/sidebar/nav-user.tsx:41
 msgid "Utilizator"
@@ -73182,9 +73167,8 @@ msgstr "Valori pe localități și județe, publicate de un cititor pentru hăr�
 msgid "Values by UAT"
 msgstr "Valori pe UAT"
 
-#: src/components/commitments/CommitmentsTable.tsx:66
-msgid "Values decreased between months - possible correction or reclassification"
-msgstr "Valorile au scăzut între luni - posibilă corecție sau reclasificare"
+#~ msgid "Values decreased between months - possible correction or reclassification"
+#~ msgstr "Valorile au scăzut între luni - posibilă corecție sau reclasificare"
 
 #: src/features/ngos/registry/finder/finder-words.ts:91
 msgid "vânătoare și pescuit"
@@ -75377,14 +75361,11 @@ msgstr "Trimiterea ta a fost salvată și așteaptă verificarea."
 msgid "YoY"
 msgstr "YoY"
 
-#: src/features/challenges/components/analysis/challenge-entity-anomaly-summary.tsx:30
-#: src/features/challenges/components/analysis/challenge-entity-anomaly-summary.tsx:53
-msgid "YTD anomaly"
-msgstr "Anomalie YTD"
+#~ msgid "YTD anomaly"
+#~ msgstr "Anomalie YTD"
 
-#: src/components/commitments/CommitmentsTable.tsx:65
-msgid "YTD Anomaly"
-msgstr "Anomalie YTD"
+#~ msgid "YTD Anomaly"
+#~ msgstr "Anomalie YTD"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:286
 msgid "z"

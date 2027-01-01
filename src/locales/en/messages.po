@@ -13266,9 +13266,8 @@ msgstr "Area"
 msgid "armata"
 msgstr "the army"
 
-#: src/components/commitments/CommitmentsTable.tsx:186
-msgid "Arrears"
-msgstr "Arrears"
+#~ msgid "Arrears"
+#~ msgstr "Arrears"
 
 #: src/features/legal/components/reader/legal-reader-toc.tsx:251
 msgid "Art."
@@ -14604,7 +14603,6 @@ msgstr "Budget Chapter"
 msgid "Budget credits"
 msgstr "Budget credits"
 
-#: src/components/commitments/CommitmentsTable.tsx:150
 #: src/components/commitments/DetailTable.tsx:590
 msgid "Budget Credits"
 msgstr "Budget Credits"
@@ -20160,9 +20158,8 @@ msgstr "Functional classification: what for (education, health, defence). The ch
 msgid "classification"
 msgstr "classification"
 
-#: src/components/commitments/CommitmentsTable.tsx:119
-msgid "Classification"
-msgstr "Classification"
+#~ msgid "Classification"
+#~ msgstr "Classification"
 
 #: src/components/common/classification-info-link.tsx:130
 #: src/components/common/classification-info-link.tsx:177
@@ -21021,7 +21018,6 @@ msgstr "Commitment Health"
 msgid "Commitment Trends"
 msgstr "Commitment Trends"
 
-#: src/components/commitments/CommitmentsTable.tsx:159
 #: src/components/commitments/IntervalTable.tsx:137
 msgid "Commitments"
 msgstr "Commitments"
@@ -42642,12 +42638,9 @@ msgstr "line {line}:"
 #~ msgid "Line Chart"
 #~ msgstr "Line Chart"
 
-#: src/components/commitments/CommitmentsTable.tsx:71
-msgid "Line item disappeared - possible reclassification"
-msgstr "Line item disappeared - possible reclassification"
+#~ msgid "Line item disappeared - possible reclassification"
+#~ msgstr "Line item disappeared - possible reclassification"
 
-#: src/components/commitments/CommitmentsTable.tsx:295
-#: src/components/commitments/CommitmentsTable.tsx:402
 #: src/components/filters/EntityAnalyticsFilter.tsx:447
 msgid "Line Items"
 msgstr "Line Items"
@@ -45889,11 +45882,8 @@ msgstr "National minorities"
 #~ msgid "Minus operațiunile financiare"
 #~ msgstr "Minus financial operations"
 
-#: src/components/commitments/CommitmentsTable.tsx:70
 #: src/components/entities/views/ins-stats-view.formatters.ts:17
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-formatting.ts:11
-#: src/features/challenges/components/analysis/challenge-entity-anomaly-summary.tsx:36
-#: src/features/challenges/components/analysis/challenge-entity-anomaly-summary.tsx:59
 msgid "Missing"
 msgstr "Missing"
 
@@ -48447,9 +48437,8 @@ msgstr "No charts yet"
 msgid "No classifications found"
 msgstr "No classifications found"
 
-#: src/components/commitments/CommitmentsTable.tsx:287
-msgid "No commitment data available"
-msgstr "No commitment data available"
+#~ msgid "No commitment data available"
+#~ msgstr "No commitment data available"
 
 #: src/features/private-companies/components/search/private-company-search-page.tsx:280
 #~ msgid "No companies match these filters. Try a shorter name or remove a filter."
@@ -53556,10 +53545,9 @@ msgstr "Payload"
 
 #: src/components/commitments/CategoryChart.tsx:70
 #: src/components/commitments/CategoryChart.tsx:154
-#: src/components/commitments/commitments-trends.tsx:449
-#: src/components/commitments/CommitmentsTable.tsx:177
 #: src/components/commitments/LinearBudgetFlow.tsx:132
 #: src/components/commitments/LinearBudgetFlow.tsx:211
+#: src/components/commitments/commitments-trends.tsx:449
 msgid "Payments"
 msgstr "Payments"
 
@@ -58794,7 +58782,6 @@ msgstr "Actual {year}"
 #~ msgid "Realizat {year}, lei"
 #~ msgstr "Actual {year}, lei"
 
-#: src/components/commitments/CommitmentsTable.tsx:168
 #: src/components/commitments/LinearBudgetFlow.tsx:205
 msgid "Receipts"
 msgstr "Receipts"
@@ -65036,7 +65023,6 @@ msgstr "Arrivals at places to stay, 2018–2025, for the country or for a locali
 
 #: src/components/charts/components/filters-details/StaticSeriesFilter.tsx:31
 #: src/components/charts/components/series-config/StaticSeriesEditor.tsx:50
-#: src/components/commitments/CommitmentsTable.tsx:231
 #: src/components/commitments/IntervalTable.tsx:146
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1617
 msgid "Source"
@@ -72354,9 +72340,8 @@ msgstr "Utilities"
 msgid "Utilities & territory"
 msgstr "Utilities & territory"
 
-#: src/components/commitments/CommitmentsTable.tsx:204
-msgid "Utilization"
-msgstr "Utilization"
+#~ msgid "Utilization"
+#~ msgstr "Utilization"
 
 #: src/components/sidebar/nav-user.tsx:41
 msgid "Utilizator"
@@ -73186,9 +73171,8 @@ msgstr "Values by place, published by a reader for the maps on Transparenta.eu."
 msgid "Values by UAT"
 msgstr "Values by UAT"
 
-#: src/components/commitments/CommitmentsTable.tsx:66
-msgid "Values decreased between months - possible correction or reclassification"
-msgstr "Values decreased between months - possible correction or reclassification"
+#~ msgid "Values decreased between months - possible correction or reclassification"
+#~ msgstr "Values decreased between months - possible correction or reclassification"
 
 #: src/features/ngos/registry/finder/finder-words.ts:91
 msgid "vânătoare și pescuit"
@@ -75381,14 +75365,11 @@ msgstr "Your submission is saved and waiting for review."
 msgid "YoY"
 msgstr "YoY"
 
-#: src/features/challenges/components/analysis/challenge-entity-anomaly-summary.tsx:30
-#: src/features/challenges/components/analysis/challenge-entity-anomaly-summary.tsx:53
-msgid "YTD anomaly"
-msgstr "YTD anomaly"
+#~ msgid "YTD anomaly"
+#~ msgstr "YTD anomaly"
 
-#: src/components/commitments/CommitmentsTable.tsx:65
-msgid "YTD Anomaly"
-msgstr "YTD Anomaly"
+#~ msgid "YTD Anomaly"
+#~ msgstr "YTD Anomaly"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:286
 msgid "z"

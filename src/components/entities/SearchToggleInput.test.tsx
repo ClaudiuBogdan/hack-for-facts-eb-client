@@ -70,6 +70,23 @@ describe('SearchToggleInput', () => {
     expect(onToggle).toHaveBeenCalledWith(false)
   })
 
+  it('hands on what was typed after half a second, not before', () => {
+    vi.useFakeTimers()
+    try {
+      const onChange = vi.fn()
+      render(<SearchToggleInput active initialSearchTerm="" onToggle={vi.fn()} onChange={onChange} />)
+
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'salarii' } })
+      vi.advanceTimersByTime(499)
+      expect(onChange).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+
+      expect(onChange.mock.calls).toEqual([['salarii']])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('does not bring back a term cleared while it was still waiting', () => {
     vi.useFakeTimers()
     try {
