@@ -26,7 +26,7 @@ const PERIOD: ReportPeriodInput = { type: 'YEAR', selection: { interval: { start
 const VIEW: GroupView = { name: null, year: 2025, periodType: 'YEAR', quarter: 'Q1', month: '01', reportType: 'PRINCIPAL_AGGREGATED', measure: 'total', mapKey: 'expenses', excludeTransfers: false }
 
 const identity = (cui: string, name: string): GroupIdentity => ({ cui, name, isUat: true, category: 'uat_sector', territorialSirutaCode: null, localityName: null, countyName: null })
-const node = (cui: string, total: number) => ({ entity_cui: cui, population: 300_000, amount: total, total_amount: total })
+const node = (cui: string, total: number) => ({ entity_cui: cui, population: 300_000, amount: total, total_amount: total, per_capita_amount: total / 300_000 })
 
 const BUCHAREST: readonly (readonly [string, string, number])[] = [
   ['4204038', 'SECTORUL 2', 2_400_000_000],
@@ -38,9 +38,9 @@ const BUCHAREST: readonly (readonly [string, string, number])[] = [
   ['4505359', 'SECTORUL 1', 2_500_000_000],
 ]
 
-function renderMembers(identities: readonly GroupIdentity[], headerAction?: ReactNode) {
-  const base: GroupFilterBase = { cuis: identities.map((entry) => entry.cui), reportType: 'PRINCIPAL_AGGREGATED', measure: 'total' }
-  return render(<GroupMembers members={identities} base={base} reportPeriod={PERIOD} view={VIEW} locale="ro" headerAction={headerAction} />, { queryClient: createTestQueryClient() })
+function renderMembers(identities: readonly GroupIdentity[], headerAction?: ReactNode, measure: GroupFilterBase['measure'] = 'total') {
+  const base: GroupFilterBase = { cuis: identities.map((entry) => entry.cui), reportType: 'PRINCIPAL_AGGREGATED', measure }
+  return render(<GroupMembers members={identities} base={base} reportPeriod={PERIOD} view={{ ...VIEW, measure }} locale="ro" headerAction={headerAction} />, { queryClient: createTestQueryClient() })
 }
 
 const rowsOf = () => within(screen.getByTestId('entity-group-members')).getAllByRole('listitem')
@@ -131,6 +131,24 @@ describe('GroupMembers', () => {
     // The sector has inhabitants; with no row of amounts the page does not know them, so it says nothing of them.
     expect(rows[1]).not.toHaveTextContent('fără populație proprie')
     expect(rows[1]).not.toHaveTextContent('locuitori')
+  })
+
+  it('keeps a member with no population of its own per inhabitant, with its share and no claim that it has no report', async () => {
+    // As the API answers: asked per inhabitant, it returns only the bodies with inhabitants.
+    const hospital = { entity_cui: '4547117', population: null, amount: 250_000_000, total_amount: 250_000_000, per_capita_amount: null }
+    fetchEntityAnalyticsMock.mockImplementation(({ filter }: { readonly filter: { readonly normalization: string } }) =>
+      Promise.resolve({ nodes: filter.normalization === 'per_capita' ? [{ ...node('4305857', 750_000_000), amount: 2_500 }] : [node('4305857', 750_000_000), hospital] }),
+    )
+
+    renderMembers([identity('4305857', 'MUNICIPIUL CLUJ-NAPOCA'), identity('4547117', 'SPITALUL CLINIC MUNICIPAL')], undefined, 'per_capita')
+
+    expect(await screen.findByText('75%')).toBeInTheDocument()
+    const rows = rowsOf()
+    expect(rows[0]).toHaveTextContent(/2,5 mii RON\/(?:locuitor|capita)/u)
+    expect(rows[1]).toHaveTextContent('fără sumă pe locuitor')
+    expect(rows[1]).toHaveTextContent('25%')
+    expect(rows[1]).not.toHaveTextContent('fără raport de acest tip')
+    expect(within(rows[1] as HTMLElement).getByRole('link')).toHaveAttribute('href', expect.stringContaining('normalization=per_capita'))
   })
 
   it('sums the shares over the members’ rows only', async () => {

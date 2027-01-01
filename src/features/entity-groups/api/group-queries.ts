@@ -306,33 +306,39 @@ export function toLineItems(rows: readonly AggregatedNode[], accountCategory: 'c
 export type GroupMemberFigures = {
   readonly cui: string
   readonly population: number | null
-  /** In the selected measure; null when the API has none (per inhabitant for a body with no population). */
-  readonly amount: number | null
-  /** Always in lei, for the share of the group's expenses; null when the API has none (unknown, never 0). */
+  /** In lei; null when the API has none (unknown, never 0). */
   readonly totalAmount: number | null
+  /** Per inhabitant; null for a body with no population. */
+  readonly perCapitaAmount: number | null
 }
 
 type EntityAnalyticsNode = Awaited<ReturnType<typeof fetchEntityAnalytics>>['nodes'][number]
+
+const knownNumber = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
 /** One member's row of the entity analytics answer. */
 export const toGroupMemberFigures = (nodes: readonly EntityAnalyticsNode[]): readonly GroupMemberFigures[] =>
   nodes.map((node) => ({
     cui: String(node.entity_cui),
-    population: typeof node.population === 'number' ? node.population : null,
-    amount: typeof node.amount === 'number' && Number.isFinite(node.amount) ? node.amount : null,
-    totalAmount: typeof node.total_amount === 'number' && Number.isFinite(node.total_amount) ? node.total_amount : null,
+    population: knownNumber(node.population),
+    totalAmount: knownNumber(node.total_amount),
+    perCapitaAmount: knownNumber(node.per_capita_amount),
   }))
 
 /** The approved prototype's row, kept as it was (the prototype is not edited): its total reads an unknown one as 0. */
-export type GroupMemberAmount = Omit<GroupMemberFigures, 'totalAmount'> & { readonly totalAmount: number }
+export type GroupMemberAmount = { readonly cui: string; readonly population: number | null; readonly amount: number | null; readonly totalAmount: number }
 
 /** The prototype's reading of the answer; the page reads `toGroupMemberFigures`, where an unknown total stays unknown. */
 export const toGroupMemberAmounts = (nodes: readonly EntityAnalyticsNode[]): readonly GroupMemberAmount[] =>
-  toGroupMemberFigures(nodes).map((entry) => ({ ...entry, totalAmount: entry.totalAmount ?? 0 }))
+  nodes.map((node) => ({ cui: String(node.entity_cui), population: knownNumber(node.population), amount: knownNumber(node.amount), totalAmount: knownNumber(node.total_amount) ?? 0 }))
 
-/** The members' expenses in the selected measure. A member with no report of the kind is not in the answer. */
-export const groupMemberAmountsQueryOptions = (base: GroupFilterBase, reportPeriod: ReportPeriodInput) =>
-  queryOptions({
+/**
+ * The members' expenses. A member with no report of the kind is not in the answer. Asked in total for both measures: each
+ * row carries both amounts, and asked per inhabitant the API leaves out every body with no population of its own.
+ */
+export const groupMemberAmountsQueryOptions = ({ cuis, reportType }: GroupFilterBase, reportPeriod: ReportPeriodInput) => {
+  const base: GroupFilterBase = { cuis, reportType, measure: 'total' }
+  return queryOptions({
     queryKey: [KEY, 'members', baseKey(base), reportPeriod],
     queryFn: async ({ signal }): Promise<readonly GroupMemberFigures[]> => {
       const answer = await fetchEntityAnalytics({
@@ -345,3 +351,4 @@ export const groupMemberAmountsQueryOptions = (base: GroupFilterBase, reportPeri
     },
     staleTime: STALE_TIME,
   })
+}
