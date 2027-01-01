@@ -14,6 +14,7 @@ import { ballotOccurrence, ballotOffice } from '../../analytics/lib/map-ballots'
 import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
 import { placeName } from '../../analytics/lib/display-name'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
+import { isReferendumBallot } from '../../catalog/elections-catalog-text'
 import { ResultLoading } from './result-frame'
 
 const STALE_TIME = 10 * 60_000
@@ -45,7 +46,8 @@ export function PlaceResultSearch({ contest, scopeKey }: { readonly contest: Ele
   const expected = national && counties.isPending && isMapped(contest)
   // A failed read says nothing of what the election has: the place search stays, with its retry.
   const failed = [counties, abroad].filter((read) => read.isError)
-  const has = national ? expected || failed.length > 0 || countyPlaces.length > 0 || hasAbroad : contest.jurisdiction.placeType === 'county'
+  const sectors = contest.jurisdiction.placeKey === 'uat:179132' && (contest.office === 'general_council' || contest.office === 'general_mayor' || isReferendumBallot(contest.office))
+  const has = national ? expected || failed.length > 0 || countyPlaces.length > 0 || hasAbroad : contest.jurisdiction.placeType === 'county' || sectors
   // Localities are searched where there are counties, or where that is not known.
   const searchable = national ? expected || counties.isError || countyPlaces.length > 0 : has
   if (!has && !chosen) return null
@@ -53,7 +55,7 @@ export function PlaceResultSearch({ contest, scopeKey }: { readonly contest: Ele
     <section aria-label={t`Rezultatul în alt loc`} className="border-b bg-muted/20">
       <div className="mx-auto w-full max-w-6xl px-5 py-5 sm:px-8">
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-          <p className="w-full text-sm font-semibold lg:w-auto lg:self-center">{national ? t`Vezi rezultatul în altă localitate sau județ` : t`Vezi rezultatul în altă localitate`}</p>
+          <p className="w-full text-sm font-semibold lg:w-auto lg:self-center">{sectors ? t`Vezi rezultatul pe sectoare` : national ? t`Vezi rezultatul în altă localitate sau județ` : t`Vezi rezultatul în altă localitate`}</p>
           {expected || countyPlaces.length > 0 ? <CountyList contest={contest} places={countyPlaces} chosen={scopeKey} /> : null}
           {searchable ? <LocalitySearch key={contest.contestKey} contest={contest} /> : null}
           {hasAbroad ? (

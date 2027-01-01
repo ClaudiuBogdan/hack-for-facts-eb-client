@@ -2363,7 +2363,7 @@ msgid "{0} intervenții, {1} vorbitori"
 msgstr "{0} speeches, {1} speakers"
 
 #. placeholder {0}: views.length
-#: src/features/elections/results/lib/election-words.ts:87
+#: src/features/elections/catalog/election-edition-page.tsx:129
 msgid "{0} întrebări în aceeași zi."
 msgstr "{0} questions on the same day."
 
@@ -7189,8 +7189,8 @@ msgid "15–64 de ani"
 msgstr "15–64 de ani"
 
 #: src/features/elections/place/components/place-page.tsx:265
-msgid "18 mai 2025, cum o dă sursa"
-msgstr "18 May 2025, as the source gives it"
+msgid "18 mai 2025, calculată din cifrele oficiale"
+msgstr "May 18, 2025, calculated from the official counts"
 
 #: src/features/elections/analytics/components/prezenta-view.tsx:44
 msgid "1990–2025"
@@ -7327,8 +7327,8 @@ msgid "9 iunie 2024"
 msgstr "9 June 2024"
 
 #: src/features/elections/place/components/place-page.tsx:266
-msgid "9 iunie 2024, cum o dă sursa"
-msgstr "9 June 2024, as the source gives it"
+msgid "9 iunie 2024, calculată din cifrele oficiale"
+msgstr "June 9, 2024, calculated from the official counts"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:341
 msgid "a acceptat condițiile"
@@ -10462,9 +10462,9 @@ msgstr "by the institutions {where}"
 msgid "Ale statului"
 msgstr "The state’s"
 
-#: src/features/elections/place/components/place-page.tsx:356
-msgid "Alegătorii înscriși și cei care au votat, la fiecare alegere. Rata, doar unde o dă sursa."
-msgstr "The registered voters and those who voted, at every election. The rate only where the source gives one."
+#: src/features/elections/place/components/place-page.tsx:360
+msgid "Alegătorii înscriși și cei care au votat, la fiecare alegere. Rata prezenței este calculată din cifrele oficiale, acolo unde este disponibilă."
+msgstr "Registered voters and those who voted, at every election. The turnout rate is calculated from the official counts, where it is available."
 
 #: src/features/statistics/components/comparison/comparison-pins.tsx:62
 #: src/features/statistics/components/detail/detail-scope-sentence.tsx:501
@@ -13944,6 +13944,10 @@ msgstr "Permanent Electoral Authority"
 msgid "Autoritatea Electorală Permanentă, Biroul Electoral Central"
 msgstr "Permanent Electoral Authority, Central Electoral Bureau"
 
+#: src/features/elections/catalog/election-edition-page.tsx:266
+msgid "Autoritatea Electorală Permanentă, Biroul Electoral Central; voturile pe liste: Rezultate Vot"
+msgstr "Permanent Electoral Authority, Central Electoral Bureau; votes by list: Rezultate Vot"
+
 #: src/features/legal/lib/legal-vocabulary.ts:277
 msgid "Autoritatea Națională de Reglementare în Domeniul Energiei"
 msgstr "National Energy Regulatory Authority"
@@ -16210,6 +16214,7 @@ msgid "Cât"
 msgstr "How many"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:45
+#: src/features/elections/analytics/lib/map-ballots.ts:159
 msgid "Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024"
 msgstr "How much a party gained or lost at the Chamber, 2020–2024"
 
@@ -28855,6 +28860,7 @@ msgid "Din raportul trimestrial; SEAP nu spune pașii."
 msgstr "From the quarterly report; SEAP does not give the steps."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:48
+#: src/routes/alegeri/analize.tsx:35
 msgid "Din ratele date de API pe județe, pe aceeași bază în ambele tururi."
 msgstr "From the county rates the API gives, on the same base in both rounds."
 
@@ -34247,13 +34253,13 @@ msgstr "Every spending line"
 msgid "Fiecare scrutin al zilei de vot alese: o funcție într-un loc, cu primul la voturi. Primul la voturi nu este un mandat."
 msgstr "Each contest of the chosen ballot day: an office in a place, with the first by votes. First by votes is not a mandate."
 
+#: src/features/elections/front-door/components/front-door-turnout.tsx:52
+msgid "Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata prezenței este calculată din cifrele oficiale, acolo unde este disponibilă."
+msgstr "Every nationwide ballot: presidential, parliamentary, European and local. The turnout rate is calculated from the official counts, where it is available."
+
 #: src/features/elections/catalog/election-edition-page.tsx:163
 #~ msgid "Fiecare scrutin din ediție, cu funcția, aria și turul exact cum le raportează sursa. Aria din sursă poate fi un loc de raportare, nu un teritoriu electoral verificat."
 #~ msgstr "Every contest in the edition, with the office, area and round exactly as the source reports them. The source's area can be a reporting location, not a verified electoral territory."
-
-#: src/features/elections/front-door/components/front-door-turnout.tsx:52
-msgid "Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa."
-msgstr "Every national ballot: presidential, parliamentary, European and local. The rate only where the source gives one."
 
 #: src/features/parliament/components/stenograme-list-parts.tsx:34
 #~ msgid "Fiecare ședință se poate citi integral, în ordinea din stenograma oficială. Treceți la intervenții dacă vă interesează cine a spus ceva anume, indiferent de ședință."
@@ -44088,8 +44094,8 @@ msgid "Listele care îi numesc autoritatea nu sunt încărcate acum."
 msgstr "The lists that name its authority are not loaded just now."
 
 #: src/features/elections/front-door/components/front-door-turnout.tsx:54
-msgid "Listele de alegători nu numără aceeași populație de la o alegere la alta (listele permanente, cele suplimentare, străinătatea), așa că rata pe țară apare doar unde sursa o publică."
-msgstr "The electoral rolls do not count the same population from one election to the next (the permanent rolls, the supplementary ones, voters abroad), so a national rate appears only where the source publishes one."
+msgid "Listele de alegători nu numără aceeași populație de la o alegere la alta (listele permanente, cele suplimentare, străinătatea), așa că rata pe țară apare doar unde cele două cifre numără aceiași alegători."
+msgstr "The voter lists do not count the same population from one election to the next (permanent lists, supplementary lists, voters abroad), so the national rate appears only where the two counts cover the same voters."
 
 #: src/features/elections/analytics/lib/harta-notes.ts:56
 msgid "Listele fără cheie de partid rămân pe județe. Pentru un candidat fără cheie folosim voturile publicate când apare între primii doi în localitate. Sectoarele Bucureștiului apar în tabel."
@@ -57357,10 +57363,11 @@ msgid "Prezent"
 msgstr "Present"
 
 #: src/features/elections/analytics/components/referendum-view.tsx:303
+#: src/features/elections/catalog/election-edition-page.tsx:214
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:55
 #: src/features/elections/front-door/components/front-door-map.tsx:78
 #: src/features/elections/place/components/place-page.tsx:60
-#: src/features/elections/results/components/turnout-section.tsx:35
+#: src/features/elections/results/components/turnout-section.tsx:36
 msgid "Prezența"
 msgstr "Turnout"
 
@@ -57414,8 +57421,8 @@ msgid "Prezența îi include și pe cei care au votat pe listele suplimentare. N
 msgstr "Turnout includes voters on supplementary lists. The registered voter count used for comparison comes from the permanent lists."
 
 #: src/features/elections/front-door/components/front-door-map.tsx:50
-msgid "Prezența în fiecare județ, în turul 2 al prezidențialelor din 18 mai 2025, cum o dă sursa. Cinci trepte egale între cel mai mic și cel mai mare județ."
-msgstr "Turnout in each county in the presidential runoff of 18 May 2025, as the source gives it. Five equal steps between the lowest and the highest county."
+msgid "Prezența în fiecare județ, în turul 2 al prezidențialelor din 18 mai 2025, calculată din cifrele oficiale. Cinci trepte egale între cel mai mic și cel mai mare județ."
+msgstr "Turnout in every county, in the second round of the presidential election of May 18, 2025, calculated from the official counts. Five equal steps between the lowest and the highest county."
 
 #: src/features/elections/results/components/turnout-section.tsx:44
 msgid "Prezența la celelalte alegeri nu s-a încărcat."
@@ -57430,6 +57437,7 @@ msgid "Prezența la prezidențiale 2025, turul 1 și turul 2, pe județe"
 msgstr "Turnout at the 2025 presidential election, first and second round, by county"
 
 #: src/features/elections/analytics/components/harta-view.tsx:447
+#: src/features/elections/analytics/lib/map-ballots.ts:160
 msgid "Prezența la prezidențiale, turul 2 față de turul 1, 2025, pe județe"
 msgstr "Presidential turnout, second round against first round, 2025, by county"
 
@@ -61795,6 +61803,10 @@ msgstr "The result in one county"
 msgid "Rezultatul în alt loc"
 msgstr "The result in another place"
 
+#: src/features/elections/catalog/election-contest-page.tsx:326
+msgid "Rezultatul întregii alegeri"
+msgstr "The whole election’s result"
+
 #: src/features/elections/results/components/place-result-search.tsx:71
 msgid "Rezultatul întregului scrutin"
 msgstr "Whole contest result"
@@ -62473,6 +62485,7 @@ msgid "Schimbarea în persoane, de la 1 ianuarie 2021 la 1 ianuarie 2026"
 msgstr "Schimbarea în persoane, de la 1 ianuarie 2021 la 1 ianuarie 2026"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:45
+#: src/routes/alegeri/analize.tsx:34
 msgid "Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ."
 msgstr "The change in the share of the vote, in percentage points, county by county."
 
@@ -62758,6 +62771,10 @@ msgstr "Annulled ballot"
 #: src/features/elections/analytics/components/prezenta-view.tsx:44
 msgid "Scrutine în date"
 msgstr "Ballots in the data"
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:244
+msgid "Scrutine publicate"
+msgstr "Published ballots"
 
 #: src/features/elections/results/components/contest-cards.tsx:113
 msgid "Scrutinele"
@@ -75546,6 +75563,10 @@ msgstr "See the result in another locality"
 msgid "Vezi rezultatul în altă localitate sau județ"
 msgstr "See the result in another locality or county"
 
+#: src/features/elections/results/components/place-result-search.tsx:57
+msgid "Vezi rezultatul pe sectoare"
+msgstr "See the result by sector"
+
 #: src/features/campaigns/mos-craciun/components/santa-staff.tsx:117
 msgid "Vezi salariații unei firme reale"
 msgstr "See a real company’s employees"
@@ -76147,6 +76168,10 @@ msgstr "Votes are not in the data."
 #: src/features/elections/catalog/contest-figures.ts:51
 msgid "voturile nule"
 msgstr "the invalid votes"
+
+#: src/features/elections/catalog/election-edition-page.tsx:177
+msgid "Voturile pe liste vin din copia păstrată de Rezultate Vot și nu sunt verificate cu un document oficial. Prezența și mandatele vin din documente oficiale."
+msgstr "The votes by list come from the copy kept by Rezultate Vot and have not been checked against an official document. Turnout and seats come from official documents."
 
 #: src/features/elections/place/components/place-page.tsx:475
 msgid "Voturile pentru liste la consiliul local și la cel județean, aici."
@@ -76943,10 +76968,6 @@ msgstr "Days with recorded speeches"
 #: src/features/parliament/components/agenda-dossier-header.tsx:118
 msgid "Zile de ședință"
 msgstr "Sitting days"
-
-#: src/features/elections/front-door/components/elections-front-door-page.tsx:244
-msgid "Zile de vot publicate"
-msgstr "Published polling days"
 
 #: src/features/parliament/components/agenda-list-ledger.tsx:42
 msgid "Zilele de ședință"

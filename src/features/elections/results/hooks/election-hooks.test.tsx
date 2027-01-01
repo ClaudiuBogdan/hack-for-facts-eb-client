@@ -13,7 +13,6 @@ import { seedKeyOfSource, sourcesOf } from '../lib/election-views'
 
 vi.mock('../../api/elections-catalog-api', () => ({
   fetchElectionEventsPage: vi.fn(),
-  fetchElectionEvents: vi.fn(),
   fetchElectionEvent: vi.fn(),
   fetchElectionContests: vi.fn(),
   fetchElectionContest: vi.fn(),
@@ -173,7 +172,12 @@ describe('the strip of years', () => {
 
   it('gives a referendum its leading answer, tells two of one year apart, and marks one place’s own', async () => {
     // The day's key is the event's key and the date, so a second referendum of one year carries its date twice.
-    const vote = (key: string, year: number, date: string) => ({ ...election('referendum', year, [[date, { occurrenceKey: `${key}:${date}`, offices: office('referendum:q1') }]]), eventKey: key })
+    const vote = (key: string, year: number, date: string) => {
+      const occurrenceKey = `${key}:${date}`
+      const contestKey = `${occurrenceKey}:referendum:q1:${year === 2026 ? 'uat:119386' : 'national'}`
+      const offices = [{ office: 'referendum:q1', contests: 1, contestKey }]
+      return { ...election('referendum', year, [[date, { occurrenceKey, offices }]]), eventKey: key }
+    }
     const all = [vote('ro:referendum:2026:2026-06-14', 2026, '2026-06-14'), vote('ro:referendum:2019', 2019, '2019-05-26'), vote('ro:referendum:2007', 2007, '2007-05-19'), vote('ro:referendum:2007:2007-11-25', 2007, '2007-11-25')]
     vi.mocked(fetchElectionEventsPage).mockResolvedValue(pageOf(all) as never)
     const { result: hooked } = hook(() => useEditions(all[1]!, true))

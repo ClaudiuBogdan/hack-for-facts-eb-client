@@ -17,7 +17,7 @@ const {
   fetchElectionContest,
   fetchElectionContests,
   fetchElectionEvent,
-  fetchElectionEvents,
+  fetchElectionEventsPage,
   fetchElectionResult,
   fetchElectionScopePlaces,
 } = await import('./elections-catalog-api')
@@ -61,7 +61,7 @@ describe('public event metadata', () => {
     const read = vi.fn().mockResolvedValue(Response.json({ ok: true, data: [EVENT], meta: { page: { page: 2, pageSize: 20, total: 26 }, hasMore: false } }))
     vi.stubGlobal('fetch', read)
     const signal = new AbortController().signal
-    expect(await fetchElectionEvents({ pagina: 2 }, signal)).toEqual({ items: [EVENT], page: 2, pageSize: 20, total: 26, hasMore: false })
+    expect(await fetchElectionEventsPage(2, 20, signal)).toEqual({ items: [EVENT], page: 2, pageSize: 20, total: 26, hasMore: false })
     expect(read.mock.calls[0]?.[0]).toMatch(/events\?page=2&pageSize=20$/u)
     expect(read.mock.calls[0]?.[1]).toMatchObject({ signal })
   })
@@ -82,8 +82,8 @@ describe('public event metadata', () => {
       .mockResolvedValueOnce(new Response(null, { status: 502 })))
     await expect(fetchElectionEvent('ro:local:1999')).resolves.toBeNull()
     await expect(fetchElectionEvent('ro:local:1999')).rejects.toThrow('404')
-    await expect(fetchElectionEvents({})).rejects.toBeInstanceOf(ZodError)
-    await expect(fetchElectionEvents({})).rejects.toThrow('502')
+    await expect(fetchElectionEventsPage(1, 20)).rejects.toBeInstanceOf(ZodError)
+    await expect(fetchElectionEventsPage(1, 20)).rejects.toThrow('502')
   })
 
   it('selects the referendum question only for referendum races and the search argument only when used', () => {

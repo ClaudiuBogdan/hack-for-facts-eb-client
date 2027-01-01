@@ -3,14 +3,12 @@ import { listsEveryVote } from '../results/lib/contenders'
 import { isReferendumBallot } from './elections-catalog-text'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import {
-  ELECTION_ALLOCATION_PHASES,
-  type ElectionAllocationPhase,
-  type ElectionContest,
-  type ElectionResult,
-  type ElectionTally,
-  type ElectionTurnoutFigure,
-  type ElectionTurnoutMeasure,
+import type {
+  ElectionContest,
+  ElectionResult,
+  ElectionTally,
+  ElectionTurnoutFigure,
+  ElectionTurnoutMeasure,
 } from '@/schemas/elections-catalog'
 
 /**
@@ -22,19 +20,6 @@ import {
 
 export function votesOf(result: ElectionResult): readonly ElectionTally[] {
   return result.tallies.filter((tally) => tally.measure === 'votes')
-}
-
-export interface MandatePhase {
-  readonly phase: ElectionAllocationPhase
-  readonly tallies: readonly ElectionTally[]
-}
-
-/** The mandates of each phase the data holds, in allocation order. */
-export function mandatesByPhase(result: ElectionResult): readonly MandatePhase[] {
-  return ELECTION_ALLOCATION_PHASES.map((phase) => ({
-    phase,
-    tallies: result.tallies.filter((tally) => tally.measure === 'mandates' && tally.allocationPhase === phase),
-  })).filter((group) => group.tallies.length > 0)
 }
 
 export function turnoutOf(result: ElectionResult, measure: ElectionTurnoutMeasure): ElectionTurnoutFigure | null {
@@ -65,14 +50,16 @@ function measuresWith(i18n: I18n, figures: readonly (ElectionTally | ElectionTur
  * the result's own, read with the figures it describes.
  */
 export function useContestNotes(i18n: I18n, contest: Pick<ElectionContest, 'status' | 'office'> | null, result: ElectionResult | null | undefined, context: 'contest' | 'office' = 'contest'): readonly string[] {
-  const descriptions = useIssueDescriptions(result ? [...result.tallies, ...result.turnout, ...result.coverage].flatMap(row => row.issues).concat(result.race?.issues ?? []) : [])
+  const codes = result ? [...result.tallies, ...result.turnout, ...result.coverage].flatMap(row => row.issues).concat(result.race?.issues ?? []) : []
+  const completeVotes = context === 'office' && result && listsEveryVote(result)
+  const descriptions = useIssueDescriptions(completeVotes ? codes.filter(code => code !== 'INCOMPLETE_BALLOT_ROSTER') : codes)
   const notes: string[] = []
   if (!contest || result === undefined) return notes
   if (contest.status === 'annulled') notes.push(i18n._(msg`Scrutinul a fost anulat; cifrele lui, unde există, sunt cele numărate înainte de anulare.`))
   if (!result) return notes
   const figures = [...result.tallies, ...result.turnout]
   if (figures.some(figure => figure.issues.includes('INCOMPLETE_BALLOT_ROSTER'))) notes.push(
-      context === 'office' && listsEveryVote(result)
+      completeVotes
         ? i18n._(msg`Sursa nu stabilește lista completă a concurenților, dar voturile listate însumează toate voturile valabile.`)
         : i18n._(msg`Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament.`),
     )

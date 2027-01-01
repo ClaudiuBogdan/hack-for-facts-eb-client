@@ -80,8 +80,10 @@ export function useEditions(event: ElectionEvent, others: boolean): { readonly e
   const referendumDays = referendums.data ? referendumDaysOf(referendums.data, () => null) : []
 
   const ofReferendum = (item: ElectionEvent): Answer => {
+    const offices = item.occurrences.flatMap((day) => day.offices)
+    if (offices.length > 0 && offices.every((entry) => /:(?:uat:\d+|county:[A-Z]{1,2})$/u.test(entry.contestKey ?? ''))) return answer('local')
     const day = item.occurrences.find((occurrence) => REFERENDUM_DAYS.has(occurrence.occurrenceKey))
-    if (!day) return answer('local')
+    if (!day) return NONE
     if (!referendums.data) return answer(referendums.isError ? 'error' : 'pending')
     const question = referendumDays.find((entry) => entry.occurrence === day.occurrenceKey)?.questions[0]
     if (!question || question.yes === null || question.no === null || question.yes === question.no) return NONE

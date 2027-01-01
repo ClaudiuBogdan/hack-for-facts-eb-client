@@ -49,9 +49,9 @@ export function TurnoutBand() {
         title={list.length ? t`Câți au votat, ${year(list[0])}–${year(list[list.length - 1])}` : t`Câți au votat`}
         lede={
           <>
-            {t`Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa.`}{' '}
+            {t`Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata prezenței este calculată din cifrele oficiale, acolo unde este disponibilă.`}{' '}
             <HubInfoNote>
-              {t`Listele de alegători nu numără aceeași populație de la o alegere la alta (listele permanente, cele suplimentare, străinătatea), așa că rata pe țară apare doar unde sursa o publică.`}
+              {t`Listele de alegători nu numără aceeași populație de la o alegere la alta (listele permanente, cele suplimentare, străinătatea), așa că rata pe țară apare doar unde cele două cifre numără aceiași alegători.`}
             </HubInfoNote>
           </>
         }

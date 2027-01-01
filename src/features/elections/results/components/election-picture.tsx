@@ -4,6 +4,8 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import type { ElectionEvent } from '@/schemas/elections-catalog'
 import { formatIsoDate } from '../../catalog/elections-catalog-text'
+import type { ViewEntry } from '../hooks/use-election-views'
+import { EntryState } from './election-results'
 import { isDuel, seatPhasesOf } from '../lib/contenders'
 import { seatGroups } from '../lib/chamber'
 import { isMayoralties, type View } from '../lib/election-views'
@@ -30,7 +32,34 @@ function Card({ title, toggle, children }: { readonly title: ReactNode; readonly
   )
 }
 
-/** The head's picture, whichever the election has: the runoff's two sides, a chamber, the mayoralties, the answers, or a hundred votes. */
+/** Every question asked, in its place: its answer, or why there is none. */
+export function ReferendumPicture({ entries, onRetry }: { readonly entries: readonly ViewEntry[]; readonly onRetry: () => void }) {
+  const { i18n } = useLingui()
+  return (
+    <ol className="divide-y border bg-background shadow-sm">
+      {entries.map((entry) => {
+        const { source } = entry
+        const label = sourceLabel(i18n, source)
+        const question = source.kind === 'result' ? source.question : null
+        return (
+          <li key={source.key} className="p-5 sm:p-6">
+            {entries.length > 1 ? (
+              <p className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
+                {question ? label : null}
+                {entry.state === 'served' ? <ViewNotes view={entry.view} /> : null}
+              </p>
+            ) : null}
+            <h2 className="mb-5 mt-1 text-pretty text-base font-semibold leading-snug">{question ?? label}</h2>
+            {entry.state !== 'served' ? <EntryState entry={entry} onRetry={onRetry} /> :
+              isDuel(entry.view.rows) ? <Duel rows={entry.view.rows} /> : <p className="text-sm text-muted-foreground"><Trans>Răspunsurile nu au procente în date.</Trans></p>}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+/** The head’s picture of one result: the runoff’s two sides, a chamber, the mayoralties, or a hundred votes. */
 export function ElectionPicture({ event, view, views, onOffice }: {
   readonly event: ElectionEvent
   readonly view: View
@@ -40,24 +69,6 @@ export function ElectionPicture({ event, view, views, onOffice }: {
 }) {
   const { i18n } = useLingui()
   const label = sourceLabel(i18n, view.source)
-  if (event.family === 'referendum') {
-    return (
-      <ol className="divide-y border bg-background shadow-sm">
-        {views.map((item) => (
-          <li key={item.source.key} className="p-5 sm:p-6">
-            {views.length > 1 ? (
-              <p className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
-                {sourceLabel(i18n, item.source)}
-                <ViewNotes view={item} />
-              </p>
-            ) : null}
-            <h2 className="mb-5 mt-1 text-pretty text-base font-semibold leading-snug">{(item.source.kind === 'result' ? item.source.question : null) ?? sourceLabel(i18n, item.source)}</h2>
-            {isDuel(item.rows) ? <Duel rows={item.rows} /> : <p className="text-sm text-muted-foreground"><Trans>Răspunsurile nu au procente în date.</Trans></p>}
-          </li>
-        ))}
-      </ol>
-    )
-  }
   if (isMayoralties(view.source)) {
     return (
       <Card title={<Trans>Primăriile, după lista câștigătoare</Trans>}>
