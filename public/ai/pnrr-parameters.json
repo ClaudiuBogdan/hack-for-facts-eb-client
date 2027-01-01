@@ -87,7 +87,7 @@
     },
     "entityTypes": {
       "type": "array",
-      "items": { "type": "string", "enum": ["public", "private", "national"] },
+      "items": { "type": "string", "enum": ["public", "private"] },
       "description": "High-level beneficiary entity type filters."
     },
     "beneficiaryTypes": {
@@ -97,6 +97,7 @@
         "enum": [
           "public",
           "private",
+          "other-private",
           "national",
           "uat",
           "county-council",
@@ -104,6 +105,7 @@
           "central-agency",
           "education",
           "health",
+          "public-company",
           "military",
           "company",
           "ngo",
@@ -121,7 +123,7 @@
     },
     "sortBy": {
       "type": "string",
-      "enum": ["value", "title", "techProgress", "finProgress", "county", "beneficiary"],
+      "enum": ["value", "title", "techProgress", "finProgress", "county", "beneficiary", "component"],
       "description": "Projects table sort key."
     },
     "sortOrder": {

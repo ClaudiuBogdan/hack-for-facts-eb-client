@@ -34,15 +34,15 @@ import {
   Wrench,
 } from "lucide-react";
 import { groupByRecord, isEuropeanInstitution } from "../../lib/comparisons";
-import { getComparisonName, getComparisonText, getPaidMonth } from "../../lib/comparison-texts";
+import { getComparisonName, getComparisonText } from "../../lib/comparison-texts";
 import { ComparedRecordNote } from "../compared-record-note";
+import { PaidDate } from "../paid-date";
 import { formatNumber, getUserLocale } from "@/lib/utils";
 import { PnrrEntityShortcutLinks } from "../PnrrEntityShortcutLinks";
 import { PnrrProjectTitle, PnrrWithheldNote } from "../PnrrProjectTitle";
 import { PossibleDuplicateNote } from "../possible-duplicate";
 import { formatCurrency } from "@/lib/utils";
 import { pnrrSourcePageUrl } from "../../lib/pnrr-source-url";
-import { usePnrrDashboardReleaseId } from "../../lib/pnrr-release-context";
 
 export function PnrrProjectDrawer({
   project,
@@ -52,9 +52,6 @@ export function PnrrProjectDrawer({
   readonly onClose: () => void;
 }) {
   const currency = usePnrrCurrency();
-  // The API release the record comes from, named as in the catalog message.
-  const PNRR_FILESET_ID = usePnrrDashboardReleaseId() ?? "—";
-  const paidMonth = getPaidMonth();
 
   if (!project) return null;
   const comp = PNRR_COMPONENTS[project.componentCode];
@@ -157,11 +154,7 @@ export function PnrrProjectDrawer({
               isCategorical={typeof project.finProgress === "string"}
               color={componentColor}
             />
-            {finVal !== null && (
-              <p className="mt-2 text-sm text-[var(--pnrr-muted)]">
-                <Trans>State at the end of {paidMonth}</Trans>
-              </p>
-            )}
+            {finVal !== null && <PaidDate className="mt-2 text-sm" />}
           </div>
 
           <ProjectComparisons project={project} />
@@ -244,6 +237,9 @@ export function PnrrProjectDrawer({
             <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
               <Trans>Official records</Trans>
             </h3>
+            {records.some((record) => typeof record.finProgress === "number") && (
+              <PaidDate withTechnical className="-mt-2 mb-3" />
+            )}
             <div className="space-y-3">
               {records.map((record) => (
                 <ProjectRecordDetail
@@ -259,18 +255,11 @@ export function PnrrProjectDrawer({
             <h3 className="mb-2 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
               <Trans>Provenance</Trans>
             </h3>
-            <p className="text-sm leading-relaxed text-[var(--pnrr-muted)]">
-              <Trans>
-                MIPE PNRR project file set {PNRR_FILESET_ID}. This identifier
-                does not claim a source observation date. The official record
-                cards preserve the source unit and the published variants.
-              </Trans>
-            </p>
             <a
               href={pnrrSourcePageUrl(project.sourceUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-2 text-sm font-black text-[var(--pnrr-fg)] underline underline-offset-4"
+              className="inline-flex items-center gap-2 text-sm font-black text-[var(--pnrr-fg)] underline underline-offset-4"
             >
               <Trans>Open the official MIPE dashboard</Trans>
               <ExternalLink className="h-4 w-4" />

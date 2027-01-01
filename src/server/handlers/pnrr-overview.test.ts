@@ -359,6 +359,9 @@ describe('the release-backed dashboard answers', () => {
     expect(
       (await send(`fundingSources=${encodeURIComponent('["gift"]')}`)).status,
     ).toBe(400)
+    expect((await send('entityTypes=bogus')).status).toBe(400)
+    expect((await send(`entityTypes=${encodeURIComponent('["private","bogus"]')}`)).status).toBe(400)
+    expect((await send(`comparisons=${encodeURIComponent('["over-100-paid","bogus"]')}`)).status).toBe(400)
     expect((await send('part=raw')).status).toBe(400)
     expect((await send('release=..%2Fetc')).status).toBe(400)
     expect((await send(`part=project&projectId=${'x'.repeat(600)}`)).status).toBe(

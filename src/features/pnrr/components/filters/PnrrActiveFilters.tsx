@@ -9,9 +9,9 @@ import { getMeasureDisplayLabel } from '../../lib/allocations'
 import { getComparisonName } from '../../lib/comparison-texts'
 import {
   getProgressCategoryLabel,
-  FUNDING_SOURCE_LABELS,
-  ENTITY_TYPE_LABELS,
-  BENEFICIARY_TYPE_LABELS,
+  getFundingSourceLabels,
+  getEntityTypeLabels,
+  getBeneficiaryTypeLabels,
 } from '../../lib/filter-constants'
 import { getPnrrUatLabel } from '../../lib/pnrr-uat-labels'
 
@@ -129,7 +129,7 @@ export function PnrrActiveFilters({
       result.push({
         key: `fund-${c}`,
         prefix: t`Funding`,
-        value: FUNDING_SOURCE_LABELS[c] ?? c,
+        value: getFundingSourceLabels()[c] ?? c,
         onRemove: () =>
           filterState.setFundingSources(
             search.fundingSources?.filter((x) => x !== c) ?? [],
@@ -186,7 +186,7 @@ export function PnrrActiveFilters({
       result.push({
         key: `entity-${c}`,
         prefix: t`Entity`,
-        value: ENTITY_TYPE_LABELS[c] ?? c,
+        value: getEntityTypeLabels()[c] ?? c,
         onRemove: () =>
           filterState.setEntityTypes(
             search.entityTypes?.filter((x) => x !== c) ?? [],
@@ -198,7 +198,7 @@ export function PnrrActiveFilters({
       result.push({
         key: `beneficiary-type-${c}`,
         prefix: t`Beneficiary type`,
-        value: BENEFICIARY_TYPE_LABELS[c] ?? c,
+        value: getBeneficiaryTypeLabels()[c] ?? c,
         onRemove: () =>
           filterState.setBeneficiaryTypes(
             search.beneficiaryTypes?.filter((x) => x !== c) ?? [],

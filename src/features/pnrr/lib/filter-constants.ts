@@ -1,21 +1,12 @@
 import { t } from '@lingui/core/macro'
-import type { PnrrBeneficiaryType, PnrrProjectStatus } from '@/schemas/pnrr'
+import { PNRR_PROGRESS_CATEGORY_VALUES, type PnrrBeneficiaryType, type PnrrProjectStatus } from '@/schemas/pnrr'
 
 // ---------------------------------------------------------------------------
 // Progress category labels — single source of truth
 // ---------------------------------------------------------------------------
 
-export type ProgressCategoryKey =
-  | 'completed'
-  | 'advanced'
-  | 'mid'
-  | 'under30'
-  | 'in-implementation'
-  | 'not-started'
-  | 'mixed'
-  | 'unknown'
+export type ProgressCategoryKey = (typeof PNRR_PROGRESS_CATEGORY_VALUES)[number]
 
-/** Read at every render: the server answers in both languages, a text translated once would keep the first. */
 export function getProgressCategoryLabel(category: ProgressCategoryKey): string {
   switch (category) {
     case 'completed':
@@ -55,40 +46,37 @@ export const PROGRESS_CATEGORY_TO_STATUS: Readonly<
   unknown: 'unknown',
 }
 
-export const PROGRESS_CATEGORIES = Object.keys(PROGRESS_CATEGORY_TO_STATUS) as readonly ProgressCategoryKey[]
-
 export function getProgressStatusLabel(status: PnrrProjectStatus): string {
-  return getProgressCategoryLabel(PROGRESS_CATEGORIES.find((category) => PROGRESS_CATEGORY_TO_STATUS[category] === status) ?? 'unknown')
+  return getProgressCategoryLabel(PNRR_PROGRESS_CATEGORY_VALUES.find((category) => PROGRESS_CATEGORY_TO_STATUS[category] === status) ?? 'unknown')
 }
 
 // ---------------------------------------------------------------------------
 // Funding source labels
 // ---------------------------------------------------------------------------
 
-export const FUNDING_SOURCE_LABELS: Readonly<Record<string, string>> = {
+// Functions, all of them: the server answers in both languages, a text translated once would keep the first.
+export const getFundingSourceLabels = (): Readonly<Record<string, string>> => ({
   grant: t`Grant`,
   loan: t`Loan`,
   'grant/loan': t`Grant + loan`,
-}
+})
 
 // ---------------------------------------------------------------------------
 // Entity type labels
 // ---------------------------------------------------------------------------
 
-export const ENTITY_TYPE_LABELS: Readonly<Record<string, string>> = {
+export const getEntityTypeLabels = (): Readonly<Record<string, string>> => ({
   public: t`Public institutions`,
   private: t`Private / non-public`,
   'other-private': t`Other private / non-public`,
   national: t`National`,
-}
+})
 
 // ---------------------------------------------------------------------------
 // Beneficiary type labels
 // ---------------------------------------------------------------------------
 
-export const BENEFICIARY_TYPE_LABELS: Readonly<
-  Record<PnrrBeneficiaryType, string>
-> = {
+export const getBeneficiaryTypeLabels = (): Readonly<Record<PnrrBeneficiaryType, string>> => ({
   public: t`Public institutions`,
   private: t`Private / non-public`,
   'other-private': t`Other private / non-public`,
@@ -107,49 +95,52 @@ export const BENEFICIARY_TYPE_LABELS: Readonly<
   culture: t`Culture`,
   social: t`Social`,
   'other-public': t`Other public institutions`,
-}
+})
 
-export const BENEFICIARY_TYPE_OPTIONS: readonly {
+export function getBeneficiaryTypeOptions(): readonly {
   readonly value: PnrrBeneficiaryType
   readonly label: string
   readonly description?: string
-}[] = [
-  {
-    value: 'public',
-    label: BENEFICIARY_TYPE_LABELS.public,
-    description: t`All local and central public institutions`,
-  },
-  {
-    value: 'private',
-    label: BENEFICIARY_TYPE_LABELS.private,
-    description: t`Companies, NGOs, religious organizations, and other non-public beneficiaries`,
-  },
-  {
-    value: 'national',
-    label: BENEFICIARY_TYPE_LABELS.national,
-    description: t`Ministries and central institutions without local UAT`,
-  },
-  {
-    value: 'uat',
-    label: BENEFICIARY_TYPE_LABELS.uat,
-    description: t`City halls, municipalities, towns, and communes`,
-  },
-  { value: 'county-council', label: BENEFICIARY_TYPE_LABELS['county-council'] },
-  { value: 'ministry', label: BENEFICIARY_TYPE_LABELS.ministry },
-  { value: 'central-agency', label: BENEFICIARY_TYPE_LABELS['central-agency'] },
-  {
-    value: 'public-company',
-    label: BENEFICIARY_TYPE_LABELS['public-company'],
-    description: t`State and local-owned companies from the official 2023 public companies list`,
-  },
-  { value: 'education', label: BENEFICIARY_TYPE_LABELS.education },
-  { value: 'health', label: BENEFICIARY_TYPE_LABELS.health },
-  { value: 'military', label: BENEFICIARY_TYPE_LABELS.military },
-  { value: 'company', label: BENEFICIARY_TYPE_LABELS.company },
-  { value: 'ngo', label: BENEFICIARY_TYPE_LABELS.ngo },
-  { value: 'religious', label: BENEFICIARY_TYPE_LABELS.religious },
-  { value: 'other-private', label: BENEFICIARY_TYPE_LABELS['other-private'] },
-  { value: 'culture', label: BENEFICIARY_TYPE_LABELS.culture },
-  { value: 'social', label: BENEFICIARY_TYPE_LABELS.social },
-  { value: 'other-public', label: BENEFICIARY_TYPE_LABELS['other-public'] },
-]
+}[] {
+  const labels = getBeneficiaryTypeLabels()
+  return [
+    {
+      value: 'public',
+      label: labels.public,
+      description: t`All local and central public institutions`,
+    },
+    {
+      value: 'private',
+      label: labels.private,
+      description: t`Companies, NGOs, religious organizations, and other non-public beneficiaries`,
+    },
+    {
+      value: 'national',
+      label: labels.national,
+      description: t`Ministries and central institutions without local UAT`,
+    },
+    {
+      value: 'uat',
+      label: labels.uat,
+      description: t`City halls, municipalities, towns, and communes`,
+    },
+    { value: 'county-council', label: labels['county-council'] },
+    { value: 'ministry', label: labels.ministry },
+    { value: 'central-agency', label: labels['central-agency'] },
+    {
+      value: 'public-company',
+      label: labels['public-company'],
+      description: t`State and local-owned companies from the official 2023 public companies list`,
+    },
+    { value: 'education', label: labels.education },
+    { value: 'health', label: labels.health },
+    { value: 'military', label: labels.military },
+    { value: 'company', label: labels.company },
+    { value: 'ngo', label: labels.ngo },
+    { value: 'religious', label: labels.religious },
+    { value: 'other-private', label: labels['other-private'] },
+    { value: 'culture', label: labels.culture },
+    { value: 'social', label: labels.social },
+    { value: 'other-public', label: labels['other-public'] },
+  ]
+}

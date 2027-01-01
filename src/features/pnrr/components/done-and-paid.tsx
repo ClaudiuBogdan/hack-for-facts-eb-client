@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
-import { getPaidMonth } from '../lib/comparison-texts'
+import { getPaidMonth } from '../lib/paid-month'
 import { formatPnrrPercentage } from '../lib/formatting'
 
 /** The scale goes past 100%, so that more than all of the money shows as more. */
