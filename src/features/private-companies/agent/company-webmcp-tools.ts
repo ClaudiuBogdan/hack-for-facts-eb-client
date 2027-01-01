@@ -242,10 +242,10 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
   ]
 }
 
-/** PNRR commitments as the page counts them: with no published value, a count and a null total, never left out as none. */
-function commitmentsOf(model: CompanyProfileModel): { readonly total: number | null; readonly count: number } | null {
-  const { total, count } = model.money.commitments
-  return count > 0 ? { total: total > 0 ? total : null, count } : null
+/** PNRR commitments as the page counts them: with no published value, a count and a null total, never left out as none; and the day of the ministry's list they come from, null when not known. */
+function commitmentsOf(model: CompanyProfileModel): { readonly total: number | null; readonly count: number; readonly listDay: string | null } | null {
+  const { total, count, listDay } = model.money.commitments
+  return count > 0 ? { total: total > 0 ? total : null, count, listDay } : null
 }
 
 /** The period direct purchases are counted for, as the page says it: that none is shown only once its SEAP read lists none either. */

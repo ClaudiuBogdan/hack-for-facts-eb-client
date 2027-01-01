@@ -354,8 +354,8 @@ export interface CompanyProfileModel {
     readonly receivedCount: number
     /** Receipt records with no published amount. */
     readonly unvaluedCount: number
-    /** PNRR commitments: obligations entered into, never added to what was received. */
-    readonly commitments: { readonly total: number; readonly count: number }
+    /** PNRR commitments: obligations entered into, never added to what was received. `listDay`: the day of the ministry's list they come from, null when not known. */
+    readonly commitments: { readonly total: number; readonly count: number; readonly listDay: string | null }
     readonly byYear: readonly MoneyYear[]
     /** Whether a year's PNRR payments add up to below zero. */
     readonly pnrrYearBelowZero: boolean
@@ -650,6 +650,7 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
     commitments: {
       total: commitments.reduce((sum, flow) => sum + (flow.total ?? 0), 0),
       count: commitments.reduce((sum, flow) => sum + flow.count, 0),
+      listDay: commitments.some((flow) => flow.count > 0) ? (money?.pnrrCommitmentsAsOf ?? null) : null,
     },
     byYear,
     pnrrYearBelowZero: (money?.byYear ?? []).some((row) => row.flowType === 'pnrr_payment' && row.year !== null && (row.totalRon ?? 0) < 0),

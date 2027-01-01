@@ -67,6 +67,8 @@ const MAIN_FLAG_FIELDS = ' isMainCaen matchesAssumedMainCode'
  * the field, about 0.2 s for the rest of the profile). The company page reads it on its own
  * (`COMPANY_PUBLIC_MONEY_QUERY`), never in the read its server render and header wait for (owner, 11 December 2026).
  * `directPurchaseCoverage`, beside it: the period its direct purchases are counted for, and whether any is shown.
+ * `pnrrCommitmentsAsOf`: the day of the ministry's list its PNRR commitments come from, null when not known. An API
+ * from before the field refuses the whole question.
  */
 const PUBLIC_MONEY_FIELDS = /* GraphQL */ `
       publicMoney {
@@ -75,7 +77,8 @@ const PUBLIC_MONEY_FIELDS = /* GraphQL */ `
         byFlowType { flowType totalRon count knownAmountCount }
         byYear { year flowType totalRon count knownAmountCount }
       }
-      directPurchaseCoverage { from through state }`
+      directPurchaseCoverage { from through state }
+      pnrrCommitmentsAsOf`
 
 /**
  * The profile document in three shapes: `current` (the derived activity and
@@ -341,6 +344,8 @@ const rawCompanySchema = z.object({
     // profile rather than hide one additive band.
     .nullish(),
   directPurchaseCoverage: z.object({ from: z.iso.date(), through: z.iso.date(), state: z.enum(['COVERED', 'NONE_SHOWN']) }).nullish(),
+  // A day that cannot be read is one not known: it never costs the sums beside it.
+  pnrrCommitmentsAsOf: z.iso.date().nullish().catch(null),
   asOf: z.object({ onrc: z.string().nullable(), anaf: z.string().nullable() }),
 })
 
@@ -446,7 +451,7 @@ export const companyProfileResponseSchema = z.object({
 
 /** `COMPANY_PUBLIC_MONEY_QUERY`'s answer: null for a CUI the API knows no company under, as the profile's. */
 export const companyPublicMoneyResponseSchema = z.object({
-  company: rawCompanySchema.pick({ cui: true, publicMoney: true, directPurchaseCoverage: true }).nullable(),
+  company: rawCompanySchema.pick({ cui: true, publicMoney: true, directPurchaseCoverage: true, pnrrCommitmentsAsOf: true }).nullable(),
 })
 
 export type RawCompany = z.infer<typeof rawCompanySchema>

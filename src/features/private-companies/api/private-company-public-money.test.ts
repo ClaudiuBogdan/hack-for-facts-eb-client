@@ -57,6 +57,7 @@ describe('the company page’s reads', () => {
             cui: '2816464',
             publicMoney: { totalRon: '1500', flowCount: 3, byFlowType: [{ flowType: 'direct_acquisition', totalRon: '1500', count: 3 }], byYear: [{ year: 2025, flowType: 'direct_acquisition', totalRon: '1500', count: 3 }] },
             directPurchaseCoverage: { from: '2018-01-01', through: '2026-12-16', state: 'COVERED' },
+            pnrrCommitmentsAsOf: '2026-03-01',
           },
         }),
       () => Promise.resolve({ company: { cui: '2816464', publicMoney: null } }),
@@ -69,10 +70,18 @@ describe('the company page’s reads', () => {
       byFlowType: [{ flowType: 'direct_acquisition', totalRon: 1500, count: 3 }],
       byYear: [{ year: 2025, flowType: 'direct_acquisition', totalRon: 1500, count: 3 }],
       directPurchases: { from: '2018-01-01', through: '2026-12-16', shown: true },
+      pnrrCommitmentsAsOf: '2026-03-01',
     })
     await expect(fetchCompanyPublicMoneyLive('2816464')).resolves.toBeNull()
     await expect(fetchCompanyPublicMoneyLive('2816464')).resolves.toBeNull()
     await expect(fetchCompanyPublicMoneyLive('2816464')).rejects.toThrow('network')
     expect(transport.calls.every((call) => call.document === COMPANY_PUBLIC_MONEY_QUERY && call.label === 'companyPublicMoney')).toBe(true)
+  })
+
+  it('keeps the sums when the day of the commitments’ list is missing or cannot be read: then it is not known', async () => {
+    for (const pnrrCommitmentsAsOf of [undefined, null, '', 'martie 2026', 20260301]) {
+      transport.answers.push(() => Promise.resolve({ company: { cui: '2816464', publicMoney: { totalRon: '900', flowCount: 1, byFlowType: [{ flowType: 'pnrr_commitment', totalRon: '900', count: 1 }] }, pnrrCommitmentsAsOf } }))
+      await expect(fetchCompanyPublicMoneyLive('2816464')).resolves.toMatchObject({ totalRon: 900, pnrrCommitmentsAsOf: null })
+    }
   })
 })

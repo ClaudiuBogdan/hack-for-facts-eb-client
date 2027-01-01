@@ -122,6 +122,7 @@ const ALWAYS_ASKED = [
   'company.caenActivities.source',
   'company.publicMoney.byYear.totalRon',
   'company.directPurchaseCoverage.state',
+  'company.pnrrCommitmentsAsOf',
   'companyFinancials.years.summary',
   'companyFinancials.years.reportingForm',
   'companyFinancials.years.source.url',
@@ -207,8 +208,8 @@ describe('the CompanyStatementFiles document (trim step 2a)', () => {
 /** The company page's documents: the same five shapes, without the public money (owner, 11 December 2026). */
 const WITHOUT_MONEY = { ...companyProfileDocuments(true, false), ...Object.fromEntries(Object.entries(companyProfileDocuments(false, false)).map(([shape, document]) => [`${shape} (no eligibility)`, document])) }
 
-/** The public money's fields: the sums and, beside them, the period of their direct purchases. */
-const isMoney = (path: string) => /^company\.(?:publicMoney|directPurchaseCoverage)/u.test(path)
+/** The public money's fields: the sums and, beside them, the period of their direct purchases and the day of their commitments' list. */
+const isMoney = (path: string) => /^company\.(?:publicMoney|directPurchaseCoverage|pnrrCommitmentsAsOf)/u.test(path)
 
 describe('the company page’s CompanyProfile documents, without the public money', () => {
   it.each(Object.entries(WITHOUT_MONEY))('%s asks no public money and otherwise exactly what the full document asks', (shape, document) => {

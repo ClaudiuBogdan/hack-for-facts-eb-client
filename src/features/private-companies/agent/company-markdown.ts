@@ -10,6 +10,7 @@ import { legalFormName } from '../lib/company-legal-forms'
 import { buildCompanyProfileModel, caenEdition, type CompanyMoneyRead } from '../lib/company-profile-model'
 import {
   awardsLede,
+  commitmentsListText,
   directPurchasesPeriod,
   flowCount,
   flowLabel,
@@ -199,6 +200,8 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
     if (money.commitments.count > 0) {
       const pledged = { amount: money.commitments.total > 0 ? lei(money.commitments.total) : t._(msg`valoare nepublicată`) }
       lines.push(`- ${t._(msg`Angajamente PNRR, de ${pledged.amount}: obligații asumate, nu plăți; nu sunt adunate cu plățile.`)}`)
+      const list = commitmentsListText(model)
+      if (list) lines.push(`  - ${list}`)
     }
     if (receipts.some((flow) => SEAP_FLOWS.has(flow.flowType))) lines.push('', t._(msg`Valorile din SEAP sunt cele atribuite, nu ce s-a plătit efectiv.`))
     const batches = pnrrBatchesText(model)
