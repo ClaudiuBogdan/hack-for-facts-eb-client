@@ -53,7 +53,7 @@ export function ParliamentMembersListPage({ search }: { readonly search: Parliam
           <MembersNameSearch value={state.q} onCommit={(q) => update({ q, page: undefined })} className="w-full lg:w-auto lg:flex-1" />
           <MembersChamberSwitch state={state} className="w-full sm:w-auto" />
           <MembersCountyPicker state={state} ready={hub.data !== undefined || hub.isError} className="flex-1 sm:w-40 sm:flex-none" />
-          <MembersGroupPicker state={state} groups={hub.data?.groups} className="flex-1 sm:w-40 sm:flex-none" />
+          <MembersGroupPicker state={state} groups={hub.data?.groups} {...(hub.isError && { onRetry: () => void hub.refetch() })} className="flex-1 sm:w-40 sm:flex-none" />
         </div>
         <div className="mt-2">
           <MembersDirectoryList state={state} directory={directory} seats={hub.data?.memberCountByChamber} />

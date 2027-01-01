@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { ParliamentMember } from '@/schemas/parliament'
 
 vi.mock('@tanstack/react-router', () => ({
@@ -193,7 +193,12 @@ describe('member initiative tab — an anonymous visitor reads the first page on
     useParliamentMemberInitiatives.mockImplementation(
       (_memberId: string, page: number) => pageOf(page),
     )
-    const view = render(<MemberInitiativeTab member={member} />)
+    // As the route does: the page is the address's.
+    function Tab() {
+      const [page, setPage] = useState(1)
+      return <MemberInitiativeTab member={member} page={page} onPage={setPage} />
+    }
+    const view = render(<Tab />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Pagina următoare' }))
     expect(useParliamentMemberInitiatives).toHaveBeenLastCalledWith(
@@ -204,13 +209,34 @@ describe('member initiative tab — an anonymous visitor reads the first page on
     expect(screen.getByText('Inițiativa de pe pagina 2')).toBeInTheDocument()
 
     auth.value = auth.anonymous
-    view.rerender(<MemberInitiativeTab member={member} />)
+    view.rerender(<Tab />)
     expect(useParliamentMemberInitiatives).toHaveBeenLastCalledWith(
       'm-1',
       1,
       10,
     )
     expect(screen.getByText('Inițiativa de pe pagina 1')).toBeInTheDocument()
+  })
+
+  it('opens on the page its address names, and writes the page there', () => {
+    useParliamentMemberInitiatives.mockImplementation((_memberId: string, page: number) => pageOf(page))
+    const onPage = vi.fn()
+    const view = render(<MemberInitiativeTab member={member} page={2} onPage={onPage} />)
+    expect(screen.getByText('Inițiativa de pe pagina 2')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Pagina următoare' }))
+    expect(onPage).toHaveBeenLastCalledWith(3)
+    // The tab's own link in the menu clears the page: the address decides.
+    view.rerender(<MemberInitiativeTab member={member} onPage={onPage} />)
+    expect(screen.getByText('Inițiativa de pe pagina 1')).toBeInTheDocument()
+  })
+
+  it('goes to the last page from an address past it, and never calls the record empty', () => {
+    // The API answers an offset past the end with no rows and the real total.
+    useParliamentMemberInitiatives.mockReturnValue({ ...idle, data: { initiatives: [], total: 25, page: 3, totalPages: 3 } })
+    const onPage = vi.fn()
+    render(<MemberInitiativeTab member={member} page={99} onPage={onPage} />)
+    expect(screen.queryByText(NO_RECORDS)).toBeNull()
+    expect(onPage).toHaveBeenCalledWith(3)
   })
 
   it('offers to sign in, not a retry, when the API refuses a page', () => {

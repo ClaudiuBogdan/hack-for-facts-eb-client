@@ -1,6 +1,7 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { ParliamentCommitteeDetailPage } from '@/features/parliament/components/parliament-committee-detail-page'
+import { useRecordSearchUpdate } from '@/features/parliament/hooks/use-list-search-update'
 import { ParliamentNotFoundPage } from '@/features/parliament/components/parliament-not-found-page'
 
 export const Route = createLazyFileRoute('/parlament/comisii/$committeeKey')({
@@ -21,6 +22,9 @@ function CommitteeNotFound() {
 }
 
 function ParliamentCommitteeDetailRoutePage() {
-  const { committeeKey } = Route.useParams()
-  return <ParliamentCommitteeDetailPage committeeKey={committeeKey} />
+  const params = Route.useParams()
+  const { committeeKey } = params
+  const { q, stadiu } = Route.useSearch()
+  const update = useRecordSearchUpdate('/parlament/comisii/$committeeKey', params)
+  return <ParliamentCommitteeDetailPage key={committeeKey} committeeKey={committeeKey} bills={{ q, stadiu }} onBills={update} />
 }

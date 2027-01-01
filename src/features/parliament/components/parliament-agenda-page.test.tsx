@@ -355,6 +355,21 @@ describe('the agenda dossier', () => {
     return render(<main><ParliamentAgendaDetailPage agendaKey="a" /></main>)
   }
 
+  it('opens on the points its address names, and writes a choice there', () => {
+    const urgent = { ...points.points[0], agendaItemKey: 'u', titleText: 'Punct urgent', documents: [], committeeRapporteurs: [], procedureUrgency: true }
+    const plain = { ...urgent, agendaItemKey: 'p', titleText: 'Punct obișnuit', procedureUrgency: false }
+    useParliamentAgenda.mockReturnValue({ data: { agenda: agenda('a'), items: [urgent, plain] } })
+    const onFilter = vi.fn()
+    const view = render(<main><ParliamentAgendaDetailPage agendaKey="a" filter="urgenta" onFilter={onFilter} /></main>)
+    expect(screen.getByText(/Punct urgent/)).toBeInTheDocument()
+    expect(screen.queryByText(/Punct obișnuit/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Toate/ }))
+    expect(onFilter).toHaveBeenLastCalledWith('toate')
+    // The address decides what is shown, however it changed: a click here, a link, the back button.
+    view.rerender(<main><ParliamentAgendaDetailPage agendaKey="a" onFilter={onFilter} /></main>)
+    expect(screen.getByText(/Punct obișnuit/)).toBeInTheDocument()
+  })
+
   it('keeps the way back while the agenda is pending', () => {
     const { container } = show({ isPending: true })
     expect(screen.getByRole('link', { name: 'Ordinea de zi' })).toHaveAttribute('href', '/parlament/agenda?lang=en')
