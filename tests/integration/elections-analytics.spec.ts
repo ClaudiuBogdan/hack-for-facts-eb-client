@@ -126,7 +126,7 @@ test.describe('Elections analysis — the server render', () => {
     ['prezenta', 'Prezența la prezidențiale, turul 2 față de turul 1, 2025, pe județe'],
   ] as const) {
     test(`Hartă heads ${section} independently of the retained ballot`, async ({ page }) => {
-      await page.goto(`${ROUTE}?tip=harta&dupa=${section}&alegere=eu2024`)
+      await page.goto(`${ROUTE}?tip=harta&dupa=${section}&alegere=cj2016`)
       await waitForPageReady(page)
       await expect(page.getByRole('heading', { level: 1 })).toContainText(title)
       await expect(page).toHaveTitle(`Hartă · ${title} — Transparenta.eu`)
