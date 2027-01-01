@@ -2,6 +2,7 @@ import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import type { Dataset } from './data'
+import { DatasetDetails } from './details'
 import { datasetTitle } from './titles'
 
 const SOURCE_LINK =
@@ -26,7 +27,7 @@ export function Attribution({ dataset }: { readonly dataset: Dataset }) {
   const doi = initial && !dataset.code.startsWith('DS-') ? '10.2908/' + dataset.code : null
 
   return (
-    <footer className="text-sm leading-6 text-muted-foreground">
+    <footer className="mt-9 border-t border-border pt-5 text-sm leading-6 text-muted-foreground">
       <div className="flex flex-wrap items-baseline gap-x-1.5">
         <Trans>Sursa Eurostat</Trans>
         <span aria-hidden="true">·</span>
@@ -42,19 +43,20 @@ export function Attribution({ dataset }: { readonly dataset: Dataset }) {
         ) : null}
       </div>
       <details className="group">
-        <summary className="w-fit cursor-pointer list-none rounded-sm py-1 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <summary className="w-fit cursor-pointer list-none rounded-sm py-2 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           {translated ? (
             <>
-              <Trans>Traducere neoficială realizată de Transparenta.eu</Trans>
+              <Trans>Traducere neoficială de Transparenta.eu, cu ajutorul IA</Trans>
               {' · '}
             </>
           ) : null}
           <span className="inline-flex items-center gap-1 font-medium text-foreground">
-            {translated ? <Trans>Detalii</Trans> : <Trans>Despre sursă și reutilizare</Trans>}
+            <Trans>Detalii și reutilizare</Trans>
             <ChevronDown aria-hidden="true" className="size-4 group-open:rotate-180" />
           </span>
         </summary>
         <div className="mt-2 max-w-prose space-y-3 border-l-2 border-border pl-4 text-pretty">
+          <DatasetDetails dataset={dataset} />
           <p>
             <Trans>© Uniunea Europeană.</Trans>{' '}
             {translated ? (

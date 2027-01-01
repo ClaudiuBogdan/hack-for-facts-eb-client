@@ -25,11 +25,11 @@ export function DatasetFacts({ dataset }: { readonly dataset: Dataset }) {
   const { hasRomania, hasUnion, start, end } = dataset.metadata
   return (
     <div className="space-y-3">
-      <dl className="divide-y divide-border border-y border-border sm:grid sm:grid-cols-3 sm:gap-x-8 sm:divide-y-0 sm:py-6">
+      <dl className="divide-y divide-border border-y border-border sm:grid sm:grid-cols-3 sm:gap-x-5 sm:divide-y-0 sm:py-5">
         <Fact label={<Trans>Perioadă</Trans>}>
           <Period start={start && formatStamp(i18n, start)} end={end && formatStamp(i18n, end)} />
         </Fact>
-        <Fact label={<Trans>Coduri geografice</Trans>}>
+        <Fact label={<Trans>Acoperire geografică</Trans>}>
           <ul className="space-y-1.5">
             <Coverage name={<Trans>România</Trans>} isPresent={hasRomania} />
             <Coverage name={<Trans>UE-27</Trans>} isPresent={hasUnion} />
@@ -40,7 +40,7 @@ export function DatasetFacts({ dataset }: { readonly dataset: Dataset }) {
         </Fact>
       </dl>
       <p className="text-xs text-pretty text-muted-foreground">
-        <Trans>Unele valori pot lipsi, chiar dacă perioada și codul geografic apar în set.</Trans>
+        <Trans>Unele valori pot lipsi chiar dacă țara și anul apar în set.</Trans>
       </p>
     </div>
   )
@@ -49,7 +49,7 @@ export function DatasetFacts({ dataset }: { readonly dataset: Dataset }) {
 /** Label beside value on a phone, above it on a wider screen. */
 function Fact({ label, children }: { readonly label: ReactNode; readonly children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 py-4 sm:block sm:space-y-2 sm:py-0">
+    <div className="grid grid-cols-[6.75rem_minmax(0,1fr)] gap-x-3 py-3 sm:block sm:space-y-2 sm:py-0">
       <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
       <dd className="text-sm font-medium tabular-nums">{children}</dd>
     </div>
@@ -78,11 +78,11 @@ function Coverage({ name, isPresent }: { readonly name: ReactNode; readonly isPr
         {name}{' '}
         <span className="font-normal text-muted-foreground">
           {isPresent === null ? (
-            <Trans>cod neprecizat</Trans>
+            <Trans>nespecificat</Trans>
           ) : isPresent ? (
-            <Trans>cod prezent</Trans>
+            <Trans>apare în set</Trans>
           ) : (
-            <Trans>cod absent</Trans>
+            <Trans>nu apare în set</Trans>
           )}
         </span>
       </span>

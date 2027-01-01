@@ -442,6 +442,7 @@ export function CatalogSearch({
         {isBrowsing && datasets.length > 0 && isReady ? (
           <DatasetResults
             products={datasets}
+            returnQuery={charts ? undefined : listedQuery}
             catalogue={isPublished ? published.publication : undefined}
             hasOtherCharts={
               isPublished && chartsPublication !== undefined && chartsPublication !== published.publication

@@ -136,6 +136,9 @@ function PublishedDataset({ code, publication }: { readonly code: string; readon
         >
           <Trans>Încearcă din nou</Trans>
         </Button>
+        <Link to="/eurostat" className="inline-flex min-h-11 items-center text-sm font-medium hover:underline">
+          <Trans>Catalogul Eurostat</Trans>
+        </Link>
       </Notice>
     )
   }

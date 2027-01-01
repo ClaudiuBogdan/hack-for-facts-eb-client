@@ -229,11 +229,13 @@ const DATASET_ICON = 'mt-0.5 size-4 text-muted-foreground group-hover:text-prima
 function DatasetRow({
   product,
   title,
+  returnQuery,
   publication,
 }: {
   readonly product: Product
   /** In the reader's language when there is a translation; else Eurostat's own. */
   readonly title: string
+  readonly returnQuery?: string
   /** The release the search answered from. The page must open in this one, never in the latest. */
   readonly publication?: string
 }) {
@@ -252,6 +254,7 @@ function DatasetRow({
           to="/eurostat/$code"
           params={{ code: product.code }}
           search={{ publication }}
+          state={{ eurostatQuery: returnQuery }}
           data-result=""
           className={DATASET_ROW}
         >
@@ -302,6 +305,7 @@ function DatasetSummary({ product, title }: { readonly product: Product; readonl
 
 export function DatasetResults({
   products,
+  returnQuery,
   catalogue,
   hasOtherCharts,
   isWhole,
@@ -315,6 +319,7 @@ export function DatasetResults({
   hasMoreError,
   onMore,
 }: {
+  readonly returnQuery?: string
   /** The rows on screen. */
   readonly products: readonly Product[]
   /** The published release the rows come from; undefined for the gallery's saved catalogue. */
@@ -433,7 +438,13 @@ export function DatasetResults({
       </div>
       <ul ref={listRef} className="px-2 sm:px-4">
         {rows.map(({ product, title }) => (
-          <DatasetRow key={product.code} product={product} title={title} publication={catalogue} />
+          <DatasetRow
+            key={product.code}
+            product={product}
+            title={title}
+            publication={catalogue}
+            returnQuery={returnQuery}
+          />
         ))}
       </ul>
       {hasMore ? (
