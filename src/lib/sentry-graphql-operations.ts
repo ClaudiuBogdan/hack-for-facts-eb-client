@@ -242,6 +242,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'PnrrEntityKind',
   'PnrrFundingApplications',
   'PnrrFundingCalls',
+  'PnrrNgoPage',
   'PnrrOrganizationCommitments',
   'PnrrOrganizationIdentity',
   'PnrrOrganizationPayments',
