@@ -32,6 +32,7 @@ import { COMPANY_HUB_SNAPSHOT } from '../../lib/hub-snapshot'
 import type { HubActivityRow } from '../../lib/hub-snapshot-types'
 import { useHubFirstVisit } from '../../lib/hub-first-visit'
 import { hubCountyLayer, registrationSeries, survivalShare } from '../../lib/hub-view'
+import { totalsCoverText } from '../../lib/totals-cover-text'
 import { CompanyHubHero, CompanyLeadersFrame } from './company-hub-hero'
 import { CompanySectionBar } from '../company-section-bar'
 import { COMPANY_HUB_LEADERS_SHOWN, LEADERS_MORE_CLASS, companyHubSections } from './company-hub-sections'
@@ -358,9 +359,7 @@ export function PrivateCompanyHubPage({ search }: { readonly search: CompanyHubS
                 measure={economyMeasure}
                 note={
                   <>
-                    <p>
-                      <Trans>Fiecare an își numără firmele cu bilanț pe acel an.</Trans>
-                    </p>
+                    <p>{totalsCoverText()}</p>
                     <p>
                       <Trans>
                         Analiza bilanțurilor, ediția {SNAPSHOT.yearsSource.releaseId}: persoanele juridice din ediția ONRC din {onrcDay}, cu valorile

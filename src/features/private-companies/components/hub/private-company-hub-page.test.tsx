@@ -7,6 +7,7 @@ import { createTestQueryClient } from '@/test/test-utils'
 import type { CompanyAnalysisActivity } from '@/schemas/company-analytics'
 import type { CompanyHubSearch } from '@/schemas/private-company-search'
 import { COMPANY_HUB_SNAPSHOT } from '../../lib/hub-snapshot'
+import { totalsCoverText } from '../../lib/totals-cover-text'
 import { HubLeaders } from './hub-leaders'
 import { PrivateCompanyHubPage } from './private-company-hub-page'
 
@@ -236,6 +237,9 @@ describe('PrivateCompanyHubPage', () => {
     const span = screen.getByTestId('company-hub-economy-span')
     expect(span.textContent).toContain(String(years[0]?.year))
     expect(span.textContent).toContain(String(years[years.length - 2]?.year))
+    // Behind its marker: which companies a year's total covers.
+    fireEvent.click(within(span).getByRole('button'))
+    expect(screen.getByText(totalsCoverText())).toBeInTheDocument()
   })
 
   it('writes the years’ measure to the URL, and opens it in the analysis', () => {

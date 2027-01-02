@@ -6,6 +6,7 @@ import type { CompanyAnalysisMetricAggregate, CompanyAnalysisRelease } from '@/s
 import { aggregate, breakdownFixture, recordsFixture, releaseFixture, releaseRef, seriesFixture, statsFixture } from '../../api/company-analytics.fixture'
 import { CompanyAnalyticsSeedContext, createSeedStore } from '../../hooks/use-company-analytics'
 import { companyAnalyticsKeys, releaseOfKey } from '../../lib/company-analytics-keys'
+import { totalsCoverText } from '../../lib/totals-cover-text'
 import { CompanyAnalyticsPage } from './company-analytics-page'
 
 /**
@@ -220,6 +221,20 @@ describe('CompanyAnalyticsPage', () => {
       await screen.findByText('„Cu bilanț” înseamnă o situație financiară în istoricul standard al platformei. Situațiile publicate doar în format lung nu sunt numărate aici, așa că „fără bilanț” nu dovedește că firma nu a depus.'),
     ).toBeInTheDocument()
     expect(screen.getByText('O valoare lipsă nu e zero: o firmă fără bilanț în istoricul standard nu are cifre pentru acel an.')).toBeInTheDocument()
+  })
+
+  it('says which companies the totals cover and what they lack, as the country’s figures beside a selection', async () => {
+    renderPage()
+    expect(await screen.findByText(FIGURES)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^(Despre aceste cifre|\d+ (de )?atenționăr?i?e?)$/u }))
+    expect(await screen.findByText(totalsCoverText())).toBeInTheDocument()
+    cleanup()
+    router.search = { judet: 'CJ' }
+    renderPage()
+    expect(await screen.findByText(FIGURES)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^(Despre aceste cifre|\d+ (de )?atenționăr?i?e?)$/u }))
+    expect(await screen.findByText(totalsCoverText({ selection: true }))).toBeInTheDocument()
+    expect(screen.queryByText(totalsCoverText())).toBeNull()
   })
 
   it('says a measure nobody reported is not reported — a dash with its reason, never a zero', async () => {

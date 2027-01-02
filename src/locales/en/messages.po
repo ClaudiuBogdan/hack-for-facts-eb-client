@@ -34398,8 +34398,8 @@ msgid "Fiecare an își aplică singur filtrele: populația diferă de la un an 
 msgstr "Each year applies the filters on its own: the population differs from one year to the next."
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:362
-msgid "Fiecare an își numără firmele cu bilanț pe acel an."
-msgstr "Each year counts the companies with a financial statement for that year."
+#~ msgid "Fiecare an își numără firmele cu bilanț pe acel an."
+#~ msgstr "Each year counts the companies with a financial statement for that year."
 
 #: src/features/private-companies/components/hub/hub-trend.tsx:91
 #~ msgid "Fiecare an își numără firmele cu situație financiară: populația diferă de la un an la altul."
@@ -72269,6 +72269,14 @@ msgstr "The totals show the institution only."
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:104
 msgid "Totalurile arată doar primăria."
 msgstr "The totals show the city hall only."
+
+#: src/features/private-companies/lib/totals-cover-text.ts:10
+msgid "Totalurile cuprind firmele cu bilanț pe acel an, inclusiv cele radiate între timp. Din 2012 până în 2018 lipsesc bilanțurile depuse pe formularul IFRS: aproximativ 4–6% din cifra de afaceri, în funcție de an. Din rezultatul net lipsesc 3,5–7 miliarde de lei pe an; în 2012, mai mult decât totalul afișat."
+msgstr "The totals cover companies with a balance sheet for that year, including those struck off since. From 2012 to 2018, statements filed on the IFRS form are missing: about 4–6% of turnover, depending on the year. Net result lacks 3.5–7 billion lei a year; in 2012, more than the total shown."
+
+#: src/features/private-companies/lib/totals-cover-text.ts:9
+msgid "Totalurile cuprind firmele din selecție cu bilanț pe acel an; cele radiate între timp intră și ele, dacă filtrele nu le exclud. Bilanțurile pe 2012–2018 depuse pe formularul IFRS nu intră în niciun total. La nivel național, ele înseamnă aproximativ 4–6% din cifra de afaceri, în funcție de an, și 3,5–7 miliarde de lei pe an din rezultatul net; într-o selecție, diferența poate fi mai mare, mai mică sau zero."
+msgstr "The totals cover the companies in the selection with a balance sheet for that year; those struck off since are included unless the filters exclude them. Statements for 2012–2018 filed on the IFRS form are not in any total. Nationally they amount to about 4–6% of turnover, depending on the year, and 3.5–7 billion lei a year of net result; in a selection the difference can be larger, smaller or zero."
 
 #: src/features/procurement/components/profile/contracts-band.tsx:42
 msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor."
