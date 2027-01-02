@@ -32,6 +32,7 @@ export function CatalogueNotes({ readOn, locale }: { readonly readOn: string; re
         <p className="font-semibold">{t`Despre această listă`}</p>
         <p>{t`Nu toate rapoartele din catalogul online al Curții de Conturi apar aici.`}</p>
         <p>{t`Lipsa unui raport nu înseamnă că instituția nu a fost auditată.`}</p>
+        <p>{t`Legătura dintre raport și instituție o facem noi, după nume și județ; unde se poate, o verificăm cu codul fiscal din document.`}</p>
         <p className="text-muted-foreground">{t`Cele mai multe rapoarte din listă sunt din 2023 încoace.`}</p>
       </PopoverContent>
     </Popover>

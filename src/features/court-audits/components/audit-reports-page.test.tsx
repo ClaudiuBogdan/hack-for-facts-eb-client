@@ -280,6 +280,9 @@ describe('national audit reports', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Catalog citit la 8 martie 2025.*Despre această listă/ }))
     expect(await screen.findByText(/^Nu toate rapoartele din catalogul online/)).toBeInTheDocument()
     expect(screen.getByText('Lipsa unui raport nu înseamnă că instituția nu a fost auditată.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Legătura dintre raport și instituție o facem noi, după nume și județ; unde se poate, o verificăm cu codul fiscal din document.')
+    ).toBeInTheDocument()
     expect(screen.getByText('Cele mai multe rapoarte din listă sunt din 2023 încoace.')).toBeInTheDocument()
     expect(screen.queryByText(/nu au județ în catalog/)).toBeNull()
   })
