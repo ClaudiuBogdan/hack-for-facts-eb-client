@@ -50,6 +50,9 @@ const lastDayOf = (event: ElectionEvent) => {
 }
 const REFERENDUM_DAYS: ReadonlySet<string> = new Set(Object.values(REFERENDUM_QUESTIONS).map(({ occurrence }) => occurrence))
 
+/** București 2024 and Sânger 2026: an API that sends no `contestKey` does not say whose a referendum is. One that is neither here nor in REFERENDUM_DAYS stays unlabelled. */
+const LOCAL_REFERENDUMS: ReadonlySet<string> = new Set(['ro:referendum:2024', 'ro:referendum:2026:2026-06-14'])
+
 /**
  * Every election of the same kind, oldest first, each with who came first in it. A read that fails leaves the years as
  * links: „nothing in the data" is never said of a read that did not arrive. `others` holds the four other mayoralty
@@ -80,8 +83,10 @@ export function useEditions(event: ElectionEvent, others: boolean): { readonly e
   const referendumDays = referendums.data ? referendumDaysOf(referendums.data, () => null) : []
 
   const ofReferendum = (item: ElectionEvent): Answer => {
+    const offices = item.occurrences.flatMap((day) => day.offices)
+    if (LOCAL_REFERENDUMS.has(item.eventKey) || (offices.length > 0 && offices.every((entry) => /:(?:uat:\d+|county:[A-Z]{1,2})$/u.test(entry.contestKey ?? '')))) return answer('local')
     const day = item.occurrences.find((occurrence) => REFERENDUM_DAYS.has(occurrence.occurrenceKey))
-    if (!day) return answer('local')
+    if (!day) return NONE
     if (!referendums.data) return answer(referendums.isError ? 'error' : 'pending')
     const question = referendumDays.find((entry) => entry.occurrence === day.occurrenceKey)?.questions[0]
     if (!question || question.yes === null || question.no === null || question.yes === question.no) return NONE

@@ -9,7 +9,7 @@ import type { Edition } from '../hooks/use-editions'
 
 /** The election page's sections on their own: the states a whole page does not reach. */
 
-const api = vi.hoisted(() => ({ fetchElectionEventsPage: vi.fn(), fetchElectionResult: vi.fn(), fetchElectionScopePlaces: vi.fn(), fetchElectionEvents: vi.fn(), fetchElectionEvent: vi.fn(), fetchElectionContests: vi.fn(), fetchElectionContest: vi.fn(), fetchEditionResults: vi.fn() }))
+const api = vi.hoisted(() => ({ fetchElectionEventsPage: vi.fn(), fetchElectionResult: vi.fn(), fetchElectionScopePlaces: vi.fn(), fetchElectionEvent: vi.fn(), fetchElectionContests: vi.fn(), fetchElectionContest: vi.fn(), fetchEditionResults: vi.fn() }))
 const analytics = vi.hoisted(() => ({ fetchMapCounties: vi.fn(), fetchTurnoutDays: vi.fn(), fetchPresidentMap: vi.fn(), fetchReferendumCounties: vi.fn() }))
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const { MockElectionsLink } = await import('@/features/elections/test/elections-router-mock')
@@ -157,6 +157,19 @@ describe('the result by county', () => {
     draw(<CountyStory event={local} views={[view]} leading={view.source} countryOnly={countryOnly} edition={undefined} onEditionRetry={null} county={county} onCounty={vi.fn()} />)
     mockAllIsIntersecting(true)
   }
+
+  it('names the General Council in the capital’s county council panel', async () => {
+    const shown = event({ occurrences: [day('2024-06-09', { offices: [office('county_council')] })] })
+    const source = sourcesOf(shown).find((item) => item.office === 'county_council')
+    if (source?.kind !== 'result') throw new Error('no council')
+    const view = viewOf(source, result())
+    analytics.fetchMapCounties.mockResolvedValue({ ...counties, ballot: 'cj2024' })
+    draw(<CountyStory event={shown} views={[view]} leading={source} countryOnly={false} edition={undefined} onEditionRetry={null} county="B" onCounty={vi.fn()} />)
+    mockAllIsIntersecting(true)
+    const panel = await screen.findByRole('complementary')
+    expect(panel).toHaveTextContent('Consiliul General')
+    expect(panel).not.toHaveTextContent('Consiliile județene')
+  })
 
   it('gives a council’s every figure in the county chosen, and says București’s are the sectors’', async () => {
     api.fetchElectionResult.mockResolvedValue(result({ race: null, turnout: [turnout('voted', '4567')] }))

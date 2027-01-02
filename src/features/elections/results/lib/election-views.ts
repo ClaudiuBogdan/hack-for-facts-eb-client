@@ -152,8 +152,9 @@ export function questionSource(day: ElectionOccurrence, contest: ElectionContest
 
 /** The result a page opens on: the office the address names, a president's last round, else the election's first. */
 export function leadingSource(event: Pick<ElectionEvent, 'family'>, sources: readonly ViewSource[], search: Pick<ElectionContestsSearch, 'total'>): ViewSource | null {
+  if (event.family === 'presidential') return sources[sources.length - 1] ?? null
   const named = search.total ? sources.find((source) => source.office === search.total) : undefined
-  return named ?? (event.family === 'presidential' ? sources[sources.length - 1] : sources[0]) ?? null
+  return named ?? sources[0] ?? null
 }
 
 /** A result as the page draws it. */

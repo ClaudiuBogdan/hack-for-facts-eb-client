@@ -144,18 +144,18 @@ export function localityTurnoutBallot(scrutin?: MapBallot) {
 }
 
 export function hartaFocusBallot(search: Pick<ElectionsAnalyticsSearch, 'alegere' | 'dupa' | 'nivel' | 'scrutin' | 'an'>): MapBallot {
-  if (search.nivel === 'localitati') {
-    if (search.dupa === 'prezenta') return localityTurnoutBallot(search.scrutin)
-    if (search.dupa === 'diferente') {
-      if (search.an === '2004a' || search.an === '2004b') return `m${search.an}`
-      return search.an === 2012 || search.an === 2020 ? `m${search.an}` : 'm2024'
-    }
+  if (search.dupa === 'prezenta' && search.nivel === 'localitati') return localityTurnoutBallot(search.scrutin)
+  if (search.dupa === 'diferente') {
+    if (search.an === '2004a' || search.an === '2004b') return `m${search.an}`
+    return search.an === 2012 || search.an === 2020 ? `m${search.an}` : 'm2024'
   }
   return search.alegere ?? DEFAULT_MAP_BALLOT
 }
 
 
 export function hartaHeading(search: ElectionsAnalyticsSearch) {
+  if (search.dupa === 'schimbare') return { comparison: true, message: msg`Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024` }
+  if (search.dupa === 'prezenta' && search.nivel !== 'localitati') return { comparison: true, message: msg`Prezența la prezidențiale, turul 2 față de turul 1, 2025, pe județe` }
   if (search.dupa === 'primarii' || search.dupa === 'fluxuri') {
     const pair = (search.pereche ?? DEFAULT_MAYORALTY_PAIR).replace('-', ' → ')
     return { comparison: true, message: search.dupa === 'primarii' ? msg`Primării · ${pair}` : msg`Fluxuri · ${pair}` }

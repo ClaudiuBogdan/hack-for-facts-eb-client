@@ -241,7 +241,7 @@ function Figures({ events, mandates, parties }: { readonly events?: readonly Ele
             key: 'zile',
             value: events.reduce((sum, event) => sum + event.occurrences.length, 0),
             digits: 0,
-            label: t`Zile de vot publicate`,
+            label: t`Scrutine publicate`,
             note: `${electionsText(events.length)}, ${Math.min(...years)}–${Math.max(...years)}`,
             link: link('toate'),
           },

@@ -24,7 +24,8 @@ const FAMILY_ORDER: readonly TurnoutFamily[] = ['presidential', 'parliamentary',
 /**
  * How many voted on every national ballot, 1990–2025 (the Prezență view's read): a column per ballot (two on one day
  * are two columns), as tall as the count, coloured by the kind of election. A ballot the data has no count for is
- * outlined, never drawn as 0; an annulled round is hatched. The rate appears only where the API serves one (owner, 29 November 2026).
+ * outlined, never drawn as 0; an annulled round is hatched. The rate appears only where the API serves one (owner, 29 November 2026);
+ * it serves none for these ballots today, and the note says so: when it serves one, the note changes with it.
  */
 export function TurnoutBand() {
   const format = useAnalyticsFormat()
@@ -49,9 +50,9 @@ export function TurnoutBand() {
         title={list.length ? t`Câți au votat, ${year(list[0])}–${year(list[list.length - 1])}` : t`Câți au votat`}
         lede={
           <>
-            {t`Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa.`}{' '}
+            {t`Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale.`}{' '}
             <HubInfoNote>
-              {t`Listele de alegători nu numără aceeași populație de la o alegere la alta (listele permanente, cele suplimentare, străinătatea), așa că rata pe țară apare doar unde sursa o publică.`}
+              {t`Listele de alegători nu numără aceeași populație de la o alegere la alta (listele permanente, cele suplimentare, străinătatea), așa că nu arătăm o rată pe țară.`}
             </HubInfoNote>
           </>
         }

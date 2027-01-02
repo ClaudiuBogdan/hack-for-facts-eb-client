@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@/test/test-utils'
+import { fireEvent, render, screen } from '@/test/test-utils'
 import { day, event } from '@/features/elections/test/catalog-fixtures'
 
 const hooks = vi.hoisted(() => ({
@@ -90,6 +90,14 @@ describe('the front door’s turnout band', () => {
     expect(screen.getByText('Prezența, scrutin cu scrutin și pe județe')).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent(/zi(le)? de vot|zi cu zi/u)
   })
+})
+
+it('gives the number of voters by ballot, and says why no national rate stands beside it', () => {
+  hooks.turnoutDays = { isPending: false, isError: false, data: [turnoutDay('eu2024', 9_000_000)] }
+  render(<TurnoutBand />)
+  expect(screen.getByText('Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Despre aceste cifre' }))
+  expect(screen.getByRole('dialog')).toHaveTextContent(/^Listele de alegători nu numără aceeași populație .* așa că nu arătăm o rată pe țară\.$/u)
 })
 
 describe('the head’s latest elections', () => {
