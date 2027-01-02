@@ -250,7 +250,8 @@ export function normalizeMapDetail(
     rootRecord.lastSnapshot ??
     rootRecord.last_snapshot;
 
-  if (whole && summary.lastSnapshotId !== null && (lastSnapshotCandidate ?? null) === null) {
+  const hasSavedVersion = summary.lastSnapshotId !== null || summary.snapshotCount > 0;
+  if (whole && hasSavedVersion && (lastSnapshotCandidate ?? null) === null) {
     throw new Error('Owner map detail response missing the saved version.');
   }
 
