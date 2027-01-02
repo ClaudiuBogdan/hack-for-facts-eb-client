@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection, GeoJsonObject, Point } from 'geojson'
 import { t } from '@lingui/core/macro'
+import { foldCompactAttribution } from '@/components/maps/compact-attribution'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
 import { resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties'
 import type { UatFeature, UatProperties } from '@/components/maps/interfaces'
@@ -16,7 +17,6 @@ import { quietImport } from '@/lib/chunk-recovery'
 import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
 import { isActiveSeriesRefused, modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
-import { collapseNewCompactAttribution } from './map-viewer-attribution'
 import { fitPaddingKey, refitFittedView, shouldRefitToPadding, type FitPadding } from './map-viewer-fit'
 import { connectMapViewerZoom, isWholeCountryCamera, type MapViewerZoomHandle } from './map-viewer-zoom'
 import { loadViewerMapLibre, supportsWebGl2 } from './map-viewer-warmup'
@@ -493,13 +493,7 @@ export function MapViewerMap({
       built.on('webglcontextlost', () => fail('The viewer map lost its WebGL context', new Error('webglcontextlost')))
       built.on('zoomend', measureFit)
       built.on('resize', measureFit)
-      // On a narrow frame MapLibre's credits are an (i) button: closed from the start (they open on a tap), not two lines over the map.
-      let attributionCompact = false
-      const collapseCredits = () => {
-        attributionCompact = collapseNewCompactAttribution({ root: container, wasCompact: attributionCompact })
-      }
-      built.on('load', collapseCredits)
-      built.on('resize', collapseCredits)
+      foldCompactAttribution(built, container)
       // The frame changes size (it settles at its final height, the window is resized or rotated, the sidebar opens):
       // its fitted view is fitted again, until the reader moves the map, so the first fit the reader sees is the one
       // for the sizes that settled.
