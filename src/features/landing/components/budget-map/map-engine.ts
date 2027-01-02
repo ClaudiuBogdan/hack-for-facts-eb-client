@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import * as maplibregl from 'maplibre-gl'
+import { foldCompactAttribution } from '@/components/maps/compact-attribution'
 import { prewarmInteractiveMap } from '@/components/maps/interactive-map-prewarm'
 import { MAPLIBRE_GLYPHS_URL, resolveSelfHostedGlyphPath } from '@/components/maps/map-glyphs'
 import { supportsWebGl2 } from '@/components/maps/webgl-support'
@@ -138,7 +139,7 @@ export function useMapInstance(containerRef: React.RefObject<HTMLDivElement | nu
         pitchWithRotate: false,
         touchPitch: false,
         cooperativeGestures: cooperative.current,
-        // The credits, bottom right; folded behind an „i" on a narrow map (MapLibre's default).
+        // The credits, bottom right; behind an „i" on a narrow map (`foldCompactAttribution`).
         attributionControl: { customAttribution: attribution.current },
         renderWorldCopies: false,
         locale: locale.current,
@@ -189,6 +190,7 @@ export function useMapInstance(containerRef: React.RefObject<HTMLDivElement | nu
     built.on('webglcontextlost', () => fail('The budget map lost its WebGL context', new Error('webglcontextlost')))
     built.on('zoomend', measureFit)
     built.on('resize', measureFit)
+    foldCompactAttribution(built, container)
     // A switch of theme (a class or attribute on the root) re-paints the borders and labels.
     const themeWatch = new MutationObserver(() => {
       if (loaded) applyTheme(built, readTheme(container))

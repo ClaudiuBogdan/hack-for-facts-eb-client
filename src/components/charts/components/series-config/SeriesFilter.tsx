@@ -86,6 +86,8 @@ export type SeriesFilterMutator = (draft: FilterSeries) => void;
 export interface SeriesFilterAdapter {
   series: FilterSeries | undefined;
   applyChanges: (mutator: SeriesFilterMutator) => void;
+  /** Growth cannot be shown where the series goes (a map): its switch stays only to take a saved one off. */
+  withoutGrowth?: boolean;
 }
 
 interface SeriesFilterProps {
@@ -801,24 +803,26 @@ function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInter
             )}
           </div>
         </FilterRadioContainer>
-        <FilterContainer
-          title={t`Period Growth`}
-          icon={<TrendingUp className="w-4 h-4" aria-hidden="true" />}
-          selectedOptions={growthOptions}
-          onClearOption={() => setShowPeriodGrowth(undefined)}
-          onClearAll={() => setShowPeriodGrowth(undefined)}
-        >
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id={`series-growth-${series.id}`}
-              checked={showPeriodGrowth}
-              onCheckedChange={(checked) => setShowPeriodGrowth(Boolean(checked))}
-            />
-            <Label htmlFor={`series-growth-${series.id}`} className="text-sm cursor-pointer">
-              <Trans>Show growth (%)</Trans>
-            </Label>
-          </div>
-        </FilterContainer>
+        {adapter.withoutGrowth && !showPeriodGrowth ? null : (
+          <FilterContainer
+            title={t`Period Growth`}
+            icon={<TrendingUp className="w-4 h-4" aria-hidden="true" />}
+            selectedOptions={growthOptions}
+            onClearOption={() => setShowPeriodGrowth(undefined)}
+            onClearAll={() => setShowPeriodGrowth(undefined)}
+          >
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id={`series-growth-${series.id}`}
+                checked={showPeriodGrowth}
+                onCheckedChange={(checked) => setShowPeriodGrowth(Boolean(checked))}
+              />
+              <Label htmlFor={`series-growth-${series.id}`} className="text-sm cursor-pointer">
+                <Trans>Show growth (%)</Trans>
+              </Label>
+            </div>
+          </FilterContainer>
+        )}
         <FilterContainer
           title={t`Period`}
           icon={<Calendar className="w-4 h-4" aria-hidden="true" />}

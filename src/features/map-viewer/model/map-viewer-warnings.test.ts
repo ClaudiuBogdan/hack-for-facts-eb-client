@@ -9,8 +9,8 @@ describe('warningText', () => {
     expect(warningText({ type: 'value_filter_no_matches', message: 'Value filters excluded all UAT rows.' })).toBe("The map's filters leave out every UAT.")
   })
 
-  it('calls a refused series unavailable, never without data', () => {
-    expect(warningText({ type: 'INS_MAP_SELECTION_REFUSED', message: 'The INS selection is refused.' })).toBe('Serie indisponibilă')
+  it.each(['INS_MAP_SELECTION_REFUSED', 'BUDGET_MAP_SELECTION_REFUSED'])('calls a refused series unavailable, never without data (%s)', (type) => {
+    expect(warningText({ type, message: 'The selection is refused.' })).toBe('Serie indisponibilă')
   })
 
   it('keeps an unknown code’s message as it came', () => {

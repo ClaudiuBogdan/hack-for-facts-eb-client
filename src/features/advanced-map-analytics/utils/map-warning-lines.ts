@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro'
 import { budgetCoverageTexts, knownWarningText } from '@/features/map-viewer/model/map-viewer-warnings'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
-import { REFUSED_SERIES_WARNING } from '@/lib/map-series/refused-series'
+import { isRefusedSeriesWarning } from '@/lib/map-series/refused-series'
 
 export interface MapWarningLine {
   readonly key: string
@@ -40,19 +40,24 @@ function groupWithoutValueText(reason: unknown): string {
   return t`Population is missing for some UATs.`
 }
 
+const unknownWarningText = () => t`The data came with a warning that this page can’t explain yet.`
+
 function textWithPlaces(warning: MapSeriesWarning, places: string): string | null {
   if (places && warning.type === 'divide_by_zero') return t`Some values divide by zero and are left out: ${places}.`
   if (places && warning.type === 'undefined_merge_result') return t`Some values could not be calculated: ${places}.`
   const known = knownWarningText(warning)
   // Never the message itself: the library's and the server's are English, with ids.
-  return known === undefined ? t`The data came with a warning that this page can’t explain yet.` : known
+  return known === undefined ? unknownWarningText() : known
 }
 
 /** INS cells that carry a value; any other status is a place without one. */
 const INS_WITH_VALUE = new Set(['VALUE', 'OBSERVATION'])
 
-/** What the author of a refused series has to do: choose a data set, or choose again what the API no longer accepts. */
-function refusedSeriesText(hasDataset: boolean): string {
+/** What the author of a refused series has to do: choose a data set, choose again what the API no longer accepts, or take growth off. */
+function refusedSeriesText({ type, details }: MapSeriesWarning, hasDataset: boolean): string {
+  if (type === 'BUDGET_MAP_SELECTION_REFUSED') {
+    return details?.reason === 'show_period_growth' ? t`Growth (%) can’t be shown on a map. Turn off “Show growth (%)” for this series.` : unknownWarningText()
+  }
   return hasDataset
     ? t`The saved INS selection is invalid. Edit its period, source coordinates or unit.`
     : t`Select an INS dataset to display this series.`
@@ -130,8 +135,8 @@ export function describeMapWarnings({
   for (const { warning, codes } of placesByProblem.values()) {
     const names = [...codes].map(placeName).filter((name): name is string => Boolean(name))
     const texts =
-      warning.type === REFUSED_SERIES_WARNING
-        ? { problems: [refusedSeriesText(hasInsDataset(warning.seriesId ?? ''))], notes: [] }
+      isRefusedSeriesWarning(warning)
+        ? { problems: [refusedSeriesText(warning, hasInsDataset(warning.seriesId ?? ''))], notes: [] }
         : textsOf(warning, names.length > 0 ? placesText(names, names.length === codes.size) : '')
     const title = sectionOf(warning) ?? ((warning.seriesId && seriesLabel(warning.seriesId)) || t`Data series`)
     const add = (lines: Map<string, MapWarningLine>, text: string) => {

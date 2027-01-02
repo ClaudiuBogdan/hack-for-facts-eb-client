@@ -596,6 +596,21 @@ describe('SeriesFilter', () => {
 
       expect(applyChanges).toHaveBeenCalled()
     })
+
+    it('is left out where growth cannot be shown, and stays only to take a saved one off', () => {
+      const series = createMockSeries()
+      const { rerender } = render(<SeriesFilter adapter={{ ...createMockAdapter(series), withoutGrowth: true }} />)
+      expect(screen.queryByLabelText('Show growth (%)')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('filter-container-Period Growth')).not.toBeInTheDocument()
+
+      const saved = { ...series, filter: { ...series.filter, show_period_growth: true } }
+      const adapter: SeriesFilterAdapter = { ...createMockAdapter(saved), withoutGrowth: true }
+      rerender(<SeriesFilter adapter={adapter} />)
+      fireEvent.click(screen.getByLabelText('Show growth (%)'))
+      const draft = structuredClone(saved)
+      vi.mocked(adapter.applyChanges).mock.lastCall![0](draft)
+      expect(draft.filter.show_period_growth).toBeFalsy()
+    })
   })
 
   describe('accessibility', () => {

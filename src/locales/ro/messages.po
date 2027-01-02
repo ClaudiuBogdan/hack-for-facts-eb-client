@@ -37173,6 +37173,10 @@ msgstr "Grupurile se fac din UAT-uri. Treci pe UAT-uri ca să le vezi."
 msgid "Groups with UATs"
 msgstr "Grupuri cu UAT-uri"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:59
+msgid "Growth (%) can’t be shown on a map. Turn off “Show growth (%)” for this series."
+msgstr "Creșterea (%) nu poate fi arătată pe hartă. Dezactivează „Afișează creșterea (%)” la această serie."
+
 #: src/features/parliament/components/parliament-members-list-controls.tsx:330
 msgid "Grup"
 msgstr "Grup"
@@ -37384,7 +37388,7 @@ msgstr "Harta bugetelor locale - Transparenta.eu"
 
 #: src/features/budget-map/components/map-page-table.tsx:196
 msgid "Harta include transferurile și finanțările raportate. Profilul instituției poate exclude transferuri pentru a evita dubla numărare."
-msgstr ""
+msgstr "Harta include transferurile și finanțările raportate. Profilul instituției poate exclude transferuri pentru a evita dubla numărare."
 
 #: src/features/parliament/components/parliament-stenogram-intervention-rail.tsx:435
 #~ msgid "Harta intervențiilor din ședință"

@@ -54,8 +54,17 @@ describe('buildPublicMapHead', () => {
     const head = publicMapHeadOf({ ...map(), lastSnapshot: { snapshotId: 'amas_example' } })!
     expect(build(head, 'en').meta).toContainEqual({
       property: 'og:image',
-      content: 'https://transparenta.eu/maps/public/73dyMJXG1FLg/share-image?lang=en&v=amas_example&iv=1',
+      content: expect.stringMatching(/^https:\/\/transparenta\.eu\/maps\/public\/73dyMJXG1FLg\/share-image\?lang=en&v=amas_example\.[0-9a-f]{8}&iv=1$/),
     })
+  })
+
+  it('changes the image address when the map is renamed without a new version, and only then', () => {
+    const image = (answer: unknown) => build(publicMapHeadOf(answer)!).meta.flatMap((tag) => ('property' in tag && tag.property === 'og:image' ? [tag.content] : []))[0]
+    const before = { snapshotId: 'amas_example', title: 'Old title', description: '', updatedAt: '2027-01-02T08:00:00.000Z' }
+    expect(image({ ...before, title: 'New title' })).not.toBe(image(before))
+    expect(image({ ...before, description: 'Another text.', updatedAt: '2027-01-02T09:00:00.000Z' })).toBe(image(before))
+    // The decoded map (the server) and the API's answer (the browser's loader) give one address.
+    expect(image({ title: 'Old title', lastSnapshot: { snapshotId: 'amas_example' } })).toBe(image(before))
   })
 
   it('falls back to a sentence of ours with no description, and to a generic title with no name', () => {

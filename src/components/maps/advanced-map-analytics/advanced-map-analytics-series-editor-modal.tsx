@@ -350,6 +350,7 @@ function SeriesConfigEditor({
   if (series.type === 'line-items-aggregated-yearly' || series.type === 'commitments-analytics') {
     const adapter: SeriesFilterAdapter = {
       series,
+      withoutGrowth: true,
       applyChanges: (mutator) => {
         onUpdateSeries(series.id, (draft) => {
           if (draft.type !== 'line-items-aggregated-yearly' && draft.type !== 'commitments-analytics') {

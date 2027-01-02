@@ -390,7 +390,7 @@ export function MapViewerPageShell({
                   <ValuesFailedState mapViewType={model.mapViewType} className={cn(CARD, 'pointer-events-auto px-5 py-4')} />
                 </div>
               ) : null}
-              {onMap && model.status === 'ready' && isActiveSeriesRefused(model) ? (
+              {onMap && model.status !== 'error' && isActiveSeriesRefused(model) ? (
                 <div className={cn('pointer-events-none absolute inset-0 grid place-items-center', panelOpen && 'md:pr-93')}>
                   <p role="status" className={cn(CARD, 'px-5 py-4 text-sm')}>{t`Serie indisponibilă`}</p>
                 </div>

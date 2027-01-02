@@ -562,9 +562,13 @@ describe('advanced-map-analytics api client', () => {
     expect([map.title, map.lastSnapshot.config]).toEqual(['Harta', AdvancedMapAnalyticsUrlStateSchema.parse({})]);
   });
 
-  it.each([['a saved map whose version did not come', 'snap_123', true], ['a map never saved', null, false]])('reads %s as it is', async (_name, lastSnapshotId, refused) => {
+  it.each([
+    ['a saved map whose version did not come', { lastSnapshotId: 'snap_123', snapshotCount: 0 }, true],
+    ['a saved map that came without the version and its id', { lastSnapshotId: null, snapshotCount: 1 }, true],
+    ['a map never saved', { lastSnapshotId: null, snapshotCount: 0 }, false],
+  ])('reads %s as it is', async (_name, saved, refused) => {
     vi.mocked(hasAuthSession).mockResolvedValue(true);
-    const data = { ...createMockMapDetail(), snapshotCount: lastSnapshotId ? 1 : 0, lastSnapshotId, lastSnapshot: null, groupedSeriesData: createMockGroupedSeriesData() };
+    const data = { ...createMockMapDetail(), ...saved, lastSnapshot: null, groupedSeriesData: createMockGroupedSeriesData() };
     fetchMock.mockResolvedValue({ ok: true, status: 200, statusText: 'OK', text: vi.fn().mockResolvedValue(JSON.stringify({ ok: true, data })) } satisfies Partial<Response>);
     const read = getAdvancedMapAnalyticsMap('map_123');
     if (refused) await expect(read).rejects.toThrow('Owner map detail response missing the saved version.');

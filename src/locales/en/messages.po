@@ -37173,6 +37173,10 @@ msgstr "Groups are made of UATs. Switch to UATs to see them."
 msgid "Groups with UATs"
 msgstr "Groups with UATs"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:59
+msgid "Growth (%) can’t be shown on a map. Turn off “Show growth (%)” for this series."
+msgstr "Growth (%) can’t be shown on a map. Turn off “Show growth (%)” for this series."
+
 #: src/features/parliament/components/parliament-members-list-controls.tsx:330
 msgid "Grup"
 msgstr "Group"
@@ -37384,7 +37388,7 @@ msgstr "Local budgets map - Transparenta.eu"
 
 #: src/features/budget-map/components/map-page-table.tsx:196
 msgid "Harta include transferurile și finanțările raportate. Profilul instituției poate exclude transferuri pentru a evita dubla numărare."
-msgstr "Harta include transferurile și finanțările raportate. Profilul instituției poate exclude transferuri pentru a evita dubla numărare."
+msgstr "The map includes the reported transfers and financing. An institution's page may leave transfers out, so that they are not counted twice."
 
 #: src/features/parliament/components/parliament-stenogram-intervention-rail.tsx:435
 #~ msgid "Harta intervențiilor din ședință"

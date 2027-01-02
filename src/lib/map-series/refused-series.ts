@@ -3,16 +3,21 @@ import type { Operand } from '@/schemas/charts'
 import type { MapSeriesWarning } from './interfaces'
 
 /**
- * The API's warning for a series whose saved INS selection it does not accept: the map's other series have their values,
- * this one has none until its author chooses again. Its values are not given, which is not the same as no data.
+ * The API's warnings for a series it cannot give as it was saved (an INS selection it does not accept, a budget series
+ * with growth): the map's other series have their values, this one has none until its author changes it. Its values
+ * are not given, which is not the same as no data.
  */
-export const REFUSED_SERIES_WARNING = 'INS_MAP_SELECTION_REFUSED'
+const REFUSALS: ReadonlySet<string> = new Set(['INS_MAP_SELECTION_REFUSED', 'BUDGET_MAP_SELECTION_REFUSED'])
+
+export function isRefusedSeriesWarning({ type }: Pick<MapSeriesWarning, 'type'>): boolean {
+  return REFUSALS.has(type)
+}
 
 const NONE: ReadonlySet<string> = new Set()
 
 /** The refused series and every series made from one: all without a value. */
 export function refusedSeriesIds(allSeries: readonly MapSupportedSeries[], warnings: readonly MapSeriesWarning[] = []): ReadonlySet<string> {
-  const refused = new Set(warnings.filter((warning) => warning.type === REFUSED_SERIES_WARNING).map((warning) => warning.seriesId))
+  const refused = new Set(warnings.filter(isRefusedSeriesWarning).map((warning) => warning.seriesId))
   if (refused.size === 0) return NONE
   return new Set(allSeries.map(({ id }) => id).filter((id) => seriesLineage(id, allSeries).some((part) => refused.has(part.id))))
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection, GeoJsonObject, Point } from 'geojson'
 import { t } from '@lingui/core/macro'
+import { foldCompactAttribution } from '@/components/maps/compact-attribution'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
 import { resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties'
 import type { UatFeature, UatProperties } from '@/components/maps/interfaces'
@@ -16,7 +17,6 @@ import { quietImport } from '@/lib/chunk-recovery'
 import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
 import { isActiveSeriesRefused, modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
-import { collapseNewCompactAttribution } from './map-viewer-attribution'
 import { fitPaddingKey, refitFittedView, shouldRefitToPadding, type FitPadding } from './map-viewer-fit'
 import { connectMapViewerZoom, isWholeCountryCamera, type MapViewerZoomHandle } from './map-viewer-zoom'
 import { loadViewerMapLibre, supportsWebGl2 } from './map-viewer-warmup'
@@ -73,9 +73,10 @@ export type { MapViewerTarget }
  *   The map is built once the shapes are in, so its first
  *   `idle` is a drawn map. Model changes reach it through `setPaintProperty`, `setFilter` and `setData`.
  * - The map starts in parallel with the values. Until the model is ready the units wear a faint loading wash (never
- *   the no-data colour), there is no hover and no selection, and a small "Loading data…" sits on the frame; an
- *   unavailable or failed model draws no fills and leaves its message to the page. A start view or a minimum zoom
- *   that arrives later is applied once the model is ready, unless the reader has already moved the map.
+ *   the no-data colour), there is no hover and no selection, and a small "Loading data…" sits on the frame, except
+ *   for an unavailable series, whose message is the page's; an unavailable or failed model draws no fills and leaves
+ *   its message to the page. A start view or a minimum zoom that arrives later is applied once the model is ready,
+ *   unless the reader has already moved the map.
  * - Mouse: hover shows the value, a click selects. Touch: a tap selects, and shows the value too unless `tapTooltip` is
  *   off (a page, where the details sheet shows it); on the whole country one
  *   finger scrolls the page and two move the map, zoomed in one finger pans (the `/map` rule).
@@ -492,13 +493,7 @@ export function MapViewerMap({
       built.on('webglcontextlost', () => fail('The viewer map lost its WebGL context', new Error('webglcontextlost')))
       built.on('zoomend', measureFit)
       built.on('resize', measureFit)
-      // On a narrow frame MapLibre's credits are an (i) button: closed from the start (they open on a tap), not two lines over the map.
-      let attributionCompact = false
-      const collapseCredits = () => {
-        attributionCompact = collapseNewCompactAttribution({ root: container, wasCompact: attributionCompact })
-      }
-      built.on('load', collapseCredits)
-      built.on('resize', collapseCredits)
+      foldCompactAttribution(built, container)
       // The frame changes size (it settles at its final height, the window is resized or rotated, the sidebar opens):
       // its fitted view is fitted again, until the reader moves the map, so the first fit the reader sees is the one
       // for the sizes that settled.
@@ -845,9 +840,10 @@ export function MapViewerMap({
     : null
 
   const frameSize = mapFrameSize({ height, fitWidth, fill })
-  // A failed model's message is the page's: never two on one map.
+  // For a failed read and for an unavailable series the page has its own message in the middle: never two on one map.
+  const pageHasMessage = model.status === 'error' || isActiveSeriesRefused(model)
   let notice: string | null = null
-  if (model.status === 'error') notice = null
+  if (pageHasMessage) notice = null
   else if (status === 'unsupported') notice = t`Harta nu poate fi afișată în acest browser.`
   else if (status === 'failed' || shapesError) notice = t`Harta nu s-a putut încărca.`
 
@@ -870,7 +866,7 @@ export function MapViewerMap({
           <p className="rounded-md border bg-background/90 px-3 py-1.5 text-sm text-muted-foreground">{notice}</p>
         </div>
       ) : null}
-      {model.status === 'loading' && !notice ? (
+      {model.status === 'loading' && !notice && !pageHasMessage ? (
         <p
           role="status"
           className={cn(
