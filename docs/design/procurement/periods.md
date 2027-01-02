@@ -65,7 +65,7 @@ Recent means twelve inclusive months.
 A year starts in January.
 An explicit range starts at its first month.
 Both end no later than the cutoff.
-A request entirely beyond it resolves to the recent window with `replaced` set.
+A request entirely beyond it resolves to the recent window with `replaced` set, and the notes warn with the months shown.
 `clippedBucket` identifies partly covered time bars.
 
 `resolvePeriod` shifts both ends back by the smallest whole number of years that avoids overlap.

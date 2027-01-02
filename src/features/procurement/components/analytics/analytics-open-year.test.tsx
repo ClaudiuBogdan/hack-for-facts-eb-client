@@ -6,8 +6,9 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Answer, PopulationCounts } from '../../hooks/use-procurement-analytics'
 import { POPULATIONS, queryOf, resolvePeriod, searchOf, type AnalyticsSearch } from '../../lib/analytics-model'
 import { QUESTIONS } from '../../lib/analytics-questions'
+import { monthText } from '../../lib/home-format'
 import { populationGloss, type Namer } from '../../lib/analytics-text'
-import { AnswerTime } from './analytics-answer'
+import { AnswerTime, NotesMarker } from './analytics-answer'
 import { PopulationNav } from './analytics-head'
 import { readoutNotes } from './analytics-view'
 import { YearsBand } from './analytics-years'
@@ -17,6 +18,9 @@ import { YearsBand } from './analytics-years'
  * and that the year SEAP does not hold whole yet is incomplete — for contracts with the reason, for frameworks without
  * one. The numbers are the API's; only the words and the dashed bars are the page's.
  */
+
+const address = vi.hoisted(() => ({ search: {} as Record<string, string> }))
+vi.mock('@tanstack/react-router', async (importOriginal) => ({ ...(await importOriginal<typeof import('@tanstack/react-router')>()), useSearch: () => address.search }))
 
 const CUTOFF = '2026-10'
 const NAMER: Namer = { names: undefined, divisions: new Map(), counties: new Map(), localities: null }
@@ -39,6 +43,22 @@ function answerTo(search: AnalyticsSearch): Answer {
   } as unknown as Answer
 }
 const warnings = (search: AnalyticsSearch) => readoutNotes(queryOf(search), answerTo(search), search).warnings
+
+describe('a period after the last data', () => {
+  it('is a warning with the months shown instead, and a period with data is none', () => {
+    expect(warnings({ tip: 'directe', perioada: '2027' })).toEqual([`Perioada cerută e după ultimele date; arătăm ultimele 12 luni (până în ${monthText(CUTOFF)}).`])
+    expect(warnings({ tip: 'directe', perioada: '2026' })).toEqual([])
+    expect(warnings({ tip: 'directe' })).toEqual([])
+  })
+
+  it('is said once by the marker, which counts it', () => {
+    const search = { tip: 'directe', perioada: '2027' }
+    address.search = search
+    render(<NotesMarker query={queryOf(search)} answer={answerTo(search)} />)
+    fireEvent.click(screen.getByRole('button', { name: /^1 / }))
+    expect(screen.getAllByText(/Perioada cerută e după ultimele date/u)).toHaveLength(1)
+  })
+})
 
 describe('the incomplete year of contracts and frameworks', () => {
   it.each(['contracte', 'acorduri'] as const)('is said for %s once the window reaches it, and not a month before', (tip) => {

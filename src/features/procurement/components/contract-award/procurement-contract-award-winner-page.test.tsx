@@ -90,6 +90,16 @@ describe('ProcurementContractAwardWinnerPage', () => {
     expect(document.body).toHaveTextContent('în asociere')
   })
 
+  it('fits a phone: what runs past the frame is clipped, so an unbroken name breaks inside it', async () => {
+    const name = 'A'.repeat(60)
+    read.mockResolvedValue(found(rawWinnerAwards({ summary: { winner: { order: null, displayKind: 'company', fiscalCode: WINNER_CODE, name, disclosed: false } } })))
+    const { container } = render(page())
+    expect(await screen.findByRole('heading', { name })).toHaveClass('[overflow-wrap:anywhere]')
+    // The frame holds the head and the list.
+    expect(container.firstElementChild).toHaveClass('relative', 'w-full', 'overflow-x-clip')
+    expect(container.firstElementChild).toContainElement(screen.getAllByRole('listitem')[0]!)
+  })
+
   it('links a company in the direct purchases’ gate to its supplier’s page too', async () => {
     read.mockResolvedValue(found(rawWinnerAwards({ summary: { winner: { order: null, displayKind: 'company', fiscalCode: WINNER_CODE, name: 'CONSTRUCT TEST SRL', disclosed: true } } })))
     render(page({ year: 2024 }))
