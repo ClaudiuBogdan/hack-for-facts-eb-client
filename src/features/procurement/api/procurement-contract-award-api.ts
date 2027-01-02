@@ -165,10 +165,13 @@ export async function readConsistent<T>(read: () => Promise<T>, sameSnapshot: (a
   throw new CaSnapshotMismatchError()
 }
 
-/** Whether a failed read is the API's „none for this code" (NOT_FOUND or INVALID_INPUT), on its first or second read. */
+/** What the API answered, on the first read or on the second. */
+const causeOf = (error: unknown): unknown => (error instanceof CaReadSpentError ? error.cause : error)
+
+/** Whether a failed read is the API's „none for this code" (NOT_FOUND or INVALID_INPUT and nothing else), on its first or second read. */
 export function isMissingCode(error: unknown): boolean {
-  const cause = error instanceof CaReadSpentError ? error.cause : error
-  return hasCode(cause, 'NOT_FOUND') || hasCode(cause, 'INVALID_INPUT')
+  const codes = codesOf(causeOf(error))
+  return codes.length > 0 && codes.every((code) => code === 'NOT_FOUND' || code === 'INVALID_INPUT')
 }
 
 export interface WinnerContractAwardsRequest {
@@ -272,8 +275,9 @@ export async function fetchContractAward(id: string, signal?: AbortSignal): Prom
       ),
     )
   } catch (error) {
-    if (!signal?.aborted && isOutsideWindow(error)) return { kind: 'outside', floor: outsideFloorOf(error) }
-    if (!signal?.aborted && (hasCode(error, 'NOT_FOUND') || hasCode(error, 'INVALID_INPUT'))) return { kind: 'missing' }
+    // Also when the data was republished under the first read and the second says it: an answer, not a failed read.
+    if (!signal?.aborted && isOutsideWindow(causeOf(error))) return { kind: 'outside', floor: outsideFloorOf(causeOf(error)) }
+    if (!signal?.aborted && isMissingCode(error)) return { kind: 'missing' }
     throw error instanceof CaReadSpentError ? error : offOr(error, signal)
   }
   // A lot with a title is said by it: only the others need their category's name.

@@ -53,6 +53,15 @@ describe('readProcurementSupplierForSsr', () => {
     profile.mockRejectedValueOnce(legacyOff())
     direct.mockResolvedValueOnce([])
     await expect(readProcurementSupplierForSsr('14837428', 2025)).resolves.toEqual({ choice: 2025, direct: [] })
+    // Nor two errors that together only look like one: another part refused, the code's own read down.
+    const mixed = new GraphQLRequestError('GraphQL errors', { graphQLErrors: [{ message: 'metric', extensions: { code: 'INVALID_INPUT', field: 'metric' } }, { message: 'down', extensions: { code: 'SERVICE_UNAVAILABLE', field: 'supplierCui' } }] })
+    profile.mockRejectedValueOnce(mixed)
+    direct.mockResolvedValueOnce([])
+    await expect(readProcurementSupplierForSsr('14837428', 2025)).resolves.toEqual({ choice: 2025, direct: [] })
+    // Nor is the profile read refusing another part: the firm exists, its page could not be read.
+    profile.mockRejectedValueOnce(refused('metric'))
+    direct.mockResolvedValueOnce([])
+    await expect(readProcurementSupplierForSsr('14837428', 2025)).resolves.toEqual({ choice: 2025, direct: [] })
     // The direct read refusing another part (a sort the API withholds) is no verdict on the code: the profile stands.
     const shown = { identity: { cui: '14837428' }, directYears: [{ year: 2025, value: 10, count: 1 }] }
     profile.mockResolvedValueOnce(shown)

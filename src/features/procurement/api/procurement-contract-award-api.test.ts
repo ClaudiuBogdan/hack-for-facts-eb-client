@@ -106,6 +106,19 @@ describe('fetchContractAward', () => {
     await expect(fetchContractAward(old)).resolves.toMatchObject({ kind: 'found', reanchored: true, award: { recordId: RECORD_ID } })
   })
 
+  it('says an award gone or before the floor also when the data was republished under the first read', async () => {
+    const republished = () => refused('SERVICE_UNAVAILABLE', undefined, REPUBLISHED)
+    graphqlQuery.mockRejectedValueOnce(republished()).mockRejectedValueOnce(refused('NOT_FOUND', 'OUTSIDE_PUBLISHED_WINDOW'))
+    await expect(fetchContractAward(RECORD_ID)).resolves.toMatchObject({ kind: 'outside' })
+    for (const code of ['NOT_FOUND', 'INVALID_INPUT']) {
+      graphqlQuery.mockRejectedValueOnce(republished()).mockRejectedValueOnce(refused(code))
+      await expect(fetchContractAward(RECORD_ID)).resolves.toEqual({ kind: 'missing' })
+    }
+    // Beside another error it is a failed read: nobody knows yet that the award is gone.
+    graphqlQuery.mockRejectedValueOnce(republished()).mockRejectedValueOnce(new GraphQLRequestError('GraphQL errors', { graphQLErrors: ['INTERNAL_SERVER_ERROR', 'NOT_FOUND'].map((code) => ({ message: code, path: ['award'], extensions: { code } })) }))
+    await expect(fetchContractAward(RECORD_ID)).rejects.toBeInstanceOf(CaReadSpentError)
+  })
+
   it('keeps an award before the floor, a missing one and the switch off apart', async () => {
     graphqlQuery.mockRejectedValueOnce(refused('NOT_FOUND', 'OUTSIDE_PUBLISHED_WINDOW'))
     await expect(fetchContractAward(RECORD_ID)).resolves.toEqual({ kind: 'outside', floor: null })

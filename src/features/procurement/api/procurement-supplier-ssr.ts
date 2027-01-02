@@ -1,5 +1,4 @@
 import type { PeriodChoice } from '../lib/profile-period'
-import { isGraphQLInvalidInput } from '@/lib/graphql/graphql-client'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import type { RecentRecord } from '../lib/home-model'
 import type { SupplierNamed, SupplierProfile } from '../lib/supplier-model'
@@ -49,8 +48,8 @@ export async function readProcurementSupplierForSsr(cui: string, choice: PeriodC
     }),
     fetchProcurementSupplierDirect(cui, choice, SUPPLIER_LARGEST_RECORDS, deadline()),
   ])
-  // The profile can fail first on another part (legacy procurement switched off): the direct read's refusal of the code itself is the same verdict.
-  if ((profileRead.status === 'rejected' && isGraphQLInvalidInput(profileRead.reason)) || (directRead.status === 'rejected' && refusesCode(directRead.reason, 'supplierCui'))) return { choice, notFound: true }
+  // Only a refusal of the code itself, by either read: another field refused is a failed read, not a firm that does not exist.
+  if ([profileRead, directRead].some((read) => read.status === 'rejected' && refusesCode(read.reason, 'supplierCui'))) return { choice, notFound: true }
   const profile = profileRead.status === 'fulfilled' ? profileRead.value : undefined
   // A withheld code (PROC-DG0B) is never asked, and no answer kept from before it was withheld outlives it: its page is noindex.
   if (profile?.withheld) supplierHasAwards.forget(cui)
