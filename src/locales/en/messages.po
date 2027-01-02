@@ -36929,6 +36929,14 @@ msgstr "Parliamentary groups"
 msgid "Grupuri parlamentare și parlamentari"
 msgstr "Parliamentary groups and members"
 
+#: src/features/parliament/components/votes-register-filters.tsx:239
+msgid "Grupurile din Camera Deputaților nu au putut fi încărcate."
+msgstr "The Chamber of Deputies' groups could not be loaded."
+
+#: src/features/parliament/components/votes-register-filters.tsx:239
+msgid "Grupurile din Senat nu au putut fi încărcate."
+msgstr "The Senate's groups could not be loaded."
+
 #: src/features/parliament/components/votes-register-filters.tsx:292
 msgid "Grupurile nu au putut fi încărcate."
 msgstr "The groups could not be loaded."

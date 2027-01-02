@@ -1,6 +1,7 @@
 import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import type { ParliamentVoteSummary } from '@/schemas/parliament'
 import type { ParliamentVotesListSearch } from '@/schemas/parliament-search'
 
@@ -34,15 +35,21 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 }))
 
 const votesBrowseMock = vi.fn()
+/** What a chamber's read of its groups answers instead of its names, and each chamber's own „read again". */
+const groups = vi.hoisted(() => ({ read: {} as Record<string, Record<string, unknown>>, refetch: {} as Record<string, () => void> }))
 vi.mock('../hooks/use-parliament-data', () => ({
   useParliamentVotesBrowse: (search: unknown) => votesBrowseMock(search),
   useParliamentVoteActivity: () => ({ data: undefined, isLoading: true, isError: false, error: null }),
   // The unaffiliated members come in the votes' own spellings, beside the groups.
   useParliamentGroupCohesion: (chamber: string) => ({
     data: chamber === 'senat' ? [{ groupName: 'PSD' }, { groupName: 'Senatori neafiliați' }, { groupName: 'Parlamentar fara apartenenta la grupurile parlamentare' }] : [{ groupName: 'PNL' }, { groupName: 'neafiliat' }],
-    isLoading: false,
+    isPending: false,
+    isFetching: false,
     isError: false,
-    refetch: vi.fn(),
+    error: null,
+    errorUpdateCount: 0,
+    refetch: () => groups.refetch[chamber]?.(),
+    ...groups.read[chamber],
   }),
   useParliamentFreshness: () => ({ data: undefined }),
 }))
@@ -324,6 +331,116 @@ describe('VotesRegisterPage', () => {
       fireEvent.click(screen.getByRole('button', { name: /^Filtre/u }))
       const groups = document.querySelector('[data-votes-groups]') as HTMLElement
       expect(within(groups).getAllByRole('button').map((button) => button.textContent)).toEqual(['PNL', 'PSD'])
+    })
+
+    describe('when the groups of a chamber fail to load', () => {
+      const SENATE = 'Grupurile din Senat nu au putut fi încărcate.', CHAMBER = 'Grupurile din Camera Deputaților nu au putut fi încărcate.', ALL = 'Grupurile nu au putut fi încărcate.'
+      const failed = (error: Error = new Error('boom')) => ({ data: undefined, isError: true, error, errorUpdateCount: 1 })
+      const pending = { data: undefined, isPending: true, isFetching: true }
+      const open = (search: ParliamentVotesListSearch = {}) => {
+        const view = renderPage(search)
+        fireEvent.click(screen.getByRole('button', { name: /^Filtre/u }))
+        return view
+      }
+      const list = () => within(document.querySelector('[data-votes-groups]') as HTMLElement)
+      const retry = () => screen.queryByRole('button', { name: 'Încearcă din nou' })
+      beforeEach(() => {
+        groups.read = {}
+        groups.refetch = { camera: vi.fn(), senat: vi.fn(), comun: vi.fn() }
+      })
+      afterEach(() => void (groups.read = {}))
+
+      it.each([
+        ['senat', 'PNL', SENATE],
+        ['camera', 'PSD', CHAMBER],
+      ])('names the one that is missing (%s), outside the scrolling list, and reads only that one again', (chamber, other, words) => {
+        groups.read = { [chamber]: failed() }
+        open()
+        expect(list().getByRole('button', { name: other })).toBeInTheDocument()
+        expect(screen.getByRole('alert')).toHaveTextContent(words)
+        expect(list().queryByRole('alert')).toBeNull()
+        fireEvent.click(retry()!)
+        for (const each of ['camera', 'senat', 'comun']) expect(groups.refetch[each]).toHaveBeenCalledTimes(each === chamber ? 1 : 0)
+      })
+
+      it('says so while another read is still on its way', () => {
+        groups.read = { senat: failed(), comun: pending }
+        open()
+        expect(screen.getByRole('alert')).toHaveTextContent(SENATE)
+      })
+
+      it('keeps the keyboard on the button while it reads again, says so, and names the chamber after a second failure', async () => {
+        groups.read = { senat: failed() }
+        const { rerender } = open()
+        const button = retry()!
+        button.focus()
+        groups.read = { senat: { ...pending, errorUpdateCount: 1 } }
+        rerender(<VotesRegisterPage search={{}} />)
+        expect(screen.getByRole('alert')).toHaveTextContent('Se încarcă grupurile…')
+        expect(button).toHaveFocus()
+        fireEvent.click(button)
+        expect(groups.refetch.senat).not.toHaveBeenCalled()
+        groups.read = { senat: { ...failed(), errorUpdateCount: 2 } }
+        rerender(<VotesRegisterPage search={{}} />)
+        expect(screen.getByRole('alert')).toHaveTextContent(SENATE)
+        expect(button).toHaveFocus()
+        fireEvent.click(button)
+        expect(groups.refetch.senat).toHaveBeenCalledTimes(1)
+        groups.read = {}
+        rerender(<VotesRegisterPage search={{}} />)
+        expect(screen.queryByRole('alert')).toBeNull()
+        await vi.waitFor(() => expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement))
+      })
+
+      it('keeps the other failure on screen while one is read again, and while the read waits for the network', () => {
+        const refused = failed(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'refused', path: ['parliamentVoteCohesion'], extensions: { code: 'INVALID_INPUT' } }] }))
+        groups.read = { camera: refused, senat: failed() }
+        const { rerender } = open()
+        expect(screen.getByRole('alert')).toHaveTextContent(`${CHAMBER}${SENATE}`)
+        fireEvent.click(retry()!)
+        expect(groups.refetch.camera).not.toHaveBeenCalled()
+        expect(groups.refetch.senat).toHaveBeenCalledTimes(1)
+        groups.read = { camera: refused, senat: { ...pending, isFetching: false, errorUpdateCount: 1 } }
+        rerender(<VotesRegisterPage search={{}} />)
+        expect(screen.getByRole('alert')).toHaveTextContent(`${CHAMBER}Se încarcă grupurile…`)
+        expect(screen.getByRole('alert')).not.toHaveTextContent(SENATE)
+        expect(retry()).toHaveAttribute('aria-disabled', 'true')
+      })
+
+      it('does not say that a searched group is not there while a chamber is still to come', () => {
+        groups.read = { senat: pending }
+        open()
+        fireEvent.change(screen.getByRole('textbox', { name: 'Caută în grupuri' }), { target: { value: 'PIR' } })
+        expect(list().getByText('Se încarcă grupurile…')).toBeInTheDocument()
+        expect(list().queryByText(/^Nimic pentru/u)).toBeNull()
+      })
+
+      it.each(['INVALID_INPUT', 'BAD_USER_INPUT'])('offers no retry when the answer would be the same (%s)', (code) => {
+        groups.read = { senat: failed(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'window too large', path: ['parliamentVoteCohesion'], extensions: { code } }] })) }
+        open()
+        expect(screen.getByRole('alert')).toHaveTextContent(SENATE)
+        expect(retry()).toBeNull()
+      })
+
+      it('names no chamber when nothing loaded, also beside the group in force', () => {
+        groups.read = { camera: failed(), senat: failed(), comun: failed() }
+        open({ grupVot: 'PSD' })
+        expect(list().getByRole('button', { name: 'PSD' })).toBeInTheDocument()
+        expect(list().getByRole('alert')).toHaveTextContent(ALL)
+        expect(screen.getAllByRole('alert')).toHaveLength(1)
+      })
+
+      it('names no chamber when only one was asked', () => {
+        groups.read = { senat: failed() }
+        open({ chamber: 'senat' })
+        expect(screen.getByRole('alert')).toHaveTextContent(ALL)
+      })
+
+      it('does not call a read that waits for the network an empty list', () => {
+        groups.read = { camera: { ...pending, isFetching: false }, senat: { ...pending, isFetching: false }, comun: { ...pending, isFetching: false } }
+        open()
+        expect(list().getByText('Se încarcă grupurile…')).toBeInTheDocument()
+      })
     })
 
     it('says that a tie counts under „Majoritate împotrivă"', async () => {
