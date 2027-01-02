@@ -22,10 +22,12 @@ function recordedRead(edit?: (state: RecordedState) => void): unknown {
   return data
 }
 
-const withoutPopulation = (state: RecordedState) => {
+const setPopulation = (enabled: boolean) => (state: RecordedState) => {
   const population = state.series.find((series) => series.id === 'population-2021')
-  if (population) population.enabled = false
+  if (!population) throw new Error('The recorded map has no population series.')
+  population.enabled = enabled
 }
+const withoutPopulation = setPopulation(false)
 
 /** The page as the server renders it, from the cache the route's loader filled (the map, and the rows' names when it read them). */
 async function serverHtml({ read, search, names = true }: { read: unknown; search: Record<string, unknown>; names?: boolean }): Promise<string> {
@@ -93,9 +95,9 @@ describe('MapViewerPublicPage on the server (spec §12)', () => {
   })
 
   describe('a map with a refused series', () => {
-    const htmlOf = (search: Record<string, unknown>) => {
+    const htmlOf = (search: Record<string, unknown>, edit: (state: RecordedState) => void = withoutPopulation) => {
       const read = recordedRead((state) => {
-        withoutPopulation(state)
+        edit(state)
         state.series.push({ id: 'ins', type: 'ins-series', enabled: true })
         state.activeGroupWorkspaceId = undefined
       }) as { groupedSeriesData: { warnings?: unknown[] } }
@@ -111,6 +113,12 @@ describe('MapViewerPublicPage on the server (spec §12)', () => {
 
     it('says so in the middle of the map, in the server’s HTML', async () => {
       expect(await htmlOf({ series: 'ins', view: 'map' })).toMatch(/<p role="status"[^>]*>Serie indisponibilă</)
+    })
+
+    it('says so while the population of another series still loads', async () => {
+      const html = await htmlOf({ series: 'ins', view: 'map' }, setPopulation(true))
+      expect(html.match(/<p role="status"[^>]*>Serie indisponibilă</g)).toHaveLength(1)
+      expect(html).not.toContain('Loading data…')
     })
 
     it('shows the other series as ever, and the refused one as unavailable only in its own column', async () => {

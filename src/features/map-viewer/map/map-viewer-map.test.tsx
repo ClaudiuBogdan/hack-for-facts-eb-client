@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdvancedMapAnalyticsUrlStateSchema, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
 import { render, screen } from '@/test/test-utils'
 import { EMPTY_MAP_VIEWER_TABLE_DATA, type MapViewerModel } from '../model/map-viewer-model'
@@ -7,7 +7,8 @@ import { MapViewerMap } from './map-viewer-map'
 // No shapes: the map is never built, so only the frame and its selection rules are under test.
 // The mount effect warms MapLibre even before shapes arrive. Keep browser workers out of these DOM tests.
 vi.mock('./map-viewer-warmup', () => ({ supportsWebGl2: () => true, loadViewerMapLibre: async () => ({}) }))
-vi.mock('@/hooks/useGeoJson', () => ({ useGeoJsonData: () => ({ data: undefined, error: null }) }))
+const shapes = vi.hoisted((): { data: undefined; error: Error | null } => ({ data: undefined, error: null }))
+vi.mock('@/hooks/useGeoJson', () => ({ useGeoJsonData: () => shapes }))
 vi.mock('@/features/advanced-map-analytics/components/map-analytics-group-boundary-hooks', () => ({ useGroupWorkspaceBoundaryGeoJsonData: () => undefined }))
 
 function workspace(id: string): MapGroupWorkspace {
@@ -78,6 +79,29 @@ describe('MapViewerMap selection on a cold load', () => {
     const { rerender } = render(<MapViewerMap model={model({ status: 'loading' })} height={400} selected={SELECTED} onSelect={onSelect} />)
     rerender(<MapViewerMap model={model({ status: 'loading', activeSeriesId: 'income' })} height={400} selected={SELECTED} onSelect={onSelect} />)
     expect(onSelect).toHaveBeenCalledWith(null)
+  })
+})
+
+describe('MapViewerMap messages', () => {
+  afterEach(() => {
+    shapes.error = null
+  })
+
+  const REFUSED = { refusedSeriesIds: new Set(['expenses']) }
+
+  it('says that the figures load, unless the page says that the series is unavailable', () => {
+    const { rerender } = render(<MapViewerMap model={model({ status: 'loading' })} height={400} />)
+    expect(screen.getByText('Loading data…')).toBeInTheDocument()
+    rerender(<MapViewerMap model={model({ status: 'loading', ...REFUSED })} height={400} />)
+    expect(screen.queryByText('Loading data…')).not.toBeInTheDocument()
+  })
+
+  it.each(['loading', 'ready'] as const)('says that the map failed, unless the page says that the series is unavailable (%s)', (status) => {
+    shapes.error = new Error('no shapes')
+    const { rerender } = render(<MapViewerMap model={model({ status })} height={400} />)
+    expect(screen.getByText('Harta nu s-a putut încărca.')).toBeInTheDocument()
+    rerender(<MapViewerMap model={model({ status, ...REFUSED })} height={400} />)
+    expect(screen.queryByText('Harta nu s-a putut încărca.')).not.toBeInTheDocument()
   })
 })
 
