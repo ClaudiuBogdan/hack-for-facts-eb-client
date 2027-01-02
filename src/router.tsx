@@ -38,11 +38,17 @@ export function getRouter() {
   //
   // Delete this once TanStack guards the hydration render itself; router-core
   // 1.171.x and `main` both still reset unconditionally. See #7815 / #7956.
-  let initialRenderSettled = false;
-  const scrollRestoration = () => {
+  //
+  // The router also reports a render after every load, one that only reads the
+  // page's loaders again (`router.invalidate`) included. The address on screen
+  // is then the same, and the reader stays where they are.
+  let renderedHref: string | undefined;
+  const scrollRestoration = ({ location }: { readonly location: { readonly href: string } }) => {
     if (typeof window === "undefined") return true;
-    if (initialRenderSettled) return true;
-    initialRenderSettled = true;
+    if (location.href === renderedHref) return false;
+    const initialRender = renderedHref === undefined;
+    renderedHref = location.href;
+    if (!initialRender) return true;
     const [entry] = performance.getEntriesByType("navigation");
     if ((entry as PerformanceNavigationTiming | undefined)?.type !== "navigate") {
       return true;
@@ -96,8 +102,8 @@ export function getRouter() {
     warmServerRenderedMap(queryClient);
     // TEL-001: PostHog reads an address only as this router's route template (`src/lib/privacy/telemetry-address.ts`).
     registerTelemetryRouteMatcher((pathname) => {
-      const { foundRoute, routeParams } = router.getMatchedRoutes(pathname);
-      return foundRoute ? { routeId: foundRoute.id, fullPath: foundRoute.fullPath, params: routeParams } : null;
+      const [, params, foundRoute] = router.getMatchedRoutes(pathname);
+      return foundRoute ? { routeId: foundRoute.id, fullPath: foundRoute.fullPath, params } : null;
     });
     quietRoutePreloads(router);
     // A navigation the reader's click or key started commits once the browser has painted the answer to it

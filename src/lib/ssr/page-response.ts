@@ -54,10 +54,10 @@ export const readRequestSignal = createIsomorphicFn()
  * or caching the placeholder head. Nitro's route cache stores nothing at or
  * above 400, which no `Cache-Control` value could guarantee on its own.
  *
- * The status only reaches the HTML response through `src/server.ts`: the
- * stream renderer reads the router's status store, not the response's. The
- * matching `Retry-After` and `no-store` are the server entry's too: it puts
- * `createDegradedHeaders()` on every page that goes out with this status.
+ * The matching `Retry-After` and `no-store` are the server entry's
+ * (`src/server.ts`): it puts `createDegradedHeaders()` on every page that goes
+ * out with this status. It never sees a redirect, whose status Start replaces
+ * with this one: a loader that may redirect does so before any mark.
  */
 export const markResponseDegraded = createIsomorphicFn()
   .client(() => undefined)

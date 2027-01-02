@@ -135,8 +135,8 @@ function breadcrumbsIn(html: string): Crumb[][] {
 async function serverAnswer(href: string) {
   const router = routerFor(href)
   await router.load()
-  const { redirect, statusCode } = router.state
-  if (redirect) return { status: redirect.status, location: redirect.headers.get('Location') }
+  const result = router._serverResult
+  if (result?.type === 'redirect') return { status: result.redirect.status, location: result.redirect.headers.get('Location') }
   const html = renderToString(
     <RouterContextProvider router={router}>
       <HeadContent />
@@ -144,7 +144,7 @@ async function serverAnswer(href: string) {
   )
   const all = (pattern: RegExp) => [...html.matchAll(pattern)].map((match) => match[1]!.replace(/&#x27;/gu, "'").replace(/&amp;/gu, '&'))
   return {
-    status: statusCode,
+    status: result?.status,
     title: all(/<title>([^<]*)<\/title>/gu),
     description: all(/<meta name="description" content="([^"]*)"/gu),
     ogTitle: all(/<meta property="og:title" content="([^"]*)"/gu),
@@ -714,7 +714,7 @@ const CONFIGURED = 'https://configured.example'
 /** Every address a head writes. The 2027 proposal is in search on the site's own host only: elsewhere it names its address alone. */
 const addressesOf = (id: string, { canonical, pair, markdown, crumbs }: Awaited<ReturnType<typeof serverAnswer>>) =>
   JSON.stringify(id === '/national-budget/2027/proiect' ? { canonical } : { canonical, pair, markdown, crumbs })
-const routeAt = (pathname: string) => routerFor('/').getMatchedRoutes(pathname).foundRoute?.id.replace('/_lists', '')
+const routeAt = (pathname: string) => routerFor('/').getMatchedRoutes(pathname)[2]?.id.replace('/_lists', '')
 /** What the root says of a page without words of its own. */
 const SITE_DESCRIPTIONS: readonly string[] = Object.values(SITE_SHARE_WORDS).map(({ description }) => description)
 /** An address in each list of the sitemap the API fills. */

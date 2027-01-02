@@ -13,7 +13,7 @@ const ask = (cui: string, version: string | null = 'abc123') => ({
 })
 
 async function importRoute() {
-  const { Route } = await import('./portfolio[.]json')
+  const { Route } = await import('./$cui_.portfolio[.]json')
   return (Route as unknown as { readonly server: { readonly handlers: { readonly GET: Handler; readonly HEAD: Handler } } }).server.handlers
 }
 
