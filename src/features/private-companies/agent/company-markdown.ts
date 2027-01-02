@@ -1,5 +1,6 @@
 import { msg } from '@lingui/core/macro'
 import { translatorFor } from '@/lib/i18n'
+import { holdsOldPortal } from '@/features/procurement/lib/direct-years'
 import { oldPortalText } from '@/features/procurement/lib/home-format'
 import { procurementRecordPath } from '@/features/procurement/lib/record-path'
 import { cell, mdText, mdUrl } from '@/lib/markdown-text'
@@ -15,6 +16,7 @@ import {
   flowCount,
   flowLabel,
   flowPeriod,
+  ifrsFormLabel,
   negativeYearText,
   noDirectPurchasesText,
   noPublicMoneyText,
@@ -24,6 +26,7 @@ import {
   recordsWindow,
   statusText,
 } from '../lib/company-profile-text'
+import { yearRowsOf, type YearRow } from '../lib/company-years-rows'
 import type { CompanySeoSnapshot } from '../seo/company-seo-snapshot'
 
 /**
@@ -126,23 +129,23 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   }
 
   // The statements, every year from the first to the last: a year with none is a gap, never a zero.
-  if (model.span.length > 0) {
-    const turnover = new Map(model.series.turnover.map((point) => [point.year, point.value]))
+  // The chart's own years, those held only in the publisher's IFRS file included, each marked as the chart marks it.
+  const yearRows = yearRowsOf(model)
+  if (yearRows.length > 0) {
     // The net result as the evaluator admits it; where it is held for want of a typed loss, the admitted profit stands
     // apart under its own name, as the page names it (`netLineName`): a profit is never called the net result.
     const netResult = new Map(model.series.netResult.map((point) => [point.year, point.value]))
     const profit = new Map(model.series.net.filter((point) => point.kind === 'profit').map((point) => [point.year, point.value]))
-    const employees = new Map(model.series.employees.map((point) => [point.year, point.value]))
-    const publisher = new Map(profile.financials.map((year) => [year.fiscalYear, year.sourceSystem ? (PUBLISHERS[year.sourceSystem] ?? year.sourceSystem) : null]))
+    const publisher = (row: YearRow) => [row.publisher ? (PUBLISHERS[row.publisher] ?? row.publisher) : '—', row.form === 'ifrs' ? ifrsFormLabel() : null].filter((part) => part !== null).join(' · ')
     const profitColumn = profit.size > 0
     lines.push(
       `## ${t._(msg`Situațiile financiare, an cu an`)}`,
       '',
       `| ${t._(msg`An`)} | ${t._(msg`Cifra de afaceri`)} | ${t._(msg`Rezultat net`)} |${profitColumn ? ` ${t._(msg`Profit net`)} |` : ''} ${t._(msg`Salariați`)} | ${t._(msg`Publicat de`)} |`,
       profitColumn ? '|---|---:|---:|---:|---:|---|' : '|---|---:|---:|---:|---|',
-      ...model.span.map(
-        (year) =>
-          `| ${year} | ${cell(lei(turnover.get(year)))} | ${cell(lei(netResult.get(year)))} |${profitColumn ? ` ${cell(lei(profit.get(year)))} |` : ''} ${cell(whole(employees.get(year)))} | ${cell(publisher.get(year) ?? '—')} |`,
+      ...yearRows.map(
+        (row) =>
+          `| ${row.year} | ${cell(lei(row.turnover))} | ${cell(lei(row.ifrsFile ? row.net.value : netResult.get(row.year)))} |${profitColumn ? ` ${cell(lei(profit.get(row.year)))} |` : ''} ${cell(whole(row.employees))} | ${cell(publisher(row))} |`,
       ),
       '',
       t._(msg`Sume în lei, la prețuri curente, din situațiile financiare depuse.`),
@@ -228,7 +231,7 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
         const records = flowCount(flowType, total.count)
         return [t._(msg`Totalul de la „Bani publici” (${records}) e numărat separat și nu se adună cu lista.`)]
       }
-      lines.push(...payerLines(payers.read, noDirectPurchasesText(model), { t, lei, whole, totalApart }, siteUrl, locale))
+      lines.push(...payerLines(payers.read, noDirectPurchasesText(model), { t, lei, whole, totalApart }, siteUrl, locale, money.oldPortal))
     }
   }
 
@@ -276,7 +279,7 @@ type Formatters = {
 }
 
 /** The payers the page's SEAP part lists: contracts and direct purchases, or the page's sentence (`noDirect`) where it lists none. */
-function payerLines(read: CompanyProcurementRead, noDirect: string | null, { t, lei, whole, totalApart }: Formatters, siteUrl: string, locale: SeoLocale): string[] {
+function payerLines(read: CompanyProcurementRead, noDirect: string | null, { t, lei, whole, totalApart }: Formatters, siteUrl: string, locale: SeoLocale, oldPortalSaid: boolean): string[] {
   const lines: string[] = []
   const subject = (row: ProcurementRecordRow) => {
     // Company rows carry no per-record decision. Keep direct purchases generic even when some pages open (PROC-007).
@@ -324,6 +327,8 @@ function payerLines(read: CompanyProcurementRead, noDirect: string | null, { t, 
         ? t._(msg`Lista cuprinde ${listed}, iar în sume intră ${whole(stats.withValue)}; restul: refuzate, expirate sau fără valoare confirmată.`)
         : `${listed}.`
     lines.push([held, recordsWindow(stats)].filter((part) => part !== null).join(' '), '')
+    // Said once: under the sums, or here when they could not be read.
+    if (!oldPortalSaid && stats.firstMonth && stats.lastMonth && holdsOldPortal(stats.firstMonth, stats.lastMonth)) lines.push(oldPortalText(), '')
   }
   if (direct.topAuthorities.length > 0) {
     lines.push(

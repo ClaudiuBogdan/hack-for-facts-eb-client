@@ -174,12 +174,18 @@ buildRouteHead({
     `/procurement/search` address redirects to this page.
   - `get_procurement_records` reads the existing cache entry for the first public page, up to 25 rows. The
     response gives the requested scope, the period the data covers and any fallback or omitted filters. It
-    excludes supplier codes and preserves withheld supplier names. Framework rows carry a null amount.
+    omits supplier codes and keeps withheld names hidden. Framework rows carry a null amount.
+    Direct purchases are comparable from 2018. Earlier rows can appear. For awards the API supplies
+    `contractFloor`. When the start is unknown the page uses its fallback year. For periods that reach
+    before coverage, visible rows stay in the answer and `totalRecords` is null. An empty list then has
+    outcome `coverage-incomplete`. Only a measured zero supports a claim of zero matching records.
   - On `/procurement/contract-awards/$id` and `/procurement/direct-acquisitions/$id`,
     `get_procurement_record` reads the record shown on the page. It returns the SEAP source, amount basis,
     published currency or RON value where available, and the applicable disclosure and coverage status.
     Procurement values carry `isPayment: false`. Lot estimates and the latest reported price change have
-    separate fields.
+    separate fields. For direct purchases, `reportedValue` and `reportedBasis` replace `reportedValueRon`.
+    A reported figure can have unconfirmed currency and VAT. Older records use `unverifiedValue` and
+    `unverifiedBasis` in place of `unverifiedValueRon` for amounts that failed checks.
   - The readers use the page's settled data or report its current status. Tools register after hydration on
     their own pages. Integration tests exercise the analytics tools with the existing records fixture and
     a synthetic `AUTH_REQUIRED` response for page two. Unit fixtures cover withheld suppliers, excluded
@@ -392,6 +398,9 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
   and `show_company_payments`. The public-money tool answers its payers as `loading` until the
   page has read them. Each newest record carries its kind and the record page its row links to.
   A closed company has no tools.
+  In `get_company_public_money` an amount that was not published is null, with `recordsWithoutAmount`; receipts
+  without a year are in `undated`. A number of direct purchases that holds January to March 2018 has a `countNote`.
+  `get_company_financials` lists the years of the page's chart; `form: IFRS` marks a year filed on that form.
 - **Carve-outs (owner, 2026-11-30):**
   - CSEO-029: the internal ids in the hydration data (`registry.scopeKey`,
     `mainActivity.activity.cacheKey`). They hold no personal data and the page relies on them.

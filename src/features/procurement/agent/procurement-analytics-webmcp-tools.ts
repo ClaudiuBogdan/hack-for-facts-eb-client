@@ -17,6 +17,7 @@ import {
   type RecordsView,
   type ResolvedPeriod,
 } from '../lib/analytics-model'
+import { holdsOldPortal } from '../lib/direct-years'
 import { jsonSchema, NO_INPUT, NO_INPUT_SCHEMA, parse, siteLink, type Locale } from './procurement-webmcp-tools'
 
 /**
@@ -172,31 +173,44 @@ export function buildProcurementAnalyticsTools(context: ProcurementAnalyticsTool
     // Pages after the first are a signed-in reader's: never read here.
     if (view.page > 1) return { status: 'later-page-not-returned', url, page: view.page, question: questionOut() }
     if (context.cutoffFailed) return { status: 'error', url, question: questionOut() }
+    if (context.period === null) return { status: 'loading', url, question: questionOut() }
     const read = context.readFirstPage()
     if (read.status === 'pending') return { status: 'loading', url, question: questionOut() }
     if (read.status === 'error') return { status: 'error', url, question: questionOut() }
     const { data } = read
     // The page lists nothing: its figures cannot be given for this selection.
     if (data.abstained) return { status: 'abstained', url, question: questionOut() }
+    // The comparison year is not a publication boundary. A 2017 direct purchase can still be visible.
     const tip = query.tip
+    const contractFloor = tip === 'directe' ? null : context.contractFloor
+    const directComparableFromYear = tip === 'directe' ? POPULATIONS.directe.comparableFrom : null
+    const source = { name: 'SEAP', dataThrough: context.dataThrough, contractFloor, directComparableFromYear }
+    const start = contractFloor ?? `${POPULATIONS[tip].comparableFrom}-01-01`
+    const beforeStart = `${context.period.from}-01` < start
     const rows = data.rows.slice(0, RECORDS_PAGE)
+    const totalRecords = beforeStart ? null : data.total
     const caveats = [
+      ...(beforeStart && tip === 'directe' ? ['before-comparable-direct-purchases'] : []),
+      ...(beforeStart && tip !== 'directe' ? [contractFloor === null ? 'publication-start-unknown' : 'before-award-coverage'] : []),
+      ...(tip === 'directe' && holdsOldPortal(context.period.from, context.period.to) ? ['early-2018-records-count-products-separately'] : []),
       ...(tip !== 'directe' ? ['joint-award-member-shares-unavailable'] : []),
       ...(data.valueOrderWithheld === true ? ['value-order-withheld-newest-first'] : []),
       // A withheld supplier's code matches no record (D6): an empty list under a supplier is no evidence of none.
       ...(rows.length === 0 && query.filters.furnizor ? ['supplier-scope-empty-may-be-withheld'] : []),
       ...(context.period?.replaced ? ['period-after-data-recent-months-shown'] : []),
       // Refused, expired and unconfirmed purchases are listed too, but for a value range, which keeps the counted ones; how many carry the value is not read here.
-      ...(tip === 'directe' && rows.length > 0 && query.valoare === null ? ['total-records-may-include-refused-or-unconfirmed-counted-total-not-given'] : []),
+      ...(tip === 'directe' && rows.length > 0 && query.valoare === null
+        ? [totalRecords === null ? 'records-may-include-refused-or-unconfirmed' : 'total-records-may-include-refused-or-unconfirmed-counted-total-not-given']
+        : []),
     ]
     return {
       status: 'ready',
-      outcome: rows.length === 0 ? 'none-listed' : 'records',
+      outcome: rows.length > 0 ? 'records' : beforeStart ? 'coverage-incomplete' : 'none-listed',
       url,
       question: questionOut(),
-      source: { name: 'SEAP', dataThrough: context.dataThrough, contractFloor: tip === 'directe' ? null : context.contractFloor },
+      source,
       valueBasis: VALUE_BASIS[tip],
-      totalRecords: data.total,
+      totalRecords,
       rows: rows.map((row) => rowOut(row, tip)),
       // More than this page holds: the next pages are for signed-in visitors on the page.
       // An unknown total is not zero: after a full page there may be more.
@@ -224,7 +238,7 @@ export function buildProcurementAnalyticsTools(context: ProcurementAnalyticsTool
       name: 'get_procurement_records',
       title: 'Procurement records on this page',
       description:
-        'Reads the first page (up to 25 rows) of the records list shown: record ID, on-site link, title, buyer, supplier (withheld:true: withheld or none recorded), date and valueRon (none for framework agreements; never a payment), period, data cutoff and caveat codes. totalRecords counts the matching records, not purchases made (direct purchases may be refused or unconfirmed), null when unknown. loading while it loads; not-records-view when the page groups the records; later pages are not returned.',
+        'Reads page one (up to 25 records): ID, link, title, buyer, supplier (withheld:true: withheld or none recorded), date and valueRon (no framework amount or payment). totalRecords counts records, not purchases made (refused or unconfirmed included), null when unknown or incomplete. Earlier records may appear before comparable coverage. Empty results there mean coverage-incomplete. See caveats. No rows during loading, in not-records-view or on later pages.',
       inputSchema: NO_INPUT_SCHEMA,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {

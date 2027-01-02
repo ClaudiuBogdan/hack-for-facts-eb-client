@@ -141,6 +141,11 @@ describe('renderCompanyMarkdown', () => {
     expect(section(markdown, 'Situațiile financiare')).not.toContain('Profit net')
   })
 
+  it('lists the years held only on the IFRS form, marked as the chart marks them', () => {
+    const profile = companyProfile({ financials: [], ifrsFormYears: [{ fiscalYear: 2014, publisher: 'mfp', turnover: '5000', netResult: '-100', employees: '7', sourceUrl: null }] })
+    expect(section(render(undefined, loaderData(profile)), 'Situațiile financiare')).toContain('| 2014 | 5.000 lei | -100 lei | 7 | Ministerul Finanțelor · Raportat pe formularul IFRS |')
+  })
+
   it('says the registry status as the page’s head chip says it, never the raw registry name', () => {
     const status = statusText(buildCompanyProfileModel(PROFILE, { now: NOW }))
     expect(markdown).toContain(`Stare: ${status}`)
@@ -313,6 +318,13 @@ describe('the payers (markdown only, Q1)', () => {
       expect(section(markdown, 'Bani publici')).toMatch(/Banii publici ai firmei nu au putut fi citiți acum/u)
       expect(markdown).not.toContain('514.500 lei')
     }
+    // The list's own number holds early 2018: the note stands beside it where no sum above carries it.
+    const old = { ...READ, directAcquisitions: { ...READ.directAcquisitions, value: { ...(READ.directAcquisitions as { value: object }).value, stats: { count: 121, withValue: 121, firstMonth: '2018-02', lastMonth: '2026-10', authoritiesRankedBy: 'value' } } } } as unknown as CompanyProcurementRead
+    expect(render({ payers: { status: 'ok', read: old }, money: { status: 'failed' } }, unread).match(/portalul vechi SEAP înregistra/gu)).toHaveLength(1)
+    expect(render({ payers: { status: 'ok', read: READ }, money: { status: 'failed' } }, unread)).not.toContain('portalul vechi SEAP')
+    // Where the sums above carry it, once for both.
+    const sums = { ...PROFILE.publicMoney!, byYear: [...PROFILE.publicMoney!.byYear, { year: 2018, flowType: 'direct_acquisition', totalRon: 900, count: 9 }] }
+    expect(render({ payers: { status: 'ok', read: old }, money: { status: 'ready', data: sums } }, unread).match(/portalul vechi SEAP înregistra/gu)).toHaveLength(1)
     // A company with no public money, read so: no section, as before.
     expect(section(render({ payers, money: { status: 'ready', data: null } }, unread), 'Bani publici')).toBe('')
   })

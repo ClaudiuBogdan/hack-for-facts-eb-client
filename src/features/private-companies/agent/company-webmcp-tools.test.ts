@@ -212,6 +212,65 @@ describe('buildCompanyWebMcpTools', () => {
     expect((await run(buildCompanyWebMcpTools(context({ shown })), 'get_company_public_money')).byYear).toEqual([expect.objectContaining({ year: 2024, other: 0 })])
   })
 
+  it('gives an amount that was not published as null with its records, never 0, and the receipts without a year apart', async () => {
+    const byYear = [
+      { year: 2023, flowType: 'procurement_contract', totalRon: null, count: 3 },
+      { year: 2024, flowType: 'procurement_contract', totalRon: 514_500, count: 7 },
+      { year: 2024, flowType: 'pnrr_payment', totalRon: null, count: 2 },
+      { year: 2025, flowType: 'direct_acquisition', totalRon: 0, count: 4 },
+      { year: null, flowType: 'budget_execution', totalRon: 1_200, count: 1 },
+      { year: null, flowType: 'budget_execution', totalRon: null, count: 2 },
+    ]
+    const shown = companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [], byYear } })
+    const money = await run(buildCompanyWebMcpTools(context({ shown })), 'get_company_public_money')
+    expect(money.byYear).toEqual([
+      expect.objectContaining({ year: 2023, contracts: null, directPurchases: 0, other: 0, recordsWithoutAmount: 3 }),
+      expect.objectContaining({ year: 2024, contracts: 514_500, directPurchases: 0, other: null, recordsWithoutAmount: 2 }),
+      expect.objectContaining({ year: 2025, contracts: 0, directPurchases: null, other: 0, recordsWithoutAmount: 4 }),
+    ])
+    expect(money.undated).toEqual({ amount: 1_200, records: 3, recordsWithoutAmount: 2 })
+    // A sum of some records: those without an amount are counted beside it.
+    const part = { flowType: 'pnrr_payment', totalRon: 125, count: 3, knownCount: 1 }
+    const partly = await run(buildCompanyWebMcpTools(context({ shown: companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [], byYear: [{ year: 2024, ...part }, { year: null, ...part }] } }) })), 'get_company_public_money')
+    expect(partly.byYear).toEqual([expect.objectContaining({ year: 2024, other: 125, recordsWithoutAmount: 2 })])
+    expect(partly.undated).toEqual({ amount: 125, records: 3, recordsWithoutAmount: 2 })
+    // A stored 0 beside a count is no amount, also where the source counts it as one: the null and the number agree.
+    const zero = { flowType: 'procurement_contract', totalRon: 0, count: 4, knownCount: 4 }
+    const zeros = await run(buildCompanyWebMcpTools(context({ shown: companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [], byYear: [{ year: 2024, ...zero }, { year: null, ...zero }] } }) })), 'get_company_public_money')
+    expect(zeros.byYear).toEqual([expect.objectContaining({ year: 2024, contracts: null, recordsWithoutAmount: 4 })])
+    expect(zeros.undated).toEqual({ amount: null, records: 4, recordsWithoutAmount: 4 })
+    const whole = await run(buildCompanyWebMcpTools(context()), 'get_company_public_money')
+    expect(whole).not.toHaveProperty('undated')
+    expect((whole.byYear as readonly object[])[0]).not.toHaveProperty('recordsWithoutAmount')
+  })
+
+  it('says beside a number of direct purchases that it holds early 2018, and beside no other', async () => {
+    const note = { countNote: expect.stringContaining('January to March 2018') }
+    const purchases = async (minMonth: string) => {
+      const analytics = grainAnalytics('direct_acquisition', { records: 121, withValue: 97 })
+      const read = toCompanyProcurementRead(companyProcurement({ directAcquisition: { ...analytics, stats: { ...analytics.stats, minMonth, maxMonth: '2026-10' } } }))
+      const money = await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read } })), 'get_company_public_money')
+      return (money.payers as { directPurchases: object }).directPurchases
+    }
+    expect(await purchases('2018-02')).toMatchObject({ count: 121, ...note })
+    expect(await purchases('2018-04')).not.toHaveProperty('countNote')
+    const direct = (year: number) => ({ year, flowType: 'direct_acquisition', totalRon: 900, count: 9 })
+    const receipts = async (year: number) => {
+      const shown = companyProfile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'direct_acquisition', totalRon: 900, count: 9 }], byYear: [direct(year)] } })
+      return ((await run(buildCompanyWebMcpTools(context({ shown })), 'get_company_summary')).publicMoney as { receipts: readonly object[] }).receipts[0]
+    }
+    expect(await receipts(2018)).toMatchObject({ count: 9, ...note })
+    expect(await receipts(2019)).not.toHaveProperty('countNote')
+  })
+
+  it('lists the years a company has only on the IFRS form, marked, as the page’s chart does', async () => {
+    const shown = companyProfile({ financials: [], ifrsFormYears: [{ fiscalYear: 2014, publisher: 'mfp', turnover: '5000', netResult: '-100', employees: '7', sourceUrl: 'https://data.gov.ro/web_ir_an2014.txt' }] })
+    const tools = buildCompanyWebMcpTools(context({ shown }))
+    expect((await run(tools, 'get_company_financials')).years).toEqual([{ year: 2014, turnover: 5000, netResult: -100, employees: 7, publisher: 'Ministry of Finance', form: 'IFRS' }])
+    expect(await run(tools, 'get_company_summary')).toMatchObject({ latest: null, latestNote: expect.stringContaining('get_company_financials') })
+    expect(await run(buildCompanyWebMcpTools(context()), 'get_company_summary')).not.toHaveProperty('latestNote')
+  })
+
   it('keeps PNRR commitments with no published value: a count, a null total, never "none"', async () => {
     const shown = companyProfile({
       publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_commitment', totalRon: null, count: 2 }], byYear: [] },

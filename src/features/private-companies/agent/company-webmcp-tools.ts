@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
+import { holdsOldPortal } from '@/features/procurement/lib/direct-years'
 import { procurementRecordPath } from '@/features/procurement/lib/record-path'
 import { COMPANY_PAYMENT_GRAINS, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import { effectiveGrain, paymentGrainsOf, type CompanyProcurementRead, type ProcurementRecordRow } from '../lib/company-procurement-read'
-import { buildCompanyProfileModel, type CompanyMoneyRead, type CompanyProfileModel } from '../lib/company-profile-model'
+import { buildCompanyProfileModel, type CompanyMoneyRead, type CompanyProfileModel, type MoneyKind, type MoneyYear } from '../lib/company-profile-model'
 import { displayCompanyName } from '../lib/company-name-display'
 import { statusText } from '../lib/company-profile-text'
+import { yearRowsOf } from '../lib/company-years-rows'
 import { isCompanyProfileOpen } from '../seo/company-profile-access'
 
 /**
@@ -59,6 +61,9 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 }
 
 const PUBLISHERS: Readonly<Record<string, string>> = { anaf: 'ANAF', mfp: 'Ministry of Finance' }
+
+/** Beside a number of direct purchases that holds January to March 2018, as the page's own note (`OldPortalNote`). */
+const OLD_PORTAL = { countNote: 'includes January to March 2018, when SEAP recorded each product as its own purchase: do not compare this number with other periods' } as const
 
 export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly WebMcpTool[] {
   if (!context.shown || !isCompanyProfileOpen(context.shown)) return []
@@ -116,10 +121,12 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
             employees: at(model.series.employees, latest.fiscalYear),
           }
         : null,
+      // No figure heads the page, yet its chart has years: never read as "filed nothing".
+      ...(!latest && yearRowsOf(model).length > 0 ? { latestNote: 'statements published only on the IFRS form: see get_company_financials' } : {}),
       publicMoney: moneyUnread(model) ?? {
         receipts: money.flows
           .filter((flow) => flow.receipt)
-          .map((flow) => ({ instrument: flow.flowType, total: flow.total, count: flow.count })),
+          .map((flow) => ({ instrument: flow.flowType, total: flow.total, count: flow.count, ...(flow.flowType === 'direct_acquisition' && money.oldPortal ? OLD_PORTAL : {}) })),
         directPurchasesPeriod: directPeriodOf(model, context.procurement),
         pnrrCommitments: commitmentsOf(model),
       },
@@ -132,17 +139,17 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
   const financials = async () => {
     const model = readModel()
     if (!model) return { status: 'unavailable' }
-    const publisher = new Map(model.profile.financials.map((year) => [year.fiscalYear, year.sourceSystem ? (PUBLISHERS[year.sourceSystem] ?? year.sourceSystem) : null]))
     return {
       status: 'ready',
       currency: 'RON',
-      // Every year from the first statement to the last: a year with none is a gap (nulls), never a zero.
-      years: model.span.map((year) => ({
-        year,
-        turnover: at(model.series.turnover, year),
-        ...bottomLine(model, year),
-        employees: at(model.series.employees, year),
-        publisher: publisher.get(year) ?? null,
+      // The chart's own years, from the first statement to the last: a year with none is a gap (nulls), never a zero.
+      years: yearRowsOf(model).map((row) => ({
+        year: row.year,
+        turnover: row.turnover,
+        ...(row.ifrsFile ? { netResult: row.net.value } : bottomLine(model, row.year)),
+        employees: row.employees,
+        publisher: row.publisher ? (PUBLISHERS[row.publisher] ?? row.publisher) : null,
+        ...(row.form === 'ifrs' ? { form: 'IFRS' } : {}),
       })),
     }
   }
@@ -155,7 +162,9 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     const { money } = model
     const procurement = context.procurement
     // No year with a direct purchase: no directPurchases field, never a row of zeros (CSEO-034).
-    const direct = money.byYear.some((year) => year.direct !== 0)
+    const direct = money.byYear.some((year) => year.direct !== 0 || year.unpublished.includes('direct'))
+    // Records without one published amount: null, never the 0 the chart draws.
+    const amount = (year: MoneyYear, kind: MoneyKind) => (year.unpublished.includes(kind) ? null : year[kind])
     const payers =
       procurement.status === 'pending'
         ? { status: 'loading' }
@@ -167,15 +176,20 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       currency: 'RON',
       directPurchasesPeriod: directPeriodOf(model, context.procurement),
       byYear: money.byYear
-        .filter((year) => direct || year.contracts !== 0 || year.other !== 0 || year.otherZero)
+        .filter((year) => direct || year.contracts !== 0 || year.other !== 0 || year.otherZero || year.unpublished.length > 0)
         .map((year) => ({
           year: year.year,
-          contracts: year.contracts,
+          contracts: amount(year, 'contracts'),
           // Null before the period direct purchases are counted for: not included, never zero.
-          ...(direct ? { directPurchases: money.directPurchases && year.year < money.directPurchases.fromYear ? null : year.direct } : {}),
-          other: year.other,
+          ...(direct ? { directPurchases: money.directPurchases && year.year < money.directPurchases.fromYear ? null : amount(year, 'direct') } : {}),
+          other: amount(year, 'other'),
+          ...(year.withoutAmount > 0 ? { recordsWithoutAmount: year.withoutAmount } : {}),
           partial: money.openYears.includes(year.year),
         })),
+      // Receipts the source gives no year for: in no year above.
+      ...(money.undated.count > 0
+        ? { undated: { amount: money.undated.count > money.undated.unvalued ? money.undated.total : null, records: money.undated.count, recordsWithoutAmount: money.undated.withoutAmount } }
+        : {}),
       pnrrCommitments: (() => {
         const commitments = commitmentsOf(model)
         return commitments ? { ...commitments, note: 'obligations, not payments; never added to the payments' } : null
@@ -201,7 +215,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       name: 'get_company_financials',
       title: 'Company financial statements by year',
       description:
-        'Every year from the company’s first filed statement to its last: turnover, net result and employees (RON), with the publisher (ANAF or the Ministry of Finance). Where the net result is held, netProfit is the profit the company reported, never a net result. A year with no figure has nulls, not zeros.',
+        'Every year from the company’s first filed statement to its last: turnover, net result and employees (RON), with the publisher (ANAF or the Ministry of Finance). Where the net result is held, netProfit is the profit the company reported, never a net result. A year with no figure has nulls, not zeros. form: IFRS marks a year published on that form.',
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {
@@ -213,7 +227,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       name: 'get_company_public_money',
       title: 'Company public money',
       description:
-        'Public money recorded for the company, by year: contract awards, direct purchases and other receipts (PNRR, budget), a year whose data is not complete yet partial; PNRR commitments apart. Also the SEAP buyers (`payers`) and the newest records, each with its kind and on-site record link, once the page has read them; "loading" until then. SEAP amounts are what was awarded, not what was paid. The buyers’ records are counted separately from the sums by year.',
+        'Public money recorded for the company, by year: contract awards, direct purchases and other receipts (PNRR, budget). A year not complete yet is partial; an amount not published is null (recordsWithoutAmount); receipts without a year are in undated; PNRR commitments apart. Also the SEAP buyers (`payers`) and the newest records with their on-site links, "loading" until the page has read them. SEAP amounts are what was awarded, not what was paid. The buyers’ records are counted separately.',
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {
@@ -288,6 +302,7 @@ function payersOf(read: CompanyProcurementRead, recordUrl: (row: ProcurementReco
           status: 'ready',
           count: direct.value.stats.count,
           countInTotals: direct.value.stats.withValue,
+          ...(direct.value.stats.firstMonth && direct.value.stats.lastMonth && holdsOldPortal(direct.value.stats.firstMonth, direct.value.stats.lastMonth) ? OLD_PORTAL : {}),
           topBuyers: direct.value.topAuthorities.map((row) => ({ name: row.name, cui: row.cui, amountRon: row.amountRon, count: row.count })),
           newest: direct.value.recent.map(record),
         }

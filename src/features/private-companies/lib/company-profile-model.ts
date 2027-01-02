@@ -140,6 +140,9 @@ export type CompanyMoneyRead =
   | { readonly status: 'pending' }
   | { readonly status: 'failed' }
 
+/** What a year's receipts are split into. */
+export type MoneyKind = 'contracts' | 'direct' | 'other'
+
 export interface MoneyYear {
   readonly year: number
   readonly contracts: number
@@ -151,6 +154,10 @@ export interface MoneyYear {
   readonly count: number
   /** Records of the year with no published amount: counted, never summed as zero. */
   readonly unvalued: number
+  /** The kinds whose records of the year have no published amount at all: their 0 above says nothing. */
+  readonly unpublished: readonly MoneyKind[]
+  /** Every record of the year with no published amount, those beside a sum included, where the source counts them. */
+  readonly withoutAmount: number
 }
 
 export interface MoneyFlowSummary {
@@ -360,7 +367,7 @@ export interface CompanyProfileModel {
     /** Whether a year's PNRR payments add up to below zero. */
     readonly pnrrYearBelowZero: boolean
     /** Receipts the source recorded with no year. */
-    readonly undated: { readonly total: number; readonly count: number; readonly unvalued: number }
+    readonly undated: { readonly total: number; readonly count: number; readonly unvalued: number; readonly withoutAmount: number }
     readonly firstYear: number | null
     readonly lastYear: number | null
     /**
@@ -570,7 +577,7 @@ function statementSourcesOf(years: readonly PrivateCompanyFinancialYear[]): Comp
 // ────────────────────────────────────────── public money ──
 
 /** Which bar a receipt flow is drawn in: the two SEAP instruments apart, every other receipt together. */
-function bucketOf(flowType: string): 'contracts' | 'direct' | 'other' {
+function bucketOf(flowType: string): MoneyKind {
   return flowType === 'procurement_contract' ? 'contracts' : flowType === 'direct_acquisition' ? 'direct' : 'other'
 }
 
@@ -597,24 +604,29 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
     .map((row) => ({ flowType: row.flowType, total: valued(row), count: row.count, receipt: isReceiptFlow(row.flowType) }))
     .sort((a, b) => Number(b.receipt) - Number(a.receipt) || Number(a.total === null) - Number(b.total === null) || (b.total ?? 0) - (a.total ?? 0))
 
-  const years = new Map<number, { contracts: number; direct: number; other: number; otherZero: boolean; count: number; unvalued: number }>()
-  const undated = { total: 0, count: 0, unvalued: 0 }
+  const years = new Map<number, { contracts: number; direct: number; other: number; otherZero: boolean; count: number; unvalued: number; withoutAmount: number; withAmount: Set<MoneyKind>; without: Set<MoneyKind> }>()
+  const undated = { total: 0, count: 0, unvalued: 0, withoutAmount: 0 }
   let unvaluedCount = 0
   for (const row of money?.byYear ?? []) {
     if (!isReceiptFlow(row.flowType)) continue
     const amount = valued(row)
+    const withoutAmount = amount === null ? row.count : Math.max(0, row.count - (row.knownCount ?? row.count))
     if (amount === null) unvaluedCount += row.count
     if (row.year === null) {
       undated.total += amount ?? 0
       undated.count += row.count
       if (amount === null) undated.unvalued += row.count
+      undated.withoutAmount += withoutAmount
       continue
     }
-    const entry = years.get(row.year) ?? { contracts: 0, direct: 0, other: 0, otherZero: false, count: 0, unvalued: 0 }
-    entry[bucketOf(row.flowType)] += amount ?? 0
+    const entry = years.get(row.year) ?? { contracts: 0, direct: 0, other: 0, otherZero: false, count: 0, unvalued: 0, withoutAmount: 0, withAmount: new Set<MoneyKind>(), without: new Set<MoneyKind>() }
+    const kind = bucketOf(row.flowType)
+    entry[kind] += amount ?? 0
+    if (row.count > 0) entry[amount === null ? 'without' : 'withAmount'].add(kind)
     if (amount === 0 && row.count > 0) entry.otherZero = true
     entry.count += row.count
     if (amount === null) entry.unvalued += row.count
+    entry.withoutAmount += withoutAmount
     years.set(row.year, entry)
   }
   const known = [...years.keys()].sort((a, b) => a - b)
@@ -634,6 +646,8 @@ function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneySt
             otherZero: entry !== undefined && entry.otherZero && entry.other === 0,
             count: entry?.count ?? 0,
             unvalued: entry?.unvalued ?? 0,
+            unpublished: entry ? [...entry.without].filter((kind) => !entry.withAmount.has(kind)) : [],
+            withoutAmount: entry?.withoutAmount ?? 0,
           }
         })
 

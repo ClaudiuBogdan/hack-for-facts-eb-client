@@ -674,7 +674,7 @@ describe('buildCompanyProfileModel', () => {
     expect(money.receivedCount).toBe(7)
     expect(money.unvaluedCount).toBe(1)
     expect(money.commitments).toEqual({ total: 500_000, count: 1, listDay: null })
-    expect(money.undated).toEqual({ total: 1_000, count: 1, unvalued: 0 })
+    expect(money.undated).toEqual({ total: 1_000, count: 1, unvalued: 0, withoutAmount: 0 })
     // The commitment's year is not a year of payments; the years between are kept, empty.
     expect([money.firstYear, money.lastYear]).toEqual([2020, 2023])
     expect(money.byYear.map((year) => [year.year, year.contracts, year.direct, year.other, year.unvalued])).toEqual([

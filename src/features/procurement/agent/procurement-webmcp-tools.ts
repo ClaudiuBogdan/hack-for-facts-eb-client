@@ -4,7 +4,7 @@ import type { WebMcpTool } from '@/lib/webmcp/model-context'
 import { awardYearOf } from '../lib/contract-award-context'
 import { caPartyLabel, caWinnerLinkOf, type CaPartyShown, type ContractAward } from '../lib/contract-award-model'
 import { offersHintText } from '../lib/contract-award-text'
-import { isPurchase, type DirectPurchase, type DpParty } from '../lib/direct-purchase-model'
+import { isAttempt, isPurchase, type DirectPurchase, type DpParty } from '../lib/direct-purchase-model'
 import { reportedApartOf } from '../lib/direct-purchase-value'
 import { linkedYear } from '../lib/profile-period'
 
@@ -197,17 +197,27 @@ export function buildProcurementRecordTools(context: ProcurementRecordToolsConte
 
   const purchaseOut = (purchase: DirectPurchase) => {
     const money = purchase.money
+    const reported = money === null ? null : reportedApartOf(money)
+    const report = { reportedValue: reported, reportedBasis: reported === null ? null : 'currency-and-vat-unconfirmed' }
     const amount =
       money === null
-        ? // A record read from the legacy surface: its checked value, a value that failed the checks apart.
-          { basis: 'checked-value-ron-excluding-vat', valueRon: purchase.value, unverifiedValueRon: purchase.unverifiedValue, estimateRon: purchase.estimate, inTotals: null, isPayment: false }
+        ? {
+            // The legacy page distinguishes a checked purchase, an offer and a record with unknown outcome.
+            basis: purchase.value === null ? null : isPurchase(purchase.outcome) ? 'checked-value-ron-excluding-vat' : isAttempt(purchase.outcome) ? 'offer-ron-excluding-vat' : 'seap-value-ron-excluding-vat',
+            valueRon: purchase.value,
+            unverifiedValue: purchase.unverifiedValue,
+            unverifiedBasis: purchase.unverifiedValue === null ? null : 'failed-value-checks',
+            estimateRon: purchase.estimate,
+            inTotals: null,
+            isPayment: false,
+          }
         : money.kind === 'not-counted'
-          ? { basis: 'reported-value-not-counted', valueRon: null, reportedValueRon: money.reported, inTotals: false, notCountedReason: money.reason.code, rule: money.rule?.code ?? null, isPayment: false }
+          ? { basis: 'reported-value-not-counted', valueRon: null, ...report, inTotals: false, notCountedReason: money.reason.code, rule: money.rule?.code ?? null, isPayment: false }
           : {
               basis: money.kind === 'corrected' ? 'corrected-value-ron-excluding-vat' : 'counted-value-ron-excluding-vat',
               valueRon: money.value,
               // The portal's reported value, where the page shows it apart from the counted one.
-              reportedValueRon: reportedApartOf(money),
+              ...report,
               inTotals: true,
               rule: money.kind === 'corrected' ? (money.rule?.code ?? null) : null,
               ...(money.kind === 'counted' && money.symbolic ? { symbolicPrice: true } : {}),
@@ -225,7 +235,8 @@ export function buildProcurementRecordTools(context: ProcurementRecordToolsConte
       titleIsCategoryLabel: purchase.withheldText.title,
       // accepted or reported: a purchase; refused, expired, a side's refusal or lapse, stopped: an attempt; unknown: not said.
       outcome: purchase.outcome.kind,
-      isPurchase: isPurchase(purchase.outcome),
+      // Null where SEAP does not say how it ended: neither a purchase nor an attempt.
+      isPurchase: isPurchase(purchase.outcome) ? true : isAttempt(purchase.outcome) ? false : null,
       cpv: purchase.cpv === null ? null : { code: purchase.cpv.code, label: cpvLabel },
       buyer: dpPartyOut(purchase.authority),
       supplier: dpPartyOut(purchase.supplier),

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { isValidToolName, type WebMcpTool } from '@/lib/webmcp/model-context'
-import { analyticsSearchOf, queryOf, recordsViewOf, type AnalyticsSearch } from '../lib/analytics-model'
+import { analyticsSearchOf, queryOf, recordsViewOf, resolvePeriod, type AnalyticsSearch } from '../lib/analytics-model'
 import { mapContractAward, type ContractAward } from '../lib/contract-award-model'
 import { rawAward, RECORD_ID } from '../lib/contract-award.fixture'
 import { NO_NAMES } from '../lib/direct-purchase-model'
@@ -129,6 +129,87 @@ describe('get_procurement_records', () => {
     expect(await out({ status: 'error' })).toMatchObject({ status: 'error' })
     expect(await out({ status: 'ready', data: recordsPage([], { abstained: true, total: null }), fetching: false })).toMatchObject({ status: 'abstained' })
     for (const read of [{ status: 'pending' }, { status: 'error' }] as const) expect(await out(read)).not.toHaveProperty('rows')
+  })
+
+  const readPeriod = async (tip: string, perioada: string, contractFloor: string | null, read = ready([], { total: 0 })) => {
+    const strings = { ...RECORDS, tip, perioada }
+    const period = resolvePeriod(queryOf(strings).period, '2026-10')
+    const context = analyticsContext(strings, { period, contractFloor, readFirstPage: () => read, readHref: () => '/procurement/analytics?' + new URLSearchParams(strings).toString() })
+    return run(buildProcurementAnalyticsTools(context), 'get_procurement_records')
+  }
+
+  it.each([
+    ['directe', '2017', '2010-01-01', 'before-comparable-direct-purchases'],
+    ['contracte', '2020', '2021-01-01', 'before-award-coverage'],
+    ['acorduri', '2022-01..2022-04', '2022-05-12', 'before-award-coverage'],
+  ] as const)('does not turn a gap in %s into zero', async (tip, period, floor, caveat) => {
+    const result = await readPeriod(tip, period, floor)
+    expect(result).toMatchObject({ status: 'ready', outcome: 'coverage-incomplete', totalRecords: null, rows: [], caveats: expect.arrayContaining([caveat]) })
+  })
+
+  it('keeps a visible 2017 direct purchase even though comparable records start in 2018', async () => {
+    const read = ready([recordRow({ date: '2017-05-29', value: null })], { total: 1 })
+    expect(await readPeriod('directe', '2017', null, read)).toMatchObject({
+      status: 'ready', outcome: 'records', totalRecords: null, source: { directComparableFromYear: 2018, contractFloor: null },
+      rows: [{ date: '2017-05-29', valueRon: null }],
+      caveats: ['before-comparable-direct-purchases', 'records-may-include-refused-or-unconfirmed'],
+    })
+  })
+
+  it('keeps loading, errors and abstentions distinct before the comparison year', async () => {
+    const readFirstPage = vi.fn((): RecordsPageRead => ({ status: 'error' }))
+    const strings = { ...RECORDS, perioada: '2017' }
+    const context = analyticsContext(strings, { period: null, readFirstPage })
+    expect(await run(buildProcurementAnalyticsTools(context), 'get_procurement_records')).toMatchObject({ status: 'loading' })
+    expect(readFirstPage).not.toHaveBeenCalled()
+    expect(await readPeriod('directe', '2017', null, { status: 'pending' })).toMatchObject({ status: 'loading' })
+    expect(await readPeriod('directe', '2017', null, { status: 'error' })).toMatchObject({ status: 'error' })
+    expect(await readPeriod('directe', '2017', null, ready([], { abstained: true }))).toMatchObject({ status: 'abstained' })
+  })
+
+  it('keeps recent totals when the page uses its fallback year and no exact award date', async () => {
+    const read = ready([recordRow()], { total: 1 })
+    expect(await readPeriod('contracte', '2025', null, read)).toMatchObject({ source: { contractFloor: null }, totalRecords: 1, outcome: 'records' })
+  })
+
+  it('explains why counts differ in the first months of 2018', async () => {
+    const note = 'early-2018-records-count-products-separately'
+    expect((await readPeriod('directe', '2018-03..2018-04', null))['caveats']).toContain(note)
+    expect((await readPeriod('directe', '2018-04..2018-06', null))['caveats']).not.toContain(note)
+  })
+
+  it('distinguishes partial periods from measured zero, including the first day of a month', async () => {
+    expect(await readPeriod('contracte', '2021-05..2021-05', '2021-05-03')).toMatchObject({
+      status: 'ready', totalRecords: null, caveats: expect.arrayContaining(['before-award-coverage']),
+    })
+    for (const result of [await readPeriod('directe', '2018', null), await readPeriod('acorduri', '2021-05..2021-05', '2021-05-01')]) {
+      expect(result).toMatchObject({ status: 'ready', outcome: 'none-listed', totalRecords: 0 })
+    }
+  })
+
+  it('keeps visible rows in a partial period, with no total for the whole window', async () => {
+    const read = ready([{ ...recordRow(), date: '2018-01-04' }], { total: 1 })
+    expect(await readPeriod('directe', '2017-12..2018-01', null, read)).toMatchObject({
+      outcome: 'records', totalRecords: null, rows: [{ date: '2018-01-04' }], caveats: expect.arrayContaining(['before-comparable-direct-purchases']),
+    })
+  })
+
+  it('does not invent a first day when the award cutoff is unknown', async () => {
+    expect(await readPeriod('contracte', '2010', null)).toMatchObject({
+      source: { contractFloor: null }, totalRecords: null, caveats: expect.arrayContaining(['publication-start-unknown']),
+    })
+  })
+
+  it('reports the resolved months after the data cutoff without calling them unpublished', async () => {
+    expect(await readPeriod('directe', '2099', null)).toMatchObject({ totalRecords: 0, question: { period: { replacedWithRecentMonths: true } }, caveats: ['period-after-data-recent-months-shown'] })
+  })
+
+  it('keeps an unread range out of applied filters and retains the direct purchase caveat', async () => {
+    const context = analyticsContext({ ...RECORDS, valoare: '5' }, { readFirstPage: () => ready() })
+    expect(await run(buildProcurementAnalyticsTools(context), 'get_procurement_records')).toMatchObject({
+      question: { otherFilters: [], unreadParams: [{ param: 'valoare', value: '5' }] },
+      caveats: ['total-records-may-include-refused-or-unconfirmed-counted-total-not-given'],
+    })
   })
 
   it('lists the first page as the list shows it: a withheld supplier with no name or code, values with their basis', async () => {
@@ -314,7 +395,7 @@ describe('get_procurement_record', () => {
       seapCode: 'DA37709621',
       isPurchase: true,
       titleIsCategoryLabel: true,
-      amount: { basis: 'corrected-value-ron-excluding-vat', valueRon: 3150, reportedValueRon: 3150000, inTotals: true, rule: 'quantity_unit_mix', isPayment: false },
+      amount: { basis: 'corrected-value-ron-excluding-vat', valueRon: 3150, reportedValue: 3150000, reportedBasis: 'currency-and-vat-unconfirmed', inTotals: true, rule: 'quantity_unit_mix', isPayment: false },
       source: { kind: 'page', url: 'https://e-licitatie.ro/pub/direct-acquisition/view/120000001' },
     })
   })
@@ -327,8 +408,32 @@ describe('get_procurement_record', () => {
       isPurchase: false,
       buyer: { cui: '361684', withheld: null },
       supplier: { name: null, cui: null, withheld: 'natural-person' },
-      amount: { basis: 'reported-value-not-counted', valueRon: null, reportedValueRon: 40000, inTotals: false, notCountedReason: 'not_accepted', isPayment: false },
+      amount: { basis: 'reported-value-not-counted', valueRon: null, reportedValue: 40000, reportedBasis: 'currency-and-vat-unconfirmed', inTotals: false, notCountedReason: 'not_accepted', isPayment: false },
     })
+  })
+
+  it('never labels a separate unverified or reported amount as confirmed lei', async () => {
+    const legacy = { ...CORRECTED_PURCHASE, money: null, value: null, unverifiedValue: 20, estimate: 10 }
+    for (const purchase of [legacy, CORRECTED_PURCHASE, CLOSED_WITHHELD_PURCHASE]) {
+      const out = await run(buildProcurementRecordTools(recordContext({ kind: 'direct-purchase', read: { status: 'ready', purchase } })), 'get_procurement_record')
+      expect(out['amount']).not.toHaveProperty('reportedValueRon')
+      expect(out['amount']).not.toHaveProperty('unverifiedValueRon')
+      if (purchase === legacy) expect(out['amount']).toMatchObject({ basis: null, valueRon: null, unverifiedValue: 20, unverifiedBasis: 'failed-value-checks', estimateRon: 10 })
+    }
+  })
+
+  it('distinguishes a legacy offer from a checked purchase and an unknown outcome', async () => {
+    const legacy = { ...CLOSED_WITHHELD_PURCHASE, money: null, value: 30, unverifiedValue: null }
+    for (const [outcome, basis, made] of [
+      [legacy.outcome, 'offer-ron-excluding-vat', false],
+      [CORRECTED_PURCHASE.outcome, 'checked-value-ron-excluding-vat', true],
+      [{ kind: 'unknown' }, 'seap-value-ron-excluding-vat', null],
+    ] as const) {
+      const purchase = { ...legacy, outcome }
+      const out = await run(buildProcurementRecordTools(recordContext({ kind: 'direct-purchase', read: { status: 'ready', purchase } })), 'get_procurement_record')
+      expect(out['amount']).toMatchObject({ basis, valueRon: 30, unverifiedBasis: null, isPayment: false })
+      expect(out['isPurchase']).toBe(made)
+    }
   })
 
   it('says a record not found, not published yet, not served now or loading, with nothing else', async () => {
