@@ -61,7 +61,7 @@ export function ProfileYearSelect({
   /** A year whose figures are not all counted (a supplier's contract awards before the floor): said with `uncoveredLabel`, never as empty. */
   readonly uncovered?: (year: number) => boolean
   readonly uncoveredLabel?: string
-  /** The first year listed: 2019, or a buyer's earlier contract-award year (`BuyerProfile.firstYear`). */
+  /** The first year listed: 2018, or a buyer's earlier contract-award year (`BuyerProfile.firstYear`). */
   readonly first?: number
   readonly onChoice: (choice: PeriodChoice) => void
   readonly className?: string

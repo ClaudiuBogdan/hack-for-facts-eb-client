@@ -51,7 +51,7 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
     const { DIRECT_COMPARABLE_FROM, homeYear } = await import('@/features/procurement/lib/home-model')
     const { periodChoice, profileFirstYear } = await import('@/features/procurement/lib/profile-period')
     const latest = homeYear()
-    // A year before 2019 is offered only while the API serves the buyer's contract awards from then: the floor is read for it alone.
+    // A year before 2018 is offered only while the API serves the buyer's contract awards from then: the floor is read for it alone.
     const first =
       deps.year !== undefined && deps.year < DIRECT_COMPARABLE_FROM
         ? profileFirstYear((await (await import('@/features/procurement/api/procurement-cutoff')).readCutoffOutcome(latest)).contractFloor)

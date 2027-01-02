@@ -65,7 +65,7 @@ import { isPersonCode } from '../lib/buyer-links'
  *    request's fields one after another): the keys (the year's suppliers,
  *    the top sellers since 2018, the buyer's county on its records), the
  *    figures (the year's populations and the year before, the years since
- *    2019, the months, supplier counties, procedures) — and beside them the
+ *    2018, the months, supplier counties, procedures) — and beside them the
  *    framework agreements, the budget platform's identity record, which fails soft (`partial`), and SEAP's cutoff, the
  *    shared read (`procurement-cutoff.ts`). The year in progress waits for
  *    the cutoff, which bounds its reads (through its month, compared with
@@ -221,7 +221,7 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
   const direct = directPublishedIn(period)
   const fields: BuyerField[] = [
     ...(direct ? [{ alias: 'direct', kind: 'stats' as const, scope: { ...inPeriod, ...DIRECT } }] : []),
-    // The year before only where it compares: not before 2019 (legacy rows), nor for the year in progress.
+    // The year before only where it compares: not before 2018 (legacy rows), nor for the year in progress.
     ...(period.before && direct ? [{ alias: 'directPrev', kind: 'stats' as const, scope: { ...own, ...period.before, ...DIRECT } }] : []),
     { alias: 'awards', kind: 'stats', scope: { ...inPeriod, ...AWARDS } },
     { alias: 'frameworks', kind: 'stats', scope: { ...inPeriod, ...FRAMEWORKS_SCOPE } },

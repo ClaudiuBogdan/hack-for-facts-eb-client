@@ -96,7 +96,7 @@ export interface SupplierProfile {
    * cut at a hundred: past it, `clients` is a floor (`clientsAtLeast`).
    */
   readonly direct: GrainFigures & { readonly clients: number | null; readonly clientsAtLeast: boolean }
-  /** What the change compares with — the twelve months before, the year before; null for 2019 (legacy SEAP before it) and the year in progress. */
+  /** What the change compares with — the twelve months before, the year before; null for 2018 (legacy SEAP before it) and the year in progress. */
   readonly directPrev: GrainFigures | null
   readonly directYears: readonly YearPoint[]
   /** The direct purchases month by month since 2018, as read (the years above are their sums): the months after `cutoff.direct` are still filling. */
@@ -294,7 +294,7 @@ const SEASON_YEARS = 2
 const SEASON_PURCHASES = 24
 
 /**
- * When in the year the firm sells: for every complete year with direct-purchase money (2019 through `latest`), each
+ * When in the year the firm sells: for every complete year with direct-purchase money (2018 through `latest`), each
  * month's share of that year, then the mean of those shares — so a large year does not speak for the small ones.
  * A year is complete when SEAP's cutoff covers its December: in January, with SEAP complete through November, last
  * year is not; with no cutoff known, neither is `latest`. Null with fewer than two such years, or with fewer than

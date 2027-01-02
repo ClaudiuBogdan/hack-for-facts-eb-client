@@ -32,7 +32,7 @@ function Section({
 
 export function ProcurementValueModelMethodology() {
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-10 px-4 py-10 sm:px-6">
+    <div className="mx-auto w-full max-w-3xl space-y-10 px-4 py-10 sm:px-6">
       <header className="space-y-3">
         <p className="text-xs font-bold uppercase tracking-wide text-[var(--pnrr-muted)]">
           Achiziții publice · Metodologie
@@ -272,6 +272,6 @@ export function ProcurementValueModelMethodology() {
           </Link>
         </p>
       </Section>
-    </main>
+    </div>
   )
 }

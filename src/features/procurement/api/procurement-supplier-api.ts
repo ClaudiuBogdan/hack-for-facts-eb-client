@@ -51,7 +51,7 @@ export function chunks<T>(items: readonly T[], size: number): T[][] {
  *
  * 1. Side by side: the keys (the period's clients), the figures (the period's
  *    purchases, buyers' counties, the months since 2018, the top clients since
- *    2019), the CPV levels, the institutions per year since 2018 (once the
+ *    2018), the CPV levels, the institutions per year since 2018 (once the
  *    cutoff says where the year in progress ends) and the company registry's
  *    record. The last twelve
  *    months and the year in progress first wait for SEAP's cutoff month (kept

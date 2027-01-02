@@ -185,7 +185,7 @@ function analysisRead(operationName: string, fields: readonly BuyerField[], sign
   return graphqlQuery<Readonly<Record<string, unknown>>>(procurementBuyerQuery(operationName, fields, false), variables, { operationName, signal, disclosureSeen })
 }
 
-/** The pair's years: 2019 to the year in progress, that year cut at `through` (the last complete year's end when its cutoff is not known). */
+/** The pair's years: 2018 to the year in progress, that year cut at `through` (the last complete year's end when its cutoff is not known). */
 function yearsOf(raw: Readonly<Record<string, unknown>>, part: number, through: string | null): readonly DpYear[] {
   const points = (alias: string) => buyerSeriesSchema.parse(raw[alias])[0]?.points ?? []
   const values = new Map(points('pairYearsValue').map((point) => [point.bucket.slice(0, 4), point.value]))
@@ -199,7 +199,7 @@ function yearsOf(raw: Readonly<Record<string, unknown>>, part: number, through: 
 
 /**
  * The institution and the firm around this purchase: the pair's years from
- * 2019 to the year in progress, the pair's, the institution's and the firm's
+ * 2018 to the year in progress, the pair's, the institution's and the firm's
  * year with each one's place in the other's, and the records around. The
  * year is the purchase's; the year in progress is read through SEAP's cutoff
  * month (or the purchase's own, if later). For a purchase dated after that

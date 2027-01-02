@@ -43,7 +43,7 @@ export function linkedSupplierCode(grain: HomeGrain, bucket: SupplierBucket): st
 
 /**
  * Every year the institution's contract awards are published for: from the page's first year (the API's floor when
- * earlier than 2019) through `lastYear` (the year in progress, from the profile, so the server and the browser agree).
+ * earlier than 2018) through `lastYear` (the year in progress, from the profile, so the server and the browser agree).
  */
 export function awardYears(firstYear: number, lastYear: number): LinkPeriod {
   return { months: [`${firstYear}-01`, `${lastYear}-12`] }

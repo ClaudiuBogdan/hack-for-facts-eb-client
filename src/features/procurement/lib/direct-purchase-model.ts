@@ -232,7 +232,7 @@ export interface DpContext {
   readonly year: number
   /** The last month read when the year is in progress: `2026-05`. */
   readonly through: string | null
-  /** The pair's years, 2019 to `last`; null when not read. */
+  /** The pair's years, 2018 to `last`; null when not read. */
   readonly years: readonly DpYear[] | null
   /** The last year the pair's years run to — the year in progress when its months are read (the purchase's own year, if later), else the last complete one — and, in progress, its last month read. */
   readonly last: { readonly year: number; readonly through: string | null }
