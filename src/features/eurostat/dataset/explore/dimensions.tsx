@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { useLingui } from '@lingui/react'
@@ -11,7 +11,7 @@ import { normalize } from '@/features/eurostat/explorer/search/catalog-data'
 import { cn } from '@/lib/utils'
 import type { Filters, Loaded } from '../series'
 import { axisName, codeName } from './codes'
-import { keyOf, readCodes } from './read'
+import { GEO, keyOf, readCodes } from './read'
 
 /** A search reads further pages by itself, up to this many; then the reader asks for more. */
 const SEARCHED_PAGES = 10
@@ -23,48 +23,102 @@ interface DimensionsProps {
   readonly onSelect: (axis: string, code: string) => void
 }
 
-/** Every dimension of the dataset with the code in use. A dimension with one code has nothing to choose. */
+/** Every dimension but the place, with the value in use. One with a single value has nothing to choose, so it is a line. */
 export function Dimensions({ dataset, selection, onSelect }: DimensionsProps) {
+  const others = dataset.axes.filter(({ axis }) => axis !== GEO)
+  const open = others.filter(({ count }) => count > 1)
+  const fixed = others.filter(({ count }) => count <= 1)
   return (
-    <ul className="grid grid-cols-1 gap-2 @md/comparison:grid-cols-2 @3xl/comparison:grid-cols-3 @5xl/comparison:grid-cols-4">
-      {dataset.axes.map(({ axis, count, sample }) => (
-        <li key={axis} className="min-w-0">
-          {count > 1 ? (
-            <Dimension dataset={dataset} axis={axis} selection={selection} onSelect={onSelect} />
-          ) : (
-            <div className="min-h-14 px-3 py-2">
-              <Face axis={axis} code={selection[axis] ?? sample[0]} />
+    <>
+      {open.length > 0 ? (
+        <ul className="grid grid-cols-1 gap-2 @md/comparison:grid-cols-2 @3xl/comparison:grid-cols-3 @5xl/comparison:grid-cols-4">
+          {open.map(({ axis }) => (
+            <li key={axis} className="min-w-0">
+              <Dimension dataset={dataset} axis={axis} selection={selection} onSelect={onSelect}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-14 w-full justify-between gap-2 px-3 py-2 font-normal"
+                >
+                  <span className="block min-w-0 text-left">
+                    <span className="block truncate text-xs text-muted-foreground">
+                      <AxisText axis={axis} />
+                    </span>
+                    <span className="block truncate text-sm font-medium">
+                      <CodeText axis={axis} code={selection[axis]} />
+                    </span>
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Button>
+              </Dimension>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {fixed.length > 0 ? (
+        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs leading-5">
+          {fixed.map(({ axis, sample }) => (
+            <div key={axis} className="flex min-w-0 flex-wrap gap-x-1.5">
+              <dt className="text-muted-foreground">
+                <AxisText axis={axis} />
+              </dt>
+              <dd className="font-medium wrap-break-word">
+                <CodeText axis={axis} code={selection[axis] ?? sample[0]} />
+              </dd>
             </div>
-          )}
-        </li>
-      ))}
-    </ul>
+          ))}
+        </dl>
+      ) : null}
+    </>
   )
 }
 
-/** The name of the dimension over its code. A code without a known name is printed alone. */
-function Face({ axis, code }: { readonly axis: string; readonly code: string | undefined }) {
-  const { i18n } = useLingui()
-  const label = axisName(axis, i18n.locale)
-  const name = code === undefined ? null : codeName(axis, code, i18n.locale)
+/** The place of the series, written as in the EU comparison: its name over the figure, which also opens the list. */
+export function PlaceField({ dataset, selection, onSelect }: DimensionsProps) {
+  const place = dataset.axes.find(({ axis }) => axis === GEO)
+  if (place === undefined) return null
+  const name = <CodeText axis={GEO} code={selection[GEO] ?? (place.count === 1 ? place.sample[0] : undefined)} />
+  if (place.count <= 1) return <p className="text-base font-semibold text-primary">{name}</p>
   return (
-    <span className="block min-w-0 text-left">
-      <span className="block truncate text-xs text-muted-foreground">
-        {label} <span className="font-mono">{axis}</span>
-      </span>
-      <span className="block truncate text-sm font-medium">
-        {name}{' '}
-        <span className={cn('font-mono', name && 'text-xs font-normal text-muted-foreground')}>{code ?? '…'}</span>
-      </span>
-    </span>
+    <Dimension dataset={dataset} axis={GEO} selection={selection} onSelect={onSelect}>
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-11 max-w-full justify-start gap-1 px-0 text-base font-semibold text-primary hover:bg-transparent hover:text-primary has-[>svg]:px-0"
+      >
+        <span className="sr-only">
+          <AxisText axis={GEO} />:{' '}
+        </span>
+        <span className="truncate underline decoration-primary/30 underline-offset-4">{name}</span>
+        <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+      </Button>
+    </Dimension>
   )
 }
 
-interface DimensionProps extends DimensionsProps {
+/** The name of a dimension. Its code is printed only when it has no known name. */
+function AxisText({ axis }: { readonly axis: string }) {
+  const { i18n } = useLingui()
+  return axisName(axis, i18n.locale) ?? <span className="font-mono">{axis}</span>
+}
+
+/** The name of a value, or its code when that is all we know. */
+function CodeText({ axis, code }: { readonly axis: string; readonly code: string | undefined }) {
+  const { i18n } = useLingui()
+  if (code === undefined) return '…'
+  return codeName(axis, code, i18n.locale) ?? <span className="font-mono">{code}</span>
+}
+
+interface CodesProps extends DimensionsProps {
   readonly axis: string
 }
 
-function Dimension({ dataset, axis, selection, onSelect }: DimensionProps) {
+interface DimensionProps extends CodesProps {
+  /** The button that opens the list. */
+  readonly children: ReactNode
+}
+
+function Dimension({ dataset, axis, selection, onSelect, children }: DimensionProps) {
   const { i18n } = useLingui()
   const [isOpen, setIsOpen] = useState(false)
   const label = axisName(axis, i18n.locale) ?? axis
@@ -76,16 +130,7 @@ function Dimension({ dataset, axis, selection, onSelect }: DimensionProps) {
       title={title}
       align="start"
       popoverClassName="w-80 p-0"
-      trigger={
-        <Button
-          type="button"
-          variant="outline"
-          className="h-auto min-h-14 w-full justify-between gap-2 px-3 py-2 font-normal"
-        >
-          <Face axis={axis} code={selection[axis]} />
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </Button>
-      }
+      trigger={children}
       // Its codes are read only once it opens.
       content={
         isOpen ? (
@@ -104,7 +149,7 @@ function Dimension({ dataset, axis, selection, onSelect }: DimensionProps) {
   )
 }
 
-function Codes({ dataset, axis, selection, onSelect }: DimensionProps) {
+function Codes({ dataset, axis, selection, onSelect }: CodesProps) {
   const { i18n } = useLingui()
   const [query, setQuery] = useState('')
   const [showsAll, setShowsAll] = useState(false)
@@ -151,8 +196,10 @@ function Codes({ dataset, axis, selection, onSelect }: DimensionProps) {
         {options.map(({ code, name }) => (
           <CommandItem key={code} value={code} onSelect={() => onSelect(axis, code)} className="min-h-11 sm:min-h-9">
             <Check className={selection[axis] === code ? 'text-primary' : 'invisible'} aria-hidden="true" />
-            {name ? <span className="min-w-0 flex-1 truncate">{name}</span> : null}
-            <span className={cn('font-mono break-all', name ? 'text-xs text-muted-foreground' : 'flex-1')}>{code}</span>
+            {/* The search still finds a named value by its code. */}
+            <span className={cn('min-w-0 flex-1', name ? 'wrap-break-word' : 'font-mono break-all')}>
+              {name ?? code}
+            </span>
             {selection[axis] === code ? (
               <span className="sr-only">
                 <Trans>Selecție</Trans>

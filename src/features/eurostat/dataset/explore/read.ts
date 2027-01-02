@@ -1,3 +1,4 @@
+import { isRegional, TOURISM_COUNTRIES } from './regions'
 import { MEMBERS } from '@/features/eurostat/model'
 import {
   SeriesUnavailable,
@@ -122,6 +123,19 @@ export async function resolveSeries(
     return (await readRows(dataset, { filters: pins, limit: 1, range }, signal)).rows[0] ?? null
   }
   const isPlaceOpen = pins[GEO] === undefined && dataset.axes.some(({ axis }) => axis === GEO)
+  // The catalogue flags a national RO series. NUTS tables can instead have eight Romanian regions.
+  // Ask for an actual published combination, and respect explicit geography and residence pins.
+  if (isPlaceOpen && isRegional(dataset)) {
+    const home = pickOpening(
+      await guess(readRows(dataset, { filters: { ...pins, geo: 'RO11' }, limit: CANDIDATES, range }, signal))
+    )
+    if (home) return home
+  }
+  if (isPlaceOpen && dataset.code === TOURISM_COUNTRIES) {
+    const filters = { geo: HOME, unit: 'NR', nace_r2: 'I551-I553', c_resid: 'TOTAL', ...pins }
+    const home = pickOpening(await guess(readRows(dataset, { filters, limit: 1, range }, signal)))
+    if (home) return home
+  }
   if (isPlaceOpen && dataset.metadata.hasRomania !== false) {
     const filters = { ...pins, [GEO]: HOME }
     const home = pickOpening(await guess(readRows(dataset, { filters, limit: CANDIDATES, range }, signal)))
@@ -186,7 +200,9 @@ export async function readPlaces(
 ): Promise<{ readonly places: readonly Place[]; readonly next: number | null }> {
   const places: Place[] = []
   let next: number | null = after
-  for (let page = 0; page < PLACE_PAGES && next !== null; page += 1) {
+  // The comparison map must see the entire regional roster before computing counts.
+  const pageLimit = isRegional(dataset) ? (dataset.axes.find((a) => a.axis === GEO)?.count ?? 1) : PLACE_PAGES
+  for (let page = 0; page < pageLimit && next !== null; page += 1) {
     const answer = await readRows(dataset, { filters, limit: PAGE, after: next, period }, signal)
     places.push(
       ...answer.rows.map(({ dimensions, observations }) => ({
@@ -194,8 +210,10 @@ export async function readPlaces(
         point: observations.find((point) => point.period === period),
       }))
     )
+    if (answer.next !== null && answer.next <= next) throw new Error('Eurostat pagination did not advance')
     next = answer.next
   }
+  if (next !== null && isRegional(dataset)) throw new Error('Incomplete Eurostat geography')
   return { places, next }
 }
 

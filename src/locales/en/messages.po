@@ -413,7 +413,7 @@ msgstr "“Of its direct purchases”: the value of the institution's direct pur
 msgid "„Doar linkul oficial”: păstrăm ședința și adresa ei la sursă, dar textul dezbaterii nu este servit aici. Nu înseamnă că ședința nu a avut loc."
 msgstr "“Official link only”: we keep the sitting and its address at the source, but the text of the debate is not served here. It does not mean the sitting did not take place."
 
-#: src/features/eurostat/explorer/search/results.tsx:415
+#: src/features/eurostat/explorer/search/results.tsx:420
 msgid "„Doar metadate” înseamnă că versiunea <0>{release}</0> a catalogului nu conține valorile setului."
 msgstr "“Metadata only” means that version <0>{release}</0> of the catalogue does not contain the dataset’s values."
 
@@ -570,7 +570,7 @@ msgstr "(foreign company)"
 msgid "(Gas network length / Population) × 1,000"
 msgstr "(Gas network length / Population) × 1,000"
 
-#: src/features/eurostat/dataset/page.tsx:234
+#: src/features/eurostat/dataset/page.tsx:310
 msgid "(în engleză, într-o filă nouă)"
 msgstr "(in English, in a new tab)"
 
@@ -5719,7 +5719,7 @@ msgstr "{shown} of {0}"
 msgid "{shown} din {total}"
 msgstr "{shown} of {total}"
 
-#: src/features/eurostat/explorer/search/results.tsx:391
+#: src/features/eurostat/explorer/search/results.tsx:396
 msgid "{shown} din {totalText}"
 msgstr "{shown} of {totalText}"
 
@@ -6707,7 +6707,7 @@ msgstr "#{0} (pinned)"
 msgid "%"
 msgstr "%"
 
-#: src/features/eurostat/explorer/labels.ts:21
+#: src/features/eurostat/explorer/labels.ts:22
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:324
 #: src/features/national-budget/home/components/person-debt.tsx:76
 #: src/features/national-budget/home/components/person-debt.tsx:94
@@ -6717,11 +6717,11 @@ msgstr "%"
 msgid "% din PIB"
 msgstr "% of GDP"
 
-#: src/features/eurostat/explorer/labels.ts:102
+#: src/features/eurostat/explorer/labels.ts:103
 msgid "% din populația activă"
 msgstr "% of the labour force"
 
-#: src/features/eurostat/explorer/labels.ts:95
+#: src/features/eurostat/explorer/labels.ts:96
 msgid "% din populație"
 msgstr "% of population"
 
@@ -7930,7 +7930,7 @@ msgstr "This selection was counted from its own rows, read in full."
 msgid "Această suprafață este mock-first. Activează VITE_USE_MOCK_DATA=true sau VITE_MOCK_DATASETS=all, investments-anghel-saligny ori investments-pndl pentru a vedea fixture-urile locale."
 msgstr "Această suprafață este mock-first. Activează VITE_USE_MOCK_DATA=true sau VITE_MOCK_DATASETS=all, investments-anghel-saligny ori investments-pndl pentru a vedea fixture-urile locale."
 
-#: src/features/eurostat/dataset/page.tsx:192
+#: src/features/eurostat/dataset/page.tsx:268
 msgid "Această versiune a catalogului nu include valorile. Tabelul oficial se deschide în engleză."
 msgstr "This catalogue version does not include values. The official table opens in English."
 
@@ -8581,11 +8581,11 @@ msgstr "Acoperire completă pentru toate metricile."
 #~ msgid "Acoperire date justiție"
 #~ msgstr "Acoperire date justiție"
 
-#: src/features/eurostat/dataset/facts.tsx:32
+#: src/features/eurostat/dataset/facts.tsx:33
 msgid "Acoperire geografică"
 msgstr "Geographic coverage"
 
-#: src/features/eurostat/explorer/search/results.tsx:215
+#: src/features/eurostat/explorer/search/results.tsx:217
 msgid "Acoperire geografică neprecizată"
 msgstr "Geographic coverage not specified"
 
@@ -9627,7 +9627,7 @@ msgstr "update overdue"
 msgid "Actualizat {updated}"
 msgstr "Updated {updated}"
 
-#: src/features/eurostat/dataset/facts.tsx:38
+#: src/features/eurostat/dataset/facts.tsx:43
 msgid "Actualizat de Eurostat"
 msgstr "Updated by Eurostat"
 
@@ -9660,9 +9660,9 @@ msgstr "Actualizat: necunoscut"
 #~ msgid "actualizată {0}"
 #~ msgstr "updated {0}"
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:66
-#: src/features/eurostat/dataset/explore/explorer.tsx:223
-#: src/features/eurostat/explorer/comparison/page.tsx:211
+#: src/features/eurostat/dataset/explore/explorer.tsx:78
+#: src/features/eurostat/dataset/explore/explorer.tsx:229
+#: src/features/eurostat/explorer/comparison/page.tsx:214
 msgid "Actualizează linkul"
 msgstr "Update the link"
 
@@ -10144,7 +10144,7 @@ msgstr "Showing <0>{shown}</0> of <1>{total}</1> {votesNoun}"
 #~ msgid "Afișate <0>{shown}</0> din <1>{total}</1> voturi"
 #~ msgstr "Showing <0>{shown}</0> of <1>{total}</1> votes"
 
-#: src/features/eurostat/explorer/search/results.tsx:395
+#: src/features/eurostat/explorer/search/results.tsx:400
 msgid "Afișate: {shown}"
 msgstr "Shown: {shown}"
 
@@ -10268,9 +10268,13 @@ msgstr "Aggregation help"
 #~ msgid "Agregate nepublicabile"
 #~ msgstr "Agregate nepublicabile"
 
-#: src/features/eurostat/dataset/explore/places.tsx:136
+#: src/features/eurostat/dataset/explore/places.tsx:212
 msgid "Agregate publicate de Eurostat. Pot include țările de mai sus."
 msgstr "Aggregates published by Eurostat. They may include the countries above."
+
+#: src/features/eurostat/hub/starting-points.ts:36
+msgid "agricultură"
+msgstr "agriculture"
 
 #: src/features/legal/lib/legal-domains.ts:57
 #: src/features/private-companies/lib/caen-divisions.ts:28
@@ -10278,7 +10282,7 @@ msgstr "Aggregates published by Eurostat. They may include the countries above."
 msgid "Agricultură"
 msgstr "Agriculture"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:57
+#: src/features/eurostat/explorer/search/catalog.tsx:67
 msgid "Agricultură, silvicultură și pescuit"
 msgstr "Agriculture, forestry and fisheries"
 
@@ -10501,7 +10505,7 @@ msgstr "Registered voters and those who voted, at every election. The turnout ra
 msgid "alege"
 msgstr "choose"
 
-#: src/features/eurostat/explorer/comparison/page.tsx:231
+#: src/features/eurostat/explorer/comparison/page.tsx:234
 msgid "Alege {year}"
 msgstr "Choose {year}"
 
@@ -10623,7 +10627,11 @@ msgstr "Choose a question to see its votes and turnout."
 #~ msgid "Alege o perioadă"
 #~ msgstr "Choose a period"
 
-#: src/features/eurostat/dataset/explore/places.tsx:96
+#: src/features/eurostat/dataset/explore/places.tsx:156
+msgid "Alege o țară de pe hartă pentru a vedea regiunile ei."
+msgstr "Choose a country on the map to see its regions."
+
+#: src/features/eurostat/dataset/explore/places.tsx:101
 msgid "Alege o țară pentru a-i vedea seria."
 msgstr "Choose a country to see its series."
 
@@ -10642,7 +10650,7 @@ msgstr "Choose a unit"
 #~ msgid "Alege o valoare"
 #~ msgstr "Choose a value"
 
-#: src/features/eurostat/dataset/explore/dimensions.tsx:71
+#: src/features/eurostat/dataset/explore/dimensions.tsx:125
 #: src/features/eurostat/dataset/explore/periods-controls.tsx:45
 #: src/features/statistics/components/detail/detail-scope-prompt.tsx:38
 msgid "Alege o valoare pentru: {label}"
@@ -11276,6 +11284,10 @@ msgstr "Other procedures"
 msgid "Alte proceduri sau necunoscută"
 msgstr "Other procedures or unknown"
 
+#: src/features/eurostat/dataset/explore/region-picker.tsx:59
+msgid "Alte regiuni"
+msgstr "Other regions"
+
 #: src/features/national-budget/home/lib/home-format.ts:86
 msgid "alte servicii ale statului, garanții plătite din bugetul de stat"
 msgstr "other state services, guarantees paid from the state budget"
@@ -11433,7 +11445,7 @@ msgstr "We declined to show a partial reading. A regeneration is usually on its 
 msgid "Am scos {name}."
 msgstr "Removed {name}."
 
-#: src/features/eurostat/dataset/page.tsx:187
+#: src/features/eurostat/dataset/page.tsx:254
 msgid "Am solicitat datele. Prima încărcare poate dura câteva momente."
 msgstr "We requested the data. The first load may take a little while."
 
@@ -12308,7 +12320,7 @@ msgstr "The year {0} in the address lies outside the series; the whole span {1}�
 #~ msgid "Anul {0} nu s-a încheiat: lunile lui sunt în secțiunea „Anul în curs\"."
 #~ msgstr "{0} is not over yet: its months are in the “Current year” section."
 
-#: src/features/eurostat/explorer/comparison/page.tsx:218
+#: src/features/eurostat/explorer/comparison/page.tsx:221
 msgid "Anul {missingYear} nu există în datele acestui indicator. Este afișat {year}."
 msgstr "This indicator has no data for the year {missingYear}. Showing {year}."
 
@@ -12377,7 +12389,7 @@ msgstr "Next year"
 msgid "Anul descris"
 msgstr "The year described"
 
-#: src/features/eurostat/explorer/comparison/page.tsx:193
+#: src/features/eurostat/explorer/comparison/page.tsx:196
 msgid "Anul din link nu este valid. Este afișat {year}."
 msgstr "The year in the link is not valid. Showing {year}."
 
@@ -12818,7 +12830,7 @@ msgstr "Defence and security"
 #~ msgid "Apare în contracte și plăți publice fără valoare publicată."
 #~ msgstr "It appears in public contracts and payments with no published value."
 
-#: src/features/eurostat/dataset/facts.tsx:83
+#: src/features/eurostat/dataset/facts.tsx:92
 msgid "apare în set"
 msgstr "listed"
 
@@ -13168,8 +13180,8 @@ msgstr "Show the list"
 msgid "Arată localitățile județului"
 msgstr "Show the county's localities"
 
-#: src/features/eurostat/dataset/explore/places.tsx:151
-#: src/features/eurostat/explorer/search/results.tsx:467
+#: src/features/eurostat/dataset/explore/places.tsx:227
+#: src/features/eurostat/explorer/search/results.tsx:472
 #: src/features/justice/components/hub/justice-hub-hero.tsx:136
 #: src/features/ngos/hub/ngo-hub-page.tsx:164
 #: src/features/ngos/organization/components/purpose-section.tsx:130
@@ -13226,7 +13238,7 @@ msgstr "Show fewer"
 msgid "Arată mai puține rânduri"
 msgstr "Show fewer rows"
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:171
+#: src/features/eurostat/dataset/explore/explorer.tsx:168
 msgid "Arată o serie publicată apropiată"
 msgstr "Show a similar published series"
 
@@ -13882,7 +13894,7 @@ msgstr "Aug"
 msgid "August"
 msgstr "August"
 
-#: src/features/eurostat/explorer/labels.ts:126
+#: src/features/eurostat/explorer/labels.ts:127
 msgid "Austria"
 msgstr "Austria"
 
@@ -14304,6 +14316,7 @@ msgstr "EU money, 2014–2020 framework"
 msgid "Bani europeni"
 msgstr "European funds"
 
+#: src/features/eurostat/hub/starting-points.ts:32
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:108
 #: src/features/ngos/organization/components/public-money-band.tsx:40
 #: src/features/private-companies/agent/company-markdown.ts:167
@@ -14421,7 +14434,7 @@ msgstr "Before confirming, make sure you:"
 #~ msgid "Before:"
 #~ msgstr "Before:"
 
-#: src/features/eurostat/explorer/labels.ts:127
+#: src/features/eurostat/explorer/labels.ts:128
 msgid "Belgia"
 msgstr "Belgium"
 
@@ -15263,7 +15276,7 @@ msgstr "The bulletin does not print this budget's column for {when}."
 msgid "Buletinul pentru {0} nu tipărește coloanele pe bugete (le au buletinele din 2019 încoace, fără decembrie 2023). Alege alt an din 2019 încoace."
 msgstr "The bulletin for {0} prints no columns by budget (bulletins have them from 2019 on, except December 2023). Choose another year from 2019 on."
 
-#: src/features/eurostat/explorer/labels.ts:128
+#: src/features/eurostat/explorer/labels.ts:129
 #: src/features/justice/lib/echr-text.ts:70
 msgid "Bulgaria"
 msgstr "Bulgaria"
@@ -15353,6 +15366,10 @@ msgstr "Goods and services"
 #: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:117
 msgid "ca beneficiar"
 msgstr "as beneficiary"
+
+#: src/features/eurostat/hub/starting-points.ts:23
+msgid "Ca procent din PIB"
+msgstr "As a percentage of GDP"
 
 #: src/components/sidebar/theme-switcher.tsx:22
 msgid "Ca sistemul"
@@ -16467,7 +16484,7 @@ msgstr "Catalogue read on {date}"
 msgid "Catalog citit la {readOn}. Nu toate rapoartele din catalog apar aici."
 msgstr "Catalogue read on {readOn}. Not every report in the catalogue is listed here."
 
-#: src/features/eurostat/explorer/search/results.tsx:412
+#: src/features/eurostat/explorer/search/results.tsx:417
 msgid "Catalog din 29 decembrie 2026."
 msgstr "Catalogue from 29 December 2026."
 
@@ -16487,23 +16504,21 @@ msgstr "Catalogue from 29 December 2026."
 msgid "catalogul electronic"
 msgstr "the electronic catalogue"
 
-#: src/features/eurostat/dataset/page.tsx:113
-#: src/features/eurostat/explorer/head.ts:9
-#: src/features/eurostat/explorer/search/catalogue-page.tsx:11
-#: src/routes/eurostat_.$code.tsx:150
-#: src/routes/eurostat_.$code.tsx:199
+#: src/features/eurostat/dataset/page.tsx:120
+#: src/routes/eurostat_.$code.tsx:165
+#: src/routes/eurostat_.$code.tsx:214
 msgid "Catalogul Eurostat"
 msgstr "The Eurostat catalogue"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:421
+#: src/features/eurostat/explorer/search/catalog.tsx:529
 msgid "Catalogul Eurostat nu s-a încărcat. Încearcă din nou peste câteva momente."
 msgstr "The Eurostat catalogue did not load. Try again in a few moments."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:419
+#: src/features/eurostat/explorer/search/catalog.tsx:527
 msgid "Catalogul Eurostat nu s-a încărcat. Indicatorii cu grafic pot fi căutați în continuare."
 msgstr "The Eurostat catalogue did not load. You can still search the indicators with a chart."
 
-#: src/routes/eurostat_.$code.tsx:179
+#: src/routes/eurostat_.$code.tsx:194
 msgid "Catalogul Eurostat publicat aici nu are un set de date cu acest cod."
 msgstr "The published Eurostat catalogue has no dataset with this code."
 
@@ -16980,15 +16995,23 @@ msgstr "Search companies, town halls, government contracts and court cases. You�
 #~ msgid "Cauta furnizori ONG, servicii licentiate, capacitati si acoperire judeteana pe baza instantaneelor mock."
 #~ msgstr "Cauta furnizori ONG, servicii licentiate, capacitati si acoperire judeteana pe baza instantaneelor mock."
 
-#: src/features/eurostat/dataset/explore/dimensions.tsx:142
+#: src/features/eurostat/dataset/explore/dimensions.tsx:187
 #: src/features/justice/components/analysis/analysis-filters.tsx:55
 #: src/features/statistics/components/detail/detail-option-list.tsx:196
 msgid "Caută în {label}"
 msgstr "Search {label}"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:285
+#: src/features/eurostat/explorer/search/catalog.tsx:368
 msgid "Caută în catalog"
 msgstr "Search the catalogue"
+
+#: src/features/eurostat/hub/page.tsx:42
+msgid "Caută în catalogul Eurostat, în română, în engleză sau după cod."
+msgstr "Search the Eurostat catalogue in Romanian or English, or enter a code."
+
+#: src/features/eurostat/hub/page.tsx:47
+msgid "Caută în catalogul Eurostat, în română, în engleză sau după cod. Fiecare set are pagina lui."
+msgstr "Search the Eurostat catalogue in Romanian or English, or enter a code. Each dataset has its own page."
 
 #: src/features/statistics/components/comparison/comparison-rail.tsx:103
 #~ msgid "Caută în catalogul INS sau alege unul dintre indicatorii des comparați."
@@ -17004,7 +17027,7 @@ msgid "Caută în cuprins: un rând, un buget, un capitol, un minister (/)"
 msgstr "Search the contents: a line, a budget, a chapter, a ministry (/)"
 
 #: src/features/eurostat/explorer/comparison/search-button.tsx:91
-#: src/features/eurostat/explorer/search/catalog.tsx:277
+#: src/features/eurostat/explorer/search/catalog.tsx:360
 msgid "Caută în datele Eurostat"
 msgstr "Search Eurostat data"
 
@@ -17035,7 +17058,7 @@ msgstr "Search legislation"
 msgid "Caută în registru"
 msgstr "Search the registry"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:280
+#: src/features/eurostat/explorer/search/catalog.tsx:363
 msgid "Caută în română, în engleză sau după codul setului."
 msgstr "Search in Romanian, in English or by dataset code."
 
@@ -17071,7 +17094,7 @@ msgstr "Caută în tot: firme, ONG-uri, parlamentari, legislație…"
 msgid "caută în ultimele 3 luni din {year}"
 msgstr "search the last 3 months of {year}"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:303
+#: src/features/eurostat/explorer/search/catalog.tsx:394
 msgid "Caută indicatori și seturi de date"
 msgstr "Search indicators and datasets"
 
@@ -17167,6 +17190,14 @@ msgstr "Search for a locality or a county"
 msgid "Caută o primărie, o firmă, un ONG, o lege sau un set de date și deschide-i pagina."
 msgstr "Search for a town hall, a company, an NGO, a law or a dataset and open its page."
 
+#: src/features/eurostat/dataset/explore/region-picker.tsx:96
+msgid "Caută o regiune"
+msgstr "Search regions"
+
+#: src/features/eurostat/dataset/explore/region-picker.tsx:96
+msgid "Caută o țară"
+msgstr "Search countries"
+
 #: src/features/public-investments/pages/PublicInvestmentsLandingPage.tsx:88
 msgid "Caută obiective"
 msgstr "Caută obiective"
@@ -17178,6 +17209,10 @@ msgstr "Caută obiective"
 #: src/features/private-companies/seo/private-company-hub-seo.ts:27
 #~ msgid "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 #~ msgstr "Search any company in Romania by name or CUI: its status, county and activities from the published edition of the trade register (ONRC), ANAF’s fiscal data and the financial statements filed, each with its source and date."
+
+#: src/features/eurostat/hub/page.tsx:143
+msgid "Caută pe domenii"
+msgstr "Browse by topic"
 
 #: src/features/legal/components/legislation-act-finder.tsx:924
 msgid "Caută pe Portalul Legislativ"
@@ -17220,10 +17255,14 @@ msgstr "Search bills"
 msgid "Caută rapoartele de audit ale Curții de Conturi după instituție, județ, an și felul verificării."
 msgstr "Search the audit reports of Romania’s Court of Accounts by institution, county, year and kind of audit."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:303
+#: src/features/eurostat/explorer/search/catalog.tsx:394
 #: src/features/statistics/pages/statistics-dataset-explorer-page.tsx:132
 msgid "Caută seturi de date"
 msgstr "Search datasets"
+
+#: src/features/eurostat/explorer/head.ts:9
+msgid "Caută seturi de date Eurostat după subiect, în română sau în engleză, ori după cod, și deschide-le pe Transparenta.eu."
+msgstr "Search Eurostat datasets by subject in Romanian or English, or by code, and open them on Transparenta.eu."
 
 #: src/routes/intreprinderi-publice/index.tsx:22
 #~ msgid "Caută și analizează întreprinderile publice din România: indicatori AMEPIP, status, ticker și proveniența fiecărei cifre."
@@ -17270,7 +17309,7 @@ msgstr "Search for an INS indicator"
 msgid "Caută un indicator INS…"
 msgstr "Search for an INS indicator…"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:304
+#: src/features/eurostat/explorer/search/catalog.tsx:395
 msgid "Caută un indicator sau cod"
 msgstr "Search for an indicator or code"
 
@@ -17310,7 +17349,7 @@ msgstr "Search for a dataset by topic, in Romanian or English, or by code."
 #~ msgid "Caută un set de date INS"
 #~ msgstr "Caută un set de date INS"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:522
+#: src/features/eurostat/explorer/search/catalog.tsx:631
 msgid "Caută un subiect"
 msgstr "Search for a topic"
 
@@ -17318,7 +17357,7 @@ msgstr "Search for a topic"
 msgid "Caută un subiect (ex. buget, educație)…"
 msgstr "Search a topic (e.g. budget, education)…"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:304
+#: src/features/eurostat/explorer/search/catalog.tsx:395
 msgid "Caută un subiect sau cod"
 msgstr "Search for a topic or code"
 
@@ -17696,7 +17735,7 @@ msgstr "What the Court of Accounts has checked at this institution, in all years
 msgid "Ce a verificat Curtea de Conturi la această instituție."
 msgstr "What the Court of Accounts has checked at this institution."
 
-#: src/routes/eurostat_.$code.tsx:101
+#: src/routes/eurostat_.$code.tsx:116
 msgid "Ce acoperă setul de date Eurostat {code}, pentru ce perioadă și unde se află tabelul oficial."
 msgstr "What Eurostat dataset {code} covers, the period it spans and where to find the official table."
 
@@ -18329,7 +18368,7 @@ msgstr "Most voted list in the European election, 2024: {0}"
 msgid "CEDO"
 msgstr "ECHR"
 
-#: src/features/eurostat/explorer/labels.ts:130
+#: src/features/eurostat/explorer/labels.ts:131
 msgid "Cehia"
 msgstr "Czechia"
 
@@ -19350,6 +19389,10 @@ msgstr "Approved spending"
 msgid "Cheltuieli bugetare consolidate"
 msgstr "Consolidated budget expenditure"
 
+#: src/features/eurostat/hub/starting-points.ts:23
+msgid "Cheltuieli cu pensiile"
+msgstr "Pension expenditure"
+
 #: src/features/national-budget/analytics/lib/analytics-format.ts:75
 #: src/features/national-budget/analytics/lib/analytics-view.ts:324
 msgctxt "national budget classification"
@@ -19372,6 +19415,10 @@ msgctxt "national budget classification"
 msgid "Cheltuieli de personal"
 msgstr "Staff costs"
 
+#: src/features/eurostat/hub/starting-points.ts:26
+msgid "Cheltuieli de sănătate"
+msgstr "Health expenditure"
+
 #: src/features/national-budget/home/components/person-year.tsx:206
 msgid "cheltuieli față de {previous}"
 msgstr "spending vs {previous}"
@@ -19384,7 +19431,7 @@ msgstr "Prepaid expenses"
 msgid "Cheltuieli pe capitole funcționale"
 msgstr "Spending by functional chapter"
 
-#: src/features/eurostat/explorer/labels.ts:57
+#: src/features/eurostat/explorer/labels.ts:58
 msgid "Cheltuieli pe domenii"
 msgstr "Spending by function"
 
@@ -19392,25 +19439,25 @@ msgstr "Spending by function"
 msgid "Cheltuieli pe locuitor"
 msgstr "Spending per inhabitant"
 
-#: src/features/eurostat/explorer/labels.ts:49
+#: src/features/eurostat/explorer/labels.ts:50
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:751
 #: src/features/national-budget/home/components/person-head.tsx:324
 msgid "Cheltuieli publice"
 msgstr "Public spending"
 
-#: src/features/eurostat/explorer/labels.ts:82
+#: src/features/eurostat/explorer/labels.ts:83
 msgid "Cheltuieli publice pentru apărare"
 msgstr "Public spending on defence"
 
-#: src/features/eurostat/explorer/labels.ts:61
+#: src/features/eurostat/explorer/labels.ts:62
 msgid "Cheltuieli publice pentru educație"
 msgstr "Public spending on education"
 
-#: src/features/eurostat/explorer/labels.ts:75
+#: src/features/eurostat/explorer/labels.ts:76
 msgid "Cheltuieli publice pentru protecție socială"
 msgstr "Public spending on social protection"
 
-#: src/features/eurostat/explorer/labels.ts:68
+#: src/features/eurostat/explorer/labels.ts:69
 msgid "Cheltuieli publice pentru sănătate"
 msgstr "Public spending on health"
 
@@ -19443,19 +19490,19 @@ msgstr "spending, {when}"
 msgid "Cheltuieli, {year}"
 msgstr "Expenses, {year}"
 
-#: src/features/eurostat/explorer/labels.ts:84
+#: src/features/eurostat/explorer/labels.ts:85
 msgid "Cheltuielile administrației publice cu funcția apărare (COFOG GF02)."
 msgstr "General government expenditure on the defence function (COFOG GF02)."
 
-#: src/features/eurostat/explorer/labels.ts:63
+#: src/features/eurostat/explorer/labels.ts:64
 msgid "Cheltuielile administrației publice cu funcția educație (COFOG GF09)."
 msgstr "General government expenditure on the education function (COFOG GF09)."
 
-#: src/features/eurostat/explorer/labels.ts:77
+#: src/features/eurostat/explorer/labels.ts:78
 msgid "Cheltuielile administrației publice cu funcția protecție socială (COFOG GF10)."
 msgstr "General government expenditure on the social protection function (COFOG GF10)."
 
-#: src/features/eurostat/explorer/labels.ts:70
+#: src/features/eurostat/explorer/labels.ts:71
 msgid "Cheltuielile administrației publice cu funcția sănătate (COFOG GF07)."
 msgstr "General government expenditure on the health function (COFOG GF07)."
 
@@ -19541,7 +19588,7 @@ msgstr "Expenses are shown without the {amount} in transfers to other budgets. T
 msgid "Cheltuielile totale"
 msgstr "Total expenses"
 
-#: src/features/eurostat/explorer/labels.ts:51
+#: src/features/eurostat/explorer/labels.ts:52
 msgid "Cheltuielile totale ale administrației publice."
 msgstr "Total expenditure of general government."
 
@@ -20279,7 +20326,7 @@ msgstr "Who sells medicines to institutions?"
 msgid "Ciornă"
 msgstr "Draft"
 
-#: src/features/eurostat/explorer/labels.ts:129
+#: src/features/eurostat/explorer/labels.ts:130
 msgid "Cipru"
 msgstr "Cyprus"
 
@@ -20358,7 +20405,7 @@ msgstr "Read this version"
 msgid "Citește definiția completă"
 msgstr "Read the full definition"
 
-#: src/features/eurostat/dataset/page.tsx:219
+#: src/features/eurostat/dataset/page.tsx:295
 msgid "Citește descrierea completă"
 msgstr "Read full description"
 
@@ -20460,7 +20507,7 @@ msgid "clasă CAEN calificată {codes}"
 msgstr "qualified CAEN class {codes}"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:30
-#: src/features/eurostat/explorer/comparison/page.tsx:127
+#: src/features/eurostat/explorer/comparison/page.tsx:128
 #: src/features/public-institutions/components/public-institutions-figures.tsx:23
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:235
 msgid "Clasament"
@@ -20964,7 +21011,7 @@ msgid "cod din patru cifre"
 msgstr "four-digit code"
 
 #. placeholder {0}: dataset.code
-#: src/features/eurostat/dataset/page.tsx:116
+#: src/features/eurostat/dataset/page.tsx:128
 msgid "Cod Eurostat <0>{0}</0>"
 msgstr "Eurostat code <0>{0}</0>"
 
@@ -21008,7 +21055,7 @@ msgstr "invalid code in the source"
 #~ msgid "cod prezent"
 #~ msgstr "code present"
 
-#: src/features/eurostat/explorer/search/results.tsx:217
+#: src/features/eurostat/explorer/search/results.tsx:219
 msgid "Cod RO, fără UE-27"
 msgstr "RO code, no EU-27"
 
@@ -21056,7 +21103,7 @@ msgstr "three-digit source code, padded by the normalizer; interpretation unqual
 msgid "Cod sursă pe GitHub"
 msgstr "Source code on GitHub"
 
-#: src/features/eurostat/explorer/search/results.tsx:218
+#: src/features/eurostat/explorer/search/results.tsx:220
 msgid "Cod UE-27, fără RO"
 msgstr "EU-27 code, no RO"
 
@@ -21185,7 +21232,7 @@ msgstr "Fiscal Procedure Code"
 msgid "Codul de procedură penală"
 msgstr "Code of Criminal Procedure"
 
-#: src/features/eurostat/explorer/comparison/page.tsx:188
+#: src/features/eurostat/explorer/comparison/page.tsx:191
 msgid "Codul de țară din link nu poate fi folosit aici. Comparația este cu {peerName}."
 msgstr "The country code in the link cannot be used here. The comparison is with {peerName}."
 
@@ -21230,7 +21277,7 @@ msgstr "codes"
 msgid "Coduri"
 msgstr "Codes"
 
-#: src/features/eurostat/dataset/explore/dimensions.tsx:147
+#: src/features/eurostat/dataset/explore/dimensions.tsx:192
 msgid "Coduri care au o serie împreună cu restul selecției."
 msgstr "Codes with a series matching the rest of your selection."
 
@@ -21238,7 +21285,7 @@ msgstr "Codes with a series matching the rest of your selection."
 #~ msgid "Coduri geografice"
 #~ msgstr "Geographic codes"
 
-#: src/features/eurostat/explorer/search/results.tsx:216
+#: src/features/eurostat/explorer/search/results.tsx:218
 msgid "Coduri RO și UE-27"
 msgstr "RO and EU-27 codes"
 
@@ -21401,7 +21448,7 @@ msgstr "Wholesale trade"
 msgid "Comerț cu ridicata"
 msgstr "Wholesale trade"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:58
+#: src/features/eurostat/explorer/search/catalog.tsx:68
 msgid "Comerț internațional"
 msgstr "International trade"
 
@@ -21676,6 +21723,10 @@ msgstr "Compare in {commonYear}"
 msgid "Compară România cu Uniunea Europeană sau cu un stat membru: finanțe publice, sărăcie, șomaj și PIB pe locuitor, din datele publicate de Eurostat."
 msgstr "Compare Romania with the European Union or a member state: public finances, poverty, unemployment and GDP per capita, from the data published by Eurostat."
 
+#: src/features/eurostat/dataset/explore/region-picker.tsx:174
+msgid "Compară țările"
+msgstr "Compare countries"
+
 #: src/features/statistics/components/detail/detail-body.tsx:355
 #: src/features/statistics/components/detail/detail-body.tsx:363
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:346
@@ -21709,6 +21760,10 @@ msgstr "The comparison with the previous edition is not available right now."
 #: src/features/statistics/components/county-map/county-map.tsx:87
 msgid "comparația e plină"
 msgstr "the comparison is full"
+
+#: src/features/eurostat/dataset/page.tsx:148
+msgid "Comparația nu a putut fi încărcată."
+msgstr "The comparison could not be loaded."
 
 #: src/features/eurostat/explorer/explorer.page.tsx:50
 msgid "Comparația nu poate fi afișată acum. Încearcă din nou peste câteva momente."
@@ -21753,6 +21808,10 @@ msgstr "Ready-made comparisons"
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:288
 #~ msgid "Comparații predefinite"
 #~ msgstr "Comparison presets"
+
+#: src/features/eurostat/hub/page.tsx:92
+msgid "Comparațiile pregătite nu sunt publicate acum. Poți deschide însă pagina fiecărui set de date din catalog."
+msgstr "The featured comparisons are currently unavailable. You can still open individual datasets in the catalogue."
 
 #: src/routes/connect/mcp.tsx:60
 msgid "Compare Bucharest city hall’s own spending in 2023 and 2024, excluding funded institutions. Cite each year’s exact result link, reporting scope, currency and publisher."
@@ -21996,7 +22055,7 @@ msgstr "Confidence"
 msgid "Confidential"
 msgstr "Confidential"
 
-#: src/features/eurostat/explorer/labels.ts:207
+#: src/features/eurostat/explorer/labels.ts:208
 #: src/features/statistics/lib/territory-values.ts:14
 #: src/features/statistics/lib/territory-values.ts:15
 msgid "confidențial"
@@ -22493,7 +22552,7 @@ msgstr "Contains"
 msgid "Conține: {q}"
 msgstr "Contains: {q}"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:476
+#: src/features/eurostat/explorer/search/catalog.tsx:585
 msgid "Continuă căutarea"
 msgstr "Continue searching"
 
@@ -24215,7 +24274,7 @@ msgstr "Criteriu"
 msgid "Criteriul de atribuire"
 msgstr "Award criterion"
 
-#: src/features/eurostat/explorer/labels.ts:138
+#: src/features/eurostat/explorer/labels.ts:139
 msgid "Croația"
 msgstr "Croatia"
 
@@ -25358,7 +25417,7 @@ msgstr "If a search finds nothing, that does not mean the provision does not exi
 msgid "Daily Streak"
 msgstr "Daily Streak"
 
-#: src/features/eurostat/explorer/labels.ts:132
+#: src/features/eurostat/explorer/labels.ts:133
 msgid "Danemarca"
 msgstr "Denmark"
 
@@ -25564,7 +25623,7 @@ msgstr "Date not recorded by the source — its place in the record is the only 
 msgid "dată necunoscută"
 msgstr "unknown date"
 
-#: src/features/eurostat/dataset/facts.tsx:39
+#: src/features/eurostat/dataset/facts.tsx:44
 msgid "Dată neprecizată"
 msgstr "Date unknown"
 
@@ -25805,6 +25864,14 @@ msgstr "Data available"
 #: src/features/statistics/lib/value-status.ts:17
 msgid "date estimate"
 msgstr "estimated data"
+
+#: src/features/eurostat/hub/page.tsx:37
+msgid "Date Eurostat"
+msgstr "Eurostat data"
+
+#: src/features/eurostat/explorer/head.ts:7
+msgid "Date Eurostat despre România și Europa"
+msgstr "Eurostat data on Romania and Europe"
 
 #: src/features/private-companies/components/profile/company-registry-band.tsx:113
 msgid "Date fiscale (ANAF)"
@@ -26305,7 +26372,7 @@ msgstr "Dates"
 #~ msgid "Dates, status and public utility are claims in this snapshot. Records include duplicates and are not a count of distinct organizations."
 #~ msgstr "Dates, status and public utility are claims in this snapshot. Records include duplicates and are not a count of distinct organizations."
 
-#: src/features/eurostat/explorer/labels.ts:37
+#: src/features/eurostat/explorer/labels.ts:38
 msgid "Datoria brută consolidată a administrației publice."
 msgstr "Consolidated gross debt of general government."
 
@@ -26313,7 +26380,7 @@ msgstr "Consolidated gross debt of general government."
 #~ msgid "Datoria publică (dobânzi)"
 #~ msgstr "Public debt (interest)"
 
-#: src/features/eurostat/explorer/labels.ts:35
+#: src/features/eurostat/explorer/labels.ts:36
 msgid "Datoria publică brută"
 msgstr "Gross public debt"
 
@@ -26321,6 +26388,10 @@ msgstr "Gross public debt"
 msgctxt "national budget classification"
 msgid "Datoria publică și împrumuturi"
 msgstr "Public debt and borrowing"
+
+#: src/features/eurostat/hub/starting-points.ts:32
+msgid "datorie publică"
+msgstr "public debt"
 
 #: src/features/ngos/organization/components/years-matrix.tsx:20
 #: src/features/private-companies/lib/company-profile-text.ts:741
@@ -26379,6 +26450,7 @@ msgid "De aceea soldul rămâne pe cifrele întregi: scăzute doar dintr-o parte
 msgstr "That is why the balance stays on the full figures: taken from one side only, they would give {filtered} instead of {whole}."
 
 #: src/features/elections/front-door/components/front-door-lists.tsx:105
+#: src/features/eurostat/hub/page.tsx:116
 #: src/features/legal/components/hub/legislation-hub.tsx:201
 #: src/features/national-budget/home/components/home-start.tsx:54
 #: src/features/ngos/hub/ngo-hub-page.tsx:125
@@ -27128,6 +27200,7 @@ msgid "defect cunoscut"
 msgstr "known defect"
 
 #: src/features/eurostat/explorer/comparison/lead.tsx:77
+#: src/features/eurostat/hub/starting-points.ts:32
 #: src/features/ngos/organization/year-reading.ts:23
 msgid "deficit"
 msgstr "deficit"
@@ -27191,7 +27264,7 @@ msgstr "Deficit {gap} smaller than in <0>{peerName}</0>."
 msgid "Deficit prevăzut"
 msgstr "Planned deficit"
 
-#: src/features/eurostat/explorer/labels.ts:28
+#: src/features/eurostat/explorer/labels.ts:29
 msgid "Deficit sau excedent public"
 msgstr "Public deficit or surplus"
 
@@ -27263,7 +27336,7 @@ msgstr "The deficit, measured in"
 msgid "Definiție"
 msgstr "Definition"
 
-#: src/features/eurostat/explorer/labels.ts:208
+#: src/features/eurostat/explorer/labels.ts:209
 msgid "definiție diferită"
 msgstr "definition differs"
 
@@ -27787,9 +27860,9 @@ msgstr "Open the official source"
 #~ msgid "Deschide tabelul la Eurostat"
 #~ msgstr "Open the table at Eurostat"
 
-#: src/features/eurostat/explorer/explorer.page.tsx:98
+#: src/features/eurostat/explorer/explorer.page.tsx:64
 #: src/features/eurostat/explorer/release-controls.tsx:122
-#: src/routes/eurostat_.$code.tsx:193
+#: src/routes/eurostat_.$code.tsx:208
 msgid "Deschide ultima versiune"
 msgstr "Open the latest version"
 
@@ -27845,7 +27918,7 @@ msgstr "The description INS publishes for this matrix is not in the expected sha
 #~ msgid "Descrierea setului"
 #~ msgstr "Dataset description"
 
-#: src/routes/eurostat_.$code.tsx:138
+#: src/routes/eurostat_.$code.tsx:153
 msgid "Descrierea setului nu poate fi afișată acum. Încearcă din nou peste câteva momente."
 msgstr "The dataset description is temporarily unavailable. Try again in a moment."
 
@@ -27853,7 +27926,7 @@ msgstr "The dataset description is temporarily unavailable. Try again in a momen
 msgid "Descrierea și rezumatul sunt generate de AI din textul actului — un strat explicativ, nu textul legii și nu consultanță juridică."
 msgstr "The description and summary are generated by AI from the text of the act — an explanatory layer, not the text of the law and not legal advice."
 
-#: src/routes/eurostat_.$code.tsx:100
+#: src/routes/eurostat_.$code.tsx:115
 msgid "Descrierea unui set de date din catalogul Eurostat."
 msgstr "Description of a dataset in the Eurostat catalogue."
 
@@ -27882,6 +27955,10 @@ msgstr "The chart shows {shown} of {total}: the rest have no value that can be c
 #: src/features/procurement/lib/contract-award-context-text.ts:71
 msgid "Desenul arată cele mai mari {shown}; instituția are {total} în an."
 msgstr "The chart shows the largest {shown}; the institution has {total} in the year."
+
+#: src/features/eurostat/hub/starting-points.ts:36
+msgid "deșeuri"
+msgstr "waste"
 
 #: src/features/private-companies/lib/caen-divisions.ts:63
 msgid "Deșeuri și reciclare"
@@ -28085,8 +28162,8 @@ msgid "Detaliat"
 msgstr "Detailed"
 
 #: src/components/shared/procurement-data/coverage-ribbon.tsx:122
-#: src/features/eurostat/dataset/explore/explorer.tsx:295
-#: src/features/eurostat/explorer/comparison/page.tsx:267
+#: src/features/eurostat/dataset/explore/explorer.tsx:303
+#: src/features/eurostat/explorer/comparison/page.tsx:270
 #: src/features/legal/components/act-consolidation-banner.tsx:79
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:124
 #: src/features/parliament/lib/bill-detail-nav.ts:19
@@ -28589,7 +28666,7 @@ msgstr "of {population} published"
 msgid "Din {since}, după data atribuirii."
 msgstr "Since {since}, by award date."
 
-#: src/features/eurostat/dataset/facts.tsx:61
+#: src/features/eurostat/dataset/facts.tsx:70
 msgid "Din {start}"
 msgstr "From {start}"
 
@@ -28809,6 +28886,10 @@ msgstr "of turnover"
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:140
 msgid "Din comune în orașe"
 msgstr "Din comune în orașe"
+
+#: src/features/eurostat/hub/starting-points.ts:25
+msgid "Din conturile naționale"
+msgstr "From the national accounts"
 
 #: src/features/private-companies/components/profile/company-activities-band.tsx:42
 msgid "Din datele fiscale ANAF, CAEN {edition}. O observație din sursă, nu o activitate principală."
@@ -29342,7 +29423,7 @@ msgstr "Display mode"
 #~ msgid "Dissolved"
 #~ msgstr "Dissolved"
 
-#: src/features/eurostat/explorer/comparison/page.tsx:128
+#: src/features/eurostat/explorer/comparison/page.tsx:129
 msgid "Distanță"
 msgstr "Gap"
 
@@ -29662,7 +29743,7 @@ msgstr "Month only"
 #~ msgid "doar metadata"
 #~ msgstr "doar metadata"
 
-#: src/features/eurostat/explorer/search/results.tsx:294
+#: src/features/eurostat/explorer/search/results.tsx:296
 msgid "Doar metadate"
 msgstr "Metadata only"
 
@@ -30422,6 +30503,10 @@ msgstr "by companies with statements"
 msgid "după firmele cu valoare raportată"
 msgstr "by companies with a reported value"
 
+#: src/features/eurostat/hub/starting-points.ts:26
+msgid "După furnizorul de servicii"
+msgstr "By health care provider"
+
 #: src/features/statistics/components/territory/related-links-rail.tsx:62
 msgid "după județ"
 msgstr "by county"
@@ -30500,6 +30585,10 @@ msgstr "on report no. {number}"
 msgid "După sediul din registrul comerțului."
 msgstr "By the seat in the trade register."
 
+#: src/features/eurostat/hub/starting-points.ts:20
+msgid "După sex și vârstă"
+msgstr "By sex and age"
+
 #: src/features/statistics/components/territory/related-links-rail.tsx:62
 msgid "după SIRUTA"
 msgstr "by SIRUTA"
@@ -30520,6 +30609,11 @@ msgstr "after the last bulletin loaded"
 #: src/features/procurement/components/procurement-authority-slice.tsx:341
 #~ msgid "După valoarea atribuită."
 #~ msgstr "După valoarea atribuită."
+
+#: src/features/eurostat/hub/starting-points.ts:21
+#: src/features/eurostat/hub/starting-points.ts:22
+msgid "După vârstă și sex"
+msgstr "By age and sex"
 
 #: src/features/ngos/hub/ngo-hub-page.tsx:168
 msgid "După veniturile din situațiile financiare și variația față de {previousYear}, dintre ONG-urile din registru legate de un CIF."
@@ -30760,6 +30854,7 @@ msgstr "Economic prefix"
 msgid "Economic Prefixes"
 msgstr "Economic Prefixes"
 
+#: src/features/eurostat/hub/starting-points.ts:31
 #: src/features/statistics/lib/territory-derived.ts:47
 msgid "Economie"
 msgstr "Economy"
@@ -30768,7 +30863,7 @@ msgstr "Economy"
 msgid "Economie și comerț"
 msgstr "Economy and trade"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:54
+#: src/features/eurostat/explorer/search/catalog.tsx:64
 msgid "Economie și finanțe"
 msgstr "Economy and finance"
 
@@ -31067,6 +31162,10 @@ msgstr "The editions of the study “{studyTitle}” and every correction, with 
 msgid "Edituri"
 msgstr "Publishing"
 
+#: src/features/eurostat/hub/starting-points.ts:35
+msgid "educație"
+msgstr "education"
+
 #: src/features/legal/lib/legal-domains.ts:53
 #: src/features/ngos/hub/ngo-hub-labels.ts:31
 #: src/features/statistics/lib/territory-groups.ts:26
@@ -31235,6 +31334,10 @@ msgstr "Email updates for all entities in this campaign"
 msgid "Emigrants (POP309E)"
 msgstr "Emigrants (POP309E)"
 
+#: src/features/eurostat/hub/starting-points.ts:36
+msgid "emisii"
+msgstr "emissions"
+
 #: src/features/legal/components/act-detail-header.tsx:137
 #: src/features/legal/components/analytics/analysis-answer.tsx:48
 #: src/features/legal/components/analytics/analysis-filter-sheet.tsx:123
@@ -31351,7 +31454,7 @@ msgstr "Enabled"
 msgid "Enabled alerts are evaluated monthly and included in your newsletter."
 msgstr "Enabled alerts are evaluated monthly and included in your newsletter."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:71
+#: src/features/eurostat/explorer/search/catalog.tsx:81
 #: src/features/national-budget/home/lib/home-format.ts:98
 msgid "energie"
 msgstr "energy"
@@ -31625,7 +31728,7 @@ msgstr "You are here"
 msgid "estimare"
 msgstr "estimate"
 
-#: src/features/eurostat/explorer/labels.ts:214
+#: src/features/eurostat/explorer/labels.ts:215
 msgid "estimare Eurostat"
 msgstr "Eurostat estimate"
 
@@ -31658,7 +31761,7 @@ msgstr "Estimări pentru fiecare grad de urbanizare definit de Eurostat după de
 msgid "Estimările pentru anii următori sunt ale aceleiași legi; o lege nu se amestecă niciodată cu alta."
 msgstr "The estimates for the following years come from the same law; one law is never mixed with another."
 
-#: src/features/eurostat/explorer/labels.ts:209
+#: src/features/eurostat/explorer/labels.ts:210
 #: src/features/statistics/lib/territory-values.ts:16
 msgid "estimat"
 msgstr "estimated"
@@ -31707,7 +31810,7 @@ msgstr "estimated values"
 #~ msgid "Estimates are the buyer's published intent, not spending. Each record type has its own coverage verdict — where the data cannot support an honest total, the figure abstains instead of substituting awarded values."
 #~ msgstr "Estimates are the buyer's published intent, not spending. Each record type has its own coverage verdict — where the data cannot support an honest total, the figure abstains instead of substituting awarded values."
 
-#: src/features/eurostat/explorer/labels.ts:133
+#: src/features/eurostat/explorer/labels.ts:134
 msgid "Estonia"
 msgstr "Estonia"
 
@@ -31867,6 +31970,7 @@ msgstr "Eurostat"
 msgid "Eurostat · copie din {retrieved}"
 msgstr "Eurostat · copy from {retrieved}"
 
+#: src/features/eurostat/dataset/page.tsx:54
 #: src/features/eurostat/explorer/comparison/page.tsx:42
 msgid "Eurostat · preluat la {retrieved}"
 msgstr "Eurostat · retrieved on {retrieved}"
@@ -31887,11 +31991,11 @@ msgstr "Eurostat has no values for this comparison."
 msgid "Eurostat nu răspunde pentru prelucrările efectuate de Transparenta.eu."
 msgstr "Eurostat takes no responsibility for processing by Transparenta.eu."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:494
+#: src/features/eurostat/explorer/search/catalog.tsx:603
 msgid "Eurostat poate avea date și pentru un termen pe care căutarea în română nu îl cunoaște. Încearcă un cuvânt mai general sau alege o temă."
 msgstr "Eurostat may have data even for a term the Romanian search does not know. Try a more general word or choose a topic."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:489
+#: src/features/eurostat/explorer/search/catalog.tsx:598
 msgid "Eurostat poate avea date și pentru un termen pe care căutarea în română nu îl cunoaște. Încearcă un cuvânt mai general sau termenul în engleză."
 msgstr "Eurostat may have data even for a term the Romanian search does not know. Try a more general word or the English term."
 
@@ -32399,6 +32503,10 @@ msgstr "explored"
 #: src/features/statistics/lib/territory-links.ts:28
 msgid "Explorer bugetar"
 msgstr "Budget Explorer"
+
+#: src/features/eurostat/hub/starting-points.ts:31
+msgid "export"
+msgstr "exports"
 
 #: src/components/charts/components/chart-quick-config/components/ShareChart.tsx:209
 #~ msgid "Export as Image"
@@ -33026,7 +33134,7 @@ msgstr "no code in the source"
 msgid "Fără cod la acest nivel (codificate mai general)"
 msgstr "No code at this level (coded more broadly)"
 
-#: src/features/eurostat/explorer/search/results.tsx:219
+#: src/features/eurostat/explorer/search/results.tsx:221
 msgid "Fără codurile RO și UE-27"
 msgstr "No RO or EU-27 codes"
 
@@ -33122,15 +33230,16 @@ msgstr "We cannot identify the agenda without the sitting date."
 msgid "fără date"
 msgstr "no data"
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:275
-#: src/features/eurostat/dataset/explore/explorer.tsx:321
-#: src/features/eurostat/dataset/explore/places.tsx:75
+#: src/features/eurostat/dataset/explore/explorer.tsx:280
+#: src/features/eurostat/dataset/explore/explorer.tsx:332
+#: src/features/eurostat/dataset/explore/places.tsx:80
 #: src/features/statistics/components/detail/detail-observations-chart.tsx:683
 msgid "Fără date"
 msgstr "No data"
 
 #: src/features/eurostat/explorer/comparison/indicators.tsx:115
 #: src/features/eurostat/explorer/search/results.tsx:180
+#: src/features/eurostat/hub/indicator-links.tsx:97
 msgid "Fără date în {outsideYear}"
 msgstr "No data in {outsideYear}"
 
@@ -33157,7 +33266,7 @@ msgstr "No INS data for {year} for these indicators."
 
 #. placeholder {0}: formatPeriod(i18n, choice.period)
 #. placeholder {1}: formatPeriod(i18n, point.period)
-#: src/features/eurostat/dataset/explore/explorer.tsx:224
+#: src/features/eurostat/dataset/explore/explorer.tsx:230
 msgid "Fără date pentru {0}. Este afișată perioada {1}."
 msgstr "No data for {0}. Showing {1}."
 
@@ -33839,7 +33948,7 @@ msgid "fără utilitate publică declarată"
 msgstr "without declared public utility"
 
 #: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:225
-#: src/features/eurostat/dataset/explore/places.tsx:190
+#: src/features/eurostat/dataset/explore/places.tsx:267
 #: src/features/eurostat/dataset/explore/trend.tsx:155
 #: src/features/eurostat/dataset/explore/trend.tsx:242
 #: src/features/eurostat/explorer/atlas/map.tsx:341
@@ -33854,7 +33963,7 @@ msgstr "without declared public utility"
 msgid "fără valoare"
 msgstr "no value"
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:241
+#: src/features/eurostat/dataset/explore/explorer.tsx:246
 #: src/features/eurostat/explorer/comparison/lead.tsx:165
 #: src/features/statistics/components/hub/hub-county-band.tsx:150
 msgid "Fără valoare"
@@ -34175,7 +34284,7 @@ msgstr "Few places have a value for this series."
 msgid "Few UATs have a value for this series."
 msgstr "Few UATs have a value for this series."
 
-#: src/features/eurostat/explorer/labels.ts:215
+#: src/features/eurostat/explorer/labels.ts:216
 msgid "fiabilitate redusă"
 msgstr "low reliability"
 
@@ -34577,6 +34686,7 @@ msgstr "Filters updated"
 msgid "Filtrat"
 msgstr "Filtered"
 
+#: src/features/eurostat/dataset/explore/filters.tsx:71
 #: src/features/justice/components/analysis/analysis-controls.tsx:82
 #: src/features/justice/components/analysis/analysis-filters.tsx:163
 #: src/features/justice/components/analysis/analysis-head.tsx:143
@@ -34769,7 +34879,7 @@ msgstr "Filters apply straight away. The page URL keeps them."
 msgid "Filtrele sunt disponibile după ce se citesc datele analizei."
 msgstr "Filters become available once the analysis data are read."
 
-#: src/features/eurostat/explorer/search/results.tsx:424
+#: src/features/eurostat/explorer/search/results.tsx:429
 msgid "Filtrele verifică doar codurile geografice."
 msgstr "The filters only check the geographic codes."
 
@@ -34958,7 +35068,7 @@ msgstr "Funding"
 msgid "Finanțe"
 msgstr "Finance"
 
-#: src/features/eurostat/explorer/labels.ts:24
+#: src/features/eurostat/explorer/labels.ts:25
 msgid "Finanțe publice"
 msgstr "Public finances"
 
@@ -34997,7 +35107,7 @@ msgstr "Find resources, report issues, or get in touch."
 msgid "Finish"
 msgstr "Finish"
 
-#: src/features/eurostat/explorer/labels.ts:136
+#: src/features/eurostat/explorer/labels.ts:137
 msgid "Finlanda"
 msgstr "Finland"
 
@@ -36146,7 +36256,7 @@ msgstr "framework ceilings"
 #~ msgid "Framework ceilings"
 #~ msgstr "Framework ceilings"
 
-#: src/features/eurostat/explorer/labels.ts:137
+#: src/features/eurostat/explorer/labels.ts:138
 #: src/features/justice/lib/echr-text.ts:72
 msgid "Franța"
 msgstr "France"
@@ -36523,7 +36633,7 @@ msgstr "Geography, observed status and ANAF attributes describe the companies as
 msgid "GeoJSON dataset"
 msgstr "GeoJSON dataset"
 
-#: src/features/eurostat/explorer/labels.ts:131
+#: src/features/eurostat/explorer/labels.ts:132
 msgid "Germania"
 msgstr "Germany"
 
@@ -36770,7 +36880,7 @@ msgstr "Charts"
 msgid "Graficele care compară România cu statele UE nu sunt disponibile acum. Poți deschide însă pagina fiecărui set de date din catalog."
 msgstr "Charts comparing Romania with EU countries are currently unavailable. You can open a dedicated page for each dataset in the catalogue."
 
-#: src/features/eurostat/explorer/search/results.tsx:423
+#: src/features/eurostat/explorer/search/results.tsx:428
 msgid "Graficele folosesc altă versiune, cu propriile valori."
 msgstr "The charts use another version, with its own values."
 
@@ -36874,7 +36984,7 @@ msgstr "greater than"
 msgid "Greater than"
 msgstr "Greater than"
 
-#: src/features/eurostat/explorer/labels.ts:134
+#: src/features/eurostat/explorer/labels.ts:135
 msgid "Grecia"
 msgstr "Greece"
 
@@ -39344,7 +39454,7 @@ msgstr "Back to the first page"
 #~ msgid "Înapoi la profilul companiei"
 #~ msgstr "Înapoi la profilul companiei"
 
-#: src/features/eurostat/dataset/page.tsx:113
+#: src/features/eurostat/dataset/page.tsx:120
 msgid "Înapoi la rezultate"
 msgstr "Back to results"
 
@@ -39507,9 +39617,9 @@ msgstr "Try another legislature, another chamber or another committee type."
 #: src/features/entity-groups/components/group-messages.tsx:63
 #: src/features/entity-groups/components/group-panel.tsx:134
 #: src/features/entity-groups/components/institution-picker.tsx:388
-#: src/features/eurostat/dataset/explore/places.tsx:47
-#: src/features/eurostat/explorer/explorer.page.tsx:59
-#: src/features/eurostat/explorer/search/catalog.tsx:436
+#: src/features/eurostat/dataset/explore/places.tsx:49
+#: src/features/eurostat/dataset/page.tsx:151
+#: src/features/eurostat/explorer/search/catalog.tsx:544
 #: src/features/justice/components/company-litigation.tsx:88
 #: src/features/justice/components/company-litigation.tsx:147
 #: src/features/justice/components/court/justice-court-cases.tsx:79
@@ -39544,7 +39654,7 @@ msgstr "Try another legislature, another chamber or another committee type."
 #: src/features/public-institutions/components/public-institutions-figures.tsx:100
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:248
 #: src/features/statistics/components/hub/hub-chrome.tsx:105
-#: src/routes/eurostat_.$code.tsx:147
+#: src/routes/eurostat_.$code.tsx:162
 msgid "Încearcă din nou"
 msgstr "Try again"
 
@@ -39648,7 +39758,7 @@ msgid "încheiate de instituțiile {where}"
 msgstr "signed by the institutions {where}"
 
 #: src/components/ui/sheet.tsx:64
-#: src/features/eurostat/explorer/search/catalog.tsx:328
+#: src/features/eurostat/explorer/search/catalog.tsx:419
 #: src/features/landing/components/budget-map/uat-info.tsx:131
 #: src/features/ngos/organization/components/purpose-section.tsx:61
 #: src/features/parliament/components/member-speeches-filter-sheet.tsx:196
@@ -39850,7 +39960,7 @@ msgstr "An indicator without territories"
 #~ msgid "indicator/KPI AMEPIP, nu valoare contabilă absolută"
 #~ msgstr "indicator/KPI AMEPIP, nu valoare contabilă absolută"
 
-#: src/features/eurostat/explorer/comparison/page.tsx:131
+#: src/features/eurostat/explorer/comparison/page.tsx:132
 msgid "Indicatori"
 msgstr "Indicators"
 
@@ -39862,15 +39972,16 @@ msgstr "Indicators"
 msgid "Indicatori calculați din bilanț"
 msgstr "Indicators calculated from the accounts"
 
+#: src/features/eurostat/explorer/search/catalog.tsx:499
 #: src/features/eurostat/explorer/search/results.tsx:72
 msgid "Indicatori cu grafic"
 msgstr "Indicators with a chart"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:266
+#: src/features/eurostat/explorer/search/catalog.tsx:349
 msgid "Indicatori cu grafic: {metricCount}. Seturi de date afișate: {datasetCount}."
 msgstr "Indicators with a chart: {metricCount}. Datasets shown: {datasetCount}."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:267
+#: src/features/eurostat/explorer/search/catalog.tsx:350
 msgid "Indicatori cu grafic: {metricCount}. Seturi de date: {datasetCount}."
 msgstr "Indicators with a chart: {metricCount}. Datasets: {datasetCount}."
 
@@ -39951,7 +40062,7 @@ msgstr "Indicator on the counties map"
 msgid "Indicatorul de pe harta localităților"
 msgstr "Indicator on the localities map"
 
-#: src/features/eurostat/explorer/comparison/page.tsx:183
+#: src/features/eurostat/explorer/comparison/page.tsx:186
 msgid "Indicatorul din link nu este disponibil. Este afișat „{title}”."
 msgstr "The indicator in the link is not available. Showing “{title}”."
 
@@ -39979,7 +40090,11 @@ msgstr "This indicator has no reported values for the selected territories and d
 msgid "indicatorul nu e admis pentru acest an"
 msgstr "the figure is not admitted for this year"
 
-#: src/features/eurostat/explorer/labels.ts:109
+#: src/features/eurostat/hub/starting-points.ts:24
+msgid "Indice lunar, după tipul locuinței"
+msgstr "Monthly index by type of housing"
+
+#: src/features/eurostat/explorer/labels.ts:110
 msgid "indice, UE-27 = 100"
 msgstr "index, EU-27 = 100"
 
@@ -40049,6 +40164,10 @@ msgctxt "CAEN Rev.3 division"
 msgid "Industria metalurgică"
 msgstr "Manufacture of basic metals"
 
+#: src/features/eurostat/hub/starting-points.ts:31
+msgid "industrie"
+msgstr "industry"
+
 #: src/features/national-budget/home/lib/home-format.ts:75
 msgid "Industrie"
 msgstr "Industry"
@@ -40058,7 +40177,7 @@ msgctxt "national budget classification"
 msgid "Industrie extractivă, prelucrătoare și construcții"
 msgstr "Mining, manufacturing and construction"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:56
+#: src/features/eurostat/explorer/search/catalog.tsx:66
 msgid "Industrie, comerț și servicii"
 msgstr "Industry, trade and services"
 
@@ -40079,7 +40198,7 @@ msgstr "Industry, trade and services"
 msgid "Inflația anuală"
 msgstr "Annual inflation"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:69
+#: src/features/eurostat/explorer/search/catalog.tsx:79
 msgid "inflație"
 msgstr "inflation"
 
@@ -41749,7 +41868,7 @@ msgstr "IQR outlier filter could not compute quartiles."
 msgid "IQR outlier filter requires at least 4 defined values."
 msgstr "IQR outlier filter requires at least 4 defined values."
 
-#: src/features/eurostat/explorer/labels.ts:140
+#: src/features/eurostat/explorer/labels.ts:141
 msgid "Irlanda"
 msgstr "Ireland"
 
@@ -41876,7 +41995,7 @@ msgstr "IT and telecommunications"
 msgid "It's budget season! November-December is the best time for citizen engagement."
 msgstr "It's budget season! November-December is the best time for citizen engagement."
 
-#: src/features/eurostat/explorer/labels.ts:141
+#: src/features/eurostat/explorer/labels.ts:142
 #: src/features/justice/lib/echr-text.ts:78
 msgid "Italia"
 msgstr "Italy"
@@ -43527,7 +43646,7 @@ msgstr "Lessons Completed"
 msgid "Let's find out"
 msgstr "Let's find out"
 
-#: src/features/eurostat/explorer/labels.ts:144
+#: src/features/eurostat/explorer/labels.ts:145
 msgid "Letonia"
 msgstr "Latvia"
 
@@ -43783,11 +43902,11 @@ msgstr "Link to this turn"
 msgid "Linkul către această vizualizare a fost copiat."
 msgstr "Linkul către această vizualizare a fost copiat."
 
-#: src/routes/eurostat_.$code.tsx:174
+#: src/routes/eurostat_.$code.tsx:189
 msgid "Linkul cere o anumită versiune a catalogului Eurostat. Versiunea nu este publicată aici sau nu conține acest set."
 msgstr "This link requests a specific version of the Eurostat catalogue. That version is unavailable here or does not include this dataset."
 
-#: src/features/eurostat/explorer/explorer.page.tsx:85
+#: src/features/eurostat/explorer/explorer.page.tsx:51
 msgid "Linkul cere o anumită versiune a datelor Eurostat, pentru care nu avem grafice publicate. Ultima versiune poate avea alte cifre."
 msgstr "The link asks for a specific version of the Eurostat data, for which we have no published charts. The latest version may have different figures."
 
@@ -44195,7 +44314,7 @@ msgstr "The list was not loaded when this was read"
 msgid "Lista nu este completă: actul are mai multe evenimente decât s-au putut încărca."
 msgstr "This list is incomplete: the act has more events than could be loaded."
 
-#: src/features/eurostat/dataset/explore/places.tsx:45
+#: src/features/eurostat/dataset/explore/places.tsx:47
 #: src/features/procurement/components/analytics/analytics-answer.tsx:382
 msgid "Lista nu s-a putut citi acum."
 msgstr "The list could not be read right now."
@@ -44346,7 +44465,7 @@ msgstr "Labour disputes"
 msgid "litri pe zi, pe locuitor"
 msgstr "litres a day, per inhabitant"
 
-#: src/features/eurostat/explorer/labels.ts:142
+#: src/features/eurostat/explorer/labels.ts:143
 msgid "Lituania"
 msgstr "Lithuania"
 
@@ -44937,7 +45056,7 @@ msgstr "Lock In Prediction"
 msgid "Locked"
 msgstr "Locked"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:74
+#: src/features/eurostat/explorer/search/catalog.tsx:84
 #: src/features/statistics/components/uat-map/uat-map-series.ts:160
 msgid "locuințe"
 msgstr "dwellings"
@@ -45367,7 +45486,7 @@ msgstr "Months: {0} – {1}; the change is measured against the same months a ye
 msgid "Lunile: {0} – {1}."
 msgstr "Months: {0} – {1}."
 
-#: src/features/eurostat/explorer/labels.ts:143
+#: src/features/eurostat/explorer/labels.ts:144
 msgid "Luxemburg"
 msgstr "Luxembourg"
 
@@ -45492,7 +45611,7 @@ msgstr "several ONRC activities, none selected"
 msgid "mai multe citiri ale anexei: nu alegem una"
 msgstr "several readings of the annex: we do not pick one"
 
-#: src/features/eurostat/dataset/explore/dimensions.tsx:191
+#: src/features/eurostat/dataset/explore/dimensions.tsx:238
 #: src/features/eurostat/dataset/values.tsx:146
 msgid "Mai multe coduri"
 msgstr "More codes"
@@ -45708,7 +45827,7 @@ msgstr "Make main"
 msgid "Make your own copy"
 msgstr "Make your own copy"
 
-#: src/features/eurostat/explorer/labels.ts:145
+#: src/features/eurostat/explorer/labels.ts:146
 msgid "Malta"
 msgstr "Malta"
 
@@ -46408,6 +46527,10 @@ msgstr "Medicines"
 msgid "medicamente, utilități, întreținere, servicii"
 msgstr "medicines, utilities, maintenance, services"
 
+#: src/features/eurostat/hub/starting-points.ts:35
+msgid "medici"
+msgstr "doctors"
+
 #: src/features/statistics/components/detail/detail-series-summary.tsx:123
 #: src/features/statistics/components/detail/detail-skeletons.tsx:81
 msgid "medie"
@@ -46444,9 +46567,13 @@ msgstr "Environment"
 msgid "Mediu și ape"
 msgstr "Environment and water"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:60
+#: src/features/eurostat/explorer/search/catalog.tsx:70
 msgid "Mediu și energie"
 msgstr "Environment and energy"
+
+#: src/features/eurostat/hub/starting-points.ts:36
+msgid "Mediu și teritoriu"
+msgstr "Environment and territory"
 
 #: src/features/national-budget/home/lib/home-format.ts:96
 msgid "mediu, poluare, ape"
@@ -46681,6 +46808,10 @@ msgstr "MoF · 2025 · operative data"
 #: src/features/private-companies/lib/company-profile-text.ts:276
 #~ msgid "microîntreprindere, sub 10 salariați"
 #~ msgstr "micro-enterprise, fewer than 10 employees"
+
+#: src/features/eurostat/hub/starting-points.ts:34
+msgid "migrație"
+msgstr "migration"
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:24
 msgid "Migrație internațională"
@@ -47566,6 +47697,10 @@ msgstr "Labour and social protection"
 msgid "Muncă și șomaj"
 msgstr "Jobs and unemployment"
 
+#: src/features/eurostat/hub/starting-points.ts:33
+msgid "Muncă și venituri"
+msgstr "Labour and income"
+
 #: src/features/advanced-map-datasets/utils/uat-level.ts:17
 msgid "Municipality"
 msgstr "Municipality"
@@ -47741,7 +47876,7 @@ msgstr "Live births: {0} · deaths: {1}"
 msgid "Nașteri peste decese"
 msgstr "Births above deaths"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:73
+#: src/features/eurostat/explorer/search/catalog.tsx:83
 msgid "natalitate"
 msgstr "births"
 
@@ -48058,7 +48193,7 @@ msgstr "Not VAT-registered"
 msgid "neplauzibil ({implausible})"
 msgstr "implausible ({implausible})"
 
-#: src/features/eurostat/dataset/facts.tsx:60
+#: src/features/eurostat/dataset/facts.tsx:69
 msgid "Neprecizată"
 msgstr "Unspecified"
 
@@ -48115,11 +48250,11 @@ msgstr "not recognised in the registry"
 msgid "nesalvat"
 msgstr "unsaved"
 
-#: src/features/eurostat/explorer/labels.ts:211
+#: src/features/eurostat/explorer/labels.ts:212
 msgid "nesemnificativ"
 msgstr "not significant"
 
-#: src/features/eurostat/dataset/facts.tsx:81
+#: src/features/eurostat/dataset/facts.tsx:90
 msgid "nespecificat"
 msgstr "unspecified"
 
@@ -49211,7 +49346,7 @@ msgstr "No reports"
 msgid "Niciun referendum în date."
 msgstr "No referendum in the data."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:483
+#: src/features/eurostat/explorer/search/catalog.tsx:592
 #: src/features/statistics/components/detail/detail-dimension-panel.tsx:165
 msgid "Niciun rezultat"
 msgstr "No results"
@@ -49252,8 +49387,9 @@ msgstr "No results for <0>{0}</0>. <1>Try the full name or identifier.</1>"
 #: src/components/entities/FinancialDataCard.tsx:90
 #: src/features/challenges/components/analysis/challenge-entity-grouped-line-items.tsx:517
 #: src/features/entity-groups/components/institution-picker.tsx:342
-#: src/features/eurostat/dataset/explore/dimensions.tsx:171
-#: src/features/eurostat/dataset/explore/explorer.tsx:176
+#: src/features/eurostat/dataset/explore/dimensions.tsx:218
+#: src/features/eurostat/dataset/explore/explorer.tsx:173
+#: src/features/eurostat/dataset/explore/region-picker.tsx:110
 #: src/features/landing/components/search/search-parts.tsx:382
 msgid "Niciun rezultat."
 msgstr "No results."
@@ -50143,6 +50279,10 @@ msgstr "none"
 msgid "None"
 msgstr "None"
 
+#: src/features/eurostat/dataset/explore/explorer.tsx:216
+msgid "nopți"
+msgstr "nights"
+
 #: src/features/legal/lib/legal-vocabulary.ts:144
 msgid "Normă"
 msgstr "Norm"
@@ -50611,7 +50751,7 @@ msgstr "We found nothing for “{typed}”. We searched for “{searched}”."
 msgid "Nu am găsit o matrice INS cu acest cod."
 msgstr "No INS matrix was found with this code."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:472
+#: src/features/eurostat/explorer/search/catalog.tsx:581
 msgid "Nu am găsit o potrivire în primele rezultate. Poți continua sau restrânge căutarea."
 msgstr "We found no match in the first results. You can continue or narrow the search."
 
@@ -50631,11 +50771,11 @@ msgstr "We found no bills linked to this committee in the source data. A missing
 msgid "Nu am găsit proiectul legislativ cerut. Verifică linkul sau revino la lista de proiecte."
 msgstr "We could not find this bill. Check the link or return to the list of bills."
 
-#: src/features/eurostat/explorer/search/results.tsx:403
+#: src/features/eurostat/explorer/search/results.tsx:408
 msgid "Nu am găsit un grafic pentru „{unmatched}” în tema aleasă."
 msgstr "We found no chart for “{unmatched}” in the chosen topic."
 
-#: src/features/eurostat/explorer/search/results.tsx:405
+#: src/features/eurostat/explorer/search/results.tsx:410
 msgid "Nu am găsit un grafic pentru „{unmatched}”."
 msgstr "We found no chart for “{unmatched}”."
 
@@ -50990,7 +51130,7 @@ msgstr "We could not locate the linked speech in this transcript."
 #~ msgid "Nu am putut localiza intervenția din link în această stenogramă. Textul integral al ședinței este mai jos, neschimbat."
 #~ msgstr "We could not find the turn in the link in this transcript. The full text of the sitting is below, unchanged."
 
-#: src/features/eurostat/dataset/page.tsx:190
+#: src/features/eurostat/dataset/page.tsx:266
 msgid "Nu am putut prelua datele. Încearcă din nou mai târziu sau deschide tabelul oficial."
 msgstr "We could not retrieve the data. Try again later or open the official table."
 
@@ -51067,7 +51207,7 @@ msgstr "does not appear on the list"
 msgid "Nu apare în listă"
 msgstr "Does not appear on the list"
 
-#: src/features/eurostat/dataset/facts.tsx:85
+#: src/features/eurostat/dataset/facts.tsx:94
 msgid "nu apare în set"
 msgstr "not listed"
 
@@ -51393,7 +51533,7 @@ msgstr "no qualification policy is published"
 #~ msgid "Nu există o selecție comună eligibilă pentru această comparație."
 #~ msgstr "No eligible shared source selection is available for this comparison."
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:175
+#: src/features/eurostat/dataset/explore/explorer.tsx:172
 #: src/features/eurostat/dataset/values.tsx:69
 msgid "Nu există o serie pentru această combinație de coduri."
 msgstr "No series exists for this combination of codes."
@@ -51580,7 +51720,7 @@ msgstr "It couldn't be shown. A reload usually sticks it back together; if not, 
 msgid "nu s-a putut citi acum"
 msgstr "could not be read just now"
 
-#: src/features/eurostat/explorer/labels.ts:216
+#: src/features/eurostat/explorer/labels.ts:217
 #: src/features/statistics/lib/value-status.ts:27
 msgid "nu se aplică"
 msgstr "not applicable"
@@ -51747,6 +51887,14 @@ msgstr "Number"
 #: src/features/ngos/registry/components/registry-head.tsx:119
 msgid "Număr de registru"
 msgstr "Registry number"
+
+#: src/features/eurostat/dataset/explore/places.tsx:152
+msgid "Număr de regiuni"
+msgstr "Number of regions"
+
+#: src/features/eurostat/dataset/explore/places.tsx:134
+msgid "Număr de regiuni cu date în {date}"
+msgstr "Number of regions with data in {date}"
 
 #: src/routes/justitie.cautare.tsx:211
 #~ msgid "Număr dosar"
@@ -52473,6 +52621,10 @@ msgstr "A public procurement procedure from SEAP: what was asked for, to whom it
 #: src/features/statistics/components/territory/territory-derived-list.tsx:288
 msgid "o rată anuală pe trei ani: suma evenimentelor împărțită la suma populațiilor."
 msgstr "a yearly rate over three years: the sum of the events divided by the sum of the populations."
+
+#: src/features/eurostat/dataset/facts.tsx:49
+msgid "O regiune poate avea date chiar dacă lipsește totalul național."
+msgstr "Regions may have data even if the national total is missing."
 
 #: src/features/eurostat/dataset/explore/trend.tsx:263
 #: src/features/eurostat/explorer/comparison/graphic.tsx:101
@@ -54194,7 +54346,7 @@ msgstr "through {0}"
 #~ msgid "Până în {0} a cumpărat doar direct, fără licitație: nicio procedură nu s-a încheiat încă cu un contract atribuit."
 #~ msgstr "Through {0} it bought only directly, without a tender: no procedure has yet ended in an awarded contract."
 
-#: src/features/eurostat/dataset/facts.tsx:62
+#: src/features/eurostat/dataset/facts.tsx:71
 msgid "Până în {end}"
 msgstr "Until {end}"
 
@@ -55389,6 +55541,10 @@ msgstr "Pending review"
 msgid "Penitenciar"
 msgstr "Prison"
 
+#: src/features/eurostat/hub/starting-points.ts:33
+msgid "pensii"
+msgstr "pensions"
+
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:487
 #: src/features/national-budget/home/components/person-budgets.tsx:35
 #: src/features/national-budget/home/lib/home-format.ts:70
@@ -55812,7 +55968,7 @@ msgstr "Period"
 #: src/features/entities/agent/entity-markdown.ts:379
 #: src/features/eurostat/dataset/explore/periods-controls.tsx:20
 #: src/features/eurostat/dataset/explore/series-table.tsx:48
-#: src/features/eurostat/dataset/facts.tsx:29
+#: src/features/eurostat/dataset/facts.tsx:30
 #: src/features/eurostat/dataset/values.tsx:173
 #: src/features/parliament/components/votes-register-filters.tsx:337
 #: src/features/statistics/agent/ins-dataset-markdown.ts:149
@@ -55982,11 +56138,11 @@ msgstr "Foreign legal person"
 msgid "persoane"
 msgstr "persons"
 
-#: src/features/eurostat/explorer/labels.ts:96
+#: src/features/eurostat/explorer/labels.ts:97
 msgid "Persoane cu risc de sărăcie, în deprivare materială și socială severă sau în gospodării cu intensitate foarte redusă a muncii. Estimări din ancheta EU-SILC, pentru toate vârstele."
 msgstr "People at risk of poverty, severely materially and socially deprived, or living in households with very low work intensity. Estimates from the EU-SILC survey, all ages."
 
-#: src/features/eurostat/explorer/labels.ts:103
+#: src/features/eurostat/explorer/labels.ts:104
 msgid "Persoane de 15–74 de ani, ambele sexe."
 msgstr "People aged 15–74, both sexes."
 
@@ -56135,6 +56291,10 @@ msgstr "Phase: {0}"
 msgid "Phone"
 msgstr "Phone"
 
+#: src/features/eurostat/hub/starting-points.ts:31
+msgid "PIB"
+msgstr "GDP"
+
 #. placeholder {0}: view.year
 #. placeholder {1}: moneyText(gdp.gdp)
 #: src/features/national-budget/home/components/home-head.tsx:306
@@ -56150,7 +56310,7 @@ msgstr "Phone"
 msgid "PIB pe locuitor"
 msgstr "GDP per inhabitant"
 
-#: src/features/eurostat/explorer/labels.ts:108
+#: src/features/eurostat/explorer/labels.ts:109
 msgid "PIB pe locuitor în PPS"
 msgstr "GDP per capita in PPS"
 
@@ -56540,7 +56700,7 @@ msgstr "Cookie policy"
 msgid "Politica privind cookie-urile"
 msgstr "Cookie policy"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:63
+#: src/features/eurostat/explorer/search/catalog.tsx:73
 msgid "Politici ale UE"
 msgstr "EU policies"
 
@@ -56548,7 +56708,7 @@ msgstr "EU policies"
 msgid "poliție, protecție civilă și pompieri, instanțe, penitenciare"
 msgstr "police, civil protection and firefighters, courts, prisons"
 
-#: src/features/eurostat/explorer/labels.ts:147
+#: src/features/eurostat/explorer/labels.ts:148
 msgid "Polonia"
 msgstr "Poland"
 
@@ -56729,6 +56889,10 @@ msgstr "the population by domicile on 1 July {to}"
 msgid "Populația județelor pentru {year} nu e încă în datele paginii, iar o rată pe locuitor cere populația aceluiași an. Harta revine odată cu ea."
 msgstr "The counties’ population for {year} is not in the page’s data yet, and a rate per resident needs the same year’s population. The map returns with it."
 
+#: src/features/eurostat/hub/starting-points.ts:21
+msgid "Populația la 1 ianuarie"
+msgstr "Population on 1 January"
+
 #: src/features/entity-groups/components/group-header.tsx:123
 msgid "Populația nu s-a putut citi."
 msgstr "The population could not be read."
@@ -56789,6 +56953,7 @@ msgid "Populația: INS."
 msgstr "Population: INS."
 
 #: src/features/entities/agent/entity-markdown.ts:270
+#: src/features/eurostat/hub/starting-points.ts:34
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:271
 #: src/features/statistics/components/uat-map/uat-map-series.ts:111
 #: src/features/statistics/lib/territory-groups.ts:23
@@ -56799,11 +56964,11 @@ msgstr "Population"
 msgid "Populație rezidentă"
 msgstr "Resident population"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:55
+#: src/features/eurostat/explorer/search/catalog.tsx:65
 msgid "Populație și condiții sociale"
 msgstr "Population and social conditions"
 
-#: src/features/eurostat/explorer/labels.ts:90
+#: src/features/eurostat/explorer/labels.ts:91
 msgid "Populație și economie"
 msgstr "Population and economy"
 
@@ -57051,7 +57216,7 @@ msgstr "The official portrait is not available"
 msgid "Portretul poate fi reutilizat cu menționarea sursei oficiale a camerei parlamentare."
 msgstr "The portrait may be reused with credit to the chamber's official source."
 
-#: src/features/eurostat/explorer/labels.ts:148
+#: src/features/eurostat/explorer/labels.ts:149
 msgid "Portugalia"
 msgstr "Portugal"
 
@@ -57120,6 +57285,7 @@ msgstr "Posts, roles, parliamentary group and other relevant information."
 msgid "Pot exista modificări sau abrogări publicate după {changesLimit} care nu apar aici."
 msgstr "There may be amendments or repeals published after {changesLimit} that do not appear here."
 
+#: src/features/eurostat/explorer/search/catalog.tsx:503
 #: src/features/eurostat/explorer/search/results.tsx:82
 msgid "Poți alege un singur an pentru grafic."
 msgstr "You can choose only one year for the chart."
@@ -57502,6 +57668,10 @@ msgstr "price weighs {weight}%"
 msgid "prețul cel mai scăzut"
 msgstr "lowest price"
 
+#: src/features/eurostat/hub/starting-points.ts:24
+msgid "Prețul chiriilor"
+msgstr "Rental prices"
+
 #: src/components/sidebar/app-sidebar.tsx:64
 #: src/components/theme/inflation-toggle.tsx:64
 msgid "Prețuri"
@@ -57518,6 +57688,10 @@ msgstr "Prices: adjusted for inflation"
 #: src/components/theme/inflation-toggle.tsx:81
 msgid "Prețuri: curente"
 msgstr "Prices: current"
+
+#: src/features/eurostat/hub/starting-points.ts:18
+msgid "Prețurile de consum, variația anuală"
+msgstr "Annual change in consumer prices"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:131
 msgid "prevăzut"
@@ -58518,6 +58692,10 @@ msgstr "Electricity, gas, steam and air conditioning supply"
 msgid "Producție pentru consum propriu"
 msgstr "Production for own use"
 
+#: src/features/eurostat/hub/starting-points.ts:19
+msgid "Producție, cheltuieli și venituri, pe an"
+msgstr "Annual production, expenditure and income"
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-receipt.tsx:153
 msgid "Produs · cantitate × preț"
 msgstr "Product · quantity × price"
@@ -58541,6 +58719,10 @@ msgstr "Goods"
 #: src/features/private-companies/lib/caen-divisions.ts:38
 msgid "Produse din tutun"
 msgstr "Tobacco products"
+
+#: src/features/eurostat/hub/starting-points.ts:19
+msgid "Produsul intern brut"
+msgstr "Gross domestic product"
 
 #: src/features/statistics/lib/landing-constants.ts:155
 msgid "Produsul intern brut pe locuitor, la prețurile anului {year}"
@@ -58682,7 +58864,7 @@ msgstr "Net profit minus net loss, from the statements where at least one is rep
 msgid "Profiturile minus pierderile: sub zero, anii în care pierderile au fost mai mari."
 msgstr "Profits minus losses: below zero, the years when losses were larger."
 
-#: src/features/eurostat/explorer/labels.ts:210
+#: src/features/eurostat/explorer/labels.ts:211
 msgid "prognoză"
 msgstr "forecast"
 
@@ -59157,7 +59339,7 @@ msgstr "Provisions"
 
 #: src/features/elections/results/lib/race-words.ts:8
 #: src/features/entities/agent/entity-markdown.ts:265
-#: src/features/eurostat/explorer/labels.ts:212
+#: src/features/eurostat/explorer/labels.ts:213
 #: src/features/procurement/components/analytics/analytics-years.tsx:69
 #: src/features/procurement/components/home/home-chrome.tsx:28
 #: src/features/procurement/components/home/home-chrome.tsx:32
@@ -60060,13 +60242,17 @@ msgstr "The answers are not in the data."
 msgid "Rata brută depinde de structura pe vârste a localității."
 msgstr "The crude rate depends on the locality's age structure."
 
+#: src/features/eurostat/hub/starting-points.ts:18
+msgid "Rata inflației"
+msgstr "Inflation rate"
+
 #: src/features/elections/analytics/components/harta-view.tsx:442
 #: src/features/elections/analytics/components/prezenta-charts.tsx:80
 #: src/features/elections/analytics/components/prezenta-view.tsx:25
 msgid "rata nu e în date"
 msgstr "rate not in the data"
 
-#: src/features/eurostat/explorer/labels.ts:101
+#: src/features/eurostat/explorer/labels.ts:102
 #: src/features/statistics/components/hub/hub-facts.tsx:97
 #: src/features/statistics/lib/comparison-presets.ts:136
 #: src/features/statistics/lib/landing-constants.ts:58
@@ -60867,6 +61053,7 @@ msgstr "Single register of social enterprises (RUEIS), ANOFM"
 #~ msgid "Registry status"
 #~ msgstr "Registry status"
 
+#: src/features/eurostat/dataset/explore/region-picker.tsx:62
 #: src/features/statistics/components/territory/territory-header.tsx:28
 msgid "Regiune"
 msgstr "Region"
@@ -60888,6 +61075,15 @@ msgstr "regions"
 #: src/features/procurement/components/analytics/analytics-place-field.tsx:233
 msgid "Regiuni"
 msgstr "Regions"
+
+#: src/features/eurostat/dataset/explore/places.tsx:134
+msgid "Regiuni cu valori în {date}"
+msgstr "Regions with data in {date}"
+
+#: src/features/eurostat/dataset/facts.tsx:35
+#: src/features/eurostat/explorer/search/results.tsx:215
+msgid "Regiuni NUTS {level}"
+msgstr "NUTS {level} regions"
 
 #: src/features/procurement/components/analytics/analytics-place-field.tsx:193
 msgid "Regiuni și județe"
@@ -60977,7 +61173,8 @@ msgstr "Reload the page"
 msgid "Reîncearcă"
 msgstr "Retry"
 
-#: src/features/eurostat/dataset/explore/dimensions.tsx:182
+#: src/features/eurostat/dataset/explore/dimensions.tsx:229
+#: src/features/eurostat/dataset/explore/region-picker.tsx:106
 #: src/features/eurostat/dataset/values.tsx:142
 msgid "Reîncearcă încărcarea codurilor"
 msgstr "Retry loading codes"
@@ -61534,7 +61731,7 @@ msgstr "Collapse"
 msgid "Restrânge {0}"
 msgstr "Collapse {0}"
 
-#: src/features/eurostat/dataset/page.tsx:219
+#: src/features/eurostat/dataset/page.tsx:295
 msgid "Restrânge descrierea"
 msgstr "Show less"
 
@@ -61812,7 +62009,7 @@ msgstr "Revision (second appeal)"
 msgid "Revizuiri și contestații în anulare"
 msgstr "Revisions and annulment appeals"
 
-#: src/features/eurostat/explorer/labels.ts:213
+#: src/features/eurostat/explorer/labels.ts:214
 #: src/features/statistics/lib/territory-values.ts:18
 msgid "revizuit"
 msgstr "revised"
@@ -62134,7 +62331,7 @@ msgstr "summary generated on {day}"
 #~ msgid "Rezumatul și structura de mai jos descriu actul așa cum a fost republicat la {0}. Referințele sunt numărate pentru întregul act, deci pot fi și anterioare republicării. Nu deținem textul consolidat la zi — pentru versiunea în vigoare, consultă textul oficial."
 #~ msgstr "The summary and structure below describe the act as it was republished on {0}. References are counted for the whole act, so they may also predate the republication. We do not hold the up-to-date consolidated text — for the version in force, consult the official text."
 
-#: src/features/eurostat/explorer/labels.ts:94
+#: src/features/eurostat/explorer/labels.ts:95
 msgid "Risc de sărăcie sau excluziune socială"
 msgstr "Risk of poverty or social exclusion"
 
@@ -62189,9 +62386,9 @@ msgstr "Robust z-score threshold must be a non-negative finite number."
 
 #: src/features/elections/catalog/elections-catalog-text.ts:146
 #: src/features/elections/results/components/county-story.tsx:55
-#: src/features/eurostat/dataset/facts.tsx:34
-#: src/features/eurostat/explorer/labels.ts:149
-#: src/features/eurostat/explorer/search/catalog.tsx:358
+#: src/features/eurostat/dataset/facts.tsx:38
+#: src/features/eurostat/explorer/labels.ts:150
+#: src/features/eurostat/explorer/search/catalog.tsx:449
 #: src/features/private-companies/components/hub/company-county-map.tsx:226
 #: src/features/private-companies/components/hub/company-county-map.tsx:398
 #: src/features/statistics/components/county-map/county-map-frame.tsx:89
@@ -62231,6 +62428,10 @@ msgstr "Romania {0}"
 #~ msgid "România {national}"
 #~ msgstr "Romania {national}"
 
+#: src/features/eurostat/hub/page.tsx:89
+msgid "România față de Uniunea Europeană"
+msgstr "Romania and the European Union"
+
 #: src/features/landing/agent/landing-markdown.ts:45
 #: src/features/landing/components/national-facts-band.tsx:32
 msgid "România în cifre"
@@ -62244,7 +62445,7 @@ msgstr "Romania in figures"
 #~ msgid "România în cifre: populație, salariați, șomaj, locuințe, speranță de viață și turism pentru fiecare localitate, județ și pentru întreaga țară — date oficiale INS Tempo."
 #~ msgstr "România în cifre: populație, salariați, șomaj, locuințe, speranță de viață și turism pentru fiecare localitate, județ și pentru întreaga țară — date oficiale INS Tempo."
 
-#: src/features/eurostat/explorer/comparison/page.tsx:144
+#: src/features/eurostat/explorer/comparison/page.tsx:146
 msgid "România în Europa"
 msgstr "Romania in Europe"
 
@@ -62255,6 +62456,10 @@ msgstr "Romania in Europe, in Eurostat data"
 #: src/features/eurostat/explorer/comparison/indicators.tsx:24
 msgid "România și <0>{peerName}</0> pe domenii"
 msgstr "Romania and <0>{peerName}</0> by topic"
+
+#: src/features/eurostat/hub/page.tsx:39
+msgid "România și Europa, în date"
+msgstr "Romania and Europe in figures"
 
 #: src/routes/map.tsx:32
 #~ msgid "Romania spending heatmap - Transparenta.eu"
@@ -62268,7 +62473,7 @@ msgstr "Romania, the other EU countries and the EU-27 aggregate"
 msgid "România,<0/>an de an"
 msgstr "Romania,<0/>year by year"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:359
+#: src/features/eurostat/explorer/search/catalog.tsx:450
 msgid "România: doar seturi care includ codul RO"
 msgstr "Romania: only datasets that include the code RO"
 
@@ -62363,7 +62568,7 @@ msgstr "Rule name"
 #~ msgid "run"
 #~ msgstr "run"
 
-#: src/features/eurostat/explorer/labels.ts:206
+#: src/features/eurostat/explorer/labels.ts:207
 msgid "ruptură în serie"
 msgstr "break in series"
 
@@ -62508,7 +62713,7 @@ msgstr "Employees are the sum of the average number each company reported, not d
 msgid "Salariații: un număr mediu peste {0} sau sub zero e o greșeală de introducere și nu e adunat; analiza deschisă de aici păstrează aceeași limită."
 msgstr "Employees: an average headcount above {0} or below zero is a keying error and is not added up; the analysis opened from here keeps the same limit."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:70
+#: src/features/eurostat/explorer/search/catalog.tsx:80
 msgid "salarii"
 msgstr "wages"
 
@@ -62573,6 +62778,10 @@ msgctxt "national budget classification"
 msgid "Sănătate"
 msgstr "Health"
 
+#: src/features/eurostat/hub/starting-points.ts:35
+msgid "Sănătate și educație"
+msgstr "Health and education"
+
 #: src/features/procurement/lib/home-categories.ts:46
 msgid "Sănătate, social și formare"
 msgstr "Health, social services and training"
@@ -62597,6 +62806,10 @@ msgstr "Penalties"
 #: src/components/charts/redesign/list/list-format.ts:21
 msgid "Sankey, total"
 msgstr "Sankey, total"
+
+#: src/features/eurostat/hub/starting-points.ts:34
+msgid "sărăcie"
+msgstr "poverty"
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:604
 msgid "Sari la textul actului"
@@ -63197,7 +63410,7 @@ msgstr "Looking them up in the registry…"
 msgid "Se caută intervenția…"
 msgstr "Looking for the speech…"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:262
+#: src/features/eurostat/explorer/search/catalog.tsx:344
 msgid "Se caută seturile de date"
 msgstr "Searching the datasets"
 
@@ -63270,7 +63483,7 @@ msgstr "Reading…"
 msgid "Se cumpără mai mult în decembrie?"
 msgstr "Do purchases increase in December?"
 
-#: src/features/eurostat/explorer/search/results.tsx:249
+#: src/features/eurostat/explorer/search/results.tsx:251
 msgid "Se deschide în Eurostat, într-o filă nouă"
 msgstr "Opens on Eurostat, in a new tab"
 
@@ -63320,8 +63533,8 @@ msgstr "Loading the legislation analysis"
 msgid "Se încarcă banii publici ai firmei"
 msgstr "Loading the company’s public money"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:262
-#: src/features/eurostat/explorer/search/catalog.tsx:539
+#: src/features/eurostat/explorer/search/catalog.tsx:344
+#: src/features/eurostat/explorer/search/catalog.tsx:648
 msgid "Se încarcă catalogul"
 msgstr "Loading the catalogue"
 
@@ -63349,7 +63562,7 @@ msgstr "Loading the contract"
 #~ msgid "Se încarcă cuprinsul…"
 #~ msgstr "Loading the contents…"
 
-#: src/features/eurostat/explorer/explorer.page.tsx:71
+#: src/features/eurostat/hub/page.tsx:104
 msgid "Se încarcă datele Eurostat…"
 msgstr "Loading the Eurostat data…"
 
@@ -63373,8 +63586,8 @@ msgstr "Loading groups…"
 #: src/features/budget-map/components/map-page-map.tsx:106
 #: src/features/budget-map/components/map-page.tsx:197
 #: src/features/budget-map/components/map-page.tsx:202
-#: src/features/eurostat/dataset/explore/explorer.tsx:267
-#: src/features/eurostat/explorer/comparison/page.tsx:243
+#: src/features/eurostat/dataset/explore/explorer.tsx:272
+#: src/features/eurostat/explorer/comparison/page.tsx:246
 #: src/features/landing/components/budget-map/budget-map.tsx:94
 msgid "Se încarcă harta…"
 msgstr "Loading the map…"
@@ -63506,7 +63719,7 @@ msgstr "Loading regions and counties…"
 #~ msgid "Se încarcă rezultatele"
 #~ msgstr "Se încarcă rezultatele"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:261
+#: src/features/eurostat/explorer/search/catalog.tsx:343
 msgid "Se încarcă rezultatele. Vei trece automat la primul."
 msgstr "Loading the results. You will move to the first one automatically."
 
@@ -63518,8 +63731,7 @@ msgstr "Loading the contests"
 msgid "Se încarcă seria de date"
 msgstr "Loading the series"
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:74
-#: src/features/eurostat/dataset/explore/explorer.tsx:106
+#: src/features/eurostat/dataset/explore/explorer.tsx:86
 #: src/features/eurostat/dataset/values.tsx:59
 msgid "Se încarcă seria…"
 msgstr "Loading series…"
@@ -63528,7 +63740,7 @@ msgstr "Loading series…"
 msgid "Se încarcă setul de date"
 msgstr "Loading the dataset"
 
-#: src/routes/eurostat_.$code.tsx:158
+#: src/routes/eurostat_.$code.tsx:173
 msgid "Se încarcă setul de date…"
 msgstr "Loading dataset…"
 
@@ -63565,8 +63777,9 @@ msgid "se încarcă…"
 msgstr "loading…"
 
 #: src/features/entity-groups/components/group-page.tsx:117
-#: src/features/eurostat/dataset/explore/dimensions.tsx:167
-#: src/features/eurostat/explorer/search/results.tsx:467
+#: src/features/eurostat/dataset/explore/dimensions.tsx:214
+#: src/features/eurostat/dataset/explore/region-picker.tsx:102
+#: src/features/eurostat/explorer/search/results.tsx:472
 #: src/features/legal/components/changes/legislation-changes-page.tsx:261
 #: src/features/legal/components/legislation-act-finder.tsx:784
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:443
@@ -64715,7 +64928,7 @@ msgstr "The selection in the address is not valid. Correct the territories, coor
 msgid "Selecția din adresă nu poate fi aplicată"
 msgstr "The selection in the address cannot be applied"
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:67
+#: src/features/eurostat/dataset/explore/explorer.tsx:79
 #: src/features/statistics/agent/ins-dataset-markdown.ts:94
 msgid "Selecția din adresă nu poate fi aplicată acestui set de date."
 msgstr "The selection in the address cannot be applied to this dataset."
@@ -64724,7 +64937,7 @@ msgstr "The selection in the address cannot be applied to this dataset."
 #~ msgid "Selecția INS nu este validă. Corectează teritoriile, dimensiunile, unitatea sau frecvența."
 #~ msgstr "The INS selection is invalid. Correct the territories, dimensions, unit or frequency."
 
-#: src/features/eurostat/dataset/explore/dimensions.tsx:158
+#: src/features/eurostat/dataset/explore/dimensions.tsx:205
 #: src/features/parliament/seo/parliament-head.ts:310
 #: src/features/statistics/agent/ins-dataset-markdown.ts:129
 #: src/features/statistics/components/comparison/comparison-rail.tsx:148
@@ -64956,13 +65169,13 @@ msgstr "Choose a source series"
 msgid "Seria nu are observații la frecvența din adresă."
 msgstr "The series has no observations at the frequency in the address."
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:81
+#: src/features/eurostat/dataset/explore/explorer.tsx:93
 #: src/features/eurostat/dataset/values.tsx:61
 msgid "Seria nu poate fi afișată aici. Încearcă alte filtre sau deschide tabelul la Eurostat."
 msgstr "This series cannot be displayed here. Try different filters or open the table at Eurostat."
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:85
-#: src/features/eurostat/dataset/explore/explorer.tsx:169
+#: src/features/eurostat/dataset/explore/explorer.tsx:97
+#: src/features/eurostat/dataset/explore/explorer.tsx:166
 #: src/features/eurostat/dataset/values.tsx:64
 msgid "Seria nu s-a încărcat. Reîncearcă"
 msgstr "Could not load this series. Try again"
@@ -64988,6 +65201,10 @@ msgstr "Next series"
 msgid "Serie"
 msgstr "Series"
 
+#: src/features/eurostat/dataset/explore/filters.tsx:85
+msgid "Serie aleasă automat"
+msgstr "Series selected automatically"
+
 #: src/routes/ins/seturi/$cod.tsx:205
 msgid "Serie de date INS Tempo cu valori pe teritorii și perioade."
 msgstr "An INS Tempo data series with values by territory and period."
@@ -65010,6 +65227,10 @@ msgstr "break in series"
 #: src/features/statistics/components/territory/territory-sparkline.tsx:28
 #~ msgid "Serie prea scurtă pentru grafic"
 #~ msgstr "Series too short to chart"
+
+#: src/features/eurostat/dataset/explore/filters.tsx:85
+msgid "Serie publicată de Eurostat, aleasă automat"
+msgstr "Automatically selected Eurostat series"
 
 #: src/features/statistics/lib/territory-derived.ts:178
 msgid "serie recalculată după Recensământul 2021"
@@ -65086,7 +65307,7 @@ msgid "Serii"
 msgstr "Series"
 
 #: src/features/eurostat/dataset/details.tsx:36
-#: src/features/eurostat/dataset/explore/explorer.tsx:59
+#: src/features/eurostat/dataset/explore/explorer.tsx:65
 #: src/features/eurostat/dataset/values.tsx:39
 msgid "Serii de date"
 msgstr "Data series"
@@ -65290,7 +65511,7 @@ msgstr "Set active series"
 msgid "Set de date"
 msgstr "Dataset"
 
-#: src/routes/eurostat_.$code.tsx:97
+#: src/routes/eurostat_.$code.tsx:112
 msgid "Set de date Eurostat"
 msgstr "Eurostat dataset"
 
@@ -65329,7 +65550,7 @@ msgstr "Settings"
 msgid "Setări cookie-uri"
 msgstr "Cookie settings"
 
-#: src/routes/eurostat_.$code.tsx:171
+#: src/routes/eurostat_.$code.tsx:186
 msgid "Setul de date nu a fost găsit"
 msgstr "Dataset not found"
 
@@ -65341,7 +65562,7 @@ msgstr "The dataset could not be read just now. Try again in a few seconds."
 #~ msgid "Setul de date nu este disponibil."
 #~ msgstr "The dataset is unavailable."
 
-#: src/routes/eurostat_.$code.tsx:136
+#: src/routes/eurostat_.$code.tsx:151
 msgid "Setul de date nu s-a încărcat"
 msgstr "The dataset could not be loaded"
 
@@ -65373,7 +65594,7 @@ msgstr "The dataset in INS Tempo"
 #~ msgid "Seturi de date"
 #~ msgstr "Seturi de date"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:264
+#: src/features/eurostat/explorer/search/catalog.tsx:347
 msgid "Seturi de date afișate: {datasetCount}."
 msgstr "Datasets shown: {datasetCount}."
 
@@ -65385,7 +65606,7 @@ msgstr "Datasets shown: {datasetCount}."
 #~ msgid "Seturi de date cu observații"
 #~ msgstr "Seturi de date cu observații"
 
-#: src/features/eurostat/explorer/search/results.tsx:387
+#: src/features/eurostat/explorer/search/results.tsx:392
 msgid "Seturi de date Eurostat"
 msgstr "Eurostat datasets"
 
@@ -65407,7 +65628,7 @@ msgstr "INS datasets"
 msgid "Seturi din același domeniu"
 msgstr "Datasets in the same domain"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:539
+#: src/features/eurostat/explorer/search/catalog.tsx:648
 msgid "Seturi în catalog: {size}"
 msgstr "Datasets in the catalogue: {size}"
 
@@ -66281,11 +66502,11 @@ msgstr "Skipped empty cluster {0}."
 msgid "Skipped row with missing SIRUTA or group."
 msgstr "Skipped row with missing SIRUTA or group."
 
-#: src/features/eurostat/explorer/labels.ts:152
+#: src/features/eurostat/explorer/labels.ts:153
 msgid "Slovacia"
 msgstr "Slovakia"
 
-#: src/features/eurostat/explorer/labels.ts:151
+#: src/features/eurostat/explorer/labels.ts:152
 msgid "Slovenia"
 msgstr "Slovenia"
 
@@ -66440,6 +66661,10 @@ msgstr "The hearings' outcomes and persons' names are not shown here: persons ar
 #~ msgid "Soluționat"
 #~ msgstr "Soluționat"
 
+#: src/features/eurostat/hub/starting-points.ts:33
+msgid "șomaj"
+msgstr "unemployment"
+
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:491
 #: src/features/statistics/lib/landing-constants.ts:162
 msgid "Șomaj"
@@ -66449,6 +66674,7 @@ msgstr "Unemployment"
 msgid "șomaj, instituții finanțate din venituri proprii, drumuri naționale, alte fonduri"
 msgstr "unemployment, institutions funded from their own revenue, national roads, other funds"
 
+#: src/features/eurostat/hub/starting-points.ts:20
 #: src/features/statistics/pages/statistics-hub-page.tsx:408
 msgid "Șomajul, lună de lună"
 msgstr "Unemployment, month by month"
@@ -66687,7 +66913,7 @@ msgstr "Sources"
 #~ msgid "Sources, coverage and honest limits of the procurement dataset."
 #~ msgstr "Sources, coverage and honest limits of the procurement dataset."
 
-#: src/features/eurostat/explorer/labels.ts:135
+#: src/features/eurostat/explorer/labels.ts:136
 msgid "Spania"
 msgstr "Spain"
 
@@ -66737,6 +66963,11 @@ msgstr "Spending Calculation"
 msgid "spending reported by the Ministry of Finance for the SAFE programme"
 msgstr "spending reported by the Ministry of Finance for the SAFE programme"
 
+#: src/features/eurostat/hub/starting-points.ts:34
+msgid "speranța de viață"
+msgstr "life expectancy"
+
+#: src/features/eurostat/hub/starting-points.ts:22
 #: src/features/statistics/lib/comparison-presets.ts:135
 #: src/features/statistics/lib/landing-constants.ts:61
 #: src/features/statistics/lib/landing-constants.ts:139
@@ -66750,6 +66981,10 @@ msgstr "Life expectancy at birth, {year}"
 #: src/features/campaigns/mos-craciun/lib/santa-data.ts:22
 msgid "spiriduși"
 msgstr "elves"
+
+#: src/features/eurostat/hub/starting-points.ts:35
+msgid "spitale"
+msgstr "hospitals"
 
 #: src/features/national-budget/home/components/home-law.tsx:43
 #~ msgid "spitale, medicamente compensate, medici de familie"
@@ -67157,7 +67392,7 @@ msgstr "State Takes"
 msgid "State takes {0}%"
 msgstr "State takes {0}%"
 
-#: src/features/eurostat/dataset/explore/places.tsx:90
+#: src/features/eurostat/dataset/explore/places.tsx:95
 #: src/features/eurostat/explorer/atlas/map.tsx:123
 #: src/features/eurostat/explorer/comparison/country-list.tsx:44
 msgid "Statele UE în {year}"
@@ -67223,7 +67458,7 @@ msgstr "Social statistics"
 msgid "Statistici de utilizare"
 msgstr "Usage statistics"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:53
+#: src/features/eurostat/explorer/search/catalog.tsx:63
 msgid "Statistici generale și regionale"
 msgstr "General and regional statistics"
 
@@ -67425,7 +67660,7 @@ msgstr "Step sections"
 msgid "Steps"
 msgstr "Steps"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:318
+#: src/features/eurostat/explorer/search/catalog.tsx:409
 #: src/features/statistics/components/detail/detail-dimension-panel.tsx:195
 msgid "Șterge"
 msgstr "Clear"
@@ -67436,7 +67671,7 @@ msgstr "Clear the years from the address"
 
 #: src/features/court-audits/components/audit-filters.tsx:112
 #: src/features/entity-groups/components/institution-picker.tsx:319
-#: src/features/eurostat/explorer/search/catalog.tsx:312
+#: src/features/eurostat/explorer/search/catalog.tsx:403
 #: src/features/landing/components/search/deferred-landing-search.tsx:336
 #: src/features/landing/components/search/landing-search.tsx:686
 #: src/features/parliament/components/agenda-list-toolbar.tsx:80
@@ -67481,7 +67716,7 @@ msgstr "Clear the date"
 
 #: src/features/court-audits/components/audit-reports-page.tsx:121
 #: src/features/elections/catalog/catalog-parts.tsx:201
-#: src/features/eurostat/explorer/search/catalog.tsx:371
+#: src/features/eurostat/explorer/search/catalog.tsx:462
 #: src/features/parliament/components/agenda-list-toolbar.tsx:140
 #: src/features/parliament/components/bills-stages-controls.tsx:312
 #: src/features/parliament/components/committees-chambers-list.tsx:215
@@ -67496,7 +67731,7 @@ msgstr "Clear the date"
 msgid "Șterge filtrele"
 msgstr "Clear filters"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:487
+#: src/features/eurostat/explorer/search/catalog.tsx:596
 msgid "Șterge filtrele sau caută cu mai puține cuvinte."
 msgstr "Clear the filters or search with fewer words."
 
@@ -67516,7 +67751,7 @@ msgstr "Clear territory filter"
 msgid "Șterge lista"
 msgstr "Delete the list"
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:80
+#: src/features/eurostat/dataset/explore/explorer.tsx:92
 #: src/features/statistics/components/detail/detail-empty-state.tsx:81
 msgid "Șterge selecția"
 msgstr "Clear the selection"
@@ -67556,7 +67791,7 @@ msgstr "Delete all"
 msgid "Șterge unitatea invalidă"
 msgstr "Clear invalid unit"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:61
+#: src/features/eurostat/explorer/search/catalog.tsx:71
 msgid "Știință, tehnologie și societate digitală"
 msgstr "Science, technology, digital society"
 
@@ -67869,7 +68104,7 @@ msgstr "Successfully unsubscribed"
 #~ msgid "Sucursale în UE"
 #~ msgstr "Branches in the EU"
 
-#: src/features/eurostat/explorer/labels.ts:150
+#: src/features/eurostat/explorer/labels.ts:151
 msgid "Suedia"
 msgstr "Sweden"
 
@@ -68159,8 +68394,8 @@ msgstr "Living space"
 #~ msgstr "surfaces"
 
 #: src/components/data-trust/source-provenance-drawer.tsx:178
-#: src/features/eurostat/dataset/page.tsx:172
-#: src/features/eurostat/explorer/comparison/page.tsx:130
+#: src/features/eurostat/dataset/explore/explorer.tsx:315
+#: src/features/eurostat/explorer/comparison/page.tsx:131
 msgid "Sursa"
 msgstr "Source"
 
@@ -68423,6 +68658,10 @@ msgstr "Source: European Court of Human Rights, <0>HUDOC</0>"
 #: src/features/justice/components/justice-source-line.tsx:55
 msgid "Sursa: Curtea Europeană a Drepturilor Omului, <0>HUDOC</0>, documente până la {0}"
 msgstr "Source: European Court of Human Rights, <0>HUDOC</0>, documents up to {0}"
+
+#: src/features/eurostat/hub/indicator-links.tsx:54
+msgid "Sursa: Eurostat, valori preluate la {retrieved}."
+msgstr "Source: Eurostat, retrieved on {retrieved}."
 
 #: src/features/public-institutions/components/public-institutions-page.tsx:93
 msgid "Sursa: execuțiile bugetare lunare publicate de ANAF (extranet)"
@@ -68828,7 +69067,7 @@ msgid "Tăbăcirea şi finisarea pieilor; fabricarea articolelor de voiaj şi ma
 msgstr "Manufacture of leather and related products of other materials"
 
 #: src/features/budget-map/components/map-page.tsx:149
-#: src/features/eurostat/explorer/comparison/page.tsx:129
+#: src/features/eurostat/explorer/comparison/page.tsx:130
 #: src/features/legal/components/analytics/analysis-mode-bar.tsx:12
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:47
 #: src/features/public-investments/components/SourceProvenanceDrawer.tsx:89
@@ -68847,8 +69086,8 @@ msgstr "Comparison table: indicator values for each territory and period."
 #~ msgid "Tabel indicatori"
 #~ msgstr "Tabel indicatori"
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:299
-#: src/features/eurostat/explorer/comparison/page.tsx:129
+#: src/features/eurostat/dataset/explore/explorer.tsx:307
+#: src/features/eurostat/explorer/comparison/page.tsx:130
 msgid "Tabel și CSV"
 msgstr "Table and CSV"
 
@@ -68860,11 +69099,11 @@ msgstr "Table and CSV"
 #~ msgid "Tabelele de mai jos se deschid la Eurostat, în engleză."
 #~ msgstr "The tables below open on Eurostat, in English."
 
-#: src/features/eurostat/explorer/search/results.tsx:429
+#: src/features/eurostat/explorer/search/results.tsx:434
 msgid "Tabelele pot include și alte țări sau alți ani."
 msgstr "The tables may also include other countries or years."
 
-#: src/features/eurostat/explorer/search/results.tsx:412
+#: src/features/eurostat/explorer/search/results.tsx:417
 msgid "Tabelele se deschid la Eurostat, în engleză."
 msgstr "The tables open on Eurostat, in English."
 
@@ -68953,9 +69192,17 @@ msgstr "Country"
 msgid "țară"
 msgstr "country"
 
-#: src/features/eurostat/explorer/labels.ts:146
+#: src/features/eurostat/dataset/explore/region-picker.tsx:62
+msgid "Țară"
+msgstr "Country"
+
+#: src/features/eurostat/explorer/labels.ts:147
 msgid "Țările de Jos"
 msgstr "Netherlands"
+
+#: src/features/eurostat/hub/starting-points.ts:32
+msgid "taxe"
+msgstr "taxes"
 
 #: src/features/national-budget/analytics/lib/analytics-view.ts:368
 msgctxt "national budget classification"
@@ -68967,6 +69214,10 @@ msgstr "Administrative fees and permits"
 msgctxt "national budget classification"
 msgid "Taxe pe utilizarea bunurilor și pe activități"
 msgstr "Taxes on the use of goods and on activities"
+
+#: src/features/eurostat/hub/starting-points.ts:25
+msgid "Taxe și impozite"
+msgstr "Taxes and duties"
 
 #: src/features/national-budget/analytics/lib/analytics-format.ts:61
 msgctxt "national budget classification"
@@ -69023,7 +69274,7 @@ msgstr "Telecommunications and digital"
 msgid "Teleorman, Brăila, Tulcea, Olt și Hunedoara, an de an."
 msgstr "Teleorman, Brăila, Tulcea, Olt and Hunedoara, year by year."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:341
+#: src/features/eurostat/explorer/search/catalog.tsx:432
 msgid "Tema"
 msgstr "Topic"
 
@@ -69049,7 +69300,7 @@ msgstr "Topic:"
 #~ msgid "Teme · în curând"
 #~ msgstr "Teme · în curând"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:62
+#: src/features/eurostat/explorer/search/catalog.tsx:72
 msgid "Teme transversale"
 msgstr "Cross cutting topics"
 
@@ -69078,7 +69329,7 @@ msgstr "tenders"
 #~ msgid "Tendință anuală"
 #~ msgstr "Yearly trend"
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:303
+#: src/features/eurostat/dataset/explore/explorer.tsx:311
 #: src/features/statistics/components/comparison/comparison-rail.tsx:194
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d09.tsx:67
 msgid "Teritorii"
@@ -71043,7 +71294,7 @@ msgstr "All {total} in {period}"
 #~ msgid "Toate cheltuielile, pe rânduri"
 #~ msgstr "All spending, line by line"
 
-#: src/features/eurostat/dataset/explore/dimensions.tsx:196
+#: src/features/eurostat/dataset/explore/dimensions.tsx:243
 #: src/features/eurostat/dataset/values.tsx:128
 msgid "Toate codurile"
 msgstr "All codes"
@@ -71364,7 +71615,7 @@ msgid "Toate secțiunile"
 msgstr "All sections"
 
 #. placeholder {0}: dataset.code
-#: src/features/eurostat/dataset/page.tsx:81
+#: src/features/eurostat/dataset/page.tsx:192
 msgid "Toate seriile din setul {0}"
 msgstr "All series in {0}"
 
@@ -71376,7 +71627,7 @@ msgstr "All settings"
 msgid "Toate seturile de date"
 msgstr "All datasets"
 
-#: src/features/eurostat/explorer/search/results.tsx:387
+#: src/features/eurostat/explorer/search/results.tsx:392
 msgid "Toate seturile de date Eurostat"
 msgstr "All Eurostat datasets"
 
@@ -71408,7 +71659,7 @@ msgstr "All transcripts"
 msgid "Toate studiile"
 msgstr "Toate studiile"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:347
+#: src/features/eurostat/explorer/search/catalog.tsx:438
 msgid "Toate temele"
 msgstr "All topics"
 
@@ -71969,7 +72220,7 @@ msgstr "Unofficial translation by Transparenta.eu with AI assistance"
 #~ msgid "Traducere neoficială realizată de Transparenta.eu"
 #~ msgstr "Unofficial translation by Transparenta.eu"
 
-#: src/features/eurostat/explorer/search/results.tsx:434
+#: src/features/eurostat/explorer/search/results.tsx:439
 msgid "Traduceri neoficiale realizate de Transparenta.eu cu ajutorul IA. Eurostat nu răspunde pentru traduceri."
 msgstr "Unofficial translations by Transparenta.eu with AI assistance. Eurostat takes no responsibility for translations."
 
@@ -72130,7 +72381,11 @@ msgstr "Transparenta.eu translated the texts into Romanian with AI assistance. E
 msgid "Transparenta.eu există datorită oamenilor care o susțin: cu timp, idei, date sau o ușă deschisă atunci când conta."
 msgstr "Transparenta.eu exists thanks to the people who support it: with time, ideas, data or an open door when it mattered."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:59
+#: src/features/eurostat/hub/starting-points.ts:36
+msgid "transport"
+msgstr "transport"
+
+#: src/features/eurostat/explorer/search/catalog.tsx:69
 #: src/features/legal/lib/legal-domains.ts:51
 msgid "Transport"
 msgstr "Transport"
@@ -72406,7 +72661,7 @@ msgstr "TUR102C (31 Jul.) / POP108D × 1,000"
 msgid "TUR105E / POP108D"
 msgstr "TUR105E / POP108D"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:72
+#: src/features/eurostat/explorer/search/catalog.tsx:82
 msgid "turism"
 msgstr "tourism"
 
@@ -72604,13 +72859,13 @@ msgstr "UAT: Yes"
 msgid "UATs"
 msgstr "UATs"
 
-#: src/features/eurostat/dataset/facts.tsx:35
-#: src/features/eurostat/explorer/labels.ts:125
-#: src/features/eurostat/explorer/search/catalog.tsx:364
+#: src/features/eurostat/dataset/facts.tsx:39
+#: src/features/eurostat/explorer/labels.ts:126
+#: src/features/eurostat/explorer/search/catalog.tsx:455
 msgid "UE-27"
 msgstr "EU-27"
 
-#: src/features/eurostat/explorer/search/catalog.tsx:365
+#: src/features/eurostat/explorer/search/catalog.tsx:456
 msgid "UE-27: doar seturi care includ codul EU27_2020"
 msgstr "EU-27: only datasets that include the code EU27_2020"
 
@@ -72842,6 +73097,10 @@ msgstr "Latest year shared with {peerName}."
 #: src/features/eurostat/explorer/search/results.tsx:185
 msgid "Ultimul an comun este {commonYear}"
 msgstr "The latest year both have is {commonYear}"
+
+#: src/features/eurostat/hub/page.tsx:96
+msgid "Ultimul an cu valori pentru amândouă. Deschide un indicator pentru grafic, hartă și alte țări."
+msgstr "Latest year with data for both. Open an indicator to see the chart, map and other countries."
 
 #: src/features/private-companies/lib/company-profile-text.ts:359
 msgid "Ultimul bilanț disponibil aici este pe {newest}."
@@ -73529,7 +73788,7 @@ msgstr "Some series have no amounts for the chosen filters."
 msgid "Unele valori din adresă nu au putut fi citite"
 msgstr "Some values in the address could not be read"
 
-#: src/features/eurostat/dataset/facts.tsx:43
+#: src/features/eurostat/dataset/facts.tsx:51
 msgid "Unele valori pot lipsi chiar dacă țara și anul apar în set."
 msgstr "Some values may be missing even when a country and year are listed."
 
@@ -73537,7 +73796,7 @@ msgstr "Some values may be missing even when a country and year are listed."
 #~ msgid "Unele valori pot lipsi, chiar dacă perioada și codul geografic apar în set."
 #~ msgstr "Some values may be missing even when the period and geographic code appear in the dataset."
 
-#: src/features/eurostat/explorer/search/results.tsx:425
+#: src/features/eurostat/explorer/search/results.tsx:430
 msgid "Unele valori pot lipsi."
 msgstr "Some values may be missing."
 
@@ -73553,7 +73812,7 @@ msgstr "Unemployment rate"
 msgid "Unexpected error while loading derived indicators."
 msgstr "Unexpected error while loading derived indicators."
 
-#: src/features/eurostat/explorer/labels.ts:139
+#: src/features/eurostat/explorer/labels.ts:140
 #: src/features/justice/lib/echr-text.ts:76
 msgid "Ungaria"
 msgstr "Hungary"
@@ -73952,8 +74211,8 @@ msgstr "The next cases could not be read."
 msgid "Următoarele rânduri nu s-au încărcat; cele de mai sus rămân."
 msgstr "The next rows did not load; the ones above stay."
 
-#: src/features/eurostat/explorer/search/catalog.tsx:470
-#: src/features/eurostat/explorer/search/results.tsx:455
+#: src/features/eurostat/explorer/search/catalog.tsx:579
+#: src/features/eurostat/explorer/search/results.tsx:460
 msgid "Următoarele seturi nu s-au încărcat. Încearcă din nou."
 msgstr "The next datasets did not load. Try again."
 
@@ -74790,7 +75049,7 @@ msgstr "Values for the chosen year, {year}."
 msgid "Valori preluate de la Eurostat la {retrieved}. Fiecare grafic are propria scară."
 msgstr "Values retrieved from Eurostat on {retrieved}. Each chart has its own scale."
 
-#: src/features/eurostat/explorer/search/results.tsx:290
+#: src/features/eurostat/explorer/search/results.tsx:292
 msgid "Valori preluate de Transparenta.eu"
 msgstr "Values retrieved by Transparenta.eu"
 
@@ -74837,7 +75096,7 @@ msgstr "SEAP values are the amounts awarded, not what was actually paid."
 msgid "Valorile evoluției sunt creșterea față de perioada anterioară, în %."
 msgstr "The evolution values are the growth on the previous period, in %."
 
-#: src/features/eurostat/dataset/explore/explorer.tsx:314
+#: src/features/eurostat/dataset/explore/explorer.tsx:325
 msgid "Valorile în monedă națională sau ca indice cu an de bază nu arată care țară are un nivel mai mare. Alege altă unitate pentru a vedea țările împreună."
 msgstr "National currencies and indices with a reference year cannot tell us which country has the higher level. Choose another unit to compare countries."
 
@@ -74853,7 +75112,7 @@ msgstr "Missing or held values (unverified form, review, quality flag) are left 
 #~ msgid "Valorile marcate „implicit\" au fost alese automat. Apasă pe ele ca să le schimbi."
 #~ msgstr "Values marked \"default\" were chosen automatically. Tap one to change it."
 
-#: src/features/eurostat/explorer/labels.ts:30
+#: src/features/eurostat/explorer/labels.ts:31
 msgid "Valorile negative arată deficit, cele pozitive excedent. Soldul Eurostat diferă de execuția bugetară în numerar."
 msgstr "Negative values mean a deficit, positive ones a surplus. The Eurostat balance differs from the cash-based budget execution."
 
@@ -75153,6 +75412,10 @@ msgstr "View"
 msgid "Vehicule și transport"
 msgstr "Vehicles and transport"
 
+#: src/features/eurostat/hub/starting-points.ts:33
+msgid "venit mediu"
+msgstr "average income"
+
 #: src/features/ngos/hub/ngo-hub-labels.ts:46
 msgid "venit negativ"
 msgstr "negative revenue"
@@ -75305,7 +75568,7 @@ msgstr "planned revenue"
 msgid "Venituri prevăzute"
 msgstr "Planned revenue"
 
-#: src/features/eurostat/explorer/labels.ts:42
+#: src/features/eurostat/explorer/labels.ts:43
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:751
 #: src/features/national-budget/home/components/person-head.tsx:325
 msgid "Venituri publice"
@@ -75491,7 +75754,7 @@ msgstr "total revenue (I38) {said}."
 msgid "veniturile totale (I38), {amount}, {said}."
 msgstr "total revenue (I38), {amount}, {said}."
 
-#: src/features/eurostat/explorer/labels.ts:44
+#: src/features/eurostat/explorer/labels.ts:45
 msgid "Veniturile totale ale administrației publice."
 msgstr "Total revenue of general government."
 
@@ -75513,7 +75776,7 @@ msgstr "The revenue, spending and balance of every city hall and every county, o
 msgid "Verifică datele"
 msgstr "Check the data"
 
-#: src/features/eurostat/dataset/page.tsx:188
+#: src/features/eurostat/dataset/page.tsx:262
 msgid "Verifică din nou"
 msgstr "Check again"
 
@@ -75670,7 +75933,7 @@ msgstr "The newest version on the Legislative Portal"
 msgid "Versiunea curentă a proiectului"
 msgstr "Current version of the bill"
 
-#: src/features/eurostat/explorer/explorer.page.tsx:83
+#: src/features/eurostat/explorer/explorer.page.tsx:48
 msgid "Versiunea din link nu este disponibilă"
 msgstr "The version in the link is not available"
 
@@ -75807,7 +76070,7 @@ msgid "Vezi datele graficului"
 msgstr "See the chart's data"
 
 #. placeholder {0}: i18n.date(new Date(dataset.provenance.capturedAt), { dateStyle: 'medium', timeZone: 'UTC' })
-#: src/features/eurostat/dataset/page.tsx:156
+#: src/features/eurostat/dataset/page.tsx:66
 msgid "Vezi datele salvate la {0}. Verificarea actualizărilor este în așteptare."
 msgstr "You’re viewing the data saved on {0}. An update check is pending."
 
@@ -76000,7 +76263,7 @@ msgstr "See all transcripts"
 msgid "Vezi toate voturile"
 msgstr "See all votes"
 
-#: src/features/eurostat/dataset/page.tsx:231
+#: src/features/eurostat/dataset/page.tsx:307
 msgid "Vezi valorile la Eurostat"
 msgstr "View values on Eurostat"
 
@@ -76159,7 +76422,7 @@ msgstr "Visibility"
 msgid "Vizualizare"
 msgstr "View"
 
-#: src/features/eurostat/explorer/comparison/page.tsx:198
+#: src/features/eurostat/explorer/comparison/page.tsx:201
 msgid "Vizualizarea din link nu există. Este afișat graficul."
 msgstr "The view in the link does not exist. Showing the chart."
 
@@ -76171,7 +76434,7 @@ msgstr "The view in the link does not exist. Showing the chart."
 #~ msgid "Volum pe ani"
 #~ msgstr "Volum pe ani"
 
-#: src/features/eurostat/explorer/labels.ts:110
+#: src/features/eurostat/explorer/labels.ts:111
 msgid "Volumul PIB pe locuitor, ajustat cu diferențele de preț dintre țări."
 msgstr "Volume of GDP per capita, adjusted for price differences between countries."
 

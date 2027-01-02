@@ -1,8 +1,9 @@
+import { countryOf, regionName } from './regions'
 import { countryName } from '@/features/eurostat/explorer/labels'
 
 /**
  * Names for the dimensions and codes that mean the same in every Eurostat dataset. The API serves codes only, so this
- * is a reading aid: the code is always printed beside the name, and a code that is not here is printed alone. Never
+ * is a reading aid: unknown codes stay visible. Never
  * add one whose meaning depends on the dataset.
  */
 type Name = readonly [ro: string, en: string]
@@ -18,6 +19,8 @@ const AXES = new Map<string, Name>([
   ['age', ['Vârstă', 'Age']],
   ['partner', ['Partener', 'Partner']],
   ['citizen', ['Cetățenie', 'Citizenship']],
+  ['c_resid', ['Țara de reședință', 'Country of residence']],
+  ['coicop18', ['Categorie de consum', 'Consumption category']],
   ['c_birth', ['Țara nașterii', 'Country of birth']],
   ['currency', ['Monedă', 'Currency']],
   ['sector', ['Sector instituțional', 'Institutional sector']],
@@ -44,6 +47,20 @@ const AXES = new Map<string, Name>([
 ])
 
 const CODES: Readonly<Record<string, ReadonlyMap<string, Name>>> = {
+  c_resid: new Map<string, Name>([
+    ['DOM', ['Rezidenți', 'Residents']],
+    ['FOR', ['Nerezidenți', 'Non-residents']],
+  ]),
+  nace_r2: new Map<string, Name>([
+    [
+      'I551-I553',
+      ['Hoteluri, cazare de scurtă durată și campinguri', 'Hotels, short-stay accommodation and campsites'],
+    ],
+    ['I551', ['Hoteluri și unități similare', 'Hotels and similar accommodation']],
+    ['I552', ['Cazare pentru vacanțe și sejururi scurte', 'Holiday and short-stay accommodation']],
+    ['I553', ['Campinguri și parcuri pentru rulote', 'Camping grounds and trailer parks']],
+    ['I552_I553', ['Cazare de scurtă durată și campinguri', 'Short-stay accommodation and campsites']],
+  ]),
   freq: new Map<string, Name>([
     ['A', ['Anual', 'Annual']],
     ['S', ['Semestrial', 'Half-yearly']],
@@ -64,6 +81,11 @@ const CODES: Readonly<Record<string, ReadonlyMap<string, Name>>> = {
     ['SCA', ['Ajustate sezonier și după calendar', 'Seasonally and calendar adjusted']],
   ]),
   unit: new Map<string, Name>([
+    ['RCH_A_AVG', ['Variație medie anuală (%)', 'Annual average rate of change (%)']],
+    ['P_THAB', ['La 1.000 de locuitori', 'Per 1,000 inhabitants']],
+    ['P_KM2', ['Pe km²', 'Per km²']],
+    ['PC_TOT', ['% din total', '% of total']],
+    ['PCH_PRE', ['Variație față de perioada precedentă (%)', 'Change from previous period (%)']],
     ['NR', ['Număr', 'Number']],
     ['PC', ['Procente', 'Percentage']],
     ['PC_GDP', ['% din PIB', '% of GDP']],
@@ -140,6 +162,8 @@ export const axisName = (axis: string, locale: string): string | null => pick(AX
 export function codeName(axis: string, code: string, locale: string): string | null {
   if (code === 'TOTAL') return 'Total'
   if (PLACE_AXES.has(axis)) {
+    const country = axis === 'geo' ? countryOf(code) : undefined
+    if (country) return [regionName(code), codeName('geo', country, locale) ?? country].join(', ')
     const place = countryName(code)
     return place === code ? pick(PLACES.get(code), locale) : place
   }

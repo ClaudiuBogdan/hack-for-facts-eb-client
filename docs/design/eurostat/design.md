@@ -1,6 +1,6 @@
 # Eurostat explorer
 
-The [explorer](../../../src/features/eurostat/explorer/) has two entry points. The `/eurostat` route reads the first-party API. The [development gallery](../prototyping.md) supplies saved observations for offline design review. The public route is marked noindex and has no navigation link during qualification.
+The [catalogue](../../../src/features/eurostat/hub/) at `/eurostat` uses the INS landing page layout. Search by subject or code, browse topics or open a Romania–EU comparison. Each result opens the [explorer](../../../src/features/eurostat/explorer/) at `/eurostat/$code`. The search term stays in browser history for the return trip. Old comparison links redirect to the relevant dataset with the selected indicator, year, peer and view. Browsing the catalogue never requests the underlying datasets. The [development gallery](../prototyping.md) supplies saved observations for offline design review. The public route is marked noindex and has no navigation link during qualification.
 
 [Full MCP coverage](mcp-coverage.md) · [Go-live plan](launch-plan.md) · [Reader needs](ux.md) · [Explorer behavior and review](features/explorer.md) · [Domain model](../../../src/features/eurostat/) · [Prototype](../../../src/development/prototypes/eurostat/)
 
@@ -12,7 +12,7 @@ Use the normal client development environment or start a local preview with the 
 VITE_APP_NAME=Transparenta.eu VITE_APP_VERSION=eurostat-local VITE_APP_ENVIRONMENT=development VITE_API_URL=http://127.0.0.1:39769 yarn dev --host 127.0.0.1 --port 4617 --strictPort
 ```
 
-Open [the chart](http://127.0.0.1:4617/development/eurostat/explorer) or [the map](http://127.0.0.1:4617/development/eurostat/explorer?view=map). Press `/` to find an indicator or dataset. The page is local to Vite development. It uses Romanian Lingui source strings under the gallery’s extraction exception. A promoted page will need the client’s ordinary bilingual catalogs.
+Open [the chart](http://127.0.0.1:4617/development/eurostat/explorer) or [the map](http://127.0.0.1:4617/development/eurostat/explorer?view=map). Press `/` to find an indicator or dataset. The page is local to Vite development. The deployed pages use the client’s Romanian and English Lingui catalogues.
 
 ## Design choices
 
@@ -24,20 +24,28 @@ Open [the chart](http://127.0.0.1:4617/development/eurostat/explorer) or [the ma
 
 Configure the client API base to point at the standalone server with Eurostat enabled. The [route](../../../src/routes/eurostat.tsx) obtains a small projection of 11 comparisons through `GET /api/v1/eurostat/explorer`. It reuses the SSR response through TanStack Query. A selected publication stays stable for the visit. The source tab checks for a newer publication and lets the reader decide when to switch. A link can pin the publication. CSV rows identify it.
 
-**Catalogue before figures** · The catalogue can be published before any release with figures. An unpinned explorer request then gets a 404 with the code `CATALOGUE_ONLY`, and `/eurostat` shows the searchable catalogue under its own title. Any other failure shows an error with a retry. A pinned release without figures gets the recovery choice, never another release or the gallery's saved data. A visit to the page after a minute asks again whether figures are published.
+**Catalogue before figures** · The catalogue can be published before any release with figures. The explorer request then gets a 404 with the code `CATALOGUE_ONLY`, and `/eurostat` shows the searchable catalogue under its own title. This also works for a pinned catalogue. An unknown publication shows a recovery link. A failed comparison request has its own retry. A visit to the page after a minute asks again whether figures are published.
 
-The [search](../../../src/features/eurostat/explorer/search/) asks `GET /api/v1/eurostat/search` for the latest catalogue, whichever release the charts show. The first answer names a publication and the rest of that result list stays pinned to it. An empty search lists the whole catalogue a page at a time, and its first page carries the total. Text searches show only the number of rows listed. “Doar metadate” describes the named catalogue version, and a note appears when the charts use another one. Opening a newer release from the source tab also drops the cached searches. An official link opens the publisher's current table. No background browser request goes to Eurostat. See the [MCP plan](mcp-coverage.md) for what still needs qualification.
+The [search](../../../src/features/eurostat/explorer/search/) asks `GET /api/v1/eurostat/search` for the pinned catalogue or, by default, the latest one. The first answer names a publication and the rest of that result list stays pinned to it. An empty search lists the whole catalogue a page at a time, and its first page carries the total. Text searches show only the number of rows listed. “Doar metadate” describes the named catalogue version, and a note appears when the charts use another one. Opening a newer release from the source tab also drops the cached searches. An official link opens the publisher's current table. No background browser request goes to Eurostat. See the [MCP plan](mcp-coverage.md) for what still needs qualification.
 
 ## Datasets outside the comparison
 
-`/eurostat/$code` opens any other dataset with values in a [generic explorer](../../../src/features/eurostat/dataset/explore/). It shows one published series at a time and knows nothing about what the dataset measures:
+`/eurostat/$code` opens any other dataset with values in a [generic explorer](../../../src/features/eurostat/dataset/explore/). It shows one published series at a time. The chart comes first. Filters, the table, places and source details are available on demand.
 
 - The opening series is a row the API returned, for Romania where there is one. It is never put together from codes that may not occur together, and the page says that it was chosen automatically.
-- Codes are always printed. `codes.ts` adds a name only where a code means the same in every dataset.
+- Show names where known. Keep unresolved codes visible and preserve the original codes in the data.
 - Places are listed without ranks or differences, and groups of countries are kept apart. Amounts in national currency and base-year indices are not set side by side.
-- The map appears only for datasets with national data. Its classes are made from the one period shown.
+- The national map compares values within one period. The regional map shows how many regions have a value in each EU country. Selecting a country reveals its individual regions.
 - The address holds `dims` (one object of dimension to code), `from`, `to`, `period` and `view`. `publication` and `snapshot` pin the version, and every read sends the snapshot back.
 - Filters on members and the period range are optional in the API. When they are refused, the page reads without them and applies the years itself.
+
+### Regional tourism
+
+[TGS00111](https://ec.europa.eu/eurostat/databrowser/view/tgs00111/default/table?lang=en) contains regions only. On 2 January 2027 the dev snapshot had 381 regions across 37 countries, including eight in Romania. Start with Nord-Vest (RO11) and all residences when available. Explicit links win. The country selector groups published codes. Historical boundaries can overlap, so never add regions to infer a national total.
+
+“Compară țările” opens [TOUR_OCC_NINAT](https://ec.europa.eu/eurostat/databrowser/view/tour_occ_ninat/default/table?lang=en) with the matching country, activity, residence, period, range and unit. For example, in 2024 non-residents spent 464,375 nights in Nord-Vest and 4,941,101 in Romania. Each value comes from its own published series.
+
+Run `node scripts/build-eurostat-regions.mjs` to refresh the [region labels](../../../scripts/build-eurostat-regions.mjs) from Eurostat. The lookup provides names only. The API determines which regions exist in each snapshot.
 
 ### Waiting for data
 

@@ -17,8 +17,8 @@ type Choice = {
  * or a new choice of that field. A year is in the address only when the reader chose it, and then it stays through a change of
  * peer or indicator, even where a value is missing.
  *
- * The release is chosen above the page (`explorer.page.tsx`), so a choice here never changes it. The state is the same on
- * `/eurostat` and in the gallery, whose addresses differ only in their path.
+ * The release is chosen above the page, so a choice here never changes it. The state is the same on `/eurostat/$code`,
+ * where `datasetCode` keeps to the indicators of one dataset, and in the gallery, which has them all at one address.
  */
 export function useExplorer(datasetCode?: string) {
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
@@ -50,6 +50,7 @@ export function useExplorer(datasetCode?: string) {
 
   const go = (next: Choice, replace: boolean) =>
     void navigate({
+      state: ({ eurostatQuery }) => ({ eurostatQuery }),
       to: '.',
       search: (previous: Record<string, unknown>) => ({ ...previous, ...next }),
       replace,
@@ -75,6 +76,7 @@ export function useExplorer(datasetCode?: string) {
      */
     repairLink: () =>
       void navigate({
+        state: ({ eurostatQuery }) => ({ eurostatQuery }),
         to: '.',
         search: (previous: Record<string, unknown>) => ({
           ...previous,
@@ -98,6 +100,7 @@ export function useExplorer(datasetCode?: string) {
       const code = allMetrics.find((item) => item.id === indicator)?.code.toUpperCase()
       if (datasetCode && code && code !== datasetCode) {
         void navigate({
+          state: ({ eurostatQuery }) => ({ eurostatQuery }),
           to: '/eurostat/$code',
           params: { code },
           search: (previous: Record<string, unknown>) => ({

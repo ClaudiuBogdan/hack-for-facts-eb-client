@@ -210,7 +210,9 @@ function MetricRow({
   )
 }
 
-function coverageLabel({ hasRomania, hasUnion }: Product): string {
+function coverageLabel({ hasRomania, hasUnion, title }: Product): string {
+  const level = /\bNUTS\s*([123])\b/iu.exec(title)?.[1]
+  if (level) return t`Regiuni NUTS ${level}`
   // Never read as „without": the catalogue does not describe the countries of these datasets.
   if (hasRomania === null || hasUnion === null) return t`Acoperire geografică neprecizată`
   if (hasRomania && hasUnion) return t`Coduri RO și UE-27`
@@ -242,7 +244,7 @@ function DatasetRow({
   return (
     <li className="border-t border-border first:border-t-0">
       {publication === undefined ? (
-        <a href={product.url} target="_blank" rel="noopener noreferrer" data-result="" className={DATASET_ROW}>
+        <a href={product.url} target="_blank" rel="noopener noreferrer" data-result="dataset" className={DATASET_ROW}>
           <DatasetSummary product={product} title={title} />
           <ExternalLink className={DATASET_ICON} aria-hidden="true" />
           <span className="sr-only">
@@ -256,7 +258,7 @@ function DatasetRow({
           params={{ code: product.code }}
           search={{ publication }}
           state={{ eurostatQuery: returnQuery }}
-          data-result=""
+          data-result="dataset"
           className={DATASET_ROW}
         >
           <DatasetSummary product={product} title={title} />
@@ -305,6 +307,7 @@ function DatasetSummary({ product, title }: { readonly product: Product; readonl
 }
 
 export function DatasetResults({
+  isPage,
   products,
   returnQuery,
   catalogue,
@@ -320,6 +323,8 @@ export function DatasetResults({
   hasMoreError,
   onMore,
 }: {
+  /** The list scrolls with its page, where the search field sticks above it. */
+  readonly isPage: boolean
   readonly returnQuery?: string
   /** The rows on screen. */
   readonly products: readonly Product[]
@@ -382,7 +387,7 @@ export function DatasetResults({
 
   return (
     <section aria-labelledby="eurostat-datasets-heading">
-      <div className={cn(STICKY_HEADING, 'flex items-baseline justify-between gap-x-4')}>
+      <div className={cn(STICKY_HEADING, 'flex items-baseline justify-between gap-x-4', isPage && 'top-16')}>
         <h3 id="eurostat-datasets-heading" className="text-sm font-semibold">
           {isWhole ? <Trans>Toate seturile de date Eurostat</Trans> : <Trans>Seturi de date Eurostat</Trans>}
         </h3>
@@ -437,7 +442,7 @@ export function DatasetResults({
           </p>
         ) : null}
       </div>
-      <ul ref={listRef} className="px-2 sm:px-4">
+      <ul ref={listRef} className={cn('px-2 sm:px-4', isPage && '[&_a]:scroll-mt-32')}>
         {rows.map(({ product, title }) => (
           <DatasetRow
             key={product.code}

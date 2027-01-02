@@ -10,7 +10,8 @@ import { getSiteUrl } from '@/config/env'
 import { DatasetMissingError, datasetQueryOptions, fetchDataset } from '@/features/eurostat/dataset/data'
 import { DatasetPage } from '@/features/eurostat/dataset/page'
 import { datasetTitle } from '@/features/eurostat/dataset/titles'
-import { readPin } from '@/features/eurostat/explorer/release'
+import { hasComparison } from '@/features/eurostat/hub/address'
+import { fetchRelease, readPin, releaseQueryOptions } from '@/features/eurostat/explorer/release'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
@@ -67,12 +68,24 @@ export const Route = createFileRoute('/eurostat_/$code')({
       return known ? { title: datasetTitle(known, context.locale) } : {}
     }
     try {
+      const signal = withDeadline(abortController.signal, SSR_DEADLINE_MS)
       const dataset = await context.queryClient.fetchQuery({
         ...options,
-        queryFn: () =>
-          fetchDataset({ code, publication, snapshot, signal: withDeadline(abortController.signal, SSR_DEADLINE_MS) }),
+        queryFn: () => fetchDataset({ code, publication, snapshot, signal }),
         retry: false,
       })
+      // Share the document deadline. A failed comparison read can retry without losing the dataset.
+      if (dataset.available && hasComparison(code)) {
+        const comparison = releaseQueryOptions(dataset.publication)
+        await context.queryClient.prefetchQuery({
+          ...comparison,
+          queryFn: () => fetchRelease(dataset.publication, signal),
+          retry: false,
+        })
+        if (context.queryClient.getQueryState(comparison.queryKey)?.status === 'error') {
+          context.queryClient.removeQueries({ queryKey: comparison.queryKey, exact: true })
+        }
+      }
       return { title: datasetTitle(dataset, context.locale) }
     } catch (error) {
       context.queryClient.removeQueries({ queryKey: options.queryKey, exact: true })

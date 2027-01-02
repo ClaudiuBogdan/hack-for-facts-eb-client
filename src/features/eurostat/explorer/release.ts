@@ -95,7 +95,7 @@ async function isCatalogueOnly(response: Response): Promise<boolean> {
 
 /**
  * Our own published copy, whole: the pinned release, or the current one. Eurostat is never asked. `null` is an answer
- * too, and only to a request without a pin: the catalogue is published, and no release with figures is.
+ * too, when the requested catalogue has no published figures.
  */
 export async function fetchRelease(publication?: string, signal?: AbortSignal): Promise<PublishedRelease | null> {
   const query = publication === undefined ? '' : `?${new URLSearchParams({ publication })}`
@@ -104,8 +104,8 @@ export async function fetchRelease(publication?: string, signal?: AbortSignal): 
     referrerPolicy: API_FETCH_REFERRER_POLICY,
   })
   if (response.status === 404) {
-    if (publication !== undefined) throw new ReleaseMissingError(publication)
     if (await isCatalogueOnly(response)) return null
+    if (publication !== undefined) throw new ReleaseMissingError(publication)
   }
   if (!response.ok) throw new Error(`Eurostat explorer request failed (${response.status})`)
   const release = releaseSchema.parse(await response.json())

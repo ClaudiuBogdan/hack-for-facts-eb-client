@@ -2,20 +2,20 @@ import { Suspense, lazy, useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { useLingui } from '@lingui/react'
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ViewSwitch } from '@/features/eurostat/explorer/comparison/view'
 import { flagLabel } from '@/features/eurostat/explorer/labels'
-import { cn } from '@/lib/utils'
 import { SeriesUnavailable, type Filters, type Loaded, type Row } from '../series'
 import { axisName, codeName } from './codes'
-import { Dimensions } from './dimensions'
+import { SeriesFilters } from './filters'
 import { formatDecimal } from './numbers'
 import { formatPeriod, plottable } from './periods'
-import { PeriodControl, RangeControl } from './periods-controls'
+import { PeriodControl } from './periods-controls'
 import { GEO, closestSeries, isComparable, isNational, keyOf, resolveSeries } from './read'
+import { isRegional, TOURISM_COUNTRIES, TOURISM_REGIONS } from './regions'
 import { SeriesTable } from './series-table'
 import { useSelection, type Selection } from './state'
 import { Trend } from './trend'
@@ -25,11 +25,17 @@ const loadPlaces = () => import('./places')
 const PlacesMap = lazy(async () => ({ default: (await loadPlaces()).PlacesMap }))
 const PlacesList = lazy(async () => ({ default: (await loadPlaces()).PlacesList }))
 
+interface DatasetExplorerProps {
+  readonly dataset: Loaded
+  /** What describes the dataset and leads to its official table. In a tab, or on its own when there is no series. */
+  readonly source: ReactNode
+}
+
 /**
- * Any dataset with values, one published series at a time. It knows nothing about what the dataset measures, so it
- * prints codes beside every name, adds nothing up, and ranks or subtracts no places.
+ * Any dataset with values, one published series at a time, laid out like the EU comparison. It knows nothing about what
+ * the dataset measures, so it adds nothing up, and ranks or subtracts no places.
  */
-export function DatasetExplorer({ dataset }: { readonly dataset: Loaded }) {
+export function DatasetExplorer({ dataset, source }: DatasetExplorerProps) {
   const choice = useSelection(dataset)
   const { pins, range } = choice
   // The dimension changed last is the one to keep when its new code has no series with the others.
@@ -37,14 +43,12 @@ export function DatasetExplorer({ dataset }: { readonly dataset: Loaded }) {
   const series = useQuery({
     queryKey: [...keyOf(dataset), 'series', pins, range.from ?? null, range.to ?? null],
     queryFn: ({ signal }) => resolveSeries(dataset, pins, range, signal),
-    placeholderData: keepPreviousData,
     staleTime: Infinity,
     retry: (failures, error) => failures < 1 && !(error instanceof SeriesUnavailable),
   })
   const row = series.data ?? null
   const isPinned = dataset.axes.every(({ axis }) => pins[axis] !== undefined)
-  // Until the new series arrives, the controls show what was asked for and the chart the series before it.
-  const selection: Filters = isPinned || row === null || series.isPlaceholderData ? pins : row.dimensions
+  const selection: Filters = isPinned || row === null ? pins : row.dimensions
 
   const select = (axis: string, code: string) => {
     if (selection[axis] === code) return
@@ -52,15 +56,23 @@ export function DatasetExplorer({ dataset }: { readonly dataset: Loaded }) {
     choice.setDims({ ...selection, [axis]: code })
   }
 
+  const isLoading = series.isPending
+  const point = !isLoading && row ? selectedPoint(row, choice.period) : undefined
+
   return (
-    <section aria-labelledby="eurostat-series" className="@container/comparison space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-6">
-        <h2 id="eurostat-series" className="text-lg font-semibold">
-          <Trans>Serii de date</Trans>
-        </h2>
-        <RangeControl dataset={dataset} range={range} onRange={(next) => choice.setRange(next, selection)} />
-      </div>
-      <Dimensions dataset={dataset} selection={selection} onSelect={select} />
+    <section aria-labelledby="eurostat-series" className="@container/comparison space-y-3">
+      <h2 id="eurostat-series" className="sr-only">
+        <Trans>Serii de date</Trans>
+      </h2>
+      <SeriesFilters
+        dataset={dataset}
+        selection={selection}
+        range={range}
+        period={point?.period}
+        isAutomatic={!isPinned && row !== null}
+        onSelect={select}
+        onRange={(next) => choice.setRange(next, selection)}
+      />
 
       {choice.isInvalid ? (
         <Notice action={<Trans>Actualizează linkul</Trans>} onAction={() => choice.repair(row?.dimensions)}>
@@ -68,7 +80,7 @@ export function DatasetExplorer({ dataset }: { readonly dataset: Loaded }) {
         </Notice>
       ) : null}
 
-      {series.isPending || (series.isPlaceholderData && row === null) ? (
+      {isLoading ? (
         <div role="status">
           <span className="sr-only">
             <Trans>Se încarcă seria…</Trans>
@@ -93,26 +105,11 @@ export function DatasetExplorer({ dataset }: { readonly dataset: Loaded }) {
           onFound={choice.setDims}
         />
       ) : (
-        <div
-          inert={series.isPlaceholderData}
-          aria-busy={series.isPlaceholderData}
-          className={cn(
-            'transition-opacity motion-reduce:transition-none',
-            series.isPlaceholderData && 'pointer-events-none opacity-50'
-          )}
-        >
-          {/* Also heard when a choice replaces the series. */}
-          <p role="status" className="sr-only">
-            {series.isPlaceholderData ? <Trans>Se încarcă seria…</Trans> : null}
-          </p>
-          {isPinned || series.isPlaceholderData ? null : (
-            <p className="mb-3 text-sm text-pretty text-muted-foreground">
-              <Trans>Este o serie publicată de Eurostat, aleasă automat. Schimbă codurile pentru alta.</Trans>
-            </p>
-          )}
-          <Result dataset={dataset} row={row} choice={choice} onSelect={select} />
-        </div>
+        <Result dataset={dataset} row={row} point={point} choice={choice} source={source} onSelect={select} />
       )}
+
+      {/* Without a series there are no tabs, and the official table is what is left to open. */}
+      {!isLoading && (series.isError || row === null) ? <div className="border-t pt-5">{source}</div> : null}
     </section>
   )
 }
@@ -182,43 +179,52 @@ interface ResultProps {
   readonly dataset: Loaded
   readonly row: Row
   readonly choice: Selection
+  readonly point: Row['observations'][number] | undefined
+  readonly source: ReactNode
   readonly onSelect: (axis: string, code: string) => void
 }
 
-type Detail = 'table' | 'places'
+const DETAILS = ['table', 'places', 'source'] as const
+type Detail = (typeof DETAILS)[number]
 
 const TAB =
   'h-11 rounded-none border-b-2 border-transparent px-0 text-sm hover:text-primary focus-visible:ring-offset-0 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none'
 
-/** One series: a figure, its line or the map of the same period, and the numbers. */
-function Result({ dataset, row, choice, onSelect }: ResultProps) {
+/** One series: a figure, its line or the map of the same period, then the numbers, the other places and the source. */
+function selectedPoint(row: Row, period: string | undefined) {
+  const values = row.observations.filter((item) => item.value !== null)
+  return (
+    row.observations.find((item) => item.period === period) ??
+    values[values.length - 1] ??
+    row.observations[row.observations.length - 1]
+  )
+}
+
+function Result({ dataset, row, choice, source, point, onSelect }: ResultProps) {
   const { i18n } = useLingui()
   const [detail, setDetail] = useState<Detail>('table')
   const { dimensions, observations } = row
   const line = plottable(observations)
   const readable = observations
   const periods = readable.map(({ period }) => period)
-  const asked = readable.find(({ period }) => period === choice.period)
-  const valued = readable.filter(({ value }) => value !== null)
-  // The latest period with a value, unless the reader chose one: a chosen gap stays a gap.
-  const point = asked ?? valued[valued.length - 1] ?? readable[readable.length - 1]
 
   const nameOf = (axis: string, code: string) => codeName(axis, code, i18n.locale) ?? code
   const label = dataset.axes
     .map(({ axis }) => `${axisName(axis, i18n.locale) ?? axis}: ${nameOf(axis, dimensions[axis])}`)
     .join(', ')
-  const unit = dimensions.unit === undefined ? '' : nameOf('unit', dimensions.unit)
+  const isNights = (dataset.code === TOURISM_COUNTRIES || dataset.code === TOURISM_REGIONS) && dimensions.unit === 'NR'
+  const unit = isNights ? t`nopți` : dimensions.unit === undefined ? '' : nameOf('unit', dimensions.unit)
   const place = dimensions[GEO]
 
   const hasPlaces = dataset.axes.some(({ axis, count }) => axis === GEO && count > 1)
   const canCompare = hasPlaces && isComparable(dimensions)
-  const canMap = canCompare && isNational(dataset) && point !== undefined
+  const canMap = canCompare && (isNational(dataset) || isRegional(dataset)) && point !== undefined
   const view = canMap ? choice.view : 'chart'
   const shared = { dataset, selection: dimensions, unit, onPlace: (geo: string) => onSelect(GEO, geo) }
 
   return (
     <>
-      {choice.period !== undefined && asked === undefined && point !== undefined ? (
+      {choice.period !== undefined && choice.period !== point?.period && point !== undefined ? (
         <div className="mb-3">
           <Notice action={<Trans>Actualizează linkul</Trans>} onAction={() => choice.setPeriod(point.period)}>
             <Trans>
@@ -232,16 +238,15 @@ function Result({ dataset, row, choice, onSelect }: ResultProps) {
       {point === undefined ? null : (
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div aria-live="polite" className="min-w-0">
-            {place === undefined ? null : (
-              <p className="text-sm leading-5 font-semibold text-primary">{nameOf(GEO, place)}</p>
-            )}
+            {/* Seen in the place's own control, just above. */}
+            {place === undefined ? null : <p className="sr-only">{nameOf(GEO, place)}</p>}
             <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
               {point.value === null ? (
                 <span className="text-lg leading-10 font-medium text-muted-foreground">
                   <Trans>Fără valoare</Trans>
                 </span>
               ) : (
-                <span className="text-3xl leading-10 font-bold tracking-tight break-all">
+                <span className="text-3xl leading-10 font-bold tracking-tight break-all @3xl/comparison:text-4xl">
                   {formatDecimal(i18n, point.value)}
                 </span>
               )}
@@ -270,7 +275,7 @@ function Result({ dataset, row, choice, onSelect }: ResultProps) {
           >
             <PlacesMap {...shared} period={point.period} />
           </Suspense>
-        ) : valued.length === 0 || point === undefined ? (
+        ) : !readable.some((item) => item.value !== null) || point === undefined ? (
           <p className="flex h-40 items-center justify-center border-y text-sm text-muted-foreground">
             <Trans>Fără date</Trans>
           </p>
@@ -286,8 +291,11 @@ function Result({ dataset, row, choice, onSelect }: ResultProps) {
       </div>
 
       <Tabs
-        value={hasPlaces ? detail : 'table'}
-        onValueChange={(value) => setDetail(value === 'places' ? 'places' : 'table')}
+        value={detail === 'places' && !hasPlaces ? 'table' : detail}
+        onValueChange={(value) => {
+          const picked = DETAILS.find((option) => option === value)
+          if (picked) setDetail(picked)
+        }}
         className="mt-6"
       >
         <div className="border-b">
@@ -303,6 +311,9 @@ function Result({ dataset, row, choice, onSelect }: ResultProps) {
                 <Trans>Teritorii</Trans>
               </TabsTrigger>
             ) : null}
+            <TabsTrigger value="source" className={TAB}>
+              <Trans>Sursa</Trans>
+            </TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="table" className="mt-5">
@@ -325,6 +336,9 @@ function Result({ dataset, row, choice, onSelect }: ResultProps) {
               <PlacesList {...shared} period={point.period} />
             </Suspense>
           )}
+        </TabsContent>
+        <TabsContent value="source" className="mt-5 min-h-64">
+          {source}
         </TabsContent>
       </Tabs>
     </>

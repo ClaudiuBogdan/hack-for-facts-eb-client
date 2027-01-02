@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro'
+import { countryOf, isRegional, regionName } from './regions'
 import { Trans } from '@lingui/react/macro'
 import { useLingui } from '@lingui/react'
 import { useInfiniteQuery } from '@tanstack/react-query'
@@ -64,6 +66,9 @@ export function PlacesMap(props: PlacesProps) {
   if (places.isPending) return <Skeleton className="mx-auto h-88 max-w-xl @3xl/comparison:h-124" />
   if (places.isError) return <Failed onRetry={() => void places.refetch()} />
 
+  if (isRegional(props.dataset)) {
+    return <RegionsMap {...props} places={places.data.pages.flatMap((page) => page.places)} />
+  }
   const observations = places.data.pages
     .flatMap((page) => page.places)
     .filter(({ geo }) => isMember(geo))
@@ -95,6 +100,77 @@ export function PlacesMap(props: PlacesProps) {
       digits={digitsFor(values)}
       hint={<Trans>Alege o țară pentru a-i vedea seria.</Trans>}
     />
+  )
+}
+
+/** National outlines navigate the regional breakdown. Historical boundaries can overlap,
+ * so only the number of reporting regions is encoded on this map. */
+function RegionsMap({ places, period, unit, selection, onPlace }: PlacesProps & { readonly places: readonly Place[] }) {
+  const { i18n } = useLingui()
+  const byCountry = new Map<string, Place[]>()
+  for (const place of places) {
+    const code = countryOf(place.geo)
+    if (!code) continue
+    const list = byCountry.get(code) ?? []
+    list.push(place)
+    byCountry.set(code, list)
+  }
+  const selected = selection[GEO]
+  const country = countryOf(selected)
+  const name = country ? (codeName(GEO, country, i18n.locale) ?? country) : selected
+  const rows = country ? (byCountry.get(country) ?? []) : places.filter((p) => p.geo === selected)
+  const ranked = [...rows].sort(
+    (a, b) => (valueOf(b) ?? -Infinity) - (valueOf(a) ?? -Infinity) || a.geo.localeCompare(b.geo)
+  )
+  const observations = [...byCountry]
+    .filter(([code]) => isMember(code))
+    .map(([geo, regions]) => ({
+      geo,
+      year: 0,
+      flag: '',
+      value: regions.filter((region) => valueOf(region) !== null).length,
+    }))
+  const date = formatPeriod(i18n, period)
+  const heading = t`Număr de regiuni cu date în ${date}`
+  const choose = (code: string) => {
+    const entries = byCountry.get(code)
+    const first = entries?.find((p) => valueOf(p) !== null) ?? entries?.[0]
+    if (first && code !== country) onPlace(first.geo)
+  }
+  return (
+    <div className="grid items-start gap-5 @3xl/comparison:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div>
+        <h3 className="text-center text-sm font-semibold">{heading}</h3>
+        <StatesMap
+          series={{ observations }}
+          year={0}
+          peer={country && isMember(country) ? country : EU}
+          onChoose={choose}
+          canChooseHome
+          title={heading}
+          gradesDeficit={false}
+          unit={t`Număr de regiuni`}
+          format={String}
+          print={String}
+          digits={0}
+          hint={<Trans>Alege o țară de pe hartă pentru a vedea regiunile ei.</Trans>}
+        />
+      </div>
+      <section className="min-w-0">
+        <h3 className="border-b pb-2 text-sm font-semibold">
+          {name} · {date} <span className="font-normal text-muted-foreground">{unit}</span>
+        </h3>
+        <div className="max-h-112 overflow-y-auto">
+          <PlaceRows
+            places={ranked}
+            largest={Math.max(0, ...rows.map((row) => valueOf(row) ?? 0))}
+            selected={selected}
+            onPlace={onPlace}
+            local
+          />
+        </div>
+      </section>
+    </div>
   )
 }
 
@@ -157,18 +233,19 @@ export function PlacesList(props: PlacesProps) {
 
 interface PlaceRowsProps {
   readonly places: readonly Place[]
+  readonly local?: boolean
   readonly largest: number
   readonly selected: string | undefined
   readonly onPlace: (geo: string) => void
 }
 
-function PlaceRows({ places, largest, selected, onPlace }: PlaceRowsProps) {
+function PlaceRows({ places, largest, selected, onPlace, local }: PlaceRowsProps) {
   const { i18n } = useLingui()
   return (
     <ul className="mt-2 gap-x-10 @xl/list:columns-2 @4xl/list:columns-3">
       {places.map((place) => {
         const { geo, point } = place
-        const name = codeName(GEO, geo, i18n.locale)
+        const name = local ? regionName(geo) : codeName(GEO, geo, i18n.locale)
         const value = valueOf(place)
         return (
           <li key={geo} className="break-inside-avoid">

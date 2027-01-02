@@ -23,6 +23,7 @@ function formatStamp(i18n: I18n, stamp: string): string {
 export function DatasetFacts({ dataset }: { readonly dataset: Dataset }) {
   const { i18n } = useLingui()
   const { hasRomania, hasUnion, start, end } = dataset.metadata
+  const level = /\bNUTS\s*([123])\b/iu.exec(dataset.title)?.[1]
   return (
     <div className="space-y-3">
       <dl className="divide-y divide-border border-y border-border sm:grid sm:grid-cols-3 sm:gap-x-5 sm:divide-y-0 sm:py-5">
@@ -30,17 +31,25 @@ export function DatasetFacts({ dataset }: { readonly dataset: Dataset }) {
           <Period start={start && formatStamp(i18n, start)} end={end && formatStamp(i18n, end)} />
         </Fact>
         <Fact label={<Trans>Acoperire geografică</Trans>}>
-          <ul className="space-y-1.5">
-            <Coverage name={<Trans>România</Trans>} isPresent={hasRomania} />
-            <Coverage name={<Trans>UE-27</Trans>} isPresent={hasUnion} />
-          </ul>
+          {level ? (
+            <Trans>Regiuni NUTS {level}</Trans>
+          ) : (
+            <ul className="space-y-1.5">
+              <Coverage name={<Trans>România</Trans>} isPresent={hasRomania} />
+              <Coverage name={<Trans>UE-27</Trans>} isPresent={hasUnion} />
+            </ul>
+          )}
         </Fact>
         <Fact label={<Trans>Actualizat de Eurostat</Trans>}>
           {dataset.updated ? formatStamp(i18n, dataset.updated) : <Trans>Dată neprecizată</Trans>}
         </Fact>
       </dl>
       <p className="text-xs text-pretty text-muted-foreground">
-        <Trans>Unele valori pot lipsi chiar dacă țara și anul apar în set.</Trans>
+        {level ? (
+          <Trans>O regiune poate avea date chiar dacă lipsește totalul național.</Trans>
+        ) : (
+          <Trans>Unele valori pot lipsi chiar dacă țara și anul apar în set.</Trans>
+        )}
       </p>
     </div>
   )

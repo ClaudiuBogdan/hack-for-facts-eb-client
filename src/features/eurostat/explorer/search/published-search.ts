@@ -199,16 +199,24 @@ async function searchPublished({
 
 const NO_PRODUCTS: readonly Product[] = []
 
+interface PublishedSearch {
+  readonly text: string
+  readonly enabled: boolean
+  /** The publication the address of the main page pins. */
+  readonly pin?: string
+}
+
 /**
- * The datasets of the latest published catalogue that answer `text`; every dataset, when it is empty. The release of the
- * charts has no part in it. A list keeps the publication it started from, so its rows never move under the reader.
+ * The datasets of the latest published catalogue that answer `text`, or of the pinned one; every dataset, when it is
+ * empty. The release of the charts has no part in it. A list keeps the publication it started from, so its rows never
+ * move under the reader.
  */
-export function usePublishedSearch({ text, enabled }: { readonly text: string; readonly enabled: boolean }) {
+export function usePublishedSearch({ text, enabled, pin }: PublishedSearch) {
   const isSearchable = enabled && planOf(text).steps.length > 0
   const result = useInfiniteQuery({
-    queryKey: [...CATALOGUE_SEARCH_KEY, normalize(text)],
+    queryKey: [...CATALOGUE_SEARCH_KEY, normalize(text), pin ?? 'latest'],
     queryFn: isSearchable ? ({ pageParam, signal }) => searchPublished({ text, cursor: pageParam, signal }) : skipToken,
-    initialPageParam: START,
+    initialPageParam: pin === undefined ? START : { ...START, publication: pin },
     getNextPageParam: (last: ResultPage) => last.next,
     staleTime: Infinity,
     gcTime: KEPT_MS,

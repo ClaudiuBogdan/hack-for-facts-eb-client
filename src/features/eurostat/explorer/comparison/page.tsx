@@ -48,6 +48,7 @@ function Provenance({ retrieved }: { readonly retrieved: string }) {
  * tabs below, the ranking first. The chart and the map share the selection.
  */
 type DatasetView = {
+  readonly back: ReactNode
   readonly code: string
   readonly source: ReactNode
   readonly series: ReactNode
@@ -140,9 +141,11 @@ export function ExplorerPage({ dataset }: { readonly dataset?: DatasetView }) {
           className="flex scroll-mt-2 items-center justify-between gap-3 border-b py-1.5 @3xl/comparison:py-3"
         >
           <p className="flex min-w-0 flex-col gap-y-0.5 @3xl/comparison:flex-row @3xl/comparison:items-center @3xl/comparison:gap-x-3">
-            <span className="text-sm leading-5 font-semibold @5xl/comparison:text-base @5xl/comparison:leading-5">
-              <Trans>România în Europa</Trans>
-            </span>
+            {dataset?.back ?? (
+              <span className="text-sm leading-5 font-semibold @5xl/comparison:text-base @5xl/comparison:leading-5">
+                <Trans>România în Europa</Trans>
+              </span>
+            )}
             <span className="text-xs tracking-normal text-muted-foreground tabular-nums @3xl/comparison:border-l @3xl/comparison:border-foreground/25 @3xl/comparison:pl-3 @5xl/comparison:text-[13px]">
               {/* The narrowest phones have no room for the month's name on one line. */}
               <span className="@max-[23rem]/comparison:hidden">
