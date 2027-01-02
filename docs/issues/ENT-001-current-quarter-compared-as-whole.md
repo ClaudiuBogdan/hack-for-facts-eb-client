@@ -11,6 +11,9 @@ The owner's answer, relayed to this session by root (refactor-architecture), fro
 **"Leave for after go-live".** The quarter view keeps its current comparison badge for the launch. The fix below is
 taken up after go-live. Logged 2026-11-29 20:27 UTC.
 
+Asked again on 2 January 2027, with a repair written and read that compares a quarter only once it is whole and needs no new read: not
+taken up. The answer of 29 November stands, and the repair is not in the code.
+
 ## What happens
 
 The KPI cards on `/entities/<cui>` compare the selected period with the one before it: YoY for a year, QoQ for a quarter, MoM for

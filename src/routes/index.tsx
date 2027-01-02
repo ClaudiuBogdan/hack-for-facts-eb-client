@@ -6,7 +6,6 @@ import type { SeoLocale } from '@/lib/page-head'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { measureFromSearch, searchForMeasure } from '@/features/landing/lib/budget-map-measures'
 import { readAddressQuery, searchTermFromAddress, type AddressQuery } from '@/features/landing/lib/address-search-term'
-import { EARLY_COUNT_SCRIPT } from '@/features/landing/lib/early-count-script'
 import { LANDING_SEARCH_SHORTCUT_SCRIPT } from '@/features/landing/lib/search-shortcut-script'
 
 /**
@@ -37,8 +36,7 @@ export const Route = createFileRoute('/')({
       siteUrl: match.context?.siteUrl,
     }),
     // ⌘K is the search field's from the first paint, before the page's code has run (`search-shortcut-script.ts`).
-    // The figures on the first screen count from their first frame, not once that code has come (`early-count-script.ts`).
-    scripts: [{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }, { children: EARLY_COUNT_SCRIPT }],
+    scripts: [{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }],
   }),
 })
 

@@ -28,7 +28,6 @@ function model(sent: { readonly flagged?: string | null } = {}) {
   })
 }
 const titles = (rows: readonly { readonly title: string; readonly contractNumber?: string | null }[]) => rows.map((row) => row.title || row.contractNumber)
-const lastCell = (line: string) => line.slice(line.lastIndexOf(',') + 1)
 
 describe('a project whose title the API withholds, in the dashboard’s model', () => {
   it('keeps the title empty and says that it is withheld; a project without a title in the source says nothing', () => {
@@ -45,18 +44,21 @@ describe('a project whose title the API withholds, in the dashboard’s model', 
     expect(order('desc')).toEqual(['Bibliotecă', 'Ambulatoriu', 'C-withheld', 'C-absent'])
   })
 
-  it('leaves its title empty in the CSV and gives the reason in the last column, for it alone', () => {
+  it('leaves its title empty in the CSV and gives the reason in its own column, for it alone', () => {
     const lines = buildCsv(model().projects, { sortBy: 'title', sortOrder: 'asc' }, 'release-1').split('\r\n')
-    expect(lastCell(lines[0])).toBe('Title note')
+    const column = lines[0].split(',').indexOf('Title note')
+    expect(column).toBeGreaterThan(0)
     const note = 'The title is not shown because it may contain a person\'s name.'
-    expect(lines.filter((line) => line.endsWith(`,${note}`)).map((line) => line.split(',')[4])).toEqual(['C-withheld'])
+    expect(lines.filter((line) => line.split(',')[column] === note).map((line) => line.split(',')[4])).toEqual(['C-withheld'])
     expect(lines.find((line) => line.includes('C-withheld'))?.split(',')[6]).toBe('')
-    expect(lines.find((line) => line.includes('C-absent'))).toMatch(/,$/u)
+    expect(lines.find((line) => line.includes('C-absent'))?.split(',')[column]).toBe('')
   })
 
   it('adds no column to the CSV while the API has no flag', () => {
     flag.served = false
-    expect(lastCell(buildCsv(model({ flagged: null }).projects, {}, 'release-1').split('\r\n')[0])).toBe('Ce merită verificat')
+    const [header, ...rows] = buildCsv(model({ flagged: null }).projects, {}, 'release-1').split('\r\n')
+    expect(header).toMatch(/,Ce merită verificat,Data progresului financiar$/u)
+    expect(new Set(rows.map((row) => row.split(',').length))).toEqual(new Set([header.split(',').length]))
   })
 
   it('is matched by no emblematic project, which are found by words of the title', () => {

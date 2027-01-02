@@ -111,9 +111,10 @@ vi.mock('./base-filter/FilterRadioContainer', () => ({
 }))
 
 vi.mock('./base-filter/FilterContainer', () => ({
-  FilterContainer: ({ title, children }: { title: string; children: React.ReactNode }) => (
+  FilterContainer: ({ title, children, onClearAll }: { title: string; children: React.ReactNode; onClearAll?: () => void }) => (
     <div data-testid={`filter-container-${title}`}>
       <span>{title}</span>
+      <button data-testid={`clear-${title}`} onClick={onClearAll} />
       {children}
     </div>
   ),
@@ -269,6 +270,15 @@ describe('EntityAnalyticsFilter', () => {
       render(<EntityAnalyticsFilter />)
 
       expect(screen.getByTestId('filter-container-Period')).toBeInTheDocument()
+    })
+
+    it('takes an older link’s years out together with the period (ENT-004)', () => {
+      render(<EntityAnalyticsFilter />)
+
+      fireEvent.click(screen.getByTestId('clear-Period'))
+
+      // Strictly: a call without `reporting_years` would leave them in the address.
+      expect(mockSetFilter.mock.lastCall?.[0]).toStrictEqual({ report_period: undefined, reporting_years: undefined })
     })
 
     it('renders entities filter section', () => {

@@ -43149,6 +43149,10 @@ msgstr "the link to the CIF"
 msgid "Legătura cu CIF-ul"
 msgstr "Link to the CIF"
 
+#: src/features/court-audits/components/report-parts.tsx:35
+msgid "Legătura dintre raport și instituție o facem noi, după nume și județ; unde se poate, o verificăm cu codul fiscal din document."
+msgstr "We make the link between a report and an institution ourselves, by name and county; where possible, we check it against the fiscal code in the document."
+
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:49
 #~ msgid "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
 #~ msgstr "The link leads to the text for <0>{dated}</0> of {total}, each with the date of its form."

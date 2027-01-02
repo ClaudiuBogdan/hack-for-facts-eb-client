@@ -193,7 +193,7 @@ describe('LandingPage', () => {
     expect(wrapper?.classList).toContain(`min-[${MARGIN_FIELD_MIN_WIDTH_PX}px]:block`)
   })
 
-  it('ends the head script’s watch for figures once its own code runs', () => {
+  it('ends the early script’s watch for figures once its own code runs', () => {
     const watching = vi.fn()
     window.__earlyCount = watching
     render(<LandingPage />)
