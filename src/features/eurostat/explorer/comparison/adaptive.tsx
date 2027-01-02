@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react'
 import type { Loaded, Row } from '@/features/eurostat/dataset/series'
 import { getPlaces } from '@/features/eurostat/model'
@@ -11,7 +11,12 @@ import { showResult } from './focus'
 import { Graphic, type Choice } from './graphic'
 import { Answer } from './lead'
 
-interface AdaptiveRequest {
+export interface ChartMode {
+  readonly choice: Choice | null
+  readonly onChoice: (choice: Choice) => void
+}
+
+interface AdaptiveRequest extends ChartMode {
   readonly dataset: Loaded
   /** The series shown. Its place is the one compared. */
   readonly row: Row
@@ -45,10 +50,8 @@ interface Adaptive {
  * compared: the page then shows the series alone. It reads nothing from the network.
  */
 export function useAdaptive(request: AdaptiveRequest): Adaptive | null {
-  const { dataset, row, rows, period, unit, peer: asked, onPeer, onPeriod, onRank } = request
+  const { dataset, row, rows, period, unit, peer: asked, onPeer, onPeriod, onRank, choice, onChoice } = request
   const { i18n } = useLingui()
-  // Kept here, so a look at the map or another series does not undo it.
-  const [choice, setChoice] = useState<Choice | null>(null)
   const answer = useRef<HTMLDivElement>(null)
   // The lookups of the views are kept by these observations, so they must outlive a render.
   const compared = useMemo(() => compare(dataset, row, rows), [dataset, row, rows])
@@ -97,7 +100,7 @@ export function useAdaptive(request: AdaptiveRequest): Adaptive | null {
         <Answer {...shared} ref={answer} onPeer={pickPeer} onYear={pickYear} onRank={onRank} />
       </>
     ),
-    chart: <Graphic {...shared} choice={choice} onChoice={setChoice} onYear={pickYear} />,
+    chart: <Graphic {...shared} choice={choice} onChoice={onChoice} onYear={pickYear} />,
     map: hasStates ? <AdaptiveMap {...shared} defaultPeer={defaultPeer} onPeer={pickPeer} /> : null,
     rank: hasStates ? (
       <>

@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { Choice } from '@/features/eurostat/explorer/comparison/graphic'
 import { ViewSwitch } from '@/features/eurostat/explorer/comparison/view'
 import { DatasetHeading } from '../frame'
 import { SeriesUnavailable, type Filters, type Loaded, type Row } from '../series'
@@ -47,6 +48,7 @@ export function DatasetExplorer({ dataset, source }: DatasetExplorerProps) {
   // The dimension changed last is the one to keep when its new code has no series with the others.
   const [changed, setChanged] = useState<string | null>(null)
   // Kept here, so another series opens on the same part.
+  const [mode, setMode] = useState<Choice | null>(null)
   const [detail, setDetail] = useState<DetailId | null>(null)
   const series = useQuery({
     queryKey: [...keyOf(dataset), 'series', pins, range.from ?? null, range.to ?? null],
@@ -138,6 +140,7 @@ export function DatasetExplorer({ dataset, source }: DatasetExplorerProps) {
         />
       ) : (
         <Result
+          chartMode={{ choice: mode, onChoice: setMode }}
           dataset={dataset}
           row={row}
           point={point}

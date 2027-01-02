@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { codeName } from '@/features/eurostat/dataset/explore/codes'
 import { formatDecimal, formatShort } from '@/features/eurostat/dataset/explore/numbers'
 import { formatPeriod } from '@/features/eurostat/dataset/explore/periods'
-import { GEO } from '@/features/eurostat/dataset/explore/read'
+import { CHANGE_RATE, GEO } from '@/features/eurostat/dataset/explore/read'
 import type { Filters } from '@/features/eurostat/dataset/series'
 import { indexPoints, percentagePoints, type Measure } from '../labels'
 import type { Compared } from './adaptive-series'
@@ -11,13 +11,11 @@ import type { Compared } from './adaptive-series'
 /** What the unit says about a value and, above all, about the difference between two of them. */
 type Kind = 'percent' | 'points' | 'index' | 'amount'
 
-/** `PC_GDP`, `PCH_PRE`, `RCH_A_AVG`: shares and rates of change. */
-const PERCENT_CODE = /^(?:PC|PCH|RCH)(?:_|$)/u
-
 /** Read from the code and, where that says nothing, from the name in either language. */
 function kindOf(code: string, name: string): Kind {
-  if (/^(?:PP|PC_PNT)$/u.test(code) || /percentage point|punct(?:e)? procentual/iu.test(name)) return 'points'
-  if (PERCENT_CODE.test(code)) return 'percent'
+  if (/(?:^|_)(?:PP|PPCH|PC_PNT)(?:_|$)/u.test(code) || /percentage point|punct(?:e)? procentual/iu.test(name))
+    return 'points'
+  if (/^PC(?:_|$)/u.test(code) || CHANGE_RATE.test(code)) return 'percent'
   if (/=\s*100(?!\d)/u.test(name)) return 'index'
   return /%|^(?:percent|procent)/iu.test(name) ? 'percent' : 'amount'
 }

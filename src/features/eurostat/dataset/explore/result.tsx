@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { useLingui } from '@lingui/react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useAdaptive } from '@/features/eurostat/explorer/comparison/adaptive'
+import { useAdaptive, type ChartMode } from '@/features/eurostat/explorer/comparison/adaptive'
 import { Details, type Detail } from '@/features/eurostat/explorer/comparison/shell'
 import type { Loaded, Point, Row } from '../series'
 import { axisName, codeName } from './codes'
@@ -29,6 +29,7 @@ export type DetailId = 'rank' | 'evolution' | 'table' | 'places' | 'source'
 export type Coverage = 'none' | 'incomparable' | 'comparable'
 
 interface ResultProps {
+  readonly chartMode: ChartMode
   readonly dataset: Loaded
   readonly row: Row
   readonly choice: Selection
@@ -49,6 +50,7 @@ interface ResultProps {
  * have the same series, the figure, the graphics and the first tabs compare it with one of them.
  */
 export function Result({
+  chartMode,
   dataset,
   row,
   choice,
@@ -77,6 +79,7 @@ export function Result({
 
   const peers = usePeers(dataset, row, choice.range)
   const adaptive = useAdaptive({
+    ...chartMode,
     dataset,
     row,
     rows: peers.data,

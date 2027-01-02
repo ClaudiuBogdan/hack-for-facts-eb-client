@@ -22,8 +22,9 @@ const HOME = 'RO'
 /** Candidates for an opening or a nearby series. The API returns fewer when they are long. */
 const CANDIDATES = 20
 const PAGE = 100
-/** Two API pages hold every country and aggregate of a national dataset. */
+/** Read one bounded batch at a time. Regional tourism takes four full-size pages. */
 const PLACE_PAGES = 2
+const REGION_PAGES = 8
 
 /**
  * Sends the optional parameters and, when they are refused, asks once more without them. An older API does not take a
@@ -200,8 +201,8 @@ export async function readPlaces(
 ): Promise<{ readonly places: readonly Place[]; readonly next: number | null }> {
   const places: Place[] = []
   let next: number | null = after
-  // The comparison map must see the entire regional roster before computing counts.
-  const pageLimit = isRegional(dataset) ? (dataset.axes.find((a) => a.axis === GEO)?.count ?? 1) : PLACE_PAGES
+  // Lists can page through the results. Maps wait for the final batch before counting any places.
+  const pageLimit = isRegional(dataset) ? REGION_PAGES : PLACE_PAGES
   for (let page = 0; page < pageLimit && next !== null; page += 1) {
     const answer = await readRows(dataset, { filters, limit: PAGE, after: next, period }, signal)
     places.push(
@@ -213,7 +214,6 @@ export async function readPlaces(
     if (answer.next !== null && answer.next <= next) throw new Error('Eurostat pagination did not advance')
     next = answer.next
   }
-  if (next !== null && isRegional(dataset)) throw new Error('Incomplete Eurostat geography')
   return { places, next }
 }
 
@@ -245,15 +245,20 @@ export async function readAllRows(
 
 /** Code parts such as NAC and MNAC: amounts in each country's own currency. */
 const NATIONAL_CURRENCY = /(?:^|_)[BKMT]?NAC(?:_|$)/u
-/** Code parts such as I15 and I2015: an index of the country's own base year. */
-const BASE_YEAR_INDEX = /(?:^|_)I(?:\d{2}|\d{4})(?:_|$)/u
+/** Code parts such as I15, I2015 and PD20: an index of the country's own base year. */
+const BASE_YEAR_INDEX = /(?:^|_)(?:I|PD)(?:\d{2}|\d{4})(?:_|$)/u
 /** An index without its base in the code, purchasing power parities and exchange rates: each country has its own scale. */
 const OWN_SCALE = /(?:^|_)INX(?:_|$)|^(?:PPP|EXR)(?:_|$)/u
+
+/** Growth rates are comparable even when the underlying amounts use national currencies. */
+export const CHANGE_RATE = /(?:^|_)(?:PCH|RCH)(?:_|$)/u
 
 /** Whether the values of two places say anything side by side. */
 export const isComparable = (selection: Filters): boolean =>
   !Object.entries(selection).some(
-    ([axis, code]) => axis !== GEO && (NATIONAL_CURRENCY.test(code) || OWN_SCALE.test(code))
+    ([axis, code]) =>
+      axis !== GEO &&
+      (OWN_SCALE.test(code) || (NATIONAL_CURRENCY.test(code) && !(axis === 'unit' && CHANGE_RATE.test(code))))
   ) && !BASE_YEAR_INDEX.test(selection.unit ?? '')
 
 /** Groups of countries. They can contain the places listed beside them. */
