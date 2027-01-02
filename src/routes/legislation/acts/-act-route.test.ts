@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const NOT_FOUND = { notFound: true }
@@ -34,18 +35,18 @@ vi.mock('@/lib/logger', () => ({ createLogger: () => log, logger: log }))
 import { legalActDetailFixture } from '@/features/legal/mocks/fixtures/legal-act-detail'
 import { buildLegalActSeoSnapshot } from '@/features/legal/seo/legal-act-seo-snapshot'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
-import { isActQuotingAllowed } from '@/features/legal/lib/act-quoting'
 import { Route } from './$actId'
 
 type Head = { readonly meta?: readonly { readonly name?: string; readonly content?: string; readonly title?: string }[]; readonly links?: readonly { readonly rel: string; readonly href: string }[]; readonly scripts?: readonly unknown[] }
 type Options = {
   readonly beforeLoad: (input: { readonly params: { readonly actId: string }; readonly location?: { readonly search: object; readonly hash: string } }) => void
-  readonly loader: (input: { readonly params: { readonly actId: string }; readonly abortController: AbortController }) => Promise<unknown>
+  readonly loader: (input: { readonly params: { readonly actId: string }; readonly abortController: AbortController; readonly context: { readonly queryClient: QueryClient } }) => Promise<unknown>
   readonly headers: (input: { readonly loaderData?: unknown }) => Record<string, string>
   readonly head: (input: { readonly loaderData?: unknown; readonly match: { readonly context: { readonly locale: 'ro' | 'en'; readonly siteUrl?: string }; readonly search: object } }) => Head
 }
 const route = Route as unknown as Options
-const load = (actId: string, abortController = new AbortController()) => route.loader({ params: { actId }, abortController })
+const queryClient = new QueryClient()
+const load = (actId: string, abortController = new AbortController()) => route.loader({ params: { actId }, abortController, context: { queryClient } })
 const headOf = (loaderData: unknown, siteUrl = 'https://transparenta.eu') => route.head({ loaderData, match: { context: { locale: 'ro', siteUrl }, search: {} } })
 const robotsOf = (head: Head) => head.meta?.find((entry) => entry.name === 'robots')?.content
 const canonicalOf = (head: Head) => head.links?.filter((link) => link.rel === 'canonical') ?? []
@@ -73,6 +74,7 @@ const OPEN_READ = { indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind 
 const PERSON_MARKED_READ = { indexing: 'CLOSED', indexingReason: 'PERSON_MARKER', subject: 'privind pe Ion Popescu' }
 
 beforeEach(() => {
+  queryClient.clear()
   // The act page's limit is the code's default unless a test sets it: never the runner's environment.
   vi.stubEnv('LEGAL_ACT_SSR_DEADLINE_MS', '')
   ssr.server = false
@@ -162,10 +164,10 @@ describe('the act route status', () => {
     fetchLegalActAccess.mockResolvedValue({ indexing: 'CLOSED', indexingReason: 'COURT', subject: null })
     serverRender()
     await load('103525')
-    expect(isActQuotingAllowed('103525')).toBe(true)
+    expect(queryClient.getQueryCache().getAll()).toEqual([])
     ssr.server = false
     await load('103525')
-    expect(isActQuotingAllowed('103525')).toBe(false)
+    expect(queryClient.getQueryData(['legal', 'act-quoting', '103525'])).toBe(false)
   })
 
   it.each([

@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { createMemoryHistory, createRootRouteWithContext, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,13 +33,20 @@ async function openAct({ staleTime = 0 } = {}) {
   /** The loader's own code, which the build splits off: a test may hold it back. */
   let loaderCode: Promise<void> = Promise.resolve()
   const loader = ActRoute.options.loader as (input: never) => Promise<unknown>
-  const root = createRootRouteWithContext<{ readonly locale: string; readonly siteUrl: string }>()({ component: Outlet })
+  const queryClient = new QueryClient()
+  const root = createRootRouteWithContext<{ readonly queryClient: QueryClient; readonly locale: string; readonly siteUrl: string }>()({
+    component: () => (
+      <QueryClientProvider client={queryClient}>
+        <Outlet />
+      </QueryClientProvider>
+    ),
+  })
   const page = ActRoute.update({ id: '/legislation/acts/$actId', path: '/legislation/acts/$actId', getParentRoute: () => root, loader: async (input: never) => loaderCode.then(() => loader(input)) } as never).lazy(async () => ActLazyRoute)
   const other = createRoute({ getParentRoute: () => root, path: '/other', component: () => <p>other</p> })
   const router = createRouter({
     routeTree: root.addChildren([page as never, other]),
     history: createMemoryHistory({ initialEntries: ['/legislation/acts/1'] }),
-    context: { locale: 'ro', siteUrl: 'https://transparenta.eu' },
+    context: { queryClient, locale: 'ro', siteUrl: 'https://transparenta.eu' },
     parseSearch: parseRouterSearch,
     stringifySearch: stringifyAppSearch,
     defaultStaleTime: staleTime,

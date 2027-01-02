@@ -33,6 +33,8 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
+// The loader's word on quoting is the real router's test (`-act-route.router.test.tsx`): none here.
+vi.mock('@tanstack/react-query', () => ({ skipToken: Symbol('skip'), useQuery: () => ({ data: undefined }) }))
 vi.mock('@/features/legal/components/legal-act-page', () => ({
   LegalActPage: (props: Record<string, unknown>) => {
     pageProps(props)
