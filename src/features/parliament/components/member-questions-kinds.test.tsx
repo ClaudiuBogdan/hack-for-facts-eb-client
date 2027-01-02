@@ -14,7 +14,7 @@ const { MemberIntrebariTab } = await import('./member-intrebari-tab')
 
 const KINDS = ['political_declaration', 'question', 'interpellation', 'interpellation_pm', 'question_or_interpellation', 'un_tip_nou', null]
 /** A member as the API serves them: one entry of each kind it can hold, and one it does not name. */
-function show(chamber: 'senat' | 'camera', total: number, kinds: readonly (string | null)[] = KINDS) {
+function show(chamber: 'senat' | 'camera', total: number, kinds: readonly (string | null)[] = KINDS, declaredOn: readonly string[] = []) {
   const member = { memberId: chamber === 'senat' ? '1:2024:1' : '2:2024:1', firstName: 'Ion', lastName: 'Popescu', chamber } as unknown as ParliamentMember
   read.data = mapMemberProfile({
     mandateKey: member.memberId,
@@ -22,7 +22,7 @@ function show(chamber: 'senat' | 'camera', total: number, kinds: readonly (strin
     constituencyName: null,
     legislature: '2024',
     controlItems: { total, items: kinds.map((controlType, index) => ({ itemKey: `q-${index}`, controlType, title: `Titlul ${index}`, itemDate: '2026-11-12' })) },
-    declarations: [],
+    declarations: declaredOn.map((declarationDate) => ({ declarationType: 'interese', declarationDate, label: null, fileUrl: 'https://www.cdep.ro/d/1.pdf' })),
   })
   return member
 }
@@ -59,6 +59,14 @@ describe('the questions tab names what it lists', () => {
     expect(line(/^Întrebările și/u)).toBe('Întrebările și interpelările adresate de Ion Popescu instituțiilor responsabile.')
     expect(rows()).toEqual(['Întrebare · Depusă 12 noiembrie 2026', 'Interpelare · Depusă 12 noiembrie 2026'])
   })
+})
+
+it('says up to which day the declarations go, and why, over a list and over an empty one', () => {
+  const words = 'Aici apar declarațiile publicate până la 12 iunie 2025; de atunci, Camera Deputaților și Senatul nu mai sunt obligate să le publice pe site-urile lor.'
+  const { rerender } = render(<MemberIntereseTab member={show('camera', 0, [], ['2025-06-11'])} />)
+  expect(screen.getByText(words).compareDocumentPosition(screen.getByText(/^Înregistrată 11 iunie 2025/u))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  rerender(<MemberIntereseTab member={show('senat', 0, [])} />)
+  expect(screen.getByText(words)).toBeInTheDocument()
 })
 
 it('says of an empty list of declarations what we know: that our data holds none', () => {

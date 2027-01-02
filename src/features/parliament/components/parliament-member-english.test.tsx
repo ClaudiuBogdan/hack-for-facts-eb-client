@@ -382,6 +382,7 @@ describe('the member profile in English', () => {
     render(<MemberIntereseTab member={formerDeputy} />)
     expect(screen.getByRole('heading', { name: 'Declarations of interests' })).toBeInTheDocument()
     expect(screen.getByText('Registered 4 March 2026')).toBeInTheDocument()
+    expect(screen.getByText('This page lists the declarations published up to 12 June 2025; since then, the Chamber of Deputies and the Senate no longer have to publish them on their websites.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open the declaration' })).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
   })

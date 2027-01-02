@@ -10302,6 +10302,10 @@ msgstr "How many voted at the local elections, and the turnout at the presidenti
 msgid "Aici apar cele două tururi, cu candidații și ponderile lor."
 msgstr "The two rounds appear here, with the candidates and their shares."
 
+#: src/features/parliament/components/member-interese-tab.tsx:65
+msgid "Aici apar declarațiile publicate până la 12 iunie 2025; de atunci, Camera Deputaților și Senatul nu mai sunt obligate să le publice pe site-urile lor."
+msgstr "This page lists the declarations published up to 12 June 2025; since then, the Chamber of Deputies and the Senate no longer have to publish them on their websites."
+
 #: src/features/elections/front-door/components/front-door-bands.tsx:131
 msgid "Aici apar mandatele de primar, de consilier local și de consilier județean, pe partide."
 msgstr "The mayors, local councillors and county councillors by party appear here."
