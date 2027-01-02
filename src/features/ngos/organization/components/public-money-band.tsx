@@ -13,6 +13,7 @@ import type { CompanyProcurementRead } from '@/features/private-companies/lib/co
 import { count, dateText, moneyText, monthText } from '@/features/private-companies/lib/company-profile-format'
 import { institutionName } from '@/features/private-companies/lib/company-profile-text'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { NgoBuyerDirectRead, NgoPnrrProject, NgoPnrrRead } from '../public-money-api'
 import { institutionCode, publicMoneyBlocks, supplierFacts, type NgoPublicMoney, type Part } from '../public-money'
@@ -85,6 +86,7 @@ const projectWords = (total: number) => plural(total, { one: 'proiect PNRR', few
 
 /** The projects MIPE lists with the NGO as beneficiary: how many, the first few as served, and the PNRR page on its CUI. */
 function PnrrBlock({ cui, part }: { readonly cui: string; readonly part: Part<NgoPnrrRead> }) {
+  const language = useLinkLanguage()
   return (
     <section aria-labelledby="ngo-public-pnrr">
       <BlockHead>
@@ -107,6 +109,7 @@ function PnrrBlock({ cui, part }: { readonly cui: string; readonly part: Part<Ng
                 <Link
                   to="/pnrr/proiecte/$projectKey"
                   params={{ projectKey: project.projectKey }}
+                  search={language}
                   className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5', ROW_LINK_CLASS)}
                 >
                   <span className="min-w-0">
@@ -129,7 +132,7 @@ function PnrrBlock({ cui, part }: { readonly cui: string; readonly part: Part<Ng
           </ul>
           {part.value.projects.some(isWithheld) ? <WithheldTitleLegend className="mt-3 text-xs text-muted-foreground" /> : null}
           <div className="mt-3">
-            <Link to="/pnrr" search={{ view: 'projects', beneficiaryCui: cui }} className={OUT_LINK_CLASS}>
+            <Link to="/pnrr" search={{ view: 'projects', beneficiaryCui: cui, ...language }} className={OUT_LINK_CLASS}>
               <Trans>Proiectele PNRR ale organizației →</Trans>
             </Link>
           </div>
@@ -157,6 +160,7 @@ const recordWords = (value: number) =>
  * be read is said quietly, and alone it draws no link.
  */
 function SupplierBlock({ cui, part }: { readonly cui: string; readonly part: Part<CompanyProcurementRead> }) {
+  const language = useLinkLanguage()
   if (part.status === 'pending') return null
   const head = (
     <BlockHead>
@@ -223,7 +227,7 @@ function SupplierBlock({ cui, part }: { readonly cui: string; readonly part: Par
               return (
                 <li key={`${position}-${code ?? 'unlinked'}`}>
                   {code ? (
-                    <Link to="/procurement/institutions/$cui" params={{ cui: code }} className={cn(rowClass, ROW_LINK_CLASS)}>
+                    <Link to="/procurement/institutions/$cui" params={{ cui: code }} search={language} className={cn(rowClass, ROW_LINK_CLASS)}>
                       {content}
                     </Link>
                   ) : (
@@ -237,16 +241,16 @@ function SupplierBlock({ cui, part }: { readonly cui: string; readonly part: Par
       ) : null}
       {direct || contracts ? (
         <div className="mt-3 flex flex-col items-start">
-          <Link to="/procurement/suppliers/$cui" params={{ cui }} className={OUT_LINK_CLASS}>
+          <Link to="/procurement/suppliers/$cui" params={{ cui }} search={language} className={OUT_LINK_CLASS}>
             <Trans>Organizația ca furnizor al statului →</Trans>
           </Link>
           {contracts && isCaWinnerCode(cui) ? (
-            <Link to="/procurement/contract-awards/winners/$cui" params={{ cui }} className={OUT_LINK_CLASS}>
+            <Link to="/procurement/contract-awards/winners/$cui" params={{ cui }} search={language} className={OUT_LINK_CLASS}>
               <Trans>Contractele atribuite organizației →</Trans>
             </Link>
           ) : null}
           {direct ? (
-            <Link to="/procurement/analytics" search={supplierRecordsSearch(cui, null, 'direct')} className={OUT_LINK_CLASS}>
+            <Link to="/procurement/analytics" search={{ ...supplierRecordsSearch(cui, null, 'direct'), ...language }} className={OUT_LINK_CLASS}>
               <Trans>Achizițiile directe din {DIRECT_COMPARABLE_FROM} →</Trans>
             </Link>
           ) : null}
@@ -282,6 +286,7 @@ function BuyerBlock({ cui, part }: { readonly cui: string; readonly part: Part<N
 }
 
 function BuyerFigures({ cui, read }: { readonly cui: string; readonly read: NgoBuyerDirectRead }) {
+  const language = useLinkLanguage()
   const { purchases, counted, countedValue, years } = read
   const valued = count(counted)
   const all = count(purchases)
@@ -312,7 +317,7 @@ function BuyerFigures({ cui, read }: { readonly cui: string; readonly read: NgoB
         </p>
       ) : null}
       <div className="mt-3">
-        <Link to="/procurement/institutions/$cui" params={{ cui }} className={OUT_LINK_CLASS}>
+        <Link to="/procurement/institutions/$cui" params={{ cui }} search={language} className={OUT_LINK_CLASS}>
           <Trans>Organizația ca cumpărător →</Trans>
         </Link>
       </div>

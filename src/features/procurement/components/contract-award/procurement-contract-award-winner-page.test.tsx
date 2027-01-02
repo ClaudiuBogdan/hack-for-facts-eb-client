@@ -97,6 +97,16 @@ describe('ProcurementContractAwardWinnerPage', () => {
     expect(read.mock.calls[0]?.[0]).toMatchObject({ year: 2024 })
   })
 
+  it('opens the supplier’s page on the year shown, when that page has it', async () => {
+    const disclosed = found(rawWinnerAwards({ summary: { winner: { order: null, displayKind: 'company', fiscalCode: WINNER_CODE, name: 'CONSTRUCT TEST SRL', disclosed: true } } }))
+    for (const [year, search] of [[2017, '{}'], [2018, '{"year":2018}']] as const) {
+      read.mockResolvedValue(disclosed)
+      const { unmount } = render(page({ year }))
+      expect(await screen.findByRole('link', { name: 'Achizițiile directe ale firmei' })).toHaveAttribute('data-search', search)
+      unmount()
+    }
+  })
+
   it('keeps an English reader in English on every way out of the page', async () => {
     language.locale = 'en'
     read.mockResolvedValue(

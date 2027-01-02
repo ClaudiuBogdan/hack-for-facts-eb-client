@@ -8,6 +8,7 @@ import { createTestQueryClient } from '@/test/test-utils'
 import type { RawCaWinner } from '../../api/graphql/procurement-contract-award-queries'
 import { mapContractAward } from '../../lib/contract-award-model'
 import { rawAward, RECORD_ID } from '../../lib/contract-award.fixture'
+import { SEAP_WHOLE_YEAR } from '../../lib/direct-years'
 import { ProcurementContractAwardPage, type ProcurementContractAwardInitialData } from './procurement-contract-award-page'
 
 const navigate = vi.hoisted(() => vi.fn(() => Promise.resolve()))
@@ -342,6 +343,24 @@ describe('ProcurementContractAwardPage', () => {
     render(page({ id: RECORD_ID, read: found() }))
     expect(await screen.findByRole('button', { name: 'cu 4 oferte: 5 contracte, acest contract' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'cu 10 oferte sau mai multe: 2 contracte' })).toBeInTheDocument()
+  })
+
+  it('opens each party on the award’s year, when the party’s page has it', async () => {
+    const winners = [
+      { order: 1, displayKind: 'company', fiscalCode: '14837428', name: 'CONSTRUCT TEST SRL', disclosed: true },
+      { order: 2, displayKind: 'company', fiscalCode: '14837429', name: 'ALT TEST SRL', disclosed: false },
+    ]
+    const searches = (href: string) => [...new Set([...document.querySelectorAll<HTMLAnchorElement>(`a[href="${href}"]`)].map((link) => link.dataset['search']))]
+    // A supplier's page starts in 2018; no page goes past the year after the last whole one. The institution is linked from the trail too.
+    const next = SEAP_WHOLE_YEAR + 1
+    for (const [year, supplier, others] of [[2017, '{}', '{"year":2017}'], [2018, '{"year":2018}', '{"year":2018}'], [next, `{"year":${next}}`, `{"year":${next}}`], [next + 1, '{}', '{}']] as const) {
+      const awardDay = `${year}-03-08`
+      const { unmount } = render(page({ id: RECORD_ID, read: found(rawAward({ record: { awardDay, winnerCount: 2, winners } })) }))
+      expect(searches('/procurement/suppliers/14837428')).toEqual([supplier])
+      expect(searches('/procurement/contract-awards/winners/14837429')).toEqual([others])
+      expect(searches('/procurement/institutions/4364446')).toEqual([others])
+      unmount()
+    }
   })
 
   it('keeps an English reader in English on every way out of the page', async () => {

@@ -4,7 +4,8 @@ import { cpvDivisionLabelEn, cpvDivisionLabelRo } from './cpv-labels'
 import { cpvKey, type DpLabel, type DpNames } from './direct-purchase-model'
 import { toElicitatieClientUrl } from './elicitatie-client-url'
 import { addFirm, firmKey, isShortenedName, nameKey } from './firm-merge'
-import { DIRECT_COMPARABLE_FROM, homeYear, isUnpublishedProcedure, tidyName, tidyTitle } from './home-model'
+import { homeYear, isUnpublishedProcedure, tidyName, tidyTitle } from './home-model'
+import { linkedYear } from './profile-period'
 
 /**
  * One contract award's page (`/procurement/contracts/$id`, `design.md` §17),
@@ -673,8 +674,7 @@ export function contractSheetOf(read: ContractRead): ContractSheet {
 
 /** The year a party's procurement page opens on: the contract's, when the pages have it; else their default. */
 export function linkYearOf(sheet: Pick<ContractSheet, 'date'>, latest: number = homeYear()): number | undefined {
-  const year = sheet.date ? Number(sheet.date.slice(0, 4)) : null
-  return year !== null && year >= DIRECT_COMPARABLE_FROM && year <= latest + 1 ? year : undefined
+  return linkedYear('supplier', sheet.date ? Number(sheet.date.slice(0, 4)) : null, latest)
 }
 
 // ──────────────────────────────────────────────────────────── the context ──

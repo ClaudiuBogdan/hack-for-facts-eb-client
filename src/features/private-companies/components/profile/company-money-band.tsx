@@ -453,7 +453,7 @@ function ContractsDetail({
         <p className="text-xs text-muted-foreground">
           <Trans>Cele mai recente</Trans>
         </p>
-        <RecentRecords records={contracts.recent} className="mt-4" />
+        <RecentRecords records={contracts.recent} language={language} className="mt-4" />
         {cui ? <ProcurementLinks cui={cui} grain="contracte" language={language} className="mt-3" /> : null}
       </div>
     </div>
@@ -483,11 +483,11 @@ function ProcurementLinks({
   return (
     <div className={cn('flex flex-col items-start', className)}>
       {grain === 'contracte' ? (
-        <Link to="/procurement/contract-awards/winners/$cui" params={{ cui }} className={OUT_LINK_CLASS}>
+        <Link to="/procurement/contract-awards/winners/$cui" params={{ cui }} search={language} className={OUT_LINK_CLASS}>
           <Trans>Contractele atribuite firmei →</Trans>
         </Link>
       ) : (
-        <Link to="/procurement/analytics" search={supplierRecordsSearch(cui, null, 'direct')} className={OUT_LINK_CLASS}>
+        <Link to="/procurement/analytics" search={{ ...supplierRecordsSearch(cui, null, 'direct'), ...language }} className={OUT_LINK_CLASS}>
           <Trans>Achizițiile directe ale firmei din {from} →</Trans>
         </Link>
       )}
@@ -606,10 +606,10 @@ function CategoryList({ direct, className }: { readonly direct: CompanyDirectRea
   )
 }
 
-/** A record's page; a direct purchase's keeps the page's language, a contract award's address stays bare. */
+/** A record's page, in the page's language. */
 function recordLink(record: ProcurementRecordRow, language: LinkLanguage) {
   return record.grain === 'contract'
-    ? ({ to: '/procurement/contract-awards/$id', params: { id: record.id } } as const)
+    ? ({ to: '/procurement/contract-awards/$id', params: { id: record.id }, search: language } as const)
     : ({ to: '/procurement/direct-acquisitions/$id', params: { id: record.id }, search: language } as const)
 }
 
@@ -621,7 +621,7 @@ function RecentRecords({
 }: {
   readonly records: readonly ProcurementRecordRow[]
   readonly limit?: number
-  readonly language?: LinkLanguage
+  readonly language: LinkLanguage
   readonly className?: string
 }) {
   const shown = records.slice(0, limit)

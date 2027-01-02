@@ -1,3 +1,4 @@
+import { SEAP_WHOLE_YEAR } from './direct-years'
 import { DIRECT_COMPARABLE_FROM } from './home-model'
 
 /**
@@ -102,6 +103,22 @@ export function recentWindow(cutoff: Cutoff | null): { readonly from: string; re
  */
 export function periodChoice(requested: number | undefined, latest: number, first: number = DIRECT_COMPARABLE_FROM): PeriodChoice {
   return requested !== undefined && Number.isInteger(requested) && requested >= first && requested <= latest + 1 ? requested : RECENT
+}
+
+/**
+ * The year a link to a party's page keeps: one that page has, else none — it would open on its last twelve months
+ * under an address that names a year. A supplier's page starts in 2018; an institution's, and a winner's list of
+ * contract awards, go back to the awards' own first year.
+ */
+export function linkedYear(to: 'supplier' | 'institution' | 'winner', year: number | null | undefined, latest: number = SEAP_WHOLE_YEAR): number | undefined {
+  if (year === null || year === undefined || !Number.isInteger(year) || year > latest + 1) return undefined
+  return to === 'supplier' && year < DIRECT_COMPARABLE_FROM ? undefined : year
+}
+
+/** `linkedYear` as a link's search: the year, or nothing. */
+export function linkedYearSearch(to: Parameters<typeof linkedYear>[0], asked: number | null | undefined): { readonly year?: number } {
+  const year = linkedYear(to, asked)
+  return year === undefined ? {} : { year }
 }
 
 /**

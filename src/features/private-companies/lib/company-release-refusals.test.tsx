@@ -36,6 +36,7 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: 'ro' } }]),
   useSearch: () => router.search,
   useNavigate: () => router.navigate,
   Link: ({ children, to, className }: { readonly children: ReactNode; readonly to: string; readonly className?: string }) => (

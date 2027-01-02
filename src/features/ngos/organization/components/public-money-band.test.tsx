@@ -18,8 +18,11 @@ vi.mock('@/lib/graphql/graphql-client', () => ({
     return Promise.resolve(graphql.answer)
   },
 }))
+/** The language of the page's address: Romanian unless a test says otherwise. */
+const address = vi.hoisted(() => ({ locale: 'ro' }))
 // A link as its address: the route, its params and its search, so a test reads where it leads.
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: address.locale } }]),
   Link: ({ children, to, params, search, className }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: unknown; readonly className?: string }) => (
     <a href={Object.entries(params ?? {}).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)} data-search={search === undefined ? undefined : JSON.stringify(search)} className={className}>
       {children}
@@ -56,6 +59,10 @@ const ALL: NgoPublicMoney = { pnrr: { status: 'ready', value: PNRR }, supplier: 
 
 const block = (name: string) => screen.getByRole('region', { name })
 const linkTo = (container: HTMLElement, name: RegExp) => within(container).getByRole('link', { name })
+
+beforeEach(() => {
+  address.locale = 'ro'
+})
 
 describe('publicMoneyBlocks', () => {
   it('draws a source only once it lists records, or failed — never while pending, never for none', () => {
@@ -136,6 +143,17 @@ describe('NgoPublicMoneyBand', () => {
     // The years the purchases span, as the API groups them: the institution page opens on the last 12 months.
     expect(within(buyer).getByText('Achizițiile directe ale organizației în SEAP, 2023–2026.')).toBeInTheDocument()
     expect(linkTo(buyer, /Organizația ca cumpărător/)).toHaveAttribute('href', `/procurement/institutions/${CUI}`)
+  })
+
+  it('keeps an English reader in English on every link, and adds nothing to a Romanian one', () => {
+    const searches = () => screen.getAllByRole('link').map((link) => JSON.parse(link.getAttribute('data-search') ?? '{}') as Record<string, unknown>)
+    const romanian = render(<NgoPublicMoneyBand cui={CUI} money={ALL} />)
+    expect(searches().some((search) => 'lang' in search)).toBe(false)
+    romanian.unmount()
+    address.locale = 'en'
+    render(<NgoPublicMoneyBand cui={CUI} money={ALL} />)
+    expect(searches().length).toBeGreaterThan(6)
+    expect(searches().every((search) => search.lang === 'en')).toBe(true)
   })
 
   it('never links or prints a 13-digit code, and a value-ranked row with no amount shows no figure (privacy, owner 30 November 2026)', () => {

@@ -37,6 +37,7 @@ vi.mock('../public-money', async (importOriginal) => {
   }
 })
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: 'ro' } }]),
   Link: ({ children, to, search: _search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: unknown }) => (
     <a href={to} {...props}>
       {children}

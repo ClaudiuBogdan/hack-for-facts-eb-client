@@ -23,6 +23,7 @@ import { SEAP_WHOLE_YEAR } from '../../lib/direct-years'
 import { categoryOfCode } from '../../lib/home-categories'
 import { countText, dayText } from '../../lib/home-format'
 import { buildContractAwardWinnerDocumentTitle } from '../../lib/procurement-page-titles'
+import { linkedYearSearch } from '../../lib/profile-period'
 import { PageRefused, Pager } from './award-list'
 import { CaPartyName } from './contract-award-party'
 
@@ -90,7 +91,7 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
           <Link
             to="/procurement/suppliers/$cui"
             params={{ cui: supplier.code }}
-            search={{ ...(year === null ? {} : { year }), ...language }}
+            search={{ ...linkedYearSearch('supplier', year), ...language }}
             className="mt-2 inline-block text-sm font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
           >
             <Trans>Achizițiile directe ale firmei</Trans>
