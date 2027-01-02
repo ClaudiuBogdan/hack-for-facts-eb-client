@@ -5,7 +5,7 @@ import { getUserLocale } from '@/lib/utils'
  * (PNRR-X7XQ). When a new list brings newer ones, the website needs a release
  * with their date before that list is served.
  */
-const PAID_PERCENTAGES_AS_OF = '2025-10-31'
+export const PAID_PERCENTAGES_AS_OF = '2025-10-31'
 
 /** "October 2025": the month at whose end the financial percentages stand. */
 export function getPaidMonth(): string {

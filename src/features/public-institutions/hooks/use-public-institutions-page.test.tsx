@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { EntityAnalyticsAddressContext } from '@/hooks/useEntityAnalyticsFilter'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import type { EntityAnalyticsDataPoint } from '@/schemas/entity-analytics'
+import { createDefaultExecutionYearReportPeriod, DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
 
 /**
  * The page's ranking under the paging rule (owner, 1 December 2026): the
@@ -76,6 +77,7 @@ vi.mock('@/lib/api/entity-analytics', async (importOriginal) => ({
 
 const { usePublicInstitutionsPage } = await import('./use-public-institutions-page')
 const { yearPeriod } = await import('../lib/public-institutions-selection')
+const { fetchEntityAnalytics } = await import('@/lib/api/entity-analytics')
 
 function renderPage(search: Record<string, unknown>) {
   const client = createTestQueryClient()
@@ -133,6 +135,16 @@ describe('usePublicInstitutionsPage and the paging rule', () => {
     expect(result.current.ranking.isError).toBe(false)
     // Refused once, never retried.
     expect(api.offsets.filter((offset) => offset === 50)).toHaveLength(1)
+  })
+})
+
+describe('usePublicInstitutionsPage and a period taken out (ENT-004)', () => {
+  it('reads the year the page opens on, and the headline names it: never a sum of all the years', async () => {
+    const { result } = renderPage({ filter: { account_category: 'ch' } })
+    await waitFor(() => expect(result.current.ranking.data).toBeDefined())
+    expect(vi.mocked(fetchEntityAnalytics).mock.lastCall?.[0].filter.report_period).toEqual(createDefaultExecutionYearReportPeriod())
+    expect(result.current.selection.year).toBe(DEFAULT_SELECTED_YEAR)
+    expect(result.current.sentence).toContain(String(DEFAULT_SELECTED_YEAR))
   })
 })
 

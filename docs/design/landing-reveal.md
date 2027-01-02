@@ -104,15 +104,28 @@ installed.
 
 A block on screen at load is never hidden, but until 2 January 2027 its figures
 still counted once the page had hydrated: drawn true at 0.5 s, back to zero at
-about 1 s, true again a second later. Readers saw a flicker. Now the landing's
-head starts them in the first frame that shows them
+about 1 s, true again a second later. Readers saw a flicker. Now a short script
+starts them in the first frame that shows them
 (`features/landing/lib/early-count-script.ts`), and the page's code finds them
 done. A label on the first screen that used to scramble stays as it is.
+
+Every page whose figures count does the same: `SmearFilters` (`count-up.tsx`),
+which such a page draws once ahead of its figures, sends the script with the
+server's page. A page whose figures stand still does not draw it.
 
 The script waits for the frame rather than standing beside the figures: placed
 there it measured them while the document was still arriving, which made the
 browser lay out half a page, and the page was ready 0.2 s later (1.65 s for
-1.45 s on a desktop, five rounds). From the head it costs nothing measurable.
+1.45 s on a desktop, five rounds). Asking for every frame until the document had
+come was not free either: the page was laid out three or four times before its
+first picture, 20 ms later on the landing and 45 ms on a company's page. It now
+asks for a frame only when more of a figure has come: no difference on the
+landing, 20 ms on a company's page, within the spread of nine traces each.
+
+On a page reached by a click inside the site there is no script: the page's code
+starts the figures. They stand at zero from the moment they are started, not only
+from their turn, so the true number is seen for under a tenth of a second instead
+of up to four.
 
 ## Shape
 

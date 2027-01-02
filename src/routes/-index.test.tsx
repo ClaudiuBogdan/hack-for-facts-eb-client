@@ -132,13 +132,12 @@ describe('Index route', () => {
     expect(head({ match: { search: {}, context: { locale: 'en' } } }).links).toContainEqual({ rel: 'canonical', href: 'https://transparenta.eu/?lang=en' })
   })
 
-  it('carries the early ⌘K and the early count-up in the landing’s head, for the moments before its code runs', async () => {
+  it('carries the early ⌘K in the landing’s head, for the moments before its code runs', async () => {
     const { Route } = await import('./index')
-    const { EARLY_COUNT_SCRIPT } = await import('@/features/landing/lib/early-count-script')
     const { LANDING_SEARCH_SHORTCUT_SCRIPT } = await import('@/features/landing/lib/search-shortcut-script')
     const head = Route.options.head as (context: { match: { search: Record<string, unknown>; context?: { locale?: string } } }) => { scripts?: unknown[] }
-    expect(head({ match: { search: {} } }).scripts).toEqual([{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }, { children: EARLY_COUNT_SCRIPT }])
-    expect(head({ match: { search: { q: 'primaria' } } }).scripts).toEqual([{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }, { children: EARLY_COUNT_SCRIPT }])
+    expect(head({ match: { search: {} } }).scripts).toEqual([{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }])
+    expect(head({ match: { search: { q: 'primaria' } } }).scripts).toEqual([{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }])
   })
 
   it('starts the search’s combobox as the landing’s code arrives, and only for a document on the landing', async () => {

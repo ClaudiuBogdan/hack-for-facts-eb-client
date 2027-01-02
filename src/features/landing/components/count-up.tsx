@@ -1,7 +1,8 @@
 /* eslint-disable react-refresh/only-export-components -- the styles component
    and the hook that drives it are one contract; splitting them would let the
    CSS and the attribute state machine drift apart. */
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
+import { EARLY_COUNT_SCRIPT, retireEarlyCount } from '@/features/landing/lib/early-count-script'
 import { formatValue, type NumberLocale } from '@/features/landing/lib/national-facts'
 
 /**
@@ -176,8 +177,7 @@ function tick(now: number) {
     lastTick = now
     for (const job of running) {
       const progress = (now - job.start) / DURATION_MS
-      // Waiting out the stagger. The real figure is already on screen and stays
-      // there, so a queued cell reads as untouched rather than as a zero.
+      // Waiting out the stagger, at the zero it was started from.
       if (progress < 0) continue
       if (progress >= 1) {
         settle(job)
@@ -272,14 +272,17 @@ export function prepareCountUp(block: Element): ((delay: number) => void) | unde
       // rather than as a number arriving.
       element.style.textAlign = 'right'
 
-      running.add({
+      const job: Job = {
         element,
         target,
         digits,
         locale: element.dataset.countLocale === 'en' ? 'en' : 'ro',
         start: now + delay,
         slots,
-      })
+      }
+      running.add(job)
+      // At zero from here, not only from its turn: a reader who sees the figure while it waits would see it fall.
+      paintSlots(job, formatValue(0, digits, job.locale), 0)
     }
     if (running.size > 0 && frame === 0) frame = requestAnimationFrame(tick)
   }
@@ -291,13 +294,31 @@ export function countUpWithin(block: Element, delay: number) {
 }
 
 /**
- * The smear ladder, rendered once for the page.
+ * What a page whose figures count renders once, ahead of them: the blur they
+ * count in, and the script that starts those on the first screen before the
+ * page's code has come (`lib/early-count-script.ts`).
+ *
+ * The script goes out with the server's page only, and first takes itself out:
+ * React then finds here exactly what it draws itself.
+ */
+export function SmearFilters() {
+  useEffect(retireEarlyCount, [])
+  return (
+    <>
+      {typeof window === 'undefined' ? <script dangerouslySetInnerHTML={{ __html: `document.currentScript.remove();${EARLY_COUNT_SCRIPT}` }} /> : null}
+      <SmearLadder />
+    </>
+  )
+}
+
+/**
+ * The smear ladder.
  *
  * One filter per step rather than per figure: the steps are fixed, so twenty
  * digits across four cells share five filters, and a digit changing speed is a
  * style change rather than a filter-graph mutation.
  */
-export function SmearFilters() {
+function SmearLadder() {
   return (
     <svg aria-hidden="true" width="0" height="0" className="absolute">
       <defs>
@@ -355,7 +376,9 @@ export function CountUpValue({
   return (
     <>
       <span className="sr-only">{text}</span>
+      {/* A figure that changes gets new slots: what still counts the old one then writes to slots no longer shown. */}
       <span
+        key={text}
         aria-hidden="true"
         data-count=""
         data-count-value={value}
@@ -367,7 +390,7 @@ export function CountUpValue({
          * Split into slots on the server, holding the real figure, so the split
          * costs nothing at trigger time and a reader without JavaScript sees
          * exactly the same number — just spelled one span per character.
-         * A figure on the landing's first screen may already be counting when
+         * A figure on the first screen may already be counting when
          * React takes the page over (`lib/early-count-script.ts`): the digit it
          * finds is then not the one it would write, and is right all the same,
          * as is the mark on the figure that says it has been started.

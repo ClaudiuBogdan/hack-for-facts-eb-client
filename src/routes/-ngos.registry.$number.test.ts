@@ -4,6 +4,9 @@ import { BLANC, FUNKY } from '@/features/ngos/organization/test/fixtures'
 const api = vi.hoisted(() => ({ fetchNgoRegistryProfile: vi.fn() }))
 vi.mock('@/features/ngos/organization/api', () => api)
 vi.mock('@/features/ngos/organization/head', () => ({ buildNgoProfileHead: vi.fn(() => ({ meta: [{ title: 'profile' }] })) }))
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: Record<string, unknown>) => ({ ...options, options }),
   notFound: () => ({ notFound: true }),
@@ -22,6 +25,16 @@ const route = async () => ((await import('./ngos.registry.$number')) as unknown 
 const load = async (number: string, search: Record<string, unknown> = {}) =>
   (await route()).loader({ params: { number }, deps: { search }, abortController: new AbortController() })
 const settled = (promise: Promise<unknown>) => promise.then((value) => ({ value }), (error: unknown) => ({ error }))
+/** Runs `body` with `globalThis.window` removed: the loader takes its server branch. */
+async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
+  const realWindow = globalThis.window
+  Reflect.deleteProperty(globalThis, 'window')
+  try {
+    return await body()
+  } finally {
+    Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
+  }
+}
 
 describe('the registry-number profile route’s loader', () => {
   beforeEach(() => api.fetchNgoRegistryProfile.mockReset())
@@ -61,9 +74,15 @@ describe('the registry-number profile route’s loader', () => {
     expect(api.fetchNgoRegistryProfile).toHaveBeenCalledTimes(1)
   })
 
-  it('lets a failure through to the error page', async () => {
+  it('in the browser, lets a failure through to the error page', async () => {
     api.fetchNgoRegistryProfile.mockRejectedValueOnce(new Error('503'))
     expect(await settled(load('1-A-122'))).toMatchObject({ error: { message: '503' } })
+  })
+
+  it('on the server, marks a read that fails as unread and answers 503', async () => {
+    api.fetchNgoRegistryProfile.mockRejectedValueOnce(new Error('the API is away'))
+    expect(await asServerRender(() => load('1-A-122'))).toEqual({ recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
   })
 })
 

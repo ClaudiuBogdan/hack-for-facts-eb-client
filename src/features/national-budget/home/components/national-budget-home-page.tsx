@@ -1,8 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 
 import { RevealStyles } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
-import { SmearFilters, stopCounting } from '@/features/landing/components/count-up'
 import { BandRead } from '@/features/national-budget/analytics/components/analytics-parts'
 import { t } from '@lingui/core/macro'
 import { useHomePrefetch, useUnfinishedYears } from '../hooks/use-home-data'
@@ -76,12 +75,9 @@ function Prefetch() {
 export function NationalBudgetHomePage() {
   const heroRef = useRef<HTMLDivElement>(null)
   const heroVisible = useInView(heroRef)
-  // The count-up driver is module state; an unmount mid-flight would leave it ticking against nodes that are gone.
-  useEffect(() => () => stopCounting(), [])
   return (
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <RevealStyles />
-      <SmearFilters />
       <YearNotice />
       {/* A read that fails here fails quietly: the sections read again and say it themselves. */}
       <BandRead fallback={null} quiet={null}>
