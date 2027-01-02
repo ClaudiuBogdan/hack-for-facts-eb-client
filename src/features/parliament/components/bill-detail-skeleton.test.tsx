@@ -102,7 +102,7 @@ describe('BillDetailSkeleton', () => {
       screen.getByRole('heading', { name: 'Stadiu curent' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Etapa curentă')).toBeInTheDocument()
-    expect(screen.getByText('Localizare')).toBeInTheDocument()
+    expect(screen.queryByText('Localizare')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Inițiator' })).toBeInTheDocument()
   })
 

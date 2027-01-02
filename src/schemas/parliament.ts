@@ -424,6 +424,8 @@ export const ParliamentVoteSummarySchema = z.object({
   outcome: VoteOutcomeSchema,
   outcomeLabel: z.string(),
   tally: ParliamentVoteTallySchema,
+  /** Set when the source published no counts for and against: `tally` then holds zeroes, and the page prints a dash. */
+  tallyMissing: z.boolean().optional(),
   relatedBillId: z.string().optional(),
   /** Exact official cdep.ro / senat.ro vote page, when the source provides one. */
   sourceUrl: z.string().url().optional(),
@@ -479,6 +481,8 @@ export const ParliamentVoteBillLinkSchema = z.object({
   billNumber: z.string().optional(),
   billTitle: z.string().optional(),
   role: z.string().optional(),
+  /** Every record of the same bill, this one included: a vote is linked to each of them. */
+  dossierBillIds: z.array(z.string()).optional(),
 });
 export type ParliamentVoteBillLink = z.infer<
   typeof ParliamentVoteBillLinkSchema

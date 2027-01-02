@@ -93,7 +93,8 @@ export function BillDetailHero({ bill }: Props) {
           </h1>
           <p className="mt-3 text-base font-bold text-white">{getBillTypeLabel(bill.billType)}</p>
           <p className="mt-3 text-base text-white/90">
-            {bill.originatingChamber === 'camera' ? t`Inițiat în Camera Deputaților` : t`Inițiat în Senat`} · {bill.number}
+            {/* The bill's own numbers, and no chamber it started in: that was a guess from the number, and often wrong. */}
+            {bill.references && bill.references.length > 1 ? bill.references.join(' · ') : bill.number}
           </p>
           {/* A bill the source dated nowhere has no date: nothing is printed (never a made-up one). */}
           {updated ? (

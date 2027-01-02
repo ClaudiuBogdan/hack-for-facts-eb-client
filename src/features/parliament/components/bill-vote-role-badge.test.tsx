@@ -271,18 +271,16 @@ describe('VoteChamberVoteCard — bill context', () => {
     ).toHaveLength(2)
   })
 
-  it('keeps the accent on the DIVISION result, and explains it in words', () => {
-    // The bar is the tally's colour on every surface — 101 to 1 carried, so it
-    // is green. What that majority did to the bill is said, not coloured.
+  it('has no coloured edge for the count, and explains it in words', () => {
+    // More „for" than „against" can still miss the majority a law needs (owner, 2 Jan 2027): a green card beside it would
+    // say „adopted". What the vote did to the bill is said in words.
     const { container } = render(
       <VoteChamberVoteCard
         vote={senateFinalRejection}
         billContext={{ linkRole: 'final_rejection' }}
       />,
     )
-    expect(
-      container.querySelector('span.bg-parliament-commons'),
-    ).toBeInTheDocument()
+    expect(container.querySelector('[class*="bg-parliament-commons"], [class*="bg-parliament-senate"]')).toBeNull()
     expect(
       screen.getByText('„Pentru” = pentru respingerea proiectului'),
     ).toBeInTheDocument()
@@ -375,9 +373,17 @@ describe('VoteChamberVoteCard — bill context', () => {
     )
     expect(screen.queryByText('Senat')).not.toBeInTheDocument()
     expect(screen.queryByText(/Vot final/)).not.toBeInTheDocument()
-    expect(
-      container.querySelector('span.bg-parliament-commons'),
-    ).toBeInTheDocument()
+    expect(container.querySelector('[class*="bg-parliament-commons"], [class*="bg-parliament-senate"]')).toBeNull()
+  })
+
+  it('prints a dash where the source published no counts, and leaves them out of the link’s name', () => {
+    const { rerender } = render(<VoteChamberVoteCard vote={{ ...cameraProcedural, outcome: 'necunoscut', tallyMissing: true, tally: { pentru: 0, impotriva: 0 } }} billContext={{}} />)
+    expect(screen.getAllByText('–')).toHaveLength(2)
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    expect(screen.getByRole('link').getAttribute('aria-label')).not.toMatch(/Pentru/u)
+    rerender(<VoteChamberVoteCard vote={{ ...cameraProcedural, tally: { pentru: 90, impotriva: 0 } }} billContext={{}} />)
+    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(screen.getByRole('link').getAttribute('aria-label')).toContain('Pentru 90, Împotrivă 0')
   })
 })
 

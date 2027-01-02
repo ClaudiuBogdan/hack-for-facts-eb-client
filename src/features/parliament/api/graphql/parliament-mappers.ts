@@ -214,6 +214,11 @@ function toOutcome(
   return "necunoscut";
 }
 
+/** The mark of a vote whose counts the source did not publish: its zeroes are ours. */
+function missingTally(tally: RawParliamentTally): { readonly tallyMissing?: true } {
+  return tally.pentru == null || tally.impotriva == null ? { tallyMissing: true } : {};
+}
+
 const OUTCOME_LABEL: Record<VoteOutcome, string> = {
   // Literally true of every row, including the 202 with no published tally and
   // the rejection motions the old wording described backwards.
@@ -546,6 +551,7 @@ function mapVoteSummaryCommon(
       abtinere: num(raw.tally.abtinere),
       nuAVotat: num(raw.tally.nuAVotat),
     },
+    ...missingTally(raw.tally),
     relatedBillId: raw.billKey ?? undefined,
     ...(httpUrl(raw.sourceUrl) ? { sourceUrl: httpUrl(raw.sourceUrl) } : {}),
   });
@@ -594,6 +600,7 @@ export function mapVoteDetail(
         : {}),
       ...(l.bill?.title?.trim() ? { billTitle: l.bill.title.trim() } : {}),
       ...(l.role ? { role: l.role } : {}),
+      ...(l.bill?.dossierBillKeys ? { dossierBillIds: l.bill.dossierBillKeys } : {}),
     }));
 
   return ParliamentVoteDetailSchema.parse({
@@ -1237,6 +1244,7 @@ function primeRelatedVoteSummary(v: {
       abtinere: num(v.tally.abtinere),
       nuAVotat: num(v.tally.nuAVotat),
     },
+    ...missingTally(v.tally),
     ...(httpUrl(v.sourceUrl) ? { sourceUrl: httpUrl(v.sourceUrl) } : {}),
   });
   primeVoteSummary(summary);

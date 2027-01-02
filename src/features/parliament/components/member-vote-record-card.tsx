@@ -55,7 +55,9 @@ export function MemberVoteRecordCard({
       ? CircleHelp
       : choice === 'impotriva'
         ? ThumbsDown
-        : ThumbsUp
+        : choice === 'pentru'
+          ? ThumbsUp
+          : null // An abstention and a missed vote are neither: their words say it.
   // The left rule carries no text: a mark, so it takes the flipping colours.
   const accentColor = isConflict
     ? MEMBER_VOTE_CONFLICT_MARK_COLOR
@@ -83,11 +85,7 @@ export function MemberVoteRecordCard({
         style={{ borderLeftColor: accentColor }}
       >
         <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-1 border-r border-parliament-border px-3 py-5">
-          <Icon
-            className="h-5 w-5 text-parliament-muted"
-            strokeWidth={2}
-            aria-hidden
-          />
+          {Icon ? <Icon className="h-5 w-5 text-parliament-muted" strokeWidth={2} aria-hidden /> : null}
           <span className="text-sm font-bold text-parliament-fg">
             {positionLabel}
           </span>

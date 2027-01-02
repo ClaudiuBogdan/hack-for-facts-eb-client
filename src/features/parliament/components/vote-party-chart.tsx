@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { quietImport } from '@/lib/quiet-chunk-load'
 import { cn } from '@/lib/utils'
-import { getRecordName } from '../lib/formatting'
+import { getRecordName, printedCount } from '../lib/formatting'
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from '../lib/group-colors'
 import { PARLIAMENT_ACTION_BLUE } from '../lib/hub-theme'
 import {
@@ -28,6 +28,8 @@ type Props = {
   readonly groupColors: Readonly<Record<string, string>>
   readonly pentruTotal: number
   readonly impotrivaTotal: number
+  /** The source published no totals: the bars count the names, and a dash stands for the totals. */
+  readonly totalsMissing?: boolean | undefined
   readonly onDownloadResults?: () => void
   readonly embedded?: boolean
   readonly className?: string
@@ -42,8 +44,8 @@ export type ChartSeries = {
 function buildChartModel(
   groups: ReadonlyArray<ParliamentGroupVoteBreakdown>,
   groupColors: Readonly<Record<string, string>>,
-  pentruTotal: number,
-  impotrivaTotal: number,
+  pentruTotal: string,
+  impotrivaTotal: string,
 ): {
   readonly rows: ReadonlyArray<Record<string, string | number>>
   readonly series: ReadonlyArray<ChartSeries>
@@ -107,6 +109,7 @@ export function VotePartyChart({
   groupColors,
   pentruTotal,
   impotrivaTotal,
+  totalsMissing,
   onDownloadResults,
   embedded = false,
   className,
@@ -114,9 +117,11 @@ export function VotePartyChart({
   const { rows, series } = buildChartModel(
     groups,
     groupColors,
-    pentruTotal,
-    impotrivaTotal,
+    printedCount(pentruTotal, totalsMissing),
+    printedCount(impotrivaTotal, totalsMissing),
   )
+  const sumOf = (side: 'pentru' | 'impotriva') => groups.reduce((sum, group) => sum + group[side], 0)
+  const largest = totalsMissing ? Math.max(sumOf('pentru'), sumOf('impotriva')) : Math.max(pentruTotal, impotrivaTotal)
   const conflictingTotal = groups.reduce(
     (sum, group) => sum + group.conflicting,
     0,
@@ -170,7 +175,7 @@ export function VotePartyChart({
         <div className="h-[22rem] w-full min-w-0">
           <ClientOnly>
             <LatePart>
-              <VotePartyPlot rows={rows} series={series} largest={Math.max(pentruTotal, impotrivaTotal)} />
+              <VotePartyPlot rows={rows} series={series} largest={largest} />
             </LatePart>
           </ClientOnly>
         </div>

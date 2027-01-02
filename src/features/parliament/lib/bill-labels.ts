@@ -21,27 +21,6 @@ export function getBillTypeLabel(billType: BillType): string {
   }
 }
 
-export function getBillLocationLabel(location: BillCurrentLocation): string {
-  switch (location) {
-    case 'camera':
-      return i18n._(msg`Camera Deputaților`)
-    case 'senat':
-      return i18n._(msg`Senat`)
-    case 'mediere':
-      return i18n._(msg`Comisie de mediere`)
-    case 'presedinte':
-      return i18n._(msg`La Președinte`)
-    case 'promulgat':
-      return i18n._(msg`Promulgat`)
-    case 'respins':
-      return i18n._(msg`Respins`)
-    case 'retras':
-      return i18n._(msg`Retras`)
-    case 'clasat':
-      return i18n._(msg`Clasat`)
-  }
-}
-
 /**
  * The words the mapper writes into `currentStageLabel` when the source printed no status string. The Romanian is
  * the mapper's, word for word; the search-engine head keeps reading the mapper's copy.

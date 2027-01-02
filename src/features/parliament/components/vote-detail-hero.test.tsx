@@ -52,6 +52,16 @@ describe('VoteDetailHero — which division is this?', () => {
     expect(screen.queryByText(/Divizare/u)).not.toBeInTheDocument()
   })
 
+  it('prints a dash where the source published no counts, and a published zero as it is', () => {
+    const { rerender } = render(<VoteDetailHero detail={detail({ outcome: 'necunoscut', tallyMissing: true, tally: { pentru: 0, impotriva: 0 } })} />)
+    expect(screen.getAllByText('–')).toHaveLength(2)
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    expect(screen.getByText('Rezultatul votului nu a fost publicat')).toBeInTheDocument()
+    rerender(<VoteDetailHero detail={detail({ tally: { pentru: 0, impotriva: 88 } })} />)
+    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(screen.queryByText('–')).not.toBeInTheDocument()
+  })
+
   it('says which chamber adopted the bill, only where a record says it, with that record as its source', () => {
     const passed = { outcome: 'adoptat', tally: { pentru: 90, impotriva: 9, abtinere: 1 } } as const
     const { rerender } = render(<VoteDetailHero detail={detail({ ...passed, adoptionRecord: 'senat.ro' })} />)

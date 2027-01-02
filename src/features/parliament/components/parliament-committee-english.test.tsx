@@ -239,9 +239,7 @@ describe('the committee page in English', () => {
     render(<ParliamentCommitteeDetailPage committeeKey={senateCommittee.committeeKey} />)
 
     expect(screen.getByText('Special · Romanian Senate · 2024 legislature')).toBeInTheDocument()
-    expect(screen.getByText(/^The source does not publish/u)).toHaveTextContent(
-      "The source does not publish this committee's membership. A missing list does not mean the committee has no members.",
-    )
+    expect(screen.getByText('A missing list does not mean the committee has no members.')).toBeInTheDocument()
     expect(screen.getByText(/^We found no bills/u)).toHaveTextContent(
       'We found no bills linked to this committee in the source data. A missing list does not mean the committee has been inactive.',
     )

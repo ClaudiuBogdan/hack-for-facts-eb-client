@@ -774,10 +774,7 @@ function CommitteeDossier({
 
           {committee.members.length === 0 ? (
             <CommitteeNotice>
-              <Trans>
-                Componența acestei comisii nu este publicată de sursă. Absența listei
-                nu înseamnă o comisie fără membri.
-              </Trans>
+              <Trans>Absența listei nu înseamnă o comisie fără membri.</Trans>
             </CommitteeNotice>
           ) : rosterGroups.length > 0 ? (
             <>

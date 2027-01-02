@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { ParliamentVoteDetail } from '@/schemas/parliament'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { formatVoteMoment, getAdoptionSentence, getRecordTitle, getVoteOutcomeSentence } from '../lib/formatting'
+import { formatVoteMoment, getAdoptionSentence, getRecordTitle, getVoteOutcomeSentence, printedCount } from '../lib/formatting'
 import { cn } from '@/lib/utils'
 import {
   getVoteDetailHeroColor,
@@ -57,14 +57,14 @@ export function VoteDetailHero({ detail }: Props) {
             <div>
               <div className="flex items-center gap-2">
                 <ThumbsUp className="h-8 w-8 shrink-0" strokeWidth={2.25} aria-hidden />
-                <span className="text-4xl font-bold tabular-nums">{detail.tally.pentru}</span>
+                <span className="text-4xl font-bold tabular-nums">{printedCount(detail.tally.pentru, detail.tallyMissing)}</span>
               </div>
               <p className="mt-1 text-sm text-white/90">{t`Pentru`}</p>
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <ThumbsDown className="h-8 w-8 shrink-0" strokeWidth={2.25} aria-hidden />
-                <span className="text-4xl font-bold tabular-nums">{detail.tally.impotriva}</span>
+                <span className="text-4xl font-bold tabular-nums">{printedCount(detail.tally.impotriva, detail.tallyMissing)}</span>
               </div>
               <p className="mt-1 text-sm text-white/90">{t`Împotrivă`}</p>
             </div>

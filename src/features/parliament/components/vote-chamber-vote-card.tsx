@@ -11,9 +11,9 @@ import {
   getVoteChamberLabel,
   toVoteDetailChamberParam,
   getRecordTitle,
+  printedCount,
 } from '../lib/formatting'
 import {
-  VOTE_OUTCOME_STRIPE_CLASS_NAMES,
   parliamentVoteCardClassName,
   parliamentVoteCardDividerClassName,
 } from '../lib/hub-theme'
@@ -39,7 +39,7 @@ type Props = {
 
 type TallyColumnProps = {
   readonly label: string
-  readonly count: number
+  readonly count: string
   readonly icon: 'up' | 'down'
   readonly className?: string
 }
@@ -67,14 +67,15 @@ function VoteTallyColumn({ label, count, icon, className }: TallyColumnProps) {
   )
 }
 
-/** UK Parliament division card — border color reflects vote outcome */
+/**
+ * UK Parliament division card. No colour says how the vote went (owner, 2 Jan 2027): more „for" than „against" can still
+ * miss the majority a law needs, and a green edge beside it read as „adopted".
+ */
 export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
   const locale = useParliamentLocale()
   const outcomeLabel = getOutcomeLabel(vote.outcome)
   const moment = formatVoteMoment(vote, locale)
-  // The accent reads the DIVISION's result, always — same rule on every surface.
-  // What the division did to the BILL is a different fact, and the badge states
-  // it in words rather than recolouring the bar to mean two things at once.
+  // What the division did to the BILL is another fact than its counts: the badge states it in words.
   const tallySubjectNote = billContext
     ? getVoteTallySubjectNote(billContext.linkRole, vote.outcome, vote.voteSubject)
     : undefined
@@ -110,17 +111,12 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
         subject,
         getVoteChamberLabel(vote.chamber),
         moment,
-        `${t`Pentru`} ${vote.tally.pentru}, ${t`Împotrivă`} ${vote.tally.impotriva}`,
+        vote.tallyMissing ? undefined : `${t`Pentru`} ${vote.tally.pentru}, ${t`Împotrivă`} ${vote.tally.impotriva}`,
         outcomeLabel,
       ]
         .filter(Boolean)
         .join(' — ')}
     >
-      <span
-        className={cn('w-[5px] shrink-0 self-stretch', VOTE_OUTCOME_STRIPE_CLASS_NAMES[vote.outcome])}
-        aria-hidden
-      />
-
       {/* A column, so the meta footer can be pushed to the card's floor. Side
           by side these cards carry different numbers of rows — one may explain
           what a „Pentru" was cast for — and a footer left at its natural height
@@ -162,13 +158,13 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
         >
           <VoteTallyColumn
             label={t`Pentru`}
-            count={vote.tally.pentru}
+            count={printedCount(vote.tally.pentru, vote.tallyMissing)}
             icon="up"
             className="px-4 sm:px-5"
           />
           <VoteTallyColumn
             label={t`Împotrivă`}
-            count={vote.tally.impotriva}
+            count={printedCount(vote.tally.impotriva, vote.tallyMissing)}
             icon="down"
             className="px-4 sm:px-5"
           />

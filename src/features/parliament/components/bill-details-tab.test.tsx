@@ -95,6 +95,17 @@ describe('BillDetailsTab AI summary gate (C1)', () => {
   })
 })
 
+describe('BillDetailsTab — where the bill is', () => {
+  it('prints no location of our own guess, and keeps the kind and the days', () => {
+    render(<BillDetailsTab bill={buildBill({ currentLocation: 'senat', currentStageLabel: 'La comisii' })} />)
+    expect(screen.queryByText('Localizare')).not.toBeInTheDocument()
+    expect(screen.queryByText('Senat')).not.toBeInTheDocument()
+    expect(screen.getByText('La comisii')).toBeInTheDocument()
+    expect(screen.getByText('Proiect al Guvernului')).toBeInTheDocument()
+    expect(screen.getByText(/^Actualizat .*2023/u)).toBeInTheDocument()
+  })
+})
+
 describe('BillDetailsTab — no long-title restatement', () => {
   it('does not print the long title, which the hero already carries', () => {
     // `mapBillDetail` sets `longTitle: raw.title ?? title` — the same field the

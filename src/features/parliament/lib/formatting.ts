@@ -206,6 +206,11 @@ export function getOutcomeLabel(outcome: VoteOutcome): string {
   }
 }
 
+/** A count of a vote's tally, or a dash where the source published none: our zero must not read as a counted one. */
+export function printedCount(count: number, isMissing: boolean | undefined): string {
+  return isMissing ? "–" : String(count);
+}
+
 /**
  * The tally read out as a sentence, under the vote page's counts. The same words
  * the API mapper writes into `outcomeLabel` (`OUTCOME_LABEL`), here in the page's

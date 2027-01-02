@@ -139,11 +139,9 @@ function BillDetailsTabSkeleton({ billId }: { readonly billId: string }) {
             <Skeleton className="mt-2 h-6 w-40 rounded-none" />
           </div>
           <div className="px-5 py-4">
-            <p className="text-sm font-bold text-parliament-fg">
-              {t`Localizare`}
-            </p>
-            <Skeleton className="mt-2 h-6 w-44 rounded-none" />
-            <Skeleton className="mt-3 h-5 w-56 rounded-none" />
+            <Skeleton className="h-5 w-44 rounded-none" />
+            <Skeleton className="mt-2 h-6 w-48 rounded-none" />
+            <Skeleton className="mt-2 h-5 w-56 rounded-none" />
           </div>
         </div>
         <Link

@@ -7762,6 +7762,10 @@ msgstr "Partially repealed"
 msgid "Abrogate"
 msgstr "Repealed"
 
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:777
+msgid "Absența listei nu înseamnă o comisie fără membri."
+msgstr "A missing list does not mean the committee has no members."
+
 #: src/features/public-investments/components/AbsorptionBar.tsx:17
 #: src/features/public-investments/components/HowToReadData.tsx:66
 #: src/features/public-investments/pages/PublicInvestmentsLandingPage.tsx:136
@@ -10703,8 +10707,8 @@ msgid "Alegerea {eventKey}"
 msgstr "Election {eventKey}"
 
 #: src/features/parliament/components/member-voting-tab.tsx:195
-msgid "Alegerea individuală a parlamentarului este afișată alături de rezultatul general al divizării. Faceți clic pe un vot pentru detalii complete."
-msgstr "The member's own choice is shown next to the overall result of the vote. Click a vote for full details."
+#~ msgid "Alegerea individuală a parlamentarului este afișată alături de rezultatul general al divizării. Faceți clic pe un vot pentru detalii complete."
+#~ msgstr "The member's own choice is shown next to the overall result of the vote. Click a vote for full details."
 
 #: src/features/elections/catalog/election-edition-page.tsx:74
 msgid "Alegerea nu a fost găsită"
@@ -21744,8 +21748,8 @@ msgid "Componență"
 msgstr "Membership"
 
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:759
-msgid "Componența acestei comisii nu este publicată de sursă. Absența listei nu înseamnă o comisie fără membri."
-msgstr "The source does not publish this committee's membership. A missing list does not mean the committee has no members."
+#~ msgid "Componența acestei comisii nu este publicată de sursă. Absența listei nu înseamnă o comisie fără membri."
+#~ msgstr "The source does not publish this committee's membership. A missing list does not mean the committee has no members."
 
 #: src/features/parliament/components/parliament-group-detail-page.tsx:529
 msgid "Componența este cea a mandatelor active din legislatura {legislature}; mandatele încheiate în timpul legislaturii nu apar în listă, dar voturile lor rămân înregistrate pe profilul fiecărui parlamentar."
@@ -32443,6 +32447,10 @@ msgstr "It belongs to <0/>."
 msgid "face referire la"
 msgstr "refers to"
 
+#: src/features/parliament/components/member-voting-tab.tsx:195
+msgid "Faceți clic pe un vot pentru detalii complete."
+msgstr "Click a vote for full details."
+
 #: src/features/advanced-map-analytics/hooks/use-map-local-snapshots.ts:154
 #: src/features/advanced-map-datasets/hooks/use-advanced-map-dataset-local-snapshots.ts:148
 msgid "Failed to autosave local snapshot"
@@ -36929,11 +36937,11 @@ msgstr "Parliamentary groups"
 msgid "Grupuri parlamentare și parlamentari"
 msgstr "Parliamentary groups and members"
 
-#: src/features/parliament/components/votes-register-filters.tsx:239
+#: src/features/parliament/components/votes-register-filters.tsx:241
 msgid "Grupurile din Camera Deputaților nu au putut fi încărcate."
 msgstr "The Chamber of Deputies' groups could not be loaded."
 
-#: src/features/parliament/components/votes-register-filters.tsx:239
+#: src/features/parliament/components/votes-register-filters.tsx:241
 msgid "Grupurile din Senat nu au putut fi încărcate."
 msgstr "The Senate's groups could not be loaded."
 
@@ -39973,12 +39981,12 @@ msgstr "Initials {initials}"
 #~ msgstr "Introduced in {0}"
 
 #: src/features/parliament/components/bill-detail-hero.tsx:96
-msgid "Inițiat în Camera Deputaților"
-msgstr "Introduced in the Chamber of Deputies"
+#~ msgid "Inițiat în Camera Deputaților"
+#~ msgstr "Introduced in the Chamber of Deputies"
 
 #: src/features/parliament/components/bill-detail-hero.tsx:96
-msgid "Inițiat în Senat"
-msgstr "Introduced in the Senate"
+#~ msgid "Inițiat în Senat"
+#~ msgstr "Introduced in the Senate"
 
 #: src/features/parliament/lib/bill-labels.ts:18
 msgid "Inițiativă a cetățenilor"
@@ -42484,8 +42492,8 @@ msgid "La o instanță necunoscută"
 msgstr "At an unknown court"
 
 #: src/features/parliament/lib/bill-labels.ts:33
-msgid "La Președinte"
-msgstr "With the President"
+#~ msgid "La Președinte"
+#~ msgstr "With the President"
 
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:166
 #~ msgid "La primul furnizor"
@@ -44711,8 +44719,8 @@ msgstr "Locality options"
 
 #: src/features/parliament/components/bill-detail-skeleton.tsx:143
 #: src/features/parliament/components/bill-details-tab.tsx:251
-msgid "Localizare"
-msgstr "Location"
+#~ msgid "Localizare"
+#~ msgstr "Location"
 
 #: src/features/procurement/lib/caveat-text.ts:44
 msgid "location"

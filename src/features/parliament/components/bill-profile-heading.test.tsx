@@ -31,4 +31,14 @@ describe('a bill page’s heading', () => {
     expect(headings[0]).toHaveTextContent(bill.title)
     expect(screen.getByRole('navigation', { name: 'Ești aici' })).toHaveTextContent(`Proiecte/${bill.number}`)
   })
+
+  it('stands over the bill’s own numbers, never over a chamber guessed from them', async () => {
+    const bill = await fetchParliamentBillDetailMock('pl-x-2026-buget')
+    if (!bill) throw new Error('fixture missing')
+    const { rerender } = render(<BillDetailHero bill={{ ...bill, references: ['PL-x 518/2026', 'L297/2026'] }} />)
+    expect(screen.getByText('PL-x 518/2026 · L297/2026')).toBeInTheDocument()
+    expect(screen.queryByText(/Inițiat în/u)).not.toBeInTheDocument()
+    rerender(<BillDetailHero bill={{ ...bill, references: undefined }} />)
+    expect(screen.getByText(bill.number)).toBeInTheDocument()
+  })
 })

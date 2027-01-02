@@ -284,7 +284,8 @@ describe('ParliamentCommitteeDetailPage — Senate activity is served, not assum
   it('counts no members where the list is missing', () => {
     useCommitteeMock.mockReturnValue({ data: { ...detail, members: [] }, isLoading: false })
     const { unmount } = render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} />)
-    expect(screen.getByText(/Absența listei nu înseamnă o comisie fără membri/u)).toBeInTheDocument()
+    expect(screen.getByText('Absența listei nu înseamnă o comisie fără membri.')).toBeInTheDocument()
+    expect(screen.queryByText(/nu este publicată de sursă/u)).not.toBeInTheDocument()
     expect(screen.queryByText('membri')).not.toBeInTheDocument()
     unmount()
     useCommitteeMock.mockReturnValue({ data: detail, isLoading: false })

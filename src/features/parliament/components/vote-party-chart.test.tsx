@@ -59,6 +59,14 @@ describe('VotePartyChart', () => {
     expect(screen.getByTestId('ticks')).toHaveTextContent(/^0 50 100$/u)
   })
 
+  it('heads the bars with a dash where the source published no totals, and measures them by the groups', async () => {
+    const { VotePartyChart } = await import('./vote-party-chart')
+    render(<VotePartyChart {...PROPS} totalsMissing pentruTotal={0} impotrivaTotal={0} />)
+    expect(await screen.findByText('Pentru (–)')).toBeInTheDocument()
+    expect(screen.getByText('Împotrivă (–)')).toBeInTheDocument()
+    expect(screen.getByTestId('ticks')).toHaveTextContent(/^0 50 100$/u)
+  })
+
   it('keeps the page and says so when the bars’ code does not load', async () => {
     vi.doMock('./vote-party-plot', () => {
       throw new Error('Failed to fetch dynamically imported module')
