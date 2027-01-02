@@ -14,6 +14,15 @@ A group sum requires every member. An all-missing analytics total remains missin
 
 This is client groundwork; it does not by itself mount the native grouped-series API, replace `/map`, or establish Chronos dev browser acceptance. Those remain separate migration gates.
 
+## What a map says when something is missing (2027-01-02)
+
+- **One series the API does not give.** The map opens without that series' values, and one warning names it. A reader sees "Serie indisponibilă" for it and for every series made from it, never "no data": in the middle of the map, in the legend, the tooltip, a place's details, the table and the analysis. The author's warnings list says what to choose. The other series stay whole. Code: `src/lib/map-series/refused-series.ts`.
+- **One message at a time.** The middle of a public map belongs to the page for a failed read and for an unavailable series; the map's own notes (loading, a browser that cannot draw, a map that failed) give way to it.
+- **Search engines.** A public map that opens on an unavailable series is `noindex` while it lasts. The route's server loader decides it.
+- **Filters.** A value filter on an unavailable series is left out and says so, instead of leaving out every place.
+- **A saved map whose state cannot be read** is named as such to its author and is never opened as an empty map. An owner's map that has saved versions is refused when the answer comes without the version.
+- **The unit of a calculated series** is its parts' unit for a sum or a difference, the scaled part's unit for a product or a quotient by plain numbers, and none for a product or a ratio of series. A unit the author typed wins.
+
 ## Scope and Route
 
 - New route: `/maps/editor` (isolated from `/map` behavior).
