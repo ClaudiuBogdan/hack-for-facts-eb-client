@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { COMPANY_ANALYSIS_SELECTING_BASES, type CompanyAnalysisActivity } from '@/schemas/company-analytics'
 import { leaderActivityText } from '../../lib/company-activity-text'
@@ -55,6 +56,7 @@ export function HubLeaders({
 }) {
   // Against the largest of all, not of the rows shown, so the bars keep their lengths when the list opens.
   const top = Math.max(...leaders.map((leader) => leader.value), 1)
+  const language = useLinkLanguage()
   return (
     <ol id={id} className={cn('divide-y divide-border/70 border-y border-border/70', className)} data-testid="company-hub-leaders">
       {leaders.slice(0, limit).map((leader, index) => {
@@ -65,7 +67,7 @@ export function HubLeaders({
         const activity = selectedActivityText(leader.activity)
         return (
           <li key={leader.cui}>
-            <Link to="/companies/$cui" params={{ cui: leader.cui }} className={cn(LEADER_ROW_CLASS, 'transition-colors hover:bg-muted/40')}>
+            <Link to="/companies/$cui" params={{ cui: leader.cui }} search={language} className={cn(LEADER_ROW_CLASS, 'transition-colors hover:bg-muted/40')}>
               <MonoLabel className="pl-1 tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</MonoLabel>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium text-foreground">{leader.name}</span>

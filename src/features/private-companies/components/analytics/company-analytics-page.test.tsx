@@ -61,8 +61,10 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => router.search,
   useNavigate: () => router.navigate,
-  Link: ({ children, to, className }: { readonly children: ReactNode; readonly to: string; readonly className?: string }) => (
-    <a href={to} className={className}>
+  // The page's language is its address's.
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: (router.search as { lang?: string }).lang ?? 'ro' } }]),
+  Link: ({ children, to, search, className }: { readonly children: ReactNode; readonly to: string; readonly search?: unknown; readonly className?: string }) => (
+    <a href={to} data-search={JSON.stringify(search ?? {})} className={className}>
       {children}
     </a>
   ),
@@ -255,6 +257,17 @@ describe('CompanyAnalyticsPage', () => {
   it('names the ONRC edition the release was exported from, with ONRC’s publication date as it was written', async () => {
     renderPage()
     expect(await screen.findByTestId('companies-analytics-source-edition')).toHaveTextContent('ediția ONRC 41, publicată de ONRC pe 30 September 2026')
+  })
+
+  it.each([undefined, 'grafice'])('opens a company in the language of the page (view: %s)', async (mod) => {
+    const searches = async () => [...new Set((await screen.findAllByRole('link', { name: 'Firma 1' })).map((link) => link.getAttribute('data-search')))]
+    router.search = { mod }
+    const romanian = renderPage()
+    expect(await searches()).toEqual(['{}'])
+    romanian.view.unmount()
+    router.search = { mod, lang: 'en' }
+    renderPage()
+    expect(await searches()).toEqual(['{"lang":"en"}'])
   })
 
   it('says analytics is unavailable before a v2 release is published — never a zero, never a figure', async () => {

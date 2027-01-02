@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answersChoice, choiceOf, directPublishedIn, isPartYear, lastDayOf, needsCutoff, pageCutoff, periodChoice, periodLinkSearch, periodOf, periodYear, profileFirstYear, recentWindow, shiftMonth, throughMonth } from './profile-period'
+import { answersChoice, choiceOf, directPublishedIn, isPartYear, lastDayOf, linkedYear, needsCutoff, pageCutoff, periodChoice, periodLinkSearch, periodOf, periodYear, profileFirstYear, recentWindow, shiftMonth, throughMonth } from './profile-period'
 
 const CUTOFF = { direct: '2026-06', contract: '2026-05' }
 
@@ -73,6 +73,20 @@ describe('periodChoice', () => {
     expect(needsCutoff('recent', 2025)).toBe(true)
     expect(needsCutoff(2026, 2025)).toBe(true)
     expect(needsCutoff(2025, 2025)).toBe(false)
+  })
+})
+
+describe('linkedYear', () => {
+  it('keeps a year the opened page has, and no other', () => {
+    expect(linkedYear('supplier', 2017)).toBeUndefined()
+    expect(linkedYear('supplier', 2018)).toBe(2018)
+    // The awards of an institution and of a winner go further back than the direct purchases.
+    for (const to of ['institution', 'winner'] as const) expect(linkedYear(to, 2012)).toBe(2012)
+    for (const to of ['supplier', 'institution', 'winner'] as const) {
+      // The year after the last whole one is in progress; the one after it has no page yet.
+      expect([linkedYear(to, 2026, 2025), linkedYear(to, 2027, 2025), linkedYear(to, 2027, 2026)]).toEqual([2026, undefined, 2027])
+      expect([linkedYear(to, null), linkedYear(to, undefined), linkedYear(to, Number.NaN)]).toEqual([undefined, undefined, undefined])
+    }
   })
 })
 

@@ -12,6 +12,7 @@ import { awardYearOf, buyerCodeOf, isFrameworkKind, splitTitle, WINNERS_NAMED } 
 import { kindMeaning, titleOfAward } from '../../lib/contract-award-context-text'
 import { caAmountText, caKindText, fullDayText } from '../../lib/contract-award-text'
 import { moneyText } from '../../lib/home-format'
+import { linkedYearSearch } from '../../lib/profile-period'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +31,6 @@ const sizeOf = (title: string) =>
 function Trail({ award }: { readonly award: ContractAward }) {
   const language = useLinkLanguage()
   const cui = buyerCodeOf(award)
-  const year = awardYearOf(award)
   const institution = award.buyer ? caPartyLabel(readerShown(award.buyer), 'buyer') : null
   return (
     <nav aria-label={t`Ești aici`} className="flex min-w-0 items-center text-sm text-muted-foreground">
@@ -45,7 +45,7 @@ function Trail({ award }: { readonly award: ContractAward }) {
           <Link
             to="/procurement/institutions/$cui"
             params={{ cui }}
-            search={{ ...(year === null ? {} : { year }), ...language }}
+            search={{ ...linkedYearSearch('institution', awardYearOf(award)), ...language }}
             className="-my-3 inline-flex min-w-0 items-center gap-1.5 py-3 hover:text-foreground"
           >
             <ArrowLeft className="size-3.5 shrink-0 sm:hidden" aria-hidden="true" />

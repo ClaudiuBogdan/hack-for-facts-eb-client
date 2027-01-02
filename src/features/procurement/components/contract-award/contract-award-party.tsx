@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { caPartyLabel, caWinnerLinkOf, type CaPartyShown } from '../../lib/contract-award-model'
+import { linkedYearSearch } from '../../lib/profile-period'
 
 const NAME_LINK = 'font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground'
 
@@ -30,15 +31,15 @@ export function CaPartyName({
   readonly className?: string
 }) {
   const label = caPartyLabel(shown, role)
-  const search = year === undefined ? {} : { year }
   if (role === 'buyer' && shown.kind === 'company' && shown.authority && shown.code) {
     return (
-      <Link to="/procurement/institutions/$cui" params={{ cui: shown.code }} search={{ ...search, ...language }} className={cn(NAME_LINK, className)}>
+      <Link to="/procurement/institutions/$cui" params={{ cui: shown.code }} search={{ ...linkedYearSearch('institution', year), ...language }} className={cn(NAME_LINK, className)}>
         {label}
       </Link>
     )
   }
   const link = role === 'winner' ? caWinnerLinkOf(shown, disclosed) : null
+  const search = link ? linkedYearSearch(link.to, year) : {}
   if (link?.to === 'supplier') {
     return (
       <Link to="/procurement/suppliers/$cui" params={{ cui: link.code }} search={{ ...search, ...language }} className={cn(NAME_LINK, className)}>

@@ -8,7 +8,7 @@ import type { BuyerProfile, SupplierRanking } from '../../lib/buyer-model'
 import { contractsCount, countText, directPurchasesCount, moneyText, rankShareText } from '../../lib/home-format'
 import type { HomeGrain } from '../../lib/home-model'
 import { caReservedSupplierBucket, isNaturalPersonKey } from '../../lib/withheld-party'
-import { periodLinkSearch } from '../../lib/profile-period'
+import { linkedYearSearch, periodYear } from '../../lib/profile-period'
 import { AnalyticsLink, FillRows, QUIET_LINK_CLASS } from '../supplier/supplier-parts'
 
 /**
@@ -67,7 +67,7 @@ export function SupplierRankRows({
         return {
           key: row.cui,
           label: code ? (
-            <Link to="/procurement/suppliers/$cui" params={{ cui: code }} search={{ ...periodLinkSearch(profile.period), ...language }} preload={false} className={NAME_LINK}>
+            <Link to="/procurement/suppliers/$cui" params={{ cui: code }} search={{ ...linkedYearSearch('supplier', periodYear(profile.period)), ...language }} preload={false} className={NAME_LINK}>
               {name}
             </Link>
           ) : (

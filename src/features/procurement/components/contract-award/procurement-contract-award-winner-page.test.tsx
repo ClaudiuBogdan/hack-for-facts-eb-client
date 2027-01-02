@@ -90,11 +90,31 @@ describe('ProcurementContractAwardWinnerPage', () => {
     expect(document.body).toHaveTextContent('în asociere')
   })
 
+  it('fits a phone: what runs past the frame is clipped, so an unbroken name breaks inside it', async () => {
+    const name = 'A'.repeat(60)
+    read.mockResolvedValue(found(rawWinnerAwards({ summary: { winner: { order: null, displayKind: 'company', fiscalCode: WINNER_CODE, name, disclosed: false } } })))
+    const { container } = render(page())
+    expect(await screen.findByRole('heading', { name })).toHaveClass('[overflow-wrap:anywhere]')
+    // The frame holds the head and the list.
+    expect(container.firstElementChild).toHaveClass('relative', 'w-full', 'overflow-x-clip')
+    expect(container.firstElementChild).toContainElement(screen.getAllByRole('listitem')[0]!)
+  })
+
   it('links a company in the direct purchases’ gate to its supplier’s page too', async () => {
     read.mockResolvedValue(found(rawWinnerAwards({ summary: { winner: { order: null, displayKind: 'company', fiscalCode: WINNER_CODE, name: 'CONSTRUCT TEST SRL', disclosed: true } } })))
     render(page({ year: 2024 }))
     expect(await screen.findByRole('link', { name: 'Achizițiile directe ale firmei' })).toHaveAttribute('href', `/procurement/suppliers/${WINNER_CODE}`)
     expect(read.mock.calls[0]?.[0]).toMatchObject({ year: 2024 })
+  })
+
+  it('opens the supplier’s page on the year shown, when that page has it', async () => {
+    const disclosed = found(rawWinnerAwards({ summary: { winner: { order: null, displayKind: 'company', fiscalCode: WINNER_CODE, name: 'CONSTRUCT TEST SRL', disclosed: true } } }))
+    for (const [year, search] of [[2017, '{}'], [2018, '{"year":2018}']] as const) {
+      read.mockResolvedValue(disclosed)
+      const { unmount } = render(page({ year }))
+      expect(await screen.findByRole('link', { name: 'Achizițiile directe ale firmei' })).toHaveAttribute('data-search', search)
+      unmount()
+    }
   })
 
   it('keeps an English reader in English on every way out of the page', async () => {

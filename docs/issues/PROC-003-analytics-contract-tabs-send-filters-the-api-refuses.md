@@ -1,6 +1,6 @@
 # PROC-003: Stop the analytics contract tabs sending filters the money build refuses
 
-**Status:** done in the code (checked 31 December 2026): `takesFilter` decides what each tab sends, from `REFUSED_FILTERS`, the population and the title words. **Type:** defect. **Priority:** P2, before the public switch. **Owner:** procurement-da-client.
+**Status:** fixed and live (2 January 2027): `takesFilter` decides what each tab sends, from `REFUSED_FILTERS`, the population and the title words. **Type:** defect. **Priority:** P2, before the public switch. **Owner:** procurement-da-client.
 **Related:** PROC-002 (the supplier place, the same shape), PROC-KB0Z (scrapper), TEST-001, owner 26 Nov: the analytics contract
 and framework tabs are "Decide at launch".
 
@@ -83,4 +83,4 @@ passes strict.
   - Only a population control (the tab bar, the sheet's toggle) carries filters. A ready question or a cleared sheet is a
     question of its own, and a party's code is never carried (D6).
   - A reversed value range (`valoare=2000..1000`) is unread on every tab: the API refuses `valueMin > valueMax`.
-
+- 2027-01-02 · fixed · on main and live in production: `takesFilter` is the one rule for what a tab sends.

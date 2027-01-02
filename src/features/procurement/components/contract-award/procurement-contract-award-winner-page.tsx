@@ -23,6 +23,7 @@ import { SEAP_WHOLE_YEAR } from '../../lib/direct-years'
 import { categoryOfCode } from '../../lib/home-categories'
 import { countText, dayText } from '../../lib/home-format'
 import { buildContractAwardWinnerDocumentTitle } from '../../lib/procurement-page-titles'
+import { linkedYearSearch } from '../../lib/profile-period'
 import { PageRefused, Pager } from './award-list'
 import { CaPartyName } from './contract-award-party'
 
@@ -74,13 +75,13 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
     return <WinnerNotice icon={<Clock className="size-6 text-muted-foreground" aria-hidden="true" />} title={t`Contractele atribuite nu sunt disponibile acum`} text={t`Platforma nu servește acum contractele atribuite. Revino mai târziu.`} />
   }
   return (
-    <>
-      <WinnerFrame aside={<WinnerYearSelect value={year} floor={awards?.floor ?? null} onChoice={(next) => choose({ year: next ?? undefined, pagina: undefined })} />}>
+    <WinnerFrame>
+      <WinnerHead aside={<WinnerYearSelect value={year} floor={awards?.floor ?? null} onChoice={(next) => choose({ year: next ?? undefined, pagina: undefined })} />}>
         <MonoLabel className="mt-8 block text-muted-foreground">
           <Trans>Contracte atribuite câștigate</Trans>
         </MonoLabel>
         {awards ? (
-          <h1 className="mt-3 max-w-[30ch] text-2xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">{caPartyLabel(awards.winner.shown)}</h1>
+          <h1 className="mt-3 max-w-[30ch] text-2xl font-semibold tracking-tight text-balance text-foreground [overflow-wrap:anywhere] sm:text-4xl">{caPartyLabel(awards.winner.shown)}</h1>
         ) : (
           <div className="mt-3 h-9 w-2/3 animate-pulse bg-muted/70 sm:h-11" aria-hidden="true" />
         )}
@@ -90,13 +91,13 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
           <Link
             to="/procurement/suppliers/$cui"
             params={{ cui: supplier.code }}
-            search={{ ...(year === null ? {} : { year }), ...language }}
+            search={{ ...linkedYearSearch('supplier', year), ...language }}
             className="mt-2 inline-block text-sm font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
           >
             <Trans>Achizițiile directe ale firmei</Trans>
           </Link>
         ) : null}
-      </WinnerFrame>
+      </WinnerHead>
       <RuledFrame className="py-10 sm:py-14">
         {isAuthRequired(query.error) ? (
           <PageRefused error={query.error} onFirst={() => choose({ pagina: undefined })} />
@@ -111,7 +112,7 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
           <WinnerList awards={awards} order={order} year={year} onOrder={(next) => choose({ ordine: next === 'noi' ? undefined : next, pagina: undefined })} onPage={(next) => choose({ pagina: next === 1 ? undefined : next })} />
         )}
       </RuledFrame>
-    </>
+    </WinnerFrame>
   )
 }
 
@@ -211,7 +212,7 @@ function WinnerRow({ row }: { readonly row: CaWinnerRow }) {
   const rowYear = row.awardDay ? Number(row.awardDay.slice(0, 4)) : undefined
   return (
     <li className="grid grid-cols-1 gap-1 border-t py-4 sm:grid-cols-12 sm:gap-6">
-      <div className="min-w-0 sm:col-span-8">
+      <div className="min-w-0 [overflow-wrap:anywhere] sm:col-span-8">
         <Link
           to="/procurement/contract-awards/$id"
           params={{ id: row.recordId }}
@@ -280,35 +281,40 @@ function WinnerYearSelect({ value, floor, onChoice }: { readonly value: number |
   )
 }
 
-function WinnerFrame({ aside, children }: { readonly aside?: ReactNode; readonly children: ReactNode }) {
+/** The whole page: the marks that run past the frame are cut at its edge, so it never slides sideways. */
+function WinnerFrame({ children }: { readonly children: ReactNode }) {
+  return <div className="relative w-full overflow-x-clip bg-background">{children}</div>
+}
+
+function WinnerHead({ aside, children }: { readonly aside?: ReactNode; readonly children: ReactNode }) {
   const language = useLinkLanguage()
   return (
-    <div className="bg-background">
-      <section className="relative border-b">
-        <TwoLayerLattice idPrefix="contract-award-winner" />
-        <RuledFrame className="relative py-10 sm:py-14">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link to="/procurement" search={language} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0">
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              <Trans>Achiziții publice</Trans>
-            </Link>
-            {aside}
-          </div>
-          {children}
-        </RuledFrame>
-      </section>
-    </div>
+    <section className="relative border-b">
+      <TwoLayerLattice idPrefix="contract-award-winner" />
+      <RuledFrame className="relative py-10 sm:py-14">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link to="/procurement" search={language} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            <Trans>Achiziții publice</Trans>
+          </Link>
+          {aside}
+        </div>
+        {children}
+      </RuledFrame>
+    </section>
   )
 }
 
 function WinnerNotice({ icon, title, text }: { readonly icon: ReactNode; readonly title: string; readonly text: string }) {
   return (
     <WinnerFrame>
-      <div role="status" className="mt-8 max-w-[60ch]">
-        {icon}
-        <p className="mt-3 text-lg font-semibold text-foreground">{title}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-      </div>
+      <WinnerHead>
+        <div role="status" className="mt-8 max-w-[60ch]">
+          {icon}
+          <p className="mt-3 text-lg font-semibold text-foreground">{title}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+        </div>
+      </WinnerHead>
     </WinnerFrame>
   )
 }

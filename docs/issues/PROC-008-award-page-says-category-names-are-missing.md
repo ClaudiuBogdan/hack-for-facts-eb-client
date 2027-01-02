@@ -1,6 +1,6 @@
 # PROC-008: A contract award's page says that category names are missing
 
-**Status:** fixed on dev, not yet on production (filed 26 December 2026). **Owner:** client. **Related:** `src/features/procurement/components/cpv-label.tsx`,
+**Status:** fixed and live since 1 January 2027 (filed 26 December 2026). **Owner:** client. **Related:** `src/features/procurement/components/cpv-label.tsx`,
 `src/features/procurement/api/procurement-contract-award-api.ts`.
 
 The page `/procurement/contract-awards/<id>` wrote "Categorie CPV … etichetă oficială RO indisponibilă" beside most category codes. The names exist: the API
@@ -17,3 +17,7 @@ Now the page asks once for the award's code and its lots' codes together, and sh
 
 The other users of the client's list (`cpv-labels.ts`: a direct purchase, a procedure, the analysis) ask the API first and use the list only as a fallback, or
 for a division's short name. They are unchanged.
+
+## Log
+
+- 2027-01-02 · fixed · live with the rebuilt procurement pages (13cedac64, 1 January 2027).

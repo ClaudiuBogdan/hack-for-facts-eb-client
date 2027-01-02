@@ -18,6 +18,8 @@ import { PrivateCompanyHubPage } from './private-company-hub-page'
  */
 
 const navigate = vi.fn()
+/** The language of the page's address: Romanian unless a test says otherwise. */
+const address = vi.hoisted(() => ({ locale: 'ro' }))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -39,6 +41,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useNavigate: () => navigate,
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: address.locale } }]),
   useLocation: () => ({ hash: '' }),
 }))
 
@@ -72,7 +75,10 @@ function navigatedSearch(previous: CompanyHubSearch = {}) {
 }
 
 describe('PrivateCompanyHubPage', () => {
-  beforeEach(() => navigate.mockClear())
+  beforeEach(() => {
+    navigate.mockClear()
+    address.locale = 'ro'
+  })
 
   it('sends every figure in the server HTML', () => {
     const html = renderToStaticMarkup(page())
@@ -173,6 +179,16 @@ describe('PrivateCompanyHubPage', () => {
     expect(leaders()).toHaveLength(5)
     // Within the hub's headcounts: the keying error the ranking leaves out stays out there too.
     expect(linkOf(more()).search).toEqual({ an: 2025, indicator: 'employees', interval: 'employees:0~50000' })
+  })
+
+  it('opens a company of the ranking in the language of the page', () => {
+    const first = () => linkOf(within(screen.getByTestId('company-hub-leaders')).getAllByRole('link')[0])
+    const romanian = render(page())
+    expect(first()).toMatchObject({ to: expect.stringMatching(/^\/companies\/\d+$/u), search: {} })
+    romanian.unmount()
+    address.locale = 'en'
+    render(page())
+    expect(first().search).toEqual({ lang: 'en' })
   })
 
   it('opens the three starting points as the same selections in the analysis', () => {

@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
 import { decimalToPlot } from '@/lib/exact-decimal'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { CompanyAnalysisBucket, CompanyAnalysisDimension } from '@/schemas/company-analytics'
 import { useCompanyAnalysisBreakdown, useCompanyAnalysisRecords } from '../../hooks/use-company-analytics'
@@ -44,6 +45,7 @@ function barWidth(value: number, largest: number): string {
 export function TopCompaniesChart({ page }: { readonly page: CompanyAnalyticsPageData }) {
   const { question, locale } = page
   const ranked = question ? chartRecordsQuestion(question) : null
+  const language = useLinkLanguage()
   const ascending = ranked?.direction === 'ASC'
   const records = useCompanyAnalysisRecords(ranked, null)
   if (records.isError) return <HubLoadError onRetry={() => void records.refetch()} />
@@ -63,7 +65,7 @@ export function TopCompaniesChart({ page }: { readonly page: CompanyAnalyticsPag
       <ol className="mt-4 space-y-2.5">
         {top.map(({ node, value, plotted }) => (
           <li key={node.cui} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 sm:grid-cols-[16rem_minmax(0,1fr)_7rem]">
-            <Link to="/companies/$cui" params={{ cui: node.cui }} className="truncate text-sm font-medium text-foreground hover:underline sm:pt-0.5">
+            <Link to="/companies/$cui" params={{ cui: node.cui }} search={language} className="truncate text-sm font-medium text-foreground hover:underline sm:pt-0.5">
               {node.currentName ?? t`CUI ${node.cui}`}
             </Link>
             <span className="text-right text-sm font-semibold tabular-nums text-foreground sm:order-last">{compactValueText(value, question.unit, locale)}</span>

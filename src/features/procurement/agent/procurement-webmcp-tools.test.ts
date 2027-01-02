@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { isValidToolName, type WebMcpTool } from '@/lib/webmcp/model-context'
 import { analyticsSearchOf, queryOf, recordsViewOf, type AnalyticsSearch } from '../lib/analytics-model'
-import { mapContractAward } from '../lib/contract-award-model'
+import { mapContractAward, type ContractAward } from '../lib/contract-award-model'
 import { rawAward, RECORD_ID } from '../lib/contract-award.fixture'
 import { NO_NAMES } from '../lib/direct-purchase-model'
+import { SEAP_WHOLE_YEAR } from '../lib/direct-years'
 import { mapReleasePurchase } from '../lib/direct-purchase-release'
 import { rawReleaseDetail } from '../lib/direct-purchase-release.fixture'
 import {
@@ -235,8 +236,8 @@ describe('get_procurement_record', () => {
       contractKind: 'standalone',
       title: 'Reabilitare școala gimnazială nr. 2',
       cpvCode: '45214200-2',
-      buyer: { kind: 'institution', label: 'ORAȘUL OTOPENI', cui: null, url: `${SITE}/procurement/institutions/4364446` },
-      winners: [{ kind: 'company', label: 'CONSTRUCT TEST SRL', cui: null, url: `${SITE}/procurement/suppliers/14837428` }],
+      buyer: { kind: 'institution', label: 'ORAȘUL OTOPENI', cui: null, url: `${SITE}/procurement/institutions/4364446?year=2024` },
+      winners: [{ kind: 'company', label: 'CONSTRUCT TEST SRL', cui: null, url: `${SITE}/procurement/suppliers/14837428?year=2024` }],
       consortium: false,
       awardDate: '2024-03-08',
       noticeNumber: 'CAN1123456',
@@ -247,6 +248,27 @@ describe('get_procurement_record', () => {
       lots: { total: 1, truncated: false, rows: [{ estimatedValue: 1300000, currency: 'RON' }] },
       source: { name: 'SEAP', url: 'https://www.e-licitatie.ro/pub/notices/contract-award-notices/view/100234', dataAsOf: '2026-11-20' },
     })
+  })
+
+  it('opens the buyer and the winner on the award’s year, where their pages have it, in the reader’s language', async () => {
+    const winner = STANDALONE_AWARD.winners[0]!
+    const urls = async (award: ContractAward, locale: 'ro' | 'en' = 'ro') => {
+      const out = (await run(buildProcurementRecordTools(recordContext({ kind: 'contract-award', locale, read: { status: 'ready', award } })), 'get_procurement_record')) as unknown as {
+        buyer: { url: string }
+        winners: readonly { url: string | null }[]
+      }
+      return [out.buyer.url, out.winners[0]!.url]
+    }
+    const outside = { ...STANDALONE_AWARD, winners: [{ ...winner, disclosed: false }] }
+    expect(await urls(outside)).toEqual([`${SITE}/procurement/institutions/4364446?year=2024`, `${SITE}/procurement/contract-awards/winners/14837428?year=2024`])
+    expect(await urls(STANDALONE_AWARD, 'en')).toEqual([`${SITE}/procurement/institutions/4364446?year=2024&lang=en`, `${SITE}/procurement/suppliers/14837428?year=2024&lang=en`])
+    // A supplier's page starts in 2018; the institution's and the winner's lists go further back.
+    expect(await urls({ ...STANDALONE_AWARD, awardDay: '2017-03-08' })).toEqual([`${SITE}/procurement/institutions/4364446?year=2017`, `${SITE}/procurement/suppliers/14837428`])
+    expect(await urls({ ...outside, awardDay: '2017-03-08' })).toEqual([`${SITE}/procurement/institutions/4364446?year=2017`, `${SITE}/procurement/contract-awards/winners/14837428?year=2017`])
+    // No page goes past the year after the last whole one.
+    expect(await urls({ ...STANDALONE_AWARD, awardDay: `${SEAP_WHOLE_YEAR + 2}-01-04` })).toEqual([`${SITE}/procurement/institutions/4364446`, `${SITE}/procurement/suppliers/14837428`])
+    // No day, no year.
+    expect(await urls({ ...STANDALONE_AWARD, awardDay: null })).toEqual([`${SITE}/procurement/institutions/4364446`, `${SITE}/procurement/suppliers/14837428`])
   })
 
   it('says that the offers are for all the lots only beside a number of them', async () => {

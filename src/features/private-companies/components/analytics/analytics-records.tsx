@@ -8,6 +8,7 @@ import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-ga
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { downloadMapDataCsv } from '@/lib/map-data-csv'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { CompanyAnalysisMetric, CompanyAnalysisRecord, CompanyAnalysisStatus } from '@/schemas/company-analytics'
 import { COMPANY_ANALYSIS_STATUSES, companyMetricUnit } from '@/schemas/company-analytics'
@@ -117,6 +118,7 @@ export function AnalyticsRecords({
 }) {
   const { i18n } = useLingui()
   const locale = localeOf(i18n.locale)
+  const language = useLinkLanguage()
   const [cursors, setCursors] = useState<readonly (string | null)[]>([null])
   // A later page is a signed-in visitor's (owner, 1 December 2026): until the browser knows the visitor is signed in
   // (the server render, hydration, a sign-out mid-list) the first page is read; the stack is kept for their return.
@@ -198,7 +200,7 @@ export function AnalyticsRecords({
               <TableRow key={node.cui}>
                 <TableCell className="hidden align-top font-mono text-xs leading-5 tabular-nums text-muted-foreground sm:table-cell">{first + index}</TableCell>
                 <TableCell className="max-w-[13rem] align-top sm:max-w-xl">
-                  <Link to="/companies/$cui" params={{ cui: node.cui }} className="block truncate font-medium leading-5 text-foreground hover:underline">
+                  <Link to="/companies/$cui" params={{ cui: node.cui }} search={language} className="block truncate font-medium leading-5 text-foreground hover:underline">
                     {node.currentName ?? t`Fără denumire publică`}
                   </Link>
                   <span className="mt-0.5 block truncate text-xs text-muted-foreground">

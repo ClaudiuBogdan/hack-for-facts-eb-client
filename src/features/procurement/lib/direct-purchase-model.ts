@@ -6,6 +6,7 @@ import { DIRECT_COMPARABLE_FROM, homeYear, tidyName, tidyTitle } from './home-mo
 import { cpvDivisionLabelEn, cpvDivisionLabelRo } from './cpv-labels'
 import type { DpValue } from './direct-purchase-value'
 import { toElicitatieClientUrl } from './elicitatie-client-url'
+import { linkedYear } from './profile-period'
 
 /**
  * One direct purchase's page (`/procurement/direct-acquisitions/$id`): the
@@ -538,8 +539,7 @@ export function shownDayOf(purchase: Pick<DirectPurchase, 'finalized' | 'publish
 /** The year a party's procurement page opens on: the purchase's, when the pages have it; else their default. */
 export function linkYearOf(purchase: Pick<DirectPurchase, 'finalized' | 'published'>, latest: number = homeYear()): number | undefined {
   const day = dayOf(purchase)
-  const year = day ? Number(day.slice(0, 4)) : null
-  return year !== null && year >= DIRECT_COMPARABLE_FROM && year <= latest + 1 ? year : undefined
+  return linkedYear('supplier', day ? Number(day.slice(0, 4)) : null, latest)
 }
 
 // ─────────────────────────────────────────────────────────── the context ──

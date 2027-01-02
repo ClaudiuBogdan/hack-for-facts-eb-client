@@ -410,7 +410,7 @@ describe('CompanyProfilePage', () => {
     expect(screen.getByText(/înregistrările firmei în SEAP din 2019/)).toBeInTheDocument()
   })
 
-  it('keeps an English reader in English on the way back to the supplier’s and the institutions’ procurement pages, and carries none of the page’s own state', async () => {
+  it('keeps an English reader in English on the way to the procurement pages, and carries none of the page’s own state', async () => {
     slice.current = { data: builderSlice(), isError: false, refetch: vi.fn() }
     const money = () => document.getElementById('bani-publici') as HTMLElement
     const searchOf = (href: string) => money().querySelector(`a[href="${href}"]`)?.getAttribute('data-search')
@@ -426,10 +426,10 @@ describe('CompanyProfilePage', () => {
     const { rerender } = render(page(builder()))
     await registryPinned()
     expect(searchOf('/procurement/suppliers/23617561')).toBe('{"lang":"en"}')
-    // The awards and the winner's list are no confirmed translation: their links stay as they were.
-    expect(searchOf('/procurement/contract-awards/winners/23617561')).toBe('{}')
-    expect(awardSearches()).toEqual(['{}'])
+    expect(searchOf('/procurement/contract-awards/winners/23617561')).toBe('{"lang":"en"}')
+    expect(awardSearches()).toEqual(['{"lang":"en"}'])
     rerender(page(builder(), { plati: 'achizitii-directe' }))
+    expect(searchOf('/procurement/analytics')).toContain('"lang":"en"')
     expect(searchOf(`/procurement/direct-acquisitions/${PURCHASE_ID}`)).toBe('{"lang":"en"}')
     expect(searchOf('/procurement/suppliers/23617561')).toBe('{"lang":"en"}')
     expect(searchOf('/procurement/institutions/4540712')).toBe('{"lang":"en"}')

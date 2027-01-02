@@ -19,6 +19,7 @@ import {
   openYearNote,
   moneyText,
   percentText,
+  periodReplacedNote,
   recordsCount,
   refusedForContractsText,
   residentsText,
@@ -148,6 +149,8 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
   // Contracts and frameworks: a window reaching before the floor's own month (not its rounded year); direct purchases: before their first year.
   const floor = population.cutoff === 'contract' ? (answer.cutoff?.contractFloor ?? null) : null
   const firstMonth = floor ? floor.slice(0, 7) : `${comparableFromOf(population, null)}-01`
+  // Other months than asked: a warning, so the marker turns amber and counts it.
+  if (answer.period?.replaced) warnings.push(periodReplacedNote(answer.period))
   if (answer.period && answer.period.from < firstMonth) warnings.push(beforeComparableNote(query.tip, floor))
   const own = question?.trap ? i18n._(question.trap) : null
   const open = answer.period ? openYearNote(query.tip, answer.period.to) : null

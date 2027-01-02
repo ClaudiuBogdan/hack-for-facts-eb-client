@@ -370,8 +370,14 @@ export function periodText(period: ResolvedPeriod, query: Query): string {
   return from === to ? from : `${from} – ${to}`
 }
 
+/** The period asked for starts after the last data: the months shown in its place. */
+export function periodReplacedNote(period: ResolvedPeriod): string {
+  return t`Perioada cerută e după ultimele date; arătăm ultimele 12 luni (până în ${monthText(period.to)}).`
+}
+
+/** What the months are; null where a warning already says it (`periodReplacedNote`) or the period speaks for itself. */
 export function periodGloss(period: ResolvedPeriod, query: Query): string | null {
-  if (period.replaced) return t`Perioada cerută e după ultimele date; arătăm ultimele 12 luni (până în ${monthText(period.to)}).`
+  if (period.replaced) return null
   if (query.period.kind !== 'recent') return period.throughCutoff ? t`Datele SEAP disponibile ajung până în ${monthText(period.to)}.` : null
   return t`Ultimele 12 luni cu date disponibile în SEAP (până în ${monthText(period.to)}).`
 }

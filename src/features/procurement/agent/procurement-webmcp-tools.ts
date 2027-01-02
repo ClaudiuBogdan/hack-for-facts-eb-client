@@ -1,10 +1,12 @@
 import { contractAwardPath } from '../lib/record-path'
 import { z } from 'zod'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
+import { awardYearOf } from '../lib/contract-award-context'
 import { caPartyLabel, caWinnerLinkOf, type CaPartyShown, type ContractAward } from '../lib/contract-award-model'
 import { offersHintText } from '../lib/contract-award-text'
 import { isPurchase, type DirectPurchase, type DpParty } from '../lib/direct-purchase-model'
 import { reportedApartOf } from '../lib/direct-purchase-value'
+import { linkedYear } from '../lib/profile-period'
 
 /**
  * The Procurement WebMCP tools (contract C11; webmcp-procurement-07): the first journey from a buyer or a supplier to
@@ -104,17 +106,19 @@ export function buildProcurementRecordTools(context: ProcurementRecordToolsConte
   const { siteUrl, locale, addressLang } = context
   const link = (path: string) => siteLink(siteUrl, path, addressLang, locale)
 
-  /** A party as the award's page says it: its label, the code only where the label says it, a link only where the page links. */
-  const caPartyOut = (shown: CaPartyShown & { readonly authority?: boolean }, role: 'buyer' | 'winner', disclosed: boolean | null = null) => {
+  /** A party as the award's page says it: its label, the code only where the label says it, a link only where the page links, on the award's year. */
+  const caPartyOut = (shown: CaPartyShown & { readonly authority?: boolean }, role: 'buyer' | 'winner', year: number | null, disclosed: boolean | null = null) => {
     const code = shown.kind === 'masked' || shown.kind === 'code' ? shown.code : shown.kind === 'company' && shown.name === null ? shown.code : null
     const winnerLink = role === 'winner' ? caWinnerLinkOf(shown, disclosed) : null
+    const pageYear = linkedYear(winnerLink?.to ?? 'institution', year)
+    const onYear = pageYear === undefined ? '' : `?year=${pageYear}`
     const url =
       role === 'buyer' && shown.kind === 'company' && shown.authority === true && shown.code
-        ? link(`/procurement/institutions/${shown.code}`)
+        ? link(`/procurement/institutions/${shown.code}${onYear}`)
         : winnerLink?.to === 'supplier'
-          ? link(`/procurement/suppliers/${winnerLink.code}`)
+          ? link(`/procurement/suppliers/${winnerLink.code}${onYear}`)
           : winnerLink?.to === 'winner'
-            ? link(`/procurement/contract-awards/winners/${winnerLink.code}`)
+            ? link(`/procurement/contract-awards/winners/${winnerLink.code}${onYear}`)
             : null
     return {
       kind: role === 'buyer' && shown.kind === 'company' && shown.authority === true ? 'institution' : CA_PARTY_KIND[shown.kind],
@@ -129,6 +133,7 @@ export function buildProcurementRecordTools(context: ProcurementRecordToolsConte
 
   const awardOut = (award: ContractAward) => {
     const consortium = award.winnerCount > 1 || award.flags.includes('joint_win')
+    const year = awardYearOf(award)
     return {
       status: 'ready',
       type: 'contract-award',
@@ -139,8 +144,8 @@ export function buildProcurementRecordTools(context: ProcurementRecordToolsConte
       // Null when SEAP publishes none: the page then names the award by its category.
       title: award.title,
       cpvCode: award.cpvCode,
-      buyer: award.buyer === null ? null : caPartyOut(award.buyer, 'buyer'),
-      winners: award.winners.map((winner) => caPartyOut(winner.shown, 'winner', winner.disclosed)),
+      buyer: award.buyer === null ? null : caPartyOut(award.buyer, 'buyer', year),
+      winners: award.winners.map((winner) => caPartyOut(winner.shown, 'winner', year, winner.disclosed)),
       // The names could not be read for this answer: no winner carries a code or a name.
       winnersUnnamed: award.winnersUnnamed,
       consortium,
