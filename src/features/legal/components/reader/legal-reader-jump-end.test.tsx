@@ -25,6 +25,14 @@ import { ActReadingLayout } from './legal-reader-page'
 import type { LegalRenderData } from '../../lib/tldf/schemas'
 import type { ReactNode } from 'react'
 
+/** What the page's quoting tool is told of the text. */
+let toldOfText = ''
+vi.mock('../../agent/use-legal-act-agent-tools', () => ({
+  useLegalActAgentTools: ({ text }: { readonly text: { readonly status: string } }) => {
+    toldOfText = text.status
+  },
+}))
+
 /** Whether the reader comes back to the start they left. The hook asks the router itself, which has only stand-ins here. */
 let leftAtStart = false
 vi.mock('../../hooks/use-left-at-start', () => ({ useLeftAtStart: () => leftAtStart }))
@@ -77,6 +85,8 @@ const answerOnce = new Map<number, { readonly status: number; readonly error: st
 let baseCalls = 0
 /** What the server answers from now on for the whole text: closed (it does not say that it exists), or one of a single part. */
 let wholeText: 'as it was' | 'closed' | 'replaced' = 'as it was'
+/** Keeps the next answer for the whole text back until the test lets it go. */
+let holdWhole: Promise<void> | null = null
 /** A second text in parts, with the blocks of the first. */
 const TWIN = '100019b'
 const fixtureOf = (documentId: string) => (documentId === TWIN ? '100019' : documentId)
@@ -91,6 +101,7 @@ vi.mock('../../api/legal-render-api', () => ({
     ): Promise<LegalRenderData> => {
       if (options.chunkIndex === undefined) {
         baseCalls += 1
+        if (holdWhole !== null) await holdWhole
         if (wholeText === 'closed') throw new LegalRenderFailureError(classifyRenderFailure(404, { ok: false, error: 'NOT_FOUND', message: 'test' }, documentId))
         // The fixture's manifest, given a third group so a chain past part 2 can be seen.
         const base = await fetchLegalRenderMock(fixtureOf(documentId))
@@ -215,6 +226,7 @@ beforeEach(() => {
   wrongKindOnce.clear()
   answerOnce.clear()
   wholeText = 'as it was'
+  holdWhole = null
   loggedErrors.length = 0
   baseCalls = 0
   sentinelTop = 2_000
@@ -486,6 +498,7 @@ describe('chunked reader: a part the server answers with a refusal', () => {
     jumpPastTheEnd()
     await screen.findByText('Textul acestui document este restricționat', undefined, { timeout: 15_000 })
     expect(document.querySelector('[id^="tldf-"]')).toBeNull()
+    expect(toldOfText).toBe('failed')
     expect(screen.queryByRole('button', { name: /Reîncearcă|Încarcă partea/ })).toBeNull()
 
     // The list of its parts answered again on the same opening (a reconnection) does not bring it back.
@@ -549,11 +562,18 @@ describe('chunked reader: a part the server answers with a refusal', () => {
   ])('asks for the whole text again after %s, and takes it away when that is refused too', async (_what, status, error) => {
     renderChunkedAct()
     await partOneShown()
+    expect(toldOfText).toBe('ready')
     answerOnce.set(2, { status, error })
     wholeText = 'closed'
+    let answer: () => void = () => undefined
+    holdWhole = new Promise((resolve) => (answer = resolve))
     jumpPastTheEnd()
     await waitFor(() => expect(baseCalls).toBe(2), { timeout: 15_000 })
+    // Nothing is quoted while the question is open, nor after.
+    await waitFor(() => expect(toldOfText).toBe('loading'))
+    await act(async () => answer())
     await waitFor(() => expect(document.querySelector('[id^="tldf-"]')).toBeNull(), { timeout: 15_000 })
+    expect(toldOfText).toBe('failed')
     expect(screen.queryByRole('button', { name: /Reîncearcă partea|Încarcă partea/ })).toBeNull()
   }, 60_000)
 
@@ -577,6 +597,7 @@ describe('chunked reader: a part the server answers with a refusal', () => {
     await screen.findByRole('button', { name: /Reîncearcă partea 2/ }, { timeout: 15_000 })
     await settle()
     expect(baseCalls).toBe(2)
+    await waitFor(() => expect(toldOfText).toBe('ready'))
     expect(textOnPage()).not.toBeNull()
     expect(screen.getByRole('button', { name: /Reîncearcă partea 2/ })).toBeInTheDocument()
   }, 60_000)

@@ -25,7 +25,8 @@ export const V2_RENDER_STALE_MS = 0
 
 /** A render as the reader may use it: a legal_v2 text only after an answer to this opening, and no text beside a failure. */
 export type LegalRenderRead = { readonly refetch: () => unknown } & (
-  | { readonly isSuccess: true; readonly isError: false; readonly isLoading: false; readonly data: LegalRenderData; readonly error: null }
+  /** `askedAgain`: the text shown is being asked for again, and the answer to come may take it away. */
+  | { readonly isSuccess: true; readonly isError: false; readonly isLoading: false; readonly data: LegalRenderData; readonly error: null; readonly askedAgain: boolean }
   | { readonly isSuccess: false; readonly isError: true; readonly isLoading: false; readonly data: undefined; readonly error: Error }
   | { readonly isSuccess: false; readonly isError: false; readonly isLoading: boolean; readonly data: undefined; readonly error: null }
 )
@@ -76,5 +77,5 @@ export function useLegalRender(
   if (isError && fetchStatus === 'idle' && !givenUp) return { isSuccess: false, isError: true, isLoading: false, data: undefined, error, refetch }
   // Asked again after a failure, the read is awaited like a first one, also while the browser is offline.
   if (isError || data === undefined || (legalV2 && !isFetchedAfterMount)) return { isSuccess: false, isError: false, isLoading: documentId !== null, data: undefined, error: null, refetch }
-  return { isSuccess: true, isError: false, isLoading: false, data, error: null, refetch }
+  return { isSuccess: true, isError: false, isLoading: false, data, error: null, askedAgain: fetchStatus !== 'idle', refetch }
 }
