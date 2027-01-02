@@ -155,6 +155,9 @@ const READER_CONTENT = 'scroll-mt-16'
  */
 const TEXT_HEIGHTS = new Map<string, number>()
 
+/** Stands for the document while an old page id in the address of an act is looked up; no document has such an id. */
+const lookupOf = (actId: string, pageId: string | null) => `looked-up:${actId}:${pageId ?? ''}`
+
 const NOD_HIGHLIGHT = ['bg-foreground/10!', 'text-foreground!'] as const
 
 /** A nod's block on the page, preferring the exact path over its outline anchor. */
@@ -277,15 +280,28 @@ export function ActReadingLayout({
   const scrollIntentKey = `${documentId ?? ''}::${targetNod ?? ''}`
   // Back to a text whose place is held (`TEXT_HEIGHTS`): the router has put the reader where they left, and the provision
   // this opening's address names does not pull them away when the text comes. A link to it opens at the top, and lands.
-  const reopenedAtRef = useRef(documentId !== null && TEXT_HEIGHTS.has(documentId) ? scrollIntentKey : null)
+  // The page stays mounted from one act or version to the next, so each document opened is asked about, before its own
+  // height is kept. While an old page id is looked up no place is held: that opening lands. (A text drawn at once from
+  // the cache, legacy only, comes before the router's move, which then has the last word.)
+  const reopenedAtRef = useRef<string | null>(null)
+  const openedRef = useRef<string | null | undefined>(undefined)
+  useLayoutEffect(() => {
+    const before = openedRef.current
+    const lookup = lookupOf(act.actId, probeId)
+    openedRef.current = probePending ? lookup : documentId
+    if (before === openedRef.current) return
+    reopenedAtRef.current = documentId !== null && before !== lookup && TEXT_HEIGHTS.has(documentId) ? scrollIntentKey : null
+  }, [act.actId, documentId, probeId, probePending, scrollIntentKey])
   useEffect(() => {
-    const returned = render.isSuccess && reopenedAtRef.current === scrollIntentKey && window.scrollY > 0
-    if (render.isSuccess) reopenedAtRef.current = null
-    if (targetNod === undefined) return
-    if (scrolledForRef.current === scrollIntentKey) return
     const anchorPath = nodResolution?.entry.path ?? targetNod
-    if (returned && nodTargetOf(targetNod, anchorPath) !== null) {
-      scrolledForRef.current = scrollIntentKey
+    const returned = render.isSuccess && reopenedAtRef.current === scrollIntentKey && window.scrollY > 0
+    const found = targetNod !== undefined && anchorPath !== undefined && nodTargetOf(targetNod, anchorPath) !== null
+    // A provision that only the contents can place is found when they come: a return stands until then.
+    if (render.isSuccess && (found || !returned)) reopenedAtRef.current = null
+    if (targetNod === undefined || anchorPath === undefined) return
+    if (scrolledForRef.current === scrollIntentKey) return
+    if (returned) {
+      if (found) scrolledForRef.current = scrollIntentKey
       return
     }
     if (scrollToNodTarget(targetNod, anchorPath)) {
