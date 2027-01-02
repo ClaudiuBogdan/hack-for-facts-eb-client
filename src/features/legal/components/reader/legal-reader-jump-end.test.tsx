@@ -75,6 +75,13 @@ const failPlainOnce = new Set<number>()
 const wrongKindOnce = new Set<number>()
 const answerOnce = new Map<number, { readonly status: number; readonly error: string }>()
 let baseCalls = 0
+/** What the server answers from now on for the whole text: closed (it does not say that it exists), or one of a single part. */
+let wholeText: 'as it was' | 'closed' | 'replaced' = 'as it was'
+/** A second text in parts, with the blocks of the first. */
+const TWIN = '100019b'
+const fixtureOf = (documentId: string) => (documentId === TWIN ? '100019' : documentId)
+/** The text that took its place, of another generation. */
+const replaced = <T extends { readonly generation: { readonly run_id: number } }>(tldf: T): T => ({ ...tldf, generation: { ...tldf.generation, run_id: tldf.generation.run_id + 1 } })
 
 vi.mock('../../api/legal-render-api', () => ({
   fetchLegalRender: vi.fn(
@@ -84,9 +91,11 @@ vi.mock('../../api/legal-render-api', () => ({
     ): Promise<LegalRenderData> => {
       if (options.chunkIndex === undefined) {
         baseCalls += 1
+        if (wholeText === 'closed') throw new LegalRenderFailureError(classifyRenderFailure(404, { ok: false, error: 'NOT_FOUND', message: 'test' }, documentId))
         // The fixture's manifest, given a third group so a chain past part 2 can be seen.
-        const base = await fetchLegalRenderMock(documentId)
+        const base = await fetchLegalRenderMock(fixtureOf(documentId))
         if (base.kind !== 'manifest') return base
+        if (wholeText === 'replaced') return { ...base, chunkCount: 2, tldf: { ...replaced(base.tldf), chunks: base.tldf.chunks.slice(0, 1) } }
         const [first] = base.tldf.chunks
         if (first === undefined) return base
         return {
@@ -130,8 +139,8 @@ vi.mock('../../api/legal-render-api', () => ({
         return fetchLegalRenderMock(documentId)
       }
       // Part 3 reuses part 1's blocks: only its arrival matters here.
-      const data = await fetchLegalRenderMock(documentId, { chunkIndex: index === 3 ? 1 : index })
-      return data.kind === 'chunk' ? { ...data, chunkIndex: index } : data
+      const data = await fetchLegalRenderMock(fixtureOf(documentId), { chunkIndex: index === 3 ? 1 : index })
+      return data.kind === 'chunk' ? { ...data, chunkIndex: index, tldf: wholeText === 'replaced' ? replaced(data.tldf) : data.tldf } : data
     },
   ),
 }))
@@ -205,6 +214,7 @@ beforeEach(() => {
   failPlainOnce.clear()
   wrongKindOnce.clear()
   answerOnce.clear()
+  wholeText = 'as it was'
   loggedErrors.length = 0
   baseCalls = 0
   sentinelTop = 2_000
@@ -223,7 +233,7 @@ afterEach(() => {
 
 const renderChunkedAct = ({ nod }: { readonly nod?: string } = {}) => {
   const queryClient = createTestQueryClient()
-  const page = (docOverride: string) => <ActReadingLayout act={owning('100019', '100023')} docOverride={docOverride} {...(nod !== undefined && { nod })} lead={null} fisa={null} />
+  const page = (docOverride: string) => <ActReadingLayout act={owning('100019', '100023', TWIN)} docOverride={docOverride} {...(nod !== undefined && { nod })} lead={null} fisa={null} />
   const view = render(page('100019'), { queryClient })
   return { ...view, queryClient, show: (docOverride: string) => view.rerender(page(docOverride)) }
 }
@@ -511,6 +521,64 @@ describe('chunked reader: a part the server answers with a refusal', () => {
     await settle()
     expect(answerOnce.has(2)).toBe(false)
     expect(textOnPage()).not.toBeNull()
+  }, 60_000)
+
+  it('keeps a refused text away when a part of the text left before it is refused late', async () => {
+    holdChunks.add(2)
+    const view = renderChunkedAct()
+    await partOneShown()
+    jumpPastTheEnd()
+    await waitFor(() => expect(held.has(2)).toBe(true))
+    holdChunks.clear()
+    sentinelTop = 2_000
+    view.show(TWIN)
+    await waitFor(() => expect(document.body.textContent).toContain('Afișate 1 din 3 părți'), { timeout: 15_000 })
+    answerOnce.set(2, { status: 403, error: 'RENDER_RESTRICTED' })
+    jumpPastTheEnd()
+    await screen.findByText('Textul acestui document este restricționat', undefined, { timeout: 15_000 })
+    answerOnce.set(2, { status: 403, error: 'RENDER_RESTRICTED' })
+    await act(async () => held.get(2)?.())
+    await settle()
+    expect(answerOnce.has(2)).toBe(false)
+    expect(document.querySelector('[id^="tldf-"]')).toBeNull()
+  }, 60_000)
+
+  it.each([
+    ['no such part', 404, 'NOT_FOUND'],
+    ['no text to serve', 409, 'RENDER_UNAVAILABLE'],
+  ])('asks for the whole text again after %s, and takes it away when that is refused too', async (_what, status, error) => {
+    renderChunkedAct()
+    await partOneShown()
+    answerOnce.set(2, { status, error })
+    wholeText = 'closed'
+    jumpPastTheEnd()
+    await waitFor(() => expect(baseCalls).toBe(2), { timeout: 15_000 })
+    await waitFor(() => expect(document.querySelector('[id^="tldf-"]')).toBeNull(), { timeout: 15_000 })
+    expect(screen.queryByRole('button', { name: /Reîncearcă partea|Încarcă partea/ })).toBeNull()
+  }, 60_000)
+
+  it('starts anew with the text that took the place of one of more parts', async () => {
+    renderChunkedAct()
+    await partOneShown()
+    answerOnce.set(2, { status: 404, error: 'NOT_FOUND' })
+    wholeText = 'replaced'
+    jumpPastTheEnd()
+    // Only the new text, of one part, is at its end.
+    await screen.findByText(/Sfârșitul textului/, undefined, { timeout: 15_000 })
+    expect(textOnPage()).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Reîncearcă partea/ })).toBeNull()
+  }, 60_000)
+
+  it('leaves the part failed, and the others shown, when the whole text is answered as it was', async () => {
+    renderChunkedAct()
+    await partOneShown()
+    answerOnce.set(2, { status: 404, error: 'NOT_FOUND' })
+    jumpPastTheEnd()
+    await screen.findByRole('button', { name: /Reîncearcă partea 2/ }, { timeout: 15_000 })
+    await settle()
+    expect(baseCalls).toBe(2)
+    expect(textOnPage()).not.toBeNull()
+    expect(screen.getByRole('button', { name: /Reîncearcă partea 2/ })).toBeInTheDocument()
   }, 60_000)
 
   it('leaves a reader who comes back to its start there, and lands one who comes by a link', async () => {
