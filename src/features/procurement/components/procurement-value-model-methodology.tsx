@@ -216,8 +216,7 @@ export function ProcurementValueModelMethodology() {
             (CNIR, CFR, Metrorex…) care nu au un teritoriu administrativ,
             folosim <strong>sediul social înregistrat la ONRC</strong> — banii
             lor apar deci în județul sediului (cel mai des București), nu acolo
-            unde se execută lucrarea. Proveniența fiecărei atribuiri
-            (administrativă vs. sediu) este înregistrată pe fiecare rând.
+            unde se execută lucrarea.
           </li>
           <li>
             <strong>Locația furnizorului</strong> este sediul social
