@@ -1,4 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { usePublication } from '../publication'
 import { Trans } from '@lingui/react/macro'
 import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,18 +12,36 @@ const loadCatalog = () => import('../search/catalog')
 const Catalog = lazy(async () => ({ default: (await loadCatalog()).Catalog }))
 
 type Props = {
-  readonly current: MetricId
-  readonly destination: Destination
-  readonly onSelect: (id: MetricId, year?: number) => void
+  /** The comparisons of the release on screen. Without them the search lists datasets only, each a link to its page. */
+  readonly charts?: {
+    readonly current: MetricId
+    readonly destination: Destination
+    readonly onSelect: (id: MetricId, year?: number) => void
+  }
   /** The dialog has left the page after a choice: the focus belongs to what it opened. */
   readonly onOpened: () => void
 }
 
-export function SearchButton({ current, destination, onSelect, onOpened }: Props) {
+export function SearchButton({ charts, onOpened }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   const hasPicked = useRef(false)
   // `null` until the first opening, so the dialog's code is not asked for before.
-  const [open, setOpen] = useState<boolean | null>(null)
+  const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
+  const navigate = useNavigate()
+  const publication = usePublication()
+  const restoring = !!publication && typeof search.q === 'string' && search.q.length > 0
+  const [open, setOpen] = useState<boolean | null>(restoring ? true : null)
+  const clearQuery = () => {
+    if (!restoring) return
+    void navigate({
+      to: '.',
+      replace: true,
+      resetScroll: false,
+      search: (previous: Record<string, unknown>) => ({ ...previous, q: undefined }),
+      // The way back to the search results stays.
+      state: ({ eurostatQuery }) => ({ eurostatQuery }),
+    })
+  }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -40,18 +60,20 @@ export function SearchButton({ current, destination, onSelect, onOpened }: Props
   const change = (next: boolean) => {
     setOpen(next)
     if (next) return
+    clearQuery()
     hasPicked.current = false
     // The dialog has no trigger of its own to give the focus back to.
     setTimeout(() => button.current?.focus({ preventScroll: true }), 0)
   }
-  const select = (id: MetricId, year?: number) => {
+  /** The choice itself changes the address, so only the dialog is left to close. */
+  const closeAfterPick = () => {
     hasPicked.current = true
-    onSelect(id, year)
     setOpen(false)
   }
   // By now the page behind is no longer hidden from assistive technology.
   const handleClosed = () => {
     if (!hasPicked.current) return
+    clearQuery()
     hasPicked.current = false
     onOpened()
   }
@@ -89,9 +111,16 @@ export function SearchButton({ current, destination, onSelect, onOpened }: Props
             open={open}
             onOpenChange={change}
             onClosed={handleClosed}
-            current={current}
-            destination={destination}
-            onSelect={select}
+            onLinkOpened={closeAfterPick}
+            charts={
+              charts && {
+                ...charts,
+                onSelect: (id, year) => {
+                  charts.onSelect(id, year)
+                  closeAfterPick()
+                },
+              }
+            }
           />
         </Suspense>
       )}

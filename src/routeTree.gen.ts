@@ -70,6 +70,7 @@ import { Route as DevelopmentIndexRouteImport } from './routes/development.index
 import { Route as DevelopmentSplatRouteImport } from './routes/development.$'
 import { Route as EntitiesIndexRouteImport } from './routes/entities/index'
 import { Route as EntitiesCuiRouteImport } from './routes/entities.$cui'
+import { Route as EurostatCodeRouteImport } from './routes/eurostat_.$code'
 import { Route as InsIndexRouteImport } from './routes/ins/index'
 import { Route as IntreprinderiPubliceIndexRouteImport } from './routes/intreprinderi-publice/index'
 import { Route as IntreprinderiPubliceCuiRouteImport } from './routes/intreprinderi-publice/$cui'
@@ -232,7 +233,7 @@ import { Route as PrimarieCuiBugetCalendarRouteImport } from './routes/primarie/
 import { Route as PrimarieCuiBugetProvocariRouteRouteImport } from './routes/primarie/$cui/buget/provocari/route'
 import { Route as PrimarieCuiBugetResurseRouteImport } from './routes/primarie/$cui/buget/resurse'
 import { Route as ProcurementContractAwardsWinnersCuiRouteImport } from './routes/procurement/contract-awards/winners/$cui'
-import { Route as PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRouteImport } from './routes/public-enterprises/authorities/$cui/portfolio[.]json'
+import { Route as PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRouteImport } from './routes/public-enterprises/authorities/$cui_.portfolio[.]json'
 import { Route as LangLearningPathIdModuleIdLessonIdRouteImport } from './routes/$lang/learning/$pathId/$moduleId/$lessonId'
 import { Route as AdminCampaignsCampaignKeyEntitiesEntityCuiRouteImport } from './routes/admin/campaigns/$campaignKey/entities.$entityCui'
 import { Route as AdminCampaignsCampaignKeyUsersUserIdRouteImport } from './routes/admin/campaigns/$campaignKey/users.$userId'
@@ -564,6 +565,11 @@ const EntitiesCuiRoute = EntitiesCuiRouteImport.update({
   path: '/$cui',
   getParentRoute: () => EntitiesRouteRoute,
 } as any).lazy(() => import('./routes/entities.$cui.lazy').then((d) => d.Route))
+const EurostatCodeRoute = EurostatCodeRouteImport.update({
+  id: '/eurostat_/$code',
+  path: '/eurostat/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InsIndexRoute = InsIndexRouteImport.update({
   id: '/ins/',
   path: '/ins/',
@@ -1742,9 +1748,9 @@ const ProcurementContractAwardsWinnersCuiRoute =
   )
 const PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute =
   PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRouteImport.update({
-    id: '/portfolio.json',
-    path: '/portfolio.json',
-    getParentRoute: () => PublicEnterprisesAuthoritiesCuiRoute,
+    id: '/public-enterprises/authorities/$cui_/portfolio.json',
+    path: '/public-enterprises/authorities/$cui/portfolio.json',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const LangLearningPathIdModuleIdLessonIdRoute =
   LangLearningPathIdModuleIdLessonIdRouteImport.update({
@@ -1870,6 +1876,7 @@ export interface FileRoutesByFullPath {
   '/connect/mcp': typeof ConnectMcpRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
+  '/eurostat/$code': typeof EurostatCodeRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -1970,7 +1977,7 @@ export interface FileRoutesByFullPath {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/$cui/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
-  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRoute
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
   '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
@@ -2089,6 +2096,7 @@ export interface FileRoutesByTo {
   '/connect/mcp': typeof ConnectMcpRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
+  '/eurostat/$code': typeof EurostatCodeRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -2184,7 +2192,7 @@ export interface FileRoutesByTo {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/$cui/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
-  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRoute
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
   '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
@@ -2317,6 +2325,7 @@ export interface FileRoutesById {
   '/connect/mcp': typeof ConnectMcpRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
+  '/eurostat_/$code': typeof EurostatCodeRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -2417,7 +2426,7 @@ export interface FileRoutesById {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/$cui_/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
-  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRoute
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
   '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
@@ -2473,7 +2482,7 @@ export interface FileRoutesById {
   '/primarie/$cui/buget/calendar': typeof PrimarieCuiBugetCalendarRoute
   '/primarie/$cui/buget/resurse': typeof PrimarieCuiBugetResurseRoute
   '/procurement/contract-awards/winners/$cui': typeof ProcurementContractAwardsWinnersCuiRoute
-  '/public-enterprises/authorities/$cui/portfolio.json': typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
+  '/public-enterprises/authorities/$cui_/portfolio.json': typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
   '/$lang/learning/$pathId/': typeof LangLearningPathIdIndexRoute
   '/admin/campaigns/$campaignKey/': typeof AdminCampaignsCampaignKeyIndexRoute
   '/parlament/_lists/agenda/': typeof ParlamentListsAgendaIndexRoute
@@ -2552,6 +2561,7 @@ export interface FileRouteTypes {
     | '/connect/mcp'
     | '/development/$'
     | '/entities/$cui'
+    | '/eurostat/$code'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2771,6 +2781,7 @@ export interface FileRouteTypes {
     | '/connect/mcp'
     | '/development/$'
     | '/entities/$cui'
+    | '/eurostat/$code'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2998,6 +3009,7 @@ export interface FileRouteTypes {
     | '/connect/mcp'
     | '/development/$'
     | '/entities/$cui'
+    | '/eurostat_/$code'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -3154,7 +3166,7 @@ export interface FileRouteTypes {
     | '/primarie/$cui/buget/calendar'
     | '/primarie/$cui/buget/resurse'
     | '/procurement/contract-awards/winners/$cui'
-    | '/public-enterprises/authorities/$cui/portfolio.json'
+    | '/public-enterprises/authorities/$cui_/portfolio.json'
     | '/$lang/learning/$pathId/'
     | '/admin/campaigns/$campaignKey/'
     | '/parlament/_lists/agenda/'
@@ -3224,6 +3236,7 @@ export interface RootRouteChildren {
   CompaniesAnalyticsRoute: typeof CompaniesAnalyticsRoute
   CompaniesSearchRoute: typeof CompaniesSearchRoute
   ConnectMcpRoute: typeof ConnectMcpRoute
+  EurostatCodeRoute: typeof EurostatCodeRoute
   IntreprinderiPubliceCuiRoute: typeof IntreprinderiPubliceCuiRoute
   JustitieSplatRoute: typeof JustitieSplatRoute
   LegislationAnalyticsRoute: typeof LegislationAnalyticsRoute
@@ -3282,7 +3295,7 @@ export interface RootRouteChildren {
   PnrrOrganizatiiCuiRoute: typeof PnrrOrganizatiiCuiRoute
   PnrrProiecteProjectKeyRoute: typeof PnrrProiecteProjectKeyRoute
   PublicEnterprisesCuiShareImageDotpngRoute: typeof PublicEnterprisesCuiShareImageDotpngRoute
-  PublicEnterprisesAuthoritiesCuiRoute: typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  PublicEnterprisesAuthoritiesCuiRoute: typeof PublicEnterprisesAuthoritiesCuiRoute
   ClassificationsEconomicIndexRoute: typeof ClassificationsEconomicIndexRoute
   ClassificationsFunctionalIndexRoute: typeof ClassificationsFunctionalIndexRoute
   InsComparatiiIndexRoute: typeof InsComparatiiIndexRoute
@@ -3302,6 +3315,7 @@ export interface RootRouteChildren {
   ParlamentProiecteBillIdShareImageDotpngRoute: typeof ParlamentProiecteBillIdShareImageDotpngRoute
   ParlamentStenogrameSedinteSessionKeyRoute: typeof ParlamentStenogrameSedinteSessionKeyRoute
   ParlamentVoturiChamberVoteIdRoute: typeof ParlamentVoturiChamberVoteIdRoute
+  PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute: typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
   ParlamentVoturiChamberVoteIdShareImageDotpngRoute: typeof ParlamentVoturiChamberVoteIdShareImageDotpngRoute
 }
 
@@ -3719,6 +3733,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/entities/$cui'
       preLoaderRoute: typeof EntitiesCuiRouteImport
       parentRoute: typeof EntitiesRouteRoute
+    }
+    '/eurostat_/$code': {
+      id: '/eurostat_/$code'
+      path: '/eurostat/$code'
+      fullPath: '/eurostat/$code'
+      preLoaderRoute: typeof EurostatCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/ins/': {
       id: '/ins/'
@@ -4868,12 +4889,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProcurementContractAwardsWinnersCuiRouteImport
       parentRoute: typeof ProcurementRouteRoute
     }
-    '/public-enterprises/authorities/$cui/portfolio.json': {
-      id: '/public-enterprises/authorities/$cui/portfolio.json'
-      path: '/portfolio.json'
+    '/public-enterprises/authorities/$cui_/portfolio.json': {
+      id: '/public-enterprises/authorities/$cui_/portfolio.json'
+      path: '/public-enterprises/authorities/$cui/portfolio.json'
       fullPath: '/public-enterprises/authorities/$cui/portfolio.json'
       preLoaderRoute: typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRouteImport
-      parentRoute: typeof PublicEnterprisesAuthoritiesCuiRoute
+      parentRoute: typeof rootRouteImport
     }
     '/$lang/learning/$pathId/$moduleId/$lessonId': {
       id: '/$lang/learning/$pathId/$moduleId/$lessonId'
@@ -5434,21 +5455,6 @@ const ParlamentProiecteBillIdRouteRouteWithChildren =
     ParlamentProiecteBillIdRouteRouteChildren,
   )
 
-interface PublicEnterprisesAuthoritiesCuiRouteChildren {
-  PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute: typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
-}
-
-const PublicEnterprisesAuthoritiesCuiRouteChildren: PublicEnterprisesAuthoritiesCuiRouteChildren =
-  {
-    PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute:
-      PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute,
-  }
-
-const PublicEnterprisesAuthoritiesCuiRouteWithChildren =
-  PublicEnterprisesAuthoritiesCuiRoute._addFileChildren(
-    PublicEnterprisesAuthoritiesCuiRouteChildren,
-  )
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AchizitiiRouteRoute: AchizitiiRouteRouteWithChildren,
@@ -5499,6 +5505,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompaniesAnalyticsRoute: CompaniesAnalyticsRoute,
   CompaniesSearchRoute: CompaniesSearchRoute,
   ConnectMcpRoute: ConnectMcpRoute,
+  EurostatCodeRoute: EurostatCodeRoute,
   IntreprinderiPubliceCuiRoute: IntreprinderiPubliceCuiRoute,
   JustitieSplatRoute: JustitieSplatRoute,
   LegislationAnalyticsRoute: LegislationAnalyticsRoute,
@@ -5561,8 +5568,7 @@ const rootRouteChildren: RootRouteChildren = {
   PnrrProiecteProjectKeyRoute: PnrrProiecteProjectKeyRoute,
   PublicEnterprisesCuiShareImageDotpngRoute:
     PublicEnterprisesCuiShareImageDotpngRoute,
-  PublicEnterprisesAuthoritiesCuiRoute:
-    PublicEnterprisesAuthoritiesCuiRouteWithChildren,
+  PublicEnterprisesAuthoritiesCuiRoute: PublicEnterprisesAuthoritiesCuiRoute,
   ClassificationsEconomicIndexRoute: ClassificationsEconomicIndexRoute,
   ClassificationsFunctionalIndexRoute: ClassificationsFunctionalIndexRoute,
   InsComparatiiIndexRoute: InsComparatiiIndexRoute,
@@ -5587,6 +5593,8 @@ const rootRouteChildren: RootRouteChildren = {
   ParlamentStenogrameSedinteSessionKeyRoute:
     ParlamentStenogrameSedinteSessionKeyRoute,
   ParlamentVoturiChamberVoteIdRoute: ParlamentVoturiChamberVoteIdRoute,
+  PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute:
+    PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute,
   ParlamentVoturiChamberVoteIdShareImageDotpngRoute:
     ParlamentVoturiChamberVoteIdShareImageDotpngRoute,
 }

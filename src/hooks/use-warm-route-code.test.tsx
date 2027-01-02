@@ -35,9 +35,9 @@ const router = {
   history: { flush: vi.fn() },
   subscribe: vi.fn(() => () => undefined),
   getMatchedRoutes: vi.fn((path: string) => {
-    if (path.startsWith('/ins/seturi/')) return { foundRoute: detailRoute, matchedRoutes: [rootRoute, detailRoute] }
-    if (path.startsWith('/legislation')) return { foundRoute: splitRoute, matchedRoutes: [rootRoute, splitRoute] }
-    return { foundRoute: undefined, matchedRoutes: [rootRoute] }
+    if (path.startsWith('/ins/seturi/')) return [[rootRoute, detailRoute], {}, detailRoute]
+    if (path.startsWith('/legislation')) return [[rootRoute, splitRoute], {}, splitRoute]
+    return [[rootRoute], {}, undefined]
   }),
 }
 vi.mock('@tanstack/react-router', () => ({ useRouter: () => router }))

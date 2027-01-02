@@ -1,5 +1,4 @@
-import { plural } from '@lingui/core/macro'
-import type { MetricId, Observation } from '@/features/eurostat/model'
+import type { Observation } from '@/features/eurostat/model'
 import { niceScale } from '@/features/statistics/lib/period-chart'
 
 /** Room above and below the scale, so a label on an extreme value stays inside the plot. */
@@ -12,8 +11,12 @@ export type Scale = {
 }
 
 export function scaleOf(points: readonly Observation[]): Scale {
-  const values = points.flatMap(({ value }) => (value === null ? [] : [value]))
-  const { from, to, ticks } = niceScale(Math.min(...values), Math.max(...values), 6)
+  // Reduced, not spread: a monthly series of every state has more values than a call may have arguments.
+  const [low, high] = points.reduce(
+    ([least, most], { value }) => (value === null ? [least, most] : [Math.min(least, value), Math.max(most, value)]),
+    [Infinity, -Infinity]
+  )
+  const { from, to, ticks } = niceScale(low, high, 6)
   return {
     ticks,
     y: (value) => INSET + ((1 - 2 * INSET) * (to - value)) / (to - from || 1),
@@ -42,20 +45,4 @@ export function spread(wanted: readonly number[], gap: number): readonly number[
   return pools
     .flatMap(({ sum, count }) => Array.from({ length: count }, () => clamp(sum / count, gap / 2, lowest)))
     .map((start, index) => start + index * gap)
-}
-
-/** The size of a difference in words, without its direction. */
-export function gapText(difference: number, id: MetricId): string {
-  const size = Math.abs(difference)
-  return id === 'PPS'
-    ? plural(size, {
-        one: '# punct de indice',
-        few: '# puncte de indice',
-        other: '# de puncte de indice',
-      })
-    : plural(size, {
-        one: '# punct procentual',
-        few: '# puncte procentuale',
-        other: '# de puncte procentuale',
-      })
 }

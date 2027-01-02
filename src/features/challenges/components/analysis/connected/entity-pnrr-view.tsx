@@ -8,7 +8,7 @@ import { formatLei } from '@/features/public-enterprises/lib/hub-format'
 import type { PnrrLiveProject } from '@/schemas/pnrr-live'
 import { cn } from '@/lib/utils'
 import { largestProjects, pnrrStatusLabel, pnrrTone, useEntityPnrr, type PnrrModel } from './entity-connected-data'
-import { formatCount, formatDay, formatPercent, projectsPhrase, statusParts, valueText, type Fact, type PageLocale } from './entity-connected-format'
+import { formatCount, formatDay, formatPercent, paidDateText, projectsPhrase, statusParts, valueText, type Fact, type PageLocale } from './entity-connected-format'
 import { Facts, NotRead, PageCard, Pending, QuietValue, StatusMark, TallyBar } from './entity-connected-parts'
 
 /**
@@ -69,6 +69,7 @@ export function EntityPnrrView({ cui, locale, onMainView }: { readonly cui: stri
           {asOf ? t`Proiectele în care instituția e beneficiar, după datele MIPE din ${asOf}.` : t`Proiectele în care e beneficiar, după datele MIPE.`}
         </p>
         <Facts facts={pnrrFacts(model, locale)} columns="grid-cols-2 sm:grid-cols-4" className="mt-5" />
+        {model.physical && model.financial ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{paidDateText()}</p> : null}
         {parts.length > 0 ? (
           <div className="mt-5">
             <p className="mb-2 text-sm font-medium text-foreground">{t`Proiectele după stare`}</p>
@@ -189,6 +190,7 @@ function ProjectList({ rows, complete, locale }: { readonly rows: readonly PnrrL
           <ProjectRow key={project.projectKey} project={project} locale={locale} />
         ))}
       </ol>
+      {top.some((project) => project.financialProgressRatio !== null) ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{paidDateText()}</p> : null}
       {top.some(isWithheld) ? <WithheldTitleLegend className="mt-2 text-xs text-muted-foreground" /> : null}
     </>
   )

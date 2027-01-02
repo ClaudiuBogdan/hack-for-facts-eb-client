@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@/test/test-utils'
+import { fireEvent, render, screen, waitFor } from '@/test/test-utils'
 import { SantaPage } from './santa-page'
 
 const navigate = vi.hoisted(() => vi.fn())
@@ -15,9 +15,19 @@ vi.mock('@tanstack/react-router', () => ({
   useMatches: ({ select }: { select: (matches: readonly unknown[]) => boolean }) => select([{ context: { locale: 'ro' }, search: {} }]),
   useSearch: (options?: { readonly select?: (search: Record<string, unknown>) => unknown }) => (options?.select ? options.select({}) : {}),
 }))
-vi.mock('@/features/landing/components/christmas/christmas-motion', () => ({ startChristmasMotion: () => () => undefined }))
+const stopMotion = vi.hoisted(() => vi.fn())
+const startChristmasMotion = vi.hoisted(() => vi.fn(() => stopMotion))
+vi.mock('./christmas/christmas-motion', () => ({ startChristmasMotion }))
 
-afterEach(() => navigate.mockClear())
+/** The snow reads this preference; everything else in jsdom answers no. */
+function preferReducedMotion(reduced: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduced && query.includes('prefers-reduced-motion'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() }))
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  for (const mock of [navigate, startChristmasMotion, stopMotion]) mock.mockClear()
+})
 
 function serverPage() {
   const node = document.createElement('div')
@@ -57,5 +67,29 @@ describe('the Moș Crăciun page', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '  Primăria Cluj  ' } })
     fireEvent.submit(screen.getByRole('search'))
     expect(navigate).toHaveBeenCalledWith({ to: '/', search: { q: 'Primăria Cluj' } })
+  })
+  it('lets every picture of the scenery wait for the page, in a group that arrives whole', () => {
+    const art = Array.from(serverPage().querySelectorAll('.xmas-scene img'))
+    expect(art.length).toBeGreaterThan(5)
+    for (const image of art) {
+      expect(image.getAttribute('loading')).toBe('lazy')
+      expect(image.closest('[data-xmas]')).not.toBeNull()
+      expect(image.closest('[aria-hidden="true"]')).not.toBeNull()
+    }
+  })
+
+  it('starts the snow of its two bands, and stops it with the page', async () => {
+    preferReducedMotion(false)
+    const { unmount } = render(<SantaPage />)
+    await waitFor(() => expect(startChristmasMotion).toHaveBeenCalledTimes(2), { timeout: 4000 })
+    unmount()
+    expect(stopMotion).toHaveBeenCalledTimes(2)
+  })
+
+  it('stays still for a reader who asked for less motion', async () => {
+    preferReducedMotion(true)
+    render(<SantaPage />)
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    expect(startChristmasMotion).not.toHaveBeenCalled()
   })
 })

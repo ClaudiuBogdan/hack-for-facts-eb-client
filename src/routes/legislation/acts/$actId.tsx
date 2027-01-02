@@ -62,13 +62,19 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
       throw redirect({ to: '/legislation/acts/$actId', params: { actId }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
     }
   },
-  loader: async ({ params, abortController }) => {
+  loader: async ({ params, abortController, context }) => {
     // Imported here, not at the top: the API module brings the live adapter, the
     // data schemas and the mock fixtures, which the route tree must not carry.
     // The head's snapshot module too: it reads the act with the legal schemas' helpers.
     // A deadline on a server render only. In the browser (a navigation, a preload, the re-run after a late render) the
     // loader waits for the act as it always has, never loads the deadline modules, and so never answers late there.
     const serverRender = shouldBlockLoaderForSsr()
+    // The newest word on quoting the act, for the page (the lazy route): what an earlier answer allowed does not count from
+    // here to the new one. In the browser only: a server render hands its answer over with the page.
+    const noteQuoting = (allowed: boolean) => {
+      if (!serverRender) context.queryClient.setQueryData(['legal', 'act-quoting', params.actId], allowed)
+    }
+    noteQuoting(false)
     // The act page's limits, read once per server render (an invalid `LEGAL_ACT_SSR_DEADLINE_MS` warns once): the act
     // read's deadline and the access signal's cutoff come from the same value.
     const serverLimits = serverRender
@@ -116,7 +122,9 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
     if (act === null) throw notFound()
     const access = legalActAccess(await accessRead)
     const seo = buildLegalActSeoSnapshot(act, access)
-    return { act, seo, quotable: access.open || seo.knownAs !== null, today: bucharestToday() } satisfies LegalActRouteLoaderData
+    const quotable = access.open || seo.knownAs !== null
+    noteQuoting(quotable)
+    return { act, seo, quotable, today: bucharestToday() } satisfies LegalActRouteLoaderData
   },
   // A shell served past the SSR deadline is temporary: no-store for the browser and the CDN, and Retry-After.
   headers: ({ loaderData }) =>

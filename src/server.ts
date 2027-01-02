@@ -4,7 +4,9 @@ import {
   defaultStreamHandler,
   getRequestUrl,
   getResponseStatus,
+  setResponseStatus,
 } from '@tanstack/react-start/server'
+import { getSsrStatus } from '@tanstack/react-router/ssr/server'
 import type { Register } from '@tanstack/react-router'
 import type { RequestHandler } from '@tanstack/react-start/server'
 import { installServerCatalogs } from '@/lib/i18n-server-catalogs'
@@ -33,18 +35,17 @@ installServerCatalogs()
  *   (`src/server/request-method.ts`), before any route runs;
  * - each request gets its own Lingui state (`lib/i18n-request-scope.ts`), so
  *   concurrent renders keep their own language and catalogs;
- * - a status a loader set with `setResponseStatus` reaches the HTML response.
- *   The stream renderer reads the router's status store, so without this the
- *   entity page's "served past the SSR deadline" 503 would go out as a 200.
- *   See `src/lib/ssr/response-status.ts`. Every such 503 names when to come
- *   back (`Retry-After`, the route's own where it names one) and is kept by no
- *   cache, whatever its route's headers;
+ * - a status a loader set with `setResponseStatus` (the entity page's "served
+ *   past the SSR deadline" 503) gives way to the router's own 404 or 500, which
+ *   Start alone would overwrite. See `src/lib/ssr/response-status.ts`. Every
+ *   such 503 names when to come back (`Retry-After`, the route's own where it
+ *   names one) and is kept by no cache, whatever its route's headers;
  * - a render that names a direct-purchase supplier goes out `no-store`, so no
  *   cache keeps the name (root ruling 2026-11-22 under API 22a47bb2). See
  *   `src/lib/ssr/da-name-scope.ts`;
  * - agents: a page asked for in markdown (`Accept: text/markdown`, or a `.md`
  *   address) answers with its route's markdown where the route has one, and any
- *   other `Accept` an agent sends gets HTML instead of the router's 500
+ *   other `Accept` an agent sends gets HTML instead of Start's 406
  *   (`src/server/agent/`). Every page states the site's AI policy
  *   (`Content-Signal`, unless the page states its own) and points to
  *   `/llms.txt`; a page with markdown names it and varies on `Accept`;
@@ -54,12 +55,10 @@ installServerCatalogs()
 const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
   const { router } = ctx
   const status = resolveSsrResponseStatus({
-    routerStatus: router.stores.statusCode.get(),
+    routerStatus: getSsrStatus(router),
     responseStatus: getResponseStatus(),
   })
-  if (status !== router.stores.statusCode.get()) {
-    router.stores.statusCode.set(status)
-  }
+  if (status !== getResponseStatus()) setResponseStatus(status)
   if (status === DEGRADED_RESPONSE_STATUS) {
     // The routes' headers merge key by key: a CDN directive of a layout's own would outlive a `no-store` for browsers.
     const ownWait = ctx.responseHeaders.get('Retry-After')
@@ -80,7 +79,7 @@ const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
       responseHeaders: ctx.responseHeaders,
       status,
       kind: markdownRequest,
-      // The origin the head uses (h3 honours x-forwarded-proto), so markdown links never say http:// where the head says https://.
+      // The origin the head uses (Start honours x-forwarded-proto), so markdown links never say http:// where the head says https://.
       siteUrl: getRequestUrl().origin,
     })
     if (markdown) return markdown
@@ -136,9 +135,17 @@ const fetch: RequestHandler<Register> = async (
   const routed = cacheMode
     ? new Request(request.url, { headers: { accept: 'text/html' }, signal: request.signal })
     : routeAgentRequest(request)
-  const response = await withVisitorScope(request, () =>
-    runWithRequestI18n(() => withDaNameScope(async () =>
-      finalizePublicHtml(await startFetch(routed, ...rest), cacheMode !== undefined, cacheMode === 'homepage'))))
+  let response: Response
+  try {
+    response = await withVisitorScope(request, () =>
+      runWithRequestI18n(() => withDaNameScope(async () =>
+        finalizePublicHtml(await startFetch(routed, ...rest), cacheMode !== undefined, cacheMode === 'homepage'))))
+  } catch (error) {
+    // The reader left before the page was ready: Start rejects with the closed connection, and Nitro would log that as
+    // an error of the server's. Nobody reads this answer, and Nitro's route cache keeps nothing at or above 400.
+    if (request.signal.aborted) return new Response(null, { status: 499 })
+    throw error
+  }
   return uncachedWhenLocationHoldsCnp(readMarkdownRequest(routed) === 'suffix' ? keepMarkdownSuffix(response) : response)
 }
 

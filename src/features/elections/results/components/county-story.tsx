@@ -62,7 +62,7 @@ function CountyPanel({ view, county, rows, onClear }: { readonly view: View; rea
           <span className="text-sm text-muted-foreground">{sourceLabel(i18n, view.source)}</span>
         )}
       </div>
-      {county ? <p className="-mt-3 mb-4 text-sm text-muted-foreground">{sourceLabel(i18n, view.source)}</p> : null}
+      {county ? <p className="-mt-3 mb-4 text-sm text-muted-foreground">{county === BUCHAREST && view.source.office === 'county_council' ? t`Consiliul General` : sourceLabel(i18n, view.source)}</p> : null}
       <SectorsNote county={county} office={view.source.office} className="mb-4 text-sm text-muted-foreground" />
       {rows === null || rows.length === 0 ? (
         <p role="status" className="text-sm text-muted-foreground">

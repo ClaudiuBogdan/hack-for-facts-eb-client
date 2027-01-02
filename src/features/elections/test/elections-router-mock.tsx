@@ -1,8 +1,4 @@
-/* eslint-disable react-refresh/only-export-components */
 import type { ReactNode } from 'react'
-import { vi } from 'vitest'
-
-export const electionsNavigateMock = vi.fn()
 
 type LinkProps = {
   readonly children: ReactNode
@@ -31,16 +27,4 @@ export function MockElectionsLink({
       {children}
     </a>
   )
-}
-
-export function createMockLazyFileRoute(
-  getSearch: () => unknown,
-  getParams: () => Record<string, string> = () => ({}),
-) {
-  return () => (options: Record<string, unknown>) => ({
-    ...options,
-    options,
-    useSearch: getSearch,
-    useParams: getParams,
-  })
 }

@@ -3,7 +3,7 @@ import { versionedPortfolioDataPath } from '../lib/authority-portfolio-links'
 
 /**
  * A client-side navigation's read of one authority's portfolio: the JSON
- * route serves the server's snapshot part (`$cui/portfolio[.]json.ts`), so
+ * route serves the server's snapshot part (`$cui_.portfolio[.]json.ts`), so
  * the browser never loads the whole snapshot. The address carries the
  * snapshot's version, so a cache never serves another snapshot's copy to this
  * client. Parsed against the schema, so

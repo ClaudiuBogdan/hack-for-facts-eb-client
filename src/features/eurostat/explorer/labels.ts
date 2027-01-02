@@ -1,8 +1,39 @@
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { EU, type MetricId } from '@/features/eurostat/model'
-import type { FlaggedYears } from './chart/math'
+import { COMPARISON_CODES } from '../hub/address'
+import { differenceUnitShort, signedNumber, type FlaggedYears } from './chart/math'
 
-export type Metric = {
+/**
+ * How a comparison writes what it shows: values, differences, places and periods. The views take nothing else from an
+ * indicator, so they serve the gallery and any dataset alike.
+ */
+export type Measure = {
+  /** Empty when the source names none. */
+  readonly unit: string
+  /** A whole figure, with its sign where the unit is a percentage. */
+  readonly format: (value: number) => string
+  /** The same where there is little room: an axis, a margin, a colour key. */
+  readonly formatShort: (value: number) => string
+  /** The size of a difference in words, without its direction. */
+  readonly gapText: (difference: number) => string
+  /** A difference as a signed number, without `gapUnit`. */
+  readonly signedGap: (difference: number) => string
+  /** Short enough for a table or a tooltip. Empty when a difference needs none. */
+  readonly gapUnit: string
+  /** A public balance: below zero it is a deficit, and two deficits are compared by size. */
+  readonly isBalance: boolean
+  /** What limits a comparison of two periods. */
+  readonly timeNote?: string
+  readonly placeName: (geo: string) => string
+  /** A period as read in a sentence. */
+  readonly periodName: (year: number) => string
+  /** A period as the source spells it, for an axis. */
+  readonly periodCode: (year: number) => string
+  /** The periods are calendar years. */
+  readonly isAnnual: boolean
+}
+
+type MetricEntry = {
   readonly id: MetricId
   readonly title: string
   readonly unit: string
@@ -11,13 +42,55 @@ export type Metric = {
   readonly code: string
 }
 
-type MetricGroup = {
+/** A reviewed indicator of the gallery. */
+export type Metric = MetricEntry & Measure
+
+type Group<Item> = {
   readonly label: string
-  readonly metrics: readonly Metric[]
+  readonly metrics: readonly Item[]
+}
+
+/** A gap between percentages is not a percentage. */
+export const percentagePoints = (size: number): string =>
+  plural(size, {
+    one: '# punct procentual',
+    few: '# puncte procentuale',
+    other: '# de puncte procentuale',
+  })
+
+export const indexPoints = (size: number): string =>
+  plural(size, {
+    one: '# punct de indice',
+    few: '# puncte de indice',
+    other: '# de puncte de indice',
+  })
+
+function metricOf(entry: MetricEntry): Metric {
+  const isIndex = entry.id === 'PPS'
+  const format = (value: number) => formatValue(value, entry.id)
+  return {
+    ...entry,
+    format,
+    formatShort: format,
+    gapText: (difference) => (isIndex ? indexPoints : percentagePoints)(Math.abs(difference)),
+    signedGap: signedNumber,
+    gapUnit: differenceUnitShort(entry.id),
+    isBalance: entry.id === 'B9',
+    timeNote: isIndex
+      ? t`Potrivit Eurostat, indicele este destinat în principal comparațiilor între țări, nu celor în timp.`
+      : undefined,
+    placeName: countryName,
+    periodName: String,
+    periodCode: String,
+    isAnnual: true,
+  }
 }
 
 /** Functions, not constants: `t` reads the active locale, which is not set at module scope on the server. */
-export function metricGroups(): readonly MetricGroup[] {
+export const metricGroups = (): readonly Group<Metric>[] =>
+  entryGroups().map(({ label, metrics }) => ({ label, metrics: metrics.map(metricOf) }))
+
+function entryGroups(): readonly Group<MetricEntry>[] {
   const gdp = t`% din PIB`
   return [
     {
@@ -28,28 +101,28 @@ export function metricGroups(): readonly MetricGroup[] {
           title: t`Deficit sau excedent public`,
           unit: gdp,
           description: t`Valorile negative arată deficit, cele pozitive excedent. Soldul Eurostat diferă de execuția bugetară în numerar.`,
-          code: 'gov_10dd_edpt1',
+          code: COMPARISON_CODES.B9.toLowerCase(),
         },
         {
           id: 'GD',
           title: t`Datoria publică brută`,
           unit: gdp,
           description: t`Datoria brută consolidată a administrației publice.`,
-          code: 'gov_10dd_edpt1',
+          code: COMPARISON_CODES.GD.toLowerCase(),
         },
         {
           id: 'TR',
           title: t`Venituri publice`,
           unit: gdp,
           description: t`Veniturile totale ale administrației publice.`,
-          code: 'gov_10a_main',
+          code: COMPARISON_CODES.TR.toLowerCase(),
         },
         {
           id: 'TE',
           title: t`Cheltuieli publice`,
           unit: gdp,
           description: t`Cheltuielile totale ale administrației publice.`,
-          code: 'gov_10a_main',
+          code: COMPARISON_CODES.TE.toLowerCase(),
         },
       ],
     },
@@ -61,28 +134,28 @@ export function metricGroups(): readonly MetricGroup[] {
           title: t`Cheltuieli publice pentru educație`,
           unit: gdp,
           description: t`Cheltuielile administrației publice cu funcția educație (COFOG GF09).`,
-          code: 'gov_10a_exp',
+          code: COMPARISON_CODES.GF09.toLowerCase(),
         },
         {
           id: 'GF07',
           title: t`Cheltuieli publice pentru sănătate`,
           unit: gdp,
           description: t`Cheltuielile administrației publice cu funcția sănătate (COFOG GF07).`,
-          code: 'gov_10a_exp',
+          code: COMPARISON_CODES.GF07.toLowerCase(),
         },
         {
           id: 'GF10',
           title: t`Cheltuieli publice pentru protecție socială`,
           unit: gdp,
           description: t`Cheltuielile administrației publice cu funcția protecție socială (COFOG GF10).`,
-          code: 'gov_10a_exp',
+          code: COMPARISON_CODES.GF10.toLowerCase(),
         },
         {
           id: 'GF02',
           title: t`Cheltuieli publice pentru apărare`,
           unit: gdp,
           description: t`Cheltuielile administrației publice cu funcția apărare (COFOG GF02).`,
-          code: 'gov_10a_exp',
+          code: COMPARISON_CODES.GF02.toLowerCase(),
         },
       ],
     },
@@ -94,21 +167,21 @@ export function metricGroups(): readonly MetricGroup[] {
           title: t`Risc de sărăcie sau excluziune socială`,
           unit: t`% din populație`,
           description: t`Persoane cu risc de sărăcie, în deprivare materială și socială severă sau în gospodării cu intensitate foarte redusă a muncii. Estimări din ancheta EU-SILC, pentru toate vârstele.`,
-          code: 'ilc_peps01n',
+          code: COMPARISON_CODES.AROPE.toLowerCase(),
         },
         {
           id: 'UNE',
           title: t`Rata șomajului`,
           unit: t`% din populația activă`,
           description: t`Persoane de 15–74 de ani, ambele sexe.`,
-          code: 'une_rt_a',
+          code: COMPARISON_CODES.UNE.toLowerCase(),
         },
         {
           id: 'PPS',
           title: t`PIB pe locuitor în PPS`,
           unit: t`indice, UE-27 = 100`,
           description: t`Volumul PIB pe locuitor, ajustat cu diferențele de preț dintre țări.`,
-          code: 'tec00114',
+          code: COMPARISON_CODES.PPS.toLowerCase(),
         },
       ],
     },
@@ -154,14 +227,19 @@ export function countryName(geo: string): string {
   return names[geo] ?? geo
 }
 
+/** „2015–2025", or „2015-01 – 2025-12" where the periods have hyphens of their own. */
+export const periodSpan = ({ periodCode, isAnnual }: Measure, first: number, last: number): string =>
+  [periodCode(first), periodCode(last)].join(isAnnual ? '–' : ' – ')
+
 /** „Belgia (2017)", „Spania (2021–2025)": three or more consecutive years are printed as a span. */
-export function flaggedYearsText(flagged: readonly FlaggedYears[]): string {
+export function flaggedYearsText(flagged: readonly FlaggedYears[], measure: Measure): string {
   return flagged
     .map(({ geo, years }) => {
       const first = years[0]
       const last = years[years.length - 1]
-      const span = years.length > 2 && last - first === years.length - 1
-      return `${countryName(geo)} (${span ? `${first}–${last}` : years.join(', ')})`
+      const isSpan = years.length > 2 && last - first === years.length - 1
+      const text = isSpan ? periodSpan(measure, first, last) : years.map(measure.periodCode).join(', ')
+      return `${measure.placeName(geo)} (${text})`
     })
     .join(' · ')
 }

@@ -84,7 +84,7 @@ interface Asked {
 
 function answerOf({ event, view, views, format }: Asked): string | null {
   const { source } = view
-  if (event.family === 'referendum') return views.length > 1 ? t`${views.length} întrebări în aceeași zi.` : null
+  if (event.family === 'referendum') return null
   if (source.day.status === 'annulled') {
     const before = countedBefore(view)
     const much = before?.kind === 'first' ? sharesOf(before.first, format) : null

@@ -1,4 +1,14 @@
-import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -19,9 +29,12 @@ import { Toggle } from '@/components/ui/toggle'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
 import { cn, formatNumber } from '@/lib/utils'
 import type { MetricId } from '@/features/eurostat/model'
+import { translatedCode } from '../../dataset/titles'
+import { IndicatorLinks } from '../../hub/indicator-links'
 import type { Destination } from '../chart/opening'
 import { metricList, type Metric } from '../labels'
 import { useIsSaved, usePublication } from '../publication'
+import { readPin } from '../release'
 import {
   findNamedMetric,
   loadCatalog,
@@ -84,8 +97,12 @@ export function Catalog({
   open,
   onOpenChange,
   onClosed,
-  ...selection
-}: SelectionProps & {
+  onLinkOpened,
+  charts,
+}: {
+  readonly charts?: SelectionProps
+  /** A dataset opens in this tab. It can be the one behind the dialog, so the dialog is closed for it. */
+  readonly onLinkOpened: () => void
   readonly open: boolean
   /** The reader closes the dialog without a choice, or opens it. */
   readonly onOpenChange: (open: boolean) => void
@@ -97,26 +114,59 @@ export function Catalog({
       <DialogContent
         hideCloseButton
         onCloseAutoFocus={onClosed}
+        onClick={(event) => {
+          // The router has taken the click. One with a modifier key, or to Eurostat, opens beside this page.
+          if (event.defaultPrevented && event.target instanceof Element && event.target.closest('a')) onLinkOpened()
+        }}
         className="flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[min(52rem,calc(100vw-2rem))] sm:border"
       >
         {/* Mounted with the dialog, so each opening starts from a clean search. */}
-        <CatalogSearch open={open} charts={selection} />
+        <CatalogSearch open={open} charts={charts} />
       </DialogContent>
     </Dialog>
   )
 }
 
-/** The search itself: in the explorer's dialog beside its charts, or on a page of its own, without any. */
+interface PageProps {
+  /** The publication the address pins: the search stays in it. */
+  readonly pin?: string
+  /** What stands above the whole catalogue until something is asked. `search` puts a subject in the field. */
+  readonly renderSuggestions: (search: (query: string) => void) => ReactNode
+}
+
+/** Keeps the search in the address, for Back and for a shared link, without an entry in the history. */
+const writeQuery = (navigate: ReturnType<typeof useNavigate>, query: string) =>
+  navigate({
+    to: '.',
+    replace: true,
+    resetScroll: false,
+    search: (previous: Record<string, unknown>) => ({ ...previous, q: query || undefined }),
+  })
+
+/**
+ * The search itself: in the dialog of a dataset page, beside the charts where the page has them, or on the main page,
+ * where each indicator is a link and the field sticks to the top.
+ */
 export function CatalogSearch({
   open,
   charts,
+  page,
 }: {
   /** False while the dialog is still fading out. */
   readonly open: boolean
-  /** The dialog's charts. Without them this is part of a page: no indicator can open, and nothing closes. */
+  /** The charts of the page behind the dialog. Without them the dialog lists datasets only. */
   readonly charts?: SelectionProps
+  /** Given on the main page, where nothing closes. */
+  readonly page?: PageProps
 }) {
-  const [query, setQuery] = useState('')
+  const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
+  const navigate = useNavigate()
+  const isPage = page !== undefined
+  const catalogueQuery = typeof search.q === 'string' ? search.q : ''
+  /** The query last seen in the address, and the one last written there: another one came from a link or from Back. */
+  const seenQuery = useRef(catalogueQuery)
+  const writtenQuery = useRef(catalogueQuery)
+  const [query, setQuery] = useState(catalogueQuery)
   const [filters, setFilters] = useState<CatalogFilters>(NO_FILTERS)
   const [limit, setLimit] = useState(FIRST_ROWS)
   /** Enter or ArrowDown came before the results; the first one takes the focus when they are ready. */
@@ -130,6 +180,38 @@ export function CatalogSearch({
   const deferredQuery = useDeferredValue(query)
   const pausedQuery = useDebouncedValue(query, TYPING_PAUSE_MS)
   const listedQuery = isPublished ? pausedQuery : deferredQuery
+
+  // Keep the search on Back, without putting each keystroke into browser history.
+  useEffect(() => {
+    if (!isPage || !isPublished) return
+    if (catalogueQuery !== seenQuery.current) {
+      seenQuery.current = catalogueQuery
+      if (catalogueQuery !== writtenQuery.current) {
+        writtenQuery.current = catalogueQuery
+        setQuery(catalogueQuery)
+        return
+      }
+    }
+    if (pausedQuery === catalogueQuery || pausedQuery !== query) return
+    writtenQuery.current = pausedQuery
+    void writeQuery(navigate, pausedQuery)
+  }, [isPage, isPublished, catalogueQuery, navigate, pausedQuery, query])
+
+  // The same key as in the explorer, where it opens the dialog.
+  useEffect(() => {
+    if (!isPage) return
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== '/' || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      const { target } = event
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select')))
+        return
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return
+      event.preventDefault()
+      inputRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [isPage])
 
   const catalog = useQuery({
     queryKey: ['prototype', 'eurostat', 'catalog'],
@@ -147,15 +229,21 @@ export function CatalogSearch({
   /** The published catalogue is listed even without a question, a page at a time. */
   const isBrowsing = isPublished || hasQuestion
   const context = readQuery(query)
-  const listed = readQuery(listedQuery)
+  const listed = readQuery((isPublished && translatedCode(listedQuery)) || listedQuery)
   const saved = useMemo(
     () => (isBrowsing ? searchProducts(products, listed.text, filters) : NO_PRODUCTS),
     [products, listed.text, filters, isBrowsing]
   )
   /** The subject the datasets on screen answer. */
   const subject = isPublished && listedQuery.trim().length < SHORTEST_QUERY ? '' : listed.text.trim()
-  const published = usePublishedSearch({ text: subject, enabled: isPublished })
-  const metrics = charts ? searchMetrics(metricList(), context.metricText, filters.theme, products) : NO_METRICS
+  const published = usePublishedSearch({
+    text: subject,
+    enabled: isPublished,
+    pin: page?.pin ?? readPin(search.publication) ?? undefined,
+  })
+  // On the page, the suggestions list them all until something is asked, and without a release there are none.
+  const hasMetrics = charts !== undefined || (isPage && hasQuestion && chartsPublication !== undefined)
+  const metrics = hasMetrics ? searchMetrics(metricList(), context.metricText, filters.theme, products) : NO_METRICS
 
   const source = isPublished ? published : catalog
   /** The dataset rows on screen answer the query in the field. */
@@ -177,7 +265,12 @@ export function CatalogSearch({
   const resetList = () => {
     setIsQueued(false)
     setLimit(FIRST_ROWS)
-    if (scrollRef.current) scrollRef.current.scrollTop = 0
+    if (!isPage) {
+      if (scrollRef.current) scrollRef.current.scrollTop = 0
+    } else if (rootRef.current && rootRef.current.getBoundingClientRect().top < 0) {
+      // The field stays where it is; only what is under it starts over.
+      rootRef.current.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
   }
   const changeQuery = (next: string) => {
     setQuery(next)
@@ -196,6 +289,24 @@ export function CatalogSearch({
     inputRef.current?.focus()
   }
 
+  const openMetric = async (metric: Metric) => {
+    if (charts) {
+      charts.onSelect(metric.id)
+      return
+    }
+    // Enter can come before the pause that writes the query, and Back must find it.
+    if (query !== catalogueQuery) {
+      writtenQuery.current = query
+      await writeQuery(navigate, query)
+    }
+    await navigate({
+      to: '/eurostat/$code',
+      params: { code: metric.code.toUpperCase() },
+      search: { publication: chartsPublication, indicator: metric.id },
+      state: { eurostatQuery: query },
+    })
+  }
+
   /** Arrows walk from the field through the results; Tab keeps its usual order. */
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing || !(event.target instanceof HTMLElement)) return
@@ -203,6 +314,8 @@ export function CatalogSearch({
     const current = event.target.closest<HTMLElement>('[data-result]')
     if (!fromInput && !current) return
     const rows = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-result]') ?? [])
+    // Indicators and suggestions come first and always match the field; datasets can be a moment behind it.
+    const settledCount = rows.filter((row) => row.dataset.result !== 'dataset').length
 
     if (fromInput) {
       // Enter opens a chart only when the whole query names it, with no year or country beside the name;
@@ -210,11 +323,10 @@ export function CatalogSearch({
       const named = event.key === 'Enter' ? findNamedMetric(metrics, query) : undefined
       if (named) {
         event.preventDefault()
-        charts?.onSelect(named.id)
+        void openMetric(named)
       } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
         event.preventDefault()
-        // Indicators come first and always match the field; datasets can be a moment behind it.
-        if (metrics.length > 0 || isReady) rows[0]?.focus()
+        if (settledCount > 0 || isReady) rows[0]?.focus()
         else setIsQueued(true)
       } else if (event.key === 'Escape') {
         setIsQueued(false)
@@ -228,8 +340,8 @@ export function CatalogSearch({
       event.preventDefault()
     } else if (event.key === 'ArrowDown') {
       event.preventDefault()
-      // Past the indicators, only datasets that match the field.
-      if (isReady || index + 1 < metrics.length) rows[index + 1]?.focus()
+      // Past those, only datasets that match the field.
+      if (isReady || index + 1 < settledCount) rows[index + 1]?.focus()
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       if (index === 0) inputRef.current?.focus()
@@ -244,17 +356,18 @@ export function CatalogSearch({
   const isEmpty = source.isSuccess && isBrowsing && isReady && metrics.length === 0 && datasets.length === 0 && !hasMore
   const waitingText = t`Se încarcă rezultatele. Vei trece automat la primul.`
   const loadingText = isPublished ? t`Se caută seturile de date` : t`Se încarcă catalogul`
-  const countText = !charts
-    ? t`Seturi de date afișate: ${datasetCount}.`
-    : isPublished
-      ? t`Indicatori cu grafic: ${metricCount}. Seturi de date afișate: ${datasetCount}.`
-      : t`Indicatori cu grafic: ${metricCount}. Seturi de date: ${datasetCount}.`
+  const countText =
+    !charts && metrics.length === 0
+      ? t`Seturi de date afișate: ${datasetCount}.`
+      : isPublished
+        ? t`Indicatori cu grafic: ${metricCount}. Seturi de date afișate: ${datasetCount}.`
+        : t`Indicatori cu grafic: ${metricCount}. Seturi de date: ${datasetCount}.`
   const savedSize = catalog.isSuccess ? formatNumber(products.length) : null
   const publishedSize = published.total === undefined ? undefined : formatNumber(published.total)
 
   return (
-    <div ref={rootRef} onKeyDown={handleKeyDown} className={cn('flex flex-col', charts && 'min-h-0 flex-1')}>
-      {charts ? (
+    <div ref={rootRef} onKeyDown={handleKeyDown} className={cn('flex flex-col', !isPage && 'min-h-0 flex-1')}>
+      {!isPage ? (
         // The search field is the visible heading of the dialog.
         <DialogHeader className="sr-only">
           <DialogTitle>
@@ -270,8 +383,15 @@ export function CatalogSearch({
         </h2>
       )}
 
-      <div className="shrink-0 border-b border-border">
-        <div className="flex h-14 items-center border-b-2 border-border pl-4 pr-1.5 has-[input:focus-visible]:border-primary sm:pl-6 sm:pr-3.5">
+      <div
+        className={cn('shrink-0 border-b border-border', isPage && 'sticky top-0 z-20 border-x border-t bg-background')}
+      >
+        <div
+          className={cn(
+            'flex h-14 items-center border-b-2 border-border pl-4 pr-1.5 has-[input:focus-visible]:border-primary sm:pl-6 sm:pr-3.5',
+            isPage && 'h-16'
+          )}
+        >
           <Search className="size-5 shrink-0 text-primary" aria-hidden="true" />
           <Input
             ref={inputRef}
@@ -284,6 +404,7 @@ export function CatalogSearch({
             value={query}
             onChange={(event) => changeQuery(event.target.value)}
             onBlur={() => setIsQueued(false)}
+            aria-keyshortcuts={isPage ? '/' : undefined}
             aria-label={charts ? t`Caută indicatori și seturi de date` : t`Caută seturi de date`}
             placeholder={charts ? t`Caută un indicator sau cod` : t`Caută un subiect sau cod`}
             className="h-full min-w-0 flex-1 text-ellipsis rounded-none border-0 bg-transparent pl-2.5 pr-0 text-base sm:px-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 md:text-base dark:bg-transparent"
@@ -303,7 +424,7 @@ export function CatalogSearch({
               </span>
             </Button>
           ) : null}
-          {charts ? (
+          {!isPage ? (
             <DialogClose asChild>
               <Button
                 type="button"
@@ -374,13 +495,30 @@ export function CatalogSearch({
         className={cn(
           'space-y-4',
           // On a page of its own the list scrolls with the page.
-          charts
-            ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]'
-            : 'pb-4'
+          isPage
+            ? 'pb-4'
+            : 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]'
         )}
       >
         {!hasQuestion && !isError ? (
           <Starters size={!isPublished ? savedSize : published.isPending ? null : publishedSize} onPick={searchFor} />
+        ) : null}
+
+        {/* They need no catalogue, so they stay when it fails. */}
+        {page && !hasQuestion ? <div>{page.renderSuggestions(searchFor)}</div> : null}
+
+        {isPage && metrics.length > 0 ? (
+          <section aria-labelledby="eurostat-metrics-heading" className="border-b border-border px-2 py-4 sm:px-4">
+            <h3 id="eurostat-metrics-heading" className="px-2 text-sm font-semibold">
+              <Trans>Indicatori cu grafic</Trans>
+            </h3>
+            {context.years.length > 1 ? (
+              <p className="px-2 pt-1 text-xs text-muted-foreground">
+                <Trans>Poți alege un singur an pentru grafic.</Trans>
+              </p>
+            ) : null}
+            <IndicatorLinks metrics={metrics} year={context.year} returnQuery={query} />
+          </section>
         ) : null}
 
         {charts && metrics.length > 0 ? (
@@ -425,7 +563,9 @@ export function CatalogSearch({
         {/* Links found for the previous text never stand under the new one. */}
         {isBrowsing && datasets.length > 0 && isReady ? (
           <DatasetResults
+            isPage={isPage}
             products={datasets}
+            returnQuery={listedQuery}
             catalogue={isPublished ? published.publication : undefined}
             hasOtherCharts={
               isPublished && chartsPublication !== undefined && chartsPublication !== published.publication

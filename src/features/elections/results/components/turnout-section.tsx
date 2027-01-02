@@ -15,7 +15,7 @@ import { ResultBand, ResultLoading } from './result-frame'
 const NEAR = '400px 0px'
 
 /** How many voted, election by election, and what the ballots were. Counts only: no rate the API does not serve. */
-export function TurnoutSection({ event, view, label, onlyCountry }: {
+export function TurnoutSection({ event, view, label, onlyCountry: unmapped }: {
   readonly event: ElectionEvent
   readonly view: View
   /** Whose ballots these are, where they are not the page's own result. */
@@ -24,6 +24,7 @@ export function TurnoutSection({ event, view, label, onlyCountry }: {
 }) {
   const { ref, inView } = useInView({ rootMargin: NEAR, triggerOnce: true })
   const format = useAnalyticsFormat()
+  const onlyCountry = unmapped && !event.occurrences.some((day) => day.offices.some((entry) => entry.firstCountyTotal))
   const withYears = event.family !== 'referendum' && event.family !== 'local' && !isPartialElection(event)
   const days = useTurnoutDays(withYears && inView)
   const annulled = useAnnulledDays()

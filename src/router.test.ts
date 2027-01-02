@@ -13,7 +13,8 @@ import { getRouter } from "./router";
  * clamps, and the router's pass is what puts it right.
  *
  * Both halves are asserted here. The guard leans on an implementation detail of
- * router-core — that the first call to the predicate is the hydration render —
+ * router-core — that the first call to the predicate is the hydration render,
+ * and that a loader read again calls it with the address already on screen —
  * so it is exactly the kind of thing that regresses quietly on a version bump.
  */
 
@@ -22,8 +23,7 @@ const scrollGuard = () => {
   if (typeof restoration !== "function") {
     throw new Error("scrollRestoration must stay a predicate; see src/router.tsx");
   }
-  // The guard reads the window and ignores its argument.
-  return () => restoration({} as Parameters<typeof restoration>[0]);
+  return (href = "/") => restoration({ location: { href } } as Parameters<typeof restoration>[0]);
 };
 
 /** jsdom reports no navigation timing, so the type under test is supplied. */
@@ -92,19 +92,28 @@ describe("scrollRestoration guard", () => {
     setNavigationType("navigate");
     const guard = scrollGuard();
     setScroll({ y: 800 });
-    expect(guard()).toBe(false);
+    expect(guard("/entities/1")).toBe(false);
     // A link navigation away from a scrolled page: the new page goes to top.
-    expect(guard()).toBe(true);
+    expect(guard("/entities/2")).toBe(true);
     setScroll({ y: 1600 });
-    expect(guard()).toBe(true);
+    expect(guard("/entities/1")).toBe(true);
+  });
+
+  it("leaves the reader where they are when the page on screen only reads its loaders again", () => {
+    setNavigationType("reload");
+    const guard = scrollGuard();
+    expect(guard("/entities/1")).toBe(true);
+    setScroll({ y: 650 });
+    expect(guard("/entities/1")).toBe(false);
+    expect(guard("/entities/1?year=2025")).toBe(true);
   });
 
   it("gives each router its own guard, so SSR requests cannot consume each other's", () => {
     setNavigationType("navigate");
     const first = scrollGuard();
     setScroll({ y: 800 });
-    expect(first()).toBe(false);
-    expect(first()).toBe(true);
+    expect(first("/a")).toBe(false);
+    expect(first("/b")).toBe(true);
     // A second request, mid-flight: still gets its own hydration render.
     expect(scrollGuard()()).toBe(false);
   });

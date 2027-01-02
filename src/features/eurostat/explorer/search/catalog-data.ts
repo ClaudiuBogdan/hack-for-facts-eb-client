@@ -1,3 +1,4 @@
+import type { TranslationMetadata } from '../../dataset/translation'
 import type { MetricId } from '@/features/eurostat/model'
 import type { Metric } from '../labels'
 
@@ -20,6 +21,7 @@ type CatalogFixture = readonly [rows: readonly CatalogRow[], paths: readonly str
 export interface ProductSource {
   readonly code: string
   readonly title: string
+  readonly metadata?: TranslationMetadata
   /** The official page. */
   readonly url: string
   readonly start: string
@@ -252,18 +254,21 @@ const toTokens = (query: string): readonly string[] =>
     .filter((token) => /[a-z0-9]/.test(token) && !STOP_WORDS.has(token))
 
 /** The saved catalogue joins the topics with " › ", the published one with " / ". */
-const topicsOf = (path: string): string[] => path.split(/ [›/] /u)
+export const topicsOf = (path: string): string[] =>
+  // Some source folders are visual separators such as "---". Keep them in the original paths.
+  path.split(/ [›/] /u).filter((label) => !/^[-_.]+$/u.test(label))
 
 export function toProduct(source: ProductSource): Product {
   const { title, start, end, paths } = source
+  const ro = source.metadata?.unofficialRo
   return {
     ...source,
     period: start === end ? start : [start, end].filter(Boolean).join('–'),
     endYear: Number(end.slice(0, 4)) || 0,
     topic: topicsOf(paths[0] ?? '').pop() ?? '',
     themes: [...new Set(paths.map((path) => topicsOf(path)[0]).filter(Boolean))],
-    titleText: toWords(title),
-    topicText: toWords(paths.join(' ')),
+    titleText: toWords(ro ? [title, ro.title].join(' ') : title),
+    topicText: toWords([...paths, ...(ro?.paths ?? [])].join(' ')),
   }
 }
 
@@ -332,6 +337,8 @@ const toEnglishContext = (query: string): string =>
       /\b((?:venit|salar|castig)[a-z]*(?:\s+(?:net|brut)[a-z]*)?)\s+(?:mediu|medie|medii)\b(?:\s+pe\s+economie\b)?/g,
       '$1 average'
     )
+    // An average income query needs the income sense of venit.
+    .replace(/\bvenit[a-z]* average\b/g, 'income average')
     // "Impozit pe venit" is a tax on income; "venit" alone may also be revenue.
     .replace(/\bpe venit[a-z]*/g, 'income')
     // "Speranța de viață la naștere" is about an age, not the number of births.

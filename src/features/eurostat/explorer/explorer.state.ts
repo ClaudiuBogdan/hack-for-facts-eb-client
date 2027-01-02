@@ -17,16 +17,17 @@ type Choice = {
  * or a new choice of that field. A year is in the address only when the reader chose it, and then it stays through a change of
  * peer or indicator, even where a value is missing.
  *
- * The release is chosen above the page (`explorer.page.tsx`), so a choice here never changes it. The state is the same on
- * `/eurostat` and in the gallery, whose addresses differ only in their path.
+ * The release is chosen above the page, so a choice here never changes it. The state is the same on `/eurostat/$code`,
+ * where `datasetCode` keeps to the indicators of one dataset, and in the gallery, which has them all at one address.
  */
-export function useExplorer() {
+export function useExplorer(datasetCode?: string) {
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
   const navigate = useNavigate()
   const seriesOf = useSeriesOf()
 
   const view: View = search.view === 'map' ? 'map' : 'chart'
-  const metrics = metricList()
+  const allMetrics = metricList()
+  const metrics = datasetCode ? allMetrics.filter((item) => item.code.toUpperCase() === datasetCode) : allMetrics
   const chosenMetric = metrics.find(({ id }) => id === search.indicator)
   const metric = chosenMetric ?? metrics[0]
   const chosenPeer = [EU, ...MEMBERS].find((geo) => geo === search.peer && geo !== 'RO')
@@ -49,6 +50,7 @@ export function useExplorer() {
 
   const go = (next: Choice, replace: boolean) =>
     void navigate({
+      state: ({ eurostatQuery }) => ({ eurostatQuery }),
       to: '.',
       search: (previous: Record<string, unknown>) => ({ ...previous, ...next }),
       replace,
@@ -74,6 +76,7 @@ export function useExplorer() {
      */
     repairLink: () =>
       void navigate({
+        state: ({ eurostatQuery }) => ({ eurostatQuery }),
         to: '.',
         search: (previous: Record<string, unknown>) => ({
           ...previous,
@@ -94,6 +97,21 @@ export function useExplorer() {
     setMetric: (indicator: MetricId, nextYear?: number) => {
       const isNew = indicator !== metric.id || invalid.indicator
       const movesYear = nextYear !== undefined && nextYear !== chosenYear
+      const code = allMetrics.find((item) => item.id === indicator)?.code.toUpperCase()
+      if (datasetCode && code && code !== datasetCode) {
+        void navigate({
+          state: ({ eurostatQuery }) => ({ eurostatQuery }),
+          to: '/eurostat/$code',
+          params: { code },
+          search: (previous: Record<string, unknown>) => ({
+            ...previous,
+            snapshot: undefined,
+            indicator,
+            ...(movesYear ? { year: nextYear } : {}),
+          }),
+        })
+        return
+      }
       if (isNew || movesYear) go({ indicator, ...(movesYear ? { year: nextYear } : {}) }, !isNew)
     },
     setPeer: (next: string) => go({ peer: next }, true),

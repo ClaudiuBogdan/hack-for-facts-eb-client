@@ -5,7 +5,6 @@ import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import type { PagingGateState } from '@/components/auth/use-paging-gate'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -30,8 +29,8 @@ export function ReferendumValidity({ validity }: { readonly validity: NonNullabl
 
 /**
  * The pieces the three elections pages share, on the hubs' frame
- * (`RuledFrame`, `MonoLabel`): the head, the facts list, the filter form, and
- * a list's body with its states and pager.
+ * (`RuledFrame`): the facts list, the filter form, and a list's body with its
+ * states and pager.
  */
 
 /** A competitor as the API labels it; an independent's ballot name is followed by a muted „independent". */
@@ -46,31 +45,6 @@ export function CompetitorName({ competitor }: { readonly competitor: ElectionCo
         </span>
       ) : null}
     </>
-  )
-}
-
-/** The page's head: a caption, the title, and what follows it. */
-export function ElectionsPageHead({
-  caption,
-  title,
-  back,
-  children,
-}: {
-  readonly caption: ReactNode
-  readonly title: ReactNode
-  readonly back?: ReactNode
-  readonly children?: ReactNode
-}) {
-  return (
-    <section className="border-b">
-      <RuledFrame className="py-10 sm:py-14">
-        {back ? <div className="mb-6">{back}</div> : null}
-        <MonoLabel className="text-muted-foreground">{caption}</MonoLabel>
-        {/* Keys run long and unspaced („ro:local:2024:2024-06-09:mayor:uat:116046"): they break anywhere rather than run off a phone. */}
-        <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-4xl lg:text-5xl">{title}</h1>
-        {children}
-      </RuledFrame>
-    </section>
   )
 }
 

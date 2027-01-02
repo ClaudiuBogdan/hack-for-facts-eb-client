@@ -139,6 +139,17 @@ describe('paintBeforeReaderNavigation', () => {
     expect(router.state.location.search).toEqual({ harta: 'venituri', an: 2025 })
   })
 
+  it('keeps a search update made during the wait when a link names the location it was drawn on', async () => {
+    // As `<Link>` does: a filter typed just before the click reaches the address while the click waits.
+    const drawnOn = router.latestLocation
+    readerClicks()
+    void router.navigate({ to: '.', search: (previous: Record<string, unknown>) => ({ ...previous, view: 'interventii' }), _fromLocation: drawnOn })
+    await vi.advanceTimersByTimeAsync(0)
+    void router.navigate({ to: '.', search: { q: 'buget' }, replace: true })
+    await paint()
+    expect(router.state.location.search).toEqual({ q: 'buget', view: 'interventii' })
+  })
+
   it('leaves the history unwatched while no click waits, so a router nothing listens to yet still loads its pages', async () => {
     // Before <Transitioner> mounts, the router loads a commit itself only while its history has no listener: a
     // redirect thrown at the start (a placeholder chart link) would otherwise never load its page.

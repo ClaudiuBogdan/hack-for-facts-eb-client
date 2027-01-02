@@ -27,7 +27,6 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
   AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
 }))
 vi.mock('../../api/elections-catalog-api', () => ({
-  fetchElectionEvents: vi.fn(),
   fetchElectionEvent: vi.fn(),
   fetchElectionContests,
   fetchElectionContest: vi.fn(),

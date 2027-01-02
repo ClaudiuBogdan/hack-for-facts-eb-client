@@ -47,7 +47,7 @@ export function MapBand({ initialMandates }: { readonly initialMandates?: LocalM
       t`Partidul cu cele mai multe mandate de primar în fiecare județ, la alegerile locale din 9 iunie 2024.` +
       (mandates.data?.counties.some((county) => county.code === 'B' && county.mayors !== null) ? ' ' + t`În București sunt numărați primarii de sector.` : ''),
     presedinte: t`Cine a avut cele mai multe voturi în fiecare județ, în turul 2 al prezidențialelor din 18 mai 2025. Fără voturile din străinătate.`,
-    prezenta: t`Prezența în fiecare județ, în turul 2 al prezidențialelor din 18 mai 2025, cum o dă sursa. Cinci trepte egale între cel mai mic și cel mai mare județ.`,
+    prezenta: t`Prezența în fiecare județ, în turul 2 al prezidențialelor din 18 mai 2025, calculată din cifrele oficiale. Cinci trepte egale între cel mai mic și cel mai mare județ.`,
     europarlamentare: t`Lista cu cele mai multe voturi în fiecare județ, la europarlamentarele din 9 iunie 2024. Fără voturile din străinătate.`,
   }[mode]
   const failed = read.isError || geometry.isError

@@ -11,7 +11,7 @@ import {
   Filter,
   MapPin,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { SignInToSeeMore } from "@/components/auth/sign-in-to-see-more";
 import {
   useHoldLaterPage,
@@ -60,6 +60,7 @@ import {
   PnrrWithheldNote,
 } from "../PnrrProjectTitle";
 import { pnrrProjectTitleState } from "../../lib/project-title";
+import { PaidDate } from "../paid-date";
 import { PnrrReleaseSourceDates } from "./PnrrReleaseSourceDates";
 import { PnrrSourceCard } from "./pnrr-source-card";
 
@@ -1576,7 +1577,7 @@ function ProjectProgressMetric({
 }: {
   readonly label: string;
   readonly value: number | null;
-  readonly note: string;
+  readonly note: ReactNode;
 }) {
   return (
     <article className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
@@ -1805,7 +1806,12 @@ export function PnrrLiveProjectPage({
               <ProjectProgressMetric
                 label={t`Financial progress`}
                 value={projectData.financialProgressRatio}
-                note={t`Progress ratio reported by MIPE`}
+                note={
+                  <>
+                    {t`Progress ratio reported by MIPE`}
+                    {projectData.financialProgressRatio !== null && <PaidDate />}
+                  </>
+                }
               />
             </div>
             <section
@@ -1996,6 +2002,7 @@ export function PnrrLiveProjectPage({
                           </th>
                           <th scope="col" className="p-3">
                             <Trans>Financial</Trans>
+                            <PaidDate />
                           </th>
                         </tr>
                       </thead>

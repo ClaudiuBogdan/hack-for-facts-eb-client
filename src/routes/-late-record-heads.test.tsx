@@ -1,4 +1,5 @@
 import { createMemoryHistory, createRouter, HeadContent, RouterContextProvider, type AnyRoute } from '@tanstack/react-router'
+import { getSsrStatus } from '@tanstack/react-router/ssr/server'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -105,7 +106,7 @@ async function serverAnswer(href: string, api: typeof fetch) {
   )
   const tag = (pattern: RegExp) => pattern.exec(html)?.[1]
   return {
-    status: router.state.statusCode === 200 ? (request.setResponseStatus.mock.lastCall?.[0] ?? 200) : router.state.statusCode,
+    status: getSsrStatus(router) === 200 ? (request.setResponseStatus.mock.lastCall?.[0] ?? 200) : getSsrStatus(router),
     title: tag(/<title>([^<]*)<\/title>/u),
     canonical: tag(/<link rel="canonical" href="([^"]*)"/u),
     robots: tag(/<meta name="robots" content="([^"]*)"/u),

@@ -109,7 +109,8 @@ export function LegalActPage({ actId, initialAct, docOverride, nod, quotable = f
         underHead={<ActChangesSince key={data.actId} act={data} since={since} today={today} />}
         {...(docOverride !== undefined && { docOverride })}
         {...(nod !== undefined && { nod })}
-        quotable={quotable}
+        // The loader's word is for the act it read. The query may still hold an earlier answer, and that one is shown.
+        quotable={quotable && initialAct?.displayCitation === data.displayCitation}
         // The warnings qualify the summary. With a version shown they are
         // worn by the box about the text shown (owner, 26 November 2026, the
         // act page's redesign); otherwise the summary carries them as footer

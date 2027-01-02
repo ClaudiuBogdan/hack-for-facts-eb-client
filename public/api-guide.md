@@ -53,7 +53,7 @@ Open `/procurement/analytics` with `dupa=inregistrari` for the records list. The
 
 - `tip`: `directe` for direct purchases, `contracte` for ordinary contracts and call-offs (orders under a framework agreement), `acorduri` for framework agreements, which are never among the contracts
 - `cumparator`: the buyer's fiscal code; `furnizor`: the supplier's
-- `perioada`: a year or a range such as `2024-01..2024-06`. Without it the list covers the 12 months up to the last one with enough data. So does a period that lies wholly after that month. Direct purchases begin in January 2018: an earlier period is not covered, not zero.
+- `perioada`: a year or a range such as `2024-01..2024-06`. Without it the list covers the 12 months up to the last one with enough data. So does a period that lies wholly after that month. Direct purchases are published from 2018; only isolated earlier records can appear. An earlier period is not covered, not zero.
 - `valoare`: lei, `1000..5000` or `5000..`, direct purchases only. Add `cumparator` or `judet` (the buyer's county, `CJ`): country-wide the read can fail, which is not zero.
 - `ordine`: `data` for newest first, `valoare` for largest first where amounts are listed
 - Example: the [largest direct purchases of one institution in 2025](https://transparenta.eu/procurement/analytics?dupa=inregistrari&tip=directe&cumparator=4305857&perioada=2025&ordine=valoare)
@@ -132,4 +132,4 @@ For an agent inside a browser that offers `document.modelContext` (WebMCP). The 
 - `/procurement/analytics`: `select_procurement_records`, `get_procurement_records`
 - `/procurement/contract-awards/{recordId}` and `/procurement/direct-acquisitions/{id}`: `get_procurement_record`
 - `/legislation/search`: `search_legislation`, `get_legislation_results`
-- `/legislation/acts/{actId}`: `get_legal_act`, `get_act_provision`
+- `/legislation/acts/{actId}`: `get_legal_act` and, where the page offers it, `get_act_provision`

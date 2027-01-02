@@ -35,7 +35,7 @@ function unexplainedParticipants(result: ElectionResult): number {
 }
 
 /** From the lists to the ballots: the counts as served, the rate only where the API gives one. */
-export function BallotCounts({ result, referendum }: { readonly result: ElectionResult; readonly referendum: boolean }) {
+export function BallotCounts({ result, referendum, title }: { readonly result: ElectionResult; readonly referendum: boolean; readonly title?: string }) {
   const format = useAnalyticsFormat()
   const labels = measureLabels()
   const served = MEASURES.flatMap((measure) => {
@@ -49,7 +49,7 @@ export function BallotCounts({ result, referendum }: { readonly result: Election
   return (
     <div data-testid="scrutin-prezenta">
       <h3 className="mb-4 text-sm font-semibold">
-        <Trans>De la liste la voturi</Trans>
+        {title ?? <Trans>De la liste la voturi</Trans>}
       </h3>
       <ol className="space-y-4 text-sm">
         {served.map((row) => (

@@ -1,19 +1,16 @@
-import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import type {
   ElectionContest,
   ElectionContestPage,
   ElectionContestsSearch,
   ElectionEvent,
-  ElectionEventPage,
   ElectionResult,
-  ElectionsCatalogSearch,
 } from '@/schemas/elections-catalog'
 import {
   fetchElectionContest,
   fetchElectionContests,
   fetchElectionEvent,
-  fetchElectionEvents,
   fetchElectionResult,
   type ElectionResultTarget,
 } from '../api/elections-catalog-api'
@@ -21,21 +18,6 @@ import { electionsCatalogKeys } from '../lib/elections-catalog-keys'
 
 /** The figures move only with a new publication; ten minutes keeps a return visit from reading again. */
 const STALE_TIME = 10 * 60 * 1000
-
-export function electionEventsQueryOptions(search: ElectionsCatalogSearch) {
-  return queryOptions({
-    queryKey: electionsCatalogKeys.events(search),
-    queryFn: ({ signal }) => fetchElectionEvents(search, signal),
-    // Another page keeps the rows it has, dimmed, until the next page lands.
-    placeholderData: keepPreviousData,
-    staleTime: STALE_TIME,
-  })
-}
-
-/** A page of events, seeded from the server's read when it was for this address. */
-export function useElectionEvents(search: ElectionsCatalogSearch, initialData?: ElectionEventPage) {
-  return useQuery({ ...electionEventsQueryOptions(search), ...(initialData ? { initialData } : {}) })
-}
 
 export function electionEventQueryOptions(eventKey: string) {
   return queryOptions({

@@ -36,7 +36,7 @@ type Preloadable = { readonly preload?: () => Promise<unknown> }
 
 /** The routes a path renders, or none for a path no page answers. */
 export function routesAt(router: AnyRouter, pathname: string): readonly AnyRoute[] {
-  const { foundRoute, matchedRoutes } = router.getMatchedRoutes(pathname)
+  const [matchedRoutes, , foundRoute] = router.getMatchedRoutes(pathname)
   return foundRoute ? matchedRoutes : []
 }
 
@@ -132,8 +132,8 @@ export function routesToFetch(router: AnyRouter, pathname: string): readonly Any
 }
 
 /**
- * A mounted root runs beforeLoad on intent just as it does on navigation.
- * A speculative load must preserve the open page's language and overrides.
+ * A speculative load must preserve the open page's language and overrides:
+ * the target's texts are added to the ones on screen, never put in their place.
  */
 function switchesLanguage(location: Pick<ParsedLocation, 'pathname' | 'searchStr'>): boolean {
   const active = normalizeLocale(i18n.locale)
@@ -157,13 +157,10 @@ function switchesLanguage(location: Pick<ParsedLocation, 'pathname' | 'searchStr
 export function quietRoutePreloads(router: AnyRouter): void {
   const preloadRoute = router.preloadRoute
   router.preloadRoute = (async (options: Parameters<typeof preloadRoute>[0]) => {
-    // A `<Link>` hands over the location it has already built.
-    const next =
-      (options as { readonly _builtLocation?: ParsedLocation })._builtLocation ??
-      router.buildLocation(options as Parameters<typeof router.buildLocation>[0])
+    const next = router.buildLocation(options as Parameters<typeof router.buildLocation>[0])
     if (switchesLanguage(next) || catalogOverride(next.pathname) !== catalogOverride(router.state.location.pathname)) return undefined
-    // On a split page, any activation a hover starts (the full catalogue, or the root's beforeLoad for
-    // the target) would supersede a navigation still loading its own section, which then renders without it.
+    // On a split page, the activation a hover starts (below) would supersede a navigation still loading its
+    // own section, which then renders without it.
     if (onlySplitCatalogsActive() && catalogActivationPending()) return undefined
     const from = router.latestLocation
     const routes = routesToFetch(router, next.pathname)
@@ -176,8 +173,8 @@ export function quietRoutePreloads(router: AnyRouter): void {
       }
     }
     if (routes.length && !(await warmRouteCode(router, routes, next.pathname))) return undefined
-    // The fetch may have outlasted a change of language, or the page: the root's beforeLoad for this
-    // target would then replace the catalogues of the page the reader went to.
+    // The fetch may have outlasted a change of language, or the page: this target is then no longer the
+    // reader's next one.
     if (router.latestLocation !== from || switchesLanguage(next)) return undefined
     let matches: Awaited<ReturnType<typeof preloadRoute>> | undefined
     const clean = await quietChunkLoad(async () => {

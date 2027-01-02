@@ -296,7 +296,7 @@ describe('ActReadingLayout on legal_v2', () => {
       // The provision the address names, chosen again: the address stays as it is.
       fireEvent.click(within(await screen.findByRole('navigation', { name: /Cuprinsul actului/ })).getByRole('link', { name: /Articolul 1/ }))
       await waitFor(() => expect(landed).toHaveLength(2))
-      // Another question on the page gives its entry the place of the one before; a link away, while it loads, none.
+      // Another move on the page gives its entry the place of the one before; a link away, while it loads, none.
       for (const place of [true, false]) {
         leftAtStart = place
         view.rerender(page({ nod: '0.1.1.7' }))
