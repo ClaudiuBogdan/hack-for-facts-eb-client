@@ -96,10 +96,19 @@ function actContext(overrides: Partial<LegalActToolsContext> = {}): LegalActTool
     text: { status: 'ready', parts: null },
     outline: { status: 'ready', entries: OUTLINE },
     nodMissed: false,
+    quotable: true,
     readRendered: () => null,
     ...overrides,
   }
 }
+
+describe('the act page’s tools', () => {
+  it('quote a provision only on an act that is open', () => {
+    const names = (quotable: boolean) => buildLegalActTools(actContext({ quotable })).map((tool) => tool.name)
+    expect(names(true)).toEqual(['get_legal_act', 'get_act_provision'])
+    expect(names(false)).toEqual(['get_legal_act'])
+  })
+})
 
 describe('a quote from the act page', () => {
   const quote = (rendered: Partial<RenderedProvision>) =>

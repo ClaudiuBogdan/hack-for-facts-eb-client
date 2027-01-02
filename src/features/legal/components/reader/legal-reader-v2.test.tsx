@@ -14,10 +14,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LegalActDetail } from '@/schemas/legal'
 import {
+  act,
   render as renderShared,
   screen,
   fireEvent,
@@ -105,6 +106,7 @@ vi.mock('../../api/legal-render-api', () => ({
   }),
 }))
 
+import { fetchLegalOutline } from '../../api/legal-outline-api'
 import { fetchLegalRender } from '../../api/legal-render-api'
 import { resolveLegalDocument } from '../../api/legal-resolve-document-api'
 
@@ -123,6 +125,155 @@ describe('ActReadingLayout on legal_v2', () => {
     expect(container.querySelector('main')).toBeNull()
     const place = container.querySelector(screen.getByRole('link', { name: 'Sari la textul actului' }).getAttribute('href') ?? '')
     expect(place).toHaveAttribute('tabindex', '-1')
+  })
+
+  /** The page of one act over a cache of its own, so that a second opening finds what the first one read. */
+  const openings = () => {
+    const queryClient = new QueryClient()
+    const onMasthead = vi.fn()
+    const page = ({ nod }: { readonly nod?: string | undefined } = {}) => <ActReadingLayout act={legalActDetailV2Fixture} lead={null} fisa={null} onMasthead={onMasthead} {...(nod !== undefined && { nod })} />
+    return { queryClient, onMasthead, page, open: (props: { readonly nod?: string | undefined } = {}) => renderShared(page(props), { queryClient }) }
+  }
+  const blockOf = (container: HTMLElement) => container.querySelector('[id^="tldf-"]')
+  const refusal = (kind: 'restricted' | 'transport') => new LegalRenderFailureError({ kind, documentId: 'f900012', message: kind, retryable: kind === 'transport' })
+
+  it('draws the refusal alone when a form read before is refused on the next opening', async () => {
+    const { onMasthead, open } = openings()
+    const first = open()
+    await waitFor(() => expect(blockOf(first.container)).not.toBeNull())
+    first.unmount()
+    vi.mocked(fetchLegalRender).mockRejectedValueOnce(refusal('restricted'))
+    const second = open()
+    expect(blockOf(second.container)).toBeNull()
+    await screen.findByText('Textul acestui document este restricționat')
+    expect(blockOf(second.container)).toBeNull()
+    expect(onMasthead).toHaveBeenLastCalledWith(null)
+  })
+
+  it('takes the text, and what it gave the header, away when the same opening is refused later', async () => {
+    const { queryClient, onMasthead, open } = openings()
+    const { container } = open()
+    await waitFor(() => expect(onMasthead).toHaveBeenLastCalledWith(expect.objectContaining({ lifted: expect.any(Boolean) })))
+    vi.mocked(fetchLegalRender).mockRejectedValueOnce(refusal('restricted'))
+    await act(async () => void (await queryClient.invalidateQueries({ queryKey: ['legal', 'render'] })))
+    await screen.findByText('Textul acestui document este restricționat')
+    expect(blockOf(container)).toBeNull()
+    expect(onMasthead).toHaveBeenLastCalledWith(null)
+  })
+
+  it('keeps the place of a text read before while its answer is awaited, for Back to land where the reader left', async () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(1234)
+    const watched = new Map<Element, () => void>()
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly callback: () => void) {}
+      observe(element: Element) {
+        watched.set(element, this.callback)
+      }
+      unobserve() {}
+      disconnect() {}
+    })
+    try {
+      const { open } = openings()
+      const first = open()
+      await waitFor(() => expect(blockOf(first.container)).not.toBeNull())
+      // The phone is turned: the same text is taller.
+      height.mockReturnValue(4321)
+      watched.get(first.container.querySelector('#reader-content')?.parentElement as Element)?.()
+      first.unmount()
+      let answer: (data: LegalRenderData) => void = () => undefined
+      vi.mocked(fetchLegalRender).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      const second = open()
+      const place = screen.getByRole('status', { name: 'Se încarcă textul…' }).parentElement
+      expect(place).toHaveStyle({ minHeight: '4321px' })
+      await act(async () => answer(envelopeFor('f900012')))
+      await waitFor(() => expect(blockOf(second.container)).not.toBeNull())
+      expect(place).not.toHaveStyle({ minHeight: '4321px' })
+    } finally {
+      height.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('leaves a reader who came back where the router put them, and lands one who came by a link', async () => {
+    const landed: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      landed.push(this.id)
+    }
+    const { queryClient, open, page } = openings()
+    const openAt = async (scrollY: number, nod: string | undefined = '0.1.1.7') => {
+      vi.stubGlobal('scrollY', scrollY)
+      const view = open({ nod })
+      await waitFor(() => expect(blockOf(view.container)).not.toBeNull())
+      await act(async () => undefined)
+      return { landings: landed.length, close: view.unmount, show: (next: string) => view.rerender(page({ nod: next })) }
+    }
+    try {
+      const byLink = await openAt(0)
+      expect(byLink.landings).toBe(1)
+      byLink.close()
+      const back = await openAt(900)
+      expect(back.landings).toBe(1)
+      // A place chosen in the contents from there is a landing of its own.
+      back.show('0.1.1.6')
+      await waitFor(() => expect(landed).toEqual(['tldf-0.1.1.7', 'tldf-0.1.1.6']))
+      back.close()
+      const again = await openAt(0)
+      expect(again.landings).toBe(3)
+      again.close()
+
+      // The same provision chosen again in the contents while the text of a return is awaited: the reader asked for it.
+      vi.mocked(fetchLegalOutline).mockImplementation(async (documentId) => [
+        { documentId, path: '0.1.1.7', nodeKind: 'articol', label: 'Articolul 1', numberKey: null, numberStatus: null, depth: 7, orderIndex: 0, charStart: 0, charEnd: 10 },
+      ])
+      await queryClient.invalidateQueries({ queryKey: ['legal', 'outline'], refetchType: 'none' })
+      let answer: (data: LegalRenderData) => void = () => undefined
+      vi.mocked(fetchLegalRender).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      vi.stubGlobal('scrollY', 900)
+      open({ nod: '0.1.1.7' })
+      fireEvent.click(within(await screen.findByRole('navigation', { name: /Cuprinsul actului/ })).getByRole('link', { name: /Articolul 1/ }))
+      expect(landed).toHaveLength(3)
+      await act(async () => answer(envelopeFor('f900012')))
+      await waitFor(() => expect(landed).toHaveLength(4))
+    } finally {
+      vi.mocked(fetchLegalOutline).mockImplementation(async () => [])
+      vi.unstubAllGlobals()
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('says on a return too that the text has no such provision', async () => {
+    vi.stubGlobal('scrollY', 900)
+    try {
+      const { open } = openings()
+      const first = open({ nod: '9.9' })
+      await screen.findByText(/Nu am găsit fragmentul cerut/)
+      first.unmount()
+      open({ nod: '9.9' })
+      expect(await screen.findByText(/Nu am găsit fragmentul cerut/)).toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('lands on the provision asked for once more after a failure and a retry', async () => {
+    const nod = '0.1.1.7'
+    const landed: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      landed.push(this.id)
+    }
+    try {
+      const { queryClient, open } = openings()
+      open({ nod })
+      await waitFor(() => expect(landed).toEqual([`tldf-${nod}`]))
+      vi.mocked(fetchLegalRender).mockRejectedValueOnce(refusal('transport'))
+      await act(async () => void (await queryClient.invalidateQueries({ queryKey: ['legal', 'render'] })))
+      fireEvent.click(await screen.findByRole('button', { name: 'Încearcă din nou' }))
+      await waitFor(() => expect(landed).toEqual([`tldf-${nod}`, `tldf-${nod}`]))
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
   })
 
   beforeEach(() => {

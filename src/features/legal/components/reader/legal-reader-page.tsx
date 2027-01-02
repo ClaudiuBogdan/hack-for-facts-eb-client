@@ -40,7 +40,7 @@
  * copy/share mechanism is selecting a TOC entry, not scrolling).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
@@ -121,6 +121,8 @@ type Props = {
   readonly docOverride?: string
   /** `?nod=` — a document_nodes PATH deep link into this text. */
   readonly nod?: string
+  /** The server's signal says the act is open (`legalActAccess`): only then is its quoting tool offered. */
+  readonly quotable?: boolean
   /**
    * Fires when the text's masthead is split off: the act's subject
    * ("privind achizițiile publice") completes the page header's den line —
@@ -146,13 +148,22 @@ type Props = {
 /** The text's article: a jump to it lands under the sticky reading bar and not behind it. */
 const READER_CONTENT = 'scroll-mt-16'
 
+/**
+ * The height each text served in one piece last had on the page, by the document asked for: its place is held while the
+ * text of a new opening is awaited, so that Back lands where the reader left. A long text comes in parts, the first one
+ * alone at first, and holds no place. A number alone; nothing of the text is kept.
+ */
+const TEXT_HEIGHTS = new Map<string, number>()
+
 const NOD_HIGHLIGHT = ['bg-foreground/10!', 'text-foreground!'] as const
 
-/** Scroll to a nod's block, preferring the exact path over its outline anchor. */
+/** A nod's block on the page, preferring the exact path over its outline anchor. */
+const nodTargetOf = (nod: string, anchorPath: string): HTMLElement | null =>
+  document.getElementById(domAnchorForPath(nod)) ?? document.getElementById(domAnchorForPath(anchorPath))
+
+/** Scroll to a nod's block. */
 function scrollToNodTarget(nod: string, anchorPath: string): boolean {
-  const target =
-    document.getElementById(domAnchorForPath(nod)) ??
-    document.getElementById(domAnchorForPath(anchorPath))
+  const target = nodTargetOf(nod, anchorPath)
   if (target === null) return false
   // A folded note of the Portal that holds the target opens first: a target
   // near its start would be reached without the clipped box scrolling at all.
@@ -177,6 +188,7 @@ export function ActReadingLayout({
   fisa,
   docOverride,
   nod,
+  quotable = false,
   onMasthead,
 }: Props) {
   // `?doc=` must name an expression OF THIS ACT. Any other document id is
@@ -235,6 +247,8 @@ export function ActReadingLayout({
   if (activePath !== null && activePath !== openPath) setOpenPath(activePath)
   const [nodMissed, setNodMissed] = useState(false)
   const scrolledForRef = useRef<string | null>(null)
+  /** Holds the text, or what stands in its place. */
+  const placeRef = useRef<HTMLDivElement>(null)
   // Another text: its places are its own. Declared before the effect that lands a `?nod=`, which then sets the place.
   // The landing done there is forgotten too: back to a text at the place it was left (A at x, B, then A at x again
   // through history) is a landing of its own (Codex review, round 2).
@@ -261,15 +275,25 @@ export function ActReadingLayout({
   // DOCUMENT and nod: the same nod on a different `?doc=` is a new scroll,
   // and there is no separate reset effect to erase a fresh landing.
   const scrollIntentKey = `${documentId ?? ''}::${targetNod ?? ''}`
+  // Back to a text whose place is held (`TEXT_HEIGHTS`): the router has put the reader where they left, and the provision
+  // this opening's address names does not pull them away when the text comes. A link to it opens at the top, and lands.
+  const reopenedAtRef = useRef(documentId !== null && TEXT_HEIGHTS.has(documentId) ? scrollIntentKey : null)
   useEffect(() => {
+    const returned = render.isSuccess && reopenedAtRef.current === scrollIntentKey && window.scrollY > 0
+    if (render.isSuccess) reopenedAtRef.current = null
     if (targetNod === undefined) return
     if (scrolledForRef.current === scrollIntentKey) return
-    if (scrollToNodTarget(targetNod, nodResolution?.entry.path ?? targetNod)) {
+    const anchorPath = nodResolution?.entry.path ?? targetNod
+    if (returned && nodTargetOf(targetNod, anchorPath) !== null) {
       scrolledForRef.current = scrollIntentKey
-      setActivePath(nodResolution?.entry.path ?? targetNod)
+      return
+    }
+    if (scrollToNodTarget(targetNod, anchorPath)) {
+      scrolledForRef.current = scrollIntentKey
+      setActivePath(anchorPath)
       setNodMissed(false)
     }
-  }, [scrollIntentKey, targetNod, nodResolution, domVersion])
+  }, [scrollIntentKey, targetNod, nodResolution, domVersion, render.isSuccess])
 
   // An unresolvable nod is an honest notice, never a guessed scroll — but
   // only once the page can actually judge: outline answered, text actually
@@ -329,8 +353,9 @@ export function ActReadingLayout({
         replace: true,
         resetScroll: false,
       })
-      // Same-nod reselection still deserves a scroll.
+      // Same-nod reselection still deserves a scroll, also while the text of a return is awaited.
       scrolledForRef.current = null
+      reopenedAtRef.current = null
       // The branch chosen opens at once; the place is lit only once the reader is there. A provision whose part of
       // the text has not loaded is reached (and lit) by the landing above when it arrives, and one that never
       // arrives is never named as the place (Codex review, round 2).
@@ -463,6 +488,27 @@ export function ActReadingLayout({
   useEffect(() => {
     if (envelopeSplit !== null) handleMasthead(envelopeSplit)
   }, [envelopeSplit, handleMasthead])
+  // No text, no lift: what an earlier answer gave the header goes with it, before the failure is drawn. The landing on a
+  // `?nod=` is forgotten too: the text a retry brings is landed on again.
+  useLayoutEffect(() => {
+    if (!render.isError) return
+    onMasthead?.(null)
+    scrolledForRef.current = null
+    reopenedAtRef.current = null
+  }, [render.isError, onMasthead])
+  // The height follows the text when a note opens or a phone is turned. Before the paint, so that the place of the next
+  // document asked for is never measured as this one's.
+  const inOnePiece = render.data?.kind === 'envelope'
+  useLayoutEffect(() => {
+    const place = placeRef.current
+    if (!inOnePiece || documentId === null || place === null) return
+    const keep = () => void TEXT_HEIGHTS.set(documentId, place.offsetHeight)
+    keep()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(keep)
+    observer.observe(place)
+    return () => observer.disconnect()
+  }, [inOnePiece, documentId])
 
   const { i18n } = useLingui()
   // The box about the text shown is on the page whenever a version is shown;
@@ -499,6 +545,7 @@ export function ActReadingLayout({
             : { status: 'loading' },
     outline: { status: outlineQuery.isError ? 'failed' : outlineQuery.isSuccess ? 'ready' : 'loading', entries: outline },
     nodMissed,
+    quotable,
   })
 
   return (
@@ -650,7 +697,7 @@ export function ActReadingLayout({
               />
             </div>
 
-            <div>
+            <div ref={placeRef} style={{ minHeight: render.isLoading && documentId !== null ? TEXT_HEIGHTS.get(documentId) : undefined }}>
               {documentId === null && !probePending && <NoTextState act={act} sourceUrl={sourceUrl} />}
               {nodMissed && (
                 <p role="note" className="mb-4 border-l-2 border-status-blocked-fg py-0.5 pl-4 text-sm font-medium leading-6 text-foreground">
