@@ -6,9 +6,8 @@ import { formatHubNumber } from '@/features/private-companies/lib/hub-format'
 import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
 import { daSupplierName, hasAnyRecord, steadySellers, type BuyerIdentity, type BuyerProfile, type SupplierYears } from './buyer-model'
 import { OTHER_CATEGORY, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
-import { contractsCount, directPurchasesCount, lowerFirst, suppliersCount, monthText, moneyText, percentText } from './home-format'
+import { contractsCount, directPurchasesCount, lowerFirst, suppliersCount, moneyText, percentText, rankShareText } from './home-format'
 import { DIRECT_COMPARABLE_FROM, isUnpublishedProcedure, seriesSpan, type HomeGrain } from './home-model'
-import { isPartYear } from './profile-period'
 import { periodLongText, periodText } from './profile-period-text'
 
 /**
@@ -30,8 +29,9 @@ export function inCounty(code: string): string {
   return code === 'B' ? t`București` : t`județul ${countyName(code)}`
 }
 
-function residentsCount(value: number): string {
-  return plural(value, { one: '# locuitor', few: '# locuitori', other: '# de locuitori' })
+/** People by domicile, as INS counts them for an administrative unit: „locuitori", in English never "residents". */
+function inhabitantsCount(value: number): string {
+  return t({ context: 'după domiciliu', message: plural(value, { one: '# locuitor', few: '# locuitori', other: '# de locuitori' }) })
 }
 
 export function frameworksCount(value: number): string {
@@ -113,7 +113,7 @@ export function headSentence(profile: BuyerProfile): string {
   if (!hasAnyRecord(profile) && !identity.entityType) return t`Nu apare ca cumpărător în SEAP din ${DIRECT_COMPARABLE_FROM} încoace.`
   const kind = buyerKind(identity)
   const where = profile.county ? inCounty(profile.county) : null
-  const people = identity.isTownHall && identity.population ? residentsCount(identity.population.value) : null
+  const people = identity.isTownHall && identity.population ? inhabitantsCount(identity.population.value) : null
   // A county council's name is its county's („Județul Cluj"): its residents are the county's.
   const who =
     identity.isTownHall && identity.place?.kind === 'county'
@@ -145,6 +145,8 @@ export function headSentence(profile: BuyerProfile): string {
     if (!profile.directPublished) return `${who} ${t`Contractele atribuite din ${period} nu s-au putut citi acum.`}`
     return `${who} ${bought ? t`${bought}; contractele atribuite nu s-au putut citi acum.` : t`În ${period} nu are achiziții directe publicate în SEAP; contractele atribuite nu s-au putut citi acum.`}`
   }
+  // Direct purchases unread: unknown, never „none".
+  if (profile.directPublished && profile.direct.count === null && !awarded && !signed) return `${who} ${t`Achizițiile din ${period} nu s-au putut citi acum.`}`
   // Framework agreements beside the awards are said with them: the contracts' list below counts them among its records.
   const alsoSigned = awarded && frameworks > 0 ? frameworksCount(frameworks) : null
   const activity = bought
@@ -250,12 +252,11 @@ export function concentrationOf(profile: BuyerProfile): Concentration | null {
   if (!ranking || ranking.rankedBy !== 'value') return null
   const rows = ranking.rows.filter((row) => row.share !== null && row.share > 0)
   if (rows.length < 2) return null
-  const figure = (share: number) => percentText(share, share < 0.1 ? 1 : 0)
   const bucketOf = (row: (typeof rows)[number]) => ({ key: row.cui, displayKind: row.displayKind ?? null, displayName: row.displayName ?? null })
   const single = (count: number) => rows.length >= count && rows.slice(0, count).every((row) => isShownSupplierBucket('direct', bucketOf(row)))
   const shares = profile.directShares
   return {
-    segments: rows.slice(0, STRIP_SUPPLIERS).map((row) => ({ key: row.cui, label: supplierRowName('direct', bucketOf(row)), fraction: row.share ?? 0, figure: figure(row.share ?? 0) })),
+    segments: rows.slice(0, STRIP_SUPPLIERS).map((row) => ({ key: row.cui, label: supplierRowName('direct', bucketOf(row)), fraction: row.share ?? 0, figure: rankShareText(row.share ?? 0) })),
     first: single(1) ? (shares?.top1 ?? null) : null,
     leading: single(5) ? (shares?.top5 ?? null) : null,
   }
@@ -273,7 +274,7 @@ export function concentrationLede(profile: BuyerProfile, concentration: Concentr
   if (!concentration) return null
   if (concentration.first === null) return bought
   // As the strip writes the same share: a tenth of a percent below 10%.
-  const first = percentText(concentration.first, concentration.first < 0.1 ? 1 : 0)
+  const first = rankShareText(concentration.first)
   const share = concentration.leading !== null ? percentText(concentration.leading, 0) : ''
   // The server's own base (`procurementConcentration`): the money of the purchases with a known supplier, not all of it as
   // the strip's (`shareOfScope`); said so, so the two never read as one share.
@@ -377,27 +378,6 @@ export function procedureLede(profile: BuyerProfile): string | null {
   if (total === 1) return t`Singurul contract atribuit în ${year} a fost negociat fără anunț prealabil.`
   if (unpublished === 1) return t`Un contract din cele ${all} atribuite în ${year} a fost negociat fără anunț prealabil.`
   return t`${formatHubNumber(unpublished)} din cele ${all} atribuite în ${year} au fost negociate fără anunț prealabil.`
-}
-
-/** Direct purchases beside contract awards: counts side by side, never a sum across the two. */
-export function balanceLede(profile: BuyerProfile): string | null {
-  const direct = profile.direct.count ?? 0
-  // Contracts unread are unknown: no claim that it bought only directly.
-  if (profile.awards.count === null) return null
-  const awards = profile.awards.count
-  if (direct === 0) return null
-  if (awards === 0) {
-    // With framework agreements signed, it did not buy only directly.
-    if ((profile.frameworks ?? 0) > 0) return null
-    const { period } = profile
-    // The year in progress is said so far: its procedures may still end in a contract.
-    return isPartYear(period) && period.through
-      ? t`Până în ${monthText(period.through)} a cumpărat doar direct, fără licitație: nicio procedură nu s-a încheiat încă cu un contract atribuit.`
-      : t`În ${periodText(period)} a cumpărat doar direct, fără licitație: nicio procedură nu s-a încheiat cu un contract atribuit.`
-  }
-  const ratio = Math.round(direct / awards)
-  if (ratio >= 20) return t`Cumpără mai ales direct: la fiecare contract atribuit, ${directPurchasesCount(ratio)}.`
-  return null
 }
 
 // ───────────────────────────────────────────────────────── context ──

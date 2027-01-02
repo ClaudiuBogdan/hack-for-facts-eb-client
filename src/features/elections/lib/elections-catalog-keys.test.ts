@@ -5,7 +5,6 @@ import { ballotDaysOf, selectBallotDay } from './election-days'
 import { electionsCatalogKeys, seedKeyOf } from './elections-catalog-keys'
 
 vi.mock('../api/elections-catalog-api', () => ({
-  fetchElectionEvents: vi.fn(),
   fetchElectionEvent: vi.fn(),
   fetchElectionContest: vi.fn(),
   fetchElectionContests: vi.fn(),
@@ -23,13 +22,6 @@ it('separates office totals by publication, place, office and contest identity',
     { ...target, jurisdiction: { placeKey: 'county:AB' } },
     { ...target, contestKey: 'minority-allocation' },
   ]) expect(hashKey(electionResultQueryOptions(other).queryKey)).not.toBe(key)
-})
-
-describe('the events key', () => {
-  it('carries the page and the page size, one entry however the address spells the first page', () => {
-    expect(electionsCatalogKeys.events({ pagina: 2 })).toEqual(['elections-catalog', 'events', { page: 2, pageSize: 20 }])
-    expect(hashKey(electionsCatalogKeys.events({ pagina: 1 }))).toBe(hashKey(electionsCatalogKeys.events({})))
-  })
 })
 
 describe('a day’s contests key', () => {

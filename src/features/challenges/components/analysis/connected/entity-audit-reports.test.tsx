@@ -31,7 +31,7 @@ function show() {
     <QueryClientProvider client={new QueryClient()}>
       <Presence />
       <EntityConnectedCards cui="1000000" year={2024} locale="ro" onOpenView={open} />
-      <EntityAuditReportsView cui="1000000" locale="ro" entityName="Comuna Exemplu" onMainView={open} />
+      <EntityAuditReportsView cui="1000000" locale="ro" onMainView={open} />
     </QueryClientProvider>,
   )
   return open
@@ -50,30 +50,39 @@ describe('the institution’s audit reports', () => {
       filter: { entityCui: { eq: '1000000' } }, page: 1, pageSize: 100,
     }, expect.objectContaining({ auth: 'none' }))
     expect(card.getByText('1')).toBeInTheDocument()
-    expect(card.getByText(/Audit financiar · raport din 5 februarie 2024 · nr. EX-7/)).toBeInTheDocument()
-    fireEvent.click(card.getByText('Vezi rapoartele'))
+    expect(card.getByText('Audit financiar')).toBeInTheDocument()
+    expect(card.getByText('5 feb. 2024')).toBeInTheDocument()
+    expect(card.getByText('Catalog citit la 8 martie 2025. Nu toate rapoartele din catalog apar aici.')).toBeInTheDocument()
+    fireEvent.click(card.getByText('Vezi raportul'))
     expect(open).toHaveBeenCalledWith('audit-reports')
     expect(screen.queryByText('Comuna Exemplu')).toBeNull()
     expect(screen.getByText(report.title)).toHaveAttribute('lang', 'ro')
     expect(screen.getByText(report.title).closest('a')).toHaveAttribute('target', '_blank')
-    expect(screen.getByText('Rapoartele de audit din toată țara')).toHaveAttribute('href', '/audit-reports')
-    expect(screen.getAllByText(/citit la 8 martie 2025.*Lipsa unui raport.*Nu toate rapoartele/)).toHaveLength(2)
+    expect(screen.getByText('Caută la altă instituție')).toHaveAttribute('href', '/audit-reports')
+    fireEvent.click(screen.getByRole('button', { name: /Catalog citit la 8 martie 2025/ }))
+    expect(await screen.findByText('Lipsa unui raport nu înseamnă că instituția nu a fost auditată.')).toBeInTheDocument()
   })
 
-  it('shows all rows in API order, keeping the latest on the card and the Court’s distinct label in the view', async () => {
-    read.mockResolvedValue({ courtAuditReports: results([report, {
-      ...report, id: 'exemplu-6', date: '2023-01-03', title: 'Raport anterior', auditedBody: 'Serviciul Exemplu', reportNumber: null,
-    }]) })
+  it('shows every report under its year, the three newest on the card, and the Court’s label where it is another name', async () => {
+    const of = (id: string, date: string, more = {}) => ({ ...report, id, date, title: `Raport ${id}`, ...more })
+    read.mockResolvedValue({ courtAuditReports: results([
+      of('d', '2024-05-02'), of('c', '2024-02-01'), of('b', '2023-07-01', { auditedBody: 'Serviciul Exemplu Vechi' }), of('a', '2023-01-03'),
+    ]) })
     show()
     const card = within(await screen.findByTestId('entity-card-audit-reports'))
-    expect(card.getByText('2')).toBeInTheDocument()
-    expect(card.queryByText(/ianuarie/)).toBeNull()
-    expect(screen.getByText('Serviciul Exemplu')).toBeInTheDocument()
-    const rows = screen.getAllByRole('listitem')
-    expect(rows).toHaveLength(2)
-    expect(rows[0]).toHaveTextContent(report.title)
-    expect(rows[1]).toHaveTextContent('Raport anterior')
-    expect(rows[0]).toHaveTextContent('Audit financiar · raport din 5 februarie 2024')
+    expect(card.getAllByRole('listitem').map(item => item.textContent)).toEqual(['Audit financiar2 mai 2024', 'Audit financiar1 feb. 2024', 'Audit financiarîn catalog: Serviciul Exemplu Vechi1 iul. 2023'])
+    expect(card.getByText('Vezi toate cele 4 rapoarte')).toBeInTheDocument()
+    const year = (name: string) => within(screen.getByRole('region', { name })).getAllByRole('listitem')
+    expect(year('2024').map(item => item.textContent)).toEqual([expect.stringContaining('Raport d'), expect.stringContaining('Raport c')])
+    expect(year('2023')[0]).toHaveTextContent('în catalog: Serviciul Exemplu Vechi')
+    expect(year('2023')[1]).not.toHaveTextContent('în catalog')
+  })
+
+  it('says on the card too what a date from the catalogue is, and the Court’s other name', async () => {
+    read.mockResolvedValue({ courtAuditReports: results([{ ...report, isFollowUp: true, dateKind: 'catalogue', auditedBody: 'Serviciul Exemplu' }]) })
+    show()
+    const card = within(await screen.findByTestId('entity-card-audit-reports'))
+    expect(card.getByRole('listitem')).toHaveTextContent('Verificarea măsurilorîn catalog: Serviciul Exemplu5 feb. 2024data auditului verificat')
   })
 
   it('keeps an empty institution out of the menu and cards', async () => {

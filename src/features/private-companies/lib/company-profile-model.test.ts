@@ -673,7 +673,7 @@ describe('buildCompanyProfileModel', () => {
     expect(money.received).toBe(93_000)
     expect(money.receivedCount).toBe(7)
     expect(money.unvaluedCount).toBe(1)
-    expect(money.commitments).toEqual({ total: 500_000, count: 1 })
+    expect(money.commitments).toEqual({ total: 500_000, count: 1, listDay: null })
     expect(money.undated).toEqual({ total: 1_000, count: 1, unvalued: 0 })
     // The commitment's year is not a year of payments; the years between are kept, empty.
     expect([money.firstYear, money.lastYear]).toEqual([2020, 2023])
@@ -683,6 +683,14 @@ describe('buildCompanyProfileModel', () => {
       [2022, 0, 0, 0, 0],
       [2023, 0, 2_000, 0, 1],
     ])
+  })
+
+  it('dates the commitments by their list, and only commitments', () => {
+    const listDay = (byFlowType: { flowType: string; totalRon: number | null; count: number }[]) =>
+      buildCompanyProfileModel(companyProfile({ publicMoney: { totalRon: null, flowCount: 1, byFlowType, byYear: [], pnrrCommitmentsAsOf: '2026-03-01' } })).money.commitments.listDay
+    expect(listDay([{ flowType: 'pnrr_commitment', totalRon: null, count: 2 }])).toBe('2026-03-01')
+    expect(listDay([{ flowType: 'pnrr_payment', totalRon: 10, count: 2 }])).toBeNull()
+    expect(listDay([{ flowType: 'pnrr_commitment', totalRon: null, count: 0 }])).toBeNull()
   })
 
   it('keeps a reversal in the sums: a negative amount is published, not missing', () => {

@@ -59,8 +59,8 @@ export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: stri
         ? translator._(msg`${name}, întreprindere publică controlată de ${authority}, după lista ANAF. Ce spun sursele publice despre ea, pe o pagină.`)
         : translator._(msg`${name}, întreprindere publică controlată de ${authority}, după anunțurile AMEPIP. Ce spun sursele publice despre ea, pe o pagină.`)
       : translator._(msg`${name}, întreprindere publică. Ce spun sursele publice despre ea, pe o pagină.`)
-  // A tax id is a fact; a name no source gave is not: the CUI is never put forward as one.
-  const organization = { '@context': 'https://schema.org', '@type': 'Organization', ...(seo.name ? { name: seo.name } : {}), taxID: seo.cui, url: canonical }
+  // A tax id is a fact; a name no source gave is not: the CUI is never put forward as one. No `url`: it would name this page as the organization's own website.
+  const organization = { '@context': 'https://schema.org', '@type': 'Organization', '@id': `${romanianUrl}#organization`, ...(seo.name ? { name: seo.name } : {}), taxID: seo.cui }
   const indexed = !seo.historical && seo.name !== null
   const trail = breadcrumbList([
     { name: translator._(msg`Întreprinderi publice`), url: localizedPageUrl({ siteUrl, path: '/public-enterprises', locale: english ? 'en' : 'ro' }) },

@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { countYearsOf } from '../../lib/profile-model'
-import { CountByYear, MonthsGrid, YearsChart, type YearColumn, type YearsChartText } from './profile-time-charts'
+import { MonthsGrid, YearsChart, type YearColumn, type YearsChartText } from './profile-time-charts'
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: () => false,
   Link: ({ children, to, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: unknown }) => (
     <a href={to} data-search={JSON.stringify(search ?? {})} {...props}>
       {children}
@@ -85,6 +85,23 @@ describe('YearsChart', () => {
     expect(onChoice).toHaveBeenCalledWith(2020)
   })
 
+  it('draws the contracts of the year in progress unfinished too, as the purchases above them', () => {
+    wrap(<YearsChart columns={[column(2025), column(2026, { part: true })]} picked={2025} hasDirect partYear={2026} through="2026-05" text={TEXT} onChoice={vi.fn()} />)
+    const contracts = (year: number) => [...screen.getByRole('button', { name: new RegExp(`^${year},`, 'u') }).querySelectorAll('span.w-1\\/2')].map((bar) => bar.className).join()
+    expect(contracts(2026)).toContain('border-dashed')
+    expect(contracts(2026)).toContain('bg-chart-2/20')
+    expect(contracts(2025)).toContain('bg-chart-2')
+    expect(contracts(2025)).not.toContain('border-dashed')
+  })
+
+  it('counts the contracts in its page’s own words, in the column’s name and its tooltip', () => {
+    const text = { ...TEXT, contractsText: (count: number) => `${count} de amândouă felurile` }
+    wrap(<YearsChart columns={[column(2025)]} picked={null} hasDirect partYear={null} through={null} text={text} onChoice={vi.fn()} />)
+    const year = screen.getByRole('button', { name: /^2025, .+, 10 achiziții directe, 3 de amândouă felurile$/u })
+    fireEvent.focus(year)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('3 de amândouă felurile')
+  })
+
   it('thins the year labels past ten columns on narrow screens, the picked year always named', () => {
     const columns = Array.from({ length: 12 }, (_, index) => column(2015 + index))
     const { container } = wrap(<YearsChart columns={columns} picked={2016} hasDirect partYear={null} through={null} text={TEXT} onChoice={() => undefined} />)
@@ -134,18 +151,5 @@ describe('MonthsGrid', () => {
     expect(cells.filter((cell) => cell.tabIndex === 0).map((cell) => cell.getAttribute('aria-label'))).toEqual(['martie 2019: 100 lei'])
     expect(within(grid).getByRole('button', { name: 'decembrie 2020: date incomplete' })).toBeInTheDocument()
     expect(within(grid).getAllByRole('link').map((link) => link.getAttribute('data-search'))).toEqual(['{"perioada":2020}', '{"perioada":2019}'])
-  })
-})
-
-describe('CountByYear', () => {
-  it('names each year’s count, the year in progress in its own words', () => {
-    wrap(<CountByYear points={countYearsOf([{ year: 2019, count: 5 }, { year: 2021, count: 7 }], 2022)} partYear={2022} partLabel="2022: an incomplet" picked={2021} caption="Firme pe an" label="Firme pe an" countOf={(count) => `${count} firme`} />)
-    // A year between two the series names had none, and is drawn as none.
-    expect(screen.getAllByRole('button').map((bar) => bar.getAttribute('aria-label'))).toEqual(['2019: 5 firme', '2020: 0 firme', '2021: 7 firme', '2022: 0 firme'])
-    expect(screen.getAllByText('2022: an incomplet').length).toBeGreaterThan(0)
-  })
-
-  it('draws nothing for no answer', () => {
-    expect(countYearsOf(null, 2026)).toEqual([])
   })
 })

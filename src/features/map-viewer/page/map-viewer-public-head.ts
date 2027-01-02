@@ -19,6 +19,8 @@ export interface PublicMapHead {
   readonly snapshotId?: string
   readonly title: string
   readonly description: string
+  /** False while the map opens with a series the API refuses: the route's server loader decides it at each request. */
+  readonly indexable?: false
 }
 
 /** Where the description is cut (spec: about 155 characters, under a search engine's 160). */
@@ -84,6 +86,6 @@ export function buildPublicMapHead({
     // A string, never markup: the framework escapes it.
     title: publicMapDocumentTitle(head.title, translator),
     description: head.description || translator._(msg`A public map on Transparenta.eu.`),
-    indexable: true,
+    indexable: head.indexable ?? true,
   })
 }

@@ -31,6 +31,13 @@ const show = (search: Record<string, unknown> = {}) => render(<NgoFinderPage sea
 /** The address the last change asks for, from the one given. */
 const addressAfter = (previous: Record<string, unknown>) => navigate.mock.lastCall![0].search(previous)
 
+/** Opens the file's panel, once there is a list to put in it. */
+async function openExport(): Promise<HTMLElement> {
+  await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
+  fireEvent.click(screen.getByRole('button', { name: 'Exportă CSV' }))
+  return screen.findByRole('dialog')
+}
+
 beforeEach(() => {
   navigate.mockReset()
   api.fetchFinderPage.mockReset()
@@ -51,10 +58,11 @@ describe('the finder’s page', () => {
       'ONG-urile din județul Cluj și din județele vecine, active sau probabil active, cu venituri între 100.000 și 1 milion de lei, cu venituri în creștere',
     )
     fireEvent.click(screen.getByRole('button', { name: 'Scoate „și din județele vecine”' }))
-    expect(addressAfter({ lang: 'en', county: 'CLUJ', neighbours: 'yes', trend: 'rising' })).toEqual({
+    // Made to the address as it is by then: another level was chosen while the page still showed the two.
+    expect(addressAfter({ lang: 'en', county: 'CLUJ', neighbours: 'yes', activity: 'unclear', income: '100k-1m', trend: 'rising' })).toEqual({
       lang: 'en',
       county: 'CLUJ',
-      activity: 'active,probably_active',
+      activity: 'unclear',
       income: '100k-1m',
       trend: 'rising',
     })
@@ -104,6 +112,7 @@ describe('the finder’s page', () => {
           category: [{ value: 'association', count: 4000 }, { value: null, count: 321 }],
           status: [{ value: 'Inregistrat', count: 4321 }],
           activity: [{ value: 'active', count: 1000 }, { value: 'inactive', count: 3321 }],
+          relation: null,
         },
       }),
     )
@@ -124,6 +133,33 @@ describe('the finder’s page', () => {
     await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
     expect(within(screen.getByRole('region', { name: 'Cifre-cheie' })).getAllByRole('term').map((term) => term.textContent)).toEqual([expect.stringMatching(/^Active/), expect.stringMatching(/^Neclare/)])
     expect(within(screen.getByRole('navigation', { name: 'Starea în registru' })).getByText('ONG-urile din județul Cluj și din județele vecine, active sau neclare')).toBeInTheDocument()
+  })
+
+  it('offers the map of the counties for the whole country, not for a county and its neighbours', async () => {
+    const { unmount } = show({ by: 'judet', view: 'map' })
+    await screen.findByText(/^1 organizație$/)
+    expect(screen.getByRole('button', { name: 'Hartă' })).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+
+    show({ county: 'CLUJ', neighbours: 'yes', by: 'judet', view: 'map' })
+    await screen.findByText(/^1 organizație$/)
+    expect(screen.getByRole('tab', { name: 'Pe județe' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('button', { name: 'Hartă' })).toBeNull()
+    expect(within(screen.getByRole('tabpanel')).getByRole('table')).toBeInTheDocument()
+  })
+
+  it('says what puts an organisation on the one level asked for, under the count', async () => {
+    show({ county: 'CLUJ', activity: 'unclear' })
+    await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
+    // One level alone has no row of figures: the count is its figure.
+    expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Răspunsul' })).getByText('Neclare: de obicei fiindcă nu am legat încă un CIF')).toBeInTheDocument()
+  })
+
+  it('says it also when the one level has no organisation here', async () => {
+    api.fetchFinderPage.mockResolvedValue(finderPage([], { totalCount: 0 }))
+    show({ county: 'CLUJ', activity: 'inactive' })
+    expect(await screen.findByText('Inactive: dizolvate, în lichidare sau radiate')).toBeInTheDocument()
   })
 
   it('says a missing link only where the question can find organisations without a CIF', async () => {
@@ -159,6 +195,21 @@ describe('the finder’s page', () => {
     expect(api.fetchFinderPage).toHaveBeenCalledTimes(3)
   })
 
+  it.each([
+    ['from the first page when the registry changed meanwhile, since its place in the list is gone', 'INVALID_INPUT', null],
+    ['from where it stopped after any other failure', 'INTERNAL', 'c1'],
+  ])('reads on %s', async (_case, code, after) => {
+    const rows = Array.from({ length: 100 }, (_, index) => finderRow({ id: `g${index}` }))
+    const first = finderPage(rows, { totalCount: 200, pageInfo: { hasNextPage: true, endCursor: 'c1' } })
+    api.fetchFinderPage
+      .mockResolvedValueOnce(first)
+      .mockRejectedValueOnce(new GraphQLRequestError('Restart pagination.', { graphQLErrors: [{ message: 'Restart pagination.', extensions: { code } }] }))
+      .mockResolvedValue(first)
+    show({ page: 5 })
+    fireEvent.click(await screen.findByRole('button', { name: 'Încearcă din nou' }))
+    await waitFor(() => expect(api.fetchFinderPage.mock.calls[2]?.[1].after).toBe(after))
+  })
+
   it('has no tabs and no figures where the API gives no counts', async () => {
     api.fetchFinderPage.mockResolvedValue(finderPage([finderRow()], { counts: null }))
     show()
@@ -172,6 +223,59 @@ describe('the finder’s page', () => {
     fireEvent.click(await screen.findByRole('button', { name: '1 atenționare' }))
     expect(await screen.findByText('Unele filtre din acest link nu au fost aplicate.')).toBeInTheDocument()
     expect(document.body.textContent).not.toContain('1'.repeat(11))
+  })
+
+  it('shows the six groups at first, says how many there are and what they are, and hides them with one click', async () => {
+    api.fetchFinderPage.mockResolvedValue(finderPage([finderRow({ outOfFocus: 'hunting_fishing' }), finderRow({ id: 'g2', name: 'FUNDATIA EXEMPLU' })], { totalCount: 4321, outOfFocusCount: 1234 }))
+    show({ county: 'CLUJ' })
+    const row = (await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })).closest('tr')!
+    // What the mark rests on is said; the page never says that it is one.
+    expect(row).toHaveTextContent('grup după tip sau nume: vânătoare și pescuit')
+    expect(screen.getByRole('link', { name: 'FUNDATIA EXEMPLU' }).closest('tr')).not.toHaveTextContent('grup')
+    const answer = screen.getByRole('region', { name: 'Răspunsul' })
+    expect(answer).toHaveTextContent(
+      '1.234 par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: culte și asociații religioase, vânătoare și pescuit, dezvoltare intercomunitară, ajutor reciproc, crescători și cultivatori, proprietari și chiriași.',
+    )
+    expect(api.fetchFinderPage.mock.lastCall?.[0]).toEqual({ filter: { countyCode: { eq: 'CJ' } }, includeNeighbours: false })
+    const hide = within(answer).getByRole('button', { name: 'Ascunde-le' })
+    expect(hide).toHaveAccessibleDescription(/^1\.234 par.*proprietari și chiriași\./u)
+    fireEvent.click(hide)
+    expect(addressAfter({ county: 'CLUJ' })).toEqual({ county: 'CLUJ', groups: 'hidden' })
+  })
+
+  it('keeps the switch, and the focus on it, while the list without the groups is read', async () => {
+    const queryClient = createTestQueryClient()
+    api.fetchFinderPage.mockResolvedValueOnce(finderPage([finderRow()], { outOfFocusCount: 7 })).mockReturnValue(new Promise(() => {}))
+    const view = render(<NgoFinderPage search={{}} />, { queryClient })
+    const button = await screen.findByRole('button', { name: 'Ascunde-le' })
+    button.focus()
+    view.rerender(<NgoFinderPage search={{ groups: 'hidden' }} />)
+    // The same number, shown or hidden: known before the answer.
+    expect(screen.getByText(/^Am ascuns 7 care par/u)).toBeInTheDocument()
+    expect(button).toHaveFocus()
+    expect(button).toHaveTextContent('Arată-le')
+    // Another question's number is not this one's.
+    view.rerender(<NgoFinderPage search={{ groups: 'hidden', county: 'CLUJ' }} />)
+    expect(screen.queryByText(/care par/u)).toBeNull()
+  })
+
+  it('keeps the hidden groups counted, in the question and out of the file', async () => {
+    api.fetchFinderPage.mockResolvedValue(finderPage([finderRow()], { outOfFocusCount: 1 }))
+    api.fetchFinderCsv.mockRejectedValue(new Error('offline'))
+    show({ groups: 'hidden' })
+    fireEvent.click(within(await openExport()).getByRole('button', { name: 'Descarcă' }))
+    await waitFor(() => expect(api.fetchFinderCsv.mock.lastCall?.[0]).toEqual({ filter: {}, includeNeighbours: false, hideOutOfFocus: true }))
+    expect(api.fetchFinderPage.mock.lastCall?.[0]).toEqual({ filter: {}, includeNeighbours: false, hideOutOfFocus: true })
+    expect(screen.getByRole('heading', { level: 1, hidden: true })).toHaveTextContent('fără grupurile aparte')
+    expect(screen.getByText(/^Am ascuns una care pare/u)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Arată-le', hidden: true }))
+    expect(addressAfter({ groups: 'hidden' })).toEqual({})
+  })
+
+  it('says nothing of the groups where there is none', async () => {
+    show()
+    await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
+    expect(document.body).not.toHaveTextContent('grupuri aparte')
   })
 
   it('says when the registry already has a newer export than the list', async () => {
@@ -190,6 +294,8 @@ describe('the finder’s page', () => {
     expect(within(panel).getByRole('button', { name: /Și județele vecine/ })).toBeDisabled()
     fireEvent.click(within(panel).getByRole('button', { name: /^Neclare/ }))
     expect(addressAfter({})).toEqual({ activity: 'unclear' })
+    fireEvent.click(within(panel).getByRole('button', { name: /^Fără grupurile aparte.*vânătoare și pescuit/ }))
+    expect(addressAfter({})).toEqual({ groups: 'hidden' })
     const code = within(panel).getByRole('textbox', { name: 'Codul de identificare fiscală' })
     fireEvent.change(code, { target: { value: '1'.repeat(11) } })
     fireEvent.submit(code)
@@ -202,10 +308,44 @@ describe('the finder’s page', () => {
   it('fetches the file for the same selection, and says why there is none', async () => {
     api.fetchFinderCsv.mockRejectedValue(new FinderExportError({ kind: 'too-many', rowCount: 61_000, limit: 50_000 }))
     show({ county: 'CLUJ' })
-    await screen.findByRole('link', { name: 'ASOCIATIA EXEMPLU VERDE' })
-    fireEvent.click(screen.getByRole('button', { name: 'Exportă CSV' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Selecția are 61.000 de rânduri, iar un fișier poate avea cel mult 50.000.')
-    expect(api.fetchFinderCsv).toHaveBeenCalledWith({ filter: { countyCode: { eq: 'CJ' } }, includeNeighbours: false })
+    fireEvent.click(within(await openExport()).getByRole('button', { name: 'Descarcă' }))
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Selecția are 61.000 de rânduri, iar un fișier poate avea cel mult 50.000.')
+    expect(api.fetchFinderCsv).toHaveBeenCalledWith({ filter: { countyCode: { eq: 'CJ' } }, includeNeighbours: false }, { includeNotes: false })
+  })
+
+  it('says that no file came also after the question has changed, and not again once the panel is opened anew', async () => {
+    let fail: (error: Error) => void = () => {}
+    api.fetchFinderCsv.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)))
+    const queryClient = createTestQueryClient()
+    const view = render(<NgoFinderPage search={{}} />, { queryClient })
+    fireEvent.click(within(await openExport()).getByRole('button', { name: 'Descarcă' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    view.rerender(<NgoFinderPage search={{ activity: 'active' }} />)
+    await waitFor(() => expect(api.fetchFinderPage.mock.lastCall?.[0].filter).toEqual({ activity: { in: ['active'] } }))
+    fail(new FinderExportError({ kind: 'busy' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ai cerut mai multe fișiere')
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await openExport()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says how to read the file before it is fetched, puts the notes in only on request, and closes with the file', async () => {
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    Object.assign(URL, { createObjectURL: () => 'blob:file', revokeObjectURL: () => {} })
+    api.fetchFinderCsv.mockResolvedValue({ blob: new Blob(['a']), filename: 'ong.csv' })
+    show()
+    const panel = await openExport()
+    expect(panel).toHaveAccessibleName('Exportă CSV')
+    expect(panel).toHaveAccessibleDescription(/^O celulă goală înseamnă că nu știm valoarea, nu că e zero\./u)
+    expect(api.fetchFinderCsv).not.toHaveBeenCalled()
+    const notes = within(panel).getByRole('checkbox', { name: 'Cu note despre surse la începutul fișierului' })
+    expect(notes).not.toBeChecked()
+    fireEvent.click(notes)
+    fireEvent.click(within(panel).getByRole('button', { name: 'Descarcă' }))
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+    expect(api.fetchFinderCsv).toHaveBeenCalledWith({ filter: {}, includeNeighbours: false }, { includeNotes: true })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    saved.mockRestore()
   })
 
   it('shows nothing of the question before while a new one is read', async () => {
@@ -248,7 +388,7 @@ describe('the finder’s page', () => {
     await waitFor(() => expect(api.fetchFinderPage).toHaveBeenCalled())
     if (api.fetchFinderCsv.getMockImplementation()) {
       await waitFor(() => expect(file).toBeEnabled())
-      fireEvent.click(file)
+      fireEvent.click(within(await openExport()).getByRole('button', { name: 'Descarcă' }))
     }
     await waitFor(() => expect(queryClient.getQueryData(['ngo-finder-access', 'u1'])).toBe(false))
   })

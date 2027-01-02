@@ -1,5 +1,5 @@
-import { i18n, type MessageDescriptor } from '@lingui/core'
-import { msg, plural, t } from '@lingui/core/macro'
+import { i18n } from '@lingui/core'
+import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import { Download, ExternalLink, Search } from 'lucide-react'
@@ -10,6 +10,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -25,15 +27,21 @@ import {
   useParliamentCommittee,
   useParliamentCommitteeDocuments,
 } from '../hooks/use-parliament-data'
+import { useDebouncedCommit } from '../hooks/use-debounced-commit'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import {
   committeeChamberLabel,
   committeeRoleLabel,
   formatCommitteeDate,
 } from '../lib/committee-format'
+import { BILL_STATUSES, type BillStatus } from '../api/graphql/parliament-bills-list-queries'
+import { matchesBillReference } from '../lib/bill-reference-search'
+import { STATUS_WORD } from '../lib/bills-list-labels'
 import { COMMITTEE_TYPE_BADGES } from '../lib/committee-browse-search'
 import { getRecordTitle, parliamentIntlLocale } from '../lib/formatting'
+import { listReadFailure } from '../lib/list-read-failure'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
+import { COMMITTEE_WORDS_MAX, type CommitteeBillsSearch, type CommitteeBillStage } from '../lib/record-page-search'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { foldText } from '../lib/text-fold'
 import {
@@ -50,6 +58,7 @@ import {
   committeeSectionTitleClassName,
   PARLIAMENT_RESOURCE_PURPLE,
 } from '../lib/committee-theme'
+import { ListLaterPageFailed } from './list-later-page-failed'
 import { ParliamentToTopButton } from './parliament-to-top-button'
 import { ParliamentCardChevron } from './parliament-card-chevron'
 
@@ -59,26 +68,23 @@ import { ParliamentCardChevron } from './parliament-card-chevron'
  */
 type Props = {
   readonly committeeKey: string
+  /** What the address narrows the bills by, and the way to write a change there: the address decides what is shown. */
+  readonly bills?: CommitteeBillsSearch
+  readonly onBills?: (change: CommitteeBillsSearch) => void
+}
+
+/** The stage in the address, in the words of the bills list's, against the server's. */
+const STATUS_IN_ADDRESS: Readonly<Record<BillStatus, CommitteeBillStage>> = {
+  in_progress: 'lucru',
+  promulgated: 'promulgat',
+  rejected: 'respins',
+  withdrawn: 'retras',
+  lapsed: 'clasat',
+  unknown: 'necunoscut',
 }
 
 /** Bills shown before the reader asks for the rest. */
 const BILLS_PREVIEW = 10
-
-/** Where a bill currently sits. Labels for the facet; unknown tokens pass through. */
-const BILL_LOCATION_LABELS: Readonly<Record<string, MessageDescriptor>> = {
-  camera: msg`La Camera Deputaților`,
-  senat: msg`La Senat`,
-  mediere: msg`În mediere`,
-  presedinte: msg`La promulgare`,
-  promulgat: msg`Promulgat`,
-  respins: msg`Respins`,
-  retras: msg`Retras`,
-}
-
-function billLocationLabel(location: string): string {
-  const descriptor = BILL_LOCATION_LABELS[location]
-  return descriptor ? i18n._(descriptor) : location
-}
 
 /** Bureau roles, in the order the institution ranks them. */
 const BUREAU_ROLE_ORDER: readonly string[] = [
@@ -337,7 +343,7 @@ function CommitteeDocumentsSection({
   readonly isSenate: boolean
 }) {
   const locale = useParliamentLocale()
-  const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const { data, isPending, isError, error, isFetchNextPageError, isRefetching, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useParliamentCommitteeDocuments(committeeKey)
 
   // Deduped at the FLATTEN boundary, first occurrence wins.
@@ -350,6 +356,9 @@ function CommitteeDocumentsSection({
   // The count is derived from this list for exactly that reason.
   const documents = dedupeDocuments(data?.pages.flatMap((page) => page.documents) ?? [])
   const shown = documents.length
+  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, isRefetching, rowCount: shown })
+  // The API leaves this list open to everyone, so the gate is told of no further page: only a refusal closes it.
+  const gate = usePagingGate({ hasMore: false, error })
   const total = (data?.pages[0]?.total ?? 0).toLocaleString(parliamentIntlLocale(locale))
 
   if (isPending) {
@@ -367,8 +376,9 @@ function CommitteeDocumentsSection({
 
   // A failed page is NOT "no documents" — saying so would tell the reader this
   // committee published nothing. The bills and roster above are unaffected,
-  // which is why this section fetches separately.
-  if (isError) {
+  // which is why this section fetches separately. After a failed LATER page the
+  // documents already read stay, with that page's own retry at the foot.
+  if (readFailure === 'list') {
     return (
       <section className="space-y-4">
         <h2 className={committeeSectionTitleClassName}>{t`Documente`}</h2>
@@ -418,7 +428,11 @@ function CommitteeDocumentsSection({
           />
         ))}
       </div>
-      {hasNextPage ? (
+      {readFailure === 'later-page' ? (
+        <ListLaterPageFailed onRetry={() => void fetchNextPage()} isRetrying={isFetchingNextPage} />
+      ) : gate === 'sign-in' || gate === 'renew' ? (
+        <SignInToSeeMore state={gate} />
+      ) : hasNextPage ? (
         <Button
           type="button"
           variant="outline"
@@ -434,11 +448,12 @@ function CommitteeDocumentsSection({
 }
 
 /** Committee detail at /parlament/comisii/$committeeKey */
-export function ParliamentCommitteeDetailPage({ committeeKey }: Props) {
+export function ParliamentCommitteeDetailPage({ committeeKey, bills, onBills }: Props) {
   const { data: committee, isPending, isError, refetch } = useParliamentCommittee(committeeKey)
   const [showAllBills, setShowAllBills] = useState(false)
-  const [billQuery, setBillQuery] = useState('')
-  const [billLocation, setBillLocation] = useState('all')
+  // The rows follow each letter typed; the address follows the words.
+  const { draft: billQuery, setDraft: setBillQuery } = useDebouncedCommit(bills?.q, (q) => onBills?.({ q }))
+  const billStatus = BILL_STATUSES.find((status) => STATUS_IN_ADDRESS[status] === bills?.stadiu) ?? 'all'
 
   if (isPending) return <CommitteeDetailSkeleton />
 
@@ -482,14 +497,15 @@ export function ParliamentCommitteeDetailPage({ committeeKey }: Props) {
       showAllBills={showAllBills}
       onShowAllBills={() => setShowAllBills(true)}
       billQuery={billQuery}
-      billLocation={billLocation}
+      billStatus={billStatus}
       onBillQuery={(value) => {
         setBillQuery(value)
         setShowAllBills(false)
       }}
-      onBillLocation={(value) => {
-        setBillLocation(value)
+      onBillStatus={(value) => {
+        const status = BILL_STATUSES.find((known) => known === value)
         setShowAllBills(false)
+        onBills?.({ stadiu: status && STATUS_IN_ADDRESS[status] })
       }}
     />
   )
@@ -578,17 +594,17 @@ function CommitteeDossier({
   showAllBills,
   onShowAllBills,
   billQuery,
-  billLocation,
+  billStatus,
   onBillQuery,
-  onBillLocation,
+  onBillStatus,
 }: {
   readonly committee: ParliamentCommitteeDetail
   readonly showAllBills: boolean
   readonly onShowAllBills: () => void
   readonly billQuery: string
-  readonly billLocation: string
+  readonly billStatus: string
   readonly onBillQuery: (value: string) => void
-  readonly onBillLocation: (value: string) => void
+  readonly onBillStatus: (value: string) => void
 }) {
   const locale = useParliamentLocale()
   const formatCount = (value: number) => value.toLocaleString(parliamentIntlLocale(locale))
@@ -620,27 +636,25 @@ function CommitteeDossier({
   const rosterGroups = useMemo(() => groupRoster(rank, unaffiliated), [rank, unaffiliated])
 
   // The facet options come from the bills actually loaded, so the control can
-  // never offer a state that yields nothing.
-  const locationOptions = useMemo(() => {
-    const seen = new Set<string>()
-    for (const bill of committee.linkedBills) seen.add(bill.currentLocation)
-    return [...seen].sort((left, right) =>
-      billLocationLabel(left).localeCompare(billLocationLabel(right), locale),
-    )
-  }, [committee.linkedBills, locale])
+  // never offer a state that yields nothing, but for the one the address chose. The state is the server's own stage, in the words of the bills list:
+  // this read has no steps, and a place guessed without them put rejected and withdrawn bills „La Camera Deputaților".
+  const statusOptions = useMemo(() => {
+    const seen = new Set(committee.linkedBills.map((bill) => bill.status))
+    return BILL_STATUSES.filter((status) => seen.has(status) || status === billStatus)
+  }, [committee.linkedBills, billStatus])
 
   const matchedBills = useMemo(() => {
     const needle = foldText(billQuery.trim())
     return committee.linkedBills.filter(
       (bill) =>
-        (billLocation === 'all' || bill.currentLocation === billLocation) &&
+        (billStatus === 'all' || bill.status === billStatus) &&
         (!needle ||
           foldText(bill.title).includes(needle) ||
-          foldText(bill.number).includes(needle)),
+          matchesBillReference(bill.references ?? [bill.number], billQuery)),
     )
-  }, [committee.linkedBills, billQuery, billLocation])
+  }, [committee.linkedBills, billQuery, billStatus])
 
-  const billFilterActive = billQuery.trim() !== '' || billLocation !== 'all'
+  const billFilterActive = billQuery.trim() !== '' || billStatus !== 'all'
   const visibleBills = showAllBills ? matchedBills : matchedBills.slice(0, BILLS_PREVIEW)
   const cappedByServer = committee.linkedBillsTotal > committee.linkedBills.length
   const hasUnassociatedRoster = committee.members.some((m) => !m.member?.fullName)
@@ -707,10 +721,13 @@ function CommitteeDossier({
               Camera committee documents carry a bill link, against 4% of the
               Senate's), not a different KIND of number. */}
           <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-            <StatBlock
-              value={formatCount(memberCount)}
-              label={plural(memberCount, { one: 'membru', other: 'membri' })}
-            />
+            {/* No list is not no members: the section below says so, and a zero here would deny it. */}
+            {memberCount > 0 ? (
+              <StatBlock
+                value={formatCount(memberCount)}
+                label={plural(memberCount, { one: 'membru', other: 'membri' })}
+              />
+            ) : null}
             {!isSenate || committee.linkedBillsTotal > 0 ? (
               <StatBlock
                 value={formatCount(committee.linkedBillsTotal)}
@@ -840,19 +857,20 @@ function CommitteeDossier({
                   onChange={(event) => onBillQuery(event.target.value)}
                   placeholder={t`Caută după titlu sau număr…`}
                   aria-label={t`Caută un proiect după titlu sau număr`}
+                  maxLength={COMMITTEE_WORDS_MAX}
                   className={cn(committeeControlClassName, 'w-full pl-9')}
                 />
               </div>
               <select
-                value={billLocation}
-                onChange={(event) => onBillLocation(event.target.value)}
+                value={billStatus}
+                onChange={(event) => onBillStatus(event.target.value)}
                 className={cn(committeeControlClassName, 'px-3 text-sm font-semibold sm:w-56')}
                 aria-label={t`Filtru stare a proiectului`}
               >
                 <option value="all">{t`Toate stările`}</option>
-                {locationOptions.map((location) => (
-                  <option key={location} value={location}>
-                    {billLocationLabel(location)}
+                {statusOptions.map((status) => (
+                  <option key={status} value={status}>
+                    {i18n._(STATUS_WORD[status])}
                   </option>
                 ))}
               </select>
@@ -898,7 +916,8 @@ function CommitteeDossier({
                 committee INDEX — the same reason the provenance link below
                 says "Lista comisiilor pe senat.ro" rather than naming the
                 committee's own page. Say what was cut, not where to find it. */}
-            {showAllBills && cappedByServer ? (
+            {/* Under a filter the rows are not „the first N"; the line over them counts the loaded bills. */}
+            {showAllBills && cappedByServer && !billFilterActive ? (
               <CommitteeNotice>
                 <Trans>
                   Afișăm primele <span className="tabular-nums">{loadedCount}</span> proiecte din cele{' '}

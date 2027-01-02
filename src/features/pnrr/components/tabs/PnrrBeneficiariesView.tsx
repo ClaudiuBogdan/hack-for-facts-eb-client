@@ -4,14 +4,15 @@ import {
   useCallback,
   memo,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react'
-import { Trans } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { formatNumber } from '@/lib/utils'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
-import { formatPnrrCurrency, formatPnrrPercentage } from '../../lib/formatting'
+import { formatPnrrCurrency, formatPnrrPercentage, type PnrrCurrencyChoice } from '../../lib/formatting'
 import {
   usePnrrBeneficiaryDetail,
 } from '../../hooks/usePnrrData'
@@ -40,8 +41,6 @@ import {
   Building2,
   Copy,
   ExternalLink,
-  FileWarning,
-  ShieldAlert,
 } from 'lucide-react'
 import {
   Sheet,
@@ -52,6 +51,7 @@ import {
 } from '@/components/ui/sheet'
 import { PnrrEntityShortcutLinks } from '../PnrrEntityShortcutLinks'
 import { PnrrProjectTitle, PnrrWithheldLegend } from '../PnrrProjectTitle'
+import { PaidDate } from '../paid-date'
 import type {
   PnrrWorkerBeneficiaryPage,
   PnrrWorkerBeneficiaryRow,
@@ -81,7 +81,7 @@ function SortIcon({
 
 type BeneficiaryRowProps = {
   readonly b: PnrrWorkerBeneficiaryRow
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly onSelect: (beneficiary: PnrrWorkerBeneficiaryRow) => void
 }
 
@@ -160,7 +160,7 @@ function BeneficiaryCard({
   onSelect,
 }: {
   readonly beneficiary: PnrrWorkerBeneficiaryRow
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly onSelect: (beneficiary: PnrrWorkerBeneficiaryRow) => void
 }) {
   return (
@@ -485,7 +485,7 @@ export function PnrrBeneficiariesView({
                 </span>
               </TableHead>
               <TableHead
-                className="w-[120px] cursor-pointer text-right text-sm font-black text-[var(--pnrr-fg)]"
+                className="w-[160px] cursor-pointer text-right text-sm font-black text-[var(--pnrr-fg)]"
                 onClick={() => toggleSort('finProgress')}
                 tabIndex={0}
                 aria-sort={
@@ -506,6 +506,7 @@ export function PnrrBeneficiariesView({
                     order={sortOrder}
                   />
                 </span>
+                <PaidDate className="pb-2" />
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -659,7 +660,7 @@ function BeneficiaryDrawer({
 }: {
   readonly beneficiary: PnrrWorkerBeneficiaryRow | null
   readonly search: ReturnType<typeof usePnrrFilterState>['search']
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
   readonly onClose: () => void
   readonly onViewProjects: (beneficiary: PnrrWorkerBeneficiaryRow) => void
 }) {
@@ -685,8 +686,7 @@ function BeneficiaryDrawer({
     .slice(0, TOP_PROJECT_LIMIT)
   const techAvg = displayBeneficiary.techProgressAvg
   const finAvg = displayBeneficiary.finProgressAvg
-  const riskCount = detail?.riskProjectCount ?? 0
-  const dataQualityCount = detail?.dataQualityProjectCount ?? 0
+  const comparedCount = detail?.comparedProjectCount ?? 0
 
   return (
     <Sheet open={!!beneficiary} onOpenChange={(open) => !open && onClose()}>
@@ -721,8 +721,7 @@ function BeneficiaryDrawer({
               <Trans>Loading the complete beneficiary workspace…</Trans>
             ) : (
               <>
-                {formatNumber(displayBeneficiary.count)}{' '}
-                <Trans>PNRR projects</Trans>
+                <Plural value={displayBeneficiary.count} one="# PNRR project" other="# PNRR projects" />
               </>
             )}
             {displayBeneficiary.aliases.length > 0 && (
@@ -774,30 +773,14 @@ function BeneficiaryDrawer({
             <BeneficiaryMetric
               label={t`Average reported financial progress`}
               value={finAvg == null ? '—' : `${formatNumber(finAvg)}%`}
+              note={finAvg != null && <PaidDate className="mt-1" />}
             />
           </div>
 
-          {(riskCount > 0 || dataQualityCount > 0) && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {riskCount > 0 && (
-                <div className="flex items-center gap-3 border-2 border-[var(--pnrr-red)] bg-[var(--pnrr-red)]/10 p-3 text-[var(--pnrr-red)]">
-                  <ShieldAlert className="h-5 w-5 shrink-0" />
-                  <span className="text-sm font-black uppercase tracking-wide">
-                    {formatNumber(riskCount)}{' '}
-                    <Trans>with risk signals</Trans>
-                  </span>
-                </div>
-              )}
-              {dataQualityCount > 0 && (
-                <div className="flex items-center gap-3 border-2 border-[var(--pnrr-blue)] bg-[var(--pnrr-blue)]/10 p-3 text-[var(--pnrr-blue)]">
-                  <FileWarning className="h-5 w-5 shrink-0" />
-                  <span className="text-sm font-black uppercase tracking-wide">
-                    {formatNumber(dataQualityCount)}{' '}
-                    <Trans>with data anomalies</Trans>
-                  </span>
-                </div>
-              )}
-            </div>
+          {comparedCount > 0 && (
+            <p className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-3 text-sm font-bold text-[var(--pnrr-fg)]">
+              <Plural value={comparedCount} one="# project is worth checking" other="# projects are worth checking" />
+            </p>
           )}
 
           <button
@@ -860,9 +843,11 @@ function BeneficiaryDrawerFooterClose({
 function BeneficiaryMetric({
   label,
   value,
+  note,
 }: {
   readonly label: string
   readonly value: string
+  readonly note?: ReactNode
 }) {
   return (
     <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
@@ -872,6 +857,7 @@ function BeneficiaryMetric({
       <div className="break-words text-xl font-black leading-tight text-[var(--pnrr-fg)]">
         {value}
       </div>
+      {note}
     </div>
   )
 }
@@ -883,7 +869,7 @@ function TopProjectItem({
 }: {
   readonly index: number
   readonly project: PnrrWorkerProjectRow
-  readonly currency: 'RON' | 'EUR' | 'USD'
+  readonly currency: PnrrCurrencyChoice
 }) {
   const component = PNRR_COMPONENTS[project.componentCode]
   const color = component?.color ?? 'var(--pnrr-blue)'

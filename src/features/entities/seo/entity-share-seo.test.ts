@@ -95,6 +95,56 @@ describe('buildEntityRouteHead', () => {
     expect(titleOf(head.meta)).toBe('Spitalul Municipal de Urgenta Targu Secuiesc — Buget 2025 — Transparenta.eu')
   })
 
+  it.each([
+    ['COMUNA IZVOARELE', 'GIURGIU', 'Comuna Izvoarele (Giurgiu)'],
+    ['COMUNA IZVOARELE', 'TELEORMAN', 'Comuna Izvoarele (Teleorman)'],
+    ['COMUNA IZVOARELE', 'TULCEA', 'Comuna Izvoarele (Tulcea)'],
+    ['COMUNA ALBAC', 'ALBA', 'Comuna Albac (Alba)'],
+    ['MUNICIPIUL CLUJ-NAPOCA', 'CLUJ', 'Municipiul Cluj-Napoca'],
+    ['MUNICIPIUL BUCURESTI', 'MUNICIPIUL BUCUREȘTI', 'Municipiul Bucuresti'],
+    ['SECTORUL 1 AL MUNICIPIULUI BUCURESTI', 'MUNICIPIUL BUCUREȘTI', 'Sectorul 1 al Municipiului Bucuresti'],
+    ['EXEMPLU DE COMUNA', null, 'Exemplu de Comuna'],
+  ])('tells town halls of one name apart: %s of %s is %s in the title, in both languages', (name, countyName, named) => {
+    for (const [locale, mark] of [['ro', ''], ['en', '[en] ']] as const) {
+      const { meta, scripts } = headFor({ snapshot: { ...BUCHAREST, townHall: true, name, countyName }, locale })
+      const title = `${named} — ${mark}Buget 2025 — Transparenta.eu`
+      expect([titleOf(meta), metaContent(meta, { property: 'og:title' }), metaContent(meta, { name: 'twitter:title' })]).toEqual([title, title, title])
+      expect(jsonLdNodesOfType(scripts, 'WebPage')[0]).toMatchObject({ name: title })
+    }
+  })
+
+  it.each([
+    ['MINISTERUL FINANTELOR', 'MUNICIPIUL BUCUREȘTI', 'Ministerul Finantelor'],
+    ['SCOALA GIMNAZIALA NR. 1', 'CLUJ', 'Scoala Gimnaziala Nr. 1'],
+    ['SPITALUL CLINIC JUDETEAN DE URGENTA', 'BIHOR', 'Spitalul Clinic Judetean de Urgenta'],
+  ])('leaves the title of %s, no town hall, as its name', (name, countyName, named) => {
+    for (const [locale, mark] of [['ro', ''], ['en', '[en] ']] as const) {
+      expect(titleOf(headFor({ snapshot: { ...BUCHAREST, name, countyName }, locale }).meta)).toBe(`${named} — ${mark}Buget 2025 — Transparenta.eu`)
+    }
+  })
+
+  // Only the title changed: a description names the county by its own, older rule.
+  it.each([
+    ['COMUNA IZVOARELE', 'GIURGIU', 'Comuna Izvoarele (Giurgiu)'],
+    ['COMUNA ALBAC', 'ALBA', 'Comuna Albac'],
+    ['MUNICIPIUL CLUJ-NAPOCA', 'CLUJ', 'Municipiul Cluj-Napoca'],
+  ])('keeps the description of %s of %s', (name, countyName, named) => {
+    for (const [locale, mark] of [['ro', ''], ['en', '[en] ']] as const) {
+      const { meta } = headFor({ snapshot: { ...BUCHAREST, townHall: true, name, countyName }, locale })
+      expect(metaContent(meta, { name: 'description' })?.startsWith(`${mark}${named}: `), locale).toBe(true)
+    }
+  })
+
+  it.each([
+    ['MINISTERUL FINANTELOR', 'Ministerul Finantelor'],
+    ['SCOALA GIMNAZIALA NR. 1', 'Scoala Gimnaziala Nr. 1'],
+  ])('still names Bucharest in the description of %s', (name, named) => {
+    for (const [locale, mark] of [['ro', ''], ['en', '[en] ']] as const) {
+      const description = metaContent(headFor({ snapshot: { ...BUCHAREST, name }, locale, showsBudget: false }).meta, { name: 'description' })
+      expect(description?.startsWith(`${mark}${named} (Municipiul București): `), locale).toBe(true)
+    }
+  })
+
   it('gives the year figures in the description, without repeating a county the name already carries', () => {
     const description = metaContent(headFor({ snapshot: BUCHAREST }).meta, { name: 'description' }) ?? ''
 

@@ -81,6 +81,14 @@ describe('/companies/$cui page', () => {
     expect(screen.getByText('Loading')).toBeInTheDocument()
   })
 
+  it('says no company is missing while its read waits for the connection', async () => {
+    // Offline a first read is paused: not loading, not failed, and no answer.
+    const { options } = await routePage()
+    render(<options.component />)
+    expect(screen.getByText('Loading')).toBeInTheDocument()
+    expect(screen.queryByText(/^No company/u)).toBeNull()
+  })
+
   it('tells a failed read from a missing company, and retries it', async () => {
     const refetch = vi.fn()
     query.current = { ...query.current, isError: true, refetch }

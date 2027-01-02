@@ -9,6 +9,7 @@ import {
   type FinancialMapGroupValuesBySeriesId,
   type ServerGroupAggregate,
 } from '@/lib/map-series/financial-groups';
+import { resolveSeriesDisplayValueForSiruta } from '@/lib/map-series/grouping';
 import type { ActiveMapRenderUnit } from '@/components/maps/polygonLabels';
 import type {
   MapGroupWorkspace,
@@ -244,4 +245,13 @@ export function buildManualGroupDisplayValuesBySeriesId(params: {
   }
 
   return scopedValuesBySeriesId;
+}
+
+/** The value a place shows: its group's, a missing one included, where the shown groups cover it; else its own. */
+export function resolveShownValue({
+  displayValuesBySeriesId,
+  ...own
+}: Parameters<typeof resolveSeriesDisplayValueForSiruta>[0] & { displayValuesBySeriesId: MapSeriesVectorCache | undefined }): string | undefined {
+  const groupValues = displayValuesBySeriesId?.get(own.seriesId);
+  return groupValues?.has(own.sirutaCode) ? groupValues.get(own.sirutaCode) : resolveSeriesDisplayValueForSiruta(own);
 }

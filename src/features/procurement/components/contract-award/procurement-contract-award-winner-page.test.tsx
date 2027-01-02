@@ -12,16 +12,18 @@ import { rawWinnerAwards, WINNER_CODE } from '../../lib/contract-award.fixture'
 import { ProcurementContractAwardWinnerPage } from './procurement-contract-award-winner-page'
 
 const navigate = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+const language = vi.hoisted(() => ({ locale: 'ro' }))
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, params, search: _search, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: unknown }) => {
+  Link: ({ children, to, params, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: unknown }) => {
     let href = to
     for (const [key, value] of Object.entries(params ?? {})) href = href.replace(`$${key}`, value)
     return (
-      <a href={href} {...props}>
+      <a href={href} data-search={JSON.stringify(search ?? {})} {...props}>
         {children}
       </a>
     )
   },
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: language }]),
   useNavigate: () => navigate,
   useRouter: () => ({ routesById: {}, state: { matches: [] } }),
 }))
@@ -65,6 +67,7 @@ function lastSearch(previous: Record<string, unknown>): Record<string, unknown> 
 /** A winner code's contract awards (KB0Z): the list an off-gate registry-named company links to. */
 describe('ProcurementContractAwardWinnerPage', () => {
   beforeEach(() => {
+    language.locale = 'ro'
     auth.value = SIGNED_IN
     navigate.mockClear()
     read.mockReset()
@@ -92,6 +95,18 @@ describe('ProcurementContractAwardWinnerPage', () => {
     render(page({ year: 2024 }))
     expect(await screen.findByRole('link', { name: 'Achizițiile directe ale firmei' })).toHaveAttribute('href', `/procurement/suppliers/${WINNER_CODE}`)
     expect(read.mock.calls[0]?.[0]).toMatchObject({ year: 2024 })
+  })
+
+  it('keeps an English reader in English on every way out of the page', async () => {
+    language.locale = 'en'
+    read.mockResolvedValue(
+      found(rawWinnerAwards({ summary: { winner: { order: null, displayKind: 'company', fiscalCode: WINNER_CODE, name: 'CONSTRUCT TEST SRL', disclosed: true } } })),
+    )
+    render(page())
+    await screen.findByRole('link', { name: 'Achizițiile directe ale firmei' })
+    const inner = [...document.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')]
+    expect(inner.length).toBeGreaterThan(3)
+    expect(inner.filter((link) => !link.dataset['search']?.includes('"lang":"en"'))).toEqual([])
   })
 
   it('shows nothing of one company on the way to another code, nor of a year on the way to the next', async () => {
@@ -149,6 +164,16 @@ describe('ProcurementContractAwardWinnerPage', () => {
     read.mockResolvedValue(floored('2021-07-01'))
     render(page({ year: 2021 }))
     await waitFor(() => expect(document.body).toHaveTextContent(/câștigate în 2021, .*\. Contractele atribuite înainte de .*2021 nu sunt încă publicate\./u))
+  })
+
+  it('marks the year in progress as incomplete among the years offered', async () => {
+    read.mockResolvedValue(found(rawWinnerAwards({})))
+    render(page())
+    // The years are offered once the list's first day is known.
+    await waitFor(() => expect(document.body).toHaveTextContent('încoace'))
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /Perioada/u }), { key: 'ArrowDown' })
+    const options = (await screen.findAllByRole('option')).map((option) => option.textContent)
+    expect(options.filter((text) => text?.includes('incomplet'))).toEqual([expect.stringMatching(/^2026/u)])
   })
 
   it('says a year with no awards as such, and writes the order to the URL starting from its first page', async () => {

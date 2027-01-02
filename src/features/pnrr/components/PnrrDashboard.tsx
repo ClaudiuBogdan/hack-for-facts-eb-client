@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 import {
-  usePnrrAnomalyModel,
+  usePnrrComparisonModel,
   usePnrrBeneficiaryPage,
   usePnrrFilterFacets,
   usePnrrMapModel,
@@ -18,13 +18,14 @@ import {
   getActiveFilterCount,
   hasPnrrDataFilters,
 } from "../lib/active-filters";
+import { getPnrrExportSearch } from "../lib/export-search";
 import { PnrrCurrencyProvider } from "../lib/PnrrCurrencyProvider";
-import { usePnrrCurrency } from "../lib/usePnrrCurrency";
 import { convertPnrrValue } from "../lib/formatting";
 import { PnrrCurrencyNote } from "./pnrr-currency-note";
-import { PnrrDashboardReleaseContext } from "../lib/pnrr-release-context";
+import { PnrrDashboardReleaseContext, PnrrListDateContext } from "../lib/pnrr-release-context";
 import { PnrrContentSkeleton } from "./PnrrSkeleton";
 import { PnrrHeader } from "./PnrrHeader";
+import { PnrrOverviewDetails } from "./pnrr-headlines";
 import { PnrrOverview } from "./tabs/PnrrOverview";
 import {
   PnrrFilterSheet,
@@ -41,14 +42,13 @@ import {
 import { isAuthRequired } from "@/lib/api/auth-required";
 import { AlertTriangle, Info, RefreshCw } from "lucide-react";
 import type { PnrrSearchState } from "@/schemas/pnrr";
-import type { PnrrWorkerAnomalyModel } from "../workers/pnrr-worker-types";
 
 // Load each explorer tab only when requested. The SSR overview and its filter controls stay eager.
 const PnrrProjectsView = lazy(() =>
   import("./tabs/PnrrProjectsView").then((module) => ({ default: module.PnrrProjectsView })),
 );
-const PnrrAnomaliesView = lazy(() =>
-  import("./tabs/PnrrAnomaliesView").then((module) => ({ default: module.PnrrAnomaliesView })),
+const PnrrComparisonsView = lazy(() =>
+  import("./tabs/PnrrComparisonsView").then((module) => ({ default: module.PnrrComparisonsView })),
 );
 const PnrrBeneficiariesView = lazy(() =>
   import("./tabs/PnrrBeneficiariesView").then((module) => ({ default: module.PnrrBeneficiariesView })),
@@ -74,20 +74,21 @@ export function PnrrDashboard() {
   const status = usePnrrLiveStatus();
   const release = status.data?.pnrrCurrentRelease ?? null;
   const releaseId = getPnrrFactReleaseId(release) ?? null;
+  const listDate = release?.lanes.find((lane) => lane.lane === "mipe_projects")?.asOf ?? null;
 
   return (
     <PnrrDashboardReleaseContext value={releaseId}>
-      <PnrrCurrencyProvider currency={filterState.search.currency}>
-        <PnrrDashboardContent
-          filterState={filterState}
-          view={view}
-          status={status}
-          filterSheetOpen={filterSheetOpen}
-          onFilterSheetOpenChange={setFilterSheetOpen}
-          infoSheetOpen={infoSheetOpen}
-          onInfoSheetOpenChange={setInfoSheetOpen}
-        />
-      </PnrrCurrencyProvider>
+      <PnrrListDateContext value={listDate}>
+      <PnrrDashboardContent
+        filterState={filterState}
+        view={view}
+        status={status}
+        filterSheetOpen={filterSheetOpen}
+        onFilterSheetOpenChange={setFilterSheetOpen}
+        infoSheetOpen={infoSheetOpen}
+        onInfoSheetOpenChange={setInfoSheetOpen}
+      />
+      </PnrrListDateContext>
     </PnrrDashboardReleaseContext>
   );
 }
@@ -111,13 +112,12 @@ function PnrrDashboardContent({
   readonly infoSheetOpen: boolean;
   readonly onInfoSheetOpenChange: (open: boolean) => void;
 }) {
-  const currency = usePnrrCurrency();
   const search = filterState.search;
   const release = status.data?.pnrrCurrentRelease ?? null;
   const releaseId = getPnrrFactReleaseId(release) ?? null;
 
   // The paging rule (owner, 1 December 2026): a later page of the projects,
-  // anomalies or beneficiaries list is read once the visitor is known to be
+  // comparisons or beneficiaries list is read once the visitor is known to be
   // signed in; until then, and for an anonymous visitor, the first page. The
   // address keeps the page asked for.
   const holdPage = useHoldLaterPage((search.page ?? 1) > 1);
@@ -135,13 +135,13 @@ function PnrrDashboardContent({
   const beneficiaryPageQuery = usePnrrBeneficiaryPage(readSearch, {
     enabled: view === "beneficiaries",
   });
-  const anomalyModelQuery = usePnrrAnomalyModel(readSearch, {
+  const comparisonModelQuery = usePnrrComparisonModel(readSearch, {
     enabled: view === "anomalies",
   });
   const mapModelQuery = usePnrrMapModel(search, "total-value", {
     enabled: view === "map",
   });
-  const facetsQuery = usePnrrFilterFacets({ enabled: filterSheetOpen });
+  const facetsQuery = usePnrrFilterFacets({ enabled: filterSheetOpen || infoSheetOpen });
 
   const viewQuery =
     view === "projects"
@@ -149,7 +149,7 @@ function PnrrDashboardContent({
       : view === "beneficiaries"
         ? beneficiaryPageQuery
         : view === "anomalies"
-          ? anomalyModelQuery
+          ? comparisonModelQuery
           : view === "map"
             ? mapModelQuery
             : serverOverviewQuery;
@@ -203,10 +203,17 @@ function PnrrDashboardContent({
     : (status.error ?? null);
   const isReleasePending = !release && !releaseError && status.isLoading;
 
+  // The summary carries the exchange rates: a tab waits for it, so its amounts
+  // never change currency on screen.
+  const isSummaryPending = summary === null && serverOverviewQuery.isLoading;
   const isViewReady =
-    view === "overview" ? summary !== null : viewQuery.data !== undefined;
+    view === "overview"
+      ? summary !== null
+      : viewQuery.data !== undefined && !isSummaryPending;
   const loading =
-    !isViewReady && (isReleasePending || (!releaseError && viewQuery.isLoading));
+    !isViewReady &&
+    (isReleasePending ||
+      (!releaseError && (viewQuery.isLoading || isSummaryPending)));
   const loadError = !isViewReady
     ? (releaseError ?? viewQuery.error ?? serverOverviewQuery.error)
     : null;
@@ -222,7 +229,7 @@ function PnrrDashboardContent({
         : view === "beneficiaries"
           ? hasLaterPage(beneficiaryPageQuery.data)
           : view === "anomalies"
-            ? anomalyHasLaterPage(anomalyModelQuery.data, search, holdPage)
+            ? hasLaterPage(comparisonModelQuery.data?.page)
             : false,
     error: viewQuery.error,
   });
@@ -234,22 +241,24 @@ function PnrrDashboardContent({
     !hasScopedFilters &&
     typeof officialAllocatedTotalEur === "number" &&
     officialAllocatedTotalEur > 0;
-  const headerTotalValue = isUsingOfficialHeaderTotal
-    ? convertPnrrValue(officialAllocatedTotalEur, currency, "EUR")
-    : convertPnrrValue(filteredAggregates?.rawTotalValue ?? 0, currency);
+  const currency = search.currency ?? "EUR";
+  const rates = summary?.meta.exchangeRates ?? null;
+  const headerTotal = isUsingOfficialHeaderTotal
+    ? convertPnrrValue(officialAllocatedTotalEur, { currency, rates }, "EUR")
+    : convertPnrrValue(filteredAggregates?.rawTotalValue ?? 0, { currency, rates });
   const isHeaderLoading =
     !summary &&
     (isReleasePending || (!releaseError && serverOverviewQuery.isLoading));
 
-  return (
+  const page = (
     <div
       className="min-h-screen min-w-0 max-w-full"
       style={{ backgroundColor: "var(--pnrr-bg)" }}
     >
       <PnrrHeader
         projectsCount={headerProjectCount}
-        totalValue={headerTotalValue}
-        totalValueCurrency={currency}
+        totalValue={headerTotal.amount}
+        totalValueCurrency={headerTotal.currency}
         totalValueLabel={
           isUsingOfficialHeaderTotal ? t`total allocated` : t`listed EU funding`
         }
@@ -278,18 +287,20 @@ function PnrrDashboardContent({
             />
 
             <div className="hidden sm:block">
-              <PnrrExportButton search={search} releaseId={releaseId} />
+              <PnrrExportButton search={getPnrrExportSearch(search)} releaseId={releaseId} />
             </div>
           </div>
         }
       />
 
-      <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <p className="flex items-start gap-2 text-sm leading-5 text-[var(--pnrr-muted)]">
-          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <PnrrCurrencyNote />
-        </p>
-      </div>
+      {rates && (
+        <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="flex items-start gap-2 text-sm leading-5 text-[var(--pnrr-muted)]">
+            <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <PnrrCurrencyNote />
+          </p>
+        </div>
+      )}
 
       {/* Tab Content */}
       <main
@@ -358,17 +369,26 @@ function PnrrDashboardContent({
                 gate={listGate}
               />
             )}
-            {view === "anomalies" && anomalyModelQuery.data && (
-              <PnrrAnomaliesView
-                model={anomalyModelQuery.data}
-                aggregates={filteredAggregates}
+            {view === "anomalies" && comparisonModelQuery.data && (
+              <PnrrComparisonsView
+                model={comparisonModelQuery.data}
                 filterState={filterState}
-                isPageStatePending={anomalyModelQuery.isPlaceholderData}
+                isPageStatePending={comparisonModelQuery.isPlaceholderData}
                 gate={listGate}
                 isPageHeld={holdPage}
               />
             )}
           </Suspense>
+        )}
+        {/* The help names a contract left out of the totals and points to the bottom of the page, on every tab. */}
+        {view !== "overview" && filteredAggregates?.repeatedContract && (
+          <div className="mt-8">
+            <PnrrOverviewDetails
+              stats={filteredAggregates}
+              filtered={hasScopedFilters}
+              release={release?.releaseId === serverOverview?.fileSetId ? release : null}
+            />
+          </div>
         )}
       </main>
 
@@ -396,6 +416,12 @@ function PnrrDashboardContent({
         open={infoSheetOpen}
         onOpenChange={onInfoSheetOpenChange}
         releaseId={releaseId}
+        totals={{
+          approved: officialAllocatedTotalEur,
+          received: summary?.meta.officialReceivedTotalEur ?? null,
+          paid: summary?.meta.officialPaidTotalEur ?? null,
+        }}
+        list={facetsQuery.data?.list ?? null}
       />
       {filterSheetOpen && (
         <PnrrFilterSheet
@@ -407,6 +433,12 @@ function PnrrDashboardContent({
         />
       )}
     </div>
+  );
+
+  return (
+    <PnrrCurrencyProvider currency={currency} rates={rates}>
+      {page}
+    </PnrrCurrencyProvider>
   );
 }
 
@@ -432,21 +464,6 @@ function hasLaterPage(
     page.totalPages !== undefined &&
     page.page < page.totalPages
   );
-}
-
-/** As `PnrrAnomaliesView` pages its model: the page read (1 while held) against the pages its count makes. */
-function anomalyHasLaterPage(
-  model: PnrrWorkerAnomalyModel | undefined,
-  search: Partial<PnrrSearchState>,
-  holdPage: boolean,
-): boolean {
-  if (!model) return false;
-  const totalPages = Math.max(
-    1,
-    Math.ceil(model.totalCount / (search.pageSize ?? 25)),
-  );
-  const page = holdPage ? 1 : Math.min(Math.max(1, search.page ?? 1), totalPages);
-  return page < totalPages;
 }
 
 function PnrrDataErrorState({

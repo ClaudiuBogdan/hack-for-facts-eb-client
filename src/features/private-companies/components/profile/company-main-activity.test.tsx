@@ -303,11 +303,13 @@ describe('the main block never writes a token that is no public digit form', () 
 
 describe('what is shown as the current main activity', () => {
   it('CURRENT with an exact key only: marked current; a pending one with a key is shown, never marked current', () => {
-    const current = renderBand(profileWith(assignedRead(MAIN_ACTIVITIES.lidlLatestRevision), []))
+    const current = renderBand(profileWith(assignedRead(MAIN_ACTIVITIES.lidlLatestRevision), [onrc('4711', 'rev3'), onrc('4120', 'rev3')]))
     expect(block().getAttribute('data-current')).toBe('true')
+    expect(document.body).toHaveTextContent('aici e activitatea principală presupusă')
     current.unmount()
-    const pending = renderBand(profileWith(assignedRead(MAIN_ACTIVITIES.pendingRefresh), []))
+    const pending = renderBand(profileWith(assignedRead(MAIN_ACTIVITIES.pendingRefresh), [onrc('4711', 'rev3'), onrc('4120', 'rev3')]))
     expect(block().getAttribute('data-current')).toBe('false')
+    expect(document.body).not.toHaveTextContent('aici e activitatea principală presupusă')
     expect(block().className).not.toContain('border-primary')
     pending.unmount()
     // A status alone (no key) is never current either.

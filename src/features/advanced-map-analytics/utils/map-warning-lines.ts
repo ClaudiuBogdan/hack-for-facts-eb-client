@@ -1,6 +1,7 @@
 import { plural, t } from '@lingui/core/macro'
 import { budgetCoverageTexts, knownWarningText } from '@/features/map-viewer/model/map-viewer-warnings'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
+import { REFUSED_SERIES_WARNING } from '@/lib/map-series/refused-series'
 
 export interface MapWarningLine {
   readonly key: string
@@ -49,6 +50,13 @@ function textWithPlaces(warning: MapSeriesWarning, places: string): string | nul
 
 /** INS cells that carry a value; any other status is a place without one. */
 const INS_WITH_VALUE = new Set(['VALUE', 'OBSERVATION'])
+
+/** What the author of a refused series has to do: choose a data set, or choose again what the API no longer accepts. */
+function refusedSeriesText(hasDataset: boolean): string {
+  return hasDataset
+    ? t`The saved INS selection is invalid. Edit its period, source coordinates or unit.`
+    : t`Select an INS dataset to display this series.`
+}
 
 /** The texts of one warning; the counts come from its details. */
 function textsOf(warning: MapSeriesWarning, places: string): { readonly problems: readonly (string | null)[]; readonly notes: readonly string[] } {
@@ -99,10 +107,12 @@ function sectionOf({ type }: MapSeriesWarning): string | undefined {
 export function describeMapWarnings({
   warnings,
   seriesLabel,
+  hasInsDataset,
   placeName,
 }: {
   readonly warnings: readonly MapSeriesWarning[]
   readonly seriesLabel: (seriesId: string) => string | undefined
+  readonly hasInsDataset: (seriesId: string) => boolean
   readonly placeName: (sirutaCode: string) => string | undefined
 }): MapWarningLines {
   const placesByProblem = new Map<string, { readonly warning: MapSeriesWarning; readonly codes: Set<string> }>()
@@ -119,7 +129,10 @@ export function describeMapWarnings({
   const notes = new Map<string, MapWarningLine>()
   for (const { warning, codes } of placesByProblem.values()) {
     const names = [...codes].map(placeName).filter((name): name is string => Boolean(name))
-    const texts = textsOf(warning, names.length > 0 ? placesText(names, names.length === codes.size) : '')
+    const texts =
+      warning.type === REFUSED_SERIES_WARNING
+        ? { problems: [refusedSeriesText(hasInsDataset(warning.seriesId ?? ''))], notes: [] }
+        : textsOf(warning, names.length > 0 ? placesText(names, names.length === codes.size) : '')
     const title = sectionOf(warning) ?? ((warning.seriesId && seriesLabel(warning.seriesId)) || t`Data series`)
     const add = (lines: Map<string, MapWarningLine>, text: string) => {
       const key = `${warning.seriesId ?? ''}::${title}::${text}`

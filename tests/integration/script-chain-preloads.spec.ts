@@ -5,6 +5,7 @@
  * catalogue in its own language and the script removes itself.
  */
 
+import type { Page } from '@playwright/test'
 import { test, expect } from '../utils/ssr-api/test'
 import { waitForHydration } from '../utils/test-helpers'
 
@@ -16,7 +17,27 @@ interface Loaded {
   readonly inlineScriptLeft: boolean
 }
 
-async function loadAndRead(page: import('@playwright/test').Page, path: string): Promise<Loaded> {
+/**
+ * The addresses of the documents a test has loaded. The site loads a page once more by itself when a script does not
+ * arrive (src/lib/chunk-recovery.ts): the same address twice must fail a test here, never pass or look like something
+ * else. Another address is a visit the test makes, such as the switch to English.
+ */
+let documents: string[] = []
+const expectNoSecondLoad = () => expect(documents, 'the page loaded a second time: a script did not arrive, see chunk-recovery.ts').toEqual([...new Set(documents)])
+
+function rememberDocuments(page: Page) {
+  documents = []
+  page.on('response', (response) => {
+    const request = response.request()
+    const redirect = response.status() >= 300 && response.status() < 400
+    if (!request.isNavigationRequest() || request.frame() !== page.mainFrame() || redirect) return
+    const address = new URL(response.url())
+    address.searchParams.delete('__reload')
+    documents.push(address.href)
+  })
+}
+
+async function loadAndRead(page: Page, path: string): Promise<Loaded> {
   // The browser keeps 250 resource entries by default, and the catalogue comes after the entry's ~185 chunks.
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000))
   // Hold the entry until the inline script requests the catalogue. Otherwise its own static imports can start
@@ -30,14 +51,21 @@ async function loadAndRead(page: import('@playwright/test').Page, path: string):
     },
     { times: 1 },
   )
-  const response = await page.goto(path)
-  // Read the inline list itself. Vite can add more modulepreload links later when the page imports its route.
-  const html = (await response?.text()) ?? ''
+  const response = await page.goto(path, { waitUntil: 'commit' })
+  // Read the inline list itself, at once: a second load would drop these bytes, or set them beside another document.
+  // Vite can add more modulepreload links later when the page imports its route.
+  const html =
+    (await response?.text().catch((error: unknown) => {
+      expectNoSecondLoad()
+      throw error
+    })) ?? ''
+  await page.waitForLoadState('load')
   const list = /for\(const h of (\[.*?\])\)/u.exec(html)?.[1]
   const hrefs: string[] = JSON.parse(list ?? '[]')
   const head = html.split('</head>')[0] ?? ''
   expect(hrefs.some((href) => head.includes(`href="${href}"`))).toBe(false)
   await waitForHydration(page)
+  expectNoSecondLoad()
   const loaded = await page.evaluate((hrefs) => {
     const pathOf = (href: string) => new URL(href, location.href).pathname
     const chain = new Set(hrefs.map(pathOf))
@@ -65,6 +93,9 @@ async function loadAndRead(page: import('@playwright/test').Page, path: string):
   }
   return loaded
 }
+
+test.beforeEach(({ page }) => rememberDocuments(page))
+test.afterEach(() => expectNoSecondLoad())
 
 test.describe('Script chain preloads', () => {
   test('preloads the entry chunks and the Romanian catalogue the page imports, after the stylesheet', async ({ page }) => {
@@ -152,6 +183,8 @@ test.describe('Script chain preloads', () => {
     expect(attempts).toBe(2)
     await expect(page.locator('header dl dt').first()).toHaveText('Tip')
     expect(await page.evaluate(() => Object.keys(document.body).some((key) => key.startsWith('__reactProps$')))).toBe(false)
+    // Here the second load is what the site should do, and it stops there.
+    expect(documents.splice(0)).toHaveLength(2)
   })
 
   test('an in-app visit from an act loads messages and back restores the act', async ({ page }) => {

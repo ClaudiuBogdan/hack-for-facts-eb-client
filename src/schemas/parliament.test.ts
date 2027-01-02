@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MemberSpeechesSearchSchema,
   MemberVotesSearchSchema,
+  ParliamentSpeechesSearchSchema,
   ParliamentSearchSchema,
 } from './parliament'
 
@@ -84,6 +85,18 @@ describe('MemberVotesSearchSchema', () => {
   })
 })
 
+describe('the year in an address', () => {
+  it.each([
+    ['transcripts', ParliamentSpeechesSearchSchema],
+    ['a member’s votes', MemberVotesSearchSchema],
+    ['a member’s speeches', MemberSpeechesSearchSchema],
+  ])('%s: an empty or impossible one is no year, never the year 0', (_page, schema) => {
+    for (const an of ['', ' ', 0, '0', null, true, 'x', 99999]) expect(schema.parse({ an }).an, String(an)).toBeUndefined()
+    expect(schema.parse({ an: 2024 }).an).toBe(2024)
+    expect(schema.parse({ an: '1996' }).an).toBe(1996)
+  })
+})
+
 describe('MemberSpeechesSearchSchema', () => {
   it('keeps valid date range, session and trimmed q', () => {
     const parsed = MemberSpeechesSearchSchema.parse({
@@ -100,6 +113,13 @@ describe('MemberSpeechesSearchSchema', () => {
       q: 'buget',
       an: 2026,
     })
+  })
+
+  it('reads a number in the address as the text typed', () => {
+    // The router reads `?q=2024` as the number 2024.
+    expect(MemberSpeechesSearchSchema.parse({ q: 2024 }).q).toBe('2024')
+    expect(MemberSpeechesSearchSchema.parse({ q: {} }).q).toBeUndefined()
+    expect(MemberSpeechesSearchSchema.parse({}).q).toBeUndefined()
   })
 
   it('drops non-YYYY-MM-DD dates and junk session (would crash formatters)', () => {

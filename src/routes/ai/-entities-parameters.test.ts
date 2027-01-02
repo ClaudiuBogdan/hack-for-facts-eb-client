@@ -21,6 +21,15 @@ describe('/ai/entities-parameters.json', () => {
     expect(body.title).toBe('Entity page parameters (/entities/{cui})')
   })
 
+  it('gives an example of the reports that the address accepts', async () => {
+    const { Route } = (await import('./entities-parameters[.]json')) as unknown as { Route: Handlers }
+    const body = (await (await Route.server.handlers.GET()).json()) as { properties: Record<string, { description?: string }> }
+    const example = /Example: \?report_type=(\S+)$/u.exec(body.properties.report_type?.description ?? '')?.[1]
+
+    expect(example).toBeDefined()
+    expect(entitySearchSchema.parse({ report_type: example }).report_type).toBe(example)
+  })
+
   it('answers HEAD with the headers and no body', async () => {
     const { Route } = (await import('./entities-parameters[.]json')) as unknown as { Route: Handlers }
     const response = await Route.server.handlers.HEAD()

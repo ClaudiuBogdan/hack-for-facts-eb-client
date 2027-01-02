@@ -57,12 +57,11 @@ export function buildPnrrLiveRouteHead({
     msg`PNRR - National Recovery and Resilience Plan | Transparenta.eu`,
   );
   const description = translator._(
-    msg`Progress, national totals and county distribution for PNRR projects reported by MIPE. The MIPE snapshot and ORDS capture dates appear separately.`,
+    msg`PNRR in Romania: national totals allocated, received and paid, where available, and the projects reported by MIPE, by component, county and beneficiary.`,
   );
   const imageAlt = translator._(
     msg`PNRR: EU money allocated to Romania, and how much of it has been received`,
   );
-  const reportedProjectCount = facts?.reportedProjectCount ?? null;
   // The card's figures are the overview with no data filter (the same key the server caches it under), on its tab.
   const showsCard = Object.keys(normalizePnrrSeoSnapshotSearch(search)).length === 0 && (search.view === undefined || search.view === "overview");
   const image =
@@ -88,13 +87,6 @@ export function buildPnrrLiveRouteHead({
       url: siteUrl,
     },
     isBasedOn: "https://mfe.gov.ro/pnrr-dashboard",
-    ...(reportedProjectCount !== null
-      ? {
-          measurementTechnique: translator._(
-            msg`${reportedProjectCount} projects as reported by MIPE in the active release.`,
-          ),
-        }
-      : {}),
   };
 
   const webPage = {

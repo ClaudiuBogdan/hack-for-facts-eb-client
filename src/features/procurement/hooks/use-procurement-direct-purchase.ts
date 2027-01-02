@@ -10,9 +10,10 @@ import { supplierOwnPageCodeOf, type SupplierOwnPage } from '../lib/supplier-own
 
 /**
  * A direct purchase page's reads: the purchase, its context once the
- * purchase names the two parties, and the supplier's own page once it names
- * the supplier — each its own query, so a failed one leaves the purchase
- * standing. The route loader reads them on the server and seeds them here.
+ * purchase names the two parties and the page wants it, and the supplier's own
+ * page once it names the supplier — each its own query, so a failed one leaves
+ * the purchase standing. The route loader reads the purchase and the
+ * supplier's page on the server and seeds them here.
  */
 
 
@@ -31,14 +32,14 @@ export function procurementDirectPurchaseQueryOptions(id: string, initialData?: 
   })
 }
 
-export function procurementDirectPurchaseContextQueryOptions(purchase: DirectPurchase, initialData?: DpContext) {
+export function procurementDirectPurchaseContextQueryOptions(purchase: DirectPurchase, wanted: boolean, initialData?: DpContext) {
   const input = contextInputOf(purchase)
   return queryOptions({
     queryKey: procurementDirectPurchaseKeys.context(purchase.id),
     queryFn: ({ signal }) => (input ? fetchDirectPurchaseContext(input, purchase, signal) : Promise.resolve(null)),
     // D6: every read here sends the purchase's supplier code (the analysis reads, and a release purchase's neighbours): kept only while shown.
     ...DA_QUERY_CACHE,
-    enabled: input !== null,
+    enabled: wanted && input !== null,
     ...(initialData ? { initialData } : {}),
   })
 }
@@ -59,9 +60,9 @@ export function useProcurementDirectPurchase(id: string, initialData?: DirectPur
   return useQuery(procurementDirectPurchaseQueryOptions(id, initialData))
 }
 
-/** Called once the purchase is read: the context needs its parties and dates, and waits (disabled) without them. */
-export function useProcurementDirectPurchaseContext(purchase: DirectPurchase, initialData?: DpContext) {
-  return useQuery(procurementDirectPurchaseContextQueryOptions(purchase, initialData))
+/** Called once the purchase is read: the context needs its parties and dates, and waits (disabled) without them, and until the page wants it. */
+export function useProcurementDirectPurchaseContext(purchase: DirectPurchase, wanted: boolean, initialData?: DpContext) {
+  return useQuery(procurementDirectPurchaseContextQueryOptions(purchase, wanted, initialData))
 }
 
 /** The page the site has about the purchase's supplier; undefined while it is read, when the read failed, and for a supplier never linked (a cached answer included). */

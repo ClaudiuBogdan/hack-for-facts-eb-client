@@ -3,7 +3,6 @@ import type { Feature, Geometry } from 'geojson'
 import { classifySeriesValues } from '@/lib/map-bins/bins'
 import {
   AdvancedMapAnalyticsBinsPresetSchema,
-  AdvancedMapAnalyticsUrlStateSchema,
   type AdvancedMapAnalyticsBinsPreset,
   type MapGroupWorkspace,
 } from '@/schemas/advanced-map-analytics'
@@ -38,7 +37,6 @@ import {
   resolveStartCamera,
   readUatValue,
   selectionScopeKey,
-  seriesLineage,
   shouldDropSelection,
   showsTooltipOnClick,
   type FillInputs,
@@ -394,7 +392,7 @@ describe('buildGroupHover', () => {
 describe('buildMapHover', () => {
   const active = workspace([{ id: 'g-a', members: ['1001', '1002'] }])
   const groupAggregates = new Map<string, MapViewerGroupAggregate>([['g-a', { value: '30', status: 'partial', membersWithValue: 1, memberCount: 2 }]])
-  const base = { status: 'ready' as const, unitName: 'Comuna Unu', groupAggregates, activeGroupWorkspace: active, unit: undefined, noDataText: 'Fără date', hasActiveSeries: true }
+  const base = { status: 'ready' as const, unitName: 'Comuna Unu', groupAggregates, activeGroupWorkspace: active, unit: undefined, noDataText: 'Fără date', hasActiveSeries: true, isSeriesRefused: false }
   type HoverArgs = Parameters<typeof buildMapHover>[0]
   // Without value filters, the map's values are the unfiltered ones.
   const readyHover = (args: Omit<HoverArgs, 'unfilteredValuesBySiruta'> & Partial<Pick<HoverArgs, 'unfilteredValuesBySiruta'>>) => {
@@ -406,6 +404,13 @@ describe('buildMapHover', () => {
   it('names the unit with no value line when the map has no active series (Astra 11)', () => {
     const none = buildMapHover({ ...base, siruta: '1001', valuesBySiruta: new Map(), unfilteredValuesBySiruta: new Map(), activeSeriesDomain: undefined, hasActiveSeries: false })
     expect(none).toEqual({ main: { title: 'Comuna Unu', value: '', missing: false, notes: [] } })
+  })
+
+  it('a series the API refuses: unavailable, with no count of members', () => {
+    for (const siruta of ['1001', '1003']) {
+      const refused = buildMapHover({ ...base, siruta, valuesBySiruta: new Map(), unfilteredValuesBySiruta: new Map(), activeSeriesDomain: 'uat', isSeriesRefused: true })
+      expect(refused).toEqual({ main: { title: 'Comuna Unu', value: 'Serie indisponibilă', missing: true, notes: [] } })
+    }
   })
 
   it.each(['loading', 'unavailable', 'error'] as const)('shows nothing while the model is %s', (status) => {
@@ -728,25 +733,6 @@ describe('buildLegendScale', () => {
 
   it('no value at all: no scale', () => {
     expect(buildLegendScale(uatInputs(new Map([['1001', undefined]]), noPresetBins()))).toEqual({ kind: 'none' })
-  })
-})
-
-describe('seriesLineage', () => {
-  const series = AdvancedMapAnalyticsUrlStateSchema.parse({
-    series: [
-      { type: 'map-grouped-value-series', id: 'grouped', sourceSeriesId: 'base', groupWorkspaceId: 'ws' },
-      { type: 'uploaded-map-dataset', id: 'base', datasetPublicId: '00000000-0000-4000-8000-000000000000' },
-      { type: 'aggregated-series-calculation', id: 'calc', calculation: { op: 'divide', args: ['grouped', { op: 'sum', args: ['base', 2, 'calc'] }] } },
-    ],
-  }).series
-
-  it('walks grouped sources and calculation operands, each series once, the active one first', () => {
-    expect(seriesLineage('calc', series).map((entry) => entry.id)).toEqual(['calc', 'grouped', 'base'])
-  })
-
-  it('is empty for a series the map does not hold', () => {
-    expect(seriesLineage('gone', series)).toEqual([])
-    expect(seriesLineage(undefined, series)).toEqual([])
   })
 })
 

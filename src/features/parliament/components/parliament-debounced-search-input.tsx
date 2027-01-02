@@ -1,10 +1,7 @@
 import { t } from '@lingui/core/macro'
-import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-
-/** Debounce before a keystroke reaches the URL/query (PNRR convention). */
-const SEARCH_DEBOUNCE_MS = 300
+import { useDebouncedCommit } from '../hooks/use-debounced-commit'
 
 type Props = {
   readonly value: string | undefined
@@ -30,32 +27,7 @@ export function ParliamentDebouncedSearchInput({
   ariaLabel,
   className,
 }: Props) {
-  const committed = value ?? ''
-  const [draft, setDraft] = useState(committed)
-  const lastCommitted = useRef(committed)
-
-  useEffect(() => {
-    if (committed !== lastCommitted.current) {
-      lastCommitted.current = committed
-      setDraft(committed)
-    }
-  }, [committed])
-
-  useEffect(() => {
-    const next = draft.trim()
-    if (next === committed) return
-    const handle = window.setTimeout(() => {
-      lastCommitted.current = next
-      onCommit(next.length > 0 ? next : undefined)
-    }, SEARCH_DEBOUNCE_MS)
-    return () => window.clearTimeout(handle)
-  }, [draft, committed, onCommit])
-
-  const handleClear = () => {
-    lastCommitted.current = ''
-    setDraft('')
-    onCommit(undefined)
-  }
+  const { draft, setDraft, clear } = useDebouncedCommit(value, onCommit)
 
   return (
     <div className={cn('relative min-w-0', className)}>
@@ -77,7 +49,7 @@ export function ParliamentDebouncedSearchInput({
       {draft ? (
         <button
           type="button"
-          onClick={handleClear}
+          onClick={clear}
           aria-label={t`Șterge căutarea`}
           className="absolute right-3 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center text-[#505a5f] transition-colors hover:text-[#0b0c0c] dark:text-[var(--pnrr-muted)] dark:hover:text-[var(--pnrr-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)]"
         >

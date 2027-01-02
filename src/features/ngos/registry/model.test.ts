@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { i18n } from '@lingui/core'
 import { NGO_REGISTRY_SUMMARY } from '@/features/ngos/hub/registry-summary'
 import {
+  changeOnto,
   countyOf,
   distinctRows,
   drilled,
@@ -71,6 +72,21 @@ describe('the address', () => {
       status: { eq: 'In Lichidare' },
       publicUtility: { eq: false },
     })
+  })
+})
+
+describe('two changes from one screen', () => {
+  const shown = { ...EMPTY_QUERY, county: 'CLUJ' }
+
+  it('keeps the tap when the words typed before it are applied after it', () => {
+    const tapped = changeOnto(shown, shown, { ...shown, category: 'foundation' })
+    expect(changeOnto(tapped, shown, { ...shown, q: 'sport' })).toEqual({ ...shown, category: 'foundation', q: 'sport' })
+  })
+
+  it('takes out what the change took out, and compares lists by what is in them', () => {
+    expect(changeOnto(shown, shown, EMPTY_QUERY)).toEqual(EMPTY_QUERY)
+    const levels = { activity: ['active'], county: 'CLUJ' as string | null }
+    expect(changeOnto({ activity: [], county: 'IASI' }, levels, { activity: ['active'], county: null })).toEqual({ activity: [], county: null })
   })
 })
 

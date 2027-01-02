@@ -16,7 +16,7 @@ const readerCase = (value: string): string =>
     // „I.c.brătianu" → „I.C.Brătianu": each initial, then the word after them.
     .replace(/(^|[\s-])((?:\p{L}\.)+)(\p{L}*)/gu, (_, lead: string, initials: string, rest: string) => `${lead}${initials.toLocaleUpperCase(TAG)}${rest.charAt(0).toLocaleUpperCase(TAG)}${rest.slice(1)}`)
     // „Poienile de Sub Munte" → „Poienile de sub Munte".
-    .replace(/(?<=\s)Sub(?=\s)/gu, 'sub')
+    .replace(/(\s)Sub(?=\s)/gu, '$1sub')
 
 export const placeName = (name: string): string => (isAllCapitals(name) ? readerCase(name) : name)
 
@@ -41,5 +41,5 @@ export const ballotName = (label: string): string =>
   isAllCapitals(label)
     ? readerCase(label)
         .replace(/\p{L}+/gu, (word) => (isCapitals(word.toLocaleLowerCase(TAG)) ? word.toLocaleUpperCase(TAG) : word))
-        .replace(/\p{L}+(?=\s*\+)|(?<=\+\s*)\p{L}+/gu, (word) => word.toLocaleUpperCase(TAG))
+        .replace(/\+\s*\p{L}+|\p{L}+(?=\s*\+)/gu, (word) => word.toLocaleUpperCase(TAG))
     : label

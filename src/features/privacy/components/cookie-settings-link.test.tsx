@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
-import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { Outlet, RouterProvider, createMemoryHistory, createRootRouteWithContext, createRoute, createRouter } from '@tanstack/react-router'
 import { describe, expect, it } from 'vitest'
 import { sanitizeRedirect } from '../lib/safe-redirect'
 import { useCookieSettingsReturnTarget } from '../hooks/use-cookie-settings-return-target'
 import { CookieSettingsLink } from './cookie-settings-link'
 
 /**
- * The cookie settings link on the real router (gsc-duplicates-20261207): its address is `/cookies` and nothing else,
+ * The cookie settings link on the real router (gsc-duplicates-20261207): its address is `/cookies`, in the reader's language,
  * on the server and in the browser, so no page publishes a crawlable `/cookies?redirect=…` of its own; the way back
  * travels in the navigation's history state, and the page still reads an old `?redirect=` link.
  */
@@ -23,8 +23,9 @@ function SettingsPage() {
   )
 }
 
+/** `english` as the app's root says it: by `lang=en`, or by a learning page's path. */
 function buildRouter(initial: string) {
-  const root = createRootRoute({ component: Outlet })
+  const root = createRootRouteWithContext<{ readonly locale: string }>()({ component: Outlet })
   const page = createRoute({
     getParentRoute: () => root,
     path: '$',
@@ -36,7 +37,7 @@ function buildRouter(initial: string) {
     validateSearch: (search: Record<string, unknown>) => ({ redirect: sanitizeRedirect(search.redirect) }),
     component: SettingsPage,
   })
-  return createRouter({ routeTree: root.addChildren([cookies, page]), history: createMemoryHistory({ initialEntries: [initial] }) })
+  return createRouter({ routeTree: root.addChildren([cookies, page]), context: { locale: /[?&]lang=en|^\/en\//u.test(initial) ? 'en' : 'ro' }, history: createMemoryHistory({ initialEntries: [initial] }) })
 }
 
 async function open(initial: string) {
@@ -47,9 +48,9 @@ async function open(initial: string) {
 }
 
 describe('CookieSettingsLink', () => {
-  it('links to /cookies alone and carries the way back in the navigation', async () => {
+  it('links to /cookies in the reader’s language, nothing else, and carries the way back in the navigation', async () => {
     const { link } = await open('/achizitii?an=2025&lang=en')
-    expect(link).toHaveAttribute('href', '/cookies')
+    expect(link).toHaveAttribute('href', '/cookies?lang=en')
 
     await act(async () => {
       fireEvent.click(link)
@@ -57,11 +58,18 @@ describe('CookieSettingsLink', () => {
     expect(await screen.findByTestId('return')).toHaveTextContent('/achizitii?an=2025&lang=en')
   })
 
-  it('server-renders the same plain address', async () => {
-    const router = buildRouter('/achizitii?an=2025')
+  it.each([
+    ['/achizitii?an=2025', '/cookies'],
+    ['/achizitii?an=2025&lang=en', '/cookies?lang=en'],
+    ['/en/learning/budget', '/cookies?lang=en'],
+    // One address per language and no more: nothing else of an address goes along, not even another language.
+    ['/achizitii?lang=ro', '/cookies'],
+    ['/achizitii?lang=zz', '/cookies'],
+  ])('server-renders the same address, from %s: %s', async (from, address) => {
+    const router = buildRouter(from)
     await router.load()
     const html = renderToString(<RouterProvider router={router} />)
-    expect(html).toContain('href="/cookies"')
+    expect(html).toContain(`href="${address}"`)
     expect(html).not.toContain('redirect')
   })
 

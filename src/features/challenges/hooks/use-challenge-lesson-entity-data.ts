@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { AnalyticsFilterType } from '@/schemas/charts'
 import type { AnalyticsSeries, Currency } from '@/schemas/charts'
+import { valueAt } from '@/components/entities/period-trend'
 import type { EntityDetailsData, ExecutionLineItem } from '@/lib/api/entities'
 import { resolveAppliedNormalization, type NormalizationOptions } from '@/lib/normalization'
 import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES } from '@/lib/analytics-defaults'
@@ -58,21 +59,14 @@ const LESSON_BASE_NORMALIZATION_OPTIONS = {
   show_period_growth: false,
 } as const satisfies NormalizationOptions
 
+/** The lesson's year and the one before it, by their labels: the series goes on into later years, the current one unfinished. */
 export function buildLessonTrend(
   series: AnalyticsSeries | null | undefined,
 ): LessonEntitySummaryTrend | undefined {
-  const seriesPoints = series?.data ?? []
-  if (seriesPoints.length < 2) {
-    return undefined
-  }
-
-  const currentPoint = seriesPoints[seriesPoints.length - 1]
-  const previousPoint = seriesPoints[seriesPoints.length - 2]
-
-  return {
-    currentValue: currentPoint?.y,
-    previousValue: previousPoint?.y,
-  }
+  if (!series) return undefined
+  const currentValue = valueAt(series, String(CHALLENGE_LESSON_YEAR))
+  const previousValue = valueAt(series, String(CHALLENGE_LESSON_YEAR - 1))
+  return currentValue === null || previousValue === null ? undefined : { currentValue, previousValue }
 }
 
 export function getLessonReportTypeLabel(

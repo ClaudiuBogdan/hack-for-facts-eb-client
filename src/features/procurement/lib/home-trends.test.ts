@@ -74,7 +74,7 @@ describe('sellersOf', () => {
 
   it('keeps each group at the share the API served for its bucket', () => {
     const sellers = sellersOf(read, (each) => `name:${each.key}`)
-    expect(sellers).toMatchObject({ joint: 0.6351, withheld: 0.0241, others: 0.2732 })
+    expect(sellers).toMatchObject({ joint: 0.6351, withheld: 0.0241 })
   })
 
   it('lists the firms apart from the reserved groups, which stay in the ranking', () => {
@@ -91,7 +91,7 @@ describe('sellersOf', () => {
   })
 
   it('has no figure for a group the API served no bucket for', () => {
-    expect(sellersOf({ rankedBy: 'value', buckets: [bucket('111', 'top', 0.5)] }, () => 'x')).toMatchObject({ joint: null, withheld: null, others: null })
+    expect(sellersOf({ rankedBy: 'value', buckets: [bucket('111', 'top', 0.5)] }, () => 'x')).toMatchObject({ joint: null, withheld: null })
   })
 })
 

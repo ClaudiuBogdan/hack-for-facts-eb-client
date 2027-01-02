@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Ranking } from '../../api/procurement-analytics-api'
 import type { Answer } from '../../hooks/use-procurement-analytics'
@@ -13,10 +13,14 @@ import { AnswerTable } from './analytics-answer'
  * applies the same, and a click on the label must not apply it twice.
  */
 
+/** The page's language, as its links keep it. */
+const address = vi.hoisted(() => ({ language: undefined as { readonly lang: 'en' } | undefined }))
+vi.mock('@/lib/hooks/use-link-language', () => ({ useLinkLanguage: () => address.language }))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
-  Link: ({ children, to, ...props }: { readonly children: ReactNode; readonly to: string }) => (
-    <a href={to} {...props}>
+  Link: ({ children, to, search, params: _params, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: unknown; readonly params?: unknown }) => (
+    <a href={to} data-search={JSON.stringify(search ?? {})} {...props}>
       {children}
     </a>
   ),
@@ -60,6 +64,15 @@ describe('AnswerTable', () => {
     expect((onChange.mock.calls[0]![0] as Query).filters.cpv?.values).toEqual(['45'])
   })
 
+  it('says a row’s share after its name on a phone, where the share’s own column has no room', () => {
+    table(vi.fn())
+    const row = screen.getByRole('button', { name: /Construction work/u }).closest('td') as HTMLElement
+    const share = within(row).getByText('65%')
+    expect(share).toHaveClass('sm:hidden')
+    // A thin bar under the name, against the widest row: the largest fills it.
+    expect(row.querySelector<HTMLElement>('.sm\\:hidden[aria-hidden="true"] > span')?.style.width).toBe('100%')
+  })
+
   it('leaves an unranked row’s label plain text', () => {
     table(vi.fn())
     expect(screen.getAllByRole('button', { name: /Construction work|Medical equipment/u })).toHaveLength(2)
@@ -98,5 +111,12 @@ describe('AnswerTable — direct-purchase suppliers', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: /Ion P\*\*\* PFA \(CUI 30111222\)/u }))
     expect((onChange.mock.calls[0]![0] as Query).filters.furnizor?.values).toEqual(['30111222'])
+  })
+
+  it('keeps the reader’s language on the way to a company’s page', () => {
+    address.language = { lang: 'en' }
+    render(<AnswerTable query={query} answer={supplierAnswer} namer={namer} onChange={vi.fn()} expanded={false} onExpand={vi.fn()} />)
+    address.language = undefined
+    expect(screen.getByRole('link', { name: /FLORARIA IRIS SRL/u }).dataset.search).toBe('{"lang":"en"}')
   })
 })

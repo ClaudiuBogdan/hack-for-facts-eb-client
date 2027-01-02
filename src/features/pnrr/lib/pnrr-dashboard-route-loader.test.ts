@@ -9,14 +9,9 @@ import {
   pnrrOverviewQueryKey,
 } from "./pnrr-overview-request";
 
-vi.mock("@tanstack/react-start", () => ({
-  createIsomorphicFn: () => {
-    const fn = async () => null;
-    return Object.assign(fn, {
-      client: () => Object.assign(fn, { server: () => fn }),
-    });
-  },
-}));
+// The request: the 503 mark (`markResponseDegraded`) runs as on the server, against this status setter.
+const setResponseStatus = vi.hoisted(() => vi.fn());
+vi.mock("@tanstack/react-start/server", () => ({ setResponseStatus }));
 
 vi.mock("@/lib/graphql/graphql-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/graphql/graphql-client")>()),
@@ -24,58 +19,19 @@ vi.mock("@/lib/graphql/graphql-client", async (importOriginal) => ({
 }));
 
 const release = makeFixtureRelease(FIXTURE_RELEASE_ID);
-const money = (amount: string | null) => ({
-  factType: "fixture",
-  amount,
-  currency: "EUR",
-  aggregationState: "reported",
-  coveredCount: 1,
-  totalCount: 1,
-});
-const liveOverview = {
-  meta: {
-    state: "degraded",
-    reasonCodes: [],
-    caveats: [],
-    provenance: [],
-    coverage: [],
-    release,
-  },
-  program: {
-    snapshotDate: "2026-10-15",
-    projectCount: 21710,
-    allocationEur: money("21410527592.99"),
-    receivedEur: money("10100000000.00"),
-    paidEur: money(null),
-  },
-  beneficiaryPayments: {
-    count: null,
-    netRon: { ...money(null), currency: "RON" },
-    grossRon: { ...money(null), currency: "RON" },
-    reversalRon: { ...money(null), currency: "RON" },
-    firstDate: null,
-    lastDate: null,
-  },
-  commitments: {
-    count: null,
-    additiveCount: null,
-    unresolvedCount: null,
-    additiveRon: { ...money(null), currency: "RON" },
-  },
-  delivery: {
-    observedCount: 24891,
-    completedCount: 3000,
-    overHundredCount: 12,
-    missingFinancialProgressCount: 40,
-    missingPhysicalProgressCount: 41,
-  },
-};
 
 const serverOverview = (fileSetId: string) =>
   ({ fileSetId, overview: {}, meta: {}, labels: { uats: [], beneficiaries: [] } }) as unknown as PnrrServerOverview;
 
-beforeEach(() => {
-  vi.mocked(graphqlQuery).mockReset();
+const unread = () => {
+  throw new Error("API down");
+};
+
+function answerGraphql({
+  currentRelease = () => release,
+}: {
+  readonly currentRelease?: () => unknown;
+} = {}) {
   vi.mocked(graphqlQuery).mockImplementation((async (
     _query: string,
     _variables?: Record<string, unknown>,
@@ -83,15 +39,19 @@ beforeEach(() => {
   ) => {
     switch (options?.operationName) {
       case "PnrrRelease":
-        return { pnrrCurrentRelease: release };
+        return { pnrrCurrentRelease: currentRelease() };
       case "PnrrCapabilities":
         return { pnrrCapabilities: [] };
-      case "PnrrOverview":
-        return { pnrrOverview: liveOverview };
       default:
         throw new Error(`unexpected operation ${options?.operationName}`);
     }
   }) as typeof graphqlQuery);
+}
+
+beforeEach(() => {
+  setResponseStatus.mockReset();
+  vi.mocked(graphqlQuery).mockReset();
+  answerGraphql();
   vi.stubGlobal(
     "fetch",
     vi.fn(() => {
@@ -124,21 +84,23 @@ describe("loadPnrrDashboardRoute", () => {
     });
     expect(data).toMatchObject({
       seeded: true,
-      head: { releaseId: FIXTURE_RELEASE_ID, reportedProjectCount: 21710 },
+      head: { releaseId: FIXTURE_RELEASE_ID },
     });
     expect(
       queryClient.getQueryData(
         pnrrOverviewQueryKey(FIXTURE_RELEASE_ID, buildPnrrOverviewSearchKey(search)),
       ),
     ).toEqual(serverOverview(FIXTURE_RELEASE_ID));
-    // Release metadata and publisher totals only: no project page, no file.
+    // The release alone: no totals that nothing shows, no project page, no file.
     expect(
       vi.mocked(graphqlQuery).mock.calls.map(([, , options]) => options?.operationName),
-    ).toEqual(["PnrrRelease", "PnrrCapabilities", "PnrrOverview"]);
+    ).toEqual(["PnrrRelease", "PnrrCapabilities"]);
     expect(globalThis.fetch).not.toHaveBeenCalled();
+    // A complete page: the response keeps its 200.
+    expect(setResponseStatus).not.toHaveBeenCalled();
   });
 
-  it("renders uncached, and leaves the overview to the page, when the model is not in memory", async () => {
+  it("answers 503, and leaves the overview to the page, when the model is not in memory", async () => {
     const queryClient = new QueryClient();
 
     const data = await loadPnrrDashboardRoute({
@@ -149,10 +111,28 @@ describe("loadPnrrDashboardRoute", () => {
       readOverview: async () => null,
     });
 
-    expect(data.seeded).toBe(false);
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503);
+    // The head keeps the release's facts: only the status says the page is not whole.
+    expect(data).toMatchObject({
+      seeded: false,
+      head: { releaseId: FIXTURE_RELEASE_ID },
+    });
     expect(
       queryClient.getQueryData(pnrrOverviewQueryKey(FIXTURE_RELEASE_ID, "{}")),
     ).toBeUndefined();
+  });
+
+  it("answers 503 when the overview cannot be built", async () => {
+    const data = await loadPnrrDashboardRoute({
+      queryClient: new QueryClient(),
+      search: {},
+      includeOverview: true,
+      blockForSsr: true,
+      readOverview: unread,
+    });
+
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503);
+    expect(data.seeded).toBe(false);
   });
 
   it("never seeds an overview built from another release", async () => {
@@ -166,8 +146,78 @@ describe("loadPnrrDashboardRoute", () => {
       readOverview: async () => serverOverview("another-release"),
     });
 
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503);
     expect(data.seeded).toBe(false);
     expect(queryClient.getQueryCache().findAll({ queryKey: ["pnrr-overview"] })).toHaveLength(0);
+  });
+
+  it("answers 503 when the release cannot be read, and asks for no overview", async () => {
+    answerGraphql({ currentRelease: unread });
+    const readOverview = vi.fn(async () => serverOverview(FIXTURE_RELEASE_ID));
+
+    const data = await loadPnrrDashboardRoute({
+      queryClient: new QueryClient(),
+      search: {},
+      includeOverview: true,
+      blockForSsr: true,
+      readOverview,
+    });
+
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503);
+    expect(data).toEqual({ seeded: false, head: null, retryAfterSeconds: 30 });
+    expect(readOverview).not.toHaveBeenCalled();
+  });
+
+  it("keeps the 200 of a withheld release: a complete answer", async () => {
+    answerGraphql({
+      currentRelease: () => ({ ...release, state: "abstained" }),
+    });
+    const readOverview = vi.fn(async () => null);
+
+    const data = await loadPnrrDashboardRoute({
+      queryClient: new QueryClient(),
+      search: {},
+      includeOverview: true,
+      blockForSsr: true,
+      readOverview,
+    });
+
+    expect(setResponseStatus).not.toHaveBeenCalled();
+    expect(data).toMatchObject({ seeded: true, head: { releaseState: "abstained" } });
+    expect(readOverview).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the overview is missing", {}, true],
+    ["the release cannot be read", { currentRelease: unread }, false],
+  ])("leaves another tab's status alone when %s", async (_when, answers, seeded) => {
+    answerGraphql(answers);
+
+    const data = await loadPnrrDashboardRoute({
+      queryClient: new QueryClient(),
+      search: {},
+      includeOverview: false,
+      blockForSsr: true,
+      readOverview: async () => null,
+    });
+
+    expect(setResponseStatus).not.toHaveBeenCalled();
+    expect(data.seeded).toBe(seeded);
+  });
+
+  it("says nothing of a status on a visit inside the site, whatever is missing", async () => {
+    answerGraphql({ currentRelease: unread });
+
+    const data = await loadPnrrDashboardRoute({
+      queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+      search: {},
+      includeOverview: true,
+      blockForSsr: false,
+      readOverview: async () => null,
+    });
+
+    expect(setResponseStatus).not.toHaveBeenCalled();
+    expect(data).toEqual({ seeded: true, head: null });
   });
 
   it("reads no overview for another tab or on a client navigation", async () => {

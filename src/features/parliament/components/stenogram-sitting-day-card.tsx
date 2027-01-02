@@ -168,10 +168,12 @@ function VotesBlock({ model }: { readonly model: StenogramSittingModel }) {
       )}
       {!read.isPending && !read.isError && more ? (
         <Link to="/parlament/voturi" search={withParliamentSiteKeys({ chamber, from: date, to: date }) as never} className={MORE_LINK}>
-          {/* The count only when the register counted it; an estimate is not printed as a number. */}
-          {read.figure === undefined
-            ? t`Toate voturile zilei`
-            : plural(read.figure, { one: 'Votul zilei', few: 'Toate cele # voturi ale zilei', other: 'Toate cele # de voturi ale zilei' })}
+          {/* The count only when the register counted it; an estimate is not printed as a number. The Senate's days are not said to be whole. */}
+          {chamber === 'senat'
+            ? t`Voturile zilei`
+            : read.figure === undefined
+              ? t`Toate voturile zilei`
+              : plural(read.figure, { one: 'Votul zilei', few: 'Toate cele # voturi ale zilei', other: 'Toate cele # de voturi ale zilei' })}
           <ArrowRight aria-hidden="true" className="size-3.5" />
         </Link>
       ) : null}

@@ -16,8 +16,12 @@ export const OUT_LINK = 'inline-flex min-h-11 items-center gap-1 font-medium tex
 const FACT_CLASS = 'font-normal text-foreground underline decoration-primary/50 decoration-2 underline-offset-[0.3em]'
 const FACT_LINK_CLASS = cn(FACT_CLASS, 'rounded-[1px] transition-colors hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')
 
-/** Where a fact of the sentence leads: the analytics page on its question (`search`, null when it cannot answer exactly it), or a band of this page. */
-export type FactLink = { readonly search: AnalyticsUrlSearch | null; readonly hint: string; readonly kind: string } | { readonly hash: string; readonly hint: string }
+/** Where a fact of the sentence leads: the analytics page on its question (`search`, null when it cannot answer exactly it). */
+export interface FactLink {
+  readonly search: AnalyticsUrlSearch | null
+  readonly hint: string
+  readonly kind: string
+}
 
 /** One fact of a sentence: its kind, and its own words as the sentence writes them. */
 export interface SentenceFact {
@@ -27,14 +31,6 @@ export interface SentenceFact {
 
 /** A fact inside the head's sentences, underlined in the value tier, as the company profile's; a link where it leads somewhere. */
 function Fact({ children, link }: { readonly children: ReactNode; readonly link: FactLink }) {
-  if ('hash' in link) {
-    return (
-      <a href={`#${link.hash}`} className={FACT_LINK_CLASS} title={link.hint}>
-        {children}
-        <span className="sr-only"> ({link.hint})</span>
-      </a>
-    )
-  }
   if (!link.search) return <strong className={FACT_CLASS}>{children}</strong>
   return (
     <AnalyticsLink search={link.search} hint={link.hint} kind={link.kind} className={FACT_LINK_CLASS}>

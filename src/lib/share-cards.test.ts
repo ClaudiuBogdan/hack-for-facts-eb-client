@@ -27,7 +27,7 @@ const SECTIONS: Readonly<Record<string, ShareCardId>> = {
 /** The first part of every other address: a page of the whole site, a reader's own tool, a topic without a card, a redirect. */
 const GENERAL = [
   '', '$lang', 'admin', 'agent', 'ai', 'alerts', 'api', 'audit-reports', 'backend', 'budget-explorer', 'buget-national-2026', 'bugete-locale-2026', 'certificates', 'charts',
-  'classifications', 'connect', 'cookie-policy', 'cookies', 'development', 'intreprinderi-publice', 'investitii-publice', 'justitie', 'maps', 'mos-craciun',
+  'classifications', 'connect', 'cookie-policy', 'cookies', 'development', 'eurostat', 'eurostat_', 'intreprinderi-publice', 'investitii-publice', 'justitie', 'maps', 'mos-craciun',
   'national-budget', 'ong', 'ong_', 'pnrr', 'pnrr_', 'privacy', 'provocare', 'provocare_', 'research', 'settings', 'share', 'sign-in', 'sign-up', 'sitemap-{$file}',
   'sitemap.xml', 'studies', 'studii', 'terms', 'test-error', 'unsubscribe',
 ]

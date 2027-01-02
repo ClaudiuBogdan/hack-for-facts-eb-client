@@ -3,13 +3,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { downLanes, portfolioFigures, portfolioRows } from '@/features/public-enterprises/lib/authority-portfolio-model'
 import { portfolioFixture } from '@/features/public-enterprises/lib/test/portfolio-fixture'
-import type { EnterprisesModel, PnrrModel, ReadState } from './entity-connected-data'
+import { SEVERAL_STATES, type EnterprisesModel, type PnrrModel, type ReadState } from './entity-connected-data'
 import { EntityEnterprisesView } from './entity-enterprises-view'
 import { EntityPnrrView } from './entity-pnrr-view'
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, params, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string> }) => (
-    <a href={Object.entries(params ?? {}).reduce((href, [key, value]) => href.replace(`$${key}`, value), to)} {...props}>
+  Link: ({ children, to, params, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: Record<string, string> }) => (
+    <a href={Object.entries(params ?? {}).reduce((href, [key, value]) => href.replace(`$${key}`, value), to) + (search?.lang ? `?lang=${search.lang}` : '')} {...props}>
       {children}
     </a>
   ),
@@ -62,6 +62,11 @@ describe('EntityEnterprisesView', () => {
     expect(screen.getByRole('link', { name: /Analiza completă/u })).toHaveAttribute('href', '/public-enterprises/authorities/4374474')
   })
 
+  it('keeps an English reader on English pages', () => {
+    render(<EntityEnterprisesView cui="4374474" locale="en" onMainView={vi.fn()} />)
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveAttribute('href', expect.stringMatching(/\?lang=en$/u))
+  })
+
   it('says a failed read, and reads again on request', () => {
     const retry = vi.fn()
     reads.enterprises = { kind: 'error', retry }
@@ -95,6 +100,11 @@ describe('EntityPnrrView', () => {
     expect(screen.getByRole('link', { name: /Toate proiectele/u })).toHaveAttribute('href', '/pnrr/organizatii/4270740')
   })
 
+  it('keeps an English reader on English pages', () => {
+    render(<EntityPnrrView cui="4270740" locale="en" onMainView={vi.fn()} />)
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/pnrr/proiecte/pk-1?lang=en', '/pnrr/organizatii/4270740?lang=en'])
+  })
+
   it('says in two words that a title is not shown, tells two such projects apart, and gives the reason once', () => {
     const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
     const untitled = (projectKey: string, contractNumber: string, flag: string | null) => ({ ...project, projectKey, contractNumber, componentCode: 'C5', contractTitle: null, contractTitleWithheld: flag }) as never
@@ -113,12 +123,55 @@ describe('EntityPnrrView', () => {
     expect(screen.queryByText(/nu este afișat/u)).not.toBeInTheDocument()
   })
 
+  it('names the projects whose rows stand in several states, and starts such a project’s line with its contract', () => {
+    const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
+    const several = { ...project, projectKey: 'pk-5', status: null } as never
+    reads.pnrr = { kind: 'ready', data: { ...ready.data, statuses: [{ value: SEVERAL_STATES, count: 1 }], projects: { kind: 'ready', data: { rows: [several], complete: true } } } }
+    const { unmount } = render(<EntityPnrrView cui="2842889" locale="ro" onMainView={vi.fn()} />)
+    expect(screen.getByText('Stări diferite').nextElementSibling).toHaveTextContent('1')
+    expect(screen.getByText('contract 135197').parentElement).toHaveTextContent(/^contract 135197$/u)
+    unmount()
+
+    reads.pnrr = { kind: 'ready', data: { ...ready.data, statuses: [] } }
+    render(<EntityPnrrView cui="2842889" locale="ro" onMainView={vi.fn()} />)
+    expect(screen.queryByText('Proiectele după stare')).not.toBeInTheDocument()
+    expect(screen.getByText('contract 135197').parentElement).toHaveTextContent(/^În implementare·contract 135197$/u)
+  })
+
+  it('holds the place of the states while the list is read, and lets it go when the list cannot be read', () => {
+    const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
+    const show = (projects: PnrrModel['projects']) => {
+      reads.pnrr = { kind: 'ready', data: { ...ready.data, statuses: [], projects } }
+      return <EntityPnrrView cui="2842889" locale="ro" onMainView={vi.fn()} />
+    }
+    const place = () => screen.getByRole('region', { name: 'PNRR' }).querySelector('[aria-busy="true"]')
+    const { rerender } = render(show({ kind: 'loading' }))
+    expect(place()).toBeInTheDocument()
+    rerender(show({ kind: 'error', retry: vi.fn() }))
+    expect(place()).not.toBeInTheDocument()
+  })
+
   it('says progress was not read when the project list failed, never „not reported"', () => {
     const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
     reads.pnrr = { kind: 'ready', data: { ...ready.data, projects: { kind: 'error', retry: vi.fn() }, value: null, physical: null, financial: null } }
     render(<EntityPnrrView cui="4270740" locale="ro" onMainView={vi.fn()} />)
     expect(screen.queryByText('neraportat')).not.toBeInTheDocument()
     expect(screen.getAllByText('nu s-a putut citi acum').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it.each([
+    ['under the mean and under the projects', {}, 0.14, [true, true]],
+    ['not under the mean when it is not shown', { physical: null }, 0.14, [false, true]],
+    ['not under the projects when none of those shown has one', {}, null, [true, false]],
+  ])('dates the financial percentages, which are older than the list, %s', (_where, totals, financialProgressRatio, [mean, list]) => {
+    const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
+    const row = { ...project, financialProgressRatio }
+    reads.pnrr = { kind: 'ready', data: { ...ready.data, ...totals, projects: { kind: 'ready', data: { rows: [row as never], complete: true } } } }
+    render(<EntityPnrrView cui="4270740" locale="ro" onMainView={vi.fn()} />)
+    const dates = (region: string) => within(screen.getByRole('region', { name: region })).queryAllByText('Paid: financial progress, end of October 2025.')
+
+    expect(dates('PNRR')).toHaveLength(mean ? 1 : 0)
+    expect(dates('Cele mai mari proiecte, după valoare')).toHaveLength(list ? 1 : 0)
   })
 
   it('opened for an institution with no projects, says so and offers the main view', () => {

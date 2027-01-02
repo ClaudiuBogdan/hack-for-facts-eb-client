@@ -1,8 +1,23 @@
+export type PilotPurpose = 'pages' | 'features'
+export type PilotChoices = Readonly<{ version: 1; pages: boolean; features: boolean }>
+
+export function isUmamiDev(): boolean {
+  return typeof window !== 'undefined' && window.location.origin === 'https://dev.transparenta.eu'
+}
+
+export function readPilot(input: unknown): PilotChoices | undefined {
+  if (!input || typeof input !== 'object') return undefined
+  const p = input as Partial<PilotChoices>
+  if (p.version !== 1 || typeof p.pages !== 'boolean' || typeof p.features !== 'boolean') return undefined
+  return { version: 1, pages: p.pages, features: p.features }
+}
+
 export type CookieCategory = 'essential' | 'analytics'
 
 export type ConsentPreferences = {
   readonly version: 1
   readonly essential: true
+  readonly umamiPilot?: PilotChoices
   analytics: boolean
   /**
    * Explicit permission for enhanced error reporting (Sentry).
@@ -39,6 +54,7 @@ function readStoredConsent(): ConsentPreferences | null {
     return {
       version: 1,
       essential: true,
+      ...(isUmamiDev() && readPilot(parsed.umamiPilot) ? { umamiPilot: readPilot(parsed.umamiPilot) } : {}),
       analytics: parsed.analytics === true,
       sentry: parsed.sentry === true,
       updatedAt: parsed.updatedAt,
@@ -74,7 +90,9 @@ export function getConsent(): ConsentPreferences {
 export function setConsent(next: ConsentPreferences): boolean {
   if (typeof window === 'undefined') return false
   const payload: ConsentPreferences = {
-    ...next,
+    analytics: next.analytics === true,
+    sentry: next.sentry === true,
+    ...(isUmamiDev() && readPilot(next.umamiPilot) ? { umamiPilot: readPilot(next.umamiPilot) } : {}),
     version: 1,
     essential: true,
     updatedAt: new Date().toISOString(),
@@ -102,7 +120,7 @@ export function acceptAll(): boolean {
 
 export function declineAll(): boolean {
   const current = getConsent()
-  return setConsent({ ...current, analytics: false, sentry: false })
+  return setConsent({ ...current, analytics: false, sentry: false, umamiPilot: undefined })
 }
 
 export function hasAnalyticsConsent(): boolean {
@@ -119,6 +137,13 @@ export function onConsentChange(handler: (prefs: ConsentPreferences) => void): (
     handler(custom.detail ?? getConsent())
   }
   window.addEventListener('consent:changed', listener)
-  return () => window.removeEventListener('consent:changed', listener)
+  const sync = (event: StorageEvent) => {
+    if (event.key === null || event.key === CONSENT_STORAGE_KEY) handler(getConsent())
+  }
+  if (isUmamiDev()) window.addEventListener('storage', sync)
+  return () => {
+    window.removeEventListener('consent:changed', listener)
+    window.removeEventListener('storage', sync)
+  }
 }
 

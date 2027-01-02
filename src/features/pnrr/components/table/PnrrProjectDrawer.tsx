@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Link } from "@tanstack/react-router";
 import type { ElementType, ReactNode } from "react";
 import { usePnrrCurrency } from "../../lib/usePnrrCurrency";
-import { formatPnrrCurrency, formatPnrrPercentage } from "../../lib/formatting";
+import { formatPnrrCurrency, formatPnrrPercentage, type PnrrCurrencyChoice } from "../../lib/formatting";
 import type {
   PnrrEntityType,
   PnrrProject,
@@ -12,6 +12,7 @@ import type {
 } from "@/schemas/pnrr";
 import { PNRR_COMPONENTS } from "../../data/component-definitions";
 import { PNRR_MEASURES } from "../../data/measure-definitions";
+import { getMeasureTitle } from "../../lib/allocations";
 import {
   Sheet,
   SheetContent,
@@ -20,30 +21,28 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import {
-  AlertTriangle,
   ArrowRight,
   Building2,
   CalendarDays,
   Copy,
   Database,
   ExternalLink,
-  FileWarning,
   Gauge,
   MapPin,
   Scale,
   Wallet,
   Wrench,
 } from "lucide-react";
-import {
-  getAnomalyLabel,
-  getDataQualitySignalLabel,
-} from "../../lib/anomaly-definitions";
-import { cn, formatNumber, getUserLocale } from "@/lib/utils";
+import { groupByRecord, isEuropeanInstitution } from "../../lib/comparisons";
+import { getComparisonName, getComparisonText } from "../../lib/comparison-texts";
+import { ComparedRecordNote } from "../compared-record-note";
+import { PaidDate } from "../paid-date";
+import { formatNumber, getUserLocale } from "@/lib/utils";
 import { PnrrEntityShortcutLinks } from "../PnrrEntityShortcutLinks";
 import { PnrrProjectTitle, PnrrWithheldNote } from "../PnrrProjectTitle";
+import { PossibleDuplicateNote } from "../possible-duplicate";
 import { formatCurrency } from "@/lib/utils";
 import { pnrrSourcePageUrl } from "../../lib/pnrr-source-url";
-import { usePnrrDashboardReleaseId } from "../../lib/pnrr-release-context";
 
 export function PnrrProjectDrawer({
   project,
@@ -53,19 +52,17 @@ export function PnrrProjectDrawer({
   readonly onClose: () => void;
 }) {
   const currency = usePnrrCurrency();
-  // The API release the record comes from, named as in the catalog message.
-  const PNRR_FILESET_ID = usePnrrDashboardReleaseId() ?? "—";
 
   if (!project) return null;
   const comp = PNRR_COMPONENTS[project.componentCode];
-  const measure = PNRR_MEASURES[project.measureFullCode];
+  const measureName =
+    PNRR_MEASURES[project.measureFullCode]?.nameRo ??
+    getMeasureTitle(project.componentCode, project.measureCode);
   const techVal =
     typeof project.techProgress === "number" ? project.techProgress : null;
   const finVal =
     typeof project.finProgress === "number" ? project.finProgress : null;
   const componentColor = comp?.color ?? "var(--pnrr-blue)";
-  const hasSignals =
-    project.anomalies.length > 0 || project.dataQualitySignals.length > 0;
   const records = project.records ?? [project];
   const projectValue =
     project.listedFundingTotalRon ?? project.listedFundingRon;
@@ -89,14 +86,14 @@ export function PnrrProjectDrawer({
             >
               {comp?.nameRo ?? project.componentCode}
             </span>
-            {measure && (
+            {measureName && (
               <span className="inline-flex h-9 items-center gap-1.5 rounded-sm border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-bg)] px-3 text-sm font-black text-[var(--pnrr-fg)]">
-                {measure.type === "reform" ? (
+                {project.isReform ? (
                   <Scale className="h-4 w-4" />
                 ) : (
                   <Wrench className="h-4 w-4" />
                 )}
-                {measure.type === "reform" ? (
+                {project.isReform ? (
                   <Trans>Reform</Trans>
                 ) : (
                   <Trans>Investment</Trans>
@@ -113,7 +110,7 @@ export function PnrrProjectDrawer({
           />
           <SheetDescription className="text-left text-sm font-medium text-[var(--pnrr-muted)]">
             {project.measureFullCode}
-            {measure ? ` · ${measure.nameRo}` : ""}
+            {measureName ? ` · ${measureName}` : ""}
           </SheetDescription>
         </SheetHeader>
 
@@ -129,16 +126,21 @@ export function PnrrProjectDrawer({
             <MetricBox
               icon={Gauge}
               label={t`Funding`}
-              value={getFundingLabel(project.fundingSource)}
+              value={(project.fundingSources ?? [project.fundingSource])
+                .map(getFundingLabel)
+                .join(" · ")}
               color={componentColor}
             />
           </div>
+
+          <PossibleDuplicateNote measure={project.possibleDuplicateMeasure} />
 
           <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
             <ProgressMeter
               label={t`Reported technical progress`}
               value={techVal}
               displayValue={formatProgressForRecord(project.techProgress)}
+              missing={t`Technical percentage not published`}
               isCategorical={typeof project.techProgress === "string"}
               color={componentColor}
             />
@@ -148,10 +150,14 @@ export function PnrrProjectDrawer({
               label={t`Reported financial progress`}
               value={finVal}
               displayValue={formatProgressForRecord(project.finProgress)}
+              missing={t`Financial percentage not published`}
               isCategorical={typeof project.finProgress === "string"}
               color={componentColor}
             />
+            {finVal !== null && <PaidDate className="mt-2 text-sm" />}
           </div>
+
+          <ProjectComparisons project={project} />
 
           <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)]">
             <DetailRow icon={Building2} label={t`Beneficiary`}>
@@ -227,37 +233,13 @@ export function PnrrProjectDrawer({
             </Link>
           )}
 
-          {hasSignals && (
-            <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
-              <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
-                <Trans>Signals</Trans>
-              </h3>
-              <div className="space-y-2">
-                {project.anomalies.length > 0 &&
-                  project.anomalies.map((a) => (
-                    <SignalChip
-                      key={a}
-                      icon={AlertTriangle}
-                      label={getAnomalyLabel(a)}
-                      tone="red"
-                    />
-                  ))}
-                {project.dataQualitySignals.map((signal) => (
-                  <SignalChip
-                    key={signal}
-                    icon={FileWarning}
-                    label={getDataQualitySignalLabel(signal)}
-                    tone="blue"
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
           <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
             <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
               <Trans>Official records</Trans>
             </h3>
+            {records.some((record) => typeof record.finProgress === "number") && (
+              <PaidDate withTechnical className="-mt-2 mb-3" />
+            )}
             <div className="space-y-3">
               {records.map((record) => (
                 <ProjectRecordDetail
@@ -273,18 +255,11 @@ export function PnrrProjectDrawer({
             <h3 className="mb-2 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
               <Trans>Provenance</Trans>
             </h3>
-            <p className="text-sm leading-relaxed text-[var(--pnrr-muted)]">
-              <Trans>
-                MIPE PNRR project file set {PNRR_FILESET_ID}. This identifier
-                does not claim a source observation date. The official record
-                cards preserve the source unit and the published variants.
-              </Trans>
-            </p>
             <a
               href={pnrrSourcePageUrl(project.sourceUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-2 text-sm font-black text-[var(--pnrr-fg)] underline underline-offset-4"
+              className="inline-flex items-center gap-2 text-sm font-black text-[var(--pnrr-fg)] underline underline-offset-4"
             >
               <Trans>Open the official MIPE dashboard</Trans>
               <ExternalLink className="h-4 w-4" />
@@ -304,6 +279,43 @@ export function PnrrProjectDrawer({
         <DrawerFooterClose onClose={onClose} />
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** Under the two percentages: which comparisons the project matches, or why its contract is not compared. */
+function ProjectComparisons({ project }: { readonly project: PnrrProject }) {
+  const groups = groupByRecord(project.comparisonMatches);
+  const isNotCompared = (project.records ?? [project]).some(isEuropeanInstitution);
+  if (groups.length === 0 && !isNotCompared) return null;
+
+  return (
+    <div className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
+      <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-[var(--pnrr-fg)]">
+        <Trans>What is worth checking</Trans>
+      </h3>
+      <div className="space-y-3 text-sm leading-5 text-[var(--pnrr-fg)]">
+        {groups.map(({ record, comparisons }, index) => (
+          <div key={record.recordId} className="space-y-3">
+            {comparisons.map((comparison) => (
+              <div key={comparison}>
+                <p className="font-bold">{getComparisonName(comparison)}</p>
+                {/* Explained once, under the first record that raised it. */}
+                {groups.findIndex((group) => group.comparisons.includes(comparison)) === index && <p>{getComparisonText(comparison)}</p>}
+              </div>
+            ))}
+            <ComparedRecordNote record={record} recordCount={project.recordCount} withFigures />
+          </div>
+        ))}
+        {isNotCompared && (
+          <p>
+            <Trans>
+              Contract with a European institution: the money goes into a fund or
+              a guarantee. We do not compare it.
+            </Trans>
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -333,7 +345,7 @@ function ProjectRecordDetail({
   currency,
 }: {
   readonly record: PnrrProjectRecord;
-  readonly currency: "RON" | "EUR" | "USD";
+  readonly currency: PnrrCurrencyChoice;
 }) {
   return (
     <div className="border border-[var(--pnrr-border)] bg-[var(--pnrr-bg)] p-3">
@@ -345,9 +357,14 @@ function ProjectRecordDetail({
           {record.measureFullCode}
         </span>
         <span className="ml-auto text-sm font-black tabular-nums text-[var(--pnrr-fg)]">
-          {formatPnrrCurrency(record.listedFundingRon, currency, "standard")}
+          {formatPnrrCurrency(record.sourceValueRon ?? record.listedFundingRon, currency, "standard")}
         </span>
       </div>
+      {record.repeatsOtherRecord && (
+        <p className="mb-2 text-right text-xs font-bold text-[var(--pnrr-fg)]">
+          <Trans>Not in the total: it repeats the same contract.</Trans>
+        </p>
+      )}
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-[var(--pnrr-muted)]">
         <RecordField label={t`Contract`} value={record.contractNumber ?? "—"} />
         <RecordField
@@ -493,7 +510,7 @@ function MetricBox({
         <Icon className="h-4 w-4" style={{ color }} />
         {label}
       </div>
-      <div className="text-2xl font-black leading-tight text-[var(--pnrr-fg)]">
+      <div className="text-xl font-black leading-tight text-[var(--pnrr-fg)] [overflow-wrap:anywhere]">
         {value}
       </div>
     </div>
@@ -504,12 +521,15 @@ function ProgressMeter({
   label,
   value,
   displayValue,
+  missing,
   isCategorical = false,
   color,
 }: {
   readonly label: string;
   readonly value: number | null;
   readonly displayValue: string;
+  /** Said in place of the bar when the ministry gives no percentage. */
+  readonly missing: string;
   readonly isCategorical?: boolean;
   readonly color: string;
 }) {
@@ -520,7 +540,7 @@ function ProgressMeter({
           {label}
         </span>
         <span className="text-sm font-black tabular-nums text-[var(--pnrr-fg)]">
-          {displayValue}
+          {value === null && !isCategorical ? "—" : displayValue}
         </span>
       </div>
       {isCategorical ? (
@@ -531,7 +551,7 @@ function ProgressMeter({
       ) : value == null ? (
         <div className="flex h-9 items-center border-2 border-dashed border-[var(--pnrr-border)] px-3 text-xs font-black uppercase tracking-wide text-[var(--pnrr-muted)]">
           <Database className="mr-2 h-4 w-4" />
-          <Trans>Missing from dataset</Trans>
+          {missing}
         </div>
       ) : (
         <div
@@ -569,30 +589,6 @@ function DetailRow({
       <span className="min-w-0 text-right text-sm font-medium text-[var(--pnrr-fg)]">
         {children}
       </span>
-    </div>
-  );
-}
-
-function SignalChip({
-  icon: Icon,
-  label,
-  tone,
-}: {
-  readonly icon: ElementType;
-  readonly label: string;
-  readonly tone: "red" | "blue";
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-2 border-2 px-3 py-2 text-sm font-black uppercase tracking-wide",
-        tone === "red"
-          ? "border-[var(--pnrr-red)] bg-[var(--pnrr-red)]/10 text-[var(--pnrr-red)]"
-          : "border-[var(--pnrr-blue)] bg-[var(--pnrr-blue)]/10 text-[var(--pnrr-blue)]",
-      )}
-    >
-      <Icon className="h-4 w-4 shrink-0" />
-      <span>{label}</span>
     </div>
   );
 }

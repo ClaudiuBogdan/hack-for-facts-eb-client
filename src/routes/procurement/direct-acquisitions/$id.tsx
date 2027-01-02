@@ -11,6 +11,7 @@ import type { ProcurementDirectPurchaseInitialData } from '@/features/procuremen
 import type { DirectPurchase } from '@/features/procurement/lib/direct-purchase-model'
 import { procurementDirectPurchaseKeys } from '@/features/procurement/lib/direct-purchase-keys'
 import { buildDirectPurchaseDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
+import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
 import { isPurchaseInSearch } from '@/features/procurement/lib/purchase-search-eligibility'
 
 type DirectPurchaseLoaderData = ProcurementDirectPurchaseInitialData & RecordUnread
@@ -18,16 +19,17 @@ type DirectPurchaseLoaderData = ProcurementDirectPurchaseInitialData & RecordUnr
 /**
  * A server render with every part read, under a known publication (D6). A
  * purchase with no context to read (`null`) is whole without one, and so is one
- * whose supplier's own page was not read.
+ * whose supplier's own page was not read. The context is the server's to read
+ * only while purchase pages are in search: otherwise the browser asks for it.
  */
 function isWholeRender(data: DirectPurchaseLoaderData | undefined): data is DirectPurchaseLoaderData & { readonly purchase: DirectPurchase } {
-  return Boolean(data?.purchase && !data.purchase.partial && data.context !== undefined && !data.context?.partial && data.disclosure)
+  return Boolean(data?.purchase && !data.purchase.partial && (data.context !== undefined || !PURCHASE_RECORDS_IN_SEARCH) && !data.context?.partial && data.disclosure)
 }
 
 /**
- * One direct purchase. The purchase, its context and the supplier's own page are read on the server
- * (kept there ten minutes, under a deadline — see
- * `procurement-direct-purchase-ssr.ts`) and seed the page's queries; on a
+ * One direct purchase. The purchase and the supplier's own page are read on the server
+ * (under a deadline — see `procurement-direct-purchase-ssr.ts`) and seed the
+ * page's queries; the browser asks for the context near its band. On a
  * client-side navigation the loader starts the purchase's read and returns at
  * once, so the page frame paints and fills in. A record SEAP does not have is
  * a 404 on the server, and the page's own verdict in the browser.

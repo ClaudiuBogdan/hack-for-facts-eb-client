@@ -191,7 +191,7 @@ function groupKeyOf(model: CompanyProfileModel, key: { readonly code: string | n
  */
 function markedGroup(model: CompanyProfileModel, presumedFirst: boolean): { readonly key: string | null; readonly presumed: boolean } {
   const view = model.assumedMain
-  if (presumedFirst && view.kind === 'assigned' && view.activity.resolved) {
+  if (presumedFirst && view.kind === 'assigned' && mainShownAsCurrent(view.activity) && view.activity.resolved) {
     return { key: groupKeyOf(model, view.activity.resolved), presumed: true }
   }
   const { selection } = model

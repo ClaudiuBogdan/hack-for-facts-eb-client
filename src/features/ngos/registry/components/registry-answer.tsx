@@ -12,6 +12,7 @@ import { formatNgoDate, formatNgoNumber, formatNgoShare } from '@/features/ngos/
 import type { RegistryRecord, RegistrySnapshot } from '../api'
 import type { NgoRegistrySummary } from '@/features/ngos/hub/registry-summary-types'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
+import { keepLanguage } from '@/lib/keep-language'
 import { cn } from '@/lib/utils'
 import {
   activeFilters,
@@ -358,8 +359,9 @@ export function RecordsTable({
                     <Link
                       // The organisation's one address: its admitted CUI's profile, else its registry number's.
                       {...(ngoProfileLink({ cui: row.organizationCui, registryNumber: row.registryNumber }) ?? { to: '/ngos/registry' })}
+                      search={keepLanguage as never}
                       className={cn('line-clamp-2 break-words font-medium hover:underline', closed ? 'text-muted-foreground' : 'text-foreground')}
-                      title={row.name}
+                      title={row.nameWithheld ? undefined : row.name}
                     >
                       {row.nameWithheld ? t`Nume în curs de verificare` : row.name}
                     </Link>

@@ -1,9 +1,11 @@
+import { t } from '@lingui/core/macro'
 import { buildCompanyProfileModel, type CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
+import { isPersonCode } from './buyer-links'
 import type { CategoryFigure } from './home-categories'
 import { DIRECT_COMPARABLE_FROM, type YearPoint } from './home-model'
 import type { CountyFigureRow, PartyYears } from './profile-model'
-import type { ProfilePeriod } from './profile-period'
+import { periodYear, type ProfilePeriod } from './profile-period'
 import type { ContractPicture, SupplierAwards } from './supplier-awards-model'
 
 export type { AwardPartner, ContractPicture } from './supplier-awards-model'
@@ -153,7 +155,6 @@ export interface SupplierView extends SupplierProfile {
   readonly counties: readonly CountyFigureRow[]
   readonly countiesRankedBy: 'value' | 'count'
   readonly countiesOf: 'direct' | 'contracts'
-  readonly categories: { readonly direct: readonly CategoryFigure[]; readonly contract: readonly CategoryFigure[] }
   /** The first year with any record since 2018. */
   readonly firstYear: number | null
 }
@@ -205,7 +206,6 @@ export function supplierView(profile: SupplierProfile, state: SupplierAwardsStat
     counties: byDirect ? directCounties : contracts.counties,
     countiesRankedBy: byDirect ? profile.directCountiesRankedBy : 'count',
     countiesOf: byDirect ? 'direct' : 'contracts',
-    categories: { direct: profile.directCategories, contract: contracts.categories },
     firstYear,
   }
 }
@@ -214,10 +214,25 @@ export function clientName(profile: Pick<SupplierProfile, 'names'>, cui: string)
   return profile.names.get(cui) ?? cui
 }
 
+/** The same as a list or a figure prints it: a person who buys is not named, nor is the code printed. */
+export function clientLabel(profile: Pick<SupplierProfile, 'names'>, cui: string): string {
+  return isPersonCode(cui) ? t`Cumpărător nepublicat` : clientName(profile, cui)
+}
+
 /** Any record in any year counted, or in the period shown (which may lie outside the years counted). */
 export function hasAnyRecord(profile: Pick<SupplierView, 'directYears' | 'contractYears'> & { readonly direct?: { readonly count: number | null }; readonly contracts?: { readonly count: number } }): boolean {
   if ((profile.direct?.count ?? 0) > 0 || (profile.contracts?.count ?? 0) > 0) return true
   return profile.directYears.some((point) => (point.count ?? 0) > 0) || profile.contractYears.some((point) => (point.count ?? 0) > 0)
+}
+
+/**
+ * The years whose number of awards is known: those read by year, and the page's own year from the period's count, the same
+ * count of the same days. Not for the last twelve months, the year in progress, or a year the first published day cuts.
+ */
+export function countedYearsOf({ period, awards, contractYears, contractYearsCovered }: Pick<SupplierView, 'period' | 'awards' | 'contractYears' | 'contractYearsCovered'>): readonly YearPoint[] {
+  const year = periodYear(period)
+  if (year === null || contractYearsCovered.has(year) || period.through !== null || awards === null || awards.clipped) return contractYears
+  return [...contractYears, { year, count: awards.picture.count, value: null }]
 }
 
 /** Whether the contract awards were counted for every year since 2018: only then can the page say a firm never won one. */
@@ -235,7 +250,7 @@ export function contractHistoryFrom(profile: Pick<SupplierView, 'contractYearsCo
 
 export function isEmptyYear(profile: SupplierView): boolean {
   // Contracts not read (yet, or at all) are not none, nor is a period partly before the floor: the year is not called empty.
-  return (profile.direct.count ?? 0) === 0 && profile.contracts.count === 0 && !profile.contractsUnavailable && !profile.awards?.clipped
+  return profile.direct.count === 0 && profile.contracts.count === 0 && !profile.contractsUnavailable && !profile.awards?.clipped
 }
 
 /** The contract clients to show, by number of awards read: authorities only (a person buyer has no page). */
@@ -275,16 +290,20 @@ export interface Seasonality {
 
 /** Fewer complete years with sales than this and a „typical year" is one year's accident. */
 const SEASON_YEARS = 2
+/** Fewer purchases a year than this, on average over those years, and one purchase makes a month „the largest". */
+const SEASON_PURCHASES = 24
 
 /**
  * When in the year the firm sells: for every complete year with direct-purchase money (2019 through `latest`), each
  * month's share of that year, then the mean of those shares — so a large year does not speak for the small ones.
  * A year is complete when SEAP's cutoff covers its December: in January, with SEAP complete through November, last
- * year is not; with no cutoff known, neither is `latest`. Null with fewer than two such years.
+ * year is not; with no cutoff known, neither is `latest`. Null with fewer than two such years, or with fewer than
+ * `SEASON_PURCHASES` a year on average; a month whose number is not given leaves the average unknown, not low.
  */
 export function seasonalityOf(months: readonly MonthFigure[], latest: number, cutoff: string | null): Seasonality | null {
   const through = cutoff ?? `${latest - 1}-12`
   const byYear = new Map<number, number[]>()
+  let purchases: number | null = 0
   for (const point of months) {
     const year = Number(point.month.slice(0, 4))
     const month = Number(point.month.slice(5, 7))
@@ -292,9 +311,10 @@ export function seasonalityOf(months: readonly MonthFigure[], latest: number, cu
     const row = byYear.get(year) ?? Array.from({ length: 12 }, () => 0)
     row[month - 1] = point.value ?? 0
     byYear.set(year, row)
+    purchases = purchases === null || point.count === null ? null : purchases + point.count
   }
   const years = [...byYear.keys()].sort((a, b) => a - b)
-  if (years.length < SEASON_YEARS) return null
+  if (years.length < SEASON_YEARS || (purchases !== null && purchases / years.length < SEASON_PURCHASES)) return null
   const shares = Array.from({ length: 12 }, (_, index) => {
     const parts = years.map((year) => {
       const row = byYear.get(year) ?? []

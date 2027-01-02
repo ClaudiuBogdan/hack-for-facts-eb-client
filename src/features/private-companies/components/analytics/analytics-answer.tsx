@@ -11,6 +11,7 @@ import { downloadMapDataCsv } from '@/lib/map-data-csv'
 import { quietImport } from '@/lib/quiet-chunk-load'
 import { cn } from '@/lib/utils'
 import type { CompanyAnalysisCohortMode } from '@/schemas/company-analytics'
+import { seriesUnfollowed } from '../../api/company-analytics-plan'
 import { useCompanyAnalysisSeries } from '../../hooks/use-company-analytics'
 import type { CompanyAnalyticsPageData } from '../../hooks/use-company-analytics-page'
 import { answerTabs, currentTab, withTab, type AnswerTab } from '../../lib/company-analytics-answer'
@@ -265,7 +266,9 @@ function YearsTable({ page }: { readonly page: CompanyAnalyticsPageData }) {
   if (!question || !live) return null
   const nonFilers = question.scope.filing === 'NOT_FILED'
   const partial = partialYears(live)
-  const toggle = nonFilers ? null : (
+  // One choice fits companies without a statement: it is offered only where the address asks for the other.
+  const unfollowed = seriesUnfollowed(question)
+  const toggle = nonFilers && !unfollowed ? null : (
     <IndicatorToggle<CompanyAnalysisCohortMode>
       label={t`Ce firme urmărește seria`}
       value={question.cohortMode}
@@ -277,8 +280,13 @@ function YearsTable({ page }: { readonly page: CompanyAnalyticsPageData }) {
       className="grid-flow-row sm:grid-flow-col"
     />
   )
-  if (nonFilers && question.cohortMode === 'REFERENCE_YEAR')
-    return <p className="py-6 text-sm text-muted-foreground">{t`Seria urmărește firmele selectate într-un an după situația lor din acel an: firmele fără situație nu au ce urmări. Alege „Firmele care îndeplinesc filtrele în fiecare an".`}</p>
+  if (unfollowed)
+    return (
+      <div>
+        {toggle}
+        <p className="py-6 text-sm text-muted-foreground">{t`Seria urmărește firmele selectate într-un an după situația lor din acel an: firmele fără situație nu au ce urmări. Alege „Firmele care îndeplinesc filtrele în fiecare an".`}</p>
+      </div>
+    )
   if (series.isError) return <HubLoadError onRetry={() => void series.refetch()} />
   const data = series.data
   const head = 'px-2 pb-2 text-right first:pl-0 last:pr-0'

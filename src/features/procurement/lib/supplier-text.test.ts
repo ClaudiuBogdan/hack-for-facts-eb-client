@@ -2,7 +2,19 @@ import { i18n } from '@lingui/core'
 import { describe, expect, it, vi } from 'vitest'
 import type { SupplierAwardsState, SupplierProfile } from './supplier-model'
 import type { ContractPicture } from './supplier-awards-model'
-import { clientsLede, contractsStateText, firstSaleText, headFacts, headLead, headSentence, noRowsText, partnersLede, steadyLede, whereLede } from './supplier-text'
+import {
+  clientsLede,
+  contractsStateText,
+  firstSaleText,
+  headFacts,
+  headLead,
+  headSentence,
+  noRowsText,
+  partnersLede,
+  steadyLede,
+  uncountedYearsText,
+  whereLede,
+} from './supplier-text'
 import { consortiumContracts, supplierAwards, supplierContracts, supplierProfile, supplierViewOf } from './supplier.fixture'
 import { recentPeriod, yearPeriod } from './profile-period.fixture'
 
@@ -33,19 +45,19 @@ describe('contractsStateText', () => {
 
 describe('headSentence', () => {
   it('says what the firm sold directly and won in the year', () => {
-    expect(headSentence(read({}))).toBe(`În 2025 a vândut direct de 4,8${NBSP}mil.${NBSP}lei, fără TVA, la 5 instituții și a câștigat 1 contract.`)
+    expect(headSentence(read({}))).toBe(`În 2025 a vândut direct de 4,8${NBSP}mil.${NBSP}lei, fără TVA, la 5 instituții și a câștigat 1 contract sau acord-cadru.`)
   })
 
   it('counts the awards won with others, when every award was read', () => {
     const profile = read({ period: yearPeriod(2024), direct: none }, consortiumContracts())
-    expect(headSentence(profile)).toBe('În 2024 a câștigat 16 contracte, 14 în asociere.')
+    expect(headSentence(profile)).toBe('În 2024 a câștigat 16 contracte și acorduri-cadru, 14 în asociere.')
     // Past the awards read the rest cannot be told apart.
-    expect(headSentence(read({ period: yearPeriod(2024), direct: none }, { ...consortiumContracts(), count: 400, scanned: 100, complete: false }))).toBe('În 2024 a câștigat 400 de contracte.')
+    expect(headSentence(read({ period: yearPeriod(2024), direct: none }, { ...consortiumContracts(), count: 400, scanned: 100, complete: false }))).toBe('În 2024 a câștigat 400 de contracte și acorduri-cadru.')
   })
 
   it('says when every award was won with others, or one', () => {
-    expect(headSentence(read({ period: yearPeriod(2024), direct: none }, { ...consortiumContracts(), together: 16 }))).toBe('În 2024 a câștigat 16 contracte, toate în asociere.')
-    expect(headSentence(read({ period: yearPeriod(2024), direct: none }, { ...consortiumContracts(), together: 1 }))).toBe('În 2024 a câștigat 16 contracte, unul în asociere.')
+    expect(headSentence(read({ period: yearPeriod(2024), direct: none }, { ...consortiumContracts(), together: 16 }))).toBe('În 2024 a câștigat 16 contracte și acorduri-cadru, toate în asociere.')
+    expect(headSentence(read({ period: yearPeriod(2024), direct: none }, { ...consortiumContracts(), together: 1 }))).toBe('În 2024 a câștigat 16 contracte și acorduri-cadru, unul în asociere.')
   })
 
   it('says a period partly before the floor with none of its published awards, never that the firm sold nothing', () => {
@@ -66,7 +78,7 @@ describe('headSentence', () => {
       'Nu apare în achizițiile directe (SEAP) din 2018 încoace, nici în contractele atribuite numărate din 2021.',
     )
     // A period with an award outside the years counted is never one without records.
-    expect(headSentence(supplierViewOf({ direct: none, directYears: [] }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 2 }), { years: [] }) }))).toBe('În 2025 a câștigat 2 contracte.')
+    expect(headSentence(supplierViewOf({ direct: none, directYears: [] }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 2 }), { years: [] }) }))).toBe('În 2025 a câștigat 2 contracte și acorduri-cadru.')
   })
 
   it('says contract awards not read as they stand, beside the direct purchases', () => {
@@ -103,18 +115,18 @@ describe('clientsLede', () => {
 
   it('reads a firm that sells only through contracts by its awards', () => {
     const profile = read({ direct: none, directClients: { rankedBy: 'value', rows: [] }, weights: new Map() }, consortiumContracts())
-    expect(clientsLede(profile)).toBe('Compania Regională de Apă Bacău SA i-a atribuit 11 contracte în 2025, cele mai multe.')
+    expect(clientsLede(profile)).toBe('Compania Regională de Apă Bacău SA i-a atribuit 11 contracte și acorduri-cadru în 2025, cele mai multe.')
   })
 
   it('says a ranking of the largest awards as such', () => {
     const profile = read({ direct: none, directClients: { rankedBy: 'value', rows: [] }, weights: new Map() }, { ...consortiumContracts(), count: 400, scanned: 100, complete: false })
-    expect(clientsLede(profile)).toBe('Dintre cele mai mari 100 de contracte din 2025, Compania Regională de Apă Bacău SA i-a atribuit 11 contracte.')
+    expect(clientsLede(profile)).toBe('Dintre cele mai mari 100 de contracte și acorduri-cadru din 2025, Compania Regională de Apă Bacău SA i-a atribuit 11 contracte și acorduri-cadru.')
   })
 
   it('says „all" of one client only when its awards are every award of the period', () => {
     const one = { ...consortiumContracts(), count: 3, scanned: 3, clients: [{ code: '2665900', label: 'Compania Regională de Apă Bacău SA', authority: true, count: 2, share: 2 / 3 }] }
     const profile = read({ direct: none, directClients: { rankedBy: 'value', rows: [] }, weights: new Map() }, one)
-    expect(clientsLede(profile)).toBe('Compania Regională de Apă Bacău SA i-a atribuit 2 contracte în 2025.')
+    expect(clientsLede(profile)).toBe('Compania Regională de Apă Bacău SA i-a atribuit 2 contracte și acorduri-cadru în 2025.')
   })
 
   it('says nothing of a weight under a tenth', () => {
@@ -185,21 +197,33 @@ describe('whereLede', () => {
 describe('partnersLede', () => {
   it('counts the awards won in a consortium and names the partner seen most', () => {
     expect(partnersLede(read({ period: yearPeriod(2024) }, consortiumContracts()))).toBe(
-      '14 din cele 16 contracte din 2024 au fost câștigate împreună cu alți câștigători, în asociere. Cel mai des, cu Dexamart: 6 contracte.',
+      '14 din cele 16 au fost câștigate împreună cu alți câștigători, în asociere. Cel mai des, cu Dexamart: de 6 ori.',
     )
     expect(partnersLede(read({}))).toBeNull()
+    expect(partnersLede(read({}, { ...consortiumContracts(), together: 16 }))).toContain('Toate cele 16 au fost câștigate împreună cu alți câștigători, în asociere.')
+  })
+
+  it('counts its partners’ shared awards by times, whatever kind each is', () => {
+    const [partner] = consortiumContracts().partners
+    const once = { ...consortiumContracts(), partners: ['1', '2'].map((key) => ({ ...partner!, key, contracts: 1 })) }
+    expect(partnersLede(read({}, once))).toContain('Partenerii cu cod fiscal sunt 2 firme, fiecare o singură dată.')
+    // A foreign partner has no Romanian code: it is not counted among those with one.
+    const foreign = { ...partner!, key: 'foreign:TR:ANKARA YAPI A.S.', link: null, contracts: 1 }
+    expect(partnersLede(read({}, { ...once, partners: [...once.partners, foreign] }))).toContain('Partenerii cu cod fiscal sunt 2 firme, fiecare o singură dată.')
+    expect(partnersLede(read({}, { ...once, partners: [once.partners[0]!, foreign] }))).not.toContain('cod fiscal')
+    expect(partnersLede(read({}, { ...consortiumContracts(), partners: [{ ...partner!, contracts: 25 }] }))).toContain('Cel mai des, cu Dexamart: de 25 de ori.')
   })
 
   it('says the read covered only the largest awards', () => {
     const profile = read({ period: yearPeriod(2024) }, { ...consortiumContracts(), count: 400, scanned: 100, complete: false })
-    expect(partnersLede(profile)).toContain('Dintre cele mai mari 100 de contracte din 2024, 14 au fost câștigate împreună cu alți câștigători')
+    expect(partnersLede(profile)).toContain('Dintre cele mai mari 100 de contracte și acorduri-cadru din 2024, 14 au fost câștigate împreună cu alți câștigători')
   })
 
   it('says one award in the singular', () => {
     const one = (overrides: Partial<ContractPicture>) => partnersLede(read({ period: yearPeriod(2025) }, { ...consortiumContracts(), together: 1, ...overrides }))
-    expect(one({ count: 137, scanned: 100, complete: false })).toContain('Dintre cele mai mari 100 de contracte din 2025, unul a fost câștigat împreună cu alți câștigători, în asociere.')
-    expect(one({})).toContain('Unul din cele 16 contracte din 2025 a fost câștigat împreună cu alți câștigători, în asociere.')
-    expect(one({ count: 1, scanned: 1 })).toContain('Singurul contract din 2025 a fost câștigat împreună cu alți câștigători, în asociere.')
+    expect(one({ count: 137, scanned: 100, complete: false })).toContain('Dintre cele mai mari 100 de contracte și acorduri-cadru din 2025, unul a fost câștigat împreună cu alți câștigători, în asociere.')
+    expect(one({})).toContain('Unul din cele 16 a fost câștigat împreună cu alți câștigători, în asociere.')
+    expect(one({ count: 1, scanned: 1 })).toContain('Singurul contract sau acord-cadru din 2025 a fost câștigat împreună cu alți câștigători, în asociere.')
   })
 })
 
@@ -214,6 +238,7 @@ describe('headFacts', () => {
   it('names the figures the head’s sentence writes, in its words and order: the money, the institutions, the contracts', () => {
     const view = read({})
     const facts = headFacts(view)
+    expect(facts[2]?.text).toBe('1 contract sau acord-cadru')
     expect(facts.map((fact) => fact.kind)).toEqual(['direct', 'buyers', 'contracts'])
     // Each is found in the sentence as written, in that order: the page puts its link on those words.
     const sentence = headSentence(view)
@@ -268,5 +293,19 @@ describe('firstSaleText', () => {
     expect(firstSaleText(2021, covered)).toBe('2021')
     expect(firstSaleText(2019, new Set([2021, 2022]))).toBe('2019 sau mai devreme')
     expect(firstSaleText(2018, covered)).toBe('2018 sau mai devreme')
+  })
+})
+
+describe('the years without a count of contracts', () => {
+  const said = (floor: string | null, counted: readonly number[]) => uncountedYearsText({ awardsFloor: floor, contractYearsCovered: new Set(counted) }, [2018, 2019, 2020, 2021])
+
+  it('says a published year the page did not count as not counted here, never as not published', () => {
+    expect(said('2018-01-01', [2020, 2021])).toBe('numărul contractelor nu e afișat aici')
+    expect(said(null, [2021])).toBe('numărul contractelor nu e afișat aici')
+  })
+
+  it('says not published only before the first day published, and both where both are', () => {
+    expect(said('2020-01-01', [2020, 2021])).toBe('contracte nepublicate')
+    expect(said('2020-01-01', [2021])).toBe('contracte nepublicate sau al căror număr nu e afișat aici')
   })
 })

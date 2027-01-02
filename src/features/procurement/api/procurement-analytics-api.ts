@@ -231,16 +231,18 @@ export async function readContractTabFigures(awards: Scope, frameworks: Scope, b
   return (key: 'awards' | 'frameworks') => ({ now: figuresOf(raw[key]), before: null })
 }
 
-/** A rejected input on one non-null GraphQL field can erase both results.
- * Recover only its sibling, never a stale build or a transport, quota or auth failure.
+/** A rejected input on one non-null GraphQL field can erase the request's other results.
+ * Recover only those, never after a stale build or a transport, quota or auth failure.
  */
-export function canRecoverContractTab(error: unknown, tab: 'awards' | 'frameworks'): boolean {
+function refusedOnlyIn(error: unknown, alias: string): boolean {
   if (!(error instanceof GraphQLRequestError) || error.timedOut || isStaleBuild(error) || !error.graphQLErrors.length) return false
-  const sibling = tab === 'awards' ? 'frameworks' : 'awards'
-  return error.graphQLErrors.every((entry) => entry.path?.[0] === sibling && ['INVALID_INPUT', 'BAD_USER_INPUT', 'NOT_FOUND'].includes(String(entry.extensions?.code)))
+  return error.graphQLErrors.every((entry) => entry.path?.[0] === alias && ['INVALID_INPUT', 'BAD_USER_INPUT', 'NOT_FOUND'].includes(String(entry.extensions?.code)))
 }
 
+export const canRecoverContractTab = (error: unknown, tab: 'awards' | 'frameworks'): boolean => refusedOnlyIn(error, tab === 'awards' ? 'frameworks' : 'awards')
+
 const concentrationSchema = z.array(z.object({ supplierCount: z.number().nullable(), top1Share: decimal, top5Share: decimal, meta: z.object({ disclosureKey: z.string().nullish() }).nullish() }))
+const CONCENTRATION_FIELDS = 'supplierCount top1Share top5Share meta { disclosureKey }'
 
 export interface Concentration {
   readonly firms: number | null
@@ -255,11 +257,15 @@ export async function readConcentration(scope: Scope, basis: 'count' | 'value', 
   if (scope.grain === 'direct_acquisition' && !(await daSupplierReads()).figures) return { firms: null, top1: null, top5: null, unavailable: true }
   const raw = await graphqlQuery<Record<string, unknown>>(
     // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
-    `query AnalyticsConcentration($s: ProcurementAnalysisScopeInput, $basis: ProcurementConcentrationBasis, $build: String) { c: procurementConcentration(scope: $s, basis: $basis, build: $build) { supplierCount top1Share top5Share meta { disclosureKey } } }`,
+    `query AnalyticsConcentration($s: ProcurementAnalysisScopeInput, $basis: ProcurementConcentrationBasis, $build: String) { c: procurementConcentration(scope: $s, basis: $basis, build: $build) { ${CONCENTRATION_FIELDS} } }`,
     { s: scope, basis, build },
     { operationName: 'AnalyticsConcentration', signal },
   )
-  const block = concentrationSchema.parse(raw.c)[0]
+  return concentrationOf(raw.c, scope, disclosure)
+}
+
+function concentrationOf(raw: unknown, scope: Scope, disclosure: string | null): Concentration | null {
+  const block = concentrationSchema.parse(raw)[0]
   assertDirectServed(scope, disclosure, [block])
   return block ? { firms: block.supplierCount, top1: block.top1Share, top5: block.top5Share } : null
 }
@@ -274,6 +280,8 @@ const breakdownSchema = z.array(
     meta: z.object({ disclosureKey: z.string().nullable().optional() }).nullable().optional(),
   }),
 )
+
+const BREAKDOWN_FIELDS = 'rankedBy valueWithheldAssociationSum buckets { key kind displayKind displayName recordCount withValueCount valueSum shareOfScope } meta { disclosureKey }'
 
 export interface Bucket {
   readonly key: string | null
@@ -326,11 +334,15 @@ export async function readRanking(
   }
   const raw = await graphqlQuery<Record<string, unknown>>(
     // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
-    `query AnalyticsRanking($s: ProcurementAnalysisScopeInput, $dimension: ProcurementBreakdownDimension!, $topN: Int, $rankBy: ProcurementRankBy, $build: String) { r: procurementBreakdown(scope: $s, dimension: $dimension, topN: $topN, rankBy: $rankBy, build: $build) { rankedBy valueWithheldAssociationSum buckets { key kind displayKind displayName recordCount withValueCount valueSum shareOfScope } meta { disclosureKey } } }`,
+    `query AnalyticsRanking($s: ProcurementAnalysisScopeInput, $dimension: ProcurementBreakdownDimension!, $topN: Int, $rankBy: ProcurementRankBy, $build: String) { r: procurementBreakdown(scope: $s, dimension: $dimension, topN: $topN, rankBy: $rankBy, build: $build) { ${BREAKDOWN_FIELDS} } }`,
     { s: scope, dimension, topN, rankBy, build },
     { operationName: 'AnalyticsRanking', signal },
   )
-  const block = breakdownSchema.parse(raw.r)[0]
+  return rankingOf(raw.r, scope, dimension, disclosure)
+}
+
+function rankingOf(raw: unknown, scope: Scope, dimension: Dimension, disclosure: string | null): Ranking {
+  const block = breakdownSchema.parse(raw)[0]
   // D6: a direct-purchase answer is kept only under the state it was served under; so is a contract supplier ranking that
   // names a firm (owner, 28 November 2026). An empty or groups-only one (an abstention, the reserved groups) names no one.
   const namesFirms = scope.grain !== 'direct_acquisition' && dimension === 'supplier' && (block?.buckets ?? []).some((bucket) => bucket.kind === 'top' && bucket.key !== null && caReservedSupplierBucket(bucket) === null)
@@ -342,6 +354,73 @@ export async function readRanking(
   // The joint awards' money said once: a ranking that carries the `joint` group needs no separate consortium row.
   const joint = scope.grain !== 'direct_acquisition' && dimension === 'supplier' && scrubbed.some((bucket) => caReservedSupplierBucket(bucket) === 'joint')
   return { dimension, rankedBy: block?.rankedBy === 'value' ? 'value' : 'count', buckets: scrubbed, withheld: joint ? null : (block?.valueWithheldAssociationSum ?? null) }
+}
+
+/**
+ * Direct purchases' ranking by supplier and their concentration, which the API reads from one grouping: wanted in the
+ * same turn, they go in one request; wanted alone (a longer list, a retry), each goes as its own. A part the request
+ * lost for the other's sake (that one refused, or left by its reader) is read alone.
+ */
+export function supplierReads(scope: Scope, topN: number, rankBy: 'count' | 'value', build: string | null, disclosure: string | null) {
+  type Part = 'r' | 'c'
+  type Raw = Record<string, unknown>
+  interface Turn {
+    readonly signals: Map<Part, AbortSignal>
+    raw: Promise<Raw | null> | null
+  }
+  let turn: Turn | null = null
+  /** Both parts in one request, until either's reader leaves; null where each part reads alone: a reader left, or suppliers' figures are not served (each says so itself). */
+  const together = async (signals: readonly AbortSignal[]): Promise<Raw | null> => {
+    const { figures } = await daSupplierReads()
+    if (!figures || signals.some((signal) => signal.aborted)) return null
+    const left = new AbortController()
+    let leave = (_event: Event) => {}
+    // One reader leaving ends the request, and the part still wanted reads alone. All leaving at once (a render's
+    // deadline) is no departure: the request then fails as a read alone does. Whichever comes first counts.
+    const departure = new Promise<null>((resolve) => {
+      leave = (event) => {
+        if (signals.some((signal) => !signal.aborted)) resolve(null)
+        left.abort((event.target as AbortSignal).reason)
+      }
+    })
+    for (const signal of signals) signal.addEventListener('abort', leave, { once: true })
+    const request = graphqlQuery<Raw>(
+      // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
+      `query AnalyticsSuppliers($s: ProcurementAnalysisScopeInput, $topN: Int, $rankBy: ProcurementRankBy, $basis: ProcurementConcentrationBasis, $build: String) { r: procurementBreakdown(scope: $s, dimension: supplier, topN: $topN, rankBy: $rankBy, build: $build) { ${BREAKDOWN_FIELDS} } c: procurementConcentration(scope: $s, basis: $basis, build: $build) { ${CONCENTRATION_FIELDS} } }`,
+      { s: scope, topN, rankBy, basis: rankBy, build },
+      { operationName: 'AnalyticsSuppliers', signal: left.signal },
+    )
+    try {
+      return await Promise.race([request, departure])
+    } finally {
+      for (const signal of signals) signal.removeEventListener('abort', leave)
+    }
+  }
+  const read = async <T>(part: Part, signal: AbortSignal, readAlone: () => Promise<T>, answerOf: (raw: Raw) => T): Promise<T> => {
+    const alone = () => {
+      signal.throwIfAborted()
+      return readAlone()
+    }
+    // The same part asked again in one turn is a read of its own.
+    if (turn?.signals.has(part)) return alone()
+    const mine = (turn ??= { signals: new Map(), raw: null })
+    mine.signals.set(part, signal)
+    // The page asks for both at once: once this turn is over, the other part is here or is not wanted.
+    await Promise.resolve()
+    if (turn === mine) turn = null
+    if (mine.signals.size < 2) return alone()
+    mine.raw ??= together([...mine.signals.values()])
+    const raw = await mine.raw.catch((error: unknown) => {
+      if (refusedOnlyIn(error, part === 'r' ? 'c' : 'r')) return null
+      throw error
+    })
+    return raw === null ? alone() : answerOf(raw)
+  }
+  return {
+    ranking: (signal: AbortSignal) =>
+      read('r', signal, () => readRanking(scope, 'supplier', topN, rankBy, build, signal, disclosure), (raw) => rankingOf(raw.r, scope, 'supplier', disclosure)),
+    concentration: (signal: AbortSignal) => read('c', signal, () => readConcentration(scope, rankBy, build, signal, disclosure), (raw) => concentrationOf(raw.c, scope, disclosure)),
+  }
 }
 
 const seriesSchema = z.array(z.object({ points: z.array(z.object({ bucket: z.string(), value: decimal })).nullable(), meta: z.object({ disclosureKey: z.string().nullish() }).nullish() }))
@@ -749,15 +828,16 @@ export function planAnswer(query: Query, cutoffs: AnalyticsCutoff | null, option
   const topN = perResident ? 50 : dimension === 'buyerSiruta' || dimension === 'supplierSiruta' ? Math.min(options.topN, 100) : options.topN
   const supplierFixed = Boolean(query.filters.furnizor)
   const bucket = group.axis === 'timp' ? group.bucket : null
+  const suppliers = now && population.cutoff === 'direct' && dimension === 'supplier' && !supplierFixed ? supplierReads(now, topN, rankBy, build, cutoffs?.disclosure ?? null) : null
   return {
     period,
     scopes: { now, before, years: yearsScope },
     supplierFixed,
     dimension,
     figures: { key: procurementAnalyticsKeys.figures(now!, before, kept), enabled: now !== null, read: (signal) => readFigures(now!, before, build, signal, cutoffs?.disclosure ?? null) },
-    concentration: { key: procurementAnalyticsKeys.concentration(now!, rankBy, kept), enabled: now !== null && !supplierFixed, read: (signal) => readConcentration(now!, rankBy, build, signal, cutoffs?.disclosure ?? null) },
+    concentration: { key: procurementAnalyticsKeys.concentration(now!, rankBy, kept), enabled: now !== null && !supplierFixed, read: (signal) => suppliers?.concentration(signal) ?? readConcentration(now!, rankBy, build, signal, cutoffs?.disclosure ?? null) },
     // A contract supplier ranking names firms under D6 too (owner, 28 November 2026): kept under the publication as well as the build.
-    ranking: { key: procurementAnalyticsKeys.ranking(now!, dimension, topN, rankBy, dimension === 'supplier' && population.cutoff !== 'direct' && kept !== null ? `${kept}|${cutoffs?.disclosure ?? 'unknown'}` : kept), enabled: now !== null && dimension !== null, read: (signal) => readRanking(now!, dimension!, topN, rankBy, build, signal, cutoffs?.disclosure ?? null) },
+    ranking: { key: procurementAnalyticsKeys.ranking(now!, dimension, topN, rankBy, dimension === 'supplier' && population.cutoff !== 'direct' && kept !== null ? `${kept}|${cutoffs?.disclosure ?? 'unknown'}` : kept), enabled: now !== null && dimension !== null, read: (signal) => suppliers?.ranking(signal) ?? readRanking(now!, dimension!, topN, rankBy, build, signal, cutoffs?.disclosure ?? null) },
     series: { key: procurementAnalyticsKeys.series(now!, bucket, moneyAllowed, kept), enabled: now !== null && bucket !== null, read: (signal) => readSeries(now!, bucket ?? 'month', moneyAllowed, build, signal, cutoffs?.disclosure ?? null) },
     years: { key: procurementAnalyticsKeys.years(yearsScope, moneyAllowed, kept), enabled: yearsScope !== null && options.years, read: (signal) => readSeries(yearsScope!, 'year', moneyAllowed, build, signal, cutoffs?.disclosure ?? null) },
   }

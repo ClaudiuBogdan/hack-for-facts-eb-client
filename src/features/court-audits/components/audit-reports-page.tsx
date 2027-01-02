@@ -1,17 +1,21 @@
-import { plural, t } from '@lingui/core/macro'
-import { useHydrated } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
+import { t } from '@lingui/core/macro'
+import { Link, useHydrated } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuthScope, useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
+import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Button } from '@/components/ui/button'
-import { ChoiceSelect } from '@/components/ui/choice-select'
 import { Pagination } from '@/components/ui/pagination'
+import { CornerTicks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import type { SupportedLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { PAGE_SIZE, reportsQuery } from '../api/reports'
-import { auditTypeLabel } from '../model'
-import { AUDIT_TYPES, FIRST_YEAR, auditCounties, auditSearchSchema, type AuditSearch } from '../search'
-import { CatalogueNotes, ReportList } from './report-list'
+import { PAGE_SIZE, reportsQuery, type AuditPage } from '../api/reports'
+import { reportCount } from '../model'
+import { canSearch, type AuditSearch } from '../search'
+import { AuditSearchBar, KindTiles } from './audit-filters'
+import { ReportList } from './report-list'
+import { CatalogueNotes, RING } from './report-parts'
 
 type PageProps = {
   readonly search: AuditSearch
@@ -20,42 +24,47 @@ type PageProps = {
   readonly onChange: (patch: AuditSearch) => void
 }
 
-const ALL = 'all'
+const NO_FILTERS: AuditSearch = { q: undefined, kind: undefined, year: undefined, county: undefined, page: undefined }
 
-function Filters({ search, lastYear, onChange }: Pick<PageProps, 'search' | 'onChange'> & { readonly lastYear: number }) {
-  const years = Array.from({ length: lastYear - FIRST_YEAR + 1 }, (_, index) => String(lastYear - index))
-  // A later year from the address is offered too, so that no filter works unseen.
-  if (search.year && search.year > lastYear) years.unshift(String(search.year))
-  const fields = [
-    { key: 'type', label: t`Tipul auditului`, all: t`Toate tipurile`, options: AUDIT_TYPES.map(value => ({ value, label: auditTypeLabel(value) })) },
-    { key: 'year', label: t`An`, all: t`Toți anii`, options: years.map(value => ({ value, label: value })) },
-    { key: 'county', label: t`Județ`, all: t`Toate județele`, options: auditCounties() },
-    { key: 'followUp', label: t`Etapă`, all: t`Ambele etape`, options: [
-      { value: 'false', label: t`Audituri inițiale` },
-      { value: 'true', label: t`Verificări ale măsurilor` },
-    ] },
-  ] as const
+/** The page's head: what the list is, the day it was read, and the way in. */
+function Head({ data, search, locale, cleared, onChange }: Omit<PageProps, 'serverFailed'> & { readonly data: AuditPage | undefined; readonly cleared: number }) {
+  const lastYear = Number((data?.catalogueReadOn ?? new Date().toISOString()).slice(0, 4))
   return (
-    <div className="grid gap-3 bg-background py-3 sm:grid-cols-2 lg:sticky lg:top-0 lg:z-10 lg:grid-cols-4">
-      {fields.map(({ key, label, all, options }) => (
-        <div key={key} className="min-w-0 space-y-1 text-sm font-medium">
-          <span aria-hidden="true">{label}</span>
-          <ChoiceSelect
-            label={label}
-            triggerClassName="h-11 w-full lg:h-9"
-            value={String(search[key] ?? ALL)}
-            groups={[{ options: [{ value: ALL, label: all }, ...options] }]}
-            onChange={value => onChange({ ...auditSearchSchema.parse({ [key]: value === ALL ? undefined : value }), page: undefined })}
-          />
+    <section aria-labelledby="audit-reports-title" className="relative overflow-x-clip border-b">
+      <TwoLayerLattice idPrefix="audit-reports" />
+      <RuledFrame className="py-4 sm:py-10">
+        <CornerTicks />
+        <div className="flex min-h-11 items-center justify-between gap-4 text-sm text-muted-foreground sm:min-h-5">
+          <p className="hidden sm:block">
+            <Link to="/public-institutions" search={locale === 'en' ? { lang: 'en' } : {}} className={cn(RING, 'transition-colors hover:text-foreground')}>{t`Instituții publice`}</Link>
+            <span aria-hidden="true"> / </span>
+            <span className="text-foreground">{t`Rapoarte de audit`}</span>
+          </p>
+          {data ? <CatalogueNotes readOn={data.catalogueReadOn} locale={locale} /> : null}
         </div>
-      ))}
-    </div>
+        <h1 id="audit-reports-title" className="mt-1 text-[1.75rem] font-extrabold leading-[1.02] tracking-tighter sm:mt-6 sm:text-5xl">
+          {t`Rapoartele Curții de Conturi`}
+        </h1>
+        <p className="mb-4 mt-2 max-w-3xl text-sm text-muted-foreground sm:mb-7 sm:mt-3 sm:text-lg">
+          {t`Caută primăria, spitalul sau compania ta de apă și deschide raportul de audit.`}
+        </p>
+        {/* Anew after „Șterge filtrele" and on the way back, so that words typed just before are not searched for after all. */}
+        <AuditSearchBar key={cleared} search={search} lastYear={lastYear} onChange={onChange} />
+      </RuledFrame>
+    </section>
   )
 }
 
 export function AuditReportsPage({ search, locale, serverFailed, onChange }: PageProps) {
-  const { type, year, county, followUp, page: requested = 1 } = search
-  const filters = { type, year, county, followUp }
+  // Named one by one: the address may hold keys that are not this page's.
+  const { page: requested = 1, q, kind, year, county } = search
+  const filters = { q, kind, year, county }
+  const [cleared, setCleared] = useState(0)
+  useEffect(() => {
+    const anew = () => setCleared(times => times + 1)
+    window.addEventListener('popstate', anew)
+    return () => window.removeEventListener('popstate', anew)
+  }, [])
   const held = useHoldLaterPage(requested > 1)
   const scope = useAuthScope()
   const hydrated = useHydrated()
@@ -72,42 +81,64 @@ export function AuditReportsPage({ search, locale, serverFailed, onChange }: Pag
   const gate = usePagingGate({ hasMore: data !== undefined && data.total > PAGE_SIZE, error: asked.error })
   // The server's failure counts until the browser reads for itself.
   const failed = query.isError || (!data && serverFailed && !hydrated)
-  const lastYear = Number((data?.catalogueReadOn ?? new Date().toISOString()).slice(0, 4))
+  const filtered = canSearch(q) || Boolean(kind ?? year ?? county)
+  const busy = query.isPlaceholderData
+  // Every filter starts a new list, at its first page.
+  const filter = (patch: AuditSearch) => onChange({ ...patch, page: undefined })
+  const summary = useRef<HTMLParagraphElement>(null)
+  // The pressed button is off while the next page is read, which drops the keyboard's place: it goes to the list's summary.
+  const turnTo = (next: number | undefined) => {
+    onChange({ page: next })
+    summary.current?.focus({ preventScroll: true })
+  }
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t`Rapoarte de audit ale Curții de Conturi`}</h1>
-      {data ? <CatalogueNotes readOn={data.catalogueReadOn} locale={locale} more={t`Cele mai multe rapoarte din listă sunt din 2023 încoace.`} /> : null}
-      <Filters search={search} lastYear={lastYear} onChange={onChange} />
-      {county ? <p className="text-sm text-muted-foreground">{t`Unele rapoarte nu au județ în catalog și nu apar când alegi un județ.`}</p> : null}
-      {failed ? (
-        <div role="status" className="space-y-3 text-sm">
-          <p>{t`Rapoartele de audit nu se pot citi acum.`}</p>
-          <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>{t`Încearcă din nou`}</Button>
+    <>
+      <Head data={data} search={search} locale={locale} cleared={cleared} onChange={filter} />
+      <RuledFrame className="py-4 sm:py-7">
+        <div aria-busy={busy} className={cn('transition-opacity', busy && 'opacity-60')}>
+          <KindTiles kind={kind} counts={failed ? undefined : data?.counts} locale={locale} onChange={filter} />
         </div>
-      ) : !data ? (
-        <p role="status" aria-busy="true" className="py-4 text-sm">{t`Se citesc rapoartele…`}</p>
-      ) : (
-        <div aria-busy={query.isPlaceholderData} className={cn('space-y-4', query.isPlaceholderData && 'opacity-60')}>
-          <p role="status" className="font-semibold tabular-nums">
-            {plural(data.total, { one: '# raport', few: '# rapoarte', other: '# de rapoarte' })}
-          </p>
-          {data.total === 0 && (
-            <div className="space-y-3 text-sm">
-              <p>{t`Niciun raport din listă nu corespunde filtrelor alese.`}</p>
-              <Button variant="outline" onClick={() => onChange({ year: undefined, county: undefined, type: undefined, followUp: undefined, page: undefined })}>
-                {t`Șterge filtrele`}
-              </Button>
+        {failed ? (
+          <div role="status" className="space-y-3 py-8 text-sm">
+            <p>{t`Rapoartele de audit nu se pot citi acum.`}</p>
+            <Button variant="outline" className="min-h-11 sm:min-h-9" disabled={query.isFetching} onClick={() => void query.refetch()}>{t`Încearcă din nou`}</Button>
+          </div>
+        ) : !data ? (
+          <div role="status" aria-busy="true" className="mt-4 divide-y border-y sm:mt-16">
+            <span className="sr-only">{t`Se citesc rapoartele…`}</span>
+            {Array.from({ length: 6 }, (_, index) => <div key={index} className="py-5"><div className="h-8 animate-pulse bg-muted" /></div>)}
+          </div>
+        ) : (
+          <div aria-busy={busy} className={cn('mt-3 transition-opacity sm:mt-7', busy && 'opacity-60')}>
+            <div className="mb-2 text-sm">
+              <div className="flex min-h-11 items-center justify-between gap-4 sm:min-h-6">
+                <p ref={summary} role="status" tabIndex={-1} className="outline-none">
+                  <span className="font-semibold tabular-nums">{data.total > 0 ? reportCount(data.total) : t`Niciun raport`}</span>
+                  {data.total > 1 ? <span className="text-muted-foreground max-sm:sr-only">{t`, cele mai noi primele`}</span> : null}
+                </p>
+                {filtered ? (
+                  <button type="button" onClick={() => { setCleared(times => times + 1); filter(NO_FILTERS) }} className={cn(RING, 'min-h-11 font-medium underline underline-offset-4 transition-colors hover:text-primary sm:min-h-0')}>
+                    {t`Șterge filtrele`}
+                  </button>
+                ) : null}
+              </div>
+              {county ? <p className="text-xs text-muted-foreground">{t`Unele rapoarte nu au județ în catalog și nu apar când alegi un județ.`}</p> : null}
             </div>
-          )}
-          {data.total > 0 && !data.items.length && (
-            <Button variant="outline" onClick={() => onChange({ page: 1 })}>{t`Înapoi la prima pagină`}</Button>
-          )}
-          <ReportList reports={data.items} locale={locale} />
-          {data.total > PAGE_SIZE && data.items.length > 0 && (
-            <Pagination key={data.page} currentPage={data.page} pageSize={PAGE_SIZE} totalCount={data.total} gate={gate} onPageChange={page => onChange({ page })} />
-          )}
-        </div>
-      )}
-    </div>
+            {data.items.length > 0 ? <ReportList reports={data.items} locale={locale} /> : data.total > 0 ? (
+              <Button variant="outline" className="min-h-11 sm:min-h-9" onClick={() => turnTo(undefined)}>{t`Înapoi la prima pagină`}</Button>
+            ) : (
+              <p className="max-w-3xl border-y py-8 text-sm text-muted-foreground">
+                {t`Lipsa unui raport nu înseamnă că instituția nu a fost auditată. Nu toate rapoartele din catalogul online al Curții de Conturi apar aici.`}
+              </p>
+            )}
+            {data.total > PAGE_SIZE && data.items.length > 0 ? (
+              <div className="mt-4">
+                <Pagination currentPage={data.page} pageSize={PAGE_SIZE} totalCount={data.total} gate={gate} isLoading={busy} onPageChange={turnTo} />
+              </div>
+            ) : null}
+          </div>
+        )}
+      </RuledFrame>
+    </>
   )
 }

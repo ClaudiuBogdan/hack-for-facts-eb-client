@@ -8,7 +8,7 @@ import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 export const Route = createFileRoute('/audit-reports')({
   ssr: true,
   validateSearch: auditSearchSchema,
-  loaderDeps: ({ search: { type, county, year, followUp } }) => ({ type, county, year, followUp }),
+  loaderDeps: ({ search: { q, kind, county, year } }) => ({ q, kind, county, year }),
   loader: async ({ context, deps }) => {
     if (!import.meta.env.SSR || !shouldBlockLoaderForSsr()) return { failed: false }
     // Only the public first page goes into the document, even on a link to a later page.
@@ -25,7 +25,7 @@ export const Route = createFileRoute('/audit-reports')({
     return {
       meta: [
         { title: `${translator._(msg`Rapoarte de audit ale Curții de Conturi`)} — Transparenta.eu` },
-        { name: 'description', content: translator._(msg`Caută rapoarte de audit și verificări ale măsurilor după tipul auditului, an și județ.`) },
+        { name: 'description', content: translator._(msg`Caută rapoartele de audit ale Curții de Conturi după instituție, județ, an și felul verificării.`) },
         { name: 'robots', content: 'noindex,follow' },
       ],
     }

@@ -175,6 +175,19 @@ describe('the Comisii list, chamber by chamber', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('does not say that no committee matches while one chamber’s list is missing', async () => {
+    // Every joint committee of 2024 is in the Senate's list, and that is the read that failed.
+    state.failing.add('senat')
+    show({ tip: 'joint' })
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByText('Comisiile Senatului nu au putut fi încărcate')).toBeInTheDocument()
+    expect(screen.queryByText('Nicio comisie nu corespunde filtrelor')).not.toBeInTheDocument()
+
+    state.failing.clear()
+    fireEvent.click(within(alert).getByRole('button', { name: 'Reîncearcă' }))
+    await waitFor(() => expect(committeeLinks()).toHaveLength(10))
+  })
+
   it('says a failed read is not an empty list', async () => {
     state.failing.add('directory')
     show({ legislatura: 'all' })

@@ -32,6 +32,9 @@ import { ActReadingBar } from './act-reading-bar'
 import { ActReadingLayout } from './legal-reader-page'
 
 const navigateMock = vi.fn()
+// It asks the router itself, which has only stand-ins here.
+vi.mock('../../hooks/use-left-at-start', () => ({ useLeftAtStart: () => false }))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   // The real module under the stand-ins: the contents' links are written by the app's own search serializer.
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
@@ -361,7 +364,9 @@ describe('the page\'s landmarks and targets', () => {
     expect(toc.closest('aside')).toBeNull()
     await waitFor(() => expect(readerText(container).length).toBeGreaterThan(100))
     expect(screen.getAllByRole('complementary')).toHaveLength(1)
-    // the skip link's target stops under the sticky bar, not behind it
+    // the skip link's target, and the text's own article, stop under the sticky bar, not behind it
+    const target = screen.getByRole('link', { name: 'Sari la textul actului' }).getAttribute('href') ?? ''
+    expect(container.querySelector(target)).toHaveClass('scroll-mt-24')
     expect(container.querySelector('#reader-content')).toHaveClass('scroll-mt-16')
   })
 })

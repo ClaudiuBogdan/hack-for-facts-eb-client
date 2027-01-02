@@ -9,6 +9,11 @@
 > figures are retired and every hub figure is the pinned ONRC edition's — see
 > [§ The hub and the profile read the pinned ONRC edition](#the-hub-and-the-profile-read-the-pinned-onrc-edition-2026-10-04).
 > The 23 September record stays below as history.
+>
+> **Today** the hub reads two generated snapshots with different bases: the headline adds the
+> statements read for the year (`lib/hub-snapshot.ts`), the activities' shares use the total of
+> their own analysis release (`lib/hub-activities.ts`) and are never taken of the headline. The largest
+> size class's share of the turnover is.
 
 **Status:** promoted, 17 September 2026. The `editorial` variant is live at
 `/companies`; the prototypes under `/development/companies/hub` are deleted
@@ -359,9 +364,11 @@ fewer than four figures over the width and leaves out an empty note.
 
 ### Decisions taken at promotion
 
-1. **The profile renders on the server in full; SEAP names arrive after.**
-   Everything drawn from the profile — head, chart, figures, money totals and
-   per-year chart, activities, economy, registry — is in the server HTML. Who
+1. **The profile renders on the server in full; SEAP names arrive after.** (Since 11 December 2026
+   the public money arrives after too: the server asks for the profile without it, and the browser
+   reads the sums and the procurement part, each on its own.)
+   Everything drawn from the profile — head, chart, figures, activities,
+   economy, registry — is in the server HTML. Who
    paid, for what, and the newest records come from the procurement supplier
    slice (five reads, 0.3–0.8 s against the dev API), fetched in the browser
    with a pending and a failed state of its own; the loader starts it beside
@@ -1125,6 +1132,9 @@ under `src/development/prototypes/companies/` (`profile-head`,
   sum: „Nu arătăm achiziții directe ale firmei din 2018 încoace; …"; with
   nothing at all, one text for every company. Pending or failed reads say
   neither.
+- **PNRR commitments say which list they come from**: the day of the
+  ministry's list (`pnrrCommitmentsAsOf`), under their row, in the Markdown and
+  in the page's agent tools. A day that is not known is not said.
 - **„Contracte cu beneficiari PNRR"** (owner, 25 December 2026) closes the
   public-money band in place of the old „Subcontracte PNRR" and its sum: the
   contracts that beneficiaries of PNRR projects declared with the company

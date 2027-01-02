@@ -21,6 +21,7 @@ const ListPaginationSchema = z.object({
 });
 
 const EMPTY_MAP_STATE = AdvancedMapAnalyticsUrlStateSchema.parse({});
+const MapStateOrEmptySchema = AdvancedMapAnalyticsUrlStateSchema.catch(EMPTY_MAP_STATE);
 
 export interface AdvancedMapAnalyticsSnapshot {
   snapshotId: string;
@@ -123,11 +124,6 @@ function normalizeVisibility(
   return fallback;
 }
 
-function parseMapConfig(value: unknown): AdvancedMapAnalyticsUrlState {
-  const parsed = AdvancedMapAnalyticsUrlStateSchema.safeParse(value);
-  return parsed.success ? parsed.data : EMPTY_MAP_STATE;
-}
-
 function normalizeSnapshotRecord(
   rawSnapshot: unknown,
   options: {
@@ -136,6 +132,10 @@ function normalizeSnapshotRecord(
     fallbackCreatedAt?: string;
     fallbackTitle?: string;
     fallbackDescription?: string | null;
+    /** A record that comes without its map: a list's, or a map never saved. */
+    withoutMap?: boolean;
+    /** A saved map that cannot be read is an empty one: for the public page, which saves nothing. */
+    emptyIfUnreadable?: boolean;
   } = {}
 ): AdvancedMapAnalyticsSnapshot {
   const record = readRecord(rawSnapshot);
@@ -164,9 +164,11 @@ function normalizeSnapshotRecord(
     options.fallbackDescription ??
     null;
 
-  const configCandidate =
-    snapshotRecord['state'] ?? record['config'] ?? record['snapshot'] ?? record['state'] ?? undefined;
-  const config = parseMapConfig(configCandidate);
+  // An author's map that cannot be read is an error, never an empty map: saved again, that would replace it.
+  const stateSchema = options.emptyIfUnreadable ? MapStateOrEmptySchema : AdvancedMapAnalyticsUrlStateSchema;
+  const config = options.withoutMap
+    ? EMPTY_MAP_STATE
+    : stateSchema.parse(snapshotRecord['state'] ?? record['config'] ?? record['state']);
 
   const schemaVersion =
     readIntAliases(record, ['schemaVersion', 'schema_version'], config.version ?? 1) || 1;
@@ -203,6 +205,7 @@ function createFallbackSnapshot(mapRecord: Record<string, unknown>): AdvancedMap
     fallbackCreatedAt: createdAt,
     fallbackTitle: readStringAliases(mapRecord, ['title'], 'Untitled map'),
     fallbackDescription: readNullableStringAliases(mapRecord, ['description']),
+    withoutMap: true,
   });
 }
 
@@ -227,7 +230,15 @@ export function normalizeMapSummary(raw: unknown): AdvancedMapAnalyticsMapSummar
   };
 }
 
-export function normalizeMapDetail(raw: unknown): AdvancedMapAnalyticsMapDetail {
+/**
+ * A map with its last saved version; a map never saved has an empty one. `whole`, for a map read to be opened: a saved
+ * map that comes without its version is an error, since the empty one could be saved in its place. `emptyIfUnreadable`,
+ * for the public page: a version that cannot be read is an empty one.
+ */
+export function normalizeMapDetail(
+  raw: unknown,
+  { whole = false, emptyIfUnreadable = false }: { readonly whole?: boolean; readonly emptyIfUnreadable?: boolean } = {}
+): AdvancedMapAnalyticsMapDetail {
   const rootRecord = readRecord(raw);
   const mapRecord = readRecord(rootRecord.map ?? rootRecord);
   const summary = normalizeMapSummary(mapRecord);
@@ -239,6 +250,10 @@ export function normalizeMapDetail(raw: unknown): AdvancedMapAnalyticsMapDetail 
     rootRecord.lastSnapshot ??
     rootRecord.last_snapshot;
 
+  if (whole && summary.lastSnapshotId !== null && (lastSnapshotCandidate ?? null) === null) {
+    throw new Error('Owner map detail response missing the saved version.');
+  }
+
   const lastSnapshot =
     lastSnapshotCandidate !== undefined && lastSnapshotCandidate !== null
       ? normalizeSnapshotRecord(lastSnapshotCandidate, {
@@ -248,6 +263,7 @@ export function normalizeMapDetail(raw: unknown): AdvancedMapAnalyticsMapDetail 
           fallbackCreatedAt: summary.updatedAt,
           fallbackTitle: summary.title,
           fallbackDescription: summary.description,
+          emptyIfUnreadable,
         })
       : createFallbackSnapshot(mapRecord);
 
@@ -293,7 +309,7 @@ export function normalizeSnapshotsList(raw: unknown): AdvancedMapAnalyticsSnapsh
     };
 
   const snapshots = Array.isArray(snapshotsCandidate)
-    ? snapshotsCandidate.map((entry) => normalizeSnapshotRecord(entry))
+    ? snapshotsCandidate.map((entry) => normalizeSnapshotRecord(entry, { withoutMap: true }))
     : [];
 
   const parsedPagination = ListPaginationSchema.parse(paginationCandidate);

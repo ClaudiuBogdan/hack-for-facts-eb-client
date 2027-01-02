@@ -135,7 +135,7 @@ export function useStenogrameModel(search: ParliamentSpeechesSearch): Stenograme
     activeCount: view === 'sedinte' ? countActiveStenogramSessionFilters(search) : ranked ? countActiveStenogramSessionFilters({ ...search, disponibilitate: undefined }) : countActiveParliamentSpeechFilters(search),
     selectedDay: search.from && search.from === search.to ? search.from : undefined,
     commit,
-    // Today's rule: on interventions the year is the list's bound, so a clear keeps it.
+    // On the interventions by year, the year is the list's bound, so a clear keeps it; elsewhere it is a filter.
     clearAll: () =>
       commit({
         vorbitor: undefined,
@@ -145,7 +145,7 @@ export function useStenogrameModel(search: ParliamentSpeechesSearch): Stenograme
         from: undefined,
         to: undefined,
         q: undefined,
-        ...(view === 'sedinte' ? { an: undefined } : {}),
+        ...(view === 'sedinte' || ranked ? { an: undefined } : {}),
       }),
   }
 }

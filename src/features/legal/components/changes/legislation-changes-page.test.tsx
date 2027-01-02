@@ -210,6 +210,23 @@ describe('LegislationChangesPage', () => {
     expect(screen.queryByRole('button', { name: 'Încarcă mai multe' })).toBeNull()
   })
 
+  it('shows no upcoming change under its own failed reload', async () => {
+    let fail = false
+    pageMock.mockImplementation(async (f) => {
+      if (!isUpcoming(f)) return { items: IN_FORCE, endCursor: null }
+      if (fail) throw new Error('timeout')
+      return { items: UPCOMING, endCursor: null }
+    })
+    const queryClient = createTestQueryClient()
+    render(<LegislationChangesPage search={{}} />, { queryClient })
+    await screen.findByRole('heading', { name: /Urmează să intre în vigoare/ })
+    fail = true
+    await queryClient.refetchQueries({ queryKey: ['legal', 'changes-upcoming-all'] })
+    expect(await screen.findByText('Nu am putut încărca schimbările care urmează.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Urmează să intre în vigoare/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Legea nr. 33/2026' })).toBeInTheDocument()
+  })
+
   it('follows the address', async () => {
     answer()
     const { rerender } = view()

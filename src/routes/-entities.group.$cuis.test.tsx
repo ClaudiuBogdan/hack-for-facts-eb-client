@@ -70,6 +70,9 @@ const IDENTITIES = {
   },
 }
 
+/** The reads of who the members are; the other GraphQL read is the newest whole year. */
+const identityReads = () => graphqlQueryMock.mock.calls.filter(([query]) => String(query).includes('EntityGroupIdentity'))
+
 const series = (seriesId: string) => ({
   seriesId,
   xAxis: { name: 'Period', type: 'STRING', unit: 'YEAR' },
@@ -213,6 +216,39 @@ describe('/entities/group/$cuis loader', () => {
     expect(queryClient.getQueryData(groupSeriesQueryOptions({ cuis: members, reportType: 'PRINCIPAL_AGGREGATED', measure: 'total' }, trend).queryKey)).toBeDefined()
   })
 
+  it('sends the newest whole year with the page, so the server marks a partial year as the browser does', async () => {
+    graphqlQueryMock.mockImplementation(async (query: string) => (query.includes('budgetAsOf') ? { budgetAsOf: { latestCompleteYear: 2025 } } : IDENTITIES))
+    getChartAnalyticsMock.mockResolvedValue([series('income'), series('expense')])
+    const route = await importRoute()
+    const queryClient = new QueryClient()
+
+    const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359' }, location: { search: {} } }))
+
+    expect(data.serverRead).toBe('complete')
+    const { latestCompleteYearQueryOptions } = await import('@/lib/api/budget-as-of')
+    expect(queryClient.getQueryData(latestCompleteYearQueryOptions().queryKey)).toBe(2025)
+  })
+
+  it('keeps the key figures when only the newest whole year fails, and leaves that year to the browser', async () => {
+    graphqlQueryMock.mockImplementation(async (query: string) => {
+      if (query.includes('budgetAsOf')) throw new Error('API down')
+      return IDENTITIES
+    })
+    getChartAnalyticsMock.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      return [series('income'), series('expense')]
+    })
+    const route = await importRoute()
+    const queryClient = new QueryClient()
+
+    const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359' }, location: { search: {} } }))
+
+    expect(data).toMatchObject({ serverRead: 'partial', memberCount: 2 })
+    const { latestCompleteYearQueryOptions } = await import('@/lib/api/budget-as-of')
+    expect(queryClient.getQueryState(latestCompleteYearQueryOptions().queryKey)).toBeUndefined()
+    expect(queryClient.getQueryCache().findAll({ queryKey: ['entity-group', 'series'] })[0]?.state.status).toBe('success')
+  })
+
   it('reads no key figures when fewer than two members are confirmed, and counts the one', async () => {
     graphqlQueryMock.mockResolvedValue({ referencePublicEntities: { edges: IDENTITIES.referencePublicEntities.edges.slice(0, 1) } })
     const route = await importRoute()
@@ -253,7 +289,7 @@ describe('/entities/group/$cuis loader', () => {
 
     // Returned before the identity arrived: no count yet.
     expect(data).toMatchObject({ tooMany: false, serverRead: 'complete', memberCount: undefined })
-    await vi.waitFor(() => expect(graphqlQueryMock).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(identityReads()).toHaveLength(1))
     expect(getChartAnalyticsMock).not.toHaveBeenCalled()
     answerIdentity(IDENTITIES)
     // The page reads the same options and joins them.
@@ -272,7 +308,7 @@ describe('/entities/group/$cuis loader', () => {
     const data = await route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359-999999991' }, location: { search: {} } })
 
     expect(data).toMatchObject({ serverRead: 'complete', memberCount: 2 })
-    expect(graphqlQueryMock).not.toHaveBeenCalled()
+    expect(identityReads()).toEqual([])
     await vi.waitFor(() => expect(getChartAnalyticsMock).toHaveBeenCalledTimes(1))
   })
 })

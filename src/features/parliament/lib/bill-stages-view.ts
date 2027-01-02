@@ -1,6 +1,7 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import type { ParliamentBillTimelineStep } from '@/schemas/parliament'
+import { withParliamentSiteKeys } from './parliament-list-address'
 
 /**
  * The three readings of a bill's procedure.
@@ -29,6 +30,11 @@ export type BillStagesView = (typeof BILL_STAGES_VIEWS)[number]
  * them, the rail lands them on the same day and names the record that diverges.
  */
 export const DEFAULT_BILL_STAGES_VIEW: BillStagesView = 'cronologic'
+
+/** The address of a view: the default one leaves no param behind, so the plain address stays the canonical one. The language stays. */
+export function billStagesViewSearch(view: BillStagesView) {
+  return withParliamentSiteKeys(view === DEFAULT_BILL_STAGES_VIEW ? {} : { vedere: view })
+}
 
 /** Short enough to read at a glance; the hint below carries the precision. Read with `i18n._` where they render. */
 export const BILL_STAGES_VIEW_LABELS: Readonly<Record<BillStagesView, MessageDescriptor>> =

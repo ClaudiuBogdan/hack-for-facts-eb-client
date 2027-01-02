@@ -195,7 +195,6 @@ const defaultProps = {
   accountCategory: 'ch' as const,
   groupBy: 'fn' as const,
   depth: 'chapter' as const,
-  currentYear: 2025,
   normalizationOptions: {
     normalization: 'total' as const,
     currency: 'RON' as const,
@@ -304,9 +303,7 @@ describe('ChallengeEntityGroupedLineItems', () => {
     expect(groupedItemsDisplayMock).toHaveBeenCalledWith(
       expect.objectContaining({
         groups: financialDataResult.filteredExpenseGroups,
-        title: 'Cheltuieli',
         baseTotal: financialDataResult.expenseBase,
-        currentYear: 2025,
         normalization: 'total',
         currency: 'RON',
         searchTerm: '',
@@ -384,7 +381,7 @@ describe('ChallengeEntityGroupedLineItems', () => {
 
     expect(groupedSubchapterAccordionMock).not.toHaveBeenCalled()
     expect(
-      screen.getByText('No results for "ec:20.01.01"'),
+      screen.getByText('Niciun rezultat.'),
     ).toBeInTheDocument()
   })
 
@@ -430,7 +427,6 @@ describe('ChallengeEntityGroupedLineItems', () => {
     expect(groupedItemsDisplayMock).toHaveBeenCalledWith(
       expect.objectContaining({
         groups: financialDataResult.filteredEconomicGroups,
-        title: 'Cheltuieli',
         baseTotal: financialDataResult.expenseBase,
         searchTerm: '',
         showTotalValueHeader: false,
@@ -495,7 +491,6 @@ describe('ChallengeEntityGroupedLineItems', () => {
     expect(groupedItemsDisplayMock).toHaveBeenCalledWith(
       expect.objectContaining({
         groups: financialDataResult.filteredIncomeGroups,
-        title: 'Venituri',
         baseTotal: financialDataResult.incomeBase,
         searchTerm: '',
         showTotalValueHeader: false,

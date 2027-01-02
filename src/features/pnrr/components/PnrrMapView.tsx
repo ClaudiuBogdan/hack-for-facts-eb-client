@@ -6,9 +6,8 @@ import {
   Suspense,
   useRef,
 } from 'react'
-import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
-import type { PnrrMapSeriesId } from '../hooks/usePnrrMapSeries'
+import { plural, t } from '@lingui/core/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import {
   createHeatmapStyleFunction,
@@ -25,7 +24,7 @@ import { PnrrProjectDrawer } from './table/PnrrProjectDrawer'
 import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
 import { usePnrrMapModel, usePnrrProjectDetail } from '../hooks/usePnrrData'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
-import { convertPnrrValue, formatPnrrCurrency } from '../lib/formatting'
+import { convertPnrrValue, formatPnrrCurrency, type PnrrCurrencyChoice } from '../lib/formatting'
 import { getPnrrBlueHeatmapColor } from '../lib/map-colors'
 import { buildPnrrMapTooltipHtml } from '../lib/map-tooltip'
 import { MNEMONIC_TO_COUNTY_NAME } from '../lib/county-mnemonics'
@@ -40,7 +39,7 @@ import { Download, Info } from 'lucide-react'
 import bbox from '@turf/bbox'
 import center from '@turf/center'
 import type { FeatureCollection, Feature, Geometry } from 'geojson'
-import type { PnrrWorkerMapModel } from '../workers/pnrr-worker-types'
+import type { PnrrMapSeriesId, PnrrWorkerMapModel } from '../workers/pnrr-worker-types'
 
 const InteractiveMap = lazy(() =>
   import('@/components/maps/InteractiveMap').then((m) => ({
@@ -52,7 +51,7 @@ const SERIES_OPTIONS = [
   { id: 'total-value' as PnrrMapSeriesId, label: t`Listed EU funding` },
   { id: 'project-count' as PnrrMapSeriesId, label: t`Project count` },
   { id: 'per-capita' as PnrrMapSeriesId, label: t`Per capita` },
-  { id: 'grant-share' as PnrrMapSeriesId, label: t`Grant %` },
+  { id: 'grant-share' as PnrrMapSeriesId, label: t`Grants (minimum)` },
   { id: 'implementation-rate' as PnrrMapSeriesId, label: t`Implemented %` },
 ]
 
@@ -131,7 +130,7 @@ function computeViewportFromFeatures(
 function formatLegendValue(
   value: number,
   seriesId: PnrrMapSeriesId,
-  currency: 'RON' | 'EUR' | 'USD',
+  currency: PnrrCurrencyChoice,
 ): string {
   if (seriesId === 'grant-share' || seriesId === 'implementation-rate')
     return `${formatNumber(value, 'compact')}%`
@@ -142,10 +141,10 @@ function formatLegendValue(
 function getActiveSeriesLabelValue(
   value: number,
   seriesId: PnrrMapSeriesId,
-  currency: 'RON' | 'EUR' | 'USD',
+  currency: PnrrCurrencyChoice,
 ): number {
   if (seriesId === 'total-value' || seriesId === 'per-capita') {
-    return convertPnrrValue(value, currency)
+    return convertPnrrValue(value, currency).amount
   }
 
   return value
@@ -153,29 +152,44 @@ function getActiveSeriesLabelValue(
 
 function getActiveSeriesLabelUnit(
   seriesId: PnrrMapSeriesId,
-  currency: 'RON' | 'EUR' | 'USD',
+  currency: PnrrCurrencyChoice,
 ): string {
+  const unit = convertPnrrValue(0, currency).currency
   switch (seriesId) {
     case 'total-value':
-      return currency
+      return unit
     case 'project-count':
       return t`projects`
     case 'per-capita':
-      return `${currency}/capita`
+      return `${unit}/capita`
     case 'grant-share':
     case 'implementation-rate':
       return '%'
   }
 }
 
+/** What the per-resident figures are divided by, in one line; nothing for the other series. */
+function getPopulationSource({
+  granularity,
+  populationYears,
+}: PnrrWorkerMapModel): string | null {
+  if (!populationYears) return null
+  const { year, sectorsYear } = populationYears
+  return granularity === 'uat' && sectorsYear !== null
+    ? t`Population by home address on 1 January ${year} (INS); Bucharest's sectors: ${sectorsYear}.`
+    : t`Population by home address on 1 January ${year} (INS).`
+}
+
 function MapLegend({
   min,
   max,
   seriesId,
+  note,
 }: {
   readonly min: number
   readonly max: number
   readonly seriesId: PnrrMapSeriesId
+  readonly note: string | null
 }) {
   const currency = usePnrrCurrency()
   if (typeof min !== 'number' || typeof max !== 'number' || min > max)
@@ -194,6 +208,7 @@ function MapLegend({
             {formatLegendValue(min, seriesId, currency)}
           </span>
         </div>
+        {note && <MapLegendNote>{note}</MapLegendNote>}
       </div>
     )
   }
@@ -218,8 +233,13 @@ function MapLegend({
           <Trans>Color scale clipped to the 5th–95th percentile</Trans>
         </span>
       </div>
+      {note && <MapLegendNote>{note}</MapLegendNote>}
     </div>
   )
+}
+
+function MapLegendNote({ children }: { readonly children: string }) {
+  return <p className="mt-2 max-w-64 text-[11px] leading-4 text-[var(--pnrr-muted)]">{children}</p>
 }
 
 export function PnrrMapView({
@@ -250,6 +270,7 @@ export function PnrrMapView({
       : (activeMapModel ?? model)
   const mapGranularity = activeModel.granularity === 'uat' ? 'uat' : 'county'
   const renderedSeriesId = activeModel.seriesId
+  const populationSource = getPopulationSource(activeModel)
   const selectedUat = activeModel.selectedUat
   const selectedProjectId =
     search.panel === 'project' ? search.panelProjectId : null
@@ -310,6 +331,7 @@ export function PnrrMapView({
   )
 
   const handleExportCsv = useCallback(() => {
+    const { unknownShares } = activeSeries
     const csv = buildMapDataCsv({
       data: heatmapData,
       grain: mapGranularity,
@@ -318,17 +340,23 @@ export function PnrrMapView({
       transformValue: (value) =>
         getActiveSeriesLabelValue(value, renderedSeriesId, currency),
       uatMetadataBySiruta: exportUatMetadataBySiruta,
+      extraColumns: {
+        ...(populationSource ? { population_source: () => populationSource } : {}),
+        ...(unknownShares ? { unknown_share: (code: string) => unknownShares[code] ?? 0 } : {}),
+      },
     })
     downloadMapDataCsv(
       csv,
       `pnrr-map-${mapGranularity}-${renderedSeriesId}.csv`,
     )
   }, [
+    activeSeries,
     activeSeriesUnit,
     currency,
     exportUatMetadataBySiruta,
     heatmapData,
     mapGranularity,
+    populationSource,
     renderedSeriesId,
   ])
 
@@ -390,7 +418,7 @@ export function PnrrMapView({
       normalization: (renderedSeriesId === 'per-capita'
         ? 'per_capita'
         : 'total') as 'per_capita' | 'total',
-      currency: currency as 'RON' | 'EUR' | 'USD',
+      currency: convertPnrrValue(0, currency).currency,
       account_category: 'ch' as const,
     }),
     [renderedSeriesId, currency],
@@ -433,7 +461,7 @@ export function PnrrMapView({
           title: properties.name,
           meta: properties.county,
           value: data
-            ? formatTooltipValue(data.amount, renderedSeriesId, currency)
+            ? formatTooltipValue(data.amount, renderedSeriesId, currency, activeSeries.unknownShares?.[data.siruta_code])
             : t`No data`,
         })
       }
@@ -443,11 +471,11 @@ export function PnrrMapView({
       return buildPnrrMapTooltipHtml({
         title: data?.county_name ?? properties.name,
         value: data
-          ? formatTooltipValue(data.amount, renderedSeriesId, currency)
+          ? formatTooltipValue(data.amount, renderedSeriesId, currency, activeSeries.unknownShares?.[data.county_code])
           : t`No data`,
       })
     },
-    [activeSeries.data, renderedSeriesId, mapGranularity, currency],
+    [activeSeries.data, activeSeries.unknownShares, renderedSeriesId, mapGranularity, currency],
   )
 
   const handleFeatureClick = useCallback(
@@ -493,9 +521,9 @@ export function PnrrMapView({
         </h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[var(--pnrr-muted)]">
           <Trans>
-            Compare the location published for each MIPE project record.
-            National projects and records without an exact geographic match are
-            disclosed separately below the map.
+            Each project appears in the county published by MIPE; by locality, in
+            the beneficiary's own locality. National projects and those without a
+            locality are shown separately below the map.
           </Trans>
         </p>
       </div>
@@ -571,6 +599,7 @@ export function PnrrMapView({
                 min={colorDomain.min}
                 max={colorDomain.max}
                 seriesId={renderedSeriesId}
+                note={populationSource}
               />
             </div>
           )}
@@ -586,8 +615,7 @@ export function PnrrMapView({
                 className="h-4 w-4 text-[var(--pnrr-fg)]"
                 aria-hidden="true"
               />
-              {formatNumber(nationalCount)}{' '}
-              <Trans>national projects outside the map</Trans>
+              <Plural value={nationalCount} one="# national project outside the map" other="# national projects outside the map" />
               <span className="text-[var(--pnrr-fg)]">
                 · {formatPnrrCurrency(nationalValue, currency)}
                 {mapScopeValue > 0
@@ -602,11 +630,10 @@ export function PnrrMapView({
                 className="h-4 w-4 text-[var(--pnrr-fg)]"
                 aria-hidden="true"
               />
-              {formatNumber(unmappedCount)}{' '}
               {mapGranularity === 'uat' ? (
-                <Trans>projects without UAT mapping</Trans>
+                <Plural value={unmappedCount} one="# project without UAT mapping" other="# projects without UAT mapping" />
               ) : (
-                <Trans>projects without county mapping</Trans>
+                <Plural value={unmappedCount} one="# project without county mapping" other="# projects without county mapping" />
               )}
               <span className="text-[var(--pnrr-fg)]">
                 · {formatPnrrCurrency(unmappedValue, currency)}
@@ -619,13 +646,18 @@ export function PnrrMapView({
                 className="h-4 w-4 text-[var(--pnrr-fg)]"
                 aria-hidden="true"
               />
-              {formatNumber(excludedUnitCount)}{' '}
               {renderedSeriesId === 'per-capita' ? (
-                <Trans>territories omitted because population is unavailable</Trans>
+                <Plural
+                  value={excludedUnitCount}
+                  one="# territory omitted because population is unavailable"
+                  other="# territories omitted because population is unavailable"
+                />
               ) : (
-                <Trans>
-                  territories omitted because exact technical progress is unavailable
-                </Trans>
+                <Plural
+                  value={excludedUnitCount}
+                  one="# territory omitted because exact technical progress is unavailable"
+                  other="# territories omitted because exact technical progress is unavailable"
+                />
               )}
               {(activeSeries.excludedValue ?? 0) > 0 && (
                 <span className="text-[var(--pnrr-fg)]">
@@ -769,17 +801,23 @@ function MapToolbar({
 function formatTooltipValue(
   amount: number,
   seriesId: PnrrMapSeriesId,
-  currency: 'RON' | 'EUR' | 'USD',
+  currency: PnrrCurrencyChoice,
+  unknownShare: number | undefined,
 ): string {
   switch (seriesId) {
     case 'total-value':
       return formatPnrrCurrency(amount, currency)
     case 'project-count':
-      return t`${formatNumber(amount, 'compact')} projects`
+      return plural(amount, { one: '# project', other: '# projects' })
     case 'per-capita':
       return t`${formatPnrrCurrency(amount, currency)} / inhabitant`
-    case 'grant-share':
-      return t`${formatNumber(amount, 'compact')}% grant`
+    case 'grant-share': {
+      const grants = Math.round(amount)
+      const unknown = Math.round(unknownShare ?? 0)
+      return unknown > 0
+        ? t`at least ${grants}% grants · ${unknown}% with no published split`
+        : t`${grants}% grants`
+    }
     case 'implementation-rate':
       return t`${formatNumber(amount, 'compact')}% technically implemented`
   }

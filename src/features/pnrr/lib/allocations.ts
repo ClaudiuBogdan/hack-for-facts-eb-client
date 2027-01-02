@@ -32,47 +32,25 @@ for (const component of allocations.components) {
   }
 }
 
-export function getAllocationMeasure(key: string): PnrrAllocationMeasure | undefined {
-  return measureMap.get(key)
+/** The measure's title, from either funding source: some measures are listed under one and used under both. */
+export function getMeasureTitle(componentCode: string, measureCode: string): string | null {
+  const key = `${componentCode}.${measureCode}`
+  const measure = measureMap.get(`${key}.grant`) ?? measureMap.get(`${key}.loan`)
+  return measure?.titlul_masurii ?? null
 }
 
+/** `C15.I13.loan` with its title; the key alone when the measure has none. */
 export function getMeasureDisplayLabel(key: string): string {
-  const m = measureMap.get(key)
-  if (!m) return key
-  return `${key} — ${m.titlul_masurii}`
+  const [componentCode, measureCode] = key.split('.')
+  const title = measureMap.get(key)?.titlul_masurii ?? getMeasureTitle(componentCode, measureCode)
+  return title ? `${key} — ${title}` : key
 }
 
-export function getMeasureShortLabel(key: string): string {
-  const m = measureMap.get(key)
-  if (!m) return key
-  const shortTitle = m.titlul_masurii.length > 80
-    ? m.titlul_masurii.slice(0, 80) + '...'
-    : m.titlul_masurii
-  return `${key} — ${shortTitle}`
-}
-
-export function getAllMeasureOptions(): Array<{
-  readonly value: string
-  readonly label: string
-  readonly componenta: string
-  readonly masura: string
-  readonly finantare: string
-}> {
-  return Array.from(measureMap.entries())
-    .map(([value, m]) => ({
-      value,
-      label: getMeasureDisplayLabel(value),
-      componenta: m.componenta,
-      masura: m.masura,
-      finantare: m.finantare,
-    }))
-    .sort((a, b) => {
-      const cmpComponent = a.componenta.localeCompare(b.componenta, 'ro', { numeric: true })
-      if (cmpComponent !== 0) return cmpComponent
-      const cmpMeasure = a.masura.localeCompare(b.masura, 'ro', { numeric: true })
-      if (cmpMeasure !== 0) return cmpMeasure
-      return a.finantare.localeCompare(b.finantare)
-    })
+/** The filter's options for the measures of a list, by component, measure and funding source. */
+export function getMeasureOptions(keys: readonly string[]): readonly { readonly value: string; readonly label: string }[] {
+  return [...keys]
+    .sort((a, b) => a.localeCompare(b, 'ro', { numeric: true }))
+    .map((value) => ({ value, label: getMeasureDisplayLabel(value) }))
 }
 
 export function buildMeasureFilterPredicate(

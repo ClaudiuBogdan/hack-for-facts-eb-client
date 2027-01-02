@@ -76,13 +76,11 @@ export function deriveAdvancedMapAnalyticsTableBinsFilter({
       disabledReason: isPresetValid ? undefined : 'Invalid bins config',
     });
 
-    if (!isPresetValid) {
+    if (!isPresetValid || selectedGroupIdsSet.size === 0) {
       continue;
     }
 
-    if (selectedGroupIdsSet.size > 0) {
-      selectedGroupIdsByPresetId.set(preset.id, selectedGroupIdsSet);
-    }
+    selectedGroupIdsByPresetId.set(preset.id, selectedGroupIdsSet);
 
     const classificationResult = classifySeriesValues(
       buildTableBinsValues({ rows, activeSeriesId, activeValues }),

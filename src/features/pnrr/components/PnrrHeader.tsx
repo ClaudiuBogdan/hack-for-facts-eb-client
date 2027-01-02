@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { Trans } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn, formatCurrency, formatNumber } from '@/lib/utils'
 import type { PnrrView } from '@/schemas/pnrr'
@@ -207,9 +207,8 @@ export function PnrrHeader({
           {/* Paragraph */}
           <p className="mt-4 max-w-[720px] text-base leading-relaxed text-[var(--pnrr-muted)]">
             <Trans>
-              Explore the projects published in this MIPE snapshot, where EU
-              funding is assigned, and automated signals that may merit
-              verification. Signals are not findings of wrongdoing.
+              Explore the projects published by the ministry, where the EU
+              funding goes and what is worth checking.
             </Trans>
           </p>
 
@@ -249,7 +248,7 @@ export function PnrrHeader({
                       {formatNumber(projectsCount)}
                     </span>
                     <span className="text-sm font-bold text-current">
-                      <Trans>projects</Trans>
+                      <Plural value={projectsCount} one="project" other="projects" />
                     </span>
                   </div>
                   <div

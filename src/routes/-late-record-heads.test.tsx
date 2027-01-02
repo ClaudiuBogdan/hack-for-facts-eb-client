@@ -134,10 +134,11 @@ const RECORDS = [
   '/classifications/functional/65.06.01',
   '/classifications/economic/20.04.01',
   '/classifications/economic/1',
+  '/maps/public/73dyMJXG1FLg',
 ] as const
 
 /** A failed read is these pages' own error; a late one had no limit (NGOs 15 s, city halls over a minute). */
-const LATE_ONLY = ['/primarie/4305857', '/primarie/4305857?view=ins', '/ngos/30339344', '/ngos/registry/3460-A-2026', '/maps/public/73dyMJXG1FLg'] as const
+const LATE_ONLY = ['/primarie/4305857', '/primarie/4305857?view=ins', '/ngos/30339344', '/ngos/registry/3460-A-2026'] as const
 
 const UNREAD = { status: 503, title: 'Transparenta.eu', canonical: undefined, robots: undefined, ogUrl: undefined }
 /** A single direct purchase is out of search until it is read and cleared, and says so on its 503. */

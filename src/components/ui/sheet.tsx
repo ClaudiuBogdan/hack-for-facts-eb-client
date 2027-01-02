@@ -5,6 +5,7 @@ import { t } from "@lingui/core/macro"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useReturnFocus } from "./use-return-focus"
 
 const Sheet = SheetPrimitive.Root
 
@@ -60,7 +61,8 @@ interface SheetContentProps
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, onOverlayClick, onPointerDownOutside, closeLabel = t`Închide`, closeClassName, ...props }, ref) => {
+>(({ side = "right", className, children, onOverlayClick, onPointerDownOutside, onOpenAutoFocus, onCloseAutoFocus, closeLabel = t`Închide`, closeClassName, ...props }, ref) => {
+  const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus })
   // A press on the overlay is the sheet's to answer only when the sheet is the layer on top. With a select or
   // a menu open over it, Radix keeps the page from the pointer but not the overlay, which spans the screen: the
   // press that closes the list lands there, and the overlay's own click would close the sheet too. Radix calls
@@ -79,6 +81,7 @@ const SheetContent = React.forwardRef<
         const primary = original.button === 0 && !original.ctrlKey
         if (!event.defaultPrevented && primary && original.target instanceof Node && overlay.current?.contains(original.target)) onOverlayClick?.()
       }}
+      {...returnFocus}
       {...props}
     >
       <SheetPrimitive.Close className={cn("absolute right-4 top-4 z-10 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary", closeClassName)}>

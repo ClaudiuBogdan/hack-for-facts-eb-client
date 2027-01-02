@@ -8,7 +8,7 @@ import { trackReaderInput } from "@/lib/reader-input";
 import { paintBeforeReaderNavigation } from "@/lib/reader-navigation";
 import { quietRoutePreloads } from "@/lib/route-code-warmup";
 import { normalizeHrefSearch } from "@/lib/router-search";
-import { parseAppSearch, stringifyAppSearch } from "@/lib/router-search-codec";
+import { parseRouterSearch, stringifyAppSearch } from "@/lib/router-search-codec";
 import type { RouterContext } from "@/router-context";
 import { warmServerRenderedMap } from "@/features/map-viewer/map/map-viewer-warmup";
 import { routeTree } from "./routeTree.gen";
@@ -60,7 +60,7 @@ export function getRouter() {
     routeTree,
     context: { queryClient },
     defaultErrorComponent: ({ error }) => <GlobalErrorPage error={error} />,
-    parseSearch: parseAppSearch,
+    parseSearch: parseRouterSearch,
     stringifySearch: stringifyAppSearch,
     // TanStack's defaults (1000ms / 500ms) meant a route's `pendingComponent`
     // effectively never rendered: `/entities/$cui` declares a skeleton yet

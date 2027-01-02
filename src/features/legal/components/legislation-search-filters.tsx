@@ -273,8 +273,8 @@ export function LegislationFilterPanel({
   /** Where the focus goes when the panel closes: the button that opened it (the panel has no trigger of its own). */
   readonly returnFocus?: () => void
   /**
-   * Whether a question is asked: without one, closing the panel shows the ways to ask, not results, and the phone's
-   * bar says „Gata". Unsaid, it is taken as asked.
+   * Whether closing the panel shows results: with no question and no filter it shows the ways to ask, and under a text
+   * too long a sentence; the phone's bar then says „Gata". Unsaid, it is taken as asked.
    */
   readonly asked?: boolean
 }) {
@@ -322,7 +322,7 @@ export function LegislationFilterPanel({
               </select>
             </Row>
             <Row label={t`Până la`}>
-              <select aria-label={t`Până la`} className={FIELD} value={filters.to ?? ''} onChange={(event) => onChange(withSearchYears(filters, filters.from, event.target.value === '' ? null : Number(event.target.value)))}>
+              <select aria-label={t`Până la`} className={FIELD} value={filters.to ?? ''} onChange={(event) => onChange(withSearchYears(filters, filters.from, event.target.value === '' ? null : Number(event.target.value), 'to'))}>
                 <option value="">{t`azi`}</option>
                 {years.map((year) => (
                   <option key={year} value={year}>
@@ -331,7 +331,7 @@ export function LegislationFilterPanel({
                 ))}
               </select>
             </Row>
-            <p className="text-xs text-muted-foreground">{t`Anul actului. O perioadă lasă deoparte actele fără an.`}</p>
+            <p className="text-xs text-muted-foreground">{t`Anul actului. O perioadă lasă deoparte actele fără număr sau an.`}</p>
           </Group>
           <Group title={t`Despre ce`}>
             <p className="text-xs text-muted-foreground">

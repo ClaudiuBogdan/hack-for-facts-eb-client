@@ -379,6 +379,8 @@ export const privateCompanyPublicMoneySchema = z.object({
   byYear: z.array(privateCompanyMoneyYearSchema),
   /** Null or absent when the API states no period: nothing is then said of it. */
   directPurchases: privateCompanyDirectPurchasePeriodSchema.nullish(),
+  /** The day of the ministry's list the PNRR commitments come from; null or absent when not known. */
+  pnrrCommitmentsAsOf: z.string().nullish(),
 })
 
 export const privateCompanyFiscalSchema = z.object({

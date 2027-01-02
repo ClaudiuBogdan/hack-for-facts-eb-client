@@ -6,11 +6,12 @@ import { getConsent, getDefaultConsent, hasStoredConsentDecision, setConsent } f
 import { CookieSettingsPage } from './cookie-settings-page'
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, ...props }: { readonly children: ReactNode; readonly to: string }) => (
+  Link: ({ children, to, search: _search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: object }) => (
     <a href={to} {...props}>
       {children}
     </a>
   ),
+  useMatches: () => false,
 }))
 
 describe('CookieSettingsPage', () => {

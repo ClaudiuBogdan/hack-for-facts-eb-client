@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { formatLegalDate } from '../lib/legal-format'
 import { isConsolidationVersion, portalConsolidationNote } from '../lib/legal-versions'
 import type { ProvisionGroup } from '../lib/search-marks'
+import { inReadersLanguage } from '../lib/link-language'
 
 /**
  * The engine's highlight fragment, as TEXT: `<em>…</em>` marks the matched
@@ -54,7 +55,7 @@ export function LegislationSearchProvision({ actId, group }: { readonly actId: s
         <Link
           to="/legislation/acts/$actId"
           params={{ actId }}
-          search={{ doc: group.documentId, nod: group.nodePath }}
+          search={inReadersLanguage({ doc: group.documentId, nod: group.nodePath })}
           className={cn(
             'relative inline-flex items-center gap-1 text-xs font-medium text-foreground underline-offset-4 hover:underline',
             linkOnly ? 'min-h-11 sm:min-h-0' : "after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']",
@@ -67,7 +68,7 @@ export function LegislationSearchProvision({ actId, group }: { readonly actId: s
         <p className="text-xs font-medium text-foreground">{label}</p>
       )}
       {group.fragments.map((fragment) => (
-        <p key={fragment} className="mt-1 line-clamp-3 max-w-[75ch] text-sm leading-6 text-foreground/90">
+        <p key={fragment} className="mt-1 line-clamp-3 max-w-[75ch] break-words text-sm leading-6 text-foreground/90">
           „{highlighted(fragment)}”
         </p>
       ))}

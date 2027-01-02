@@ -16,6 +16,7 @@ import {
   versionName,
   type ShownVersion,
 } from '../lib/legal-versions'
+import { inActView } from '../lib/link-language'
 
 type Props = {
   readonly act: LegalActDetail
@@ -124,8 +125,7 @@ export function ActVersionSelector({ act, shownDocumentId, shown, textFailed = f
               to: '.',
               // A new text drops the old `?nod=`: its path belongs to the
               // previous text's outline.
-              search:
-                chosen.documentId === defaultReading.documentId ? {} : { doc: chosen.documentId },
+              search: inActView(chosen.documentId === defaultReading.documentId ? {} : { doc: chosen.documentId }),
               hash: 'act-text',
               replace: true,
               resetScroll: false,

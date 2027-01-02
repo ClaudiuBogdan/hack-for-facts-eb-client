@@ -9,6 +9,7 @@ import {
   formatMemberCareerPeriod,
   formatMemberName,
 } from "../lib/formatting";
+import { memberGroupSearch } from "../lib/group-roster";
 import { holdsMinoritySeat, memberElection } from "../lib/member-election";
 import { isUnaffiliatedGroupId } from "../lib/members-list-state";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
@@ -148,6 +149,7 @@ export function MemberOverviewTab({ member }: Props) {
               }
               to="/parlament/grupuri/$groupId"
               params={{ groupId: member.groupId }}
+              search={memberGroupSearch(member.memberId)}
             />
           )}
         </div>

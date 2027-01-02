@@ -16,9 +16,6 @@ import type {
   MapSeriesDomainCache,
   MapSeriesVectorCache,
 } from '@/lib/map-series/interfaces';
-import {
-  resolveSeriesDisplayValueForSiruta,
-} from '@/lib/map-series/grouping';
 import type {
   AdvancedMapAnalyticsTableRow,
   AdvancedMapAnalyticsTableRowMode,
@@ -88,7 +85,6 @@ export function buildAdvancedMapAnalyticsTableRows(params: {
   enabledSeries: MapSupportedSeries[];
   valuesBySeriesId: MapSeriesVectorCache;
   mapValuesBySeriesId: MapSeriesVectorCache;
-  displayValuesBySeriesId?: MapSeriesVectorCache;
   domainsBySeriesId: MapSeriesDomainCache;
   groupValuesBySirutaCode: Map<string, Record<string, string | undefined>>;
   uatMetadataBySirutaCode: Map<string, AdvancedMapAnalyticsTableUatMetadata>;
@@ -137,9 +133,9 @@ export function buildAdvancedMapAnalyticsTableRows(params: {
 
 function buildUatRows(params: {
   seriesColumns: AdvancedMapAnalyticsTableSeriesColumn[];
+  enabledSeries: MapSupportedSeries[];
   valuesBySeriesId: MapSeriesVectorCache;
   mapValuesBySeriesId: MapSeriesVectorCache;
-  displayValuesBySeriesId?: MapSeriesVectorCache;
   domainsBySeriesId: MapSeriesDomainCache;
   groupValuesBySirutaCode: Map<string, Record<string, string | undefined>>;
   uatMetadataBySirutaCode: Map<string, AdvancedMapAnalyticsTableUatMetadata>;
@@ -150,6 +146,7 @@ function buildUatRows(params: {
     seriesColumns: params.seriesColumns,
     activeSeriesId: params.activeSeriesId,
   });
+  const seriesById = new Map(params.enabledSeries.map((series) => [series.id, series]));
   const uniqueSirutaCodes = new Set<string>();
 
   for (const seriesColumn of rowScopeSeriesColumns) {
@@ -159,7 +156,7 @@ function buildUatRows(params: {
     }
 
     for (const [sirutaCode, value] of vector.entries()) {
-      if (value === undefined) {
+      if (value === undefined && !hasOwnValueInGroupedSeries({ ...params, series: seriesById.get(seriesColumn.id), sirutaCode })) {
         continue;
       }
       uniqueSirutaCodes.add(String(sirutaCode));
@@ -174,15 +171,13 @@ function buildUatRows(params: {
       const rowValuesBySeriesId: Record<string, string | undefined> = {};
 
       for (const seriesColumn of params.seriesColumns) {
-        rowValuesBySeriesId[seriesColumn.id] =
-          params.displayValuesBySeriesId?.get(seriesColumn.id)?.get(sirutaCode) ??
-          resolveSeriesDisplayValueForSiruta({
-            seriesId: seriesColumn.id,
-            sirutaCode,
-            valuesBySeriesId: params.valuesBySeriesId,
-            domainsBySeriesId: params.domainsBySeriesId,
-            groupValuesBySirutaCode: params.groupValuesBySirutaCode,
-          });
+        rowValuesBySeriesId[seriesColumn.id] = resolveMemberRowSeriesValue({
+          series: seriesById.get(seriesColumn.id),
+          seriesId: seriesColumn.id,
+          sirutaCode,
+          valuesBySeriesId: params.valuesBySeriesId,
+          domainsBySeriesId: params.domainsBySeriesId,
+        });
       }
 
       return {
@@ -264,7 +259,8 @@ function buildGroupRows(params: {
     const hasScopedValue = rowScopeSeriesColumns.some(
       (seriesColumn) =>
         groupValuesBySeriesId[seriesColumn.id] !== undefined ||
-        (groupAggregatesBySeriesId[seriesColumn.id]?.membersWithValue ?? 0) > 0
+        (groupAggregatesBySeriesId[seriesColumn.id]?.membersWithValue ?? 0) > 0 ||
+        orderedMemberCodes.some((sirutaCode) => hasOwnValueInGroupedSeries({ ...params, series: seriesById.get(seriesColumn.id), sirutaCode }))
     );
     if (!hasScopedValue) {
       continue;
@@ -410,6 +406,7 @@ function resolveGroupRowSeriesValue(params: {
   return { value: aggregate.value, aggregate };
 }
 
+/** A locality's own value, never its group's: summed over the rows, a group's total would count once per member. */
 function resolveMemberRowSeriesValue(params: {
   series: MapSupportedSeries | undefined;
   seriesId: string;
@@ -427,6 +424,26 @@ function resolveMemberRowSeriesValue(params: {
   }
 
   return params.valuesBySeriesId.get(params.seriesId)?.get(params.sirutaCode);
+}
+
+/** Whether a locality has a value of its own under a grouped series whose group's total is missing; not in a group the map's filters leave out. */
+function hasOwnValueInGroupedSeries(params: {
+  series: MapSupportedSeries | undefined;
+  sirutaCode: string;
+  valuesBySeriesId: MapSeriesVectorCache;
+  domainsBySeriesId: MapSeriesDomainCache;
+  groupValuesBySirutaCode: Map<string, Record<string, string | undefined>>;
+}): boolean {
+  const { series, sirutaCode } = params;
+  if (series?.type !== 'map-grouped-value-series') {
+    return false;
+  }
+  const groupId = params.groupValuesBySirutaCode.get(sirutaCode)?.[series.groupWorkspaceId ?? ''];
+  return (
+    groupId !== undefined &&
+    params.valuesBySeriesId.get(series.id)?.has(groupId) === true &&
+    resolveMemberRowSeriesValue({ ...params, seriesId: series.id }) !== undefined
+  );
 }
 
 function getOrderedGroupMemberCodes(group: MapGroup): string[] {

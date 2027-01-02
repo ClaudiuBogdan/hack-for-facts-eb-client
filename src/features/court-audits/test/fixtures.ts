@@ -11,11 +11,14 @@ export const report: AuditReport = {
   followedReportDate: null,
   followedReportNumber: null,
   auditedBody: 'Comuna Exemplu',
+  county: 'Caras-Severin',
   entityCui: '1000000',
+  entityName: 'COMUNA EXEMPLU',
   sourceUrl: 'https://www.curteadeconturi.ro/exemplu',
   documents: [],
 }
 
 export function results(items: AuditReport[] = [report], total = items.length, page = 1): AuditPage {
-  return { items, page, total, catalogueReadOn: '2025-03-08' }
+  const counts = { all: total, financial: total, compliance: 0, performance: 0, other: 0, followUp: 0 }
+  return { items, page, total, counts, catalogueReadOn: '2025-03-08' }
 }

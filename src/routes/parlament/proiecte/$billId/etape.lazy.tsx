@@ -1,7 +1,7 @@
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
 import { BillStagesTab } from '@/features/parliament/components/bill-stages-tab'
 import { BillTabPage } from '@/features/parliament/components/bill-tab-page'
-import { DEFAULT_BILL_STAGES_VIEW } from '@/features/parliament/lib/bill-stages-view'
+import { billStagesViewSearch, DEFAULT_BILL_STAGES_VIEW } from '@/features/parliament/lib/bill-stages-view'
 
 export const Route = createLazyFileRoute('/parlament/proiecte/$billId/etape')({
   component: ParliamentBillEtapeRoutePage,
@@ -20,12 +20,7 @@ function ParliamentBillEtapeRoutePage() {
           bill={bill}
           view={vedere ?? DEFAULT_BILL_STAGES_VIEW}
           onViewChange={(view) => {
-            void navigate({
-              // The default reading leaves no param behind, so the plain URL
-              // stays the canonical one for the page.
-              search: view === DEFAULT_BILL_STAGES_VIEW ? {} : { vedere: view },
-              replace: true,
-            })
+            void navigate({ search: billStagesViewSearch(view), replace: true })
           }}
         />
       )}

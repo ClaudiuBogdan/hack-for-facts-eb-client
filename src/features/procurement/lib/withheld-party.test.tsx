@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { mapDaSupplier, mapDirectAcquisition, mapPartyBucket } from '../api/graphql/procurement-mappers'
 import { daSupplierOf } from '../api/procurement-home-api'
 import { daRecord } from './direct-purchase.fixture'
-import { partyLabel } from './party-links'
 import { nameKeys } from '../api/procurement-analytics-api'
 import { rowsOf } from '../components/analytics/analytics-view'
 import { PartyRows } from '../components/home/home-rows'
@@ -377,11 +376,6 @@ describe('legacy direct-acquisition rows (fail closed on displayKind)', () => {
     expect(named.cui).toBe('14837428')
     expect(named.name.toLowerCase()).toBe('floraria iris')
     expect(named.withheld).toBeUndefined()
-  })
-
-  it('a withheld party is said as one', () => {
-    expect(partyLabel({ cui: null, name: null, displayName: null, displayKind: 'natural_person' })).toBe('Persoană fizică')
-    expect(partyLabel({ cui: '14837428', name: 'FLORARIA IRIS', displayName: null, displayKind: 'company' })).toBe('FLORARIA IRIS')
   })
 
   it('a withheld title is never kept, whatever came with its marker', () => {

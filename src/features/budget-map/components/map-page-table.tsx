@@ -171,7 +171,8 @@ export function MapPageTable({
     { key: 'balance', label: t`Sold` },
     { key: 'share', label: t`Sold, % din venituri` },
   ]
-  const phoneColumns = phoneColumnsFor(sort.key)
+  // Sorted by name, a phone keeps the figure of the map that is picked.
+  const phoneColumns = phoneColumnsFor(sort.key === 'name' ? SORT_OF_MEASURE[measureId] : sort.key)
   // A figure's column: shown on a phone only if it is one of the two; the percent, always shown, is the last.
   const figureColumn = (key: FigureKey) => cn(!phoneColumns.includes(key) && 'hidden sm:table-cell', key === 'share' && LAST)
   // A figure stays on one line; its header may wrap (a phone's „Sold, % din venituri").

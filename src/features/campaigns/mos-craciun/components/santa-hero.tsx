@@ -3,8 +3,8 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
-import { ChristmasScenery } from '@/features/landing/components/christmas/christmas-scenery'
-import { useChristmasMotion } from '@/features/landing/components/christmas/use-christmas-motion'
+import { ChristmasScenery } from './christmas/christmas-scenery'
+import { useChristmasMotion } from './christmas/use-christmas-motion'
 import { CountUpValue } from '@/features/landing/components/count-up'
 import { CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { cn } from '@/lib/utils'
@@ -31,7 +31,7 @@ export function SantaHero() {
   return (
     <section ref={ref} className="xmas-hero relative overflow-hidden border-b">
       <TwoLayerLattice idPrefix="santa-hero" />
-      <ChristmasScenery balls={BALLS} standing />
+      <ChristmasScenery balls={BALLS} />
       <RuledFrame marker="hero" className="pt-24 sm:pt-32 lg:pt-36">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="relative min-w-0 lg:col-span-6 lg:pb-32">

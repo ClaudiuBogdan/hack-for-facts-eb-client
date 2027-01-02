@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { t } from '@lingui/core/macro'
 import { SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -46,8 +46,6 @@ export interface MapViewerTitleCardProps {
   readonly meta?: string
   readonly onMore: (opener: HTMLElement) => void
   readonly onOptions: (opener: HTMLElement) => void
-  /** Under the description (a values-failed mark). */
-  readonly children?: ReactNode
 }
 
 function scrimStyle(block: ScrimBlock, scrim: MapViewerScrimStrength): CSSProperties {
@@ -57,7 +55,7 @@ function scrimStyle(block: ScrimBlock, scrim: MapViewerScrimStrength): CSSProper
   return { width, height, maskImage, WebkitMaskImage: maskImage, maskComposite: 'intersect', WebkitMaskComposite: 'source-in', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat' }
 }
 
-export function MapViewerTitleCard({ look, scrim = 'strong', title, description, meta, onMore, onOptions, children }: Readonly<MapViewerTitleCardProps>) {
+export function MapViewerTitleCard({ look, scrim = 'strong', title, description, meta, onMore, onOptions }: Readonly<MapViewerTitleCardProps>) {
   const editorial = look === 'editorial'
   const blockRef = useRef<HTMLDivElement>(null)
   const [block, setBlock] = useState<ScrimBlock>(EDITORIAL_SCRIM_GUESS_BLOCK)
@@ -113,7 +111,6 @@ export function MapViewerTitleCard({ look, scrim = 'strong', title, description,
       )}
       {description ? <MapViewerDescriptionLine markdown={description} onMore={onMore} className={cn('mt-1 hidden md:flex', editorial && EDITORIAL_TEXT_HALO)} /> : null}
       {!editorial && meta ? <p className="mt-1.5 hidden text-xs text-muted-foreground tabular-nums md:block">{meta}</p> : null}
-      {children}
       <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:hidden" aria-label={t`Options`} onClick={(event) => onOptions(event.currentTarget)}>
         <SlidersHorizontal className="size-4" aria-hidden="true" />
       </Button>

@@ -13,7 +13,7 @@ type ResponsivePopoverProps = {
     /** Applied to the popover alone: a width the sheet must not carry. */
     popoverClassName?: string
     /**
-     * What the sheet is, for assistive tech: a phone announces the sheet by
+     * What the sheet or popover is, for assistive tech: it is announced by
      * this name when it opens. Consumers name their own; the default is a
      * generic word, never an English placeholder.
      */
@@ -92,7 +92,7 @@ export function ResponsivePopover({
             <PopoverTrigger asChild>
                 {trigger}
             </PopoverTrigger>
-            <PopoverContent className={cn(className, popoverClassName)} align={align}>
+            <PopoverContent aria-label={title} className={cn(className, popoverClassName)} align={align}>
                 {content}
             </PopoverContent>
         </Popover>

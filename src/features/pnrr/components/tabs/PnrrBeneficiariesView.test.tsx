@@ -34,8 +34,7 @@ const PROJECT: PnrrProject = {
   measureCode: 'I3',
   measureFullCode: 'C4-I3',
   cri: 'MTI',
-  anomalies: [],
-  dataQualitySignals: [],
+  comparisons: [],
   isReform: false,
   entityType: 'public',
   beneficiaryType: 'other-public',
@@ -88,7 +87,6 @@ function makeFilterState(
       beneficiarySortBy: 'value',
       beneficiarySortOrder: 'desc',
       beneficiaryPage: 1,
-      onlyAnomalies: false,
       excludeMicro: false,
       granularity: 'county',
       includeNational: false,
@@ -107,10 +105,8 @@ function makeFilterState(
     setMeasures: vi.fn(),
     setCris: vi.fn(),
     setProgressCategories: vi.fn(),
-    setOnlyAnomalies: vi.fn(),
     setExcludeMicro: vi.fn(),
-    setAnomalyTypes: vi.fn(),
-    setDataQualitySignalTypes: vi.fn(),
+    setComparisons: vi.fn(),
     setGranularity: vi.fn(),
     setEntityTypes: vi.fn(),
     setBeneficiaryTypes: vi.fn(),
@@ -125,7 +121,6 @@ function makeFilterState(
     openBeneficiaryPanel: vi.fn(),
     openMapCountyPanel: vi.fn(),
     openMapUatPanel: vi.fn(),
-    openAnomalyInfoPanel: vi.fn(),
     closePanel: vi.fn(),
     closeProjectPanel: vi.fn(),
     clearFilters: vi.fn(),
@@ -268,6 +263,20 @@ describe('PnrrBeneficiariesView', () => {
     expect(
       c2.compareDocumentPosition(c10) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+  })
+
+  it('dates what is paid, in the column heading and in the panel of one beneficiary', () => {
+    usePnrrBeneficiaryDetailMock.mockReturnValue({ data: undefined })
+    render(<PnrrBeneficiariesView page={makePage([makeBeneficiaryRow({ cui: null }), makeBeneficiaryRow({ name: 'Unpaid', cui: null, finProgressAvg: null })])} filterState={makeFilterState()} />)
+    const date = 'State at the end of October 2025'
+
+    expect(screen.getByRole('columnheader', { name: /^Reported financial progress/ })).toHaveTextContent(date)
+    expect(screen.getByRole('columnheader', { name: /^Reported technical progress/ })).not.toHaveTextContent(date)
+    expect(screen.getAllByText(date)).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('row', { name: /Test Beneficiar/ }))
+    expect(screen.getByText('Average reported financial progress').parentElement).toHaveTextContent(date)
+    expect(screen.getByText('Average reported technical progress').parentElement).not.toHaveTextContent(date)
   })
 
   it('stores beneficiary component sorting in URL state', () => {

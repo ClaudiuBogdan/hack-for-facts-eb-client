@@ -64,7 +64,6 @@ const SEVEN = [7, 6, 5, 4, 3, 2, 1] as const
 const BUYER = buyerProfile({
   identity: { ...buyerProfile().identity, cui: '789401', name: 'Tursib SA' },
   period: recentPeriod('2026-05'),
-  categories: { contract: [] },
   // DA-009: direct-purchase firms are named by the gated names on their own buckets.
   directSuppliers: {
     rankedBy: 'value',

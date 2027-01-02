@@ -39,6 +39,13 @@ beforeEach(() => {
   })
 })
 
+it('attributes the turnout rates to a calculation from official figures', () => {
+  const row = { rate: 0.5, voted: 50, registered: 100, race: null, notes: [] }
+  render(<PlacePage siruta={identity.siruta} initialIdentity={identity} initialTurnouts={{ p2025b: row, eu2024: row }} />, { queryClient: createTestQueryClient() })
+  expect(document.body).toHaveTextContent('18 mai 2025, calculată din cifrele oficiale')
+  expect(document.body).toHaveTextContent('9 iunie 2024, calculată din cifrele oficiale')
+})
+
 it('renders historical ballots, exact-day validity, absent figures and one shared issue marker', async () => {
   render(<PlacePage siruta={identity.siruta} initialIdentity={identity} initialTurnouts={{}} />, { queryClient: createTestQueryClient() })
   const president = screen.getByRole('region', { name: 'Prezidențiale 2000, turul 1' })
@@ -58,6 +65,9 @@ it('renders historical ballots, exact-day validity, absent figures and one share
   }
   expect(screen.queryByRole('region', { name: /Referendum local · .*2024/u })).toBeNull()
   // The turnout table names the day the same way.
+  const period = /Referendum național · October 6–7, 2018 · întrebarea 1/u
+  expect(await screen.findByRole('region', { name: period })).toBeInTheDocument()
+  expect(await screen.findByRole('row', { name: period })).toBeInTheDocument()
   expect(await screen.findByRole('row', { name: /Referendum local · June 14, 2026 · întrebarea 1/u })).toBeInTheDocument()
   const marker = screen.getByRole('button', { name: /De știut despre aceste cifre/u })
   fireEvent.click(marker)
@@ -280,6 +290,12 @@ async function serve(place: Parameters<typeof scriptPlace>[0], ballots: Paramete
   const blockOf = (title: RegExp) => [...box.querySelectorAll('section[aria-label]')].find(section => title.test(section.getAttribute('aria-label') ?? ''))
   return { box, seed, blockOf, first: (title: RegExp) => blockOf(title)?.querySelector('[data-testid="loc-primul"]')?.textContent, link: (title: RegExp) => blockOf(title)?.querySelector('a[href*="/alegeri/contest/"]')?.getAttribute('href') }
 }
+
+it('gives both days of a two-day referendum in the server HTML', async () => {
+  const { blockOf } = await serve({ siruta: '10088', name: 'COMUNA DOUĂ ZILE', countyCode: 'CJ' }, {})
+  expect(blockOf(/Referendum național · October 6–7, 2018 ·/u)).toBeDefined()
+  expect(blockOf(/Referendum național · October 18–19, 2003 ·/u)).toBeDefined()
+})
 
 it('says in the server HTML who received the most votes in each ballot, with its day and round, and links its page', async () => {
   const { box, seed, first, link } = await serve({ siruta: '10011', name: 'COMUNA EXEMPLU', countyCode: 'CJ' }, {

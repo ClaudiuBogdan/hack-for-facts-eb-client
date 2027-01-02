@@ -12,6 +12,8 @@
 export const procurementContractAwardKeys = {
   all: ['procurement', 'contract-award'] as const,
   award: (id: string) => [...procurementContractAwardKeys.all, id] as const,
+  /** What stands around one award: the institution's year, its kind in the country, the institution and its winners. */
+  around: (id: string, part: 'year' | 'category' | 'pairs', ...of: readonly string[]) => [...procurementContractAwardKeys.all, 'around', id, part, ...of] as const,
   buyer: (cui: string, from: string, to: string, sort: string, page: number) => [...procurementContractAwardKeys.all, 'buyer', cui, from, to, sort, page] as const,
   buyerTotals: (cui: string, from: string, to: string) => [...procurementContractAwardKeys.all, 'buyer-totals', cui, from, to] as const,
   winner: (code: string, year: number | null, sort: string, page: number) => [...procurementContractAwardKeys.all, 'winner', code, year ?? 'all', sort, page] as const,

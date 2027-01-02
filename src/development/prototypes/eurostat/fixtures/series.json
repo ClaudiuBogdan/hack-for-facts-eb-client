@@ -1,0 +1,22 @@
+{
+  "balance": [
+    "gov_10dd_edpt1",
+    { "unit": "PC_GDP", "sector": "S13", "na_item": ["B9", "GD"] }
+  ],
+  "totals": [
+    "gov_10a_main",
+    { "unit": "PC_GDP", "sector": "S13", "na_item": ["TR", "TE"] }
+  ],
+  "function": [
+    "gov_10a_exp",
+    {
+      "unit": "PC_GDP",
+      "sector": "S13",
+      "na_item": "TE",
+      "cofog99": ["GF07", "GF09", "GF10", "GF02"]
+    }
+  ],
+  "poverty": ["ilc_peps01n", { "unit": "PC", "age": "TOTAL", "sex": "T" }],
+  "jobs": ["une_rt_a", { "unit": "PC_ACT", "age": "Y15-74", "sex": "T" }],
+  "pps": ["tec00114", {}]
+}

@@ -1,12 +1,11 @@
 import { formatNumber } from '@/lib/utils'
 import { Trans } from '@lingui/react/macro'
 import { usePnrrCurrency } from '../lib/usePnrrCurrency'
+import { getProgressStatusLabel } from '../lib/filter-constants'
 import { formatPnrrCurrency } from '../lib/formatting'
 import type { PnrrProject } from '@/schemas/pnrr'
 import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
 import { PnrrProjectTitle, PnrrWithheldLegend } from './PnrrProjectTitle'
-import { PnrrProjectDrawer } from './table/PnrrProjectDrawer'
-import { usePnrrProjectDetail } from '../hooks/usePnrrData'
 import type { PnrrWorkerProjectRow } from '../workers/pnrr-worker-types'
 
 interface PnrrProjectsPreviewProps {
@@ -22,12 +21,6 @@ export function PnrrProjectsPreview({
 }: PnrrProjectsPreviewProps) {
   const currency = usePnrrCurrency()
   const topProjects = projects
-  const selectedProjectId =
-    filterState.search.panel === 'project'
-      ? filterState.search.panelProjectId
-      : null
-  const { data: selectedProjectResult } = usePnrrProjectDetail(selectedProjectId)
-  const selectedProject = selectedProjectResult?.project ?? null
 
   if (topProjects.length === 0) return null
 
@@ -89,16 +82,12 @@ export function PnrrProjectsPreview({
           <PnrrWithheldLegend projects={topProjects} className="px-5 py-3 text-sm text-[var(--pnrr-muted)]" />
         </div>
       </div>
-
-      <PnrrProjectDrawer
-        project={selectedProject}
-        onClose={filterState.closePanel}
-      />
     </section>
   )
 }
 
 function StatusSquare({ status }: { readonly status: PnrrProject['status'] }) {
+  const label = getProgressStatusLabel(status)
   const color =
     status === 'completed'
       ? 'var(--pnrr-green)'
@@ -116,7 +105,9 @@ function StatusSquare({ status }: { readonly status: PnrrProject['status'] }) {
     <span
       className="h-3 w-3 shrink-0"
       style={{ backgroundColor: color }}
-      title={status}
+      role="img"
+      aria-label={label}
+      title={label}
     />
   )
 }

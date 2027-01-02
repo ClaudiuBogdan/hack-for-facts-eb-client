@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ParliamentCommitteeDetail } from '@/schemas/parliament'
 
 const useCommitteeMock = vi.fn()
@@ -23,6 +24,13 @@ vi.mock('@tanstack/react-router', () => ({
     <a {...(rest as Record<string, unknown>)}>{children}</a>
   ),
 }))
+
+// A visitor who is not signed in, on a site that has sign-in: the page must not close a list the API leaves open.
+vi.mock('@/components/auth/use-paging-gate', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/auth/use-paging-gate')>()
+  const anonymous = { isEnabled: true, isLoaded: true, isSignedIn: false }
+  return { ...actual, usePagingGate: (input: Parameters<typeof actual.usePagingGate>[0]) => actual.pagingGateState(anonymous, input) }
+})
 
 // The page's dates and counts follow its language; these cases read the Romanian page.
 vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => 'ro' }))
@@ -116,6 +124,7 @@ const senateBill = {
   billType: 'parlamentar' as const,
   originatingChamber: 'senat' as const,
   currentLocation: 'senat' as const,
+  status: 'in_progress' as const,
   currentStageLabel: 'La comisie',
   lastUpdatedAt: '2026-06-01',
   legislatureId: '2024',
@@ -241,6 +250,125 @@ describe('ParliamentCommitteeDetailPage — Senate activity is served, not assum
       expect(screen.queryByText(/documentele comisiilor Senatului/)).not.toBeInTheDocument()
       unmount()
     }
+  })
+
+  it('files each bill under its stage as the server serves it, never under a guessed chamber', () => {
+    // Bills of the human rights committee, 31 December 2026: every one of them read „La Camera Deputaților" or „La Senat".
+    const row = (billId: string, status: 'in_progress' | 'rejected' | 'withdrawn', references: string[]) => ({ ...senateBill, billId, number: references[0]!, references, status, title: `Propunerea ${billId}` })
+    const linkedBills = [
+      row('23538', 'rejected', ['PL-x 624/2025', 'L401/2025']),
+      row('senat:105-2026', 'withdrawn', ['L105/2026']),
+      row('senat:623-2026', 'in_progress', ['L623/2026']),
+    ]
+    useCommitteeMock.mockReturnValue({ data: { ...senateDetail, linkedBills }, isLoading: false })
+    // As the route does: what is narrowed by is the address's.
+    function Page() {
+      const [bills, setBills] = useState({})
+      return <ParliamentCommitteeDetailPage committeeKey={senateDetail.committeeKey} bills={bills} onBills={(change) => setBills((now) => ({ ...now, ...change }))} />
+    }
+    render(<Page />)
+
+    const status = screen.getByLabelText('Filtru stare a proiectului')
+    expect(within(status).getAllByRole('option').map((option) => option.textContent)).toEqual(['Toate stările', 'În lucru', 'Respins', 'Retras'])
+    fireEvent.change(status, { target: { value: 'rejected' } })
+    expect(screen.getByText('Propunerea 23538')).toBeInTheDocument()
+    expect(screen.queryByText('Propunerea senat:623-2026')).not.toBeInTheDocument()
+
+    // Either registration number finds it, however it is written.
+    for (const typed of ['PL 624/2025', 'L401/2025']) {
+      fireEvent.change(screen.getByLabelText('Caută un proiect după titlu sau număr'), { target: { value: typed } })
+      expect(screen.getByText('Propunerea 23538')).toBeInTheDocument()
+    }
+  })
+
+  it('counts no members where the list is missing', () => {
+    useCommitteeMock.mockReturnValue({ data: { ...detail, members: [] }, isLoading: false })
+    const { unmount } = render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} />)
+    expect(screen.getByText(/Absența listei nu înseamnă o comisie fără membri/u)).toBeInTheDocument()
+    expect(screen.queryByText('membri')).not.toBeInTheDocument()
+    unmount()
+    useCommitteeMock.mockReturnValue({ data: detail, isLoading: false })
+    render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} />)
+    expect(screen.getByText('membri')).toBeInTheDocument()
+  })
+
+  it('does not say „the first 500 of 3,352" under the rows a filter left', () => {
+    const served = Array.from({ length: 24 }, (_, i) => ({ ...senateBill, billId: `senat:${String(200 + i)}`, title: `${i % 2 === 0 ? 'Buget' : 'Mediu'} ${String(i)}` }))
+    useCommitteeMock.mockReturnValue({ data: { ...detail, linkedBills: served, linkedBillsTotal: 3352 }, isLoading: false })
+    render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} />)
+    fireEvent.change(screen.getByLabelText('Caută un proiect după titlu sau număr'), { target: { value: 'buget' } })
+    fireEvent.click(screen.getByRole('button', { name: /Arată toate cele 12/ }))
+    expect(screen.queryByText(/Afișăm primele/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the documents already read when the next page fails, and asks for that page again', () => {
+    const fetchNextPage = vi.fn()
+    useCommitteeMock.mockReturnValue({ data: detail, isLoading: false })
+    const document = { documentId: 'd1', title: 'Raport asupra proiectului', sourceUrl: 'https://www.cdep.ro/d1' }
+    useDocumentsMock.mockReturnValue({ ...noDocuments, data: { pages: [{ documents: [document], total: 40, hasNextPage: true, endCursor: 'c' }] }, hasNextPage: true, isError: true, isFetchNextPageError: true, error: new Error('boom'), fetchNextPage })
+    render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} />)
+    expect(screen.getByText('Raport asupra proiectului')).toBeInTheDocument()
+    expect(screen.queryByText(/Documentele comisiei nu au putut fi încărcate/u)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers the sign-in where „more" was when the API refuses the next page, and only then', () => {
+    const document = { documentId: 'd-1', title: 'Raport', type: null, date: null, sourceUrl: 'https://www.senat.ro/x', fileUrl: null }
+    const more = { ...noDocuments, data: { pages: [{ documents: [document], total: 40, hasNextPage: true, endCursor: 'c' }] }, hasNextPage: true }
+    useCommitteeMock.mockReturnValue({ data: detail, isLoading: false })
+    useDocumentsMock.mockReturnValue(more)
+    const open = render(<ParliamentCommitteeDetailPage committeeKey="camera_deputatilor:buget|2024" />)
+    expect(screen.getByRole('button', { name: 'Încarcă mai multe documente' })).toBeInTheDocument()
+    expect(screen.queryByTestId('sign-in-to-see-more')).not.toBeInTheDocument()
+    open.unmount()
+
+    useDocumentsMock.mockReturnValue({ ...more, isError: true, isFetchNextPageError: true, error: Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }) })
+    render(<ParliamentCommitteeDetailPage committeeKey="camera_deputatilor:buget|2024" />)
+    expect(screen.getByText('Raport')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Încarcă mai multe documente' })).not.toBeInTheDocument()
+  })
+
+  describe('the bills its address names', () => {
+    const row = (billId: string, status: 'in_progress' | 'rejected', title: string) => ({ ...senateBill, billId, status, title })
+    const linkedBills = [row('1', 'rejected', 'Buget respins'), row('2', 'in_progress', 'Buget în lucru'), row('3', 'rejected', 'Mediu respins')]
+    const stage = () => screen.getByLabelText('Filtru stare a proiectului')
+    const words = () => screen.getByLabelText('Caută un proiect după titlu sau număr')
+    beforeEach(() => {
+      vi.useFakeTimers()
+      useCommitteeMock.mockReturnValue({ data: { ...detail, linkedBills, linkedBillsTotal: 3 }, isLoading: false })
+    })
+    afterEach(() => vi.useRealTimers())
+
+    it('are shown, a choice is written there, and the address decides however it changed', () => {
+      const onBills = vi.fn()
+      const view = render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} bills={{ q: 'buget', stadiu: 'respins' }} onBills={onBills} />)
+      expect(screen.getByText('Buget respins')).toBeInTheDocument()
+      expect(screen.queryByText('Buget în lucru')).not.toBeInTheDocument()
+      expect(screen.queryByText('Mediu respins')).not.toBeInTheDocument()
+
+      fireEvent.change(stage(), { target: { value: 'all' } })
+      expect(onBills).toHaveBeenLastCalledWith({ stadiu: undefined })
+      for (const value of ['m', 'me', 'mediu ']) fireEvent.change(words(), { target: { value } })
+      expect(screen.getByText('Mediu respins')).toBeInTheDocument()
+      act(() => void vi.advanceTimersByTime(400))
+      // Once for the words, not once a letter.
+      expect(onBills).toHaveBeenCalledTimes(2)
+      expect(onBills).toHaveBeenLastCalledWith({ q: 'mediu' })
+
+      // The back button, or a link to the committee without a filter.
+      view.rerender(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} bills={{}} onBills={onBills} />)
+      expect(words()).toHaveValue('')
+      expect(stage()).toHaveValue('all')
+      expect(screen.getByText('Buget în lucru')).toBeInTheDocument()
+    })
+
+    it('name the stage chosen even when none of the bills is in it', () => {
+      render(<ParliamentCommitteeDetailPage committeeKey={detail.committeeKey} bills={{ stadiu: 'retras' }} onBills={vi.fn()} />)
+      expect(stage()).toHaveDisplayValue('Retras')
+      expect(screen.getByText('Niciun proiect nu corespunde filtrelor')).toBeInTheDocument()
+    })
   })
 
   it('attributes the truncation to us, not to the source', () => {

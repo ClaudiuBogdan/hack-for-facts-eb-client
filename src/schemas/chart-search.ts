@@ -217,7 +217,7 @@ function buildChartDocumentSchemas() {
     unit: z.string().optional().default(''),
     // Complete analytics filter defining what data to query. This is the core configuration - specifies time period, classifications
     // (functional/economic), entities, normalization, and all other query parameters. See AnalyticsFilterSchema for 30+ available filter
-    // fields. Example: { report_period: {...}, account_category: "ch", functional_prefixes: ["70."], normalization: "per_capita" } queries
+    // fields. Example: { report_period: {...}, account_category: "ch", functional_prefixes: ["65"], normalization: "per_capita" } queries
     // per-capita education spending.
     filter: analyticsFilterSchema.schema().default({
       report_period: createDefaultExecutionYearReportPeriod(),

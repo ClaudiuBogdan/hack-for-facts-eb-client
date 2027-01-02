@@ -1,5 +1,13 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  PNRR_BENEFICIARY_TYPE_VALUES,
+  PNRR_COMPARISON_VALUES,
+  PNRR_ENTITY_TYPE_VALUES,
+  PNRR_FUNDING_SOURCE_VALUES,
+  PNRR_PROGRESS_CATEGORY_VALUES,
+  PnrrProjectSortBySchema,
+  PnrrSearchSchema,
   cleanPnrrSearch,
   parsePnrrPageSearch,
   parsePnrrSearch,
@@ -11,7 +19,6 @@ describe("pnrr search schema", () => {
     expect(
       parsePnrrSearch({
         view: "overview",
-        onlyAnomalies: false,
         excludeMicro: false,
         granularity: "county",
         includeNational: true,
@@ -38,7 +45,7 @@ describe("pnrr search schema", () => {
         pageSize: 50,
         components: [],
         counties: ["Cluj"],
-        onlyAnomalies: true,
+        excludeMicro: true,
       }),
     ).toEqual({
       view: "map",
@@ -52,7 +59,7 @@ describe("pnrr search schema", () => {
       page: 2,
       pageSize: 50,
       counties: ["Cluj"],
-      onlyAnomalies: true,
+      excludeMicro: true,
     });
   });
 
@@ -91,9 +98,9 @@ describe("pnrr search schema", () => {
   });
 
   it("keeps primitive-looking text search values as strings", () => {
-    expect(parsePnrrSearchString("?search=2024&onlyAnomalies=true")).toEqual({
+    expect(parsePnrrSearchString("?search=2024&excludeMicro=true")).toEqual({
       search: "2024",
-      onlyAnomalies: true,
+      excludeMicro: true,
     });
   });
 
@@ -211,17 +218,49 @@ describe("pnrr search schema", () => {
     });
   });
 
-  it("keeps anomaly info panel signal state", () => {
-    expect(
-      parsePnrrSearchString(
-        "?view=anomalies&panel=anomaly-info&panelSignalKind=risk&panelSignalType=large-low-progress",
-      ),
-    ).toEqual({
-      view: "anomalies",
-      panel: "anomaly-info",
-      panelSignalKind: "risk",
-      panelSignalType: "large-low-progress",
-    });
+  it.each([
+    "?view=anomalies&panel=anomaly-info&panelSignalKind=risk&panelSignalType=large-low-progress",
+    `?view=anomalies&onlyAnomalies=true&anomalyTypes=${encodeURIComponent('["financial-overrun"]')}&dataQualitySignalTypes=${encodeURIComponent('["duplicate-conflict"]')}`,
+  ])("opens the whole tab from a link to an old signal: %s", (link) => {
+    const search = parsePnrrSearchString(link, parsePnrrPageSearch);
+    expect(cleanPnrrSearch(search)).toEqual({ view: "anomalies" });
+  });
+
+  it("is described to assistants as it is", () => {
+    const { properties } = JSON.parse(readFileSync("public/ai/pnrr-parameters.json", "utf8"));
+
+    expect(Object.keys(properties).filter((key) => !(key in PnrrSearchSchema.shape))).toEqual([]);
+    expect(properties.comparisons.items.enum).toEqual([...PNRR_COMPARISON_VALUES]);
+    for (const [key, values] of [
+      ["progressCategories", PNRR_PROGRESS_CATEGORY_VALUES],
+      ["entityTypes", PNRR_ENTITY_TYPE_VALUES],
+      ["beneficiaryTypes", PNRR_BENEFICIARY_TYPE_VALUES],
+      ["fundingSources", PNRR_FUNDING_SOURCE_VALUES],
+    ] as const) {
+      expect([key, [...properties[key].items.enum].sort()]).toEqual([key, [...values].sort()]);
+    }
+    expect([...properties.sortBy.enum].sort()).toEqual([...PnrrProjectSortBySchema.options].sort());
+  });
+
+  it.each([
+    ["progressCategories=completed&counties=Cluj", { progressCategories: ["completed"], counties: ["Cluj"] }],
+    ["uatSirutas=54975", { uatSirutas: ["54975"] }],
+    [`beneficiaryTypes=${encodeURIComponent('["x"]')}&components=C7`, { components: ["C7"] }],
+  ])("reads a list, or one value by itself, and drops a list it cannot read: %s", (link, expected) => {
+    expect(cleanPnrrSearch(parsePnrrPageSearch(Object.fromEntries([...new URLSearchParams(link)].map(([key, value]) => [key, value.startsWith("[") ? JSON.parse(value) : /^\d+$/.test(value) ? Number(value) : value]))))).toEqual(expected);
+  });
+
+  it("drops a list with a value it does not know, from the page and from its address", () => {
+    // The key has to go from the address too, or the router gives the unread value back.
+    for (const key of ["comparisons", "entityTypes", "progressCategories"]) {
+      for (const value of ["bogus", '["bogus"]', "[]"]) {
+        expect(parsePnrrSearchString(`?${key}=${encodeURIComponent(value)}`, parsePnrrPageSearch)).toHaveProperty(key, undefined);
+      }
+    }
+    // One good value beside a bad one: the whole list goes, or the page would answer another question than the address asks.
+    for (const [key, value] of [["entityTypes", '["private","bogus"]'], ["comparisons", '["over-100-paid","bogus"]']] as const) {
+      expect(parsePnrrSearchString(`?${key}=${encodeURIComponent(value)}`, parsePnrrPageSearch)).toHaveProperty(key, undefined);
+    }
   });
 
   it("removes invalid panel state without the required identifier", () => {

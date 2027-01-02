@@ -36,6 +36,15 @@ describe('holdsValidCnp: a valid CNP standing alone as a run of digits in text',
     expect(holdsValidCnp(`599010%3A1401234`)).toBe(false)
   })
 
+  it('reads an escape as one boundary, however it is written', () => {
+    // County 99 does not exist: no one's code either. It starts with the two digits an escape is made of.
+    const third = [...'0123456789'].map((digit) => `250010199001${digit}`).find(isValidCnp) ?? ''
+    for (const code of [VALID, VALID_2, third])
+      for (const before of ['%20', '%2520', '%252520', '%25252520', '%25', '%2525', '%', 'a%2509', '%C3%A9%2520', '7%2520'])
+        expect(maskValidCnps(`${before}${code} b`, '_')).toBe(`${before}_ b`)
+    expect(holdsValidCnp(`%25252525252F%2520${VALID}4`)).toBe(false)
+  })
+
   it('ignores a run that only contains one, and 13 digits that are no CNP', () => {
     expect(holdsValidCnp(`2${VALID}`)).toBe(false)
     expect(holdsValidCnp('/companies/1234567890123')).toBe(false)

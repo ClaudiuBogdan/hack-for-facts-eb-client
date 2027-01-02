@@ -113,7 +113,7 @@ and 10+ features carry `mocks/`.
 
 ## Working agreements
 
-- **Always finish with `yarn check`** (typecheck via `tsgo` + ESLint at
+- **Always finish with `yarn run check`** (typecheck via `tsgo` + ESLint at
   `--max-warnings=0`). It is also the pre-commit hook, so a red build blocks the
   commit either way.
 - Testing is **manual-first for UI judgement**, but the automated suite is real and

@@ -5,13 +5,14 @@ import { Link } from "@tanstack/react-router";
 import type { ParliamentMember } from "@/schemas/parliament";
 import type { SupportedLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { parliamentSiteKeys, withParliamentSiteKeys } from "../lib/parliament-list-address";
+import { withParliamentSiteKeys } from "../lib/parliament-list-address";
 import {
   formatMemberName,
   formatVoteDayLong,
   getMemberChamberRoleLabel,
 } from "../lib/formatting";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
+import { memberGroupSearch } from "../lib/group-roster";
 import { holdsMinoritySeat } from "../lib/member-election";
 import { isUnaffiliatedGroupId } from "../lib/members-list-state";
 import {
@@ -132,7 +133,7 @@ export function MemberDetailHero({ member }: Props) {
                 <Trans>
                 {memberName} a fost deputat al minorităților naționale, fost membru al grupului <Link
                   to="/parlament/grupuri/$groupId"
-                  search={parliamentSiteKeys as never}
+                  search={withParliamentSiteKeys(memberGroupSearch(member.memberId)) as never}
                   params={{ groupId: member.groupId }}
                   className="font-semibold underline underline-offset-4 hover:text-white"
                 >
@@ -143,7 +144,7 @@ export function MemberDetailHero({ member }: Props) {
                 <Trans>
                 {memberName} este deputat al minorităților naționale, membru al grupului <Link
                   to="/parlament/grupuri/$groupId"
-                  search={parliamentSiteKeys as never}
+                  search={withParliamentSiteKeys(memberGroupSearch(member.memberId)) as never}
                   params={{ groupId: member.groupId }}
                   className="font-semibold underline underline-offset-4 hover:text-white"
                 >
@@ -161,7 +162,7 @@ export function MemberDetailHero({ member }: Props) {
                   {county}
                 </Link>, fost membru al grupului <Link
                   to="/parlament/grupuri/$groupId"
-                  search={parliamentSiteKeys as never}
+                  search={withParliamentSiteKeys(memberGroupSearch(member.memberId)) as never}
                   params={{ groupId: member.groupId }}
                   className="font-semibold underline underline-offset-4 hover:text-white"
                 >
@@ -178,7 +179,7 @@ export function MemberDetailHero({ member }: Props) {
                   {county}
                 </Link>, membru al grupului <Link
                   to="/parlament/grupuri/$groupId"
-                  search={parliamentSiteKeys as never}
+                  search={withParliamentSiteKeys(memberGroupSearch(member.memberId)) as never}
                   params={{ groupId: member.groupId }}
                   className="font-semibold underline underline-offset-4 hover:text-white"
                 >

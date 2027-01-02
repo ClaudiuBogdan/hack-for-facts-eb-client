@@ -115,13 +115,15 @@ describe('/companies route', () => {
     expect(metaOf(built, 'title')).toContain('Transparenta.eu')
     expect(metaOf(built, 'og:title')).toBe(metaOf(built, 'title'))
     expect(metaOf(built, 'description')).toBe(metaOf(built, 'og:description'))
-    expect(metaOf(built, 'description')).toMatch(/^1\.756\.366 de firme în funcțiune, 153\.618 înregistrate în 2025/)
+    expect(metaOf(built, 'description')).toMatch(/^1\.756\.366 de firme în funcțiune în septembrie 2026, 153\.618 înregistrate în 2025/)
     expect(metaOf(built, 'robots')).toBe('index,follow')
     expect(metaOf(built, 'og:url')).toBe('https://transparenta.eu/companies')
 
     const [dataset, webPage] = built.scripts.map((script) => JSON.parse(script.children) as Record<string, unknown>)
     expect(dataset?.['@type']).toBe('Dataset')
-    expect(dataset?.temporalCoverage).toBe('2025')
+    // The firms are counted in the register's month, the statements in the fiscal year: one year in the name would be wrong for one of them.
+    expect(dataset?.name).toBe('Firmele din România')
+    expect(dataset?.temporalCoverage).toBe('2025/2026-09')
     expect(dataset?.isBasedOn).toContain('https://insse.ro')
     expect(webPage?.['@type']).toBe('WebPage')
   })

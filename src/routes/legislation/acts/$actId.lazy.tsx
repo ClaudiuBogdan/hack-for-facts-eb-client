@@ -1,22 +1,38 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createLazyFileRoute, useLocation, useRouter } from '@tanstack/react-router'
 import { LegalActPage } from '@/features/legal/components/legal-act-page'
+import { isActQuotingAllowed, subscribeActQuoting } from '@/features/legal/lib/act-quoting'
 import type { LegalActRouteLoaderData } from './$actId'
 
 export const Route = createLazyFileRoute('/legislation/acts/$actId')({
   component: LegalActRoutePage,
 })
 
+/**
+ * Whether the loader has begun to read this answer again and has brought no other yet. Back on a page the router still
+ * holds, it does so behind the page, and a jump (`?nod=`) can cancel that read with the old answer left in place: what
+ * the old one allowed then stays closed until a new one comes. The page stays mounted from one act to the next, so each
+ * act's answer is judged by itself. (For 30 seconds the router takes an answer as it is.)
+ */
+function useAnswerInQuestion(actId: string, answer: unknown, reading: boolean): boolean {
+  const [last, setLast] = useState<{ readonly actId: string; readonly reading: boolean; readonly questioned: unknown }>({ actId, reading: false, questioned: undefined })
+  if (reading !== last.reading || actId !== last.actId) setLast({ actId, reading, questioned: reading ? answer : last.questioned })
+  return answer === last.questioned
+}
+
 function LegalActRoutePage() {
   const { actId } = Route.useParams()
-  const { doc, nod } = Route.useSearch()
+  const { doc, nod, de } = Route.useSearch()
   const loaderData = Route.useLoaderData() as
     | LegalActRouteLoaderData
     | undefined
   const router = useRouter()
   const late = loaderData?.ssrStatus === 'timed-out'
+  const inQuestion = useAnswerInQuestion(actId, loaderData, Route.useMatch({ select: (match) => match.isFetching === 'loader' }))
+  // A hover's read that ends with the click is over before the page renders: only the loader can tell what it learnt.
+  const quotingAllowed = useSyncExternalStore(subscribeActQuoting, () => isActQuotingAllowed(actId), () => true)
   // The address (path and search, never the hash), followed only while the render is late: otherwise the selector
-  // picks a constant, so a move on the page (`?nod=`, the skip link's `#reader-content`) never re-renders the act's
+  // picks a constant, so a move on the page (`?nod=`, the skip link's `#act-text`) never re-renders the act's
   // whole page through this hook, and a jump within the page never counts as a new address.
   const address = useLocation({ select: (location) => (late ? `${location.pathname}${location.searchStr}` : '') })
 
@@ -44,8 +60,11 @@ function LegalActRoutePage() {
     <LegalActPage
       actId={actId}
       initialAct={loaderData === undefined || late ? undefined : loaderData.act}
+      quotable={loaderData?.quotable === true && !inQuestion && quotingAllowed}
       {...(doc !== undefined && { docOverride: doc })}
       {...(nod !== undefined && { nod })}
+      {...(de !== undefined && { since: de })}
+      {...(loaderData?.today !== undefined && { today: loaderData.today })}
     />
   )
 }

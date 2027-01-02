@@ -34,6 +34,7 @@ vi.mock('@/lib/logger', () => ({ createLogger: () => log, logger: log }))
 import { legalActDetailFixture } from '@/features/legal/mocks/fixtures/legal-act-detail'
 import { buildLegalActSeoSnapshot } from '@/features/legal/seo/legal-act-seo-snapshot'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
+import { isActQuotingAllowed } from '@/features/legal/lib/act-quoting'
 import { Route } from './$actId'
 
 type Head = { readonly meta?: readonly { readonly name?: string; readonly content?: string; readonly title?: string }[]; readonly links?: readonly { readonly rel: string; readonly href: string }[]; readonly scripts?: readonly unknown[] }
@@ -129,6 +130,8 @@ describe('the act route status', () => {
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
+      quotable: true,
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown,
     })
   })
 
@@ -141,6 +144,52 @@ describe('the act route status', () => {
 
   it('writes no head of its own without an act', () => {
     expect(route.head({ match: { context: { locale: 'ro' }, search: {} } })).toEqual({})
+  })
+
+  it.each([
+    ['open', { indexing: 'OPEN', indexingReason: 'OPEN', subject: null }, true],
+    ['closed by its category, and still indexed', { indexing: 'CLOSED', indexingReason: 'COURT', subject: null }, false],
+    ['of two answers that disagree', { indexing: 'OPEN', indexingReason: 'COURT', subject: null }, false],
+    ['without a signal', null, false],
+  ])('tells the page whether the act may be quoted, by its signal: %s', async (_case, read, quotable) => {
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValueOnce(read)
+    expect(await load('103524')).toMatchObject({ quotable })
+  })
+
+  it('notes the word in the browser only: a server render is one of many readers’', async () => {
+    fetchLegalActDetail.mockResolvedValue(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValue({ indexing: 'CLOSED', indexingReason: 'COURT', subject: null })
+    serverRender()
+    await load('103525')
+    expect(isActQuotingAllowed('103525')).toBe(true)
+    ssr.server = false
+    await load('103525')
+    expect(isActQuotingAllowed('103525')).toBe(false)
+  })
+
+  it.each([
+    ['one of them', '66150', 'Legea nr. 227/2015', { indexing: 'CLOSED', indexingReason: 'UNPLACED', subject: null }, true],
+    ['one of them, person-marked', '66150', 'Legea nr. 227/2015', PERSON_MARKED_READ, false],
+    ['one of them, without a signal', '66150', 'Legea nr. 227/2015', null, false],
+    ['one of them, of two answers that disagree', '66150', 'Legea nr. 227/2015', { indexing: 'OPEN', indexingReason: 'UNPLACED', subject: null }, false],
+    ['one of them, for a reason not known here', '66150', 'Legea nr. 227/2015', { indexing: 'CLOSED', indexingReason: 'SOMETHING_NEW', subject: null }, false],
+    ['its number under another citation', '66150', 'Legea nr. 228/2015', { indexing: 'CLOSED', indexingReason: 'UNPLACED', subject: null }, false],
+    ['its citation under another number', '66151', 'Legea nr. 227/2015', { indexing: 'CLOSED', indexingReason: 'UNPLACED', subject: null }, false],
+  ])('offers to quote the codes and basic laws of the hub too: %s', async (_case, actId, displayCitation, read, quotable) => {
+    fetchLegalActDetail.mockResolvedValueOnce({ ...legalActDetailFixture, actId, displayCitation })
+    fetchLegalActAccess.mockResolvedValueOnce(read)
+    expect(await load(actId)).toMatchObject({ quotable })
+  })
+
+  it('carries the day in Bucharest, which is ahead of the server’s own at the turn of the year', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T22:30:00Z') })
+    try {
+      fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+      expect(await load('103524')).toMatchObject({ today: '2027-01-01' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('answers 404 without waiting for the access read (review round 1)', async () => {
@@ -171,6 +220,8 @@ describe('the act route under the SSR deadline', () => {
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
+      quotable: true,
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown,
     })
     expect(request.setResponseStatus).not.toHaveBeenCalled()
     expect(log.warn).not.toHaveBeenCalled()

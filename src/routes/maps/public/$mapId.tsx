@@ -71,8 +71,9 @@ export const Route = createFileRoute('/maps/public/$mapId')({
     }
 
     // The server reads and decodes the map before rendering it (its code is the server's own, never a chunk the
-    // browser fetches), so the page's frame, title and description are in the HTML and hydrate with no new read. Past the
-    // deadline of a company's page the frame goes out as a 503, and the page reads the map itself.
+    // browser fetches), so the page's frame, title and description are in the HTML and hydrate with no new read. When the
+    // read fails or passes the deadline of a company's page, the frame goes out as a 503 and the browser reads the map
+    // itself: a map that cannot be read never takes the whole page down.
     const [{ advancedMapAnalyticsPublicMapQueryOptions }, { createEntityPageSsrDeadline, settleWithinDeadline }] = await Promise.all([
       import('@/features/advanced-map-analytics/hooks/use-advanced-map-analytics'),
       import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
@@ -85,12 +86,11 @@ export const Route = createFileRoute('/maps/public/$mapId')({
       }),
       createEntityPageSsrDeadline(),
     ).catch((error: unknown) => {
-      // The API answers 404 alike for an unknown id and for a map that is not public: the page answers 404 too. Any
-      // other failure stays an error.
+      // The API answers 404 alike for an unknown id and for a map that is not public: the page answers 404 too.
       if (isApiNotFound(error)) throw notFound()
-      throw error
+      return { status: 'failed' } as const
     })
-    if (outcome.status === 'timed-out') {
+    if (outcome.status !== 'resolved') {
       // Dropped, not left pending: the browser would adopt the server's promise instead of reading.
       const { abandonServerQuery } = await import('@/features/entities/page-core/bootstrap/entity-page-bootstrap')
       await abandonServerQuery(queryClient, publicMapQueryKey(publicId))
@@ -100,7 +100,9 @@ export const Route = createFileRoute('/maps/public/$mapId')({
     // The Table's rows and the Analysis report's lists name places: both views opened by the address read the names.
     const view = (location.search as Readonly<Record<string, unknown>>).view
     if (view === 'table' || view === 'analysis') await prefetchServerTableNames(queryClient, publicMap)
-    return { head: publicMapHeadOf(publicMap) }
+    const head = publicMapHeadOf(publicMap)
+    const { opensWithRefusedSeries } = await import('@/features/map-viewer/model/use-map-viewer-data')
+    return { head: head && opensWithRefusedSeries(publicMap) ? { ...head, indexable: false } : head }
   },
   // Here, not in the lazy part: the router arms the pending timer from these options, before the lazy part arrives.
   pendingComponent: MapViewerPublicPagePending,

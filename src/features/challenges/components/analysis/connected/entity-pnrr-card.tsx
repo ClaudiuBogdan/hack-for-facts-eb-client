@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro'
 
 import type { PnrrModel } from './entity-connected-data'
-import { formatCount, formatDay, formatPercent, projectsPhrase, statusParts, valueText, type Fact, type PageLocale } from './entity-connected-format'
+import { formatCount, formatDay, formatPercent, paidDateText, projectsPhrase, statusParts, valueText, type Fact, type PageLocale } from './entity-connected-format'
 import { CardFigures, ConnectedCard, NotRead, QuietValue, TallyBar } from './entity-connected-parts'
 
 /**
@@ -17,7 +17,7 @@ export function PnrrCard({ model, locale, onOpen }: { readonly model: PnrrModel;
       title={t`PNRR`}
       chip={projectsPhrase(model.projectCount, locale)}
       description={t`Proiectele în care instituția e beneficiar, după datele MIPE.`}
-      note={asOf ? t`Datele MIPE din ${asOf}.` : null}
+      note={[asOf ? t`Datele MIPE din ${asOf}.` : null, model.financial ? paidDateText() : null].filter(Boolean).join(' ')}
       action={t`Vezi proiectele`}
       onAction={onOpen}
     >

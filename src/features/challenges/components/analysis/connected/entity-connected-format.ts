@@ -1,10 +1,11 @@
 import { t } from '@lingui/core/macro'
 import type { ReactNode } from 'react'
 
+import { getPaidMonth } from '@/features/pnrr/lib/paid-month'
 import { sourceTallies } from '@/features/public-enterprises/lib/authority-portfolio-model'
 import { listTallyLabel } from '@/features/public-enterprises/lib/authority-portfolio-text'
 import { formatLei } from '@/features/public-enterprises/lib/hub-format'
-import { orderStatuses, pnrrStatusLabel, pnrrTone, type EnterprisesModel, type PnrrModel } from './entity-connected-data'
+import { orderStatuses, pnrrStatusLabel, pnrrTone, SEVERAL_STATES, type EnterprisesModel, type PnrrModel } from './entity-connected-data'
 
 /** The connected cards' and views' numbers, tones and words, in the page's language (no components here). */
 
@@ -68,7 +69,7 @@ export function projectsPhrase(count: number, locale: PageLocale): string {
 export function statusParts(model: PnrrModel): readonly TallyPart[] {
   return orderStatuses(model.statuses).map((status) => ({
     key: status.value,
-    label: pnrrStatusLabel(status.value) ?? t`Fără stare`,
+    label: status.value === SEVERAL_STATES ? t`Stări diferite` : (pnrrStatusLabel(status.value) ?? t`Fără stare`),
     count: status.count,
     tone: pnrrTone(status.value),
   }))
@@ -79,4 +80,10 @@ export function valueText(model: PnrrModel, locale: PageLocale): string | null {
   if (!model.value) return null
   const lei = formatLei(model.value.value, locale)
   return model.value.complete ? lei : t`≥ ${lei}`
+}
+
+/** The date beside every financial percentage, which is older than the list: the PNRR pages' own sentence. */
+export function paidDateText(): string {
+  const paidMonth = getPaidMonth()
+  return `${t`Paid: financial progress, end of ${paidMonth}`}.`
 }

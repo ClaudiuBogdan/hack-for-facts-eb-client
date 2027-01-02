@@ -55,7 +55,6 @@ function makeFilterState(): ReturnType<typeof usePnrrFilterState> {
       beneficiarySortBy: 'value',
       beneficiarySortOrder: 'desc',
       beneficiaryPage: 1,
-      onlyAnomalies: false,
       excludeMicro: false,
       granularity: 'county',
       includeNational: true,
@@ -74,10 +73,8 @@ function makeFilterState(): ReturnType<typeof usePnrrFilterState> {
     setMeasures: vi.fn(),
     setCris: vi.fn(),
     setProgressCategories: vi.fn(),
-    setOnlyAnomalies: vi.fn(),
     setExcludeMicro: vi.fn(),
-    setAnomalyTypes: vi.fn(),
-    setDataQualitySignalTypes: vi.fn(),
+    setComparisons: vi.fn(),
     setGranularity: vi.fn(),
     setEntityTypes: vi.fn(),
     setBeneficiaryTypes: vi.fn(),
@@ -92,7 +89,6 @@ function makeFilterState(): ReturnType<typeof usePnrrFilterState> {
     openBeneficiaryPanel: vi.fn(),
     openMapCountyPanel: vi.fn(),
     openMapUatPanel: vi.fn(),
-    openAnomalyInfoPanel: vi.fn(),
     closePanel: vi.fn(),
     closeProjectPanel: vi.fn(),
     clearFilters: vi.fn(),
@@ -128,8 +124,7 @@ function makeProject(overrides: Partial<PnrrProject>): PnrrProject {
     measureCode: 'I1',
     measureFullCode: 'C4-I1',
     cri: 'test',
-    anomalies: [],
-    dataQualitySignals: [],
+    comparisons: [],
     isReform: false,
     entityType: 'public',
     beneficiaryType: 'other-public',
@@ -261,11 +256,14 @@ describe('PnrrOverview', () => {
     expect(screen.getByText('Received from the EU')).toBeInTheDocument()
     expect(screen.getByText('0')).toBeInTheDocument()
     expect(screen.getByText('110')).toBeInTheDocument()
-    expect(screen.getByText('Includes active and withdrawn projects')).toBeInTheDocument()
+    const payments = screen.getByText('Project payments').parentElement
+    expect(payments).toHaveTextContent(/^Project payments110 EUR$/)
+    expect(payments?.querySelectorAll('dd')).toHaveLength(1)
     expect(screen.queryByText('What changed')).not.toBeInTheDocument()
   })
 
   it('converts the three MIPE totals together and leaves the project count alone', () => {
+    const rates = { year: 2026, months: 11, ronPerEur: 5.2079, ronPerUsd: 4.5207 }
     const overview = (
       <PnrrOverview
         aggregates={computeAggregates([makeProject({})])}
@@ -275,18 +273,25 @@ describe('PnrrOverview', () => {
         officialPaidTotalEur={16_117_396_968.77}
       />
     )
-    const { container, rerender } = render(<PnrrCurrencyProvider>{overview}</PnrrCurrencyProvider>)
+    const { container, rerender } = render(<PnrrCurrencyProvider rates={rates}>{overview}</PnrrCurrencyProvider>)
     const figures = () => Array.from(container.querySelectorAll('dl dt + dd'))
     expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['20.11', '13.27', '16.12', '1'])
-    rerender(<PnrrCurrencyProvider currency="RON">{overview}</PnrrCurrencyProvider>)
-    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['100.53', '66.37', '80.59', '1'])
+    rerender(<PnrrCurrencyProvider currency="RON" rates={rates}>{overview}</PnrrCurrencyProvider>)
+    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['104.71', '69.13', '83.94', '1'])
     for (const el of figures().slice(0, 3)) {
       expect(el).toHaveTextContent('RON')
       expect(el.getAttribute('title')).toMatch(/EUR|€/)
     }
-    rerender(<PnrrCurrencyProvider currency="USD">{overview}</PnrrCurrencyProvider>)
+    rerender(<PnrrCurrencyProvider currency="USD" rates={rates}>{overview}</PnrrCurrencyProvider>)
     for (const el of figures().slice(0, 3)) expect(el).toHaveTextContent('USD')
     expect(figures()[3]).toHaveTextContent(/^1$/)
+    // Without rates the national totals stay in the euros MIPE publishes, whatever the reader chose.
+    rerender(<PnrrCurrencyProvider currency="RON" rates={null}>{overview}</PnrrCurrencyProvider>)
+    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['20.11', '13.27', '16.12', '1'])
+    for (const el of figures().slice(0, 3)) {
+      expect(el).toHaveTextContent('EUR')
+      expect(el).not.toHaveAttribute('title')
+    }
   })
 
   it('hides national amounts when projects are filtered', () => {
@@ -398,7 +403,7 @@ describe('PnrrOverview', () => {
           'DIRECTIA GENERALA DE ASISTENTA SOCIALA SI PROTECTIA COPILULUI',
         ),
       ).toHaveLength(2)
-      expect(screen.getAllByText(/1 projects/)).toHaveLength(2)
+      expect(screen.getAllByText('1 project', { normalizer: (text) => text.trim() })).toHaveLength(2)
       expect(
         consoleError.mock.calls.some((call) =>
           call.some((argument) =>

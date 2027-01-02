@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Trans } from "@lingui/react/macro";
-import { t } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,7 +11,7 @@ import {
   Filter,
   MapPin,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { SignInToSeeMore } from "@/components/auth/sign-in-to-see-more";
 import {
   useHoldLaterPage,
@@ -60,6 +60,7 @@ import {
   PnrrWithheldNote,
 } from "../PnrrProjectTitle";
 import { pnrrProjectTitleState } from "../../lib/project-title";
+import { PaidDate } from "../paid-date";
 import { PnrrReleaseSourceDates } from "./PnrrReleaseSourceDates";
 import { PnrrSourceCard } from "./pnrr-source-card";
 
@@ -1576,7 +1577,7 @@ function ProjectProgressMetric({
 }: {
   readonly label: string;
   readonly value: number | null;
-  readonly note: string;
+  readonly note: ReactNode;
 }) {
   return (
     <article className="border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-4">
@@ -1594,6 +1595,11 @@ function ProjectProgressMetric({
       </p>
     </article>
   );
+}
+
+/** The rows of the ministry's list that make one project; rows of the same day are not updates. */
+function recordsPhrase(count: number): string {
+  return plural(count, { one: "# record", other: "# records" });
 }
 
 export function PnrrLiveProjectPage({
@@ -1793,14 +1799,19 @@ export function PnrrLiveProjectPage({
                 value={projectData.physicalProgressRatio}
                 note={
                   history.data
-                    ? t`${history.data.length} source updates available`
-                    : t`Update history loads independently`
+                    ? recordsPhrase(history.data.length)
+                    : t`The records load separately`
                 }
               />
               <ProjectProgressMetric
                 label={t`Financial progress`}
                 value={projectData.financialProgressRatio}
-                note={t`Progress ratio reported by MIPE`}
+                note={
+                  <>
+                    {t`Progress ratio reported by MIPE`}
+                    {projectData.financialProgressRatio !== null && <PaidDate />}
+                  </>
+                }
               />
             </div>
             <section
@@ -1952,11 +1963,9 @@ export function PnrrLiveProjectPage({
                   </span>
                   <span className="mt-1 block text-sm text-[var(--pnrr-muted)]">
                     {history.data ? (
-                      <Trans>
-                        {history.data.length} updates reported by MIPE
-                      </Trans>
+                      recordsPhrase(history.data.length)
                     ) : (
-                      <Trans>Open to inspect source updates</Trans>
+                      <Trans>Open to see the records</Trans>
                     )}
                   </span>
                 </span>
@@ -1977,8 +1986,7 @@ export function PnrrLiveProjectPage({
                     <table className="w-full min-w-[650px] text-left text-sm">
                       <caption className="sr-only">
                         <Trans>
-                          MIPE source updates associated with this project
-                          observation
+                          MIPE's records of this project
                         </Trans>
                       </caption>
                       <thead className="bg-[var(--pnrr-card)]">
@@ -1994,13 +2002,14 @@ export function PnrrLiveProjectPage({
                           </th>
                           <th scope="col" className="p-3">
                             <Trans>Financial</Trans>
+                            <PaidDate />
                           </th>
                         </tr>
                       </thead>
                       <tbody>
                         {(history.data ?? []).map((snapshot) => (
                           <tr
-                            key={snapshot.projectKey}
+                            key={snapshot.sourceObservationId}
                             className="border-t border-[var(--pnrr-border)]"
                           >
                             <td className="p-3">

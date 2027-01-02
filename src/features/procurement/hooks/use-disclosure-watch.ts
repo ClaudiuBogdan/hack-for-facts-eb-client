@@ -4,7 +4,7 @@ import { DA_DISCLOSURE_CHANGE_BOUND_SECONDS, removeDaQueriesWhenUnshown } from '
 import { noteKey, subscribeNewestKey } from '@/lib/disclosure-key'
 import { createElement, Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { notifyManager, useQuery, useQueryClient, type Query, type QueryClient, type QueryFunction, type QueryFunctionContext } from '@tanstack/react-query'
-import { useRouter, type AnyRouter } from '@tanstack/react-router'
+import { useRouter, useRouterState, type AnyRouter } from '@tanstack/react-router'
 import { readDisclosureNow } from '../api/procurement-da-release-status'
 
 /**
@@ -241,14 +241,34 @@ export function useDisclosureWatch(): void {
   }, [client, router, served, version, readAt])
 }
 
-/** The page, mounted afresh each time a publication is retired (`purgePublication`); while the publication cannot be read, under a notice saying so. */
+/**
+ * Whether the page in view is one the notice is about: it holds a watched query, a refused one too, or the server gave
+ * its route such an answer. What a page left behind or read ahead is none: it is dropped without a word.
+ */
+function useWatchedPage(): boolean {
+  const cache = useQueryClient().getQueryCache()
+  const observed = useSyncExternalStore(
+    (notify) => cache.subscribe(notifyManager.batchCalls(notify)),
+    () => cache.getAll().some((query) => isWatchedQuery(query) && query.getObserversCount() > 0),
+    () => false,
+  )
+  const seeded = useRouterState({ select: (state) => seedVersionsOf(state.matches).length > 0 })
+  return observed || seeded
+}
+
+/**
+ * The page, mounted afresh each time a publication is retired (`purgePublication`); while the publication cannot be
+ * read, a page it is about stands under a notice saying so. The page is always rendered: its own reads say, by coming
+ * and going, whether the notice belongs there.
+ */
 export function PublicationScope({ children }: { readonly children: ReactNode }) {
   const retired = useSyncExternalStore(subscribeRetiredPublications, retiredPublications, () => 0)
   const unreadable = useSyncExternalStore(subscribeRetiredPublications, isDisclosureUnreadable, () => false)
+  const watchedPage = useWatchedPage()
   return createElement(
     Fragment,
     { key: retired },
-    unreadable
+    unreadable && watchedPage
       ? createElement(
           'p',
           { role: 'status', className: 'border-b border-border bg-muted px-4 py-3 text-sm text-muted-foreground' },

@@ -224,6 +224,12 @@ describe('renderCompanyMarkdown', () => {
     expect(section(render(undefined, loaderData(profile)), 'Bani publici')).toContain('Angajamente PNRR, de valoare nepublicată: obligații asumate')
   })
 
+  it('says the day of the ministry’s list the commitments come from, and nothing when it is not known', () => {
+    const money = (pnrrCommitmentsAsOf?: string) => section(render(undefined, loaderData({ ...PROFILE, publicMoney: { ...PROFILE.publicMoney!, pnrrCommitmentsAsOf } })), 'Bani publici')
+    expect(money('2026-03-01')).toMatch(/^- Angajamente PNRR, .+\n {2}- din lista ministerului din 1 \p{L}+ 2026$/mu)
+    expect(money()).not.toContain('lista ministerului')
+  })
+
   it('names each activity group’s CAEN edition: the same code means different things in Rev.2 and Rev.3 (CSEO-015)', () => {
     const activities = section(markdown, 'Activități înregistrate')
     expect(activities).toMatch(/^### .+ \(CAEN Rev\.2\)$/mu)

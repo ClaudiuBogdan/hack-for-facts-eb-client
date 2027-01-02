@@ -8,7 +8,7 @@ import { formatLei } from '@/features/public-enterprises/lib/hub-format'
 import type { PnrrLiveProject } from '@/schemas/pnrr-live'
 import { cn } from '@/lib/utils'
 import { largestProjects, pnrrStatusLabel, pnrrTone, useEntityPnrr, type PnrrModel } from './entity-connected-data'
-import { formatCount, formatDay, formatPercent, projectsPhrase, statusParts, valueText, type Fact, type PageLocale } from './entity-connected-format'
+import { formatCount, formatDay, formatPercent, paidDateText, projectsPhrase, statusParts, valueText, type Fact, type PageLocale } from './entity-connected-format'
 import { Facts, NotRead, PageCard, Pending, QuietValue, StatusMark, TallyBar } from './entity-connected-parts'
 
 /**
@@ -58,6 +58,7 @@ export function EntityPnrrView({ cui, locale, onMainView }: { readonly cui: stri
   }
   const model = state.data
   const asOf = formatDay(model.asOf, locale)
+  const parts = statusParts(model)
   return (
     <>
       <PageCard labelledBy="entity-view-pnrr-title">
@@ -68,10 +69,15 @@ export function EntityPnrrView({ cui, locale, onMainView }: { readonly cui: stri
           {asOf ? t`Proiectele în care instituția e beneficiar, după datele MIPE din ${asOf}.` : t`Proiectele în care e beneficiar, după datele MIPE.`}
         </p>
         <Facts facts={pnrrFacts(model, locale)} columns="grid-cols-2 sm:grid-cols-4" className="mt-5" />
-        <div className="mt-5">
-          <p className="mb-2 text-sm font-medium text-foreground">{t`Proiectele după stare`}</p>
-          <TallyBar parts={statusParts(model)} label={t`Proiectele după stare`} locale={locale} />
-        </div>
+        {model.physical && model.financial ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{paidDateText()}</p> : null}
+        {parts.length > 0 ? (
+          <div className="mt-5">
+            <p className="mb-2 text-sm font-medium text-foreground">{t`Proiectele după stare`}</p>
+            <TallyBar parts={parts} label={t`Proiectele după stare`} locale={locale} />
+          </div>
+        ) : model.projects.kind === 'loading' ? (
+          <Pending lines={2} className="mt-5" />
+        ) : null}
       </PageCard>
 
       <PageCard labelledBy="entity-view-pnrr-largest">
@@ -88,6 +94,7 @@ export function EntityPnrrView({ cui, locale, onMainView }: { readonly cui: stri
           <Link
             to="/pnrr/organizatii/$cui"
             params={{ cui }}
+            search={locale === 'en' ? { lang: 'en' } : {}}
             preload="intent"
             className={cn(LINK, 'inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-foreground sm:min-h-0')}
           >
@@ -183,6 +190,7 @@ function ProjectList({ rows, complete, locale }: { readonly rows: readonly PnrrL
           <ProjectRow key={project.projectKey} project={project} locale={locale} />
         ))}
       </ol>
+      {top.some((project) => project.financialProgressRatio !== null) ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{paidDateText()}</p> : null}
       {top.some(isWithheld) ? <WithheldTitleLegend className="mt-2 text-xs text-muted-foreground" /> : null}
     </>
   )
@@ -198,6 +206,7 @@ function ProjectRow({ project, locale }: { readonly project: PnrrLiveProject; re
         <Link
           to="/pnrr/proiecte/$projectKey"
           params={{ projectKey: project.projectKey }}
+          search={locale === 'en' ? { lang: 'en' } : {}}
           preload="intent"
           className={cn(LINK, 'text-sm font-medium leading-snug text-foreground [overflow-wrap:anywhere]')}
         >
@@ -205,7 +214,8 @@ function ProjectRow({ project, locale }: { readonly project: PnrrLiveProject; re
         </Link>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           {status ? <StatusMark tone={pnrrTone(project.status)}>{status}</StatusMark> : null}
-          {project.contractNumber ? <span>{t`· contract ${project.contractNumber}`}</span> : null}
+          {status && project.contractNumber ? <span aria-hidden="true">·</span> : null}
+          {project.contractNumber ? <span>{t`contract ${project.contractNumber}`}</span> : null}
         </p>
       </div>
       <div className="text-right text-sm font-semibold tabular-nums text-foreground">

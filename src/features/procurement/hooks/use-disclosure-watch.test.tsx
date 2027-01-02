@@ -35,7 +35,16 @@ const router = vi.hoisted(() => ({
 }))
 // One router for the app's life, as TanStack's is.
 const routerInstance = vi.hoisted(() => ({ current: null as unknown }))
-vi.mock('@tanstack/react-router', () => ({
+// The routes shown, as the router tells its readers of a navigation.
+const navigation = vi.hoisted(() => ({ listeners: new Set<() => void>() }))
+const moveTo = (...matches: { loaderData?: unknown }[]) => {
+  router.matches = matches
+  navigation.listeners.forEach((listener) => listener())
+}
+vi.mock('@tanstack/react-router', async () => ({
+  useRouterState: await import('react').then(({ useSyncExternalStore }) => function useRouterState<T>({ select }: { readonly select: (state: { readonly matches: typeof router.matches }) => T }): T {
+    return useSyncExternalStore((listener) => (navigation.listeners.add(listener), () => navigation.listeners.delete(listener)), () => select({ matches: router.matches }))
+  }),
   useRouter: () => (routerInstance.current ??= {
     invalidate: router.invalidate,
     // As the router's: the filter says which of the kept pages go, and none given means all.
@@ -599,5 +608,136 @@ describe('watchIntervalOf', () => {
     expect(watchIntervalOf(0)).toBe(WATCH_INTERVAL_MS)
     expect(watchIntervalOf(2)).toBe(4 * WATCH_INTERVAL_MS)
     expect(watchIntervalOf(10)).toBe(WATCH_MAX_BACKOFF_MS)
+  })
+})
+
+describe('the notice stands only over a page it is about (owner, 31 December 2026)', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+  const at = async (ms: number) => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms)
+    })
+  }
+  const notice = () => screen.queryByText(/nu sunt afișate acum/u)
+  const mounted = vi.fn()
+  function Answer({ root = 'procurement', enabled = true }: { readonly root?: string; readonly enabled?: boolean }) {
+    const query = useQuery({ queryKey: [root, 'x'], queryFn: () => Promise.resolve('FIRMA SRL'), staleTime: Infinity, retry: false, enabled })
+    return <p>{query.data ?? (query.isError ? 'not shown' : 'loading')}</p>
+  }
+  function Plain() {
+    useState(() => mounted())
+    return <p>budget</p>
+  }
+  function app(client: QueryClient, page: ReactNode) {
+    return (
+      <QueryClientProvider client={client}>
+        <DisclosureWatch />
+        <PublicationScope>{page}</PublicationScope>
+      </QueryClientProvider>
+    )
+  }
+  beforeEach(() => mounted.mockClear())
+
+  it('says nothing over a page without such data, the status answering late or not at all, and goes on asking for it', async () => {
+    release.failing = true
+    render(app(newClient(), <Plain />))
+    await at(661_000)
+    expect(isDisclosureUnreadable()).toBe(true)
+    expect(notice()).toBeNull()
+    expect(screen.getByText('budget')).toBeTruthy()
+    expect(mounted).toHaveBeenCalledTimes(1)
+    expect(router.clearCache).toHaveBeenCalled()
+    const reads = release.reads
+    await at(900_000)
+    expect(release.reads).toBeGreaterThan(reads)
+    expect(notice()).toBeNull()
+    release.failing = false
+    await at(900_000)
+    expect(isDisclosureUnreadable()).toBe(false)
+    expect(notice()).toBeNull()
+  })
+
+  it('counts no answer a page left behind or one read ahead: it is dropped, without a notice and without a new mount', async () => {
+    release.failing = true
+    const client = newClient()
+    client.setQueryData(['procurement', 'ahead'], 'FIRMA SRL')
+    render(app(client, <Plain />))
+    await at(661_000)
+    expect(client.getQueryData(['procurement', 'ahead'])).toBeUndefined()
+    expect(notice()).toBeNull()
+    expect(mounted).toHaveBeenCalledTimes(1)
+  })
+
+  it('comes with the page and goes with it, as often as a reader does', async () => {
+    release.failing = true
+    const client = newClient()
+    const view = render(app(client, <Plain />))
+    await at(661_000)
+    for (let visit = 0; visit < 2; visit += 1) {
+      view.rerender(app(client, <Answer />))
+      await at(10)
+      expect(notice()).not.toBeNull()
+      expect(screen.getByText('not shown')).toBeTruthy()
+      view.rerender(app(client, <Plain />))
+      await at(10)
+      expect(notice()).toBeNull()
+    }
+  })
+
+  it('follows a part of a page that starts to read, and stops, while the page stays', async () => {
+    release.failing = true
+    let show: (value: boolean) => void = () => undefined
+    function Card() {
+      const [near, setNear] = useState(false)
+      show = setNear
+      return near ? <Answer /> : <p>budget</p>
+    }
+    render(app(newClient(), <Card />))
+    await at(661_000)
+    expect(notice()).toBeNull()
+    act(() => show(true))
+    await at(0)
+    expect(notice()).not.toBeNull()
+    act(() => show(false))
+    await at(0)
+    expect(notice()).toBeNull()
+  })
+
+  it.each(['procurement', 'public-enterprise', 'private-company'])('knows a page of %s by its mounted query, also one that asks nothing yet', async (root) => {
+    release.failing = true
+    render(app(newClient(), <Answer root={root} enabled={false} />))
+    await at(661_000)
+    expect(notice()).not.toBeNull()
+  })
+
+  it('knows a page by what the server gave its route, an unknown publication included; not by a route left', async () => {
+    release.failing = true
+    router.cachedMatches = [{ loaderData: { disclosure: 'on:t1:d6:p1' } }]
+    render(app(newClient(), <Plain />))
+    await at(661_000)
+    expect(notice()).toBeNull()
+    for (const disclosure of [null, 'on:t1:d6:p1']) {
+      act(() => moveTo({ loaderData: { disclosure } }))
+      expect(notice()).not.toBeNull()
+      act(() => moveTo({ loaderData: { year: 2025 } }))
+      expect(notice()).toBeNull()
+    }
+  })
+
+  it('over a page it is about: the old figures go, the notice stands beside the page’s own words, both end with the first reading', async () => {
+    const client = newClient()
+    render(app(client, <Answer />))
+    await at(0)
+    expect(screen.getByText('FIRMA SRL')).toBeTruthy()
+    release.failing = true
+    await at(661_000)
+    expect(screen.queryByText('FIRMA SRL')).toBeNull()
+    expect(notice()).not.toBeNull()
+    expect(screen.getByText('not shown')).toBeTruthy()
+    release.failing = false
+    await at(900_000)
+    expect(notice()).toBeNull()
+    expect(screen.getByText('FIRMA SRL')).toBeTruthy()
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { useAdvancedMapAnalyticsSeriesData, advancedMapAnalyticsSeriesDataQueryOptions } from '@/hooks/useAdvancedMapAnalyticsSeriesData';
@@ -64,6 +64,34 @@ function makeGroupedResponse(input: {
 describe('useAdvancedMapAnalyticsSeriesData', () => {
   beforeEach(() => {
     fetchGroupedSeriesDataMock.mockReset();
+  });
+
+  it('is loading while a read waits for the network, but not a map that needs no read', async () => {
+    onlineManager.setOnline(false);
+    try {
+      const read = renderHook(() => useAdvancedMapAnalyticsSeriesData({
+        series: [createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly')], defaultCurrency: 'RON', defaultInflationAdjusted: false,
+      }), { wrapper: createWrapper() });
+      const local = renderHook(() => useAdvancedMapAnalyticsSeriesData({ series: [], defaultCurrency: 'RON', defaultInflationAdjusted: false }), { wrapper: createWrapper() });
+
+      expect(read.result.current.isLoading).toBe(true);
+      expect(local.result.current.isLoading).toBe(false);
+      expect(fetchGroupedSeriesDataMock).not.toHaveBeenCalled();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
+  it('stays loading while a started read goes on, also when its reader is switched off', async () => {
+    fetchGroupedSeriesDataMock.mockReturnValue(new Promise(() => {}));
+    const series = [createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly')];
+    const { result, rerender } = renderHook(
+      ({ enabled }) => useAdvancedMapAnalyticsSeriesData({ series, enabled, defaultCurrency: 'RON', defaultInflationAdjusted: false }),
+      { wrapper: createWrapper(), initialProps: { enabled: true } },
+    );
+    await waitFor(() => expect(fetchGroupedSeriesDataMock).toHaveBeenCalled());
+    rerender({ enabled: false });
+    expect(result.current.isLoading).toBe(true);
   });
 
   it('keeps query cache stable when only activeSeriesId changes', async () => {
@@ -418,6 +446,57 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
       result.current.warnings.some((warning) => warning.type === 'missing_population')
     ).toBe(true);
   });
+
+  describe('a series the API refuses', () => {
+    const workspace: MapGroupWorkspace = { id: 'ws', key: 'custom', label: 'Zone', groups: [{ id: 'g1', label: 'One', memberSirutaCodes: ['1001', '1002'] }] };
+    const onRefused = { seriesRef: { mode: 'series' as const, seriesId: 'refused' } };
+    const readMap = async (params: Pick<Parameters<typeof useAdvancedMapAnalyticsSeriesData>[0], 'valueFilterRules' | 'activeGroupWorkspaceId' | 'activeSeriesId'>) => {
+      const series = [
+        { ...createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly'), id: 'money' },
+        { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'refused' },
+        { ...createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series'), id: 'grouped', sourceSeriesId: 'refused', groupWorkspaceId: 'ws', aggregation: 'sum' as const },
+        { ...createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation'), id: 'calculated', calculation: { op: 'sum' as const, args: ['money', 'refused'] } },
+      ] as Parameters<typeof useAdvancedMapAnalyticsSeriesData>[0]['series'];
+      fetchGroupedSeriesDataMock.mockResolvedValue({
+        ...makeGroupedResponse({
+          series: [{ id: 'money', unit: 'RON' }, { id: 'refused' }],
+          rows: [{ series_id: 'money', siruta_code: '1001', value: 10 }, { series_id: 'money', siruta_code: '1002', value: 20 }, { series_id: 'money', siruta_code: '1003', value: 30 }],
+        }),
+        warnings: [{ type: 'INS_MAP_SELECTION_REFUSED', seriesId: 'refused', message: 'The INS selection is refused.' }],
+      });
+      const { result } = renderHook(
+        () => useAdvancedMapAnalyticsSeriesData({ series, groupWorkspaces: [workspace], defaultCurrency: 'RON', defaultInflationAdjusted: false, ...params }),
+        { wrapper: createWrapper() },
+      );
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      return result.current;
+    };
+
+    it('has no value, nor have those made from it, and is the only warning about them', async () => {
+      const data = await readMap({ activeSeriesId: 'calculated' });
+      expect(data.error).toBeNull();
+      expect([...data.refusedSeriesIds]).toEqual(['refused', 'grouped', 'calculated']);
+      for (const id of data.refusedSeriesIds) {
+        expect([...data.valuesBySeriesId.get(id)!.values()].filter((value) => value !== undefined), id).toEqual([]);
+      }
+      expect(data.warnings.map(({ type }) => type)).toEqual(['INS_MAP_SELECTION_REFUSED']);
+    });
+
+    it.each([
+      ['a value', { ...createDefaultAdvancedMapAnalyticsValueFilterRule(), ...onRefused }, 'money', 'value_filter_missing_series'],
+      ['a rank', { ...createDefaultAdvancedMapAnalyticsStatsValueFilterRule('rank'), ...onRefused }, 'money', 'value_filter_missing_series'],
+      ['the series shown', { ...createDefaultAdvancedMapAnalyticsValueFilterRule(), seriesRef: { mode: 'active' as const } }, 'refused', 'value_filter_missing_active_series'],
+    ])('leaves out a filter on it by %s, with and without groups, and keeps the other series whole', async (_label, rule, activeSeriesId, warningType) => {
+      for (const activeGroupWorkspaceId of [undefined, 'ws']) {
+        const data = await readMap({ activeSeriesId, activeGroupWorkspaceId, valueFilterRules: [rule] });
+        expect([...data.valuesBySeriesId.get('money')!.values()]).toEqual(['10', '20', '30']);
+        const types = data.warnings.map(({ type }) => type);
+        expect(types).toContain(warningType);
+        expect(types).not.toContain('value_filter_no_matches');
+      }
+    });
+  });
+
 
   it('keeps INS unit override when manifest unit is missing', async () => {
     const insSeries = createDefaultAdvancedMapAnalyticsSeries('ins-series');
@@ -1085,6 +1164,8 @@ describe('native map request identity', () => {
     const other = advancedMapAnalyticsSeriesDataQueryOptions({series, granularity: 'County', authScope: 'other'});
     expect(uat.queryKey).not.toEqual(county.queryKey);
     expect(county.queryKey).not.toEqual(other.queryKey);
+    // A public map's read has a time limit: it never shares a request with one that has none.
+    expect(advancedMapAnalyticsSeriesDataQueryOptions({ series, publicViewer: true }).queryKey).not.toEqual(advancedMapAnalyticsSeriesDataQueryOptions({ series }).queryKey);
     expect(county.staleTime).toBe(0);
     expect(county.gcTime).toBe(0);
   });

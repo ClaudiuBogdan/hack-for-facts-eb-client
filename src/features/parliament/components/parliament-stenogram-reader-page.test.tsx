@@ -299,6 +299,14 @@ describe('the transcript', () => {
     expect(within(document.getElementById(segmentDomId(0))!).getByText('10.00')).toBeInTheDocument()
   })
 
+  it('shows who took the chair after a pause, not only to a screen reader', () => {
+    mockTranscript()
+    renderReader()
+    const pause = document.getElementById(segmentDomId(3))!
+    const presiding = within(pause).getByText('(Lucrările continuă.)')
+    expect(presiding.closest('.sr-only')).toBeNull()
+  })
+
   it('keeps long sittings cheap and print whole: content-visibility on screen, off on paper', () => {
     mockTranscript()
     renderReader()
@@ -356,6 +364,8 @@ describe('„Cine a vorbit" is the speaker filter', () => {
     expect(within(panel).getByText('PSD')).toBeInTheDocument()
     expect(within(panel).getByText(/Grupul este cel de azi al mandatului/)).toBeInTheDocument()
     expect(within(document.getElementById(segmentDomId(2))!).getByText('PSD')).toBeInTheDocument()
+    // The note that says so is on the panel, which is not printed: nor is the group beside a name.
+    expect(within(document.getElementById(segmentDomId(2))!).getByText('PSD').className).toContain('print:hidden')
   })
 
   it('writes a checked person to `vorbitori`, every printed name of theirs, with the language and nothing else', async () => {
@@ -383,12 +393,12 @@ describe('„Cine a vorbit" is the speaker filter', () => {
   it('keeps the way back to the whole sitting in place, shown only under a filter', async () => {
     mockTranscript()
     const { unmount } = renderReader()
-    const hidden = screen.getByText('Arată toată ședința', { selector: 'button' })
+    const hidden = screen.getByText('Arată ședința', { selector: 'button' })
     expect(hidden.className).toContain('invisible')
     unmount()
     renderReader({ vorbitori: ['Maria Ionescu'], interventie: 'canon:sp:2' })
     const panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
-    await userEvent.click(within(panel).getByRole('button', { name: 'Arată toată ședința' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Arată ședința' }))
     expect(lastSearch()).toEqual({ interventie: 'canon:sp:2' })
   })
 
@@ -515,6 +525,16 @@ describe('the day card: the plan and the votes, labelled as the same day', () =>
     expect(within(card()).queryByRole('link', { name: /voturile zilei|voturi ale zilei/ })).toBeNull()
   })
 
+  it.each([undefined, 10, 60])('calls a Senate day’s votes the day’s votes, without „all" or a number (counted: %s)', (figure) => {
+    const list = ['1', '2', '3', '4'].map((id) => ({ voteId: id, chamber: 'senat', title: `Vot ${id}` }) as never)
+    mockTranscript({ chamber: 'senat' })
+    day.value = dayRead({ voteChamber: 'senat' }, { list, complete: false, figure })
+    renderReader()
+    const card = document.querySelector<HTMLElement>('[data-sitting-day]')!
+    expect(within(card).getByRole('link', { name: 'Voturile zilei' })).toHaveAttribute('href', expect.stringMatching(/^\/parlament\/voturi\?chamber=senat&from=2026-05-13&to=2026-05-13/u))
+    expect(card).not.toHaveTextContent(/Toate/u)
+  })
+
   it('says the votes are the same day’s and chamber’s, not linked to the transcript', () => {
     mockTranscript()
     renderReader()
@@ -632,6 +652,16 @@ it('does not highlight a redirect without a public segment or promise full text 
   expect(screen.getByText(/Extras cu intervențiile/)).toBeInTheDocument()
 })
 
+it('says „the full text" at the foot of a whole sitting, not of an excerpt', () => {
+  mockTranscript()
+  const whole = renderReader()
+  expect(document.querySelector('[data-sitting-provenance]')).toHaveTextContent('Textul integral al ședinței')
+  whole.unmount()
+  renderReader({ vorbitori: ['Alexandru Nazare'] })
+  expect(document.querySelector('[data-sitting-provenance]')).not.toHaveTextContent('Textul integral')
+  expect(document.querySelector('[data-sitting-provenance]')).toHaveTextContent('Sursă')
+})
+
 it('qualifies partial text and never claims a missing plan without a date', () => {
   mockTranscript({ availability: 'PARTIAL', sessionDate: undefined })
   renderReader()
@@ -644,4 +674,31 @@ it('says the Senate agenda is not read before it mentions a missing date', () =>
   renderReader()
   expect(screen.getByText(/Ordinea de zi a Senatului nu este preluată/)).toBeInTheDocument()
   expect(screen.queryByText(/Fără data ședinței/)).toBeNull()
+})
+
+describe('what the page promises of the text', () => {
+  const provenance = () => document.querySelector<HTMLElement>('[data-sitting-provenance]')!
+
+  it('calls a Senate text the text, with nothing about how much of it there is', () => {
+    mockTranscript({ chamber: 'senat' })
+    renderReader()
+    expect(screen.getByText('Textul, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei.')).toBeInTheDocument()
+    expect(within(provenance()).getByText('Textul ședinței, în ordinea din stenograma oficială.')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/integral|complet|toată ședința/iu)
+  })
+
+  it('offers the way back from an excerpt of a Senate text without calling the rest whole', () => {
+    mockTranscript({ chamber: 'senat' })
+    renderReader({ vorbitori: ['Ion Popescu'] })
+    expect(screen.getByRole('button', { name: 'Arată stenograma' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Arată ședința' })).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/Textul (integral|complet)|toată ședința/iu)
+  })
+
+  it.each(['camera_deputatilor', 'comun'])('keeps the promise for %s', (chamber) => {
+    mockTranscript({ chamber })
+    renderReader()
+    expect(screen.getByText('Textul integral, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei.')).toBeInTheDocument()
+    expect(within(provenance()).getByText('Textul integral al ședinței, în ordinea din stenograma oficială.')).toBeInTheDocument()
+  })
 })

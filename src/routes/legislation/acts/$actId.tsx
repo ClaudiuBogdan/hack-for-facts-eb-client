@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { getSiteUrl } from '@/config/env'
+import { noteActQuoting } from '@/features/legal/lib/act-quoting'
 import { buildLegalActRouteHead, legalActRouteId } from '@/features/legal/seo/legal-act-seo'
 import type { LegalActSeoSnapshot } from '@/features/legal/seo/legal-act-seo-snapshot'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
@@ -20,6 +21,10 @@ export type LegalActRouteLoaderData = {
   readonly act?: LegalActDetail | null
   /** What the head says, read from the act by the loader (the head builder never sees the act itself). */
   readonly seo?: LegalActSeoSnapshot
+  /** The act is open (`legalActAccess`), or one of the main codes (`knownAs`): the page offers its quoting tool. */
+  readonly quotable?: boolean
+  /** The day in Bucharest at this read: the page's render on the server and its first one in the browser share it. */
+  readonly today?: string
   /** `timed-out`: the server served the page's frame past the SSR deadline, as a 503 no cache keeps. */
   readonly ssrStatus?: 'timed-out'
 }
@@ -65,6 +70,8 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
     // A deadline on a server render only. In the browser (a navigation, a preload, the re-run after a late render) the
     // loader waits for the act as it always has, never loads the deadline modules, and so never answers late there.
     const serverRender = shouldBlockLoaderForSsr()
+    // What an earlier answer allowed does not count from here to the new one.
+    if (!serverRender) noteActQuoting(params.actId, false)
     // The act page's limits, read once per server render (an invalid `LEGAL_ACT_SSR_DEADLINE_MS` warns once): the act
     // read's deadline and the access signal's cutoff come from the same value.
     const serverLimits = serverRender
@@ -89,10 +96,11 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
         ),
       )
       .catch(() => null)
-    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }, server] = await Promise.all([
+    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }, { bucharestToday }, server] = await Promise.all([
       import('@/features/legal/api/legal-act-api'),
       import('@/features/legal/seo/legal-act-seo-snapshot'),
       import('@/features/legal/seo/legal-act-access'),
+      import('@/features/legal/lib/legal-coverage'),
       serverLimits,
     ])
     let act: LegalActDetail | null
@@ -109,7 +117,11 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
       act = outcome.value
     }
     if (act === null) throw notFound()
-    return { act, seo: buildLegalActSeoSnapshot(act, legalActAccess(await accessRead)) } satisfies LegalActRouteLoaderData
+    const access = legalActAccess(await accessRead)
+    const seo = buildLegalActSeoSnapshot(act, access)
+    const quotable = access.open || seo.knownAs !== null
+    if (!serverRender) noteActQuoting(params.actId, quotable)
+    return { act, seo, quotable, today: bucharestToday() } satisfies LegalActRouteLoaderData
   },
   // A shell served past the SSR deadline is temporary: no-store for the browser and the CDN, and Retry-After.
   headers: ({ loaderData }) =>

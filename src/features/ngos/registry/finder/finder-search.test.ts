@@ -4,8 +4,11 @@ import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 import { questions } from '../model'
 import { holdsFinderKeys, withoutFinderKeys } from './finder-access'
 import { asFinderQuery, EMPTY_FILTERS, EMPTY_FINDER, filtersOf, finderAddress, finderCuiOf, finderFilterOf, localityOf, type FinderQuery } from './finder-search'
+import { relationsOf, type Relation } from './own-list/own-list'
 
 const { counties } = NGO_REGISTRY_SUMMARY
+const RELATIONS = relationsOf({ id: 'one', edition: null, groups: [{ id: 'labc', label: 'Membru', codes: ['12345678'] }, { id: 'ldef', label: 'Partener', codes: [] }] })
+const [, PARTNER, NONE] = RELATIONS as [Relation, Relation, Relation]
 const FULL: FinderQuery = {
   ...EMPTY_FINDER,
   status: 'registered',
@@ -17,6 +20,8 @@ const FULL: FinderQuery = {
   income: '100k-1m',
   trend: 'rising',
   activity: ['active', 'probably_active'],
+  relation: [PARTNER, NONE],
+  hideGroups: true,
 }
 
 describe('the advanced filters in the address', () => {
@@ -25,9 +30,12 @@ describe('the advanced filters in the address', () => {
     expect(written).toContain('cui=12345678&')
     expect(written).toContain('lang=en')
     expect(written).not.toContain('page=')
+    // The list's labels stay out of the address.
+    expect(written).toContain('relation=ldef%2Cone-none')
+    expect(written).not.toContain('Partener')
     const search = parseAppSearch(written)
-    expect(filtersOf(search, 'CLUJ')).toEqual({
-      filters: { cui: '12345678', neighbours: true, locality: 'Turda', income: '100k-1m', trend: 'rising', activity: ['active', 'probably_active'] },
+    expect(filtersOf(search, 'CLUJ', RELATIONS)).toEqual({
+      filters: { cui: '12345678', neighbours: true, locality: 'Turda', income: '100k-1m', trend: 'rising', activity: ['active', 'probably_active'], relation: [PARTNER, NONE], hideGroups: true },
       unused: false,
     })
     expect(holdsFinderKeys(search)).toBe(true)
@@ -44,13 +52,20 @@ describe('the advanced filters in the address', () => {
     ['a level outside the list', { activity: 'asleep' }],
     ['digits for a locality', { locality: `Turda ${'2'.repeat(13)}` }],
     ['neighbours without a county', { neighbours: 'yes' }],
+    ['a label of another list', { relation: 'lxyz' }],
+    ['another word for the groups', { groups: 'shown' }],
   ])('drops %s and says that something was not used', (_case, search) => {
-    expect(filtersOf(search, null)).toEqual({ filters: EMPTY_FILTERS, unused: true })
+    expect(filtersOf(search, null, RELATIONS)).toEqual({ filters: EMPTY_FILTERS, unused: true })
   })
 
   it('keeps the levels it knows and says that another was not used', () => {
-    expect(filtersOf({ activity: 'active,asleep' }, null)).toEqual({ filters: { ...EMPTY_FILTERS, activity: ['active'] }, unused: true })
-    expect(filtersOf({ utm_source: 'x' }, null)).toEqual({ filters: EMPTY_FILTERS, unused: false })
+    expect(filtersOf({ activity: 'active,asleep' }, null, RELATIONS)).toEqual({ filters: { ...EMPTY_FILTERS, activity: ['active'] }, unused: true })
+    expect(filtersOf({ utm_source: 'x' }, null, RELATIONS)).toEqual({ filters: EMPTY_FILTERS, unused: false })
+  })
+
+  it('reads no relation without a list, and says so', () => {
+    expect(filtersOf({ relation: 'ldef,none' }, null, [])).toEqual({ filters: EMPTY_FILTERS, unused: true })
+    expect(filtersOf({ relation: 'ldef,lxyz' }, null, RELATIONS)).toEqual({ filters: { ...EMPTY_FILTERS, relation: [PARTNER] }, unused: true })
   })
 
   it('reads a fiscal code of 2 to 10 digits, with or without RO, and a locality by its letters', () => {
@@ -70,6 +85,7 @@ describe('the question', () => {
       income: { gte: '100000', lte: '999999.99' },
       incomeTrend: { eq: 'rising' },
       activity: { in: ['active', 'probably_active'] },
+      relation: { in: ['group_2', 'none'] },
     })
     expect(finderFilterOf(EMPTY_FINDER, counties)).toEqual({})
     expect(finderFilterOf({ ...EMPTY_FINDER, income: 'zero' }, counties)).toEqual({ income: { gte: '0', lte: '0' } })

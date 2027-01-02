@@ -26,3 +26,17 @@ describe('entitySearchSchema: the reporting period', () => {
     expect(entitySearchSchema.parse({ view: 65, lang: 'en' })).toEqual({ lang: 'en' })
   })
 })
+
+describe('values of the right type and a wrong meaning', () => {
+  it('reads only a whole year: a part of one named no period and made the page a 500', () => {
+    expect(entitySearchSchema.parse({ year: 2024.5 }).year).toBeUndefined()
+    expect(entitySearchSchema.parse({ year: 2024 }).year).toBe(2024)
+  })
+
+  it('takes a setting only as true or false: another word is not a yes', () => {
+    expect(entitySearchSchema.parse({ show_period_growth: 'no', inflation_adjusted: 'no' })).toMatchObject({ show_period_growth: undefined, inflation_adjusted: undefined })
+    expect(entitySearchSchema.parse({ show_period_growth: false, inflation_adjusted: true })).toMatchObject({ show_period_growth: false, inflation_adjusted: true })
+    // An address with quotes round the word (`%22true%22`) gives the word itself.
+    expect(entitySearchSchema.parse({ show_period_growth: 'false', inflation_adjusted: 'true' })).toMatchObject({ show_period_growth: false, inflation_adjusted: true })
+  })
+})

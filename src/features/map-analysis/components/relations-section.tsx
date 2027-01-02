@@ -24,13 +24,15 @@ export interface RelationsSectionProps {
   /** The „față de” series; absent when the map has no other. */
   readonly versus: ReportSeries | undefined
   readonly versusVector: ReportVector
+  /** The API gives no values for the „față de” series. */
+  readonly isVersusRefused: boolean
   /** The series a reader may compare with: every other series of the map. */
   readonly options: readonly ReportSeries[]
   readonly width: number
   readonly onVersusChange: (seriesId: string) => void
 }
 
-export function RelationsSection({ facts, versus, versusVector, options, width, onVersusChange }: Readonly<RelationsSectionProps>) {
+export function RelationsSection({ facts, versus, versusVector, isVersusRefused, options, width, onVersusChange }: Readonly<RelationsSectionProps>) {
   const { series, vector, kind, scale, nameOf, onShow } = facts
   const unit = series.unit
   const [activeKey, setActiveKey] = useState<string | undefined>(undefined)
@@ -132,6 +134,8 @@ export function RelationsSection({ facts, versus, versusVector, options, width, 
             : t`They cannot be compared: “${seriesLabel}” has one value per UAT, and “${versusLabel}” one per group.`}
       </SectionNote>
     )
+  } else if (isVersusRefused) {
+    body = <SectionNote>{t`Serie indisponibilă`}</SectionNote>
   } else if (!computed) {
     const shared = formatCount(pairs.keys.length)
     body = <SectionNote>{t`Too few places have values in both series for a comparison (${shared}).`}</SectionNote>

@@ -468,6 +468,14 @@ export function flowCount(flowType: string, value: number): string {
   }
 }
 
+/** The ministry's list the PNRR commitments come from, by its day; null when the day is not known. */
+export function commitmentsListText(model: CompanyProfileModel): string | null {
+  const { listDay } = model.money.commitments
+  if (listDay === null) return null
+  const day = floorDayText(listDay)
+  return t`din lista ministerului din ${day}`
+}
+
 /** A SEAP grain's records, counted as `flowCount` counts the flow they are. */
 export function grainCount(grain: CompanyPaymentGrain, value: number): string {
   return flowCount(grain === 'contracte' ? 'procurement_contract' : 'direct_acquisition', value)

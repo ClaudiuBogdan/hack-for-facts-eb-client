@@ -11,7 +11,6 @@ import type { ElectionSeed } from '../results/lib/election-views'
  */
 
 const api = vi.hoisted(() => ({
-  fetchElectionEvents: vi.fn(),
   fetchElectionEventsPage: vi.fn(),
   fetchElectionEvent: vi.fn(),
   fetchElectionContests: vi.fn(),
@@ -47,10 +46,10 @@ const presidents = election('presidential', 1996, [['1996-11-03', { offices: [of
 const parliament = election('parliamentary', 2020, [['2020-12-06', { offices: [office('chamber', true, 44), office('senate', true, 43)] }]])
 const local = election('local', 2024, [['2024-06-09', { offices: [office('mayor', true, 3186), office('county_council', true, 41)] }]])
 
-const round = (...rows: readonly (readonly [string, string, string])[]) =>
-  result({ tallies: rows.map(([name, value, percent]) => votes(independent(name), value, percent)), turnout: [turnout('voted', '13078883')] })
-const FIRST = round(['ANA EXEMPLU', '40', '40.00'], ['ION EXEMPLU', '35', '35.00'], ['DAN EXEMPLU', '25', '25.00'])
-const LAST = round(['ION EXEMPLU', '54', '54.41'], ['ANA EXEMPLU', '46', '45.59'])
+const round = (voted: string, ...rows: readonly (readonly [string, string, string])[]) =>
+  result({ tallies: rows.map(([name, value, percent]) => votes(independent(name), value, percent)), turnout: [turnout('voted', voted)] })
+const FIRST = round('13988388', ['ANA EXEMPLU', '40', '40.00'], ['ION EXEMPLU', '35', '35.00'], ['DAN EXEMPLU', '25', '25.00'])
+const LAST = round('13078883', ['ION EXEMPLU', '54', '54.41'], ['ANA EXEMPLU', '46', '45.59'])
 const byRound = async (target: { readonly occurrenceKey: string }): Promise<ElectionResult> => (target.occurrenceKey.endsWith('11-17') ? LAST : FIRST)
 const chamber = (first: string, second: string) =>
   result({ tallies: [votes(first, '60', '60.00'), votes(second, '40', '40.00'), votes(first, '80', null, { measure: 'mandates', allocationPhase: 'final' }), votes(second, '50', null, { measure: 'mandates', allocationPhase: 'final' })], race: null })
@@ -78,13 +77,20 @@ beforeEach(() => {
 })
 
 describe('a presidential election', () => {
+  it('opens the named presidential office on the last round too', async () => {
+    api.fetchElectionResult.mockImplementation(byRound)
+    open(presidents, { total: 'president' })
+    expect(await screen.findByRole('heading', { name: /^Turul 2, /u })).toBeInTheDocument()
+    expect(head().getByText('54.41%')).toBeInTheDocument()
+  })
+
   it('opens on the last round: its sentence, its two sides, and how many voted in each', async () => {
     api.fetchElectionResult.mockImplementation(byRound)
     open(presidents)
     expect(await screen.findByText('Ion Exemplu a primit cele mai multe voturi în turul 2.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Alegeri prezidențiale 1996')
     expect(head().getByText('54.41%')).toBeInTheDocument()
-    expect(head().getAllByRole('definition').map((item) => item.textContent)).toEqual(['13.08 mil.', '13.08 mil.', '3'])
+    expect(head().getAllByRole('definition').map((item) => item.textContent)).toEqual(['13.99 mil.', '13.08 mil.', '3'])
     const first = screen.getByRole('region', { name: /^Turul 1, /u })
     expect(first).toHaveAttribute('id', 'rezultate-nationale')
     expect(within(first).getAllByText('în turul 2')).toHaveLength(2)
@@ -129,6 +135,30 @@ describe('an annulled round', () => {
 })
 
 describe('a parliament', () => {
+  it.each([[2016, 2], [2028, 43]] as const)('does not deny county totals outside the map in %i', async (year, contests) => {
+    const chamberOffice = { ...office('chamber', true, contests), firstCountyTotal: 'county:AB' }
+    api.fetchElectionResult.mockImplementation(byChamber)
+    open(election('parliamentary', year, [[`${year}-12-11`, { offices: [chamberOffice] }]]))
+    const band = await screen.findByRole('region', { name: 'Prezența' })
+    expect(band).not.toHaveTextContent('numai totalul național')
+  })
+
+  it('names the source of votes that no official document gives, only while they carry its mark', async () => {
+    const byElection = election('parliamentary', 2014, [['2014-05-25', { kind: 'partial', offices: [office('chamber', true)] }]])
+    const copied = (issues: string[]) => result({ tallies: [votes('PARTIDUL EXEMPLU A', '60', '60.00', { issues }), votes('PARTIDUL EXEMPLU B', '40', '40.00', { issues })], race: null })
+    api.fetchElectionResult.mockResolvedValue(copied(['REFERENCE_SECONDARY_SOURCE']))
+    const { unmount } = open(byElection)
+    const note = await screen.findByText(/^Voturile pe liste vin din copia păstrată de Rezultate Vot și nu sunt verificate cu un document oficial\./u)
+    // Said before the first share a reader meets, the head's sentence included.
+    expect(note.compareDocumentPosition(screen.getAllByText(/60\.00/u)[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText(/voturile pe liste: Rezultate Vot$/u)).toBeInTheDocument()
+    unmount()
+    api.fetchElectionResult.mockResolvedValue(copied([]))
+    open(byElection)
+    await screen.findAllByText(/60\.00/u)
+    expect(document.body).not.toHaveTextContent('Rezultate Vot')
+  })
+
   it('opens on the Chamber and changes to the Senate through the address', async () => {
     api.fetchElectionResult.mockImplementation(byChamber)
     open(parliament)
@@ -136,6 +166,20 @@ describe('a parliament', () => {
     expect(head().getByRole('img', { name: 'Camera Deputaților: PSD 80, Alianța USR PLUS 50' })).toBeInTheDocument()
     fireEvent.click(head().getByRole('radio', { name: 'Senatul' }))
     expect(onSearchChange).toHaveBeenCalledWith({ total: 'senate' })
+  })
+
+  it('keeps only the applicable roster warning when all valid votes are listed', async () => {
+    const marked = { issues: ['INCOMPLETE_BALLOT_ROSTER'] }
+    api.fetchElectionResult.mockResolvedValue(result({
+      tallies: [votes('LISTA A', '60', '60.00', marked), votes('LISTA B', '40', '40.00')],
+      turnout: [turnout('valid', '100')], race: null,
+    }))
+    open(election('parliamentary', 2016, [['2016-12-11', { offices: [office('chamber', true)] }]]))
+    await head2()
+    fireEvent.click(await head().findByRole('button', { name: /De știut despre aceste cifre/u }))
+    const notes = (await screen.findByText('De știut')).parentElement
+    expect(notes).toHaveTextContent('voturile listate însumează toate voturile valabile')
+    expect(notes).not.toHaveTextContent(/INCOMPLETE_BALLOT_ROSTER|De aceea nu afișăm clasamentul/u)
   })
 
   it('draws the chamber and the county the address names, an alliance under its printed name', async () => {
@@ -247,14 +291,63 @@ describe('a referendum', () => {
     contest({ contestKey: 'ro:referendum:2019:2019-05-26:referendum:q1:national', occurrenceKey: 'ro:referendum:2019:2019-05-26', office: 'referendum:q1', ballotQuestion: 'Sunteți de acord?', jurisdiction: { placeKey: 'national', placeType: 'national', sirutaCode: null, countyCode: null, name: null, countyName: null }, ...extra })
   const answers = result({ tallies: [votes({ kind: 'ballot_option', label: 'DA' }, '86', '86.00'), votes({ kind: 'ballot_option', label: 'NU' }, '14', '14.00')], race: null })
 
+  const two = election('referendum', 2019, [['2019-05-26', { offices: [office('referendum:q1'), office('referendum:q2')] }]])
+  const second = question({ office: 'referendum:q2', contestKey: question().contestKey.replace(':q1:', ':q2:'), ballotQuestion: 'A doua întrebare?' })
+  const counted = (value: string) => ({ ...answers, turnout: [turnout('voted', value)], participation: null })
+
+  it('keeps the two turnout counts under their own question numbers', async () => {
+    api.fetchElectionContests.mockResolvedValue(pageOf([question(), second]))
+    api.fetchElectionResult.mockImplementation(async ({ office }: { office: string }) => counted(office === second.office ? '213' : '104'))
+    open(two)
+    await waitFor(() => expect(screen.getAllByTestId('scrutin-prezenta')).toHaveLength(2))
+    const blocks = screen.getAllByTestId('scrutin-prezenta')
+    expect(blocks[0]).toHaveTextContent('Întrebarea 1Au votat104')
+    expect(blocks[1]).toHaveTextContent('Întrebarea 2Au votat213')
+  })
+
+  it.each(['error', 'missing'])('keeps the other answer and the question count on %s', async (state) => {
+    api.fetchElectionContests.mockResolvedValue(pageOf([question(), second]))
+    api.fetchElectionResult.mockImplementation(async ({ office }: { office: string }) => {
+      if (office === second.office) return counted('213')
+      if (state === 'error') throw new Error('down')
+      return null
+    })
+    open(two)
+    await head2()
+    expect(await head().findByText('86.00%')).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toHaveTextContent('2 întrebări în aceeași zi.')
+    expect(head().queryByRole('definition')).toBeNull()
+    const first = head().getByRole('heading', { name: 'Sunteți de acord?' }).closest('li')
+    const message = state === 'error' ? 'Rezultatele nu s-au încărcat.' : 'Totalurile pentru această selecție nu sunt disponibile în date.'
+    await waitFor(() => expect(first).toHaveTextContent(message))
+    expect(screen.getByTestId('scrutin-prezenta')).toHaveTextContent('Întrebarea 2Au votat213')
+  })
+
   it('gives each question its answer, and the day its validity', async () => {
     api.fetchElectionContests.mockResolvedValue(pageOf([question()]))
     api.fetchElectionResult.mockResolvedValue(answers)
     open(vote)
     expect(await screen.findByRole('heading', { name: 'Sunteți de acord?' })).toBeInTheDocument()
-    expect(head().getByText('86.00%')).toBeInTheDocument()
+    expect(await head().findByText('86.00%')).toBeInTheDocument()
     expect(head().getByText(/Referendumul a fost consultativ/u)).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent(/a primit cele mai multe voturi|cine a avut/u)
+  })
+
+  it('leaves unrecognised years unlabelled unless the contest identifies a local vote', async () => {
+    const { electionEventSchema } = await import('@/schemas/elections-catalog')
+    const other = (year: number, scope?: string) => {
+      const date = `${year}-06-14`
+      const contestKey = scope && `ro:referendum:${year}:${date}:referendum:q1:${scope}`
+      return electionEventSchema.parse(election('referendum', year, [[date, { offices: [{ ...office('referendum:q1'), contestKey }] }]]))
+    }
+    api.fetchElectionEventsPage.mockResolvedValue(pageOf([vote, other(2026, 'uat:119386'), other(2027), other(2028, 'national')]))
+    api.fetchElectionContests.mockResolvedValue(pageOf([question()]))
+    api.fetchElectionResult.mockResolvedValue(answers)
+    analytics.fetchReferendums.mockResolvedValue({})
+    open(vote)
+    const strip = within(await screen.findByRole('navigation', { name: 'Celelalte ediții' }))
+    expect(strip.getByText('2026').closest('a')).toHaveTextContent('local')
+    for (const year of ['2027', '2028']) expect(strip.getByText(year).closest('a')?.textContent?.trim()).toBe(year)
   })
 
   it('is named by the place that voted, where one place did', async () => {

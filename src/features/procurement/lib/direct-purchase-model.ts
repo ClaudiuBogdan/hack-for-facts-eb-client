@@ -233,7 +233,7 @@ export interface DpContext {
   readonly through: string | null
   /** The pair's years, 2019 to `last`; null when not read. */
   readonly years: readonly DpYear[] | null
-  /** The last year the pair's years run to — the year in progress when its months are read, else the last complete one — and, in progress, its last month read. */
+  /** The last year the pair's years run to — the year in progress when its months are read (the purchase's own year, if later), else the last complete one — and, in progress, its last month read. */
   readonly last: { readonly year: number; readonly through: string | null }
   /** The purchases between them in the explorer's list from 2018 (which leaves out the cancelled); `estimated` when the API only estimates the count. */
   readonly records: { readonly count: number; readonly estimated: boolean } | null
@@ -617,13 +617,19 @@ export function shareOf(part: number | null, whole: number | null): number | nul
 /** How many days after an attempt its redo may come: within the week, so a weekly order's next one is not taken for it. */
 const REDO_DAYS = 6
 
+/**
+ * Whether a redo can be looked for: an attempt with a day and a title the institution wrote, which identifies a
+ * purchase (a category's label, standing in for a withheld title, would match any purchase of the kind: D6).
+ */
+export function mayBeRedone(purchase: DirectPurchase): boolean {
+  return isAttempt(purchase.outcome) && Boolean(purchase.title) && !purchase.withheldText.title && dayOf(purchase) !== null
+}
+
 /** A refused or lapsed attempt's redo: the nearest done record between the same two with the same title, on the day the attempt ended or within the week after. */
 export function redoOf(purchase: DirectPurchase, context: DpContext | null): DpOther | null {
   const day = dayOf(purchase)
   const title = purchase.title
-  // Only a title the institution wrote identifies a purchase: a category's label (D6 withheld text) would match any purchase of the kind.
-  if (purchase.withheldText.title) return null
-  if (!isAttempt(purchase.outcome) || !day || !title || !context) return null
+  if (!mayBeRedone(purchase) || !day || !title || !context) return null
   let nearest: { readonly other: DpOther; readonly after: number } | null = null
   for (const other of context.others) {
     if (!other.done || other.id === purchase.id || !other.date || !other.title || other.titlePublic === false || !sameText(other.title, title)) continue

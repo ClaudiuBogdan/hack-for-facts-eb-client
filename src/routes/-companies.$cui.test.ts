@@ -13,9 +13,10 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 // The request's origin and the 503 mark live in a request; here they are stand-ins.
+const markResponseDegraded = vi.hoisted(() => vi.fn(async () => undefined))
 vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
-  markResponseDegraded: vi.fn(async () => undefined),
+  markResponseDegraded,
 }))
 
 // The head's snapshot reads the full profile model; these minimal profiles stand in for it.
@@ -64,7 +65,7 @@ async function importRoute() {
       readonly params: { readonly cui: string }
       readonly loaderData?: unknown
     }) => { readonly meta?: ReadonlyArray<Record<string, unknown>> }
-    headers: (input: { readonly loaderData?: unknown }) => Record<string, string>
+    headers: (input: { readonly loaderData?: unknown; readonly match?: unknown }) => Record<string, string>
   }
 }
 
@@ -294,8 +295,12 @@ describe('/companies/$cui loader', () => {
     const route = await importRoute()
     const closedSignal = { 'Content-Signal': 'search=no, ai-input=no, ai-train=no' }
 
-    expect(route.headers({ loaderData: { cui: '2816464', seo: { open: false } } })).toEqual(closedSignal)
-    expect(route.headers({ loaderData: { cui: '2816464', seo: { open: true } } })).toEqual({})
+    // The same in Romanian and in English: llms.txt says that a page's own signal comes first.
+    for (const locale of ['ro', 'en']) {
+      const match = { context: { locale } }
+      expect(route.headers({ loaderData: { cui: '2816464', seo: { open: false } }, match })).toEqual(closedSignal)
+      expect(route.headers({ loaderData: { cui: '2816464', seo: { open: true } }, match })).toEqual({})
+    }
     // A shell past the deadline names no company yet, and the browser may show a closed one: closed too.
     expect(route.headers({ loaderData: { cui: '2816464', ssrStatus: 'timed-out' } })).toMatchObject({ ...closedSignal, 'Retry-After': '5' })
   })
@@ -316,6 +321,20 @@ describe('/companies/$cui loader', () => {
     expect(notFoundMock).not.toHaveBeenCalled()
     expect(route.headers({ loaderData: data })).toMatchObject({ 'Cache-Control': 'no-store', 'Retry-After': '5' })
     vi.doUnmock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')
+  })
+
+  it('serves the same shell as a 503 when the read fails, never as an error page: the browser reads the company itself', async () => {
+    markResponseDegraded.mockClear()
+    fetchPrivateCompanyProfileMock.mockRejectedValue(new Error('the API is away'))
+    const route = await importRoute()
+
+    const data = await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '2816464' } }))
+
+    expect(data).toEqual({ cui: '2816464', ssrStatus: 'unavailable' })
+    expect(markResponseDegraded).toHaveBeenCalledTimes(1)
+    expect(notFoundMock).not.toHaveBeenCalled()
+    expect(route.headers({ loaderData: data })).toMatchObject({ 'Cache-Control': 'no-store', 'Retry-After': '5', 'Content-Signal': 'search=no, ai-input=no, ai-train=no' })
+    expect(route.head({ params: { cui: '2816464' }, loaderData: data })).toEqual({})
   })
 })
 

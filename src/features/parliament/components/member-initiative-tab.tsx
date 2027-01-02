@@ -1,48 +1,41 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
 import { isAuthRequired } from '@/lib/api/auth-required'
-import type { SupportedLocale } from '@/lib/i18n'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
-import { formatMemberName, getRecordTitle, parliamentIntlLocale } from '../lib/formatting'
+import { formatMemberName, formatVoteDayLong, getRecordTitle } from '../lib/formatting'
 import { useParliamentMemberInitiatives } from '../hooks/use-parliament-data'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { memberDetailNoticeClassName } from '../lib/member-detail-theme'
 import { MemberProfileActivityRow } from './member-profile-activity-row'
 import { MemberProfileSectionHeader } from './member-profile-section-header'
+import { MemberTabPending } from './member-tab-pending'
 import { ParliamentInlineLoadError } from './parliament-load-error-page'
 import { VotesListPagination } from './votes-list-pagination'
 
 type Props = {
   readonly member: ParliamentMember
+  /** The page the address names, and the way to write one there: the address alone decides which is shown. */
+  readonly page?: number
+  readonly onPage?: (page: number) => void
 }
 
 const PAGE_SIZE = 10
-
-function formatActivityDate(isoDate: string, locale: SupportedLocale): string {
-  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(isoDate))
-}
 
 /**
  * Legislative-initiatives tab — the bills the member authored/initiated. The
  * server returns these registration-date DESC (latest-first); we render in that
  * order (no client sort) with offset pagination.
  */
-export function MemberInitiativeTab({ member }: Props) {
-  const [page, setPage] = useState(1)
+export function MemberInitiativeTab({ member, page = 1, onPage }: Props) {
   // An anonymous visitor reads the first page only (owner, 1 December 2026),
   // and a visitor who signs out on page 3 falls back to it.
   const holdPage = useHoldLaterPage(page > 1)
-  const { data, isLoading, isError, error, refetch } =
+  const { data, isPending, isPlaceholderData, isError, error, refetch } =
     useParliamentMemberInitiatives(member.memberId, holdPage ? 1 : page, PAGE_SIZE)
   const gate = usePagingGate({
     hasMore: data != null && data.page < data.totalPages,
@@ -51,8 +44,23 @@ export function MemberInitiativeTab({ member }: Props) {
   const memberName = formatMemberName(member.firstName, member.lastName)
   const locale = useParliamentLocale()
 
-  if (isLoading && !data) {
-    return <Skeleton className="h-48 w-full rounded-none" />
+  // An address past the end: no rows, but not an empty record. The address moves to the last page there is, once this
+  // page's own answer says so; until the last page arrives, the read still holds the answer without rows.
+  const noRowsHere = data !== undefined && data !== null && data.initiatives.length === 0 && data.total > 0
+  const lastPage = noRowsHere && !isPlaceholderData && page > data.totalPages ? data.totalPages : undefined
+  useEffect(() => {
+    if (lastPage !== undefined) onPage?.(lastPage)
+  }, [lastPage, onPage])
+
+  if (isPending || lastPage !== undefined || (noRowsHere && isPlaceholderData)) {
+    return (
+      <MemberProfileSectionHeader
+        title={t`Inițiative legislative`}
+        intro={t`Propunerile și proiectele de lege inițiate de ${memberName}, cele mai recente primele.`}
+      >
+        <MemberTabPending />
+      </MemberProfileSectionHeader>
+    )
   }
 
   // A failed read is not an empty legislative record. Guarded on `!data` so a
@@ -101,7 +109,7 @@ export function MemberInitiativeTab({ member }: Props) {
           page={data.page}
           totalPages={data.totalPages}
           total={data.total}
-          onPageChange={setPage}
+          onPageChange={(next) => onPage?.(next)}
           gate={gate}
         />
       ) : null}
@@ -112,7 +120,7 @@ export function MemberInitiativeTab({ member }: Props) {
             const lawNumber = entry.promulgatedLawNumber
             const lawYear = entry.promulgatedLawYear
             const law = lawNumber && lawYear ? t`Lege ${lawNumber}/${lawYear}` : null
-            const registered = entry.registeredAt ? formatActivityDate(entry.registeredAt, locale) : null
+            const registered = entry.registeredAt ? formatVoteDayLong(entry.registeredAt, locale) : null
             const metaParts = [
               registered ? t`Înregistrată ${registered}` : null,
               law ?? entry.status,

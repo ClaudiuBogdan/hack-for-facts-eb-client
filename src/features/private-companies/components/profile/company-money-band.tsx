@@ -24,6 +24,7 @@ import type { CompanyProfileModel } from '../../lib/company-profile-model'
 import {
   awardsLede,
   capitalised,
+  commitmentsListText,
   flowCount,
   flowLabel,
   grainLabel,
@@ -192,6 +193,7 @@ const BUCKET_SWATCH: Record<MoneyBucket, string> = {
 function MoneyFlows({ model, className }: { readonly model: CompanyProfileModel; readonly className?: string }) {
   const rows = model.money.flows.filter((flow) => flow.count > 0)
   if (rows.length === 0) return null
+  const list = commitmentsListText(model)
   return (
     <dl className={cn('divide-y divide-border/70 border-y border-border/70', className)}>
       {rows.map((flow) => (
@@ -204,6 +206,7 @@ function MoneyFlows({ model, className }: { readonly model: CompanyProfileModel;
                 {flowCount(flow.flowType, flow.count)}
                 {flow.receipt ? null : <>, {t`nu plăți`}</>}
               </span>
+              {flow.flowType === 'pnrr_commitment' && list ? <span className="block text-xs text-muted-foreground">{list}</span> : null}
             </span>
           </dt>
           <dd className={cn('text-right tabular-nums', flow.total === null ? 'text-sm text-muted-foreground' : 'text-base font-semibold text-foreground')}>

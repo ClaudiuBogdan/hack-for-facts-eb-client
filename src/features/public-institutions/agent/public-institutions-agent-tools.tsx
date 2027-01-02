@@ -17,7 +17,6 @@ export function PublicInstitutionsAgentTools({ page }: { readonly page: PublicIn
       locale: page.locale === 'en' ? 'en' : 'ro',
       siteUrl: typeof window === 'undefined' ? '' : window.location.origin,
       readPage: () => page,
-      readHref: () => router.state.location.href,
       // As the route's own `change` writes the address (replace, no scroll), awaited for the address it committed.
       navigate: async (update) => {
         await router.navigate({ to: '/public-institutions', search: ((previous: Record<string, unknown>) => update(previous)) as never, replace: true, resetScroll: false })

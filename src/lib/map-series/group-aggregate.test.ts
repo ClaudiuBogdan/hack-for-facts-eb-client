@@ -4,6 +4,7 @@ import {
   createDefaultAdvancedMapAnalyticsSeries,
   type MapSupportedSeries,
 } from '@/schemas/advanced-map-analytics';
+import type { Calculation } from '@/schemas/charts';
 import { aggregateGroupMembers, seriesGroupAggregation } from './group-aggregate';
 
 function executionSeries(normalization: 'total' | 'per_capita' | 'per_capita_euro' | 'percent_gdp'): MapSupportedSeries {
@@ -130,6 +131,20 @@ describe('seriesGroupAggregation', () => {
     expect(seriesGroupAggregation(calculation, 'lei / locuitor')).toBe('not_additive')
     expect(seriesGroupAggregation(calculation, 'RON')).toBe('sum')
     expect(seriesGroupAggregation(calculation)).toBe('sum')
+  })
+
+  it.each<[string, Calculation, string]>([
+    ['a ratio of two series', { op: 'divide', args: ['a', 'b'] }, 'not_additive'],
+    ['a growth in percent', { op: 'multiply', args: [{ op: 'divide', args: [{ op: 'subtract', args: ['a', 'b'] }, 'b'] }, 100] }, 'not_additive'],
+    ['a product of two series', { op: 'multiply', args: ['a', 'b'] }, 'not_additive'],
+    ['a plain number over a series', { op: 'divide', args: [1, 'a'] }, 'not_additive'],
+    ['a difference', { op: 'subtract', args: ['a', 'b'] }, 'sum'],
+    ['a series with its sign turned', { op: 'subtract', args: [0, 'a'] }, 'sum'],
+    ['a series in thousands', { op: 'divide', args: [{ op: 'sum', args: ['a', 'b'] }, 1000] }, 'sum'],
+    ['a scaled series', { op: 'multiply', args: [2, 'a', { op: 'divide', args: [1, 4] }] }, 'sum'],
+  ])('knows from the calculation whether %s adds up, whatever unit it says', (_name, calculation, expected) => {
+    const series = { ...createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation'), unit: 'RON', calculation } as MapSupportedSeries
+    expect(seriesGroupAggregation(series)).toBe(expected)
   })
 
   it('adds a financial series as % of GDP (shares of the same GDP), whatever its unit says; a total in RON too', () => {

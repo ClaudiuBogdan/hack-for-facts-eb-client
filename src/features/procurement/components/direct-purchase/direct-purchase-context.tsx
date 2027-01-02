@@ -1,5 +1,5 @@
 import { amountText } from '../../lib/direct-purchase-value-text'
-import { useState } from 'react'
+import { useState, type Ref } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { contextGapOf, isPurchase, linkYearOf, purchasesSince, shareOf, type DirectPurchase, type DpContext, type DpYear } from '../../lib/direct-purchase-model'
 import { aboutText, contextYearText, dayShort, directSalesCount, leiExact, leiShort, ordinalText, purchasesCount, shareText } from '../../lib/direct-purchase-text'
 import { directPurchasesCount } from '../../lib/home-format'
-import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
+import { DIRECT_COMPARABLE_FROM, homeYear } from '../../lib/home-model'
 import { allYears, analyticsSearch } from '../../lib/home-links'
 import type { SupplierOwnPage } from '../../lib/supplier-own-page'
 import { OldPortalNote } from '../profile/old-portal-note'
@@ -33,8 +33,8 @@ const FIRST_YEAR = DIRECT_COMPARABLE_FROM
 
 /**
  * The pair year by year from 2018 to the year in progress: lei as columns,
- * the purchase's year solid, the year in progress dashed; pointing at a year
- * says its figures. Not links: the explorer's list is one click away.
+ * the purchase's year solid, the years not whole in SEAP dashed; pointing at a
+ * year says its figures. Not links: the explorer's list is one click away.
  */
 function PairChart({ context, points, className }: { readonly context: DpContext; readonly points: readonly DpYear[]; readonly className?: string }) {
   const [active, setActive] = useState<number | null>(null)
@@ -44,15 +44,16 @@ function PairChart({ context, points, className }: { readonly context: DpContext
   const max = Math.max(1, ...years.map((year) => byYear.get(year)?.value ?? 0))
   const shown = active ?? context.year
   const point = byYear.get(shown)
-  const inProgress = (year: number) => year === context.last.year && context.last.through !== null
-  const shownText = inProgress(shown) ? contextYearText(context.last) : shown === context.year ? contextYearText(context) : String(shown)
+  const inProgress = (year: number) => year > homeYear() && context.last.through !== null
+  // The last year is read through its month; one not whole before it, through its December.
+  const yearLabel = (year: number) => (inProgress(year) ? contextYearText(year === context.last.year ? context.last : { year, through: `${year}-12` }) : String(year))
   const columns = { gridTemplateColumns: `repeat(${years.length}, minmax(0, 1fr))` }
   if (years.length === 0) return null
   return (
     <figure className={className}>
       {/* Not a live region: each column's text says its figures, and a pointer passing over them is not news. */}
       <p className="min-h-10 text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground">{shownText}</span>
+        <span className="font-semibold text-foreground">{yearLabel(shown)}</span>
         {' · '}
         {point && point.count > 0 ? (
           <>
@@ -72,7 +73,7 @@ function PairChart({ context, points, className }: { readonly context: DpContext
           return (
             <li key={year} className="flex h-full flex-col justify-end" onPointerEnter={() => setActive(year)}>
               <span className="sr-only">
-                {year}: {count > 0 ? `${purchasesCount(count)}${value > 0 ? `, ${leiExact(value)}` : ''}` : t`nicio achiziție`}
+                {yearLabel(year)}: {count > 0 ? `${purchasesCount(count)}${value > 0 ? `, ${leiExact(value)}` : ''}` : t`nicio achiziție`}
               </span>
               <span
                 aria-hidden="true"
@@ -401,7 +402,8 @@ function ContextGap({ purchase }: { readonly purchase: DirectPurchase }) {
 }
 
 /**
- * The band, in its states: reading, failed (with a retry), read — or, when
+ * The band, in its states: to be read (its place, which asks when a reader
+ * comes near) or being read, failed (with a retry), read — or, when
  * the purchase has no context to read (no CUI for a side, no date, a year
  * before 2018), only the two parties, said why.
  */
@@ -409,11 +411,14 @@ export function DirectPurchaseContextBand({
   purchase,
   context,
   supplierOwnPage,
+  place,
 }: {
   readonly purchase: DirectPurchase
   readonly context: { readonly data: DpContext | null | undefined; readonly isError: boolean; readonly retry: () => void }
   /** The page the site has about the supplier; absent while it is not known. */
   readonly supplierOwnPage?: SupplierOwnPage
+  /** Watches the context's place until it is read. */
+  readonly place: Ref<HTMLDivElement>
 }) {
   const readable = contextGapOf(purchase) === null
   return (
@@ -429,7 +434,9 @@ export function DirectPurchaseContextBand({
             <HubLoadError onRetry={context.retry} />
           </div>
         ) : (
-          <HubPending className="mt-8" rows={4} />
+          <div ref={place} className="mt-8">
+            <HubPending rows={9} />
+          </div>
         )}
         <div className="mt-10 grid gap-6 sm:grid-cols-2 sm:gap-10">
           <PartyBlock purchase={purchase} context={context.data ?? null} role="authority" />

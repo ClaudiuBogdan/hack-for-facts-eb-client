@@ -33,12 +33,12 @@ function routerWith(status: number) {
   return { _serverResult: { type: 'render', status }, state: { matches: [] } }
 }
 
-const answer = (routerStatus: number) =>
+const answer = (routerStatus: number, own: Record<string, string> = {}) =>
   start.render!({
     router: routerWith(routerStatus),
     request: new Request('https://transparenta.eu/alegeri/ro:european:2007'),
     // As a route's own headers and the layout's leave them.
-    responseHeaders: new Headers({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 's-maxage=600' }),
+    responseHeaders: new Headers({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 's-maxage=600', ...own }),
   })
 
 describe('src/server.ts, a page served as a 503', () => {
@@ -53,6 +53,12 @@ describe('src/server.ts, a page served as a 503', () => {
     expect(Object.fromEntries(response.headers)).toMatchObject({ 'retry-after': '5', 'cache-control': 'no-store', 'cdn-cache-control': 'no-store' })
   })
 
+  it('keeps the wait of a page that knows its own', async () => {
+    start.setStatus = 503
+    const response = await answer(200, { 'Retry-After': '30' })
+    expect(Object.fromEntries(response.headers)).toMatchObject({ 'retry-after': '30', 'cache-control': 'no-store', 'cdn-cache-control': 'no-store' })
+  })
+
   it('a page the server read, or one that does not exist, keeps its route’s headers', async () => {
     const whole = await answer(200)
     expect(whole.headers.get('cdn-cache-control')).toBe('s-maxage=600')
@@ -61,5 +67,8 @@ describe('src/server.ts, a page served as a 503', () => {
     const missing = await answer(404)
     expect(missing.status).toBe(404)
     expect(missing.headers.has('retry-after')).toBe(false)
+    // An address below a page (`/pnrr/unknown`) runs that page's loader and is a 404: nothing to come back for.
+    start.setStatus = 503
+    expect((await answer(404, { 'Retry-After': '30' })).headers.has('retry-after')).toBe(false)
   })
 })

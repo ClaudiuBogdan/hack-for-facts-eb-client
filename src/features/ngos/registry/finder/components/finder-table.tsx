@@ -7,6 +7,7 @@ import { formatNgoNumber } from '@/features/ngos/hub/ngo-format'
 import { ngoProfileLink } from '@/features/ngos/lib/ngo-address'
 import { categoryLabel } from '@/features/ngos/organization/words'
 import { isAnafWebServiceUrl } from '@/features/private-companies/lib/company-source-urls'
+import { keepLanguage } from '@/lib/keep-language'
 import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { townLabel } from '../../counts'
@@ -15,7 +16,8 @@ import { placeKey } from '../../place'
 import { shortDate } from '../../short-date'
 import type { FinderIncome, FinderRow, FinderSignal } from '../finder-api'
 import type { Activity } from '../finder-contract'
-import { activityLabel, conflictLabel, noStatementText, reasonText, signalKindLabel, signalValueLabel, sourceLabel, trendLabel } from '../finder-words'
+import type { Relation } from '../own-list/own-list'
+import { activityLabel, conflictLabel, groupText, noStatementText, reasonText, relationLabel, signalKindLabel, signalValueLabel, sourceLabel, trendLabel } from '../finder-words'
 
 /**
  * The finder's rows: one organisation each, with its activity level, what
@@ -138,12 +140,15 @@ const ARROW = 'inline-flex size-11 items-center justify-center border hover:bg-m
 
 export function FinderTable({
   rows: all,
+  relations,
   total,
   years,
   page,
   onPage,
 }: {
   readonly rows: readonly FinderRow[]
+  /** The user's own labels, for the rows on their list. */
+  readonly relations: readonly Relation[]
   readonly total: number
   /** The loaded years, newest first. */
   readonly years: readonly number[]
@@ -176,6 +181,7 @@ export function FinderTable({
         <TableBody>
           {rows.map((row) => {
             const older = olderStatement(row, years)
+            const relation = relations.find(({ word }) => word !== 'none' && word === row.relation)
             const incomes = years.map((year) => ({ year, income: row.income.find((item) => item.fiscalYear === year) }))
             const trend = row.incomeTrend ? trendLabel(row.incomeTrend) : null
             return (
@@ -183,15 +189,18 @@ export function FinderTable({
                 <TableCell className="w-full max-w-0 align-top">
                   <Link
                     {...(ngoProfileLink({ cui: row.cui, registryNumber: row.registryNumber }) ?? { to: '/ngos/registry' })}
+                    search={keepLanguage as never}
                     className={cn('line-clamp-2 break-words font-medium hover:underline', row.activity === 'inactive' ? 'text-muted-foreground' : 'text-foreground')}
                     title={row.nameWithheld ? undefined : (row.name ?? undefined)}
                   >
                     {row.nameWithheld ? t`Nume în curs de verificare` : (row.name ?? row.registryNumber)}
                   </Link>
                   <span className="mt-0.5 block text-xs text-muted-foreground sm:truncate">
+                    {relation ? <span className="font-medium text-foreground">{relationLabel(relation)} · </span> : null}
                     {rowMeta(row)}
                     <span className="xl:hidden">{` · ${row.registryNumber}`}</span>
                   </span>
+                  {row.outOfFocus ? <span className="mt-0.5 block text-xs text-muted-foreground">{groupText(row.outOfFocus)}</span> : null}
                   <span className="flex flex-wrap items-center gap-x-3 sm:hidden">
                     <Level row={row} />
                     <TaxLine row={row} />

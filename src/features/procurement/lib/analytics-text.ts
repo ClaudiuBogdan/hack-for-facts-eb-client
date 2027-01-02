@@ -152,13 +152,13 @@ export function populationLabel(tip: PopulationId): string {
 
 export function populationGloss(tip: PopulationId): string {
   if (tip === 'directe') return t`Cumpărături fără licitație, din catalogul SEAP sau notificate separat. Bani verificați, fără TVA.`
-  if (tip === 'contracte') return t`Contractele de sine stătătoare din anunțurile de atribuire, fără acorduri-cadru și fără contracte subsecvente. Numărăm rânduri: o asociere are un rând pe firmă. Banii sunt provizorii.`
+  if (tip === 'contracte') return t`Contracte obișnuite și contracte subsecvente (comenzi în baza unui acord-cadru). Acordurile-cadru nu intră aici. Un contract câștigat de mai multe firme se numără o dată în total și nu e trecut la niciuna în clasamentul firmelor. Banii sunt provizorii.`
   return t`Acorduri care fixează un plafon; banii se cheltuiesc prin contracte subsecvente. Le numărăm, nu le adunăm banii.`
 }
 
 /** Said where a window reaches before the population compares with itself. */
 export function beforeComparableNote(tip: PopulationId, contractFloor: string | null): string {
-  if (tip === 'directe') return t`Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}.`
+  if (tip === 'directe') return t`Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}; dinainte pot apărea doar înregistrări izolate.`
   // Contracts and frameworks are counted from the API's floor (`meta.caAwardDayFrom`); the records before it exist, unpublished.
   if (contractFloor === null) return t`Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după.`
   const day = floorDayText(contractFloor)
@@ -185,10 +185,12 @@ export function undatedText(value: number): string {
   return plural(value, { one: 'O înregistrare fără dată nu intră în nicio perioadă.', few: '# înregistrări fără dată nu intră în nicio perioadă.', other: '# de înregistrări fără dată nu intră în nicio perioadă.' })
 }
 
-/** Said where a contract or framework selection reaches past the month the source mix changes. */
-export function kindSplitNote(tip: PopulationId): string {
-  if (tip === 'contracte') return t`Din 2026, rândurile vin mai ales din e-licitație: comparați cu anii dinainte cu grijă. Se numără tot doar contractele de sine stătătoare.`
-  return t`Din 2026, rândurile vin mai ales din e-licitație: comparați cu anii dinainte cu grijă.`
+/** Said where a contract or framework selection reaches the year SEAP does not hold whole yet (`Population.openFrom`); null before it. */
+export function openYearNote(tip: PopulationId, through: string): string | null {
+  const from = POPULATIONS[tip].openFrom
+  if (from === undefined || through < from) return null
+  const year = from.slice(0, 4)
+  return tip === 'contracte' ? t`Anul ${year} e incomplet: contractele subsecvente apar în SEAP, de obicei, abia la circa un an după semnare.` : t`Anul ${year} e incomplet.`
 }
 
 // ───────────────────────────────────────────────────────────── headline ──

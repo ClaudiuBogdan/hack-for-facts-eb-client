@@ -3,8 +3,9 @@ import { msg, plural, t } from '@lingui/core/macro'
 import { formatNgoNumber } from '@/features/ngos/hub/ngo-format'
 import type { NgoRegistrySummary } from '@/features/ngos/hub/registry-summary-types'
 import { headlineParts } from '../model'
-import type { Activity, Conflict, Reason, SignalKind, SignalValue, Source, Trend } from './finder-contract'
+import { SPECIAL_GROUPS, type Activity, type Conflict, type Reason, type SignalKind, type SignalValue, type Source, type SpecialGroup, type Trend } from './finder-contract'
 import { finderKey, EMPTY_FINDER, type FinderQuery, type IncomeBand } from './finder-search'
+import type { Relation } from './own-list/own-list'
 
 /** The finder in words: every value of its contract, its filters as phrases, and what its file could not do. */
 
@@ -69,6 +70,55 @@ const TREND: Readonly<Record<Trend, () => string>> = {
   mixed: () => t`fără o direcție clară`,
 }
 export const trendLabel = (trend: Trend): string => TREND[trend]()
+
+/** A relation as the filter and the rows name it: the user's own label, or the list's name for a row without one. */
+export function relationLabel({ word, label }: Relation): string {
+  if (word === 'none') return t`Fără legătură`
+  return label ?? t`În listă`
+}
+
+/** „din lista mea („Membru” sau „Partener”)", „fără legătură cu lista mea", or both. */
+function relationPhrase(relations: readonly Relation[]): string {
+  const labels = relations.filter(({ word }) => word !== 'none')
+  if (labels.length === 0) return t`fără legătură cu lista mea`
+  const names = either(labels.map((relation) => `„${relationLabel(relation)}”`))
+  const on = labels.some(({ label }) => label !== null) ? t`din lista mea (${names})` : t`din lista mea`
+  return labels.length < relations.length ? t`${on} sau fără legătură cu ea` : on
+}
+
+const GROUP: Readonly<Record<SpecialGroup, () => string>> = {
+  religious: () => t`culte și asociații religioase`,
+  hunting_fishing: () => t`vânătoare și pescuit`,
+  inter_municipal: () => t`dezvoltare intercomunitară`,
+  mutual_aid: () => t`ajutor reciproc`,
+  breeders_growers: () => t`crescători și cultivatori`,
+  owners_tenants: () => t`proprietari și chiriași`,
+}
+
+/** A row's mark: what it rests on, then the group. Its type and its name only point to it, so it is never said as a fact. */
+export function groupText(group: SpecialGroup): string {
+  const name = GROUP[group]()
+  return t`grup după tip sau nume: ${name}`
+}
+
+/** The six groups, one after another. */
+export const groupNames = (): string => SPECIAL_GROUPS.map((group) => GROUP[group]()).join(', ')
+
+/** How many of the question are in the six groups, whether they are shown, and which the groups are. */
+export function groupsText(count: number, hidden: boolean): string {
+  const names = groupNames()
+  return hidden
+    ? plural(count, {
+        one: `Am ascuns una care pare, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: ${names}.`,
+        few: `Am ascuns # care par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: ${names}.`,
+        other: `Am ascuns # care par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: ${names}.`,
+      })
+    : plural(count, {
+        one: `Una pare, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: ${names}.`,
+        few: `# par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: ${names}.`,
+        other: `# par, după tipul din registru sau după nume, din unul dintre cele șase grupuri aparte: ${names}.`,
+      })
+}
 
 const CONFLICT: Readonly<Record<Conflict, () => string>> = {
   registrationDate: () => t`data din registru`,
@@ -171,12 +221,16 @@ export function filterPhrases(query: FinderQuery): readonly FilterPhrase[] {
     const trend = trendLabel(query.trend)
     add('trend', t`cu venituri ${trend}`, { trend: null })
   }
+  if (query.hideGroups) add('groups', t`fără grupurile aparte`, { hideGroups: false })
+  if (query.relation.length > 0) add('relation', relationPhrase(query.relation), { relation: [] })
   return phrases
 }
 
 /** „active sau probabil active". */
-function levelsPhrase(levels: readonly Activity[]): string {
-  const names = levels.map((level) => activitiesLabel(level).toLocaleLowerCase('ro-RO'))
+const levelsPhrase = (levels: readonly Activity[]): string => either(levels.map((level) => activitiesLabel(level).toLocaleLowerCase('ro-RO')))
+
+/** The names as alternatives: „unu, doi sau trei". */
+function either(names: readonly string[]): string {
   const last = names[names.length - 1] ?? ''
   if (names.length < 2) return last
   const first = names.slice(0, -1).join(', ')
@@ -191,9 +245,10 @@ export function finderTitle(query: FinderQuery, counties: NgoRegistrySummary['co
   return [plain.join(''), ...phrases.filter((phrase) => !phrase.afterCounty).map((phrase) => phrase.text)].join(', ')
 }
 
-/** Whether the question finds only organisations with a linked CIF: by the CIF itself, or by their income. */
+/** Whether the question finds only organisations with a linked CIF: by the CIF itself, by their income, or by the user's list. */
 export function asksLinked(query: FinderQuery): boolean {
-  return query.cui !== null || query.income !== null || query.trend !== null
+  const listed = query.relation.length > 0 && query.relation.every(({ word }) => word !== 'none')
+  return query.cui !== null || query.income !== null || query.trend !== null || listed
 }
 
 export function isEmptyFinder(query: FinderQuery): boolean {

@@ -127,6 +127,25 @@ describe('analytics periods', () => {
     const period = resolvePeriod({ kind: 'year', year: 2030 }, '2026-05')
     expect(period).toMatchObject({ from: '2025-06', to: '2026-05', replaced: true })
   })
+  it('opens a bucket of the chart with the months it shows, no more', () => {
+    const query = { ...queryOf({}), dupa: { axis: 'timp', bucket: 'year' } } as Query
+    const opened = (group: GroupBy, key: string, period: Parameters<typeof resolvePeriod>[0]) => drilled({ ...query, period }, group, key, resolvePeriod(period, '2026-10')).period
+    const [years, quarters] = [{ axis: 'timp', bucket: 'year' }, { axis: 'timp', bucket: 'quarter' }] as const
+    const span = { kind: 'months', from: '2024-06', to: '2025-05' } as const
+    expect(opened(years, '2024', span)).toEqual({ kind: 'months', from: '2024-06', to: '2024-12' })
+    expect(opened(years, '2025', span)).toEqual({ kind: 'months', from: '2025-01', to: '2025-05' })
+    expect(opened(quarters, '2024-Q2', span)).toEqual({ kind: 'months', from: '2024-06', to: '2024-06' })
+    // A year the period holds whole, and the one that ends where the data does, open as the year.
+    const long = { kind: 'months', from: '2018-01', to: '2026-12' } as const
+    expect(opened(years, '2025', long)).toEqual({ kind: 'year', year: 2025 })
+    expect(opened(years, '2026', long)).toEqual({ kind: 'year', year: 2026 })
+    // An end the reader set stays, also where it is the data's last month.
+    const october = { kind: 'months', from: '2026-10', to: '2026-10' } as const
+    expect(opened(years, '2026', october)).toEqual(october)
+    expect(opened(quarters, '2026-Q4', october)).toEqual(october)
+    // The last twelve months end where the data does: their last year opens as the year.
+    expect(opened(years, '2026', { kind: 'recent' })).toEqual({ kind: 'year', year: 2026 })
+  })
   it('fills every bucket and says which the window cuts', () => {
     expect(bucketsBetween('2025-06', '2026-05', 'quarter')).toEqual(['2025-Q2', '2025-Q3', '2025-Q4', '2026-Q1', '2026-Q2'])
     expect(bucketsBetween('2025-11', '2026-02', 'month')).toEqual(['2025-11', '2025-12', '2026-01', '2026-02'])

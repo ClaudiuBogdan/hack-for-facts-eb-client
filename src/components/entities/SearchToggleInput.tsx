@@ -58,6 +58,8 @@ export const SearchToggleInput: React.FC<SearchToggleInputProps> = ({
   };
 
   const handleClear = () => {
+    // Typed less than `debounceMs` ago: it would come back after the field closed.
+    debouncedOnChange.cancel();
     setSearchTerm("");
     onChange("");
     onToggle(false);

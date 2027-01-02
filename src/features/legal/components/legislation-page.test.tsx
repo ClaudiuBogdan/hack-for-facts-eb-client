@@ -17,7 +17,7 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search, params: _params, hash, preload: _preload, ...props }: Record<string, unknown> & { readonly children: ReactNode; readonly to: string }) => (
     <a
       href={to}
-      data-search={search === undefined || typeof search === 'function' ? undefined : JSON.stringify(search)}
+      data-search={typeof search === 'function' ? JSON.stringify(search({})) : undefined}
       data-hash={typeof hash === 'string' ? hash : undefined}
       {...props}
     >
@@ -269,6 +269,12 @@ describe('LegislationPage, the legislation hub', () => {
     // the build day (20), in whatever form the test locale writes a date, never the publication day (24)
     await waitFor(() => expect(sources).toHaveTextContent(/generat pe (November 20, 2026|20 noiembrie 2026)/))
     expect(sources).not.toHaveTextContent(/generat pe (November 24|24 noiembrie)/)
+  })
+
+  it('says in the years chart\'s legend that the year of the layer\'s corpus is incomplete', async () => {
+    renderPage()
+    const years = await screen.findByTestId('legal-hub-years')
+    expect(within(years).getByText('an incomplet')).toBeInTheDocument()
   })
 
   it('has no Monitorul Oficial section and no way to the retired pages, and its Acte shortcut opens the search for the acts in force (owner, 27 November 2026)', async () => {

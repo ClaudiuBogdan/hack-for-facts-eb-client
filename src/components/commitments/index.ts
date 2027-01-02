@@ -16,4 +16,3 @@ export { CommitmentsTrends } from './commitments-trends'
 
 // Tables
 export { DetailTable } from './DetailTable'
-export { CommitmentsTable } from './CommitmentsTable'

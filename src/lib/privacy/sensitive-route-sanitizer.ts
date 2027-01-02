@@ -173,7 +173,7 @@ function readable(text: string): string {
 /** A case page with a number after its court, a retired case page with its id, a case or party key with a value. */
 const CASE_PAGE_LEAK = /\/(?:justice|justitie)\/cases\/[^/?#&\s]+\/(?!:casenumber(?:$|[/?#&"'\s]))[^/?#&\s"']/u
 const RETIRED_CASE_PAGE_LEAK = /\/justitie\/dosare\/(?!:caseid(?:$|[/?#&"'\s]))[^/?#&\s"']/u
-const CASE_KEY_LEAK = /(?<![a-z0-9_-])(?:casenumber|case_number|case-number|caseid|case_id|case-id|partykey|party_key|party-key)\s*[:=]\s*(?!\[scrubbed\])[^\s&#"',;)}\]]/u
+const CASE_KEY_LEAK = /(?:^|[^a-z0-9_-])(?:casenumber|case_number|case-number|caseid|case_id|case-id|partykey|party_key|party-key)\s*[:=]\s*(?!\[scrubbed\])[^\s&#"',;)}\]]/u
 
 const CLERK_RETURN_KEY = /^(?:__clerk_(?:handshake|handshake_nonce|db_jwt)|__dev_session)$/iu
 const CLERK_RETURN_IN_URL = /(?:^|[?&#])(?:__clerk_(?:handshake|handshake_nonce|db_jwt)|__dev_session)=|__clerk_db_jwt\[/iu
@@ -274,7 +274,7 @@ const MAX_NESTED_ADDRESSES = 4
  * `/` (`//justice.gov` is a host): `/justice-league` and `justice.gov` are not
  * justice addresses.
  */
-const JUSTICE_ROUTE_ANYWHERE = /(?<!\/)\/(?:justice|justitie)(?=$|[/?#&\s"'<>])/iu
+const JUSTICE_ROUTE_ANYWHERE = /(?:^|[^/])\/(?:justice|justitie)(?=$|[/?#&\s"'<>])/iu
 
 /**
  * A query value that is itself an address — the way back another page
@@ -397,7 +397,7 @@ export function sanitizeJusticeTelemetryString(value: string): string {
  * rule, `@/lib/privacy/cnp`) is masked even glued to an escape (`%20<CNP>`, a space typed before it; owner, 1 Dec 2026).
  */
 function withoutPersonalCodes(value: string): string {
-  return maskValidCnps(value.replace(/(?<![%\d])\d{11,}/gu, '_'), '_')
+  return maskValidCnps(value.replace(/(^|[^%\d])\d{11,}/gu, '$1_'), '_')
 }
 
 function sanitizeJusticeTelemetryStringOnly(value: string): string {

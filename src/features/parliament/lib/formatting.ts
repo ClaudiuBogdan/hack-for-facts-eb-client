@@ -58,6 +58,7 @@ export function formatMemberMandatePeriod(
       day: "numeric",
       month: "long",
       year: "numeric",
+      timeZone: "UTC",
     }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
   const present = i18n._(msg`Prezent`);
 

@@ -69,12 +69,12 @@ describe('the analysis page on the server', () => {
     // the years band's bars
     expect(html).toContain('Actele selecției pe ani')
     expect(html).toMatch(/2020: [\d.]+ (de )?acte/u)
-    // the layer's date and its last year, in progress: from the seeded head alone
+    // the layer's date and its corpus's year, incomplete: from the seeded head alone
     expect(html).toMatch(/Strat calculat pe [^<]+2026/u)
-    expect(html).toMatch(/2026: an în curs \(strat calculat pe [^)]+\)\./u)
+    expect(html).toMatch(/2026: an incomplet \(strat calculat pe [^)]+\)\./u)
     const bars = html.split('<li').filter((item) => item.includes('aria-pressed'))
     expect(bars[bars.length - 1]).toContain('outline-dashed')
-    expect(bars[bars.length - 1]).toContain('2026: an în curs')
+    expect(bars[bars.length - 1]).toContain('2026: an incomplet')
     expect(html).not.toContain('animate-pulse')
     expect(fetchMock).not.toHaveBeenCalled()
   })

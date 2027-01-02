@@ -30,6 +30,8 @@ import {
   linkCounts,
   type HubRanking,
 } from './legislation-hub-lib'
+import { keepLanguage } from '@/lib/keep-language'
+import { inReadersLanguage } from '../../lib/link-language'
 
 /**
  * `/legislation`, the legislation hub (design: `docs/design/legal/main-page.md`; owner, 25 November 2026: no
@@ -109,7 +111,7 @@ export function LegislationHub({
               {/* Where the reader is, and the way back to the site's main page. Words, so plain text. */}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <nav aria-label={t`Ești aici`} className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Link to="/" className="group -my-3 inline-flex items-center gap-1.5 py-3 font-medium transition-colors hover:text-foreground">
+                  <Link to="/" search={keepLanguage as never} className="group -my-3 inline-flex items-center gap-1.5 py-3 font-medium transition-colors hover:text-foreground">
                     <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                     <Trans>Acasă</Trans>
                   </Link>
@@ -146,13 +148,13 @@ export function LegislationHub({
                 <span className="basis-full text-sm text-muted-foreground sm:basis-auto">
                   <Trans>Sau mergi direct la</Trans>
                 </span>
-                <Link to="/legislation/search" search={{ stare: 'in-vigoare' }} preload="intent" className={SHORTCUT_LINK_CLASS}>
+                <Link to="/legislation/search" search={inReadersLanguage({ stare: 'in-vigoare' })} preload="intent" className={SHORTCUT_LINK_CLASS}>
                   <Trans>Acte</Trans>
                 </Link>
-                <Link to="/legislation/analytics" preload="intent" className={SHORTCUT_LINK_CLASS}>
+                <Link to="/legislation/analytics" search={keepLanguage as never} preload="intent" className={SHORTCUT_LINK_CLASS}>
                   <Trans>Analiză</Trans>
                 </Link>
-                <Link to="/legislation/changes" preload="intent" className={SHORTCUT_LINK_CLASS}>
+                <Link to="/legislation/changes" search={keepLanguage as never} preload="intent" className={SHORTCUT_LINK_CLASS}>
                   <Trans>Modificări</Trans>
                 </Link>
               </nav>
@@ -250,7 +252,7 @@ function StartCards() {
         title={<Trans>Ordonanțele de urgență, an de an</Trans>}
         count={ordinances !== undefined ? plural(ordinances, { one: '# ordonanță de urgență', few: '# ordonanțe de urgență', other: '# de ordonanțe de urgență' }) : null}
         link={(children, className) => (
-          <Link to="/legislation/analytics" search={analysisSearch({ tip: ['ordonanta-urgenta'], forma: 'timp' })} className={className}>
+          <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ tip: ['ordonanta-urgenta'], forma: 'timp' }))} className={className}>
             {children}
           </Link>
         )}
@@ -260,7 +262,7 @@ function StartCards() {
         // the stock: never without its provisional definition
         count={head ? plural(head.totals.inStock, { one: '# act, definiție provizorie', few: '# acte, definiție provizorie', other: '# de acte, definiție provizorie' }) : null}
         link={(children, className) => (
-          <Link to="/legislation/analytics" search={analysisSearch({ populatie: 'stoc', fin: true })} className={className}>
+          <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ populatie: 'stoc', fin: true }))} className={className}>
             {children}
           </Link>
         )}
@@ -269,7 +271,7 @@ function StartCards() {
         title={<Trans>Actele Guvernului, după fel</Trans>}
         count={government !== undefined ? plural(government, { one: '# act publicat', few: '# acte publicate', other: '# de acte publicate' }) : null}
         link={(children, className) => (
-          <Link to="/legislation/analytics" search={analysisSearch({ emitent: GOVERNMENT })} className={className}>
+          <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ emitent: GOVERNMENT }))} className={className}>
             {children}
           </Link>
         )}
@@ -278,7 +280,7 @@ function StartCards() {
         title={<Trans>Cele mai modificate acte</Trans>}
         count={amends !== undefined ? plural(amends, { one: '# modificare citită din titluri', few: '# modificări citite din titluri', other: '# de modificări citite din titluri' }) : null}
         link={(children, className) => (
-          <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'acte', ordine: 'modificari' })} className={className}>
+          <Link to="/legislation/analytics" search={inReadersLanguage(analysisSearch({ vedere: 'acte', ordine: 'modificari' }))} className={className}>
             {children}
           </Link>
         )}
@@ -290,7 +292,7 @@ function StartCards() {
         title={<Trans>Toate actele</Trans>}
         count={head ? plural(head.total, { one: '# act publicat', few: '# acte publicate', other: '# de acte publicate' }) : null}
         link={(children, className) => (
-          <Link to="/legislation/search" search={{ historical: true }} className={className}>
+          <Link to="/legislation/search" search={inReadersLanguage({ historical: true })} className={className}>
             {children}
           </Link>
         )}

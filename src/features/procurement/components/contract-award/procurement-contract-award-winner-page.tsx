@@ -12,6 +12,7 @@ import { HubLoadError, HubPending } from '@/features/statistics/components/hub/h
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useHoldLaterPage } from '@/components/auth/use-paging-gate'
 import { isAuthRequired } from '@/lib/api/auth-required'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import type { ProcurementContractAwardWinnerSearch } from '@/schemas/procurement-contract-award-winner'
 import type { ProcurementBuyerAwardOrder } from '@/schemas/procurement-buyer'
 import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
@@ -22,7 +23,7 @@ import { SEAP_WHOLE_YEAR } from '../../lib/direct-years'
 import { categoryOfCode } from '../../lib/home-categories'
 import { countText, dayText } from '../../lib/home-format'
 import { buildContractAwardWinnerDocumentTitle } from '../../lib/procurement-page-titles'
-import { PageRefused, Pager } from '../buyer/buyer-awards-band'
+import { PageRefused, Pager } from './award-list'
 import { CaPartyName } from './contract-award-party'
 
 /**
@@ -55,6 +56,7 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
   const link = awards ? caWinnerLinkOf(awards.winner.shown, awards.winner.disclosed) : null
   const supplier = link?.to === 'supplier' ? link : null
   const { i18n } = useLingui()
+  const language = useLinkLanguage()
   useClientDocumentTitle(buildContractAwardWinnerDocumentTitle(i18n, { companyName: company }))
   const navigate = useNavigate({ from: '/procurement/contract-awards/winners/$cui' })
   const choose = (patch: ProcurementContractAwardWinnerSearch) => void navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true, resetScroll: false })
@@ -88,7 +90,7 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
           <Link
             to="/procurement/suppliers/$cui"
             params={{ cui: supplier.code }}
-            search={year === null ? {} : { year }}
+            search={{ ...(year === null ? {} : { year }), ...language }}
             className="mt-2 inline-block text-sm font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
           >
             <Trans>Achizițiile directe ale firmei</Trans>
@@ -204,6 +206,7 @@ function WinnerList({
 
 function WinnerRow({ row }: { readonly row: CaWinnerRow }) {
   const { i18n } = useLingui()
+  const language = useLinkLanguage()
   const title = row.title ?? (row.cpvCode ? i18n._(categoryOfCode(row.cpvCode).label) : t`Contract atribuit`)
   const rowYear = row.awardDay ? Number(row.awardDay.slice(0, 4)) : undefined
   return (
@@ -212,12 +215,13 @@ function WinnerRow({ row }: { readonly row: CaWinnerRow }) {
         <Link
           to="/procurement/contract-awards/$id"
           params={{ id: row.recordId }}
+          search={language}
           className="font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
         >
           {title}
         </Link>
         <p className="mt-1 text-sm text-muted-foreground">
-          {row.buyer ? <CaPartyName shown={row.buyer} role="buyer" year={rowYear} /> : t`Cumpărător necunoscut`}
+          {row.buyer ? <CaPartyName shown={row.buyer} role="buyer" year={rowYear} language={language} /> : t`Cumpărător necunoscut`}
           {row.flags.includes('joint_win') ? <> · {t`în asociere`}</> : null}
         </p>
       </div>
@@ -262,6 +266,12 @@ function WinnerYearSelect({ value, floor, onChoice }: { readonly value: number |
           {listed.map((option) => (
             <SelectItem key={option} value={String(option)} textValue={String(option)} className="rounded-none py-2 font-semibold tabular-nums">
               {option}
+              {option === newest ? (
+                <MonoLabel className="ml-4 text-amber-700 dark:text-amber-300">
+                  <span className="sr-only">, </span>
+                  {t`incomplet`}
+                </MonoLabel>
+              ) : null}
             </SelectItem>
           ))}
         </SelectContent>
@@ -271,13 +281,14 @@ function WinnerYearSelect({ value, floor, onChoice }: { readonly value: number |
 }
 
 function WinnerFrame({ aside, children }: { readonly aside?: ReactNode; readonly children: ReactNode }) {
+  const language = useLinkLanguage()
   return (
     <div className="bg-background">
       <section className="relative border-b">
         <TwoLayerLattice idPrefix="contract-award-winner" />
         <RuledFrame className="relative py-10 sm:py-14">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link to="/procurement" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0">
+            <Link to="/procurement" search={language} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0">
               <ArrowLeft className="size-4" aria-hidden="true" />
               <Trans>Achiziții publice</Trans>
             </Link>

@@ -44,9 +44,9 @@ describe('renderLandingMarkdown', () => {
   it("lists the four national figures as the page's band does, each with its source and its page", () => {
     const markdown = render()
     expect(markdown).toContain('## România în cifre')
-    expect(markdown).toContain('- [Produs intern brut](https://transparenta.eu/ins/seturi/CON111B): 1.930 mld. lei · INS · 2025 · provizoriu')
+    expect(markdown).toContain('- [Produs intern brut](https://ec.europa.eu/eurostat/web/products-euro-indicators/w/2-21102026-ap): 1.930 mld. lei · Eurostat · România, GDP mp, 2025 · prețuri curente, provizoriu')
     expect(markdown).toContain('- [Cheltuieli bugetare consolidate](https://transparenta.eu/national-budget/analytics?perioada=2025): 809 mld. lei · MFin · 2025 · date operative')
-    expect(markdown).toContain('- [Deficit bugetar (cash)](https://transparenta.eu/national-budget/analytics?tip=sold): 146 mld. lei · MFin · 2025 · date operative')
+    expect(markdown).toContain('- [Deficit bugetar (cash)](https://transparenta.eu/national-budget/analytics?tip=sold&perioada=2025): 146 mld. lei · MFin · 2025 · date operative')
     expect(markdown).toContain('- [Populație rezidentă](https://transparenta.eu/ins/seturi/POP105A): 19,04 mil. · INS · 1 ian. 2026 · provizoriu')
   })
 
@@ -67,6 +67,7 @@ describe('renderLandingMarkdown', () => {
     expect(markdown).not.toContain('/investitii-publice')
     const offered = visibleGroups().flatMap((group) => group.entries)
     for (const entry of offered) expect(markdown).toContain(`(https://transparenta.eu${entry.to})`)
+    expect(markdown).toContain('- [Studii](https://transparenta.eu/studii): ')
   })
 
   it("ends with the site's guides for agents", () => {
@@ -82,7 +83,9 @@ describe('renderLandingMarkdown', () => {
     expect(markdown).toContain('url: "https://transparenta.eu/?lang=en"')
     expect(markdown).toContain('language: en')
     expect(markdown).toContain('## [en] România în cifre')
-    expect(markdown).toContain('- [[en] Produs intern brut](https://transparenta.eu/ins/seturi/CON111B?lang=en): 1,930 [en] mld. lei')
+    expect(markdown).toContain('- [[en] Produs intern brut](https://ec.europa.eu/eurostat/web/products-euro-indicators/w/2-21102026-ap): 1,930 [en] mld. lei · [en] Eurostat · România, GDP mp, 2025 · prețuri curente, provizoriu')
+    expect(markdown).toContain('(https://transparenta.eu/national-budget/analytics?tip=sold&perioada=2025&lang=en)')
+    expect(markdown).toContain('- [[en] Studii](https://transparenta.eu/studii?lang=en)')
     expect(markdown).toContain('(https://transparenta.eu/national-budget/analytics?perioada=2025&lang=en)')
     expect(markdown).toContain('(https://transparenta.eu/national-budget?lang=en)')
     expect(markdown).toContain('(https://transparenta.eu/entities/4270740?lang=en)')

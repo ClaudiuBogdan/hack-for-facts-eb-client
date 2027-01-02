@@ -13,7 +13,7 @@ export function CookiePolicyContentEn() {
           <li>Essential storage is required for the app to work.</li>
           <li>Authentication cookies are used if you create an account.</li>
           <li>Analytics and enhanced error reporting are opt-in.</li>
-          <li>Manage preferences anytime in <Link to="/cookies" className="underline">Cookie Settings</Link>.</li>
+          <li>Manage preferences anytime in <Link to="/cookies" search={{ lang: 'en' }} className="underline">Cookie Settings</Link>.</li>
         </ul>
       </div>
       <div className="prose prose-slate dark:prose-invert max-w-none">
@@ -68,9 +68,9 @@ export function CookiePolicyContentEn() {
         </ul>
 
         <h3>Managing preferences</h3>
-        <p>Use <Link to="/cookies" className="underline">Cookie Settings</Link> to manage analytics and error reporting consent, or use your browser controls to clear site data.</p>
+        <p>Use <Link to="/cookies" search={{ lang: 'en' }} className="underline">Cookie Settings</Link> to manage analytics and error reporting consent, or use your browser controls to clear site data.</p>
         <p>Note: Deleting authentication cookies will sign you out of your account. Clearing localStorage, sessionStorage, or IndexedDB may reset saved charts, progress, maps, alerts, and other locally stored preferences or drafts.</p>
-        <p>See also our <Link to="/privacy" className="underline">Privacy Policy</Link>.</p>
+        <p>See also our <Link to="/privacy" search={{ lang: 'en' }} className="underline">Privacy Policy</Link>.</p>
       </div>
     </div>
   )

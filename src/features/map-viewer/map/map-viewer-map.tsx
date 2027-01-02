@@ -15,7 +15,7 @@ import { useGeoJsonData } from '@/hooks/useGeoJson'
 import { quietImport } from '@/lib/chunk-recovery'
 import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
-import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
+import { isActiveSeriesRefused, modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
 import { collapseNewCompactAttribution } from './map-viewer-attribution'
 import { fitPaddingKey, refitFittedView, shouldRefitToPadding, type FitPadding } from './map-viewer-fit'
 import { connectMapViewerZoom, isWholeCountryCamera, type MapViewerZoomHandle } from './map-viewer-zoom'
@@ -840,12 +840,15 @@ export function MapViewerMap({
         unit: activeSeries?.unit,
         noDataText: noDataTextOf(model.bins),
         hasActiveSeries: model.activeSeriesId !== undefined,
+        isSeriesRefused: isActiveSeriesRefused(model),
       })
     : null
 
   const frameSize = mapFrameSize({ height, fitWidth, fill })
+  // A failed model's message is the page's: never two on one map.
   let notice: string | null = null
-  if (status === 'unsupported') notice = t`Harta nu poate fi afișată în acest browser.`
+  if (model.status === 'error') notice = null
+  else if (status === 'unsupported') notice = t`Harta nu poate fi afișată în acest browser.`
   else if (status === 'failed' || shapesError) notice = t`Harta nu s-a putut încărca.`
 
   return (

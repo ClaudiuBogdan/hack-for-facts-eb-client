@@ -187,10 +187,8 @@ function BreakdownBody({ page, nodes }: { readonly page: AnalyticsPage; readonly
         </div>
         <GroupedItemsDisplay
           groups={groups}
-          title={income ? t`Venituri` : t`Cheltuieli`}
           baseTotal={base}
           searchTerm={search}
-          currentYear={0}
           showTotalValueHeader={Boolean(searchActive)}
           normalization={effectiveFilter.normalization}
           currency={effectiveFilter.currency}

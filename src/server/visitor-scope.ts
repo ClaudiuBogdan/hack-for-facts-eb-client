@@ -6,6 +6,12 @@ import { installSsrVisitor } from '@/lib/api/ssr-visitor'
 const apiOrigin = 'http://hack-for-facts-eb-server.transparenta-eu-prod.svc.cluster.local'
 const visitor = new AsyncLocalStorage<{ address: string | null; id: string | undefined }>()
 
+/**
+ * Runs what outlives the request that starts it, such as a timer, as if it were started when this module was read:
+ * before any request entered a scope of the site, so without a visitor's address or anything else such a scope holds.
+ */
+export const outsideRequests = AsyncLocalStorage.snapshot()
+
 // Only the private production API may receive a visitor address. A public
 // fallback, another host or a redirect must never receive it.
 installSsrVisitor((url) => {

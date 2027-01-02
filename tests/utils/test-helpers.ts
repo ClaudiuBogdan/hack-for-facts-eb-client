@@ -30,7 +30,7 @@ function unhydratedControls(): string[] {
   const stray = [...document.querySelectorAll('input, textarea, select, button')]
     .filter((element) => !element.closest('.leaflet-container, .maplibregl-map') && !owned(element))
     .map(name)
-  return owned(document.body) ? stray : ['body', ...stray]
+  return document.body !== null && owned(document.body) ? stray : ['body', ...stray]
 }
 
 /**
@@ -91,7 +91,8 @@ export async function waitForHydration(page: Page): Promise<void> {
   await page.waitForFunction(() => {
     const owned = (element: Element) => Object.keys(element).some((key) => key.startsWith('__reactProps$'))
     const controls = [...document.querySelectorAll('input, textarea, select, button')].filter((element) => !element.closest('.leaflet-container, .maplibregl-map'))
-    return owned(document.body) && controls.every(owned)
+    // A document that has only just begun to arrive has no body: not hydrated yet, ask again.
+    return document.body !== null && owned(document.body) && controls.every(owned)
   }, undefined, { timeout: 15000 }).catch(async (error: unknown) => {
     // A page that failed outright also lands here; its own error is the cause.
     const stray = await page.evaluate(unhydratedControls).catch(() => [])

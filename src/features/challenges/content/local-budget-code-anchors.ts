@@ -31,10 +31,6 @@ export type LocalBudgetCodeAnchorSection = {
   readonly grouping: 'functional' | 'economic'
   readonly nationalRows?: readonly LocalBudgetNationalDistributionRow[]
   readonly groupedItemsKind: 'income' | 'expense-functional' | 'expense-economic'
-  readonly groupedItemsTitle: {
-    readonly ro: string
-    readonly en: string
-  }
   readonly groupedItemsDescription: {
     readonly ro: string
     readonly en: string
@@ -329,10 +325,6 @@ const expenseFunctionalSection = {
   grouping: 'functional',
   nationalRows: nationalExpenseFunctionalDistributionRows,
   groupedItemsKind: 'expense-functional',
-  groupedItemsTitle: {
-    ro: 'În UAT-ul tău: cheltuieli grupate pe capitole functionale',
-    en: 'In your UAT: live grouped spending by functional chapters',
-  },
   groupedItemsDescription: {
     ro: 'Mai jos vezi gruparea live a cheltuielilor functionale pe capitole pentru primaria selectata.',
     en: 'Below is the live functional spending grouping by chapters for the selected city hall.',
@@ -353,10 +345,6 @@ const expenseEconomicSection = {
   accountCategory: 'ch',
   grouping: 'economic',
   groupedItemsKind: 'expense-economic',
-  groupedItemsTitle: {
-    ro: 'În UAT-ul tău: cheltuieli grupate pe tipuri economice',
-    en: 'In your UAT: live grouped spending by economic types',
-  },
   groupedItemsDescription: {
     ro: 'Mai jos vezi titlurile economice dominante în datele live ale UAT-ului selectat.',
     en: 'Below are the dominant economic titles in the live data of the selected UAT.',
@@ -378,10 +366,6 @@ const incomeAndExpenseSection = {
   grouping: 'functional',
   nationalRows: nationalIncomeDistributionRows,
   groupedItemsKind: 'income',
-  groupedItemsTitle: {
-    ro: 'În UAT-ul tău: venituri grupate pe capitole functionale',
-    en: 'In your UAT: live grouped income by functional chapters',
-  },
   groupedItemsDescription: {
     ro: 'Mai jos vezi structura live a veniturilor pe capitole functionale pentru primaria selectata.',
     en: 'Below is the live income structure by chapters for the selected city hall.',

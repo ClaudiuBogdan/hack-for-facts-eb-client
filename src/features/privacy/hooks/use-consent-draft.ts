@@ -8,6 +8,7 @@ import {
   onConsentChange,
   setConsent,
   type ConsentPreferences,
+  type PilotPurpose,
 } from '@/lib/consent'
 
 /**
@@ -42,9 +43,16 @@ export function useConsentDraft() {
     setDraft((current) => ({ ...current, ...change }))
   }, [])
 
+  const changePilot = useCallback((key: PilotPurpose, on: boolean) => {
+    setDraft(current => ({ ...current, umamiPilot: {
+      version: 1, pages: current.umamiPilot?.pages ?? false, features: current.umamiPilot?.features ?? false, [key]: on,
+    } }))
+  }, [])
+
   const save = useCallback(() => setConsent(draft), [draft])
 
-  const isDirty = draft.analytics !== saved.analytics || draft.sentry !== saved.sentry
+  const isDirty = draft.analytics !== saved.analytics || draft.sentry !== saved.sentry ||
+    draft.umamiPilot?.pages !== saved.umamiPilot?.pages || draft.umamiPilot?.features !== saved.umamiPilot?.features
 
   return {
     saved,
@@ -53,6 +61,7 @@ export function useConsentDraft() {
     hydrated,
     isDirty,
     patch,
+    changePilot,
     save,
     essentialOnly: declineAll,
     everything: acceptAll,

@@ -23,20 +23,23 @@ import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, htmlVariesOnAcce
 import { env, getRuntimeConfigBootstrapScript } from '@/config/env'
 import { createStudyReader } from '@/server/study-pages'
 import { finalizePublicHtml, getPublicHtmlCacheMode } from '@/server/public-html-cache'
+import { refuseRequest } from '@/server/request-method'
 import { readMarkdownRequest, routeAgentRequest, stripMarkdownSuffix } from '@/server/agent/representation'
 
 installRequestScopedI18n()
 installServerCatalogs()
 
 /**
- * The default TanStack Start server entry, plus five things:
+ * The default TanStack Start server entry, plus six things:
+ * - a method the address does not take is answered here
+ *   (`src/server/request-method.ts`), before any route runs;
  * - each request gets its own Lingui state (`lib/i18n-request-scope.ts`), so
  *   concurrent renders keep their own language and catalogs;
  * - a status a loader set with `setResponseStatus` (the entity page's "served
  *   past the SSR deadline" 503) gives way to the router's own 404 or 500, which
  *   Start alone would overwrite. See `src/lib/ssr/response-status.ts`. Every
- *   such 503 names when to come back (`Retry-After`) and is kept by no cache,
- *   whatever its route's headers;
+ *   such 503 names when to come back (`Retry-After`, the route's own where it
+ *   names one) and is kept by no cache, whatever its route's headers;
  * - a render that names a direct-purchase supplier goes out `no-store`, so no
  *   cache keeps the name (root ruling 2026-11-22 under API 22a47bb2). See
  *   `src/lib/ssr/da-name-scope.ts`;
@@ -58,7 +61,12 @@ const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
   if (status !== getResponseStatus()) setResponseStatus(status)
   if (status === DEGRADED_RESPONSE_STATUS) {
     // The routes' headers merge key by key: a CDN directive of a layout's own would outlive a `no-store` for browsers.
+    const ownWait = ctx.responseHeaders.get('Retry-After')
     for (const [name, value] of Object.entries({ ...createDegradedHeaders(), 'CDN-Cache-Control': 'no-store' })) ctx.responseHeaders.set(name, value)
+    if (ownWait) ctx.responseHeaders.set('Retry-After', ownWait)
+  } else if (status === 404) {
+    // An address below a page runs that page's loader, which may name a wait: a missing address has nothing to come back for.
+    ctx.responseHeaders.delete('Retry-After')
   }
 
   // Only a GET or HEAD this entry marked itself (`routeAgentRequest` drops a client's own marker on those).
@@ -104,6 +112,9 @@ const fetch: RequestHandler<Register> = async (
   ...args: Parameters<typeof startFetch>
 ) => {
   const [request, ...rest] = args
+  const refused = refuseRequest(request)
+  if (refused) return refused
+
   const url = new URL(request.url)
   // Use the incoming query before the router normalizes repeated parameters and encoding.
   if (url.pathname === '/ong' && (request.method === 'GET' || request.method === 'HEAD')) {

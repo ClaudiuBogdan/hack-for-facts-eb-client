@@ -16,6 +16,10 @@ import { AnswerRecords } from './analytics-answer'
  * abstain.
  */
 
+/** The page's language, as its links keep it. */
+const address = vi.hoisted(() => ({ language: undefined as { readonly lang: 'en' } | undefined }))
+vi.mock('@/lib/hooks/use-link-language', () => ({ useLinkLanguage: () => address.language }))
+
 const records = vi.hoisted(() => ({
   calls: [] as { readonly sort: RecordsSort; readonly page: number; readonly cutoff: AnalyticsCutoff | null }[],
   data: undefined as Records | undefined,
@@ -89,6 +93,10 @@ describe('AnswerRecords', () => {
     records.data = { total: 2, abstained: false, rows: [award, pending] }
     render(<Records query={queryOf({ tip: 'contracte' })} />)
     expect(screen.getByRole('link', { name: 'Lucrări de drumuri' })).toHaveAttribute('href', '/procurement/contract-awards/elicitatie_api_pub:ca:1:2')
+    address.language = { lang: 'en' }
+    const { getByRole } = within(render(<Records query={queryOf({ tip: 'contracte' })} />).container)
+    address.language = undefined
+    expect(getByRole('link', { name: 'Lucrări de drumuri' })).toHaveAttribute('href', '/procurement/contract-awards/elicitatie_api_pub:ca:1:2?lang=en')
     const body = screen.getAllByRole('rowgroup')[1]!
     const second = within(body).getAllByRole('row')[1]!
     expect(within(second).getByText('Detaliile nu sunt disponibile acum')).toBeTruthy()
@@ -223,6 +231,12 @@ describe('AnswerRecords', () => {
     expect(last()).toMatchObject({ sort: 'date_desc' })
     expect(screen.queryByRole('button', { name: /Cele mai noi/u })).toBeNull()
     expect(screen.queryByText(/100/u)).toBeNull()
+    expect(screen.queryByText(/câștigat în asociere/u)).toBeNull()
+  })
+
+  it('says under the contracts, and only there, that a joint win is one row', () => {
+    render(<Records query={queryOf({ tip: 'contracte' })} />)
+    expect(screen.getByText(/un contract câștigat în asociere apare o singură dată/u)).toBeInTheDocument()
   })
 })
 

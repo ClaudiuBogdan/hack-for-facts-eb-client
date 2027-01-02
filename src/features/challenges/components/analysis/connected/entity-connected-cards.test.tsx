@@ -9,7 +9,7 @@ import type { EnterprisesModel, PnrrModel, ReadState } from './entity-connected-
 import { EntityConnectedCards } from './entity-connected-cards'
 
 const reads = vi.hoisted(() => ({ audits: { kind: 'none' } as unknown, enterprises: { kind: 'none' } as unknown, pnrr: { kind: 'none' } as unknown, procurement: { kind: 'none' } as unknown }))
-vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a> }))
+vi.mock('@tanstack/react-router', () => ({ useMatches: () => false, Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a> }))
 vi.mock('./use-entity-audit-reports', () => ({ useEntityAuditReports: () => reads.audits }))
 vi.mock('./use-entity-procurement', () => ({ useEntityProcurement: () => reads.procurement }))
 vi.mock('./entity-connected-data', async (importOriginal) => ({
@@ -92,6 +92,18 @@ describe('EntityConnectedCards', () => {
     const [first, second] = [screen.getByTestId('entity-card-enterprises'), screen.getByTestId('entity-card-pnrr')]
     expect(first.parentElement).toBe(second.parentElement)
     expect(first.parentElement?.className ?? '').not.toMatch(/grid|flex-row/u)
+  })
+
+  it('dates the PNRR card’s financial percentage, which is older than the list, and nothing when there is none', () => {
+    const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
+    const show = () => render(<EntityConnectedCards cui="4374474" year={2025} locale="ro" onOpenView={vi.fn()} />)
+    const { unmount } = show()
+    expect(screen.getByTestId('entity-card-pnrr')).toHaveTextContent('Datele MIPE din 15 octombrie 2026. Paid: financial progress, end of October 2025.')
+    unmount()
+
+    reads.pnrr = { kind: 'ready', data: { ...ready.data, financial: null } }
+    show()
+    expect(screen.getByTestId('entity-card-pnrr')).not.toHaveTextContent('October 2025')
   })
 
   it('opens each card’s view from its button', () => {

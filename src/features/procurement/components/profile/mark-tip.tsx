@@ -9,10 +9,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
  * tapped year re-lays the page out) and goes at a tap elsewhere, at Escape
  * or when focus leaves. The mark is the trigger: a button, whose accessible
  * name says the same thing, since a tooltip adds to what the chart's labels
- * and table already say and never holds a value alone.
+ * and table already say and never holds a value alone. A mark that is a
+ * `link` is followed at a mouse's or a key's click; at a finger's the tooltip
+ * opens instead, so nothing opens unseen.
  * Needs a `TooltipProvider` above it.
  */
-export function MarkTip({ tip, side = 'top', children }: { readonly tip: ReactNode; readonly side?: 'top' | 'bottom'; readonly children: ReactElement }) {
+export function MarkTip({ tip, link = false, children }: { readonly tip: ReactNode; readonly link?: boolean; readonly children: ReactElement }) {
   const [open, setOpen] = useState(false)
   const touched = useRef(false)
   const held = useRef(false)
@@ -28,6 +30,7 @@ export function MarkTip({ tip, side = 'top', children }: { readonly tip: ReactNo
           touched.current = event.pointerType === 'touch'
         }}
         onClick={(event) => {
+          if (link && !touched.current) return
           // Keeps the primitive's own click handler (close) out; the mark's own click, if it has one, has already run.
           event.preventDefault()
           held.current = touched.current
@@ -38,7 +41,6 @@ export function MarkTip({ tip, side = 'top', children }: { readonly tip: ReactNo
         {children}
       </TooltipTrigger>
       <TooltipContent
-        side={side}
         collisionPadding={8}
         onPointerDownOutside={release}
         onEscapeKeyDown={release}

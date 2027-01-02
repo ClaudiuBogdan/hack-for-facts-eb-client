@@ -54,14 +54,6 @@ export function isElectionOffice(value: string): boolean {
 
 const pageParam = () => z.number().int().min(1).max(ELECTIONS_MAX_PAGE).optional().catch(undefined)
 
-/** `/alegeri`: the page. The API filters events by nothing else. */
-export const electionsCatalogSearchSchema = lazySchema(() => z.object({ pagina: pageParam() }).catch({}))
-export type ElectionsCatalogSearch = LazyOutput<typeof electionsCatalogSearchSchema>
-
-export function parseElectionsCatalogSearch(search: unknown): ElectionsCatalogSearch {
-  return electionsCatalogSearchSchema.parse(search ?? {})
-}
-
 /**
  * `/alegeri`, the front door: it reads no key. The list it held before read `pagina`; an old link with it lands on
  * the bare page. The key is returned as `undefined` so the root's passthrough does not keep it in the address, and

@@ -63,11 +63,13 @@ export function buildNgoHubHead(figures: NgoHubSeoFigures, locale: string, siteU
   const year = figures.year
   const financeYear = figures.financeYear
   const registered = figures.registered
+  // The day the register was read: its count is of that day, not of the year of new entries.
+  const day = new Intl.DateTimeFormat(english ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(figures.capturedAt))
   const description = translator._(
     msg`${plural(registered, {
-      one: `Un ONG înregistrat și ${added} noi în ${year}; ${revenue} mld. lei venituri ale sectorului non-profit în ${financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.`,
-      few: `# ONG-uri înregistrate și ${added} noi în ${year}; ${revenue} mld. lei venituri ale sectorului non-profit în ${financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.`,
-      other: `# de ONG-uri înregistrate și ${added} noi în ${year}; ${revenue} mld. lei venituri ale sectorului non-profit în ${financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.`,
+      one: `Un ONG înregistrat la ${day} și ${added} noi în ${year}; ${revenue} mld. lei venituri ale sectorului non-profit în ${financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.`,
+      few: `# ONG-uri înregistrate la ${day} și ${added} noi în ${year}; ${revenue} mld. lei venituri ale sectorului non-profit în ${financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.`,
+      other: `# de ONG-uri înregistrate la ${day} și ${added} noi în ${year}; ${revenue} mld. lei venituri ale sectorului non-profit în ${financeYear}. Cele mai mari ONG-uri, domeniile, banii sectorului și județele.`,
     })}`,
   )
 
@@ -79,7 +81,7 @@ export function buildNgoHubHead(figures: NgoHubSeoFigures, locale: string, siteU
     url: canonical,
     isBasedOn: [figures.registryUrl, figures.financeUrl, 'https://insse.ro'],
     dateModified: figures.capturedAt,
-    temporalCoverage: `${figures.firstYear}/${financeYear}`,
+    temporalCoverage: `${figures.firstYear}/${figures.capturedAt}`,
     spatialCoverage: { '@type': 'Place', name: 'România' },
     variableMeasured: [
       translator._(msg`ONG-uri înregistrate`),
