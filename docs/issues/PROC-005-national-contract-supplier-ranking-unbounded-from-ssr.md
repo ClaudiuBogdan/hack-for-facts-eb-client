@@ -1,6 +1,6 @@
 # PROC-005: Bound the analytics server render's national contract supplier ranking reads across pods
 
-**Status:** fix on branch, awaiting review and push (2026-11-28). **Type:** risk. **Priority:** P1, before the public
+**Status:** fixed and live (2 January 2027): a per-pod cap, one read at a time in production. **Type:** risk. **Priority:** P1, before the public
 switch (procurement-prod via procurement-da-api, 28 November 2026). **Owner:** procurement-da-client. **Related:** PROC-004,
 PROC-82X4 (server speed-up), PROC-KB0Z slice (b), D6.
 
@@ -53,3 +53,4 @@ procurement-prod accepts at the HPA's largest pod count, or it is kept per `(bui
   national contract supplier breakdown per render (P2). It is filed as PROC-006, with a defect found alongside it.
 - 2026-11-28 · note · the cap bounds the server's copies only. Past the cap the browser reads the ranking, one copy per
   view, straight to the API. The API's load from views is bounded only by PROC-82X4 or an API-side answer cache.
+- 2027-01-02 · fixed · on main and live in production: the cap (`src/lib/ssr/in-flight-cap.ts`) is 0f01bda2f.

@@ -1,7 +1,7 @@
 # PROC-006: Restore the front door's joint-venture share and take its national supplier breakdown off every render
 
-**Status:** fixed (2026-11-29), verified on Chronos dev (b31142dc): the share reads totals' `joint_win`, and no supplier
-breakdown rides the front door's render. **Verified:** 2026-11-29. **Type:** defect. **Priority:** P1, before the public
+**Status:** fixed (2026-11-29, verified on Chronos dev, b31142dc) and live (2 January 2027): the front door shows the joint
+wins' share of the awarded value, now from the supplier ranking's `joint` group (`lib/home-trends.ts`). **Verified:** 2026-11-29. **Type:** defect. **Priority:** P1, before the public
 switch. **Owner:** procurement-da-client. **Related:** PROC-005, PROC-82X4 (server speed-up), PROC-KB0Z slice (b), D6.
 
 ## Problem
@@ -99,3 +99,4 @@ totals request fails and the national figures stand. The launch checklist carrie
 - 2026-11-29 · fixed, verified · live on Chronos dev (client b31142dc, pin ad198d2bb, 11:33Z), both pods: "64% … ; la
   drumuri, 88%." (national 116.7 of 183.5 bn lei; roads 52.9 of 60.2 bn lei); the front door renders in 0.2–0.5 s against
   3.6–5.0 s before. Closed by root.
+- 2027-01-02 · fixed · on main and live in production: the front door shows the share of the awarded value won jointly.
