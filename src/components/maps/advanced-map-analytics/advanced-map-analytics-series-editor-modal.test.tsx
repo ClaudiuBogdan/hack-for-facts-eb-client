@@ -14,8 +14,12 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }));
 
+const seriesFilterSpy = vi.hoisted(() => vi.fn());
 vi.mock('@/components/charts/components/series-config/SeriesFilter', () => ({
-  SeriesFilter: () => <div>SeriesFilter</div>,
+  SeriesFilter: (props: unknown) => {
+    seriesFilterSpy(props);
+    return <div>SeriesFilter</div>;
+  },
 }));
 
 vi.mock('@/components/charts/components/series-config/InsSeriesEditor', () => ({
@@ -286,6 +290,23 @@ describe('AdvancedMapAnalyticsSeriesEditorModal', () => {
     expect(chartSearch.chart.series[0].filter).toEqual(executionSeries.filter);
     expect(chartSearch.chart.series[0].label).toBe(executionSeries.label);
     expect(chartSearch.chart.series[0].config.color).toBe(executionSeries.config.color);
+  });
+
+  it.each(['line-items-aggregated-yearly', 'commitments-analytics'] as const)('offers no growth for a budget series of a map (%s)', (type) => {
+    const series = createDefaultAdvancedMapAnalyticsSeries(type);
+    render(
+      <AdvancedMapAnalyticsSeriesEditorModal
+        open={true}
+        mode="edit"
+        series={series}
+        allSeries={[series]}
+        onOpenChange={vi.fn()}
+        onUpdateSeries={vi.fn()}
+        onChangeSeriesType={vi.fn()}
+        onAssignUploadedDatasetSeries={vi.fn()}
+      />
+    );
+    expect(seriesFilterSpy).toHaveBeenLastCalledWith({ adapter: expect.objectContaining({ series, withoutGrowth: true }) });
   });
 
   it('shows setup guidance for incomplete grouped value series', () => {

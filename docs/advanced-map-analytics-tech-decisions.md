@@ -16,11 +16,12 @@ This is client groundwork; it does not by itself mount the native grouped-series
 
 ## What a map says when something is missing (2027-01-02)
 
-- **One series the API does not give.** The map opens without that series' values, and one warning names it. A reader sees "Serie indisponibilă" for it and for every series made from it, never "no data": in the middle of the map, in the legend, the tooltip, a place's details, the table and the analysis. The author's warnings list says what to choose. The other series stay whole. Code: `src/lib/map-series/refused-series.ts`.
+- **One series the API does not give.** The map opens without that series' values, and one warning of the API names it: an INS selection it does not accept, or, from the API version that sends it, a budget series with growth. A reader sees "Serie indisponibilă" for it and for every series made from it, never "no data": in the middle of the map, in the legend, the tooltip, a place's details, the table and the analysis. The author's warnings list says what to choose. The other series stay whole. Code: `src/lib/map-series/refused-series.ts`.
 - **One message at a time.** The middle of a public map belongs to the page for a failed read and for an unavailable series; the map's own notes (loading, a browser that cannot draw, a map that failed) give way to it.
 - **Search engines.** A public map that opens on an unavailable series is `noindex` while it lasts. The route's server loader decides it.
 - **Filters.** A value filter on an unavailable series is left out and says so, instead of leaving out every place.
-- **A saved map whose state cannot be read** is named as such to its author and is never opened as an empty map. An owner's map that has saved versions is refused when the answer comes without the version.
+- **Growth (%).** A map cannot show it: its editor does not offer it for a budget series. A series saved with growth keeps the switch, so that its author can take it off. Charts and alerts offer it as before (`SeriesFilter`, `withoutGrowth`).
+- **A saved map whose state cannot be read** is named as such to its author and is never opened as an empty map in the editor; the public page still opens it empty. An owner's map that has saved versions is refused when the answer comes without the version.
 - **The unit of a calculated series** is its parts' unit for a sum or a difference, the scaled part's unit for a product or a quotient by plain numbers, and none for a product or a ratio of series. A unit the author typed wins.
 
 ## Scope and Route

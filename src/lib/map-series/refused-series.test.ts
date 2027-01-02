@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics'
-import { REFUSED_SERIES_WARNING, refusedSeriesIds, seriesLineage } from './refused-series'
+import { refusedSeriesIds, seriesLineage } from './refused-series'
 
 describe('seriesLineage', () => {
   const series = AdvancedMapAnalyticsUrlStateSchema.parse({
@@ -32,8 +32,8 @@ describe('refusedSeriesIds', () => {
     ],
   })
 
-  it('holds the refused series and every series made from it', () => {
-    expect([...refusedSeriesIds(series, [{ type: REFUSED_SERIES_WARNING, seriesId: 'refused', message: 'x' }])]).toEqual(['refused', 'grouped', 'calc'])
+  it.each(['INS_MAP_SELECTION_REFUSED', 'BUDGET_MAP_SELECTION_REFUSED'])('holds the refused series and every series made from it (%s)', (type) => {
+    expect([...refusedSeriesIds(series, [{ type, seriesId: 'refused', message: 'x' }])]).toEqual(['refused', 'grouped', 'calc'])
   })
 
   it('is empty when the API refused none', () => {

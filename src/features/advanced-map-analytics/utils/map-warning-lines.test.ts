@@ -53,6 +53,12 @@ describe('describeMapWarnings', () => {
     ])
   })
 
+  it('tells the author of a budget series with growth what to change, and never the API’s own words', () => {
+    const refused = (reason: string): MapSeriesWarning => ({ type: 'BUDGET_MAP_SELECTION_REFUSED', seriesId: 'spend', message: 'The budget selection is refused.', details: { reason } })
+    expect(plain(describeAll(refused('show_period_growth')).problems)).toEqual(['Cheltuieli: Growth (%) can’t be shown on a map. Turn off “Show growth (%)” for this series.'])
+    expect(plain(describeAll(refused('a_later_reason')).problems)).toEqual(['Cheltuieli: The data came with a warning that this page can’t explain yet.'])
+  })
+
   it('puts the API’s own coverage codes in words', () => {
     const ins = (statuses: Record<string, number>): MapSeriesWarning => ({
       type: 'INS_MAP_COVERAGE',

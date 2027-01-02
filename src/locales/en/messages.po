@@ -37173,6 +37173,10 @@ msgstr "Groups are made of UATs. Switch to UATs to see them."
 msgid "Groups with UATs"
 msgstr "Groups with UATs"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:59
+msgid "Growth (%) can’t be shown on a map. Turn off “Show growth (%)” for this series."
+msgstr "Growth (%) can’t be shown on a map. Turn off “Show growth (%)” for this series."
+
 #: src/features/parliament/components/parliament-members-list-controls.tsx:330
 msgid "Grup"
 msgstr "Group"

@@ -482,6 +482,26 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
       expect(data.warnings.map(({ type }) => type)).toEqual(['INS_MAP_SELECTION_REFUSED']);
     });
 
+    it.each([true, false])('says it once for a budget series per inhabitant too, whose groups come without values, and only when the API does (%s)', async (refused) => {
+      const source = { ...createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly'), id: 'refused' } as Extract<Parameters<typeof useAdvancedMapAnalyticsSeriesData>[0]['series'][number], { type: 'line-items-aggregated-yearly' }>;
+      source.filter = { ...source.filter, normalization: 'per_capita', show_period_growth: true };
+      const series = [source, { ...createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series'), id: 'grouped', sourceSeriesId: 'refused', groupWorkspaceId: 'ws', aggregation: 'sum' as const }] as Parameters<typeof useAdvancedMapAnalyticsSeriesData>[0]['series'];
+      fetchGroupedSeriesDataMock.mockResolvedValue({
+        ...makeGroupedResponse({ series: [{ id: 'refused' }], rows: [] }),
+        groupValues: [{ memberTerritoryCodes: ['1001', '1002'], groupWorkspaceId: 'ws', groupId: 'g1', sourceSeriesId: 'refused', value: null, unit: '', missingYears: [], unavailableReason: 'source_unavailable_member' }],
+        warnings: refused ? [{ type: 'BUDGET_MAP_SELECTION_REFUSED', seriesId: 'refused', message: 'The budget selection is refused.', details: { reason: 'show_period_growth' } }] : [],
+      });
+      const { result } = renderHook(
+        () => useAdvancedMapAnalyticsSeriesData({ series, groupWorkspaces: [workspace], activeGroupWorkspaceId: 'ws', activeSeriesId: 'grouped', defaultCurrency: 'RON', defaultInflationAdjusted: false }),
+        { wrapper: createWrapper() },
+      );
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.error).toBeNull();
+      expect([...result.current.refusedSeriesIds]).toEqual(refused ? ['refused', 'grouped'] : []);
+      expect(result.current.warnings.map(({ type }) => type)).toEqual([refused ? 'BUDGET_MAP_SELECTION_REFUSED' : 'missing_population']);
+      expect([...result.current.valuesBySeriesId.get('grouped')!.values()]).toEqual([undefined]);
+    });
+
     it.each([
       ['a value', { ...createDefaultAdvancedMapAnalyticsValueFilterRule(), ...onRefused }, 'money', 'value_filter_missing_series'],
       ['a rank', { ...createDefaultAdvancedMapAnalyticsStatsValueFilterRule('rank'), ...onRefused }, 'money', 'value_filter_missing_series'],

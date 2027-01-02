@@ -37173,6 +37173,10 @@ msgstr "Grupurile se fac din UAT-uri. Treci pe UAT-uri ca să le vezi."
 msgid "Groups with UATs"
 msgstr "Grupuri cu UAT-uri"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:59
+msgid "Growth (%) can’t be shown on a map. Turn off “Show growth (%)” for this series."
+msgstr "Creșterea (%) nu poate fi arătată pe hartă. Dezactivează „Afișează creșterea (%)” la această serie."
+
 #: src/features/parliament/components/parliament-members-list-controls.tsx:330
 msgid "Grup"
 msgstr "Grup"
