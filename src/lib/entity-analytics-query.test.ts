@@ -19,10 +19,18 @@ describe('entity analytics shared request state', () => {
     expect(entityAnalyticsQueryOptions(input).staleTime).toBe(60_000)
   })
   it('preserves serialized explicit clears rather than restoring page defaults', () => {
-    const filter = entityAnalyticsFilterSchema.parse(JSON.stringify({ ...defaultEntityAnalyticsFilter, report_type: undefined, report_period: undefined, exclude: undefined }))
+    const filter = entityAnalyticsFilterSchema.parse(JSON.stringify({ ...defaultEntityAnalyticsFilter, report_type: undefined, exclude: undefined }))
     expect(filter.report_type).toBeUndefined()
     expect(filter.exclude).toBeUndefined()
-    expect(filter.report_period).toBeUndefined()
+  })
+  it.each([
+    ['taken out', {}, defaultEntityAnalyticsFilter.report_period],
+    ['with its last year pressed off', { report_period: { type: 'YEAR', selection: { dates: [] } } }, defaultEntityAnalyticsFilter.report_period],
+    ['of an older link', { reporting_years: [2023, 2024] }, { type: 'YEAR', selection: { dates: ['2023', '2024'] } }],
+    ['chosen as a span', { report_period: { type: 'YEAR', selection: { interval: { start: '2016', end: '2026' } } } }, { type: 'YEAR', selection: { interval: { start: '2016', end: '2026' } } }],
+    ['chosen as months', { report_period: { type: 'MONTH', selection: { dates: ['2025-03'] } } }, { type: 'MONTH', selection: { dates: ['2025-03'] } }],
+  ])('always names a period (ENT-004): one %s', (_case, asked, period) => {
+    expect(entityAnalyticsFilterSchema.parse(JSON.stringify({ account_category: 'ch', ...asked })).report_period).toEqual(period)
   })
   it.each(['total_euro', 'per_capita_euro'] as const)('retains EUR for legacy %s aliases', (normalization) => {
     const resolved = resolveEntityAnalyticsFilter({ ...defaultEntityAnalyticsFilter, normalization, currency: 'USD' }, { currency: 'RON', inflationAdjusted: false })

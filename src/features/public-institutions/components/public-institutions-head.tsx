@@ -128,7 +128,7 @@ function QuestionsMenu({ page }: { readonly page: PublicInstitutionsState }) {
                     setOpen(false)
                     page.replaceFilter({
                       ...defaultEntityAnalyticsFilter,
-                      report_period: page.filter.report_period ?? defaultEntityAnalyticsFilter.report_period,
+                      report_period: page.filter.report_period,
                       report_type: page.filter.report_type ?? PRINCIPAL_REPORT,
                       ...question.filter,
                     })

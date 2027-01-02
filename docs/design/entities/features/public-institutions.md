@@ -118,8 +118,9 @@ same full filter panel.
   note says only that the threshold does not apply. Per inhabitant the API ranks the
   territorial executives only, whatever the address says (`executive = true` in the
   server's grouped read), and the page's words, figures and breakdown follow it.
-- **No period** (taken out in „Filtre”, or an old link without one) reads every year
-  from 2016 on: a fault, [ENT-004](../../../issues/ENT-004-ranking-without-a-period.md).
+- **No period** (taken out in „Filtre”, or an old link without one) reads the year the
+  page opens on, or the link's `reporting_years`; the address stays as it is
+  ([ENT-004](../../../issues/ENT-004-ranking-without-a-period.md)).
 - **What the headline does not say:** it names the subject, the year and one chapter.
   Several filters have no words anywhere:
   [ENT-005](../../../issues/ENT-005-ranking-words-leave-out-filters.md).

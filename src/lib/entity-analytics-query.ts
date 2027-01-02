@@ -14,7 +14,22 @@ export const defaultEntityAnalyticsFilter: AnalyticsFilterType = {
   report_type: 'Executie bugetara agregata la nivel de ordonator principal',
 }
 
-export const entityAnalyticsFilterSchema = z.preprocess(parseSearchParamJson, AnalyticsFilterSchema)
+/**
+ * A ranking is always of a period the page names (ENT-004). Without one, taken out in the filters or never in the link, the
+ * request would add up every year from 2016 on: the page reads the year it opens on instead, or an older link's `reporting_years`.
+ * Only on reading: the address keeps what the reader left in it.
+ */
+function withPeriod(filter: AnalyticsFilterType): AnalyticsFilterType {
+  const selection = filter.report_period?.selection
+  if (selection?.interval || selection?.dates?.length) return filter
+  const years = filter.reporting_years ?? []
+  return {
+    ...filter,
+    report_period: years.length > 0 ? ({ type: 'YEAR', selection: { dates: years.map(String) } } as AnalyticsFilterType['report_period']) : defaultEntityAnalyticsFilter.report_period,
+  }
+}
+
+export const entityAnalyticsFilterSchema = z.preprocess(parseSearchParamJson, AnalyticsFilterSchema).transform(withPeriod)
 
 /**
  * `/entity-analytics`'s URL state. Here rather than in the route file, which

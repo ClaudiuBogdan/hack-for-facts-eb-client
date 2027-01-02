@@ -1,6 +1,6 @@
 # ENT-004: The ranking without a period adds up eleven years
 
-**Status:** open, filed 2026-12-31 17:20 UTC. **Type:** defect. **Priority:** P1: a figure many times too large under a headline that names no year.
+**Status:** repaired in the code 2027-01-01 01:14 UTC, open until it is live; filed 2026-12-31 17:20 UTC. **Type:** defect. **Priority:** P1: a figure many times too large under a headline that names no year.
 **Related:** ENT-002, `docs/design/entities/features/public-institutions.md`. Filed by client-entity-groups.
 
 ## Problem
