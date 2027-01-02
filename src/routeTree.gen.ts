@@ -233,7 +233,7 @@ import { Route as PrimarieCuiBugetCalendarRouteImport } from './routes/primarie/
 import { Route as PrimarieCuiBugetProvocariRouteRouteImport } from './routes/primarie/$cui/buget/provocari/route'
 import { Route as PrimarieCuiBugetResurseRouteImport } from './routes/primarie/$cui/buget/resurse'
 import { Route as ProcurementContractAwardsWinnersCuiRouteImport } from './routes/procurement/contract-awards/winners/$cui'
-import { Route as PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRouteImport } from './routes/public-enterprises/authorities/$cui/portfolio[.]json'
+import { Route as PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRouteImport } from './routes/public-enterprises/authorities/$cui_.portfolio[.]json'
 import { Route as LangLearningPathIdModuleIdLessonIdRouteImport } from './routes/$lang/learning/$pathId/$moduleId/$lessonId'
 import { Route as AdminCampaignsCampaignKeyEntitiesEntityCuiRouteImport } from './routes/admin/campaigns/$campaignKey/entities.$entityCui'
 import { Route as AdminCampaignsCampaignKeyUsersUserIdRouteImport } from './routes/admin/campaigns/$campaignKey/users.$userId'
@@ -1748,9 +1748,9 @@ const ProcurementContractAwardsWinnersCuiRoute =
   )
 const PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute =
   PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRouteImport.update({
-    id: '/portfolio.json',
-    path: '/portfolio.json',
-    getParentRoute: () => PublicEnterprisesAuthoritiesCuiRoute,
+    id: '/public-enterprises/authorities/$cui_/portfolio.json',
+    path: '/public-enterprises/authorities/$cui/portfolio.json',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const LangLearningPathIdModuleIdLessonIdRoute =
   LangLearningPathIdModuleIdLessonIdRouteImport.update({
@@ -1977,7 +1977,7 @@ export interface FileRoutesByFullPath {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/$cui/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
-  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRoute
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
   '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
@@ -2192,7 +2192,7 @@ export interface FileRoutesByTo {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/$cui/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
-  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRoute
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
   '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
@@ -2426,7 +2426,7 @@ export interface FileRoutesById {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/$cui_/share-image.png': typeof PublicEnterprisesCuiShareImageDotpngRoute
-  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRoute
   '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
   '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
@@ -2482,7 +2482,7 @@ export interface FileRoutesById {
   '/primarie/$cui/buget/calendar': typeof PrimarieCuiBugetCalendarRoute
   '/primarie/$cui/buget/resurse': typeof PrimarieCuiBugetResurseRoute
   '/procurement/contract-awards/winners/$cui': typeof ProcurementContractAwardsWinnersCuiRoute
-  '/public-enterprises/authorities/$cui/portfolio.json': typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
+  '/public-enterprises/authorities/$cui_/portfolio.json': typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
   '/$lang/learning/$pathId/': typeof LangLearningPathIdIndexRoute
   '/admin/campaigns/$campaignKey/': typeof AdminCampaignsCampaignKeyIndexRoute
   '/parlament/_lists/agenda/': typeof ParlamentListsAgendaIndexRoute
@@ -3166,7 +3166,7 @@ export interface FileRouteTypes {
     | '/primarie/$cui/buget/calendar'
     | '/primarie/$cui/buget/resurse'
     | '/procurement/contract-awards/winners/$cui'
-    | '/public-enterprises/authorities/$cui/portfolio.json'
+    | '/public-enterprises/authorities/$cui_/portfolio.json'
     | '/$lang/learning/$pathId/'
     | '/admin/campaigns/$campaignKey/'
     | '/parlament/_lists/agenda/'
@@ -3295,7 +3295,7 @@ export interface RootRouteChildren {
   PnrrOrganizatiiCuiRoute: typeof PnrrOrganizatiiCuiRoute
   PnrrProiecteProjectKeyRoute: typeof PnrrProiecteProjectKeyRoute
   PublicEnterprisesCuiShareImageDotpngRoute: typeof PublicEnterprisesCuiShareImageDotpngRoute
-  PublicEnterprisesAuthoritiesCuiRoute: typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  PublicEnterprisesAuthoritiesCuiRoute: typeof PublicEnterprisesAuthoritiesCuiRoute
   ClassificationsEconomicIndexRoute: typeof ClassificationsEconomicIndexRoute
   ClassificationsFunctionalIndexRoute: typeof ClassificationsFunctionalIndexRoute
   InsComparatiiIndexRoute: typeof InsComparatiiIndexRoute
@@ -3315,6 +3315,7 @@ export interface RootRouteChildren {
   ParlamentProiecteBillIdShareImageDotpngRoute: typeof ParlamentProiecteBillIdShareImageDotpngRoute
   ParlamentStenogrameSedinteSessionKeyRoute: typeof ParlamentStenogrameSedinteSessionKeyRoute
   ParlamentVoturiChamberVoteIdRoute: typeof ParlamentVoturiChamberVoteIdRoute
+  PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute: typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
   ParlamentVoturiChamberVoteIdShareImageDotpngRoute: typeof ParlamentVoturiChamberVoteIdShareImageDotpngRoute
 }
 
@@ -4888,12 +4889,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProcurementContractAwardsWinnersCuiRouteImport
       parentRoute: typeof ProcurementRouteRoute
     }
-    '/public-enterprises/authorities/$cui/portfolio.json': {
-      id: '/public-enterprises/authorities/$cui/portfolio.json'
-      path: '/portfolio.json'
+    '/public-enterprises/authorities/$cui_/portfolio.json': {
+      id: '/public-enterprises/authorities/$cui_/portfolio.json'
+      path: '/public-enterprises/authorities/$cui/portfolio.json'
       fullPath: '/public-enterprises/authorities/$cui/portfolio.json'
       preLoaderRoute: typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRouteImport
-      parentRoute: typeof PublicEnterprisesAuthoritiesCuiRoute
+      parentRoute: typeof rootRouteImport
     }
     '/$lang/learning/$pathId/$moduleId/$lessonId': {
       id: '/$lang/learning/$pathId/$moduleId/$lessonId'
@@ -5454,21 +5455,6 @@ const ParlamentProiecteBillIdRouteRouteWithChildren =
     ParlamentProiecteBillIdRouteRouteChildren,
   )
 
-interface PublicEnterprisesAuthoritiesCuiRouteChildren {
-  PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute: typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
-}
-
-const PublicEnterprisesAuthoritiesCuiRouteChildren: PublicEnterprisesAuthoritiesCuiRouteChildren =
-  {
-    PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute:
-      PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute,
-  }
-
-const PublicEnterprisesAuthoritiesCuiRouteWithChildren =
-  PublicEnterprisesAuthoritiesCuiRoute._addFileChildren(
-    PublicEnterprisesAuthoritiesCuiRouteChildren,
-  )
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AchizitiiRouteRoute: AchizitiiRouteRouteWithChildren,
@@ -5582,8 +5568,7 @@ const rootRouteChildren: RootRouteChildren = {
   PnrrProiecteProjectKeyRoute: PnrrProiecteProjectKeyRoute,
   PublicEnterprisesCuiShareImageDotpngRoute:
     PublicEnterprisesCuiShareImageDotpngRoute,
-  PublicEnterprisesAuthoritiesCuiRoute:
-    PublicEnterprisesAuthoritiesCuiRouteWithChildren,
+  PublicEnterprisesAuthoritiesCuiRoute: PublicEnterprisesAuthoritiesCuiRoute,
   ClassificationsEconomicIndexRoute: ClassificationsEconomicIndexRoute,
   ClassificationsFunctionalIndexRoute: ClassificationsFunctionalIndexRoute,
   InsComparatiiIndexRoute: InsComparatiiIndexRoute,
@@ -5608,6 +5593,8 @@ const rootRouteChildren: RootRouteChildren = {
   ParlamentStenogrameSedinteSessionKeyRoute:
     ParlamentStenogrameSedinteSessionKeyRoute,
   ParlamentVoturiChamberVoteIdRoute: ParlamentVoturiChamberVoteIdRoute,
+  PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute:
+    PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute,
   ParlamentVoturiChamberVoteIdShareImageDotpngRoute:
     ParlamentVoturiChamberVoteIdShareImageDotpngRoute,
 }

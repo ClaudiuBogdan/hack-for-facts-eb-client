@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { i18n } from '@lingui/core'
-import { dehydrate, hydrate, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { dehydrate, hydrate, QueryClient, QueryClientProvider, type DehydratedState } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, isNotFound, RouterProvider } from '@tanstack/react-router'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
@@ -59,7 +59,7 @@ async function serve(type: ClassificationType, code?: string, { search = {}, loc
   const { Route } = await (code ? ROUTES[type].code() : ROUTES[type].list())
   const loaded = await (Route.options as unknown as { loader: Loader }).loader({ params: { code: code ?? '' }, context: { locale, queryClient }, location: { search } })
   const html = renderToString(await pageAt(type, code, queryClient))
-  return { html, loaded, queryClient, state: JSON.parse(JSON.stringify(dehydrate(queryClient))) as unknown }
+  return { html, loaded, queryClient, state: JSON.parse(JSON.stringify(dehydrate(queryClient))) as DehydratedState }
 }
 function read(html: string) {
   const view = document.createElement('div')

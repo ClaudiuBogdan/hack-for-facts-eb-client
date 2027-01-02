@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { createLazyFileRoute, useLocation, useRouter } from '@tanstack/react-router'
 import { LegalActPage } from '@/features/legal/components/legal-act-page'
 import type { LegalActRouteLoaderData } from './$actId'
@@ -28,6 +29,9 @@ function LegalActRoutePage() {
   const router = useRouter()
   const late = loaderData?.ssrStatus === 'timed-out'
   const inQuestion = useAnswerInQuestion(actId, loaderData, Route.useMatch({ select: (match) => match.isFetching === 'loader' }))
+  // A hover's read that ends with the click is over before the page renders: only the loader can tell what it learnt, and
+  // leaves it in the query cache ("no" from its start). An act known from the server's page alone has no word there.
+  const { data: quotingAllowed = true } = useQuery<boolean>({ queryKey: ['legal', 'act-quoting', actId], queryFn: skipToken })
   // The address (path and search, never the hash), followed only while the render is late: otherwise the selector
   // picks a constant, so a move on the page (`?nod=`, the skip link's `#act-text`) never re-renders the act's
   // whole page through this hook, and a jump within the page never counts as a new address.
@@ -57,7 +61,7 @@ function LegalActRoutePage() {
     <LegalActPage
       actId={actId}
       initialAct={loaderData === undefined || late ? undefined : loaderData.act}
-      quotable={loaderData?.quotable === true && !inQuestion}
+      quotable={loaderData?.quotable === true && !inQuestion && quotingAllowed}
       {...(doc !== undefined && { docOverride: doc })}
       {...(nod !== undefined && { nod })}
       {...(de !== undefined && { since: de })}

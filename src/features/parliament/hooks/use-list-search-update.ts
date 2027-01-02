@@ -60,7 +60,7 @@ export function useRecordSearchUpdate(
 ): (patch: Readonly<Record<string, unknown>>) => void {
   const router = useRouter()
   const isHere = useCallback(() => {
-    const { foundRoute, routeParams } = router.getMatchedRoutes(router.latestLocation.pathname)
+    const [, routeParams, foundRoute] = router.getMatchedRoutes(router.latestLocation.pathname)
     return foundRoute?.id === routeId && Object.entries(params).every(([name, value]) => routeParams[name] === value)
   }, [router, routeId, params])
   const update = useListSearchUpdate({ isHere })

@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -33,9 +34,9 @@ import { buildLegalActSeoSnapshot } from '@/features/legal/seo/legal-act-seo-sna
 import { Route } from './$actId'
 
 const route = Route as unknown as {
-  readonly loader: (input: { readonly params: { readonly actId: string }; readonly abortController: AbortController }) => Promise<unknown>
+  readonly loader: (input: { readonly params: { readonly actId: string }; readonly abortController: AbortController; readonly context: { readonly queryClient: QueryClient } }) => Promise<unknown>
 }
-const load = (actId: string) => route.loader({ params: { actId }, abortController: new AbortController() })
+const load = (actId: string) => route.loader({ params: { actId }, abortController: new AbortController(), context: { queryClient: new QueryClient() } })
 
 beforeEach(() => {
   fetchLegalActDetail.mockReset()

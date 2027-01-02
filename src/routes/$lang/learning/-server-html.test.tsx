@@ -1,6 +1,7 @@
 import { act, type ComponentType, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
+import { getSsrStatus } from '@tanstack/react-router/ssr/server'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -39,9 +40,7 @@ const PATH = '/ro/learning/budget-basics'
 const LESSON = `${PATH}/budget-basics/pb101-what-is-a-budget`
 const SNAPSHOT_KEY = 'learning_progress_snapshot'
 
-/** The status of the last page the router read. */
-let status = 200
-async function pageAt(address: string): Promise<ReactNode> {
+async function routerAt(address: string, isServer: boolean) {
   const [layout, layoutLazy, path, page] = await Promise.all([import('./route'), import('./route.lazy'), import('./$pathId/index'), import('./$pathId/$moduleId/$lessonId')])
   // The site's root has a not-found page of its own: a route's must be known by the time its loader answers.
   const root = createRootRoute({ notFoundComponent: () => <p>Pagina rădăcinii</p> })
@@ -55,9 +54,15 @@ async function pageAt(address: string): Promise<ReactNode> {
       ]) as never,
     ]),
     history: createMemoryHistory({ initialEntries: [address] }),
+    isServer,
   })
   await router.load()
-  status = router.state.statusCode
+  return router
+}
+/** The status the server answers with: the router keeps one only where it runs as the server's. */
+const statusAt = async (address: string) => getSsrStatus(await routerAt(address, true))
+async function pageAt(address: string): Promise<ReactNode> {
+  const router = await routerAt(address, false)
   return (
     <QueryClientProvider client={new QueryClient()}>
       <AuthProvider>
@@ -81,7 +86,7 @@ async function open(address: string) {
     })
     await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
   }
-  return { box, served, errors, hydrate, status }
+  return { box, served, errors, hydrate }
 }
 const gone = (nodes: readonly Element[]) => nodes.filter((node) => !node.isConnected).map((node) => node.textContent)
 
@@ -108,8 +113,9 @@ describe('the learning pages in the server\'s HTML', () => {
   })
 
   it('a path that is none: the page says so, with a 404', async () => {
-    const { served, status } = await open('/ro/learning/niciun-traseu')
-    expect(status).toBe(404)
+    const { served } = await open('/ro/learning/niciun-traseu')
+    expect(await statusAt('/ro/learning/niciun-traseu')).toBe(404)
+    expect(await statusAt(PATH)).toBe(200)
     expect(served.text).toContain('Path not found')
     expect(served.text).not.toContain('Pagina rădăcinii')
     expect(served.links).toContain('/ro/learning')
