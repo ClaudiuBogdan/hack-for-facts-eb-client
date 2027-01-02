@@ -103,13 +103,14 @@ export function ElectionContestPage({
 const nameWithParty = (row: Contender) => (row.line === 'ind' && !row.bucket ? t`${row.name} (independent)` : row.party ? `${row.name} (${row.party})` : row.name)
 
 /** What the votes say, in one or two sentences: never more than the server established. */
-function useAnswer(contest: ElectionContest, result: ElectionResult | null | undefined, day: ElectionOccurrence | null, rows: readonly Contender[], elsewhere: boolean): ReactNode {
+function useAnswer(contest: ElectionContest, result: ElectionResult | null | undefined, day: ElectionOccurrence | null, rows: readonly Contender[], elsewhere: boolean, own: string): ReactNode {
   const format = useAnalyticsFormat()
   if (contest.status === 'annulled') return rows.length > 0 ? t`Scrutinul a fost anulat. Cifrele sunt cele numărate înainte de anulare.` : t`Scrutinul a fost anulat.`
   if (day?.referendumValidity) {
     const validity = <ReferendumValidity validity={day.referendumValidity} />
-    // The country's participation decides it, never one place's.
-    return elsewhere ? <Trans>În toată țara: {validity}</Trans> : validity
+    // The participation of all who were asked decides it, never one place's.
+    if (!elsewhere) return validity
+    return contest.jurisdiction.placeType === 'national' ? <Trans>În toată țara: {validity}</Trans> : <>{own}: {validity}</>
   }
   if (!result) return null
   const first = firstOf(contest, result)
@@ -175,10 +176,10 @@ function Contest({
   // Said only once the figures are read: a pending read has nothing to qualify yet.
   const notes = useContestNotes(i18n, contest, result)
   const elsewhere = scopeKey !== undefined && scopeKey !== contest.jurisdiction.placeKey
-  const answer = useAnswer(contest, result, day, rows, elsewhere)
+  const own = placeTitle(i18n, contest)
+  const answer = useAnswer(contest, result, day, rows, elsewhere, own)
   const referendum = isReferendumBallot(contest.office)
   const kind = contest.ballotKind ?? day?.kind
-  const own = placeTitle(i18n, contest)
   const chosen = elsewhere ? (result?.place ?? null) : null
   // A place whose result failed or does not exist leaves the contest's own heading; one still read is named if its key can.
   const chosenTitle = chosen ? placeTitle(i18n, contest, chosen) : elsewhere && result === undefined && !query.isError ? placeTitleOfKey(i18n, scopeKey) : own
@@ -323,7 +324,7 @@ function Record({ contest, day, eventPending, place, siruta }: { readonly contes
             </Link>
           ) : null}
           <Link to="/alegeri/$electionKey" params={{ electionKey: contest.eventKey }} search={{ data: undefined, functie: undefined, total: undefined, zona: undefined, arie: undefined, judet: undefined, pagina: undefined }} className={link}>
-            <Trans>Rezultatul din toată țara</Trans>
+            {contest.jurisdiction.placeType === 'national' ? <Trans>Rezultatul din toată țara</Trans> : <Trans>Rezultatul întregii alegeri</Trans>}
           </Link>
         </p>
         <details>

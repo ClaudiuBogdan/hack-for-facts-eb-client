@@ -129,6 +129,7 @@ describe('the act route status', () => {
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
+      quotable: true,
     })
   })
 
@@ -141,6 +142,31 @@ describe('the act route status', () => {
 
   it('writes no head of its own without an act', () => {
     expect(route.head({ match: { context: { locale: 'ro' }, search: {} } })).toEqual({})
+  })
+
+  it.each([
+    ['open', { indexing: 'OPEN', indexingReason: 'OPEN', subject: null }, true],
+    ['closed by its category, and still indexed', { indexing: 'CLOSED', indexingReason: 'COURT', subject: null }, false],
+    ['of two answers that disagree', { indexing: 'OPEN', indexingReason: 'COURT', subject: null }, false],
+    ['without a signal', null, false],
+  ])('tells the page whether the act may be quoted, by its signal: %s', async (_case, read, quotable) => {
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValueOnce(read)
+    expect(await load('103524')).toMatchObject({ quotable })
+  })
+
+  it.each([
+    ['one of them', '66150', 'Legea nr. 227/2015', { indexing: 'CLOSED', indexingReason: 'UNPLACED', subject: null }, true],
+    ['one of them, person-marked', '66150', 'Legea nr. 227/2015', PERSON_MARKED_READ, false],
+    ['one of them, without a signal', '66150', 'Legea nr. 227/2015', null, false],
+    ['one of them, of two answers that disagree', '66150', 'Legea nr. 227/2015', { indexing: 'OPEN', indexingReason: 'UNPLACED', subject: null }, false],
+    ['one of them, for a reason not known here', '66150', 'Legea nr. 227/2015', { indexing: 'CLOSED', indexingReason: 'SOMETHING_NEW', subject: null }, false],
+    ['its number under another citation', '66150', 'Legea nr. 228/2015', { indexing: 'CLOSED', indexingReason: 'UNPLACED', subject: null }, false],
+    ['its citation under another number', '66151', 'Legea nr. 227/2015', { indexing: 'CLOSED', indexingReason: 'UNPLACED', subject: null }, false],
+  ])('offers to quote the codes and basic laws of the hub too: %s', async (_case, actId, displayCitation, read, quotable) => {
+    fetchLegalActDetail.mockResolvedValueOnce({ ...legalActDetailFixture, actId, displayCitation })
+    fetchLegalActAccess.mockResolvedValueOnce(read)
+    expect(await load(actId)).toMatchObject({ quotable })
   })
 
   it('answers 404 without waiting for the access read (review round 1)', async () => {
@@ -171,6 +197,7 @@ describe('the act route under the SSR deadline', () => {
     await expect(load('103524')).resolves.toEqual({
       act: legalActDetailFixture,
       seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
+      quotable: true,
     })
     expect(request.setResponseStatus).not.toHaveBeenCalled()
     expect(log.warn).not.toHaveBeenCalled()

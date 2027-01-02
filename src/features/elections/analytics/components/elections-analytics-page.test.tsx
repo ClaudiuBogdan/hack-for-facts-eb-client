@@ -110,7 +110,7 @@ vi.mock('../api/elections-analytics-api', () => ({
   }),
   fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchLocalityTable, fetchReferendums, fetchReferendumCounties }))
 // The analysis page reads every event in one page; the same mock answers it.
-vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents, fetchElectionEventsPage: (_page: number, _size: number, signal?: AbortSignal) => fetchElectionEvents({}, signal) }))
+vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEventsPage: (_page: number, _size: number, signal?: AbortSignal) => fetchElectionEvents({}, signal) }))
 
 const { ElectionsAnalyticsPage } = await import('./elections-analytics-page')
 
@@ -1496,10 +1496,14 @@ describe('the Referendumuri view', () => {
     expect(sectionTitles()).toEqual(['Întrebările și răspunsurile, la fiecare referendum', 'Unde s-a votat „Da”, pe județe', 'Câți au votat la fiecare referendum'])
     const results = section('rezultate')
     expect(await within(results).findByText('„Sunteți de acord cu legea de revizuire?”')).toBeInTheDocument()
-    expect(within(results).getByText('Da 93.4%')).toBeInTheDocument()
-    expect(await within(results).findByText('nevalid: cvorum neatins')).toBeInTheDocument()
-    expect(within(results).getByText('valid, consultativ')).toBeInTheDocument()
-    expect(within(results).getByText('Întrebarea 2')).toBeInTheDocument()
+    await within(results).findByText('nevalid: cvorum neatins')
+    // Each day has its own validity and shares: one day's never stand under another's date.
+    const dayOf = (year: string) => within(within(results).getByRole('heading', { level: 3, name: new RegExp(year, 'u') }).closest('li')!)
+    expect(dayOf('2018').getByText('nevalid: cvorum neatins')).toBeInTheDocument()
+    expect(dayOf('2018').getByText('Da 93.4%')).toBeInTheDocument()
+    expect(dayOf('2009').getByText('valid, consultativ')).toBeInTheDocument()
+    expect(dayOf('2009').getByText('Da 77.8%')).toBeInTheDocument()
+    expect(dayOf('2009').getByText('Întrebarea 2')).toBeInTheDocument()
   })
 
   it('draws the turnout of a question whose counties have no served rate as a table of counts, never a rate map', async () => {
@@ -1736,4 +1740,15 @@ it.each([
 ] as const)('heads %s with its pair even with a retained president', (dupa, pereche, title) => {
   renderPage({ tip: 'harta', dupa, pereche, alegere: 'p2025b' })
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
+})
+
+it.each([
+  [{ dupa: 'diferente', judet: 'CJ', an: 2012 }, /Diferența dintre primii doi la primărie.*Primari 2012/u],
+  [{ dupa: 'schimbare' }, /Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024/u],
+  [{ dupa: 'prezenta' }, /Prezența la prezidențiale, turul 2 față de turul 1, 2025, pe județe/u],
+] as const)('heads the section shown, not the ballot the address keeps: %o', (choice, title) => {
+  renderPage({ tip: 'harta', alegere: 'eu2024', ...choice })
+  const heading = screen.getByRole('heading', { level: 1 })
+  expect(heading).toHaveTextContent(title)
+  expect(heading).not.toHaveTextContent('Europarlamentare')
 })

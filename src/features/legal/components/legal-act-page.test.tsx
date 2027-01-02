@@ -10,6 +10,9 @@ import {
 } from '../mocks/fixtures/legal-act-detail'
 import { LegalActPage } from './legal-act-page'
 
+// It asks the router itself, which has only stand-ins here.
+vi.mock('../hooks/use-left-at-start', () => ({ useLeftAtStart: () => false }))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   // The real module under the stand-ins: the contents' links are written by the app's own search serializer.
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
@@ -33,6 +36,14 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }))
 
 vi.mock('../hooks/use-legal-act', () => ({ useLegalAct: vi.fn() }))
+
+/** Whether the page lets its text be quoted. */
+let quotable: boolean | undefined
+vi.mock('../agent/use-legal-act-agent-tools', () => ({
+  useLegalActAgentTools: (told: { readonly quotable: boolean }) => {
+    quotable = told.quotable
+  },
+}))
 // No bill: the page's own rows stand alone. The row has its own test (`act-parliament-band.test.tsx`).
 vi.mock('../hooks/use-legal-act-parliament', () => ({ useLegalActParliament: vi.fn(() => ({ data: null })) }))
 
@@ -63,6 +74,20 @@ describe('LegalActPage', () => {
     expect(
       screen.getByText(/încurajează românii să-și cumpere mașini noi/),
     ).toBeInTheDocument()
+  })
+
+  it('lets a text be quoted only as the act the loader read', () => {
+    for (const [read, may, expected] of [
+      [legalActDetailFixture, true, true],
+      [legalActDetailFixture, false, false],
+      // The query still holds an earlier answer, and the page shows that one.
+      [{ ...legalActDetailFixture, displayCitation: 'Legea nr. 3/2020' }, true, false],
+      [undefined, true, false],
+    ] as const) {
+      const view = render(<LegalActPage actId="103524" quotable={may} {...(read !== undefined && { initialAct: read })} />)
+      expect(quotable).toBe(expected)
+      view.unmount()
+    }
   })
 
   it('routes to the official source without opening anything', () => {

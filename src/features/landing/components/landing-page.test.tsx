@@ -192,4 +192,12 @@ describe('LandingPage', () => {
     const wrapper = document.querySelector('canvas[data-field-canvas]')?.closest('.hidden')
     expect(wrapper?.classList).toContain(`min-[${MARGIN_FIELD_MIN_WIDTH_PX}px]:block`)
   })
+
+  it('ends the head script’s watch for figures once its own code runs', () => {
+    const watching = vi.fn()
+    window.__earlyCount = watching
+    render(<LandingPage />)
+    expect(watching).toHaveBeenCalledTimes(1)
+    delete window.__earlyCount
+  })
 })

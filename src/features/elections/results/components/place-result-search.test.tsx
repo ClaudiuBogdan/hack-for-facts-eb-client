@@ -54,6 +54,19 @@ const countyPlace = (code: string, name: string) => ({ place: { placeKey: `count
 const abroad = { place: { placeKey: 'diaspora', placeType: 'diaspora', sirutaCode: null, countyCode: null, name: null, countyName: null } }
 
 describe('another place’s result', () => {
+  it.each(['general_council', 'general_mayor', 'referendum:q1'])('links a sector of the capital’s %s', async (office) => {
+    const city = contest({
+      office, contestKey: `ro:local:2024:2024-06-09:${office}:uat:179132`,
+      jurisdiction: { placeKey: 'uat:179132', placeType: 'uat', sirutaCode: '179132', countyCode: 'B', name: 'București', countyName: 'București' },
+    })
+    const place = { ...city.jurisdiction, placeKey: 'uat:179169', sirutaCode: '179169', name: 'Sectorul 3' }
+    fetchPlaces.mockResolvedValue({ ...none, items: [{ place }], total: 1 })
+    render(<PlaceResultSearch contest={city} />, { queryClient: createTestQueryClient() })
+    searchFor('Sectorul 3')
+    expect(await screen.findByRole('link', { name: /Sectorul 3/u })).toHaveAttribute('href', '?loc=uat%3A179169')
+    expect(fetchPlaces).toHaveBeenCalledWith(city, 'uat', 1, 'Sectorul 3', expect.any(AbortSignal))
+  })
+
   it('draws nothing for a national contest the source has no places for', async () => {
     fetchPlaces.mockResolvedValue(none)
     render(<PlaceResultSearch contest={NATIONAL} />, { queryClient: createTestQueryClient() })

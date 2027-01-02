@@ -94,12 +94,22 @@ function actContext(overrides: Partial<LegalActToolsContext> = {}): LegalActTool
     shown: findVersion(act, defaultReading.documentId),
     renderedDocumentId: defaultReading.documentId,
     text: { status: 'ready', parts: null },
+    textSettled: () => true,
     outline: { status: 'ready', entries: OUTLINE },
     nodMissed: false,
+    quotable: true,
     readRendered: () => null,
     ...overrides,
   }
 }
+
+describe('the act page’s tools', () => {
+  it('quote a provision only on an act that may be quoted', () => {
+    const names = (quotable: boolean) => buildLegalActTools(actContext({ quotable })).map((tool) => tool.name)
+    expect(names(true)).toEqual(['get_legal_act', 'get_act_provision'])
+    expect(names(false)).toEqual(['get_legal_act'])
+  })
+})
 
 describe('a quote from the act page', () => {
   const quote = (rendered: Partial<RenderedProvision>) =>
@@ -575,6 +585,8 @@ describe('get_act_provision', () => {
     const stillOnPage = rendered({ '1.1': 'Articolul 1 Obiectul legii.' })
     expect(await ask({ article: '1' }, { text: { status: 'resolving' }, readRendered: stillOnPage })).toEqual({ status: 'loading' })
     expect(await ask({ article: '1' }, { text: { status: 'loading' }, readRendered: stillOnPage })).toEqual({ status: 'loading' })
+    // Asked for again, answered anew or refused, and the page not drawn yet.
+    expect(await ask({ article: '1' }, { textSettled: () => false, readRendered: stillOnPage })).toEqual({ status: 'loading' })
     const failed = await ask({ article: '1' }, { text: { status: 'failed', failure: { kind: 'transport', retryable: true } }, readRendered: stillOnPage })
     expect(failed).toMatchObject({ status: 'text-unavailable' })
     expect(failed).not.toHaveProperty('text', expect.any(String))

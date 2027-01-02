@@ -30,10 +30,12 @@ function analyticsHeadCopy(selected: ElectionsAnalyticsSearch, translator: I18n)
     case 'harta': {
       const heading = hartaHeading(selected)
       const ballot = translator._(heading.message)
-      // A comparison of two mayoral elections says what it compares, not „maps for Primării · 2004 → 2012”.
+      const title = translator._(msg`Hartă · ${ballot} — Transparenta.eu`)
+      if (selected.dupa === 'schimbare') return { title, description: translator._(msg`Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ.`) }
+      if (selected.dupa === 'prezenta' && heading.comparison) return { title, description: translator._(msg`Din ratele date de API pe județe, pe aceeași bază în ambele tururi.`) }
       const [from, to] = (selected.pereche ?? DEFAULT_MAYORALTY_PAIR).split('-')
       return {
-        title: translator._(msg`Hartă · ${ballot} — Transparenta.eu`),
+        title,
         description: !heading.comparison
           ? translator._(msg`Hărți și tabele electorale pentru ${ballot}, pe județe și localități.`)
           : selected.dupa === 'primarii'

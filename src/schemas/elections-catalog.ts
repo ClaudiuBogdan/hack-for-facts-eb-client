@@ -6,14 +6,11 @@ export {
   ELECTIONS_MAX_PAGE,
   ELECTIONS_PAGE_SIZE,
   electionContestsSearchSchema,
-  electionsCatalogSearchSchema,
   isElectionOffice,
   isElectionRecordKey,
   parseElectionContestsSearch,
-  parseElectionsCatalogSearch,
   type ElectionContestsSearch,
   type ElectionPlaceType,
-  type ElectionsCatalogSearch,
 } from './elections-search'
 
 /**
@@ -74,7 +71,7 @@ const countSchema = z.string().regex(/^\d+$/u)
 const isoDateSchema = z.string().regex(ISO_DATE)
 const issuesSchema = z.array(z.string())
 
-const officeCountSchema = z.object({ office: z.string(), contests: z.number().int().nonnegative(), hasNationalTotals: z.boolean().nullish(), firstCountyTotal: z.string().regex(/^county:[A-Z]{1,2}$/).nullish() })
+const officeCountSchema = z.object({ office: z.string(), contests: z.number().int().nonnegative(), contestKey: z.string().nullish(), hasNationalTotals: z.boolean().nullish(), firstCountyTotal: z.string().regex(/^county:[A-Z]{1,2}$/).nullish() })
 
 /** One ballot day of an event: the date is its identity, the round and kind are attributes. */
 const occurrenceSchema = z.object({
