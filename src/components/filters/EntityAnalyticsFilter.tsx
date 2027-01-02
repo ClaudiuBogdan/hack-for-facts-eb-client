@@ -105,7 +105,8 @@ export function EntityAnalyticsFilter({
 
   // Updaters following LineItemsFilter behavior
   const updatePeriod = (period?: ReportPeriodInput) => {
-    setFilter({ report_period: period as ReportPeriodInput | undefined })
+    // An older link's years go with the period, or taking it out would bring them back.
+    setFilter({ report_period: period as ReportPeriodInput | undefined, reporting_years: undefined })
   }
 
   const handleRemovePeriodTag = (tagToRemove: OptionItem) => {

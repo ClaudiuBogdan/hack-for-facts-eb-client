@@ -31,7 +31,7 @@ async function readPortfolio(cui: string, signal: AbortSignal): Promise<Authorit
  * names only and its company reads cannot serve a large portfolio, so the
  * page reads the snapshot the hub's generator writes (design note §12.8):
  * the server renders it whole from its copy, and a client-side navigation
- * fetches the authority's part as JSON (`$cui/portfolio[.]json.ts`). The
+ * fetches the authority's part as JSON (`$cui_.portfolio[.]json.ts`). The
  * snapshot changes only with a deploy, so the render caches publicly and a
  * portfolio read once is kept. An authority no current enterprise's edge
  * names is a 404. The table's order and filter are in the address and never

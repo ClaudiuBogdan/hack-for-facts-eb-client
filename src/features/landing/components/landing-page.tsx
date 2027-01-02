@@ -13,7 +13,6 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { retireEarlyCount } from '@/features/landing/lib/early-count-script'
 import { useFirstVisit } from '@/features/landing/lib/first-visit'
 import { visibleGroups } from '@/features/landing/lib/landing-groups'
 import { searchTermFromAddress } from '@/features/landing/lib/address-search-term'
@@ -163,8 +162,6 @@ export function LandingPage({ fieldCell = 12 }: { readonly fieldCell?: FieldCell
   // time in view" would mean "at load", and hiding server-rendered text at load
   // is the failure this is built to avoid. The hero keeps its own entrance.
   const entranceRoot = firstVisit ? rootRef : NO_ROOT
-  // The head's script started the figures that were on screen before this code came; from here the reveal has the rest.
-  useEffect(retireEarlyCount, [])
   // Everything that happens when a block arrives, beyond the fade itself. A
   // module constant, so the reveal's observers are not rebuilt on every render.
   useRevealOnView(entranceRoot, landingArrival)

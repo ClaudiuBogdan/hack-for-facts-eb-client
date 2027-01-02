@@ -118,7 +118,8 @@ export const Route = createFileRoute('/eurostat_/$code')({
     })
   },
   component: DatasetRoute,
-  notFoundComponent: DatasetMissing,
+  // Written out, not by name: the page shows the same view, and the build loses a name that two split parts share.
+  notFoundComponent: () => <DatasetMissing />,
 })
 
 function DatasetRoute() {

@@ -4,7 +4,7 @@ import { entityRankingFilter, fetchEntityAnalytics } from '@/lib/api/entity-anal
 import { defaultEntityAnalyticsFilter, entityAnalyticsSearchSchema, resolveEntityAnalyticsFilter } from '@/lib/entity-analytics-query'
 import { prepareFilterForServer } from '@/lib/filterUtils'
 import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
-import { DEFAULT_SELECTED_YEAR, defaultYearRange } from '@/schemas/chart-defaults'
+import { DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
 import type { AnalyticsFilterType } from '@/schemas/charts'
 import type { EntityAnalyticsDataPoint } from '@/schemas/entity-analytics'
 import { rankingQueryOptions } from '../api/public-institutions-queries'
@@ -377,7 +377,7 @@ describe('buildPublicInstitutionsWebMcpTools', () => {
     ],
     ['a span of years', { filter: { ...yearFilter(2024), report_period: yearPeriod(2019, 2023) } }, { report_period: yearPeriod(2019, 2023) }],
     ['months', { filter: { ...yearFilter(2024), report_period: monthsOf(2025, '01', '03') } }, { report_period: monthsOf(2025, '01', '03') }],
-    ['a filter that names no period', { filter: { account_category: 'vn' } }, { report_period: yearPeriod(defaultYearRange.start, defaultYearRange.end), account_category: 'vn' }],
+    ['a filter that names no period, read for the year the page opens on (ENT-004)', { filter: { account_category: 'vn' } }, { report_period: yearPeriod(DEFAULT_SELECTED_YEAR, DEFAULT_SELECTED_YEAR), account_category: 'vn' }],
     [
       'per inhabitant (territorial executives only)',
       { filter: { ...yearFilter(2024), normalization: 'per_capita' } },

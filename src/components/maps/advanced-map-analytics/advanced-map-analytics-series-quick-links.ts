@@ -1,4 +1,5 @@
 import type { ChartUrlState } from '@/components/charts/page-schema';
+import { ensureReportPeriod } from '@/lib/filterUtils';
 import { generateHash } from '@/lib/utils';
 import { ChartSchema, type SeriesConfiguration } from '@/schemas/charts';
 import type { EntityAnalyticsUrlState } from '@/routes/entity-analytics';
@@ -21,7 +22,8 @@ export function buildExecutionSeriesTableSearch(
     sortOrder: 'desc',
     page: 1,
     pageSize: 25,
-    filter: { ...series.filter },
+    // A series without a period is of every year, as its chart: the ranking names a period, so the link does.
+    filter: { ...series.filter, report_period: ensureReportPeriod(series.filter) },
   };
 }
 

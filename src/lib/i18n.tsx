@@ -301,6 +301,15 @@ export function browserLocaleFor(location: {
   return resolveLocale({ pathname: location.pathname, searchStr: location.searchStr });
 }
 
+/**
+ * Whether a page read on intent may add its texts to those of the page on screen: the same language, no wording of its
+ * own on either (`catalogOverride`), and no navigation still loading its section, which an activation would supersede.
+ */
+export function addsTextsOnIntent(locale: string, pathname: string): boolean {
+  if (import.meta.env.SSR || i18n.locale !== locale || catalogActivationPending()) return false
+  return catalogOverride(pathname) === catalogOverride(window.location.pathname)
+}
+
 // Intent may download another scope, but it must never change the page being read.
 export async function preloadCatalogs({ locale, pathname }: { readonly locale: string; readonly pathname?: string }): Promise<void> {
   await Promise.all(catalogsFor({ locale, pathname }).map((name) => ensureCatalogLoaded(locale, name)))

@@ -18,8 +18,9 @@ vi.mock('@tanstack/react-start/server', () => ({
     server.render = entry
     return async () => new Response()
   },
+  // As Start answers: with the status set on the response, which the entry makes the router's own 404 or 500 win.
   defaultStreamHandler: async ({ router, responseHeaders }: RenderContext) =>
-    new Response(renderToString(<RouterProvider router={router} />), { status: router.stores.statusCode.get(), headers: responseHeaders }),
+    new Response(renderToString(<RouterProvider router={router} />), { status: server.status, headers: responseHeaders }),
   getRequestUrl: () => new URL('https://transparenta.eu/pnrr'),
   getResponseStatus: () => server.status,
   setResponseStatus: (status: number) => void (server.status = status),

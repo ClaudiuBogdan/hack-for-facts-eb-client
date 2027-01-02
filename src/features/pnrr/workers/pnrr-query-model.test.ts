@@ -529,4 +529,19 @@ describe('buildCsv', () => {
     expect(csv).toContain(',https://mfe.gov.ro/pnrr-dashboard,')
     expect(csv).not.toContain('.json')
   })
+
+  it('dates each paid percentage in the last column, and leaves the date empty where there is none (owner, 2 January 2027)', () => {
+    const [header, paid, unpaid, none, unpublished] = buildCsv(
+      [makeProject(1, { finProgress: 37.5 }), makeProject(2, { finProgress: 0 }), makeProject(3, { finProgress: null }), makeProject(4, { finProgress: 'in-implementation' })],
+      { sortBy: 'title', sortOrder: 'asc' },
+      'release-1',
+    ).split('\r\n')
+    expect(header).toBe(
+      'source_fileset_id,source_url,scope_note,id_angajament,contract_number,record_count,Title,Beneficiary,CUI,County,Locality,Component,Measure,All components,All measures,All funding sources,All counties,CRI,CRI name,Funding source,Listed EU funding (RON),Commitment date,Start date,End date,Source beneficiary type,Impact,Progres tehnic raportat,Progres financiar raportat,Ce merită verificat,Title note,Data progresului financiar',
+    )
+    expect(paid).toMatch(/,37.5,,,2025-10-31$/u)
+    expect(unpaid).toMatch(/,0,,,2025-10-31$/u)
+    expect(none).toMatch(/,,,,$/u)
+    expect(unpublished).toMatch(/,IN IMPLEMENTATION \(PERCENTAGE NOT PUBLISHED\),,,$/u)
+  })
 })

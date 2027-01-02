@@ -9,6 +9,7 @@ import {
   processPnrrData,
   processPnrrOfficialIndicators,
 } from '../lib/data-transform'
+import { PAID_PERCENTAGES_AS_OF } from '../lib/paid-month'
 import { PNRR_TITLE_FLAG_SERVED } from '../lib/title-flag'
 import { pnrrSourcePageUrl } from '../lib/pnrr-source-url'
 import type { PnrrDashboardObservation, PnrrExchangeRates, PnrrLiveProgram } from '@/schemas/pnrr-live'
@@ -1513,6 +1514,7 @@ export function buildCsv(
     'Progres financiar raportat',
     'Ce merită verificat',
     ...(PNRR_TITLE_FLAG_SERVED ? ['Title note'] : []),
+    'Data progresului financiar',
   ]
   const rows = sortProjects(
     projects,
@@ -1551,6 +1553,8 @@ export function buildCsv(
     formatComparisonsForCsv(project),
     // Beside an empty title, why: the API withholds it. Empty where the source gives none.
     ...(PNRR_TITLE_FLAG_SERVED ? [project.titleWithheld ? "The title is not shown because it may contain a person's name." : ''] : []),
+    // The day the ministry's percentage describes; a row without one has nothing to date (owner, 2 January 2027).
+    typeof project.finProgress === 'number' ? PAID_PERCENTAGES_AS_OF : '',
   ])
 
   return [

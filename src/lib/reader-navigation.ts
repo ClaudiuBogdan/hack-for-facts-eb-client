@@ -36,11 +36,14 @@ export function paintBeforeReaderNavigation(router: AnyRouter): void {
   router.buildAndCommitLocation = (options) => {
     const input = currentReaderInput()
     if (!input) return buildAndCommit(options)
+    // A `<Link>` names the location it was drawn on. What was added to the address during the wait is not in it, so the
+    // location is built on the one of the moment it is committed.
+    const asked = { ...options, _fromLocation: undefined }
     return new Promise<void>((resolve, reject) => {
       const commit = (go: boolean) => {
         if (!go) return resolve()
         try {
-          resolve(buildAndCommit(options))
+          resolve(buildAndCommit(asked))
         } catch (error) {
           reject(error)
         }

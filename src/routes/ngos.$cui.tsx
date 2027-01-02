@@ -3,15 +3,19 @@ import { normalizeNgoCui } from '@/features/ngos/lib/normalize-ngo-cui'
 import type { NgoStatementsRead } from '@/features/ngos/organization/api'
 import { buildNgoProfileHead } from '@/features/ngos/organization/head'
 import { isAbortError } from '@/lib/graphql/graphql-client'
+import { createLogger } from '@/lib/logger'
+import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread } from '@/lib/ssr/page-response'
 import { parseNgoProfileSearch } from '@/schemas/ngos'
 
+const logger = createLogger('ngo-profile-route')
+
 /**
  * `/ngos/$cui` reads `ngoOrganizationProfile` in two requests at once: the
- * profile with the registry's purpose (null → not found; a failure → the
- * error page) and the statements (a failure keeps the page, which says so
+ * profile with the registry's purpose (null → not found; a failure in the
+ * browser → the error page) and the statements (a failure keeps the page, which says so
  * and offers to read them again). On the server both share the deadline of a
- * company's page: a late profile is a 503 the browser reads again
+ * company's page: a late or failed profile is a 503 the browser reads again
  * (`markRecordUnread`), late statements are failed ones.
  */
 export const Route = createFileRoute('/ngos/$cui')({
@@ -28,7 +32,12 @@ export const Route = createFileRoute('/ngos/$cui')({
     ])
     const deadline = createEntityPageSsrDeadline()
     const [organization, statements] = await Promise.all([
-      settleWithinDeadline(fetchNgoOrganization(cui, { signal }), deadline),
+      settleWithinDeadline(fetchNgoOrganization(cui, { signal }), deadline).catch((error: Error) => {
+        // In the browser there is nothing left to read it again: the error page offers to.
+        if (!shouldBlockLoaderForSsr()) throw error
+        logger.error('NGO profile loader failed', {}, error)
+        return { status: 'unavailable' } as const
+      }),
       settleWithinDeadline(
         fetchNgoStatements(cui, { signal }).then(
           (read): NgoStatementsRead => ({ status: 'ready', statements: read }),
@@ -40,7 +49,7 @@ export const Route = createFileRoute('/ngos/$cui')({
         deadline,
       ),
     ])
-    if (organization.status === 'timed-out') return markRecordUnread()
+    if (organization.status !== 'resolved') return markRecordUnread()
     if (organization.value === null) throw notFound()
     return { organization: organization.value, statementsRead: statements.status === 'resolved' ? statements.value : ({ status: 'failed' } satisfies NgoStatementsRead) }
   },

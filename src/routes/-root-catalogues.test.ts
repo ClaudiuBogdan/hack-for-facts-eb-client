@@ -27,9 +27,10 @@ it('the mounted root adds the full language on intent, without rendering again, 
   const { registerServerCatalogs, translatorFor } = await import('@/lib/i18n')
   const { Route: root } = await import('./__root')
   const main = vi.fn(async () => ({ messages: { shell: 'Acasă', title: 'Lege', other: 'Companie' } }))
+  const english = vi.fn(async () => ({ messages: { title: 'Act' } }))
   const section = vi.fn(async () => ({ messages: { title: 'Lege' } }))
   registerServerCatalogs({
-    messages: { '../locales/ro/messages.po': main },
+    messages: { '../locales/ro/messages.po': main, '../locales/en/messages.po': english },
     admin: {},
     pnrr: {},
     parts: {
@@ -60,4 +61,9 @@ it('the mounted root adds the full language on intent, without rendering again, 
   expect(main).toHaveBeenCalledTimes(1)
   expect(section).toHaveBeenCalledTimes(1)
   expect(translatorFor('ro', '/legislation/acts/2')._('title')).toBe('Lege')
+  // A redirect met on intent can lead to the other language: its texts are fetched, the page being read keeps its own.
+  await router.preloadRoute({ to: '/cookie-policy', search: { lang: 'en' } } as never)
+  expect(english).toHaveBeenCalledTimes(1)
+  expect(i18n.locale).toBe('ro')
+  expect(i18n._('title')).toBe('Lege')
 })
