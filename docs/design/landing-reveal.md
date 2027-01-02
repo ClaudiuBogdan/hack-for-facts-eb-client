@@ -100,6 +100,20 @@ the compositor already interpolates. If something later needs springs,
 interruption, or layout animation, that trade reverses and `motion` is already
 installed.
 
+## Figures on the first screen
+
+A block on screen at load is never hidden, but until 2 January 2027 its figures
+still counted once the page had hydrated: drawn true at 0.5 s, back to zero at
+about 1 s, true again a second later. Readers saw a flicker. Now the landing's
+head starts them in the first frame that shows them
+(`features/landing/lib/early-count-script.ts`), and the page's code finds them
+done. A label on the first screen that used to scramble stays as it is.
+
+The script waits for the frame rather than standing beside the figures: placed
+there it measured them while the document was still arriving, which made the
+browser lay out half a page, and the page was ready 0.2 s later (1.65 s for
+1.45 s on a desktop, five rounds). From the head it costs nothing measurable.
+
 ## Shape
 
 `home-refs.reveal.tsx` owns the stylesheet and the hook; `home-refs.scramble.tsx`
