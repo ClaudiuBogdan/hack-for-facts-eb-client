@@ -4,6 +4,9 @@ import { createLogger } from "../logger";
 import { hasAuthSession } from "../auth";
 import { getApiBaseUrl } from "@/config/env";
 import type { QueryClient } from "@tanstack/react-query";
+import { COMPRESSED_SEARCH_KEYS } from "@/lib/compressed-search";
+import { holdsValidCnp } from "@/lib/privacy/cnp";
+import { parseAppSearch } from "@/lib/router-search-codec";
 import { API_FETCH_REFERRER_POLICY } from "./fetch-options";
 
 const logger = createLogger("short-links-client");
@@ -49,14 +52,33 @@ async function told<T>(operation: string, run: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Each text and number of a value, names included, as it is: JSON would write some characters as digits beside it. */
+const valueHoldsValidCnp = (value: unknown): boolean =>
+  typeof value === "object" && value !== null ? Object.entries(value).flat().some(valueHoldsValidCnp) : holdsValidCnp(String(value));
+
+/**
+ * Whether an address may hold a personal code (`lib/privacy/cnp.ts`): as it is written, or in its search values as the
+ * app reads them. A compressed value the app does not read there (damaged, or beside the same value in full) may too.
+ */
+function mayHoldPersonalCode(address: string): boolean {
+  if (holdsValidCnp(address)) return true;
+  const { search, searchParams } = new URL(address);
+  const read = parseAppSearch(search);
+  const unread = COMPRESSED_SEARCH_KEYS.some(({ key, packedKey }) => packedKey in read || (searchParams.has(packedKey) && searchParams.has(key)));
+  return unread || valueHoldsValidCnp(read);
+}
+
 /**
  * Create a deterministic short link code for a given URL.
- * Requires a signed-in session.
+ * Requires a signed-in session. None is made for an address that may hold a personal code (owner, 2 January 2027): it
+ * fails as any other, and the controls copy the address itself.
  */
 export async function createShortLink(originalUrl: string): Promise<string> {
   const operation = "Create short link";
 
   return told(operation, async () => {
+    if (mayHoldPersonalCode(originalUrl)) throw new ShortLinkFailure(operation);
+
     const endpoint = `${getApiBaseUrl()}/api/v1/short-links`;
     if (!(await hasAuthSession())) {
       throw new ShortLinkFailure(operation, "not authenticated");
