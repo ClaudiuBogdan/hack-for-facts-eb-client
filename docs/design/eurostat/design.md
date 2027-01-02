@@ -28,16 +28,18 @@ Configure the client API base to point at the standalone server with Eurostat en
 
 The [search](../../../src/features/eurostat/explorer/search/) asks `GET /api/v1/eurostat/search` for the pinned catalogue or, by default, the latest one. The first answer names a publication and the rest of that result list stays pinned to it. An empty search lists the whole catalogue a page at a time, and its first page carries the total. Text searches show only the number of rows listed. “Doar metadate” describes the named catalogue version, and a note appears when the charts use another one. Opening a newer release from the source tab also drops the cached searches. An official link opens the publisher's current table. No background browser request goes to Eurostat. See the [MCP plan](mcp-coverage.md) for what still needs qualification.
 
-## Datasets outside the comparison
+## One page for every dataset
 
-`/eurostat/$code` opens any other dataset with values in a [generic explorer](../../../src/features/eurostat/dataset/explore/). It shows one published series at a time. The chart comes first. Filters, the table, places and source details are available on demand.
+The [dataset route](../../../src/features/eurostat/dataset/page.tsx) uses the [same header, search, period and view controls, and detail tabs](../../../src/features/eurostat/explorer/comparison/shell.tsx) across the catalogue. The prepared indicators retain their published definitions and explanations. For other selections the [explorer](../../../src/features/eurostat/dataset/explore/) takes the primary series from a real published row, preferring Romania. Filters let readers change the selection. Unknown codes stay visible.
 
-- The opening series is a row the API returned, for Romania where there is one. It is never put together from codes that may not occur together, and the page says that it was chosen automatically.
-- Show names where known. Keep unresolved codes visible and preserve the original codes in the data.
-- Places are listed without ranks or differences, and groups of countries are kept apart. Amounts in national currency and base-year indices are not set side by side.
-- The national map compares values within one period. The regional map shows how many regions have a value in each EU country. Selecting a country reveals its individual regions.
-- The address holds `dims` (one object of dimension to code), `from`, `to`, `period` and `view`. `publication` and `snapshot` pin the version, and every read sends the snapshot back.
-- Filters on members and the period range are optional in the API. When they are refused, the page reads without them and applies the years itself.
+- Start with the selected series. A dataset without a time axis can still show its table, source, flags and CSV.
+- For comparable countries, request the matching rows with every dimension except geography fixed. Keep the publication, snapshot and date range. Changing the peer or selected period reuses those rows.
+- An incomplete comparison must never produce a rank. The [comparison reader](../../../src/features/eurostat/dataset/explore/peers.ts) caps the work at eight API pages and skips estimates above 24,000 cells. A narrower date range can bring a large series under those limits. For scale, the dev copy of TEC00118 used one page for 504 cells and UNE_RT_M used six for 20,026.
+- A map waits for the full list of territories. Fetch up to two pages of national data or eight pages of regional data per request from the reader. If more remain, let the reader continue.
+- Interpret percentage changes separately from amounts, even when the unit ends in a currency. For example, [Eurostat GDP units](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/NAMA_10_GDP?lang=en&geo=RO&na_item=B1GQ&time=2024) distinguish `PD_PCH_PRE_EUR` (percentage change) from `PD20_EUR` (2020 = 100). Only the former supports the country comparison.
+- Count only EU members with values in the selected period. Equal values share a rank. The EU-27 aggregate comes directly from Eurostat and stays outside the ranking. A missing value is never zero.
+- Keep the selected series and comparison exports distinct. Both preserve the original decimals, flags and source identifiers. Paging through a wide table does not narrow its export.
+- The address holds `dims` (an object mapping dimension names to codes), `from`, `to`, `period`, `peer` and `view`. Prepared indicators keep their existing `indicator` and `year` links. `publication` and `snapshot` identify the data version.
 
 ### Regional tourism
 

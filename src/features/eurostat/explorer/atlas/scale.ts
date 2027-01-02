@@ -1,12 +1,15 @@
 import { t } from '@lingui/core/macro'
-import { EU, type MetricId, type Observation, type Series } from '@/features/eurostat/model'
-import { formatValue } from '../labels'
+import { MEMBERS, type Observation, type Series } from '@/features/eurostat/model'
 
 /** The colour classes of an indicator. With negatives, the classes grade the depth below zero alone. */
 export type Classes = {
   readonly breaks: readonly number[]
   readonly signed: boolean
 }
+
+/** Every published value of the places the map draws. */
+export const stateValues = ({ observations }: Pick<Series, 'observations'>): readonly number[] =>
+  observations.flatMap(({ geo, value }) => (value !== null && MEMBERS.includes(geo) ? [value] : []))
 
 /**
  * Fifths of all the states' values in all years: one outlier does not wash out the rest, and a colour keeps its meaning
@@ -18,9 +21,9 @@ export function classesOf(
   series: Pick<Series, 'observations'>,
   { digits = 1, gradesDeficit = true }: { readonly digits?: number; readonly gradesDeficit?: boolean } = {}
 ): Classes {
-  const values = series.observations.flatMap(({ geo, value }) => (geo === EU || value === null ? [] : [value]))
+  const values = stateValues(series)
   const signed = gradesDeficit && values.some((value) => value < 0)
-  const sizes = (signed ? values.filter((value) => value < 0).map(Math.abs) : values).sort((a, b) => a - b)
+  const sizes = (signed ? values.filter((value) => value < 0).map(Math.abs) : [...values]).sort((a, b) => a - b)
   const breaks = [0.2, 0.4, 0.6, 0.8].flatMap((part) => {
     const size = sizes[Math.floor(part * sizes.length)]
     // Rounded before use, so the key prints the very threshold that sorts the states.
@@ -38,8 +41,14 @@ export function classOf({ breaks, signed }: Classes, value: number): number | nu
   return breaks.filter((size) => (signed ? -value : value) >= size).length
 }
 
-/** The figure without its sign for percent, where the unit is printed once for the whole view. */
-export const bareValue = (value: number, id: MetricId) => formatValue(value, id).replace('%', '')
+/** A printed figure without its sign for percent, where the unit is printed once for the whole view. */
+export const withoutPercent = (figure: string) => figure.replace('%', '')
+
+/** Enough decimals for the thresholds of small values to differ. */
+export function digitsFor(values: readonly number[]): number {
+  const largest = Math.max(0, ...values.map(Math.abs))
+  return largest === 0 ? 1 : Math.min(12, Math.max(1, 2 - Math.floor(Math.log10(largest))))
+}
 
 /** How the map prints a value whose unit stands beside it. */
 type Print = (value: number) => string
@@ -90,11 +99,11 @@ export function rangeOf({ breaks, signed }: Classes, step: number | null, print:
       }
 }
 
-/** Every flag in use among points that have a value, with the places that carry it. */
+/** Every flag, including those explaining missing values, with the places that carry it. */
 export function flagGroups(
   points: readonly Observation[]
 ): readonly { readonly flag: string; readonly geos: readonly string[] }[] {
-  const flagged = points.filter(({ value, flag }) => value !== null && flag !== '')
+  const flagged = points.filter(({ flag }) => flag !== '')
   return [...new Set(flagged.map(({ flag }) => flag))].map((flag) => ({
     flag,
     geos: flagged.filter((point) => point.flag === flag).map(({ geo }) => geo),

@@ -169,7 +169,7 @@ function PublishedDataset({ code, publication, snapshot }: PublishedDatasetProps
     )
   }
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-4 pb-28 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pt-4 pb-28 sm:px-6">
       <p role="status" className="text-sm text-muted-foreground">
         <Trans>Se încarcă setul de date…</Trans>
       </p>

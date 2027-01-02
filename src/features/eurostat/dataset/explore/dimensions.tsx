@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { useLingui } from '@lingui/react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, MapPin } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { ResponsivePopover } from '@/components/ui/ResponsivePopover'
@@ -11,7 +11,7 @@ import { normalize } from '@/features/eurostat/explorer/search/catalog-data'
 import { cn } from '@/lib/utils'
 import type { Filters, Loaded } from '../series'
 import { axisName, codeName } from './codes'
-import { GEO, keyOf, readCodes } from './read'
+import { GEO, isAggregate, isCountry, isNational, keyOf, readCodes } from './read'
 
 /** A search reads further pages by itself, up to this many; then the reader asks for more. */
 const SEARCHED_PAGES = 10
@@ -73,24 +73,26 @@ export function Dimensions({ dataset, selection, onSelect }: DimensionsProps) {
   )
 }
 
-/** The place of the series, written as in the EU comparison: its name over the figure, which also opens the list. */
+/** The look of the two buttons over the result: square and quietly outlined, as the period and the view. */
+export const TOOL =
+  'group h-11 gap-1.5 rounded-none border-foreground/25 px-3 font-normal shadow-none @3xl/comparison:h-10'
+
+/** Changes the place of the series. Its name is read over the figure, so here it is only for a screen reader. */
 export function PlaceField({ dataset, selection, onSelect }: DimensionsProps) {
   const place = dataset.axes.find(({ axis }) => axis === GEO)
-  if (place === undefined) return null
-  const name = <CodeText axis={GEO} code={selection[GEO] ?? (place.count === 1 ? place.sample[0] : undefined)} />
-  if (place.count <= 1) return <p className="text-base font-semibold text-primary">{name}</p>
+  if (place === undefined || place.count <= 1) return null
+  // One short word, so the filters fit beside it on a phone. The list of countries can also have their groups.
+  const hasCountries = isNational(dataset) && place.sample.some(isCountry)
+  const isOnlyCountries = hasCountries && place.sample.every((code) => isCountry(code) || isAggregate(code))
   return (
     <Dimension dataset={dataset} axis={GEO} selection={selection} onSelect={onSelect}>
-      <Button
-        type="button"
-        variant="ghost"
-        className="h-11 max-w-full justify-start gap-1 px-0 text-base font-semibold text-primary hover:bg-transparent hover:text-primary has-[>svg]:px-0"
-      >
+      <Button type="button" variant="outline" className={TOOL}>
+        <MapPin className="size-4" aria-hidden="true" />
+        {isOnlyCountries ? <Trans>Țară</Trans> : <Trans>Loc</Trans>}
         <span className="sr-only">
-          <AxisText axis={GEO} />:{' '}
+          : <CodeText axis={GEO} code={selection[GEO]} />
         </span>
-        <span className="truncate underline decoration-primary/30 underline-offset-4">{name}</span>
-        <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+        <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
       </Button>
     </Dimension>
   )

@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { datasetQueryOptions } from '../data'
 import type { Filters, Loaded } from '../series'
 import { openingRange, yearSpan, type YearRange } from './periods'
+import { GEO, isPeer } from './read'
 
 export type View = 'chart' | 'map'
 
@@ -12,6 +13,8 @@ interface Choice {
   readonly from?: number
   readonly to?: number
   readonly period?: string
+  /** The place compared with `dims.geo`. The EU comparison uses the same name. */
+  readonly peer?: string
   readonly view?: 'map'
 }
 
@@ -55,9 +58,9 @@ function readPeriod(value: unknown): string | undefined {
 }
 
 /**
- * The address holds the choice (`dims`, `from`, `to`, `period`, `view`) and is never written on load: without `dims`
- * the page opens on a series it chooses, and the first choice of a code or of years writes all its codes. The release is
- * chosen by the route, so a choice here keeps its pin.
+ * The address holds the choice (`dims`, `from`, `to`, `period`, `peer`, `view`) and is never written on load:
+ * without `dims` the page opens on a series it chooses, and the first choice of a code or of years writes all its codes.
+ * The release is chosen by the route, so a choice here keeps its pin.
  */
 export function useSelection(dataset: Loaded) {
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
@@ -66,6 +69,9 @@ export function useSelection(dataset: Loaded) {
   const { pins, isInvalid: hasInvalidPins } = readPins(search.dims, dataset)
   const { range, isInvalid: hasInvalidRange } = readRange(search, dataset)
   const period = readPeriod(search.period)
+  const askedPeer = isText(search.peer) && isPeer(search.peer) ? search.peer : undefined
+  // A place is not compared with itself.
+  const peer = askedPeer === pins[GEO] ? undefined : askedPeer
 
   const go = (next: Choice, replace: boolean) => {
     // The first choice pins the version shown. It is already here, so the page must not load it again under the reader.
@@ -91,26 +97,45 @@ export function useSelection(dataset: Loaded) {
     range,
     /** The period the address asks for, even one the series does not have. */
     period,
+    /** The place to compare with, even one without this series; undefined while it follows the default. */
+    peer,
     view: (search.view === 'map' ? 'map' : 'chart') as View,
     isInvalid:
       hasInvalidPins ||
       hasInvalidRange ||
       (search.period !== undefined && period === undefined) ||
+      (search.peer !== undefined && peer === undefined) ||
       (search.view !== undefined && search.view !== 'map' && search.view !== 'chart'),
     /** The address asks for something other than what the page opens on. */
     hasChoice: search.dims !== undefined || search.from !== undefined || search.to !== undefined,
-    /** Another series is a new page to go back from. */
-    setDims: (dims: Filters) => go({ dims }, false),
+    /** Another series is a new page to go back from. It keeps the peer, unless that is now the place shown. */
+    setDims: (dims: Filters) => go(dims[GEO] === askedPeer ? { dims, peer: undefined } : { dims }, false),
     /** Other years of the series shown: without its codes, the page could choose another one for them. */
     setRange: ({ from, to }: YearRange, dims: Filters) =>
       go({ dims: Object.keys(dims).length > 0 ? dims : undefined, from, to, period: undefined }, false),
     setPeriod: (next: string) => go({ period: next }, true),
+    /** Adjusts the series in view, like the period. Undefined goes back to the default. */
+    setPeer: (next: string | undefined) => go({ peer: next }, true),
     setView: (next: View) => go({ view: next === 'map' ? 'map' : undefined }, false),
     /** Writes what is shown over a link that could not be used whole. */
     repair: (dims: Filters | undefined) =>
-      go({ dims, from: range.from, to: range.to, period: undefined, view: undefined }, true),
+      go(
+        {
+          dims,
+          from: range.from,
+          to: range.to,
+          period: undefined,
+          peer: dims?.[GEO] === peer ? undefined : peer,
+          view: undefined,
+        },
+        true
+      ),
     /** Back to what the page opens on. */
-    reset: () => go({ dims: undefined, from: undefined, to: undefined, period: undefined, view: undefined }, false),
+    reset: () =>
+      go(
+        { dims: undefined, from: undefined, to: undefined, period: undefined, peer: undefined, view: undefined },
+        false
+      ),
   }
 }
 

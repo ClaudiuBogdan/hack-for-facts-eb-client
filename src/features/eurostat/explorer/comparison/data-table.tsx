@@ -3,9 +3,9 @@ import { Trans } from '@lingui/react/macro'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EU, MEMBERS, getPoint, getYears, type Observation, type Series } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
-import { HOME, differenceOf, differenceUnitShort, signedNumber } from '../chart/math'
+import { HOME, differenceOf } from '../chart/math'
 import { CsvButton } from '../explorer.source'
-import { countryName, flagLabel, formatDay, formatValue, type Metric } from '../labels'
+import { countryName, flagLabel, formatDay, type Metric } from '../labels'
 import { usePublication } from '../publication'
 
 type Props = {
@@ -106,13 +106,13 @@ export function DataTable({ series, peer, metric, year }: Props) {
           {row(peer)}
           <TableRow className="border-b-2">
             <TableHead scope="row" className={NAME}>
-              <Trans>Diferență</Trans>, {differenceUnitShort(metric.id)}
+              <Trans>Diferență</Trans>, {metric.gapUnit}
             </TableHead>
             {years.map((item) => {
               const difference = differenceOf(series, peer, item)
               return (
                 <TableCell key={item} className={cn('whitespace-nowrap text-right', item === year && 'bg-muted')}>
-                  {difference === null ? <Missing /> : signedNumber(difference)}
+                  {difference === null ? <Missing /> : metric.signedGap(difference)}
                 </TableCell>
               )
             })}
@@ -139,7 +139,7 @@ function Value({ point, metric }: { readonly point: Observation; readonly metric
   if (point.value === null) return <Missing />
   return (
     <>
-      {formatValue(point.value, metric.id)}
+      {metric.format(point.value)}
       {point.flag ? (
         <span className="text-xs font-normal text-muted-foreground">
           <span aria-hidden="true"> {point.flag}</span>

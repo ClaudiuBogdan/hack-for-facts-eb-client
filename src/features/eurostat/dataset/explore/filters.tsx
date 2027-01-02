@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import type { Filters, Loaded } from '../series'
 import { axisName, codeName } from './codes'
-import { Dimensions, PlaceField } from './dimensions'
+import { Dimensions, PlaceField, TOOL } from './dimensions'
 import { yearSpan, type YearRange } from './periods'
 import { RangeControl } from './periods-controls'
 import { GEO } from './read'
@@ -18,30 +18,26 @@ interface SeriesFiltersProps {
   readonly selection: Filters
   readonly range: YearRange
   readonly period: string | undefined
-  /** The page chose the series, not the reader. */
-  readonly isAutomatic: boolean
+  /** The result under the filters names its place and its unit. Without one, both are read here. */
+  readonly hasResult: boolean
   readonly onSelect: (axis: string, code: string) => void
   readonly onRange: (range: YearRange) => void
 }
 
-/** The place stays in view. The other choices are read in one line and changed in a panel that opens under it. */
-export function SeriesFilters({
-  dataset,
-  selection,
-  range,
-  period,
-  isAutomatic,
-  onSelect,
-  onRange,
-}: SeriesFiltersProps) {
+/** The place and the other choices, each behind one button. What is chosen is read in the line beside them. */
+export function SeriesFilters({ dataset, selection, range, period, hasResult, onSelect, onRange }: SeriesFiltersProps) {
   const { i18n } = useLingui()
   const span = yearSpan(dataset)
+  const regional = isRegional(dataset)
   const others = dataset.axes.filter(({ axis }) => axis !== GEO)
   const hasFilters = others.length > 0 || (span !== null && span.first !== span.last)
+  const hasPlaces = dataset.axes.some(({ axis, count }) => axis === GEO && count > 1)
 
-  const chosen = others.flatMap(({ axis, count }) => {
+  // The region's own control always names it.
+  const shownBelow = (axis: string) => (axis === GEO ? hasResult || regional : axis === 'unit' && hasResult)
+  const chosen = dataset.axes.flatMap(({ axis, count }) => {
     const code = selection[axis]
-    if (count <= 1 || code === undefined) return []
+    if (count <= 1 || code === undefined || shownBelow(axis)) return []
     return [`${axisName(axis, i18n.locale) ?? axis}: ${codeName(axis, code, i18n.locale) ?? code}`]
   })
   // Said only when some of the years are left out.
@@ -50,41 +46,35 @@ export function SeriesFilters({
   const isPartial = span !== null && (from !== span.first || to !== span.last)
   const summary = [...chosen, ...(isPartial ? [`${from}–${to}`] : [])].join(' · ')
 
+  if (!hasFilters && !hasPlaces) return null
   return (
-    <Collapsible>
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 basis-56">
-          {isRegional(dataset) ? (
+    <Collapsible className="mt-2 @3xl/comparison:mt-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          {regional ? (
             <RegionPicker dataset={dataset} period={period} selection={selection} onSelect={onSelect} />
           ) : (
             <PlaceField dataset={dataset} selection={selection} onSelect={onSelect} />
           )}
+          {hasFilters ? (
+            <CollapsibleTrigger asChild>
+              <Button type="button" variant="outline" className={TOOL}>
+                <SlidersHorizontal className="size-4" aria-hidden="true" />
+                <Trans>Filtre</Trans>
+                <ChevronDown
+                  className="size-3.5 text-muted-foreground group-data-[state=open]:rotate-180"
+                  aria-hidden="true"
+                />
+              </Button>
+            </CollapsibleTrigger>
+          ) : null}
         </div>
-        {hasFilters ? (
-          <CollapsibleTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className="group h-11 gap-1.5 rounded-none border-foreground/25 px-3 font-normal shadow-none @3xl/comparison:h-10"
-            >
-              <SlidersHorizontal className="size-4" aria-hidden="true" />
-              <Trans>Filtre</Trans>
-              <ChevronDown
-                className="size-3.5 text-muted-foreground group-data-[state=open]:rotate-180"
-                aria-hidden="true"
-              />
-            </Button>
-          </CollapsibleTrigger>
-        ) : null}
+        {summary === '' ? null : (
+          <p className="min-w-0 flex-1 basis-64 text-xs leading-5 text-pretty text-muted-foreground wrap-break-word">
+            {summary}
+          </p>
+        )}
       </div>
-
-      {summary !== '' || isAutomatic ? (
-        <p className="mt-1 text-xs leading-5 text-pretty text-muted-foreground wrap-break-word">
-          {summary}
-          {summary !== '' && isAutomatic ? ' · ' : null}
-          {isAutomatic ? <Trans>Serie aleasă automat</Trans> : null}
-        </p>
-      ) : null}
 
       <CollapsibleContent>
         <div className="mt-3 space-y-3 border-y py-4">

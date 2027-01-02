@@ -1,3 +1,4 @@
+import type { I18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -11,6 +12,14 @@ interface PeriodProps {
   readonly periods: readonly string[]
   readonly period: string
   readonly onPeriod: (period: string) => void
+}
+
+/** „oct. 2026", „31 oct. 2026". A period without a month is as short as it gets. */
+function compactPeriod(i18n: I18n, period: string): string {
+  const [, year, month, day] = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/u.exec(period) ?? []
+  const date = new Date(`${year}-${month}-${day ?? '01'}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return formatPeriod(i18n, period)
+  return i18n.date(date, { day: day ? 'numeric' : undefined, month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 
 /** The period read above the chart, on the map and in the list of places: a step either way, or any from the list. */
@@ -50,7 +59,9 @@ export function PeriodControl({ periods, period, onPeriod }: PeriodProps) {
             className="flex h-full items-center gap-1 px-1 text-sm font-semibold whitespace-nowrap tabular-nums group-hover:text-primary"
             aria-hidden="true"
           >
-            {formatPeriod(i18n, period)}
+            {/* On a phone the whole month would push the view to a line of its own. The list keeps the full names. */}
+            <span className="@md/comparison:hidden">{compactPeriod(i18n, period)}</span>
+            <span className="hidden @md/comparison:inline">{formatPeriod(i18n, period)}</span>
             <ChevronDown className="size-3.5 text-muted-foreground" />
           </span>
         }

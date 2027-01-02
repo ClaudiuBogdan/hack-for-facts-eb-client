@@ -66,6 +66,20 @@ export function PlacesMap(props: PlacesProps) {
   if (places.isPending) return <Skeleton className="mx-auto h-88 max-w-xl @3xl/comparison:h-124" />
   if (places.isError) return <Failed onRetry={() => void places.refetch()} />
 
+  // Only a complete response can distinguish missing values from countries on a later page.
+  if (places.hasNextPage) {
+    return (
+      <Button
+        type="button"
+        className="mt-3"
+        variant="outline"
+        disabled={places.isFetching}
+        onClick={() => void places.fetchNextPage()}
+      >
+        <Trans>Încarcă restul teritoriilor pentru a afișa harta</Trans>
+      </Button>
+    )
+  }
   if (isRegional(props.dataset)) {
     return <RegionsMap {...props} places={places.data.pages.flatMap((page) => page.places)} />
   }
@@ -161,13 +175,7 @@ function RegionsMap({ places, period, unit, selection, onPlace }: PlacesProps & 
           {name} · {date} <span className="font-normal text-muted-foreground">{unit}</span>
         </h3>
         <div className="max-h-112 overflow-y-auto">
-          <PlaceRows
-            places={ranked}
-            largest={Math.max(0, ...rows.map((row) => valueOf(row) ?? 0))}
-            selected={selected}
-            onPlace={onPlace}
-            local
-          />
+          <PlaceRows places={ranked} largest={barScale(rows)} selected={selected} onPlace={onPlace} local />
         </div>
       </section>
     </div>
@@ -189,11 +197,8 @@ export function PlacesList(props: PlacesProps) {
   const rows = places.hasNextPage
     ? all
     : [...all].sort((a, b) => (valueOf(b) ?? -Infinity) - (valueOf(a) ?? -Infinity) || a.geo.localeCompare(b.geo))
-  const values = all.flatMap((place) => valueOf(place) ?? [])
-  const largest = Math.max(0, ...values)
   const shared = {
-    // A bar starts at zero, so values on both sides of it get none.
-    largest: values.some((value) => value < 0) ? 0 : largest,
+    largest: barScale(all),
     selected: selection[GEO],
     onPlace,
   }
@@ -229,6 +234,12 @@ export function PlacesList(props: PlacesProps) {
       ) : null}
     </section>
   )
+}
+
+/** These bars start at zero and run right, so a series with negative values gets none. */
+function barScale(places: readonly Place[]): number {
+  const values = places.flatMap((place) => valueOf(place) ?? [])
+  return values.some((value) => value < 0) ? 0 : Math.max(0, ...values)
 }
 
 interface PlaceRowsProps {

@@ -1,10 +1,11 @@
 import { useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { Link2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { datasetQueryOptions } from '../dataset/data'
 import type { MetricId } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
 import { formatDay } from './labels'
@@ -30,6 +31,7 @@ export function ReleaseControls({ publication, metric, retrieved, onOpened }: Pr
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const checkButton = useRef<HTMLButtonElement>(null)
+  const { code } = useParams({ strict: false })
   const isPinned = search.publication !== undefined
   const check = useMutation({
     mutationFn: () => fetchRelease(),
@@ -48,6 +50,7 @@ export function ReleaseControls({ publication, metric, retrieved, onOpened }: Pr
       search: (previous: Record<string, unknown>) => ({
         ...previous,
         publication: next,
+        snapshot: next === undefined ? undefined : previous.snapshot,
       }),
       replace: true,
       resetScroll: false,
@@ -64,16 +67,20 @@ export function ReleaseControls({ publication, metric, retrieved, onOpened }: Pr
 
   const open = (release: PublishedRelease) => {
     queryClient.setQueryData(releaseQueryOptions().queryKey, release)
+    queryClient.setQueryData(releaseQueryOptions(release.publication).queryKey, release)
+    // The dataset description chooses the release on a dataset page. Refresh only its unpinned copy.
+    if (code) void queryClient.invalidateQueries({ queryKey: datasetQueryOptions({ code }).queryKey, exact: true })
     // The catalogue may have moved on too: the next search asks for the latest one.
     queryClient.removeQueries({ queryKey: CATALOGUE_SEARCH_KEY })
-    if (isPinned) writeRelease(undefined)
+    if (isPinned || search.snapshot !== undefined) writeRelease(undefined)
     onOpened()
   }
 
   const status = () => {
     if (check.isPending) return t`Se caută ultima versiune…`
     if (check.isError) return t`Nu am putut verifica ultima versiune. Datele afișate au rămas neschimbate.`
-    if (latest === null) return t`Acum nu este publicată o versiune curentă a graficelor. Datele afișate au rămas neschimbate.`
+    if (latest === null)
+      return t`Acum nu este publicată o versiune curentă a graficelor. Datele afișate au rămas neschimbate.`
     if (!latest) return ''
     return isLatest
       ? t`Aceasta este ultima versiune publicată.`

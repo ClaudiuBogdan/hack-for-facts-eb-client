@@ -34,6 +34,7 @@ import { IndicatorLinks } from '../../hub/indicator-links'
 import type { Destination } from '../chart/opening'
 import { metricList, type Metric } from '../labels'
 import { useIsSaved, usePublication } from '../publication'
+import { readPin } from '../release'
 import {
   findNamedMetric,
   loadCatalog,
@@ -96,8 +97,12 @@ export function Catalog({
   open,
   onOpenChange,
   onClosed,
-  ...selection
-}: SelectionProps & {
+  onLinkOpened,
+  charts,
+}: {
+  readonly charts?: SelectionProps
+  /** A dataset opens in this tab. It can be the one behind the dialog, so the dialog is closed for it. */
+  readonly onLinkOpened: () => void
   readonly open: boolean
   /** The reader closes the dialog without a choice, or opens it. */
   readonly onOpenChange: (open: boolean) => void
@@ -109,10 +114,14 @@ export function Catalog({
       <DialogContent
         hideCloseButton
         onCloseAutoFocus={onClosed}
+        onClick={(event) => {
+          // The router has taken the click. One with a modifier key, or to Eurostat, opens beside this page.
+          if (event.defaultPrevented && event.target instanceof Element && event.target.closest('a')) onLinkOpened()
+        }}
         className="flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[min(52rem,calc(100vw-2rem))] sm:border"
       >
         {/* Mounted with the dialog, so each opening starts from a clean search. */}
-        <CatalogSearch open={open} charts={selection} />
+        <CatalogSearch open={open} charts={charts} />
       </DialogContent>
     </Dialog>
   )
@@ -135,8 +144,8 @@ const writeQuery = (navigate: ReturnType<typeof useNavigate>, query: string) =>
   })
 
 /**
- * The search itself: in the explorer's dialog beside its charts, or on the main page, where each indicator is a link and
- * the field sticks to the top.
+ * The search itself: in the dialog of a dataset page, beside the charts where the page has them, or on the main page,
+ * where each indicator is a link and the field sticks to the top.
  */
 export function CatalogSearch({
   open,
@@ -145,13 +154,14 @@ export function CatalogSearch({
 }: {
   /** False while the dialog is still fading out. */
   readonly open: boolean
-  /** The dialog's charts. Without them this is part of a page, and nothing closes. */
+  /** The charts of the page behind the dialog. Without them the dialog lists datasets only. */
   readonly charts?: SelectionProps
+  /** Given on the main page, where nothing closes. */
   readonly page?: PageProps
 }) {
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
   const navigate = useNavigate()
-  const isPage = charts === undefined
+  const isPage = page !== undefined
   const catalogueQuery = typeof search.q === 'string' ? search.q : ''
   /** The query last seen in the address, and the one last written there: another one came from a link or from Back. */
   const seenQuery = useRef(catalogueQuery)
@@ -226,9 +236,13 @@ export function CatalogSearch({
   )
   /** The subject the datasets on screen answer. */
   const subject = isPublished && listedQuery.trim().length < SHORTEST_QUERY ? '' : listed.text.trim()
-  const published = usePublishedSearch({ text: subject, enabled: isPublished, pin: page?.pin })
+  const published = usePublishedSearch({
+    text: subject,
+    enabled: isPublished,
+    pin: page?.pin ?? readPin(search.publication) ?? undefined,
+  })
   // On the page, the suggestions list them all until something is asked, and without a release there are none.
-  const hasMetrics = charts !== undefined || (hasQuestion && chartsPublication !== undefined)
+  const hasMetrics = charts !== undefined || (isPage && hasQuestion && chartsPublication !== undefined)
   const metrics = hasMetrics ? searchMetrics(metricList(), context.metricText, filters.theme, products) : NO_METRICS
 
   const source = isPublished ? published : catalog
@@ -343,7 +357,7 @@ export function CatalogSearch({
   const waitingText = t`Se încarcă rezultatele. Vei trece automat la primul.`
   const loadingText = isPublished ? t`Se caută seturile de date` : t`Se încarcă catalogul`
   const countText =
-    isPage && metrics.length === 0
+    !charts && metrics.length === 0
       ? t`Seturi de date afișate: ${datasetCount}.`
       : isPublished
         ? t`Indicatori cu grafic: ${metricCount}. Seturi de date afișate: ${datasetCount}.`
@@ -352,8 +366,8 @@ export function CatalogSearch({
   const publishedSize = published.total === undefined ? undefined : formatNumber(published.total)
 
   return (
-    <div ref={rootRef} onKeyDown={handleKeyDown} className={cn('flex flex-col', charts && 'min-h-0 flex-1')}>
-      {charts ? (
+    <div ref={rootRef} onKeyDown={handleKeyDown} className={cn('flex flex-col', !isPage && 'min-h-0 flex-1')}>
+      {!isPage ? (
         // The search field is the visible heading of the dialog.
         <DialogHeader className="sr-only">
           <DialogTitle>
@@ -410,7 +424,7 @@ export function CatalogSearch({
               </span>
             </Button>
           ) : null}
-          {charts ? (
+          {!isPage ? (
             <DialogClose asChild>
               <Button
                 type="button"
@@ -481,9 +495,9 @@ export function CatalogSearch({
         className={cn(
           'space-y-4',
           // On a page of its own the list scrolls with the page.
-          charts
-            ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]'
-            : 'pb-4'
+          isPage
+            ? 'pb-4'
+            : 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]'
         )}
       >
         {!hasQuestion && !isError ? (
