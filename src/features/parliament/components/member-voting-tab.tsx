@@ -192,7 +192,7 @@ export function MemberVotingTab({ member, search }: Props) {
 
       <aside className={memberDetailNoticeClassName}>
         <p>
-          {t`Alegerea individuală a parlamentarului este afișată alături de rezultatul general al divizării. Faceți clic pe un vot pentru detalii complete.`}
+          {t`Faceți clic pe un vot pentru detalii complete.`}
         </p>
       </aside>
 

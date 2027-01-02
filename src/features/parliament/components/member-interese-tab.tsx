@@ -61,6 +61,9 @@ export function MemberIntereseTab({ member }: Props) {
         <p>
           {t`Declarațiile includ funcții, activități profesionale și alte situații relevante pentru transparența mandatului parlamentar.`}
         </p>
+        <p className="mt-2">
+          {t`Aici apar declarațiile publicate până la 12 iunie 2025; de atunci, Camera Deputaților și Senatul nu mai sunt obligate să le publice pe site-urile lor.`}
+        </p>
       </aside>
 
       <div className="space-y-4">
@@ -101,7 +104,7 @@ export function MemberIntereseTab({ member }: Props) {
           })
         ) : (
           <p className="text-base leading-7 text-parliament-muted">
-            {t`Nu există declarații publicate pentru acest parlamentar.`}
+            {t`Nu am găsit declarații ale acestui parlamentar în datele noastre.`}
           </p>
         )}
       </div>

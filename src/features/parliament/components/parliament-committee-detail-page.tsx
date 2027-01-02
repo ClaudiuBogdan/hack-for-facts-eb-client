@@ -457,7 +457,8 @@ export function ParliamentCommitteeDetailPage({ committeeKey, bills, onBills }: 
 
   if (isPending) return <CommitteeDetailSkeleton />
 
-  if (isError) {
+  // A later read that fails leaves the committee (or its known absence) on screen.
+  if (isError && committee === undefined) {
     return (
       <CommitteeShell>
         <div className={cn(committeeCardClassName, 'px-5 py-8')}>
@@ -773,10 +774,7 @@ function CommitteeDossier({
 
           {committee.members.length === 0 ? (
             <CommitteeNotice>
-              <Trans>
-                Componența acestei comisii nu este publicată de sursă. Absența listei
-                nu înseamnă o comisie fără membri.
-              </Trans>
+              <Trans>Absența listei nu înseamnă o comisie fără membri.</Trans>
             </CommitteeNotice>
           ) : rosterGroups.length > 0 ? (
             <>

@@ -31,7 +31,7 @@ describe('the day of a record on a member page', () => {
       fullName: 'Popescu Ion',
       constituencyName: null,
       legislature: '2024',
-      controlItems: { total: 1, items: [{ itemKey: 'q-1', title: 'O întrebare', itemDate: DAY }] },
+      controlItems: { total: 1, items: [{ itemKey: 'q-1', controlType: 'question', title: 'O întrebare', itemDate: DAY }] },
       declarations: [{ declarationType: 'interese', declarationDate: DAY, label: null, fileUrl: 'https://www.cdep.ro/d/1.pdf' }],
     })
     reads.initiatives = mapMemberInitiatives(
@@ -44,7 +44,7 @@ describe('the day of a record on a member page', () => {
 
   it('is the day the source gives, on questions, declarations and initiatives', () => {
     const questions = render(<MemberIntrebariTab member={member} />)
-    expect(screen.getByText('Depusă 25 februarie 2026')).toBeInTheDocument()
+    expect(screen.getByText('Întrebare · Depusă 25 februarie 2026')).toBeInTheDocument()
     questions.unmount()
 
     const declarations = render(<MemberIntereseTab member={member} />)

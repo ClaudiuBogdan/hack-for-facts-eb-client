@@ -19,6 +19,7 @@ import {
   ParliamentGroupSchema,
   ParliamentGroupCohesionSchema,
   ParliamentMemberSchema,
+  MemberQuestionKindSchema,
   ParliamentMemberProfileSchema,
   ParliamentMemberInitiativesListSchema,
   ParliamentMemberVoteActivitySchema,
@@ -212,6 +213,11 @@ function toOutcome(
   // No published tally — say so. Defaulting to "adoptat" invented a result for
   // 202 divisions.
   return "necunoscut";
+}
+
+/** The mark of a vote whose counts the source did not publish: its zeroes are ours. */
+function missingTally(tally: RawParliamentTally): { readonly tallyMissing?: true } {
+  return tally.pentru == null || tally.impotriva == null ? { tallyMissing: true } : {};
 }
 
 const OUTCOME_LABEL: Record<VoteOutcome, string> = {
@@ -546,6 +552,7 @@ function mapVoteSummaryCommon(
       abtinere: num(raw.tally.abtinere),
       nuAVotat: num(raw.tally.nuAVotat),
     },
+    ...missingTally(raw.tally),
     relatedBillId: raw.billKey ?? undefined,
     ...(httpUrl(raw.sourceUrl) ? { sourceUrl: httpUrl(raw.sourceUrl) } : {}),
   });
@@ -594,6 +601,7 @@ export function mapVoteDetail(
         : {}),
       ...(l.bill?.title?.trim() ? { billTitle: l.bill.title.trim() } : {}),
       ...(l.role ? { role: l.role } : {}),
+      ...(l.bill?.dossierBillKeys ? { dossierBillIds: l.bill.dossierBillKeys } : {}),
     }));
 
   return ParliamentVoteDetailSchema.parse({
@@ -985,7 +993,7 @@ const LOCATION_LABEL: Record<BillCurrentLocation, string> = {
 function billNumber(raw: RawParliamentBillSummary): string {
   if (raw.plxNumber) return `PL-x ${raw.plxNumber}/${raw.plxYear ?? ""}`.trim();
   if (raw.senateNumber)
-    return `L ${raw.senateNumber}/${raw.senateYear ?? ""}`.trim();
+    return `L ${raw.senateNumber.replace(/^L/iu, "")}/${raw.senateYear ?? ""}`.trim();
   return raw.billKey;
 }
 
@@ -1237,6 +1245,7 @@ function primeRelatedVoteSummary(v: {
       abtinere: num(v.tally.abtinere),
       nuAVotat: num(v.tally.nuAVotat),
     },
+    ...missingTally(v.tally),
     ...(httpUrl(v.sourceUrl) ? { sourceUrl: httpUrl(v.sourceUrl) } : {}),
   });
   primeVoteSummary(summary);
@@ -1692,6 +1701,11 @@ function questionStatus(controlType: string | null | undefined, evidence: string
   return {};
 }
 
+function questionKind(controlType: string | null | undefined): Pick<MemberWrittenQuestion, "kind"> {
+  const kind = MemberQuestionKindSchema.safeParse(controlType);
+  return kind.success ? { kind: kind.data } : {};
+}
+
 export function mapMemberProfile(raw: {
   mandateKey: string;
   fullName: string | null;
@@ -1724,6 +1738,7 @@ export function mapMemberProfile(raw: {
     ...(c.itemDate ? { submittedAt: toIsoDate(c.itemDate, c.itemDate) } : {}),
     title: c.title ?? UNTITLED,
     ...(c.title == null ? { titleMissing: true } : {}),
+    ...questionKind(c.controlType),
     ...questionStatus(c.controlType, c.responseEvidenceState),
     ...(httpUrl(c.sourceUrl) ? { sourceUrl: httpUrl(c.sourceUrl) } : {}),
     ...(c.aiMetadata

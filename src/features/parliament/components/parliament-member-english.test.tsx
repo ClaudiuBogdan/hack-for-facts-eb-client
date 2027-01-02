@@ -344,7 +344,7 @@ describe('the member profile in English', () => {
       settled({
         writtenQuestionsTotal: 30,
         writtenQuestions: [
-          { questionId: 'q-1', title: 'Roads', submittedAt: '2026-03-04', status: 'fara_raspuns_inregistrat', sourceUrl: 'https://www.cdep.ro/q/1' },
+          { questionId: 'q-1', kind: 'question', title: 'Roads', submittedAt: '2026-03-04', status: 'fara_raspuns_inregistrat', sourceUrl: 'https://www.cdep.ro/q/1' },
           { questionId: 'q-2', title: 'Schools', status: 'raspuns', aiMetadata: { issueTypes: [], keywords: [], policyDomains: [] } },
           // A question whose page we have not read: neither answered nor unanswered.
           { questionId: 'q-3', title: 'Bridges', submittedAt: '2026-03-05' },
@@ -363,18 +363,26 @@ describe('the member profile in English', () => {
     const questions = render(<MemberIntrebariTab member={formerDeputy} />)
     expect(screen.getByRole('heading', { name: 'Questions and interpellations' })).toBeInTheDocument()
     expect(screen.getByText(/^Showing the latest/u)).toHaveTextContent('Showing the latest 3 of 30 recorded questions and interpellations.')
-    expect(screen.getByText('Submitted 4 March 2026 · No answer recorded')).toBeInTheDocument()
+    expect(screen.getByText('Question · Submitted 4 March 2026 · No answer recorded')).toBeInTheDocument()
     expect(screen.getAllByText('Answer received')).toHaveLength(2)
     expect(screen.getByText('Submitted 5 March 2026')).toBeInTheDocument()
     expect(screen.getAllByText('No answer recorded')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Official source' })).toBeInTheDocument()
     expect(screen.getByText('AI-generated summary')).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
+    profileMock.mockReturnValue(settled({ writtenQuestionsTotal: 30, writtenQuestions: [{ questionId: 'q-4', kind: 'political_declaration', title: 'Rivers', submittedAt: '2026-03-06' }], interestDeclarations: [] }))
+    questions.rerender(<MemberIntrebariTab member={{ ...formerDeputy, chamber: 'senat' }} />)
+    expect(screen.getByText('Political statement · Submitted 6 March 2026')).toBeInTheDocument()
+    expect(screen.getByText(/^Showing the latest/u)).toHaveTextContent('Showing the latest 1 of 30 records: questions, interpellations or political statements.')
+    expect(screen.getByText(/^The questions and interpellations/u)).toHaveTextContent("The questions and interpellations Ion Popescu put to the institutions responsible, and Ion Popescu's political statements.")
+    expect(pageText()).not.toMatch(ROMANIAN)
     questions.unmount()
 
+    profileMock.mockReturnValue(settled({ writtenQuestions: [], interestDeclarations: [{ declarationId: 'd-1', category: 'Interests', registeredAt: '2026-03-04', fileUrl: 'https://www.cdep.ro/d/1.pdf' }] }))
     render(<MemberIntereseTab member={formerDeputy} />)
     expect(screen.getByRole('heading', { name: 'Declarations of interests' })).toBeInTheDocument()
     expect(screen.getByText('Registered 4 March 2026')).toBeInTheDocument()
+    expect(screen.getByText('This page lists the declarations published up to 12 June 2025; since then, the Chamber of Deputies and the Senate no longer have to publish them on their websites.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open the declaration' })).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
   })

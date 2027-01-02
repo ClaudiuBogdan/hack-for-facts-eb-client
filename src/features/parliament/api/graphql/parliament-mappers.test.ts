@@ -226,6 +226,20 @@ describe("mapVoteDetail (golden anchor)", () => {
     expect(mapVoteDetail(goldenVoteDetail)).not.toHaveProperty("tallyMismatch");
   });
 
+  it("marks a vote without published counts, and only such a vote: a published zero is a zero", () => {
+    const withCounts = (pentru: number | null, impotriva: number | null) =>
+      mapVoteDetail({ ...goldenVoteDetail, outcome: null, tallyRelation: null, tally: { ...goldenVoteDetail.tally, pentru, impotriva } } as unknown as Parameters<typeof mapVoteDetail>[0]);
+    expect(withCounts(null, null)).toMatchObject({ tallyMissing: true, outcome: "necunoscut" });
+    expect(withCounts(0, 0)).not.toHaveProperty("tallyMissing");
+    expect(withCounts(0, 12)).not.toHaveProperty("tallyMissing");
+  });
+
+  it("carries the records of one bill, so that a page can count bills and not records", () => {
+    const bill = { billKey: "21740", title: "Un proiect", plxNumber: "264", plxYear: 2024, senateNumber: null, senateYear: null, dossierBillKeys: ["21740", "senat:185-2024"] };
+    const links = mapVoteDetail({ ...goldenVoteDetail, voteLinks: [{ role: "final_adoption", resolutionStatus: "linked", billKey: "21740", bill }] }).billLinks;
+    expect(links[0]?.dossierBillIds).toEqual(["21740", "senat:185-2024"]);
+  });
+
   it("prints a Senate reference with one L, whichever way the API holds the number", () => {
     // The Senate's own record holds "337", the Chamber's record of the same bill "L337".
     const reference = (senateNumber: string) =>
@@ -550,6 +564,9 @@ describe("values the source did not serve", () => {
   it("gives every registration number of a bill, the Senate's with one L", () => {
     expect(mapBillSummary(bill).references).toEqual(["L286/2026"]);
     expect(mapBillSummary({ ...bill, plxNumber: "406", plxYear: 2024, senateNumber: "L337", senateYear: 2024 }).references).toEqual(["PL-x 406/2024", "L337/2024"]);
+    // The API serves the Senate's number as "286" or as "L214": one L is printed either way.
+    expect(mapBillSummary(bill).number).toBe("L 286/2026");
+    expect(mapBillSummary({ ...bill, senateNumber: "L214" }).number).toBe("L 214/2026");
     expect(mapBillSummary({ ...bill, senateYear: null }).references).toBeUndefined();
   });
 

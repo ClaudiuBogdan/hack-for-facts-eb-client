@@ -1,7 +1,8 @@
 import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
-import type { ParliamentVoteBillLink, VoteOutcome } from '@/schemas/parliament'
+import type { ParliamentVoteBillLink, VoteChamber, VoteOutcome } from '@/schemas/parliament'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
+import { billsOfVote } from '../lib/vote-bill-links'
 import { BillVoteRoleBadge } from './bill-vote-role-badge'
 
 /**
@@ -10,7 +11,8 @@ import { BillVoteRoleBadge } from './bill-vote-role-badge'
  * What stood here before was a single unnamed link reading "Vezi proiectul de
  * lege", built from the vote's scalar `billKey`. Two things were wrong with it:
  * it named nothing (the reader had to click to learn which bill), and 1,502
- * divisions link to TWO bills, of which that column shows one.
+ * divisions link to TWO records, of which that column shows one. Nearly always
+ * they are one bill, the Chamber's record and the Senate's: `billsOfVote`.
  *
  * The verdict comes from the edge's role composed with this division's outcome —
  * the badge owns that rule, and it is the same badge the bill page uses, so the
@@ -18,24 +20,28 @@ import { BillVoteRoleBadge } from './bill-vote-role-badge'
  */
 export function VoteRelatedBillsCard({
   links,
+  chamber,
   outcome,
   voteSubject,
 }: {
   readonly links: readonly ParliamentVoteBillLink[]
+  /** The chamber that voted: its record stands for a bill held as two. */
+  readonly chamber: VoteChamber
   readonly outcome: VoteOutcome
   readonly voteSubject?: string
 }) {
-  if (links.length === 0) return null
+  const bills = billsOfVote(links, chamber, voteSubject)
+  if (bills.length === 0) return null
 
   return (
     <div className="mb-6 border border-parliament-border bg-parliament-card px-5 py-4">
       <p className="text-sm text-parliament-muted">
-        {links.length > 1
+        {bills.length > 1
           ? t`Vot asociat mai multor proiecte de lege`
           : t`Vot asociat proiectului de lege`}
       </p>
       <ul className="mt-2 space-y-3">
-        {links.map((link) => (
+        {bills.map((link) => (
           <li
             key={link.billId}
             className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2"

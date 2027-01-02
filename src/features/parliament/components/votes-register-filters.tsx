@@ -8,6 +8,7 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { HubInfoNote } from '@/features/statistics/components/hub/hub-info-note'
 import { useWindowSize } from '@/hooks/useWindowSize'
+import { isDeterministicGraphQLFailure } from '@/lib/graphql/graphql-client'
 import { cn } from '@/lib/utils'
 import type { ParliamentVotesSearch } from '@/schemas/parliament'
 import { MEMBER_VOTE_CHOICES, type MemberVoteChoice, type VoteKind, type VoteSort } from '@/schemas/parliament-search'
@@ -227,6 +228,35 @@ function KindField({ search, change }: { readonly search: ParliamentVotesSearch;
   )
 }
 
+const MISSING_GROUPS: Readonly<Record<VotesRegisterChamber, MessageDescriptor>> = {
+  camera: msg`Grupurile din Camera Deputaților nu au putut fi încărcate.`,
+  senat: msg`Grupurile din Senat nu au putut fi încărcate.`,
+  comun: msg`Grupurile din ședințele comune nu au putut fi încărcate.`,
+}
+
+/**
+ * The chambers whose groups are not in the list, under it and not in it: among the names it would scroll out of sight.
+ * A chamber that is read again makes room for the loading words, so a second failure is announced anew; the button
+ * stays the same one meanwhile, and the keyboard on it.
+ */
+function MissingGroups({ missing, onRetry }: { readonly missing: readonly { readonly chamber: VotesRegisterChamber; readonly reading: boolean }[]; readonly onRetry: (() => void) | undefined }) {
+  const { i18n } = useLingui()
+  const reading = missing.some((each) => each.reading)
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 pt-1.5 text-sm text-muted-foreground">
+      <div role="alert" className="min-w-0">
+        {missing.map((each) => (each.reading ? null : <p key={each.chamber}>{i18n._(MISSING_GROUPS[each.chamber])}</p>))}
+        {reading ? <p>{t`Se încarcă grupurile…`}</p> : null}
+      </div>
+      {onRetry ? (
+        <button type="button" aria-disabled={reading} onClick={() => (reading ? undefined : onRetry())} className={cn(TALL, 'ml-auto shrink-0 font-medium text-foreground underline-offset-4 hover:underline aria-disabled:opacity-50')}>
+          {t`Încearcă din nou`}
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
 /**
  * The groups a position can be asked of, in the votes' own spelling: from the cohesion read of the last six months, as
  * today's panel takes them (the group directory spells some differently, and the filter matches the votes' spelling).
@@ -250,8 +280,16 @@ function GroupField({ search, change }: { readonly search: ParliamentVotesSearch
         .sort((left, right) => left.localeCompare(right, 'ro')),
     [first.data, second.data, third.data],
   )
-  const loading = first.isLoading || second.isLoading || third.isLoading
-  const failed = names.length === 0 && (first.isError || second.isError || third.isError)
+  // „Pending" also holds for a read that waits for the network.
+  const loading = first.isPending || second.isPending || third.isPending
+  const failed = [first, second, third].filter((read) => read.isError && read.data === undefined)
+  // Beside the names that did load, a chamber whose read failed is named, or its groups would seem not to exist.
+  const missing = chamber || names.length === 0 ? [] : ([['camera', first], ['senat', second], ['comun', third]] as const).filter(([, read]) => read.data === undefined && read.errorUpdateCount > 0)
+  const readAgain = (reads: readonly (typeof first)[]) => {
+    const toRead = reads.filter((read) => !isDeterministicGraphQLFailure(read.error))
+    return toRead.length > 0 ? () => toRead.forEach((read) => void read.refetch()) : undefined
+  }
+  const onRetry = readAgain(failed)
   const key = term.trim().toLocaleLowerCase('ro')
   // The group in force is listed even before the names arrive, so it can always be taken off.
   const all = search.grupVot && !names.includes(search.grupVot) ? [search.grupVot, ...names] : names
@@ -278,23 +316,17 @@ function GroupField({ search, change }: { readonly search: ParliamentVotesSearch
             </Toggle>
           )
         })}
-        {shown.length > 0 ? null : loading ? (
+        {loading && (names.length === 0 || shown.length === 0) ? (
           <Notice kind="loading">{t`Se încarcă grupurile…`}</Notice>
-        ) : failed ? (
-          <Notice
-            kind="failed"
-            onRetry={() => {
-              void first.refetch()
-              void second.refetch()
-              void third.refetch()
-            }}
-          >
+        ) : names.length === 0 && failed.length > 0 ? (
+          <Notice kind="failed" {...(onRetry && { onRetry })}>
             {t`Grupurile nu au putut fi încărcate.`}
           </Notice>
-        ) : (
+        ) : shown.length > 0 ? null : (
           <Notice kind="empty">{key ? t`Nimic pentru „${typed}".` : t`Niciun grup cu voturi în ultimele șase luni.`}</Notice>
         )}
       </div>
+      {missing.length > 0 ? <MissingGroups missing={missing.map(([name, read]) => ({ chamber: name, reading: read.isPending }))} onRetry={readAgain(missing.map(([, read]) => read))} /> : null}
       <p className="pt-1.5 text-xs text-muted-foreground">{t`Cea mai frecventă opțiune în grup`}</p>
       <div className="grid grid-cols-2 gap-1">
         {MEMBER_VOTE_CHOICES.map((choice) => {

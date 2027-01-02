@@ -424,6 +424,8 @@ export const ParliamentVoteSummarySchema = z.object({
   outcome: VoteOutcomeSchema,
   outcomeLabel: z.string(),
   tally: ParliamentVoteTallySchema,
+  /** Set when the source published no counts for and against: `tally` then holds zeroes, and the page prints a dash. */
+  tallyMissing: z.boolean().optional(),
   relatedBillId: z.string().optional(),
   /** Exact official cdep.ro / senat.ro vote page, when the source provides one. */
   sourceUrl: z.string().url().optional(),
@@ -479,6 +481,8 @@ export const ParliamentVoteBillLinkSchema = z.object({
   billNumber: z.string().optional(),
   billTitle: z.string().optional(),
   role: z.string().optional(),
+  /** Every record of the same bill, this one included: a vote is linked to each of them. */
+  dossierBillIds: z.array(z.string()).optional(),
 });
 export type ParliamentVoteBillLink = z.infer<
   typeof ParliamentVoteBillLinkSchema
@@ -1284,8 +1288,14 @@ export type MemberSpokenContribution = z.infer<
   typeof MemberSpokenContributionSchema
 >;
 
+/** What an entry of a member's questions list is. The Senate lists its senators' political statements there too. */
+export const MemberQuestionKindSchema = z.enum(["question", "interpellation", "question_or_interpellation", "interpellation_pm", "political_declaration"]);
+export type MemberQuestionKind = z.infer<typeof MemberQuestionKindSchema>;
+
 export const MemberWrittenQuestionSchema = z.object({
   questionId: z.string(),
+  /** Absent for a kind the page has no words for. */
+  kind: MemberQuestionKindSchema.optional(),
   submittedAt: z.string().optional(),
   title: z.string(),
   /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */

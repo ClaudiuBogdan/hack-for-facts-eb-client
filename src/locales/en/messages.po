@@ -4072,6 +4072,10 @@ msgstr "{count, plural, one {Group of # public institution} other {Group of # pu
 msgid "{count, plural, one {Imported # value.} other {Imported # values.}}"
 msgstr "{count, plural, one {Imported # value.} other {Imported # values.}}"
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:88
+msgid "{count, plural, one {înregistrare: întrebare, interpelare sau declarație politică} few {înregistrări: întrebări, interpelări sau declarații politice} other {de înregistrări: întrebări, interpelări sau declarații politice}}"
+msgstr "{count, plural, one {record: question, interpellation or political statement} other {records: questions, interpellations or political statements}}"
+
 #: src/features/ngos/registry/components/registry-county-map.tsx:99
 msgid "{count, plural, one {înregistrare} few {înregistrări} other {de înregistrări}}"
 msgstr "{count, plural, one {entry} other {entries}}"
@@ -7790,6 +7794,10 @@ msgstr "Partially repealed"
 msgid "Abrogate"
 msgstr "Repealed"
 
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:777
+msgid "Absența listei nu înseamnă o comisie fără membri."
+msgstr "A missing list does not mean the committee has no members."
+
 #: src/features/public-investments/components/AbsorptionBar.tsx:17
 #: src/features/public-investments/components/HowToReadData.tsx:66
 #: src/features/public-investments/pages/PublicInvestmentsLandingPage.tsx:136
@@ -10349,6 +10357,10 @@ msgstr "How many voted at the local elections, and the turnout at the presidenti
 msgid "Aici apar cele două tururi, cu candidații și ponderile lor."
 msgstr "The two rounds appear here, with the candidates and their shares."
 
+#: src/features/parliament/components/member-interese-tab.tsx:65
+msgid "Aici apar declarațiile publicate până la 12 iunie 2025; de atunci, Camera Deputaților și Senatul nu mai sunt obligate să le publice pe site-urile lor."
+msgstr "This page lists the declarations published up to 12 June 2025; since then, the Chamber of Deputies and the Senate no longer have to publish them on their websites."
+
 #: src/features/elections/front-door/components/front-door-bands.tsx:131
 msgid "Aici apar mandatele de primar, de consilier local și de consilier județean, pe partide."
 msgstr "The mayors, local councillors and county councillors by party appear here."
@@ -10772,8 +10784,8 @@ msgid "Alegerea {eventKey}"
 msgstr "Election {eventKey}"
 
 #: src/features/parliament/components/member-voting-tab.tsx:195
-msgid "Alegerea individuală a parlamentarului este afișată alături de rezultatul general al divizării. Faceți clic pe un vot pentru detalii complete."
-msgstr "The member's own choice is shown next to the overall result of the vote. Click a vote for full details."
+#~ msgid "Alegerea individuală a parlamentarului este afișată alături de rezultatul general al divizării. Faceți clic pe un vot pentru detalii complete."
+#~ msgstr "The member's own choice is shown next to the overall result of the vote. Click a vote for full details."
 
 #: src/features/elections/catalog/election-edition-page.tsx:75
 msgid "Alegerea nu a fost găsită"
@@ -21945,8 +21957,8 @@ msgid "Componență"
 msgstr "Membership"
 
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:776
-msgid "Componența acestei comisii nu este publicată de sursă. Absența listei nu înseamnă o comisie fără membri."
-msgstr "The source does not publish this committee's membership. A missing list does not mean the committee has no members."
+#~ msgid "Componența acestei comisii nu este publicată de sursă. Absența listei nu înseamnă o comisie fără membri."
+#~ msgstr "The source does not publish this committee's membership. A missing list does not mean the committee has no members."
 
 #: src/features/parliament/components/parliament-group-detail-page.tsx:529
 msgid "Componența este cea a mandatelor active din legislatura {legislature}; mandatele încheiate în timpul legislaturii nu apar în listă, dar voturile lor rămân înregistrate pe profilul fiecărui parlamentar."
@@ -27123,6 +27135,10 @@ msgstr "Declared fiscally inactive"
 #: src/features/private-companies/components/hub/hub-sections.tsx:583
 #~ msgid "Declarate inactive fiscal de ANAF"
 #~ msgstr "Declared fiscally inactive by ANAF"
+
+#: src/features/parliament/components/member-intrebari-tab.tsx:33
+msgid "Declarație politică"
+msgstr "Political statement"
 
 #: src/features/parliament/components/member-interese-tab.tsx:24
 #: src/features/parliament/lib/member-detail-nav.ts:66
@@ -32768,6 +32784,10 @@ msgstr "It belongs to <0/>."
 msgid "face referire la"
 msgstr "refers to"
 
+#: src/features/parliament/components/member-voting-tab.tsx:195
+msgid "Faceți clic pe un vot pentru detalii complete."
+msgstr "Click a vote for full details."
+
 #: src/features/advanced-map-analytics/hooks/use-map-local-snapshots.ts:154
 #: src/features/advanced-map-datasets/hooks/use-advanced-map-dataset-local-snapshots.ts:148
 msgid "Failed to autosave local snapshot"
@@ -37286,6 +37306,18 @@ msgstr "Parliamentary groups"
 msgid "Grupuri parlamentare și parlamentari"
 msgstr "Parliamentary groups and members"
 
+#: src/features/parliament/components/votes-register-filters.tsx:232
+msgid "Grupurile din Camera Deputaților nu au putut fi încărcate."
+msgstr "The Chamber of Deputies' groups could not be loaded."
+
+#: src/features/parliament/components/votes-register-filters.tsx:234
+msgid "Grupurile din ședințele comune nu au putut fi încărcate."
+msgstr "The joint sittings' groups could not be loaded."
+
+#: src/features/parliament/components/votes-register-filters.tsx:233
+msgid "Grupurile din Senat nu au putut fi încărcate."
+msgstr "The Senate's groups could not be loaded."
+
 #: src/features/parliament/components/parliament-members-list-controls.tsx:334
 #: src/features/parliament/components/votes-register-filters.tsx:292
 msgid "Grupurile nu au putut fi încărcate."
@@ -40351,12 +40383,12 @@ msgstr "Initials {initials}"
 #~ msgstr "Introduced in {0}"
 
 #: src/features/parliament/components/bill-detail-hero.tsx:96
-msgid "Inițiat în Camera Deputaților"
-msgstr "Introduced in the Chamber of Deputies"
+#~ msgid "Inițiat în Camera Deputaților"
+#~ msgstr "Introduced in the Chamber of Deputies"
 
 #: src/features/parliament/components/bill-detail-hero.tsx:96
-msgid "Inițiat în Senat"
-msgstr "Introduced in the Senate"
+#~ msgid "Inițiat în Senat"
+#~ msgstr "Introduced in the Senate"
 
 #: src/features/parliament/lib/bill-labels.ts:18
 msgid "Inițiativă a cetățenilor"
@@ -41352,6 +41384,14 @@ msgstr "Financial service activities, except insurance and pension funding"
 #~ msgid "Interoghează ANAF pentru {year}"
 #~ msgstr "Query ANAF for {year}"
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:30
+msgid "Interpelare"
+msgstr "Interpellation"
+
+#: src/features/parliament/components/member-intrebari-tab.tsx:32
+msgid "Interpelare adresată prim-ministrului"
+msgstr "Interpellation to the Prime Minister"
+
 #: src/components/entities/views/ins-stats-view.derived.ts:104
 msgid "Interpret together with birth rate and local age profile; short-term spikes can occur in crisis years."
 msgstr "Interpret together with birth rate and local age profile; short-term spikes can occur in crisis years."
@@ -41593,6 +41633,14 @@ msgstr "between the top two; {0} without a gap in the data"
 msgid "Între timp, o negociere fără anunț"
 msgstr "Meanwhile, a negotiation without a notice"
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:29
+msgid "Întrebare"
+msgstr "Question"
+
+#: src/features/parliament/components/member-intrebari-tab.tsx:31
+msgid "Întrebare sau interpelare"
+msgstr "Question or interpellation"
+
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:554
 msgid "Întrebarea"
 msgstr "The question"
@@ -41653,6 +41701,10 @@ msgstr "The questions could not be loaded"
 #: src/routes/alegeri/analize.tsx:58
 msgid "Întrebările referendumurilor naționale din 1991–2019, răspunsurile, validitatea publicată și prezența, pe județe, din rezultatele oficiale."
 msgstr "The questions of the national referendums of 1991–2019, the answers, the published validity and the turnout, by county, from the official results."
+
+#: src/features/parliament/components/member-intrebari-tab.tsx:49
+msgid "Întrebările și interpelările adresate de {memberName} instituțiilor responsabile și declarațiile sale politice."
+msgstr "The questions and interpellations {memberName} put to the institutions responsible, and {memberName}'s political statements."
 
 #: src/features/parliament/components/member-intrebari-tab.tsx:36
 msgid "Întrebările și interpelările adresate de {memberName} instituțiilor responsabile."
@@ -42866,8 +42918,8 @@ msgid "La o instanță necunoscută"
 msgstr "At an unknown court"
 
 #: src/features/parliament/lib/bill-labels.ts:33
-msgid "La Președinte"
-msgstr "With the President"
+#~ msgid "La Președinte"
+#~ msgstr "With the President"
 
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:166
 #~ msgid "La primul furnizor"
@@ -45112,8 +45164,8 @@ msgstr "Locality options"
 
 #: src/features/parliament/components/bill-detail-skeleton.tsx:143
 #: src/features/parliament/components/bill-details-tab.tsx:251
-msgid "Localizare"
-msgstr "Location"
+#~ msgid "Localizare"
+#~ msgstr "Location"
 
 #: src/features/procurement/lib/caveat-text.ts:44
 msgid "location"
@@ -50787,6 +50839,10 @@ msgstr "We could not find this act"
 #~ msgid "Nu am găsit cauze publicabile pentru aceste filtre"
 #~ msgstr "Nu am găsit cauze publicabile pentru aceste filtre"
 
+#: src/features/parliament/components/member-interese-tab.tsx:107
+msgid "Nu am găsit declarații ale acestui parlamentar în datele noastre."
+msgstr "We found no declarations by this member in our data."
+
 #: src/features/parliament/components/parliament-not-found-page.tsx:152
 #~ msgid "Nu am găsit divizarea „{voteId}\". Verifică linkul sau revino la lista de voturi."
 #~ msgstr "We could not find division “{voteId}”. Check the link or return to the list of votes."
@@ -51566,8 +51622,8 @@ msgstr "No data for this combination"
 #~ msgstr "Nu exista date pentru servicii"
 
 #: src/features/parliament/components/member-interese-tab.tsx:104
-msgid "Nu există declarații publicate pentru acest parlamentar."
-msgstr "No declarations are published for this member."
+#~ msgid "Nu există declarații publicate pentru acest parlamentar."
+#~ msgstr "No declarations are published for this member."
 
 #: src/features/parliament/components/bill-documents-tab.tsx:20
 msgid "Nu există documente publicate pentru acest proiect."

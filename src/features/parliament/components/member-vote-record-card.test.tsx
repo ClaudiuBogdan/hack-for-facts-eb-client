@@ -32,4 +32,16 @@ describe('MemberVoteRecordCard', () => {
     expect(screen.getByText('Poziție neclară')).toBeInTheDocument()
     expect(screen.queryByText('Fără vot')).not.toBeInTheDocument()
   })
+
+  it.each([
+    ['pentru', 'Pentru', 'thumbs-up'],
+    ['impotriva', 'Împotrivă', 'thumbs-down'],
+    ['abtinere', 'Abținere', null],
+    ['nu_a_votat', 'Nu a votat', null],
+  ] as const)('marks only a vote for or against with a thumb (%s)', (choice, words, thumb) => {
+    const { container } = render(<MemberVoteRecordCard {...base} positionStatus="confirmed" choice={choice} />)
+    const cell = screen.getByText(words).parentElement
+    expect(cell?.querySelectorAll('svg')).toHaveLength(thumb ? 1 : 0)
+    if (thumb) expect(container.querySelector(`svg.lucide-${thumb}`)).toBeInTheDocument()
+  })
 })

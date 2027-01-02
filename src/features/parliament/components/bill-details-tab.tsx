@@ -15,7 +15,6 @@ import {
 import {
   getBillCurrentStageLabel,
   getBillInitiatorDepartmentLabel,
-  getBillLocationLabel,
   getBillTypeLabel,
 } from '../lib/bill-labels'
 import {
@@ -248,16 +247,14 @@ export function BillDetailsTab({ bill }: Props) {
           </div>
           <div className="px-5 py-4">
             <p className="text-sm font-bold text-parliament-fg">
-              {t`Localizare`}
-            </p>
-            <p className="mt-2 text-base text-parliament-muted">
-              {getBillLocationLabel(bill.currentLocation)}
-            </p>
-            <p className="mt-3 text-sm text-parliament-muted">
               {getBillTypeLabel(bill.billType)}
-              {/* A bill the source dated nowhere has no date: nothing is printed (never a made-up one). */}
-              {updated ? <> · {t`Actualizat ${updated}`}</> : null}
             </p>
+            {/* A bill the source dated nowhere has no date: nothing is printed (never a made-up one). */}
+            {updated ? (
+              <p className="mt-2 text-base text-parliament-muted">
+                {t`Actualizat ${updated}`}
+              </p>
+            ) : null}
             {/* The other end of the timeline. Held since acquisition on 20,747
                 bills and never shown until now; with the update date it bounds
                 how long the bill has actually been in play. */}

@@ -89,6 +89,7 @@ export function VoteDetailContent({
         {detail.billLinks.length > 0 ? (
           <VoteRelatedBillsCard
             links={detail.billLinks}
+            chamber={detail.chamber}
             outcome={detail.outcome}
             voteSubject={detail.voteSubject}
           />
@@ -147,6 +148,7 @@ export function VoteDetailContent({
             groupColors={groupColors}
             pentruTotal={detail.tally.pentru}
             impotrivaTotal={detail.tally.impotriva}
+            totalsMissing={detail.tallyMissing}
             onDownloadResults={() => {
               downloadCsv(
                 `${detail.voteId}.csv`,

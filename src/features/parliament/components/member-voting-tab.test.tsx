@@ -178,6 +178,15 @@ describe('member voting tab — a failed read is not an empty voting record', ()
   })
 })
 
+describe('member voting tab — the line over the votes', () => {
+  it('promises no result of the vote, which the list does not show', () => {
+    useParliamentMemberVotingHistory.mockReturnValue({ ...idle, data: { pages: [{ votes: [], total: 0 }] } })
+    render(<MemberVotingTab member={member} search={{}} />)
+    expect(screen.getByText('Faceți clic pe un vot pentru detalii complete.')).toBeInTheDocument()
+    expect(screen.queryByText(/rezultatul general/u)).not.toBeInTheDocument()
+  })
+})
+
 describe('member voting tab — an anonymous visitor reads the first page only', () => {
   const firstPage = {
     ...idle,

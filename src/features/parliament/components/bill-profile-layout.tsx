@@ -20,8 +20,8 @@ type Props = {
 
 /**
  * Full shell for bill detail pages: the way back (owner, 9 Dec 2026: „Acasă / Parlament / Proiecte / <number>" in
- * place of the dark header), the hero with the bill's title as the page's one h1, then the tabs. The originating
- * chamber, the header's badge, is in the hero („Inițiat în …").
+ * place of the dark header), the hero with the bill's title as the page's one h1 and the bill's numbers, then the
+ * tabs.
  */
 export function BillProfileLayout({ bill, activeTab, children }: Props) {
   return (
