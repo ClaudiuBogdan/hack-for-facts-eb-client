@@ -1,8 +1,12 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { registryNumberFromPath, registryNumberToPath } from '@/features/ngos/lib/ngo-address'
 import { buildNgoProfileHead } from '@/features/ngos/organization/head'
+import { createLogger } from '@/lib/logger'
+import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread } from '@/lib/ssr/page-response'
 import { parseNgoProfileSearch } from '@/schemas/ngos'
+
+const logger = createLogger('ngo-registry-profile-route')
 
 /**
  * `/ngos/registry/$number` — the profile of an organisation by its registry
@@ -11,9 +15,9 @@ import { parseNgoProfileSearch } from '@/schemas/ngos'
  * platform admits a CUI for answers with a 301 to `/ngos/$cui`; one without
  * is drawn here and indexed. A number the registry gives to several
  * organisations lists them, unindexed, for the reader to choose; one the
- * current export does not hold is not found. On the server a read past the
- * deadline of a company's page is a 503 the browser reads again
- * (`markRecordUnread`).
+ * current export does not hold is not found. On the server a read that failed,
+ * or is past the deadline of a company's page, is a 503 the browser reads
+ * again (`markRecordUnread`).
  */
 export const Route = createFileRoute('/ngos/registry/$number')({
   validateSearch: parseNgoProfileSearch,
@@ -26,8 +30,13 @@ export const Route = createFileRoute('/ngos/registry/$number')({
       import('@/features/ngos/organization/api'),
       import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
     ])
-    const outcome = await settleWithinDeadline(fetchNgoRegistryProfile(registryNumber, { signal: abortController.signal }), createEntityPageSsrDeadline())
-    if (outcome.status === 'timed-out') return markRecordUnread()
+    const outcome = await settleWithinDeadline(fetchNgoRegistryProfile(registryNumber, { signal: abortController.signal }), createEntityPageSsrDeadline()).catch((error: Error) => {
+      // In the browser there is nothing left to read it again: the error page offers to.
+      if (!shouldBlockLoaderForSsr()) throw error
+      logger.error('NGO registry profile loader failed', {}, error)
+      return { status: 'unavailable' } as const
+    })
+    if (outcome.status !== 'resolved') return markRecordUnread()
     const read = outcome.value
     if (!read) throw notFound()
     if (read.status === 'resolved' && read.organization.cui) {

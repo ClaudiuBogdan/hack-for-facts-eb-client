@@ -4,6 +4,9 @@ import { FUNKY, FUNKY_STATEMENTS } from '@/features/ngos/organization/test/fixtu
 const api = vi.hoisted(() => ({ fetchNgoOrganization: vi.fn(), fetchNgoStatements: vi.fn() }))
 vi.mock('@/features/ngos/organization/api', () => api)
 vi.mock('@/features/ngos/organization/head', () => ({ buildNgoProfileHead: vi.fn(() => ({})) }))
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: Record<string, unknown>) => ({ ...options, options }),
   notFound: (options?: Record<string, unknown>) => ({ notFound: true, ...options }),
@@ -16,6 +19,16 @@ const load = async (cui: string) => {
   return Route.options.loader({ params: { cui }, abortController: new AbortController() })
 }
 const settled = (promise: Promise<unknown>) => promise.then((value) => ({ value }), (error: unknown) => ({ error }))
+/** Runs `body` with `globalThis.window` removed: the loader takes its server branch. */
+async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
+  const realWindow = globalThis.window
+  Reflect.deleteProperty(globalThis, 'window')
+  try {
+    return await body()
+  } finally {
+    Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
+  }
+}
 
 describe('the NGO profile route’s loader', () => {
   it('reads the profile, its purpose with it, and the statements at once and hands them over', async () => {
@@ -34,7 +47,7 @@ describe('the NGO profile route’s loader', () => {
     expect(await settled(load('123'))).toEqual({ error: { notFound: true } })
   })
 
-  it('keeps the page when the statements fail, and fails it when the profile does', async () => {
+  it('in the browser, keeps the page when the statements fail, and fails it when the profile does', async () => {
     api.fetchNgoOrganization.mockResolvedValueOnce(FUNKY)
     api.fetchNgoStatements.mockRejectedValueOnce(new Error('502'))
     expect(await load('30339344')).toMatchObject({ statementsRead: { status: 'failed' } })
@@ -45,16 +58,21 @@ describe('the NGO profile route’s loader', () => {
 
   it('on the server, keeps the page when only the statements are late, as when they fail', async () => {
     vi.stubEnv('ENTITY_PAGE_SSR_DEADLINE_MS', '50')
-    const realWindow = globalThis.window
-    Reflect.deleteProperty(globalThis, 'window')
     try {
       api.fetchNgoOrganization.mockResolvedValueOnce(FUNKY)
       api.fetchNgoStatements.mockReturnValueOnce(new Promise(() => undefined))
-      expect(await load('30339344')).toEqual({ organization: FUNKY, statementsRead: { status: 'failed' } })
+      expect(await asServerRender(() => load('30339344'))).toEqual({ organization: FUNKY, statementsRead: { status: 'failed' } })
+      expect(setResponseStatus).not.toHaveBeenCalled()
     } finally {
-      Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
       vi.unstubAllEnvs()
     }
+  })
+
+  it('on the server, marks a profile that fails as unread and answers 503', async () => {
+    api.fetchNgoOrganization.mockRejectedValueOnce(new Error('the API is away'))
+    api.fetchNgoStatements.mockRejectedValueOnce(new Error('the API is away'))
+    expect(await asServerRender(() => load('30339344'))).toEqual({ recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
   })
 
   it('lets a navigation’s abort through the statements read', async () => {
