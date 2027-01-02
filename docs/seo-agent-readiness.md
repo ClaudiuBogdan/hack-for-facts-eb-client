@@ -151,8 +151,8 @@ buildRouteHead({
     queries (the lead act by the page's rule, `finderResolverAnswer`) and the act list's cache entry
     (`finderBrowseQueryKey`). At most 25 rows, provisions with their `?doc=&nod=` links. A question in
     flight or a faded previous answer is `loading`; a filtered list returns its first page only.
-  - `/legislation/acts/$actId`: `get_legal_act` and `get_act_provision`, registered by the reading
-    layout (`useLegalActAgentTools`). The `?doc=` state (`own`, `resolving`, `refused`), the text and the
+  - `/legislation/acts/$actId`: `get_legal_act` and, on an act that may be quoted (`quotable`),
+    `get_act_provision`, registered by the reading layout (`useLegalActAgentTools`). The `?doc=` state (`own`, `resolving`, `refused`), the text and the
     contents states come from the layout, so another edition is never read in place of the one asked
     for. A provision's words are read from the rendered text (`#reader-content`, `tldf-{path}`), the
     Portal's notes left out, cut after 2,000 characters; a part of a long text not loaded yet has `text: null`.
