@@ -10,6 +10,9 @@ import {
 } from '../mocks/fixtures/legal-act-detail'
 import { LegalActPage } from './legal-act-page'
 
+// It asks the router itself, which has only stand-ins here.
+vi.mock('../hooks/use-left-at-start', () => ({ useLeftAtStart: () => false }))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   // The real module under the stand-ins: the contents' links are written by the app's own search serializer.
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),

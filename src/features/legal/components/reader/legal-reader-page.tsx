@@ -55,6 +55,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useLegalActAgentTools } from '../../agent/use-legal-act-agent-tools'
 import { fetchLegalRender } from '../../api/legal-render-api'
 import { useAwayFromHead } from '../../hooks/use-away-from-head'
+import { useLeftAtStart } from '../../hooks/use-left-at-start'
 import { useLegalOutline } from '../../hooks/use-legal-outline'
 import { legalRenderQueryKey, useLegalRender } from '../../hooks/use-legal-render'
 import { useLegalResolveDocument } from '../../hooks/use-legal-resolve-document'
@@ -278,26 +279,33 @@ export function ActReadingLayout({
   // DOCUMENT and nod: the same nod on a different `?doc=` is a new scroll,
   // and there is no separate reset effect to erase a fresh landing.
   const scrollIntentKey = `${documentId ?? ''}::${targetNod ?? ''}`
-  // Back to a text whose place is held (`TEXT_HEIGHTS`): the router has put the reader where they left, and the provision
+  // Back to a text whose place is held (`TEXT_HEIGHTS`): the router puts the reader where they left, and the provision
   // this opening's address names does not pull them away when the text comes. A link to it opens at the top, and lands.
+  // A reader who left at the very start (`useLeftAtStart`) needs no place held, of any text.
   // The page stays mounted from one act or version to the next, so each document opened is asked about, before its own
-  // height is kept. While an old page id is looked up no place is held: that opening lands. (A text drawn at once from
-  // the cache, legacy only, comes before the router's move, which then has the last word.)
-  const reopenedAtRef = useRef<string | null>(null)
+  // height is kept. While an old page id is looked up no place is held: only a return to the start is then known. (A text
+  // drawn at once from the cache, legacy only, comes before the router's move, which then has the last word.)
+  const anchorPath = nodResolution?.entry.path ?? targetNod
+  const leftAtStart = useLeftAtStart(
+    scrollIntentKey,
+    () => render.isSuccess && targetNod !== undefined && anchorPath !== undefined && nodTargetOf(targetNod, anchorPath) !== null,
+  )
+  const reopenedRef = useRef<{ readonly intent: string; readonly atStart: boolean } | null>(null)
   const openedRef = useRef<string | null | undefined>(undefined)
   useLayoutEffect(() => {
     const before = openedRef.current
     const lookup = lookupOf(act.actId, probeId)
     openedRef.current = probePending ? lookup : documentId
     if (before === openedRef.current) return
-    reopenedAtRef.current = documentId !== null && before !== lookup && TEXT_HEIGHTS.has(documentId) ? scrollIntentKey : null
-  }, [act.actId, documentId, probeId, probePending, scrollIntentKey])
+    const held = documentId !== null && before !== lookup && TEXT_HEIGHTS.has(documentId)
+    reopenedRef.current = leftAtStart || held ? { intent: scrollIntentKey, atStart: leftAtStart } : null
+  }, [act.actId, documentId, leftAtStart, probeId, probePending, scrollIntentKey])
   useEffect(() => {
-    const anchorPath = nodResolution?.entry.path ?? targetNod
-    const returned = render.isSuccess && reopenedAtRef.current === scrollIntentKey && window.scrollY > 0
+    const reopened = reopenedRef.current
+    const returned = render.isSuccess && reopened?.intent === scrollIntentKey && (reopened.atStart || window.scrollY > 0)
     const found = targetNod !== undefined && anchorPath !== undefined && nodTargetOf(targetNod, anchorPath) !== null
     // A provision that only the contents can place is found when they come: a return stands until then.
-    if (render.isSuccess && (found || !returned)) reopenedAtRef.current = null
+    if (render.isSuccess && (found || !returned)) reopenedRef.current = null
     if (targetNod === undefined || anchorPath === undefined) return
     if (scrolledForRef.current === scrollIntentKey) return
     if (returned) {
@@ -309,7 +317,7 @@ export function ActReadingLayout({
       setActivePath(anchorPath)
       setNodMissed(false)
     }
-  }, [scrollIntentKey, targetNod, nodResolution, domVersion, render.isSuccess])
+  }, [anchorPath, scrollIntentKey, targetNod, nodResolution, domVersion, render.isSuccess])
 
   // An unresolvable nod is an honest notice, never a guessed scroll — but
   // only once the page can actually judge: outline answered, text actually
@@ -371,7 +379,7 @@ export function ActReadingLayout({
       })
       // Same-nod reselection still deserves a scroll, also while the text of a return is awaited.
       scrolledForRef.current = null
-      reopenedAtRef.current = null
+      reopenedRef.current = null
       // The branch chosen opens at once; the place is lit only once the reader is there. A provision whose part of
       // the text has not loaded is reached (and lit) by the landing above when it arrives, and one that never
       // arrives is never named as the place (Codex review, round 2).
@@ -510,7 +518,7 @@ export function ActReadingLayout({
     if (!render.isError) return
     onMasthead?.(null)
     scrolledForRef.current = null
-    reopenedAtRef.current = null
+    reopenedRef.current = null
   }, [render.isError, onMasthead])
   // The height follows the text when a note opens or a phone is turned. Before the paint, so that the place of the next
   // document asked for is never measured as this one's.

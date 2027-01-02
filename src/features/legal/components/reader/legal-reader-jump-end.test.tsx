@@ -25,6 +25,9 @@ import { ActReadingLayout } from './legal-reader-page'
 import type { LegalRenderData } from '../../lib/tldf/schemas'
 import type { ReactNode } from 'react'
 
+// It asks the router itself, which has only stand-ins here.
+vi.mock('../../hooks/use-left-at-start', () => ({ useLeftAtStart: () => false }))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useRouterState: ({ select }: { readonly select: (state: unknown) => unknown }) =>

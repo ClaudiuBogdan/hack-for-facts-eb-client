@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchLegalRender } from '../api/legal-render-api'
 import type { LegalRenderData } from '../lib/tldf/schemas'
@@ -66,7 +67,13 @@ export function useLegalRender(
     ...(legalV2 && { refetchOnMount: 'always' as const }),
     retry: false,
   })
-  if (isError && fetchStatus === 'idle') return { isSuccess: false, isError: true, isLoading: false, data: undefined, error, refetch }
+  // A sign-in gives up every read in flight (`applyAuthScopeChange`), and does not ask again for a public answer it still
+  // holds: here an earlier opening's, which this one may not use.
+  const givenUp = legalV2 && documentId !== null && data !== undefined && !isFetchedAfterMount && fetchStatus === 'idle'
+  useEffect(() => {
+    if (givenUp) void refetch()
+  }, [givenUp, refetch])
+  if (isError && fetchStatus === 'idle' && !givenUp) return { isSuccess: false, isError: true, isLoading: false, data: undefined, error, refetch }
   // Asked again after a failure, the read is awaited like a first one, also while the browser is offline.
   if (isError || data === undefined || (legalV2 && !isFetchedAfterMount)) return { isSuccess: false, isError: false, isLoading: documentId !== null, data: undefined, error: null, refetch }
   return { isSuccess: true, isError: false, isLoading: false, data, error: null, refetch }
