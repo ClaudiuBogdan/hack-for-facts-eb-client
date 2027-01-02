@@ -2,6 +2,7 @@ import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { msg } from '@lingui/core/macro'
 import type { I18n } from '@lingui/core'
 import { buildRouteHead, clampDescription, type SeoLocale } from '@/lib/page-head'
+import { generateHash } from '@/lib/utils'
 import { flattenMarkdownLine } from '../components/map-viewer-markdown-line'
 
 /**
@@ -76,7 +77,8 @@ export function buildPublicMapHead({
 }) {
   const image = new URL(`${publicMapPath(publicId)}/share-image`, siteUrl)
   if (locale === 'en') image.searchParams.set('lang', 'en')
-  if (head.snapshotId) image.searchParams.set('v', head.snapshotId)
+  // What the picture shows: the saved version, and the title, which a rename changes without a new version.
+  if (head.snapshotId) image.searchParams.set('v', `${head.snapshotId}.${generateHash(head.title)}`)
   image.searchParams.set('iv', String(SHARE_IMAGE_VERSIONS.map))
   return buildRouteHead({
     image: { url: image.href, alt: publicMapDocumentTitle(head.title, translator), width: 1200, height: 630 },
