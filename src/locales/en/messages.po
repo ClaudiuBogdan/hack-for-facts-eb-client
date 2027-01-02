@@ -3849,12 +3849,12 @@ msgid "{count, plural, one {# comisie} few {# comisii} other {# de comisii}}"
 msgstr "{count, plural, one {# committee} other {# committees}}"
 
 #: src/features/private-companies/lib/public-money-display.ts:88
-msgid "{count, plural, one {# commitment} few {# commitments} other {# commitments}}"
-msgstr "{count, plural, one {# commitment} few {# commitments} other {# commitments}}"
+#~ msgid "{count, plural, one {# commitment} few {# commitments} other {# commitments}}"
+#~ msgstr "{count, plural, one {# commitment} few {# commitments} other {# commitments}}"
 
 #: src/features/private-companies/lib/public-money-display.ts:84
-msgid "{count, plural, one {# contract} few {# contracts} other {# contracts}}"
-msgstr "{count, plural, one {# contract} few {# contracts} other {# contracts}}"
+#~ msgid "{count, plural, one {# contract} few {# contracts} other {# contracts}}"
+#~ msgstr "{count, plural, one {# contract} few {# contracts} other {# contracts}}"
 
 #: src/features/justice/lib/echr-text.ts:59
 msgid "{count, plural, one {# decizie} few {# decizii} other {# de decizii}}"
@@ -3949,8 +3949,8 @@ msgid "{count, plural, one {# parte} few {# părți} other {# de părți}}"
 msgstr "{count, plural, one {# party} other {# parties}}"
 
 #: src/features/private-companies/lib/public-money-display.ts:86
-msgid "{count, plural, one {# payment} few {# payments} other {# payments}}"
-msgstr "{count, plural, one {# payment} few {# payments} other {# payments}}"
+#~ msgid "{count, plural, one {# payment} few {# payments} other {# payments}}"
+#~ msgstr "{count, plural, one {# payment} few {# payments} other {# payments}}"
 
 #: src/features/eurostat/explorer/comparison/evolution.tsx:125
 msgid "{count, plural, one {# perioadă cu ambele valori} few {# perioade cu ambele valori} other {# de perioade cu ambele valori}}"
@@ -3973,12 +3973,12 @@ msgid "{count, plural, one {# punct} few {# puncte} other {# de puncte}}"
 msgstr "{count, plural, one {# item} other {# items}}"
 
 #: src/features/private-companies/lib/public-money-display.ts:82
-msgid "{count, plural, one {# purchase} few {# purchases} other {# purchases}}"
-msgstr "{count, plural, one {# purchase} few {# purchases} other {# purchases}}"
+#~ msgid "{count, plural, one {# purchase} few {# purchases} other {# purchases}}"
+#~ msgstr "{count, plural, one {# purchase} few {# purchases} other {# purchases}}"
 
 #: src/features/private-companies/lib/public-money-display.ts:90
-msgid "{count, plural, one {# record} few {# records} other {# records}}"
-msgstr "{count, plural, one {# record} few {# records} other {# records}}"
+#~ msgid "{count, plural, one {# record} few {# records} other {# records}}"
+#~ msgstr "{count, plural, one {# record} few {# records} other {# records}}"
 
 #: src/features/advanced-map-datasets/components/series-page.tsx:743
 msgid "{count, plural, one {# row} other {# rows}}"
@@ -14919,8 +14919,8 @@ msgid "Budget draft publication date"
 msgstr "Budget draft publication date"
 
 #: src/features/private-companies/lib/public-money-display.ts:68
-msgid "Budget execution"
-msgstr "Budget execution"
+#~ msgid "Budget execution"
+#~ msgstr "Budget execution"
 
 #: src/features/challenges/components/hub/QuickResourcesPreview.tsx:182
 msgid "Budget guides, request templates, and more."
@@ -29359,8 +29359,8 @@ msgid "direct acquisitions"
 msgstr "direct acquisitions"
 
 #: src/features/private-companies/lib/public-money-display.ts:60
-msgid "Direct acquisitions"
-msgstr "Direct acquisitions"
+#~ msgid "Direct acquisitions"
+#~ msgstr "Direct acquisitions"
 
 #: src/features/procurement/components/procurement-da-window-notice.tsx:54
 #~ msgid "Direct acquisitions are shown for the last 12 months (<0>{from} – {to}</0>)."
@@ -54094,8 +54094,8 @@ msgid "Other periodicity"
 msgstr "Other periodicity"
 
 #: src/features/private-companies/lib/public-money-display.ts:70
-msgid "Other public flows"
-msgstr "Other public flows"
+#~ msgid "Other public flows"
+#~ msgstr "Other public flows"
 
 #: src/features/campaigns/buget/components/interactive/BudgetPublicationDate.tsx:29
 #: src/features/campaigns/buget/components/interactive/BudgetPublicationDate.tsx:48
@@ -56820,16 +56820,16 @@ msgid "PNRR"
 msgstr "PNRR"
 
 #: src/features/private-companies/lib/public-money-display.ts:66
-msgid "PNRR commitments"
-msgstr "PNRR commitments"
+#~ msgid "PNRR commitments"
+#~ msgstr "PNRR commitments"
 
 #: src/components/footer/AppFooter.tsx:142
 #~ msgid "PNRR data source: Ministry of Investments and European Projects (MIPE). See the official dashboard:"
 #~ msgstr "PNRR data source: Ministry of Investments and European Projects (MIPE). See the official dashboard:"
 
 #: src/features/private-companies/lib/public-money-display.ts:64
-msgid "PNRR payments"
-msgstr "PNRR payments"
+#~ msgid "PNRR payments"
+#~ msgstr "PNRR payments"
 
 #: src/features/private-companies/agent/company-markdown.ts:179
 #: src/features/private-companies/agent/company-markdown.ts:180
@@ -59647,8 +59647,8 @@ msgstr "Public maps can use only unlisted or public datasets. Update visibility 
 #~ msgstr "Public procurement"
 
 #: src/features/private-companies/lib/public-money-display.ts:62
-msgid "Public procurement contracts"
-msgstr "Public procurement contracts"
+#~ msgid "Public procurement contracts"
+#~ msgstr "Public procurement contracts"
 
 #: src/components/entities/views/ContractsView.tsx:33
 #~ msgid "Public procurement for this institution — contracts, direct acquisitions, suppliers, and CPV categories from SEAP and e-licitatie."

@@ -2699,19 +2699,20 @@ it: „yes, delete".
 
   The explorer's own tests went with its code. Where a removed test also
   covered live code, its cases moved to a live reader:
-  - `mapLanding`'s cases (the awarded-value sum, null when either block
-    abstains; names in ranking rows; the served ranking basis) now go
-    through `mapAuthoritySlice`;
-  - the batched party names through `fetchCpvCategoryPageLive`;
-  - the money-order request through the institution slice;
+  - `mapLanding`'s cases (a block that abstains is null alone; names in
+    ranking rows; the served ranking basis) now go through
+    `mapGrainAnalytics`, which keeps each family's amounts apart;
+  - the batched party names through a firm's direct purchases;
+  - the money-order request through a firm's direct purchases;
   - the explorer parser's defaults, which the redirects read, have their
     own test.
 - **What stays.**
   - The explorer's URL parser (`parseProcurementHubSearch`), which the
     redirects read old links with.
-  - The shared pieces the category page, the entity page's authority slice,
-    the detail pages and the company profile still use.
-  - The record search (`useProcurementSearch`).
+  - The shared pieces the detail pages and the company profile still use.
+  - The record search (`useProcurementSearch`), the supplier record list and
+    the institution slice went on 2 January 2027, with their queries, filters
+    and schemas: nothing called them any more.
   - The ranking cards, the monthly chart, the record card and what only they
     used went on 30 December 2026: no page reached them any more.
 - **Found no longer anywhere.** The buyer map (the region, county and
@@ -3706,8 +3707,8 @@ such a change, because it purges only on a key move. **Root ruling 2026-11-22 un
   - Hydrated seeds and loader seeds (`initialData`) keep the seed rule: no read on mount. They are untouched until
     a page shows them, and go when it is left.
   - A query read ahead (a route prefetch) and never shown still goes 30 s later.
-  - Two legacy hooks (`use-procurement-data.ts`: the search list and the supplier records) read DA rows without
-    the marker. No DA route uses them now.
+  - The two legacy hooks that read DA rows without the marker (the search list and the supplier records) went on
+    2 January 2027.
 - **(c) An open page** keeps showing the response it read; a refetch on focus or reconnect reads it again. This is
   an accepted bound.
 

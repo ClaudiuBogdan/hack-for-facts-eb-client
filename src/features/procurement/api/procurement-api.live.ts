@@ -5,58 +5,23 @@
  *
  * Contract: the running redesign endpoint at `/api/v1/graphql`. Procurement is
  * live-only: failures surface to the caller and are never replaced by fixtures.
- *
- * Fields with no live backing are served as clearly-empty values by the
- * mappers (`crossDomain: null`, `perLotWinners`/`ted` only when the server
- * sends them) — documented gaps, never fabrication.
  */
 import { isNaturalPersonKey } from '../lib/withheld-party'
-import type {
-  AuthorityProcurementSlice,
-  ProcurementRecordSummary,
-  ProcurementGrainAnalytics,
-  ProcurementSearchPage,
-  SupplierRecordsPage,
-} from '@/schemas/procurement'
-import type { ProcurementSearchState } from '@/schemas/procurement-search'
+import type { ProcurementGrainAnalytics } from '@/schemas/procurement'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { createServerMemo } from '@/lib/ssr/server-memo'
 import {
   PROCUREMENT_AGGREGATES_QUERY,
-  PROCUREMENT_CONTRACTS_QUERY,
   PROCUREMENT_CPV_DIVISIONS_QUERY,
-  PROCUREMENT_DIRECT_ACQUISITIONS_QUERY,
-  PROCUREMENT_MODIFICATIONS_QUERY,
   PROCUREMENT_PARTY_NAMES_QUERY,
-  PROCUREMENT_PROCEDURES_QUERY,
-  PROCUREMENT_SUPPLIER_RECORDS_QUERY,
   procurementAggregatesResponseSchema,
-  procurementContractsResponseSchema,
   procurementCpvDivisionsResponseSchema,
-  procurementDirectAcquisitionsResponseSchema,
-  procurementModificationsResponseSchema,
   procurementPartyNamesResponseSchema,
-  procurementProceduresResponseSchema,
-  procurementSupplierRecordsResponseSchema,
   type RawProcurementCpvDivision,
   type RawProcurementAggregates,
 } from './graphql/procurement-queries'
+import { mapGrainAnalytics } from './graphql/procurement-mappers'
 import {
-  mapAuthoritySlice,
-  mapContract,
-  mapDirectAcquisition,
-  mapModification,
-  mapProcedure,
-  mapSearchPage,
-  mapGrainAnalytics,
-  mapSupplierRecords,
-} from './graphql/procurement-mappers'
-import {
-  buildContractsFilter,
-  buildDirectAcquisitionsFilter,
-  buildModificationsFilter,
-  buildProceduresFilter,
-  buildProcurementSort,
   buildScopeFilter,
   type ProcurementScopeFilterInput,
 } from './graphql/procurement-filters'
@@ -65,13 +30,11 @@ import {
 } from './procurement-reference-api'
 
 /**
- * Rows per aggregate ranking on the category page and the institution and
- * firm slices (server cap is 100): a compact top-10, never padded with mock
- * rows (B1, 2026-07). Deeper rankings are the analytics page's.
+ * Rows per aggregate ranking of a firm's direct purchases (server cap is
+ * 100): a compact top-10, never padded with mock rows (B1, 2026-07). Deeper
+ * rankings are the analytics page's.
  */
 const TOP_N = 10
-/** Supplier "load more" connection page size. */
-const SUPPLIER_RECORDS_PAGE_SIZE = 20
 
 // ── shared reference caches ─────────────────────────────────────────────────
 
@@ -132,9 +95,7 @@ function rememberPartyName(cacheKey: string, name: string | null, now: number): 
 async function loadAggregates(
   scope: ProcurementScopeFilterInput,
   options: {
-    readonly includeAuthorities?: boolean
     readonly includeSuppliers?: boolean
-    readonly includeCategories?: boolean
     readonly rankBy?: 'count' | 'value'
     readonly signal?: AbortSignal
     /** D6: the newest disclosure key when the codes in the scope were read (`graphqlQuery`'s `disclosureSeen`). */
@@ -147,9 +108,9 @@ async function loadAggregates(
       scope,
       topN: TOP_N,
       rankBy: options.rankBy ?? 'count',
-      includeAuthorities: options.includeAuthorities ?? true,
+      includeAuthorities: true,
       includeSuppliers: options.includeSuppliers ?? true,
-      includeCategories: options.includeCategories ?? true,
+      includeCategories: true,
     },
     { operationName: 'ProcurementAggregates', ...(options.signal ? { signal: options.signal } : {}), ...(options.disclosureSeen !== undefined ? { disclosureSeen: options.disclosureSeen } : {}) },
   )
@@ -252,152 +213,6 @@ async function loadPartyNames(
   return names
 }
 
-// ── search ──────────────────────────────────────────────────────────────────
-
-type SearchPageResult = {
-  records: ProcurementRecordSummary[]
-  total: number | null
-  provenance?: { engine: string; asOf: string | null } | null
-  facets?: ReadonlyArray<{
-    dimension: string
-    otherCount: number
-    buckets: ReadonlyArray<{ key: string; count: number }>
-  }>
-  highlights?: ReadonlyArray<{
-    id: string
-    title?: string | null
-    authorityName?: string | null
-    supplierName?: string | null
-  }>
-}
-
-/**
- * Result-set facets requested with every engine-served page: how the CURRENT
- * result set splits by territory, status and value quality. Cheap (one
- * aggregation pass over the same filtered set) and per-grain validated by the
- * server, which rejects a dimension the grain does not carry.
- */
-const SEARCH_FACETS_BY_GRAIN: Readonly<Record<string, readonly string[]>> = {
-  procedures: ['buyerCounty', 'status', 'valueState'],
-  contracts: ['buyerCounty', 'supplierCounty', 'status', 'valueState'],
-  // No supplier place for direct purchases: release 1 serves none (D6 — a place can name a person) and refuses the facet.
-  direct_acquisitions: ['buyerCounty', 'status', 'valueState'],
-}
-
-async function fetchSearchRecords(
-  params: ProcurementSearchState,
-): Promise<SearchPageResult> {
-  const variables = {
-    sort: buildProcurementSort(params),
-    page: params.page,
-    pageSize: params.pageSize,
-    facets: SEARCH_FACETS_BY_GRAIN[params.grain] ?? [],
-  }
-  switch (params.grain) {
-    case 'procedures': {
-      const data = await graphqlQuery<unknown>(
-        PROCUREMENT_PROCEDURES_QUERY,
-        { ...variables, filter: buildProceduresFilter(params) },
-        { operationName: 'ProcurementProcedures', auth: params.page > 1 ? 'gated' : 'none', legacy: true },
-      )
-      const page =
-        procurementProceduresResponseSchema.parse(data).procurementProcedures
-      return {
-        records: page.items.map(mapProcedure),
-        total: page.total,
-        provenance: page.provenance ?? null,
-        ...(page.facets ? { facets: page.facets } : {}),
-        ...(page.highlights ? { highlights: page.highlights } : {}),
-      }
-    }
-    case 'contracts': {
-      const data = await graphqlQuery<unknown>(
-        PROCUREMENT_CONTRACTS_QUERY,
-        { ...variables, filter: buildContractsFilter(params) },
-        { operationName: 'ProcurementContracts', auth: params.page > 1 ? 'gated' : 'none', legacy: true },
-      )
-      const page =
-        procurementContractsResponseSchema.parse(data).procurementContracts
-      return {
-        records: page.items.map(mapContract),
-        total: page.total,
-        provenance: page.provenance ?? null,
-        ...(page.facets ? { facets: page.facets } : {}),
-        ...(page.highlights ? { highlights: page.highlights } : {}),
-      }
-    }
-    case 'direct_acquisitions': {
-      const data = await graphqlQuery<unknown>(
-        PROCUREMENT_DIRECT_ACQUISITIONS_QUERY,
-        { ...variables, filter: buildDirectAcquisitionsFilter(params) },
-        { operationName: 'ProcurementDirectAcquisitions', auth: params.page > 1 ? 'gated' : 'none', legacy: true },
-      )
-      const page = procurementDirectAcquisitionsResponseSchema.parse(data)
-        .procurementDirectAcquisitions
-      return {
-        records: page.items.map(mapDirectAcquisition),
-        total: page.total,
-        provenance: page.provenance ?? null,
-        ...(page.facets ? { facets: page.facets } : {}),
-        ...(page.highlights ? { highlights: page.highlights } : {}),
-      }
-    }
-    case 'modifications': {
-      const data = await graphqlQuery<unknown>(
-        PROCUREMENT_MODIFICATIONS_QUERY,
-        { ...variables, filter: buildModificationsFilter(params) },
-        { operationName: 'ProcurementModifications', auth: params.page > 1 ? 'gated' : 'none', legacy: true },
-      )
-      const page =
-        procurementModificationsResponseSchema.parse(data)
-          .procurementModifications
-      return {
-        records: page.items.map(mapModification),
-        total: page.total,
-        provenance: page.provenance ?? null,
-      }
-    }
-  }
-}
-
-export async function fetchProcurementSearchLive(
-  params: ProcurementSearchState,
-): Promise<ProcurementSearchPage> {
-  const { records, total, provenance, facets, highlights } =
-    await fetchSearchRecords(params)
-  return mapSearchPage({
-    grain: params.grain,
-    records,
-    total,
-    page: params.page,
-    pageSize: params.pageSize,
-    provenance,
-    ...(facets !== undefined && { facets }),
-    ...(highlights !== undefined && { highlights }),
-  })
-}
-
-// ── supplier slice + records ────────────────────────────────────────────────
-
-export async function fetchSupplierRecordsLive(
-  cui: string,
-  after?: string,
-): Promise<SupplierRecordsPage> {
-  const data = await graphqlQuery<unknown>(
-    PROCUREMENT_SUPPLIER_RECORDS_QUERY,
-    {
-      supplierCui: cui,
-      first: SUPPLIER_RECORDS_PAGE_SIZE,
-      after: after ?? null,
-    },
-    { operationName: 'ProcurementSupplierRecords', auth: after ? 'gated' : 'none', legacy: true },
-  )
-  return mapSupplierRecords(
-    procurementSupplierRecordsResponseSchema.parse(data)
-      .procurementSupplierRecords,
-  )
-}
-
 /**
  * A firm's direct purchases as the supplier analysis reads them — served from
  * procurement v3 — with the paying institutions named (the company profile's
@@ -414,88 +229,6 @@ export async function fetchSupplierDirectAnalyticsLive(cui: string, signal?: Abo
   signal?.throwIfAborted()
   const partyNames = new Map(await loadPartyNames(aggregates, signal))
   return mapGrainAnalytics(aggregates, divisions, 'direct_acquisition', partyNames)
-}
-
-/** Optional slice scope — the institution page's year/CPV quick filters. */
-/**
- * Quick-filter scope shared by the buyer and supplier profiles: a calendar
- * period and one CPV division, the two filters both pages expose in the URL.
- */
-export type ProcurementSliceScope = {
-  readonly monthFrom?: string
-  readonly monthTo?: string
-  readonly cpvDivision?: string
-}
-
-export type ProcurementAuthoritySliceScope = ProcurementSliceScope
-
-
-export async function fetchAuthorityProcurementSliceLive(
-  cui: string,
-  scope: ProcurementAuthoritySliceScope = {},
-  signal?: AbortSignal,
-): Promise<AuthorityProcurementSlice> {
-  const authorityCui = cui.trim()
-  // PROC-001: no recent-records list: its search is legacy procurement, which the API retired, and in this
-  // Promise.all its refusal failed the whole slice; the v3 figures, rankings and chart stand on their own.
-  const [aggregates, divisions, authorityName] = await Promise.all([
-    loadAggregates(buildScopeFilter({ authorityCui, ...scope }), {
-      includeAuthorities: false,
-      // A dimension the scope already pins is not a breakdown — the server
-      // rejects `breakdown(cpvDivision)` under a cpvDivision scope outright,
-      // which failed the whole slice the moment a category filter was applied.
-      includeCategories: scope.cpvDivision === undefined,
-      // Ask for money order; the gate answers with what it could actually
-      // serve (`rankedBy`), and the cards label themselves from that rather
-      // than assuming the request was honoured.
-      rankBy: 'value',
-    }),
-    loadCpvDivisions(),
-    resolvePartyName(authorityCui, 'authority'),
-  ])
-  // A read cancelled meanwhile (a purge, D6) asks nothing more: the names lookup would carry codes from the first round.
-  signal?.throwIfAborted()
-  const partyNames = new Map(await loadPartyNames(aggregates, signal))
-  if (authorityName) {
-    partyNames.set(`authority:${authorityCui}`, authorityName)
-  }
-  return mapAuthoritySlice({
-    authorityCui,
-    aggregates,
-    divisions,
-    recentRecords: [],
-    partyNames,
-  })
-}
-
-/**
- * Canonical name for one party from the identity spine. Only a `named` status
- * yields a label — an unresolved CUI stays a CUI rather than borrowing a
- * candidate name.
- */
-async function resolvePartyName(
-  cui: string,
-  dimension: PartyDimension,
-): Promise<string | null> {
-  const cacheKey = `${dimension}:${cui}`
-  const kept = cachedPartyName(cacheKey, Date.now())
-  if (kept !== undefined) return kept.name
-  const isAuthority = dimension === 'authority'
-  const raw = await graphqlQuery<unknown>(
-    PROCUREMENT_PARTY_NAMES_QUERY,
-    {
-      authorityCuis: isAuthority ? [cui] : [],
-      supplierCuis: isAuthority ? [] : [cui],
-      includeAuthorities: isAuthority,
-      includeSuppliers: !isAuthority,
-    },
-    { operationName: 'ProcurementPartyNames' },
-  )
-  const parsed = procurementPartyNamesResponseSchema.parse(raw)
-  const label = (isAuthority ? parsed.authorities : parsed.suppliers)?.[0]
-  const name = label?.status === 'named' ? (label.canonicalName ?? null) : null
-  rememberPartyName(cacheKey, name, Date.now())
-  return name
 }
 
 // ── test hooks ──────────────────────────────────────────────────────────────

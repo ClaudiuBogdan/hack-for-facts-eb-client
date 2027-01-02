@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROCUREMENT_DA_AROUND_QUERY, PROCUREMENT_DA_LOOKUP_QUERY, PROCUREMENT_DA_PURCHASES_QUERY, PROCUREMENT_DA_PURCHASE_QUERY, PROCUREMENT_DA_TOTALS_QUERY } from './procurement-da-release-queries'
-import { PROCUREMENT_DA_DETAIL_QUERY, PROCUREMENT_DA_RECORD_QUERY, PROCUREMENT_DIRECT_ACQUISITIONS_QUERY, PROCUREMENT_SUPPLIER_RECORDS_QUERY } from './procurement-queries'
+import { PROCUREMENT_DA_DETAIL_QUERY, PROCUREMENT_DA_RECORD_QUERY } from './procurement-queries'
 import { supplierDirectNamesQuery } from './procurement-supplier-queries'
 
 /**
@@ -15,14 +15,12 @@ const DA_QUERIES: Readonly<Record<string, string>> = {
   PROCUREMENT_DA_LOOKUP_QUERY,
   PROCUREMENT_DA_AROUND_QUERY,
   PROCUREMENT_DA_TOTALS_QUERY,
-  PROCUREMENT_DIRECT_ACQUISITIONS_QUERY,
   PROCUREMENT_DA_DETAIL_QUERY,
   PROCUREMENT_DA_RECORD_QUERY,
-  PROCUREMENT_SUPPLIER_RECORDS_QUERY,
   SUPPLIER_DIRECT_NAMES: supplierDirectNamesQuery(3),
 }
 
-const ROOT_FIELD = /\b(procurementDaPurchases?|procurementDaTotals|procurementDirectAcquisitions?|procurementSupplierRecords)\s*\(/gu
+const ROOT_FIELD = /\b(procurementDaPurchases?|procurementDaTotals|procurementDirectAcquisitions?)\s*\(/gu
 
 describe('direct-purchase reads are dated (D6)', () => {
   it.each(Object.entries(DA_QUERIES))('%s selects meta { disclosureKey } on each root field', (_name, query) => {

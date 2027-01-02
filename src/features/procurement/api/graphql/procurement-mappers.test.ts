@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { procurementDataStatus } from '@/schemas/procurement'
 import type { RawProcurementAggregates } from './procurement-queries'
-import { addDecimalStrings, mapAuthoritySlice } from './procurement-mappers'
+import { addDecimalStrings, mapGrainAnalytics } from './procurement-mappers'
 
 const meta = (
   grain: 'procedure' | 'contract' | 'direct_acquisition',
@@ -64,20 +64,22 @@ function aggregates(
   }
 }
 
-/** An institution's slice (the entity page's contracts view), the live reader of these rules. */
-const slice = (input: RawProcurementAggregates, partyNames?: ReadonlyMap<string, string>) =>
-  mapAuthoritySlice({ authorityCui: '9', aggregates: input, divisions: [], recentRecords: [], partyNames })
+/** One family's analysis out of the shared answer, as the firm's direct purchases are read. */
+const family = (input: RawProcurementAggregates, grain: 'procedure' | 'contract' | 'direct_acquisition', partyNames?: ReadonlyMap<string, string>) =>
+  mapGrainAnalytics(input, [], grain, partyNames)
 
 describe('unified procurement mapper honesty', () => {
   it('keeps each family’s money apart — never a contracts + direct purchases sum — and excludes procedure estimated value', () => {
-    const { summary } = slice(aggregates('0.10', '0.20'))
-    expect(summary).toMatchObject({ contractValueRon: '0.10', directAcquisitionValueRon: '0.20' })
-    expect(summary).not.toHaveProperty('totalSpendRon')
-    expect(summary.proceduresCount).toBe('7')
+    const input = aggregates('0.10', '0.20')
+    expect(family(input, 'contract').stats.valueAwardedSum).toBe('0.10')
+    expect(family(input, 'direct_acquisition').stats.valueAwardedSum).toBe('0.20')
+    expect(family(input, 'procedure').stats).toMatchObject({ recordCount: '7', valueAwardedSum: null })
   })
 
   it('a family that abstains is null on its own; the other stands', () => {
-    expect(slice(aggregates(null, '5.00')).summary).toMatchObject({ contractValueRon: null, directAcquisitionValueRon: '5.00' })
+    const input = aggregates(null, '5.00')
+    expect(family(input, 'contract').stats.valueAwardedSum).toBeNull()
+    expect(family(input, 'direct_acquisition').stats.valueAwardedSum).toBe('5.00')
     expect(addDecimalStrings(null, '5.00')).toBeNull()
   })
 
@@ -95,22 +97,21 @@ describe('unified procurement mapper honesty', () => {
     input.authorities[1]!.buckets = [bucket]
     input.suppliers[1]!.buckets = [{ ...bucket, displayKind: 'company', displayName: 'Bucket Supplier SRL' } as typeof bucket]
 
-    const { analysisByGrain } = slice(
+    const contract = family(
       input,
+      'contract',
       new Map([
         ['authority:123', 'Public Buyer'],
         ['supplier:123', 'Private Supplier'],
       ]),
     )
 
-    expect(analysisByGrain.contract.topAuthorities[0]?.authority).toEqual({
+    expect(contract.topAuthorities[0]?.authority).toEqual({
       cui: '123',
       name: 'Public Buyer',
       displayName: null,
     })
-    expect(analysisByGrain.contract.topSuppliers[0]?.supplier?.name).toBe(
-      'Bucket Supplier SRL',
-    )
+    expect(contract.topSuppliers[0]?.supplier).toMatchObject({ cui: '123', name: 'Bucket Supplier SRL', linked: true })
   })
 
   it('preserves the ranking basis actually served after spend gating', () => {
@@ -118,10 +119,8 @@ describe('unified procurement mapper honesty', () => {
     input.authorities[1]!.rankedBy = 'count'
     input.suppliers[2]!.rankedBy = 'value'
 
-    const { analysisByGrain } = slice(input)
-
-    expect(analysisByGrain.contract.meta.authoritiesRankedBy).toBe('count')
-    expect(analysisByGrain.directAcquisition.meta.suppliersRankedBy).toBe('value')
+    expect(family(input, 'contract').meta.authoritiesRankedBy).toBe('count')
+    expect(family(input, 'direct_acquisition').meta.suppliersRankedBy).toBe('value')
   })
 
   it('maps server answerability directly to DataStatus', () => {

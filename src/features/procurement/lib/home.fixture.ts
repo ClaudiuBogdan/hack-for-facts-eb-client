@@ -1,7 +1,7 @@
 import type { HomeCategoriesRead } from '../api/procurement-home-api'
 import { READER_CATEGORIES, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
 import type { HomeAward, HomeAwards } from './home-awards'
-import type { NationalRead, RankedRow, RecentRecord } from './home-model'
+import type { NationalRead, RankedRow } from './home-model'
 import { VALUE_BANDS, type TrendsRead, type ValueBand } from './home-trends'
 
 /**
@@ -67,23 +67,6 @@ export function categoriesRead(overrides: Partial<HomeCategoriesRead> = {}): Hom
       { category: UNKNOWN_CATEGORY, value: 0, count: 1, share: 0 },
     ],
     direct: [figure('proiectare', 2_110_000_000, 77_776, 0.117), figure('cladiri', 1_800_000_000, 28_223, 0.1)],
-    ...overrides,
-  }
-}
-
-export function bigContract(overrides: Partial<RecentRecord> = {}): RecentRecord {
-  return {
-    id: '51107356',
-    grain: 'contract',
-    date: '2025-05-13',
-    title: 'Proiectarea și execuția Autostrăzii Brașov – Târgu Mureș – Cluj – Oradea',
-    cpvCode: '45233100',
-    buyer: { cui: '16054368', name: 'Compania Națională de Administrare a Infrastructurii Rutiere' },
-    winners: [
-      { cui: '141792', name: 'Makyol Insaat' },
-      { cui: '6630030432', name: 'Ozaltin Insaat' },
-    ],
-    value: 6_626_000_000,
     ...overrides,
   }
 }

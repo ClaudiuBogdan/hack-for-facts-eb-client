@@ -18,7 +18,8 @@ Checked on 2026-11-25 against the open dev API, with read-only calls:
 - `procurementSupplierRecords` was refused (root);
 - a supplier-scoped analysis read answered `direct_acquisition` and abstained on `contract`.
 
-The client still sends these reads. Every one is marked `legacy: true` at its `graphqlQuery` call.
+On that day the client still sent these reads, every one marked `legacy: true` at its `graphqlQuery` call. The two tables
+below are the state of 25 November 2026; the Log says what changed since.
 
 ### In hand (25 November 2026, on root's word)
 
@@ -41,8 +42,8 @@ The client still sends these reads. Every one is marked `legacy: true` at its `g
 | i | the entity page's Contracts view (`ContractsView` → `ProcurementAuthoritySlice`) | `ProcurementContracts` through `fetchAuthorityProcurementSliceLive` (recent contracts); `ProcurementAggregates` | refused. The slice's `Promise.all` fails, so the whole view shows its error state. The aggregates' `contract` blocks abstain. |
 | — | `/procurement/analytics` (and `/procurement/categories/$code`, which redirects there) | analysis reads and `procurementRecords`, `contract` and `procedure` grains | abstaining. How the page shows it was not checked on screen. |
 
-Not reachable on dev: the search cases for the procedures, direct-acquisitions and modifications grains in
-`procurement-api.live.ts` (no caller sets `recordGrain`), and the `src/development` prototypes (`yarn dev` only).
+Not reachable on dev: the `src/development` prototypes (`yarn dev` only). The record search's reads in
+`procurement-api.live.ts` are gone since 2 January 2027.
 
 ## Impact
 
@@ -133,3 +134,6 @@ coming back fails them. The fix depends on procurement-da-api serving the floor 
   (live on dev, server 18724f46) and reads once more without it from an API that does not know it. Contracts' and
   frameworks' first comparable year, their years band and the caveat ("înainte de …") come from that floor; 2021 only
   while the API names none. Residual: the buyer page's "no records" check for a year before the floor (an older gap).
+- 2027-01-02 · the record search, the supplier record list and the institution slice (i) left the client, with their
+  legacy operations (`ProcurementProcedures`, `ProcurementContracts`, `ProcurementDirectAcquisitions`,
+  `ProcurementModifications`, `ProcurementSupplierRecords`): no page called them any more.

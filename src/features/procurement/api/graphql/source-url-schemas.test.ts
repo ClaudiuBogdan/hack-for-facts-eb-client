@@ -5,7 +5,7 @@ import { contractAwardResponseSchema } from './procurement-contract-award-querie
 import { contractPageSchema } from './procurement-contract-queries'
 import { rawDaPurchaseSchema } from './procurement-da-release-queries'
 import { procedurePageSchema } from './procurement-procedure-queries'
-import { rawContractSchema, rawDaDetailSchema, rawDaItemSchema, rawDirectAcquisitionSchema, rawModificationSchema, rawProcedureSchema } from './procurement-queries'
+import { rawDaDetailSchema, rawDaItemSchema, rawDirectAcquisitionSchema } from './procurement-queries'
 
 type Walkable = z.ZodType & { readonly shape?: Record<string, z.ZodType>; unwrap?: () => z.ZodType }
 
@@ -31,11 +31,7 @@ const SOURCE_FIELDS: ReadonlyArray<readonly [string, z.ZodType, readonly string[
   ['contract page title', contractPageSchema, ['procurementContract', 'contract', 'displayTitle', 'sourceUrl']],
   ['contract award', contractAwardResponseSchema, ['award', 'record', 'sourceUrl']],
   ['procedure page', procedurePageSchema, ['procurementProcedure', 'procedure', 'sourceUrl']],
-  ['procedure row', rawProcedureSchema, ['sourceUrl']],
-  ['contract row', rawContractSchema, ['sourceUrl']],
-  ['contract row title', rawContractSchema, ['displayTitle', 'sourceUrl']],
   ['direct acquisition row', rawDirectAcquisitionSchema, ['sourceUrl']],
-  ['modification', rawModificationSchema, ['sourceUrl']],
   ['DA item', rawDaItemSchema, ['sourceUrl']],
   ['DA detail', rawDaDetailSchema, ['sourceUrl']],
   ['contract page SEAP page', contractPageSchema, ['procurementContract', 'contract', 'elicitatiePage', 'url']],

@@ -1,69 +1,16 @@
 import { z } from 'zod'
-import {
-  procurementGrainSchema,
-  procurementStatusSchema,
-  reviewSignalKindSchema,
-  type ProcurementGrain,
-  type ProcurementStatus,
-  type ReviewSignalKind,
-} from './procurement'
+import type { ProcurementGrain } from './procurement'
 
 /**
- * Route search parser for the explorer's old `/procurement/search` (and the
- * deferred `/procurement/semnale`); the analytics page reads its links.
- *
- * Follows the parliament search-schema idiom: every field is
- * `.optional().catch(undefined)` so a hand-edited or junk URL never throws —
- * the bad facet silently drops. Defaults live outside the schema
- * (`PROCUREMENT_SEARCH_DEFAULTS` + `withProcurementSearchDefaults`) so clean
- * URLs stay minimal.
- *
- * Reserved/ignored params: `county`, `region` (buyer-territory dimensions
- * that the v1 capability gate does not allow as authoritative filters;
- * parsed and ignored so deep links do not error — the UI surfaces the
- * blocker via the coverage layer).
+ * The search words of the explorer's old record list that its URL schema
+ * (`procurement-hub.ts`) still reads from an old link, and the list's
+ * defaults.
  */
 
 const DEFAULT_GRAIN: ProcurementGrain = 'contracts'
 const DEFAULT_SORT = 'date_desc' as const
 const DEFAULT_PAGE = 1
 const DEFAULT_PAGE_SIZE = 25
-
-const toOptionalString = (value: unknown): unknown => {
-  if (value === undefined || value === null) return undefined
-  if (Array.isArray(value)) return value.join(',')
-  return String(value)
-}
-
-const optionalStringParam = z
-  .preprocess(toOptionalString, z.string().optional())
-  .catch(undefined)
-
-/**
- * Strict `YYYY-MM-DD` so a junk `?dateFrom=abc` falls to `undefined` before
- * it can reach date formatters (prevents `RangeError: Invalid time value`).
- */
-const optionalIsoDateParam = z
-  .preprocess(
-    (value) => {
-      const str = toOptionalString(value)
-      return typeof str === 'string' ? str.trim() : str
-    },
-    z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional(),
-  )
-  .catch(undefined)
-
-/**
- * Free-text `q` bounds, matching the server's. Below the minimum the query is
- * never sent, so a state can carry a `q` the request does not — which is why
- * anything deciding "is there something to search for" has to test the LENGTH
- * rather than presence.
- */
-export const PROCUREMENT_Q_MIN_LENGTH = 3
-export const PROCUREMENT_Q_MAX_LENGTH = 100
 
 /**
  * How a multi-word `q` is read on the record list. Search-engine grains only —
@@ -98,8 +45,7 @@ export type ProcurementSource = z.infer<typeof procurementSourceSchema>
 
 /**
  * "Value quality" facet — user-facing categories over the data-layer value
- * resolution states (rules v2), aligned with the record display. The mapping to
- * raw `value_state` tokens lives in features/procurement/lib/value-category.ts.
+ * resolution states (rules v2), aligned with the record display.
  */
 export const procurementValueCategorySchema = z.enum([
   'accepted',
@@ -116,9 +62,6 @@ export type ProcurementValueCategory = z.infer<
   typeof procurementValueCategorySchema
 >
 
-export const PROCUREMENT_VALUE_CATEGORIES: readonly ProcurementValueCategory[] =
-  procurementValueCategorySchema.options
-
 /**
  * The record-kind facet (serving convention 2026-07-23): what a contract row
  * IS — an actual purchase vs a framework umbrella. Orthogonal to value
@@ -130,149 +73,14 @@ export type ProcurementRecordKindOption = z.infer<
   typeof procurementRecordKindSchema
 >
 
-export const PROCUREMENT_RECORD_KIND_OPTIONS: readonly ProcurementRecordKindOption[] =
-  procurementRecordKindSchema.options
-
-const commaListStatus = z
-  .preprocess(toOptionalString, z.string().optional())
-  .transform((value) => {
-    if (typeof value !== 'string') return undefined
-    const parts = value
-      .split(',')
-      .map((part) => part.trim())
-      .filter(Boolean)
-    if (parts.length === 0) return undefined
-    // Validate against the enum so an invalid value normalizes away.
-    const valid = parts.filter((part): part is ProcurementStatus =>
-      (procurementStatusSchema.options as readonly string[]).includes(part),
-    )
-    return valid.length > 0 ? valid : undefined
-  })
-  .catch(undefined)
-
-/** Comma-list of record-kind options (unknown tokens normalize away). */
-const commaListRecordKind = z
-  .preprocess(toOptionalString, z.string().optional())
-  .transform((value) => {
-    if (typeof value !== 'string') return undefined
-    const parts = value
-      .split(',')
-      .map((part) => part.trim())
-      .filter(Boolean)
-    if (parts.length === 0) return undefined
-    const valid = parts.filter((part): part is ProcurementRecordKindOption =>
-      (procurementRecordKindSchema.options as readonly string[]).includes(part),
-    )
-    return valid.length > 0 ? valid : undefined
-  })
-  .catch(undefined)
-
-/** Comma-list of value-quality categories (unknown tokens normalize away). */
-const commaListValueCategory = z
-  .preprocess(toOptionalString, z.string().optional())
-  .transform((value) => {
-    if (typeof value !== 'string') return undefined
-    const parts = value
-      .split(',')
-      .map((part) => part.trim())
-      .filter(Boolean)
-    if (parts.length === 0) return undefined
-    const valid = parts.filter((part): part is ProcurementValueCategory =>
-      (procurementValueCategorySchema.options as readonly string[]).includes(
-        part,
-      ),
-    )
-    return valid.length > 0 ? valid : undefined
-  })
-  .catch(undefined)
-
-export const procurementSearchSchema = z
-  .object({
-    grain: procurementGrainSchema.optional().catch(undefined),
-    q: optionalStringParam,
-    qmode: procurementQModeSchema.optional().catch(undefined),
-    authority_cui: optionalStringParam,
-    supplier_cui: optionalStringParam,
-    cpv: optionalStringParam,
-    cpv_division: optionalStringParam,
-    // CPV hierarchy levels (canonical 8-digit codes). Display/roundtrip only
-    // on the list surface — no list builder sends them (aggregates scope them
-    // via the hub; the list has no CPV prefix filter yet).
-    cpv_group: optionalStringParam,
-    cpv_class: optionalStringParam,
-    cpv_category: optionalStringParam,
-    // Party geography — authoritative list filters since the search engine
-    // took over the record list (2026-07-25). Buyer = the institution's
-    // administrative territory, supplier = the awarded company's registered
-    // office; supplier geography does not exist on the procedures grain.
-    buyerRegion: optionalStringParam,
-    buyerCounty: optionalStringParam,
-    buyerSiruta: optionalStringParam,
-    supplierRegion: optionalStringParam,
-    supplierCounty: optionalStringParam,
-    supplierSiruta: optionalStringParam,
-    source: procurementSourceSchema.optional().catch(undefined),
-    // `.optional()` on the outside keeps the key optional in the inferred
-    // type (the transform chain would otherwise mark it required).
-    status: commaListStatus.optional(),
-    value_state: commaListValueCategory.optional(),
-    record_kind: commaListRecordKind.optional(),
-    // Reserved/ignored buyer-territory dimensions (parsed, not authoritative).
-    county: optionalStringParam,
-    region: optionalStringParam,
-    year: z.coerce.number().int().min(2000).max(2100).optional().catch(undefined),
-    dateFrom: optionalIsoDateParam,
-    dateTo: optionalIsoDateParam,
-    valueMin: z.coerce.number().nonnegative().optional().catch(undefined),
-    valueMax: z.coerce.number().nonnegative().optional().catch(undefined),
-    signal: reviewSignalKindSchema.optional().catch(undefined),
-    sort: procurementSortSchema.optional().catch(undefined),
-    page: z.coerce.number().int().min(1).optional().catch(undefined),
-    pageSize: z.coerce.number().int().min(1).max(100).optional().catch(undefined),
-    // Detail-only context params (preserved when deep-linked into search).
-    from: optionalStringParam,
-    highlight: optionalStringParam,
-  })
-  .passthrough()
-
-/** Parsed URL search — every facet optional (junk drops to `undefined`). */
-export type ProcurementSearch = z.output<typeof procurementSearchSchema>
-export type ProcurementSearchParams = z.input<typeof procurementSearchSchema>
-
-/** Defaults-applied search state consumed by the API layer and the UI. */
-export type ProcurementSearchState = ProcurementSearch & {
-  grain: ProcurementGrain
-  sort: ProcurementSort
-  page: number
-  pageSize: number
-}
-
 export const PROCUREMENT_SEARCH_DEFAULTS = {
   grain: DEFAULT_GRAIN,
   sort: DEFAULT_SORT,
   page: DEFAULT_PAGE,
   pageSize: DEFAULT_PAGE_SIZE,
-} as const satisfies Pick<
-  ProcurementSearchState,
-  'grain' | 'sort' | 'page' | 'pageSize'
->
-
-export function withProcurementSearchDefaults(
-  search: ProcurementSearch,
-): ProcurementSearchState {
-  return {
-    ...search,
-    grain: search.grain ?? PROCUREMENT_SEARCH_DEFAULTS.grain,
-    sort: search.sort ?? PROCUREMENT_SEARCH_DEFAULTS.sort,
-    page: search.page ?? PROCUREMENT_SEARCH_DEFAULTS.page,
-    pageSize: search.pageSize ?? PROCUREMENT_SEARCH_DEFAULTS.pageSize,
-  }
+} as const satisfies {
+  grain: ProcurementGrain
+  sort: ProcurementSort
+  page: number
+  pageSize: number
 }
-
-export function parseProcurementSearch(
-  search: Record<string, unknown>,
-): ProcurementSearchState {
-  return withProcurementSearchDefaults(procurementSearchSchema.parse(search))
-}
-
-export type ReviewSignalKindValue = ReviewSignalKind

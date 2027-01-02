@@ -33,7 +33,6 @@ import {
 } from './procurement-overview'
 import {
   PROCUREMENT_SEARCH_DEFAULTS,
-  PROCUREMENT_VALUE_CATEGORIES,
   procurementQModeSchema,
   procurementRecordKindSchema,
   procurementSortSchema,
@@ -58,7 +57,6 @@ export {
   resolveProcurementOverviewPeriod,
   toProcurementLandingQueryFilters,
   PROCUREMENT_SEARCH_DEFAULTS,
-  PROCUREMENT_VALUE_CATEGORIES,
   procurementSortSchema,
   procurementSourceSchema,
   procurementValueCategorySchema,

@@ -77,8 +77,6 @@ export const valueResolutionSchema = z.object({
   valueResolvedAt: z.string().nullable(),
 })
 
-export type ValueResolution = z.infer<typeof valueResolutionSchema>
-
 /**
  * Flat money slice for display. `valueRon` is the row's OWN parsed RON evidence
  * (a decimal string, or null); `value` is the data-layer resolution — null for
@@ -142,108 +140,9 @@ export const procurementStatusSchema = z.enum([
 
 export type ProcurementStatus = z.infer<typeof procurementStatusSchema>
 
-export const contractKindSchema = z.enum(['works', 'services', 'supplies'])
-
-export type ContractKind = z.infer<typeof contractKindSchema>
-
 // ---------------------------------------------------------------------------
 // Grain records (flat money + flat provenance)
 // ---------------------------------------------------------------------------
-
-export const procedureRecordSchema = z.object({
-  id: z.string(),
-  grain: z.literal('procedure'),
-  noticeNo: z.string().nullable(),
-  noticeKind: z.string().nullable(),
-  procedureType: z.string().nullable(),
-  contractKind: contractKindSchema.nullable(),
-  title: z.string().nullable(),
-  authority: partySchema,
-  cpvCode: z.string().nullable(),
-  cpvDivisionCode: z.string().nullable(),
-  // Procedures carry estimated + awarded; `value` resolves the awarded value.
-  estimatedValueRon: decimalStringSchema.nullable(),
-  awardedValueRon: decimalStringSchema.nullable(),
-  currency: z.string().nullable(),
-  value: valueResolutionSchema,
-  status: procurementStatusSchema,
-  countyName: z.string().nullable(),
-  publicationDate: z.string().nullable(),
-  stateDate: z.string().nullable(),
-  sourceSystem: procurementSourceSystemSchema,
-  sourceUrl: z.string().nullable(),
-  // No canonicality here: a procedure's group exists only in the server's
-  // active analysis generation (P36), which can be unknown. Nothing reads it,
-  // so the list does not ask for it.
-})
-
-export type ProcedureRecord = z.infer<typeof procedureRecordSchema>
-
-export const contractModificationSchema = z.object({
-  id: z.string(),
-  contractId: z.string().nullable(),
-  linkMethod: z
-    .enum(['notice_no', 'authority_cui+contract_no'])
-    .nullable(),
-  linkConfidence: z.number().nullable(),
-  modificationDate: z.string().nullable(),
-  // Modification values are RON-only decimal strings; delta may be negative.
-  valueBeforeRon: decimalStringSchema.nullable(),
-  valueAfterRon: decimalStringSchema.nullable(),
-  valueDeltaRon: decimalStringSchema.nullable(),
-  modificationType: z.string().nullable(),
-})
-
-export type ContractModification = z.infer<typeof contractModificationSchema>
-
-export const contractDisplayTitleSourceSchema = z.enum([
-  'native',
-  'matched_award',
-  'procedure',
-])
-
-export type ContractDisplayTitleSource = z.infer<
-  typeof contractDisplayTitleSourceSchema
->
-
-export const contractDisplayTitleSchema = z.object({
-  text: z.string(),
-  source: contractDisplayTitleSourceSchema,
-  sourceUrl: z.string().nullable(),
-})
-
-export type ContractDisplayTitle = z.infer<typeof contractDisplayTitleSchema>
-
-export const contractRecordSchema = moneyFieldsSchema.extend({
-  id: z.string(),
-  grain: z.literal('contract'),
-  contractNo: z.string().nullable(),
-  contractDate: z.string().nullable(),
-  procedureId: z.string().nullable(),
-  noticeNo: z.string().nullable(),
-  // `title` remains source-owned. The display fields are additive evidence
-  // selected by the server and must never be used for identity or dedup.
-  title: z.string().nullable(),
-  displayTitle: contractDisplayTitleSchema.nullable(),
-  authority: partySchema,
-  supplier: partySchema,
-  cpvCode: z.string().nullable(),
-  cpvDivisionCode: z.string().nullable(),
-  estimatedValueRon: decimalStringSchema.nullable(),
-  status: procurementStatusSchema,
-  sourceSystem: procurementSourceSystemSchema,
-  sourceUrl: z.string().nullable(),
-  isCanonical: z.boolean(),
-  dupGroupId: z.string().nullable(),
-  // Contract-only value provenance: which evidence family won ('seap_own' |
-  // 'elicitatie_ca_award' | 'dup_group'), and whether own/cross evidence
-  // disagreed (state 'conflicting_sources').
-  canonicalValueSource: z.string().nullable(),
-  valueDisagreement: z.boolean(),
-  modifications: z.array(contractModificationSchema),
-})
-
-export type ContractRecord = z.infer<typeof contractRecordSchema>
 
 export const directAcquisitionRecordSchema = moneyFieldsSchema.extend({
   id: z.string(),
@@ -273,39 +172,6 @@ export type DirectAcquisitionRecord = z.infer<
   typeof directAcquisitionRecordSchema
 >
 
-export const contractModificationRecordSchema = z.object({
-  id: z.string(),
-  grain: z.literal('modification'),
-  contractId: z.string().nullable(),
-  linkMethod: z
-    .enum(['notice_no', 'authority_cui+contract_no'])
-    .nullable(),
-  linkConfidence: z.number().nullable(),
-  modificationDate: z.string().nullable(),
-  valueBeforeRon: decimalStringSchema.nullable(),
-  valueAfterRon: decimalStringSchema.nullable(),
-  valueDeltaRon: decimalStringSchema.nullable(),
-  modificationType: z.string().nullable(),
-  authority: partySchema,
-  supplier: partySchema,
-  contractNo: z.string().nullable(),
-  noticeNo: z.string().nullable(),
-  sourceUrl: z.string().nullable(),
-  // Carried so the modifications grain search row can link to the parent
-  // contract detail when the modification is linked.
-  parentContract: z
-    .object({
-      contractNo: z.string().nullable(),
-      authority: partySchema,
-      supplier: partySchema,
-    })
-    .nullable(),
-})
-
-export type ContractModificationRecord = z.infer<
-  typeof contractModificationRecordSchema
->
-
 /** UI search-grain selector (which record type to list). */
 export const procurementGrainSchema = z.enum([
   'procedures',
@@ -315,36 +181,6 @@ export const procurementGrainSchema = z.enum([
 ])
 
 export type ProcurementGrain = z.infer<typeof procurementGrainSchema>
-
-export const procedureRecordSummarySchema = procedureRecordSchema
-
-export type ProcedureRecordSummary = z.infer<
-  typeof procedureRecordSummarySchema
->
-
-export const contractRecordSummarySchema = contractRecordSchema.extend({
-  modifications: z.array(contractModificationSchema).default([]),
-})
-
-export type ContractRecordSummary = z.infer<typeof contractRecordSummarySchema>
-
-export const directAcquisitionRecordSummarySchema =
-  directAcquisitionRecordSchema
-
-export type DirectAcquisitionRecordSummary = z.infer<
-  typeof directAcquisitionRecordSummarySchema
->
-
-export const procurementRecordSummarySchema = z.discriminatedUnion('grain', [
-  procedureRecordSummarySchema,
-  contractRecordSummarySchema,
-  directAcquisitionRecordSummarySchema,
-  contractModificationRecordSchema,
-])
-
-export type ProcurementRecordSummary = z.infer<
-  typeof procurementRecordSummarySchema
->
 
 // ---------------------------------------------------------------------------
 // Unified analysis answerability
@@ -481,7 +317,7 @@ export const procurementStatsBlockSchema = z.object({
   meta: procurementAnswerMetaSchema,
 })
 
-const procurementGrainAnalyticsSchema = z.object({
+export const procurementGrainAnalyticsSchema = z.object({
   grain: procurementAnalysisGrainSchema,
   stats: procurementStatsBlockSchema,
   topAuthorities: z.array(topPartyRowSchema),
@@ -500,11 +336,6 @@ const procurementGrainAnalyticsSchema = z.object({
 export type ProcurementGrainAnalytics = z.infer<
   typeof procurementGrainAnalyticsSchema
 >
-
-const procurementFlowAnalysisByGrainSchema = z.object({
-  contract: procurementGrainAnalyticsSchema,
-  directAcquisition: procurementGrainAnalyticsSchema,
-})
 
 export const sameDayCandidateSchema = z.object({
   candidateDate: z.string(),
@@ -526,68 +357,6 @@ export type SameDayCandidate = z.infer<typeof sameDayCandidateSchema>
 export const reviewSignalKindSchema = z.enum(['same_day', 'repeated_pairs'])
 
 export type ReviewSignalKind = z.infer<typeof reviewSignalKindSchema>
-
-/**
- * Which surface answered the record list and how fresh it is. The search
- * engine serves membership, order and counts as of an index build; Postgres
- * hydrates the row values either way, so the figures shown are always the
- * production database's.
- */
-export const procurementSearchProvenanceSchema = z.object({
-  engine: z.enum(['opensearch', 'postgres']),
-  /** Index build timestamp (ISO-8601); null on the live Postgres path. */
-  asOf: z.string().nullable(),
-})
-
-/**
- * How the CURRENT result set distributes over one dimension. Result-set
- * counts — never authoritative analytics (those come from the analysis
- * surface, over the whole scope).
- */
-export const procurementSearchFacetSchema = z.object({
-  dimension: z.string(),
-  buckets: z.array(z.object({ key: z.string(), count: z.number() })),
-  /** Records outside the returned buckets — disclosed, never dropped. */
-  otherCount: z.number(),
-})
-
-/**
- * Where the text query matched in one record. The strings are the ORIGINAL text
- * with the matched terms wrapped in U+27E6 … U+27E7 — sentinels rather than
- * markup, so the renderer splits on them and emits its own element (a title
- * containing `<mark>` can never become markup).
- *
- * Presentational only: fragments come from the search index (as of
- * `provenance.asOf`), while every rendered value comes from the database.
- */
-export const procurementSearchHighlightSchema = z.object({
-  id: z.string(),
-  title: z.string().nullable().optional(),
-  authorityName: z.string().nullable().optional(),
-  supplierName: z.string().nullable().optional(),
-})
-
-export type ProcurementSearchHighlight = z.infer<
-  typeof procurementSearchHighlightSchema
->
-
-export const procurementSearchPageSchema = z.object({
-  grain: procurementGrainSchema,
-  records: z.array(procurementRecordSummarySchema),
-  page: z.object({
-    page: z.number(),
-    pageSize: z.number(),
-    /** Null = unknown / too-large; UI shows '1000+'. */
-    total: z.number().nullable(),
-  }),
-  /** Absent on an older server that does not report it. */
-  provenance: procurementSearchProvenanceSchema.nullable().optional(),
-  facets: z.array(procurementSearchFacetSchema).optional(),
-  /** Present only for an engine-served `q` page. Keyed by record id. */
-  highlights: z.array(procurementSearchHighlightSchema).optional(),
-})
-
-export type ProcurementSearchPage = z.infer<typeof procurementSearchPageSchema>
 
 /**
  * Why a direct acquisition has no detail body. Absence of a detail is NOT
@@ -650,96 +419,6 @@ export type DaDetail = {
   readonly sourceUrl: string | null
   readonly items: readonly DaItem[]
 }
-
-export const supplierProcurementSliceSchema = z.object({
-  supplierCui: z.string(),
-  /** Resolved display name when the identity spine has a canonical one. */
-  supplierName: z.string().nullable().default(null),
-  summary: z.object({
-    window: z.object({
-      from: z.string().nullable(),
-      to: z.string().nullable(),
-    }),
-    /** Each family's own money, never added together (owner, 11 Nov 2026); RON decimal strings, null when not summable. */
-    contractValueRon: decimalStringSchema.nullable(),
-    directAcquisitionValueRon: decimalStringSchema.nullable(),
-    buyersCount: bigintStringSchema.nullable(),
-    contractsCount: bigintStringSchema.nullable(),
-    directAcquisitionsCount: bigintStringSchema.nullable(),
-    firstSeen: z.string().nullable(),
-    lastSeen: z.string().nullable(),
-  }),
-  analysisByGrain: procurementFlowAnalysisByGrainSchema,
-  recentRecords: z.array(procurementRecordSummarySchema),
-  /**
-   * Presence flags for other transparency domains. The procurement API has no
-   * backing for these — live serves `null` ("unknown", chips hidden) rather
-   * than fabricated booleans; mocks may populate them.
-   */
-  crossDomain: z
-    .object({
-      pnrr: z.boolean(),
-      publicInvestments: z.boolean(),
-      litigation: z.boolean(),
-      moneyFlows: z.boolean(),
-    })
-    .nullable(),
-})
-
-export type SupplierProcurementSlice = z.infer<
-  typeof supplierProcurementSliceSchema
->
-
-/**
- * Buyer-side procurement slice — dedicated institution page and the entity
- * `contracts` / achiziții view. Mirrors the supplier slice on the authority
- * axis (top suppliers instead of top buyers).
- */
-export const authorityProcurementSliceSchema = z.object({
-  authorityCui: z.string(),
-  /** Resolved display name when the party-name lookup finds one. */
-  authorityName: z.string().nullable(),
-  summary: z.object({
-    window: z.object({
-      from: z.string().nullable(),
-      to: z.string().nullable(),
-    }),
-    /**
-     * Each family's own money, never added together (per-family totals,
-     * owner, 11 Nov 2026): contracts' awarded value, direct purchases'
-     * counted value. RON decimal strings, or null when not summable.
-     */
-    contractValueRon: decimalStringSchema.nullable(),
-    directAcquisitionValueRon: decimalStringSchema.nullable(),
-    suppliersCount: bigintStringSchema.nullable(),
-    contractsCount: bigintStringSchema.nullable(),
-    directAcquisitionsCount: bigintStringSchema.nullable(),
-    proceduresCount: bigintStringSchema.nullable(),
-    firstSeen: z.string().nullable(),
-    lastSeen: z.string().nullable(),
-  }),
-  analysisByGrain: procurementFlowAnalysisByGrainSchema,
-  recentRecords: z.array(procurementRecordSummarySchema),
-})
-
-export type AuthorityProcurementSlice = z.infer<
-  typeof authorityProcurementSliceSchema
->
-
-/**
- * One cursor page of a supplier's canonical flow records (contracts + direct
- * acquisitions, date desc) — backs the "load more" list embedded in company
- * profiles.
- */
-export const supplierRecordsPageSchema = z.object({
-  records: z.array(procurementRecordSummarySchema),
-  /** Null = unknown / too-large; UI shows '1000+'. */
-  total: z.number().nullable(),
-  hasNextPage: z.boolean(),
-  endCursor: z.string().nullable(),
-})
-
-export type SupplierRecordsPage = z.infer<typeof supplierRecordsPageSchema>
 
 // ---------------------------------------------------------------------------
 // Generic data-status / provenance (shared layer, defined here so adapters

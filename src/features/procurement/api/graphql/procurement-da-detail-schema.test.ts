@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   PROCUREMENT_DA_DETAIL_QUERY,
+  PROCUREMENT_DA_RECORD_QUERY,
   procurementDaDetailResponseSchema,
 } from './procurement-queries'
 
@@ -93,5 +94,12 @@ describe('procurementDaDetailResponseSchema', () => {
   it('asks the server for detailAvailability and the record source url', () => {
     expect(PROCUREMENT_DA_DETAIL_QUERY).toContain('detailAvailability')
     expect(PROCUREMENT_DA_DETAIL_QUERY).toContain('sourceUrl')
+  })
+
+  it('keeps the purchase’s dedup metadata', () => {
+    for (const query of [PROCUREMENT_DA_DETAIL_QUERY, PROCUREMENT_DA_RECORD_QUERY]) {
+      expect(query).toMatch(/\bisCanonical\b/)
+      expect(query).toMatch(/\bdupGroupId\b/)
+    }
   })
 })

@@ -1,11 +1,8 @@
 import type {
   CategoryRow,
-  ContractRecordSummary,
-  DirectAcquisitionRecordSummary,
   ProcurementAnswerMeta,
   ProcurementGrainAnalytics,
   TopPartyRow,
-  ValueResolution,
 } from '@/schemas/procurement'
 import type { RawWinnerContractAwards } from '@/features/procurement/api/graphql/procurement-contract-award-queries'
 import type { CompanyDirectRow, CompanyProcurement } from '@/features/procurement/api/procurement-company-read'
@@ -209,78 +206,6 @@ export function grainAnalytics(
       suppliers: null,
       categories: answerMeta(grain),
     },
-  }
-}
-
-export function acceptedValue(ron: string): ValueResolution {
-  return {
-    valueState: 'official_exact',
-    valueStateRule: 'own_value',
-    valueAccepted: true,
-    valueRonComparable: ron,
-    valueComparableBasis: 'official',
-    valueRulesVersion: 5,
-    valueResolvedAt: null,
-  }
-}
-
-const PARTY = { cui: '10755066', name: 'SC "LOCATIV"SA', displayName: null }
-const SUPPLIER = { cui: '22202108', name: '66 JACK SRL', displayName: null }
-
-export function directAcquisition(id: string, fields: Partial<DirectAcquisitionRecordSummary> = {}): DirectAcquisitionRecordSummary {
-  return {
-    id,
-    grain: 'direct_acquisition',
-    uniqueCode: `DAN${id}`,
-    title: 'benzina',
-    authority: PARTY,
-    supplier: SUPPLIER,
-    cpvCode: '09132000',
-    cpvDivisionCode: '09',
-    estimatedValueRon: null,
-    status: 'unknown',
-    stateId: null,
-    countyName: null,
-    publicationDate: '2026-09-03',
-    finalizationDate: '2026-09-03',
-    sourceSystem: 'seap_dan',
-    sourceUrl: null,
-    isCanonical: true,
-    dupGroupId: null,
-    valueRon: '300.14',
-    currency: null,
-    value: acceptedValue('300.14'),
-    ...fields,
-  }
-}
-
-export function contract(id: string, fields: Partial<ContractRecordSummary> = {}): ContractRecordSummary {
-  return {
-    id,
-    grain: 'contract',
-    contractNo: null,
-    contractDate: '2026-09-02',
-    procedureId: null,
-    noticeNo: null,
-    title: 'ACORD CADRU produse petroliere',
-    displayTitle: null,
-    authority: PARTY,
-    supplier: SUPPLIER,
-    cpvCode: '09100000',
-    cpvDivisionCode: '09',
-    estimatedValueRon: null,
-    status: 'awarded',
-    sourceSystem: 'seap_contracts',
-    sourceUrl: null,
-    isCanonical: true,
-    dupGroupId: null,
-    canonicalValueSource: null,
-    valueDisagreement: false,
-    modifications: [],
-    valueRon: '1000000.00',
-    currency: 'RON',
-    value: acceptedValue('1000000.00'),
-    ...fields,
   }
 }
 

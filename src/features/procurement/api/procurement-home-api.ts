@@ -61,9 +61,6 @@ type RawSeries = z.infer<typeof homeSeriesBlockSchema>
 const AWARDS = { grain: 'contract', recordKind: 'contract_award' } as const
 const DIRECT = { grain: 'direct_acquisition' } as const
 
-/** The value-model states whose money is comparable across records. */
-export const ACCEPTED_VALUE_STATES = ['official_exact', 'official_ron_equivalent', 'cross_source_exact', 'official_document_recovered']
-
 function first<T>(blocks: readonly T[] | undefined): T | undefined {
   return blocks?.[0]
 }

@@ -8,6 +8,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
 }))
 
 const { fetchProcedure } = await import('./procurement-procedure-api')
+const { PROCEDURE_PAGE_QUERY } = await import('./graphql/procurement-procedure-queries')
 
 /** The page's read: a missing notice is `null`, never an error; the names fail soft, and the sheet is then `partial`. */
 
@@ -75,5 +76,19 @@ describe('fetchProcedure', () => {
       },
     })
     await expect(fetchProcedure('337399')).rejects.toThrow('API down')
+  })
+})
+
+/**
+ * The server answers a procedure's `isCanonical` / `dupGroupId` from its active
+ * analysis generation (P36): null with a field error when that is unknown or
+ * ClickHouse is unreachable, and the GraphQL client rejects a response with any
+ * error. Nothing in the client reads them, so the read must not ask for them.
+ */
+describe('procedure metadata', () => {
+  it('does not select procedure canonicality', () => {
+    expect(PROCEDURE_PAGE_QUERY).not.toMatch(/\bisCanonical\b/)
+    expect(PROCEDURE_PAGE_QUERY).not.toMatch(/\bdupGroupId\b/)
+    expect(PROCEDURE_PAGE_QUERY).not.toMatch(/\bduplicates\b/)
   })
 })

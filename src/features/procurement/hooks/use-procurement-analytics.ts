@@ -36,7 +36,7 @@ import {
 import { forgetProcurementCutoff } from '../api/procurement-cutoff'
 import { fetchProcurementGeographyOptions } from '../api/procurement-reference-api'
 import { procurementAnalyticsKeys } from '../lib/analytics-keys'
-import { siteSearchOf } from '../lib/analytics-legacy'
+import { siteSearchOf } from '../lib/legacy-links'
 import {
   analyticsSearchOf,
   carriedOnSwitch,

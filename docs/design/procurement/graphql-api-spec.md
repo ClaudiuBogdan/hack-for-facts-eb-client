@@ -440,9 +440,8 @@ serves `null`/`[]` rather than a fabricated value.
 4. **`StringQInput.contains` is bounded to 3..100 characters** (trimmed); outside that
    range the server returns `InvalidInput`. There are no trigram or GIN indexes on any
    `procurement` table and `direct_acquisitions` holds ~19M rows, so an unbounded ILIKE is
-   not servable. Because the client's search auto-applies on a 300 ms debounce rather than
-   on a submit button, it enforces the same bound client-side (`PROCUREMENT_Q_MIN_LENGTH`)
-   and never sends a shorter term — including via a deep link.
+   not servable. The client's record search enforced the same bound before sending a term;
+   it is gone since 2 January 2027 (`design.md` §18.17).
 5. **The direct-acquisitions date filter binds `finalization_date`**, not
    `publication_date`, despite the input field being named `publicationDate` (kept for
    symmetry with the other grains).

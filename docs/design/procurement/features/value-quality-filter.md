@@ -1,5 +1,11 @@
 # Value-quality search filter
 
+> **Retired.** The explorer that showed this filter went on 30 September 2026
+> (`design.md` §18.17); the category mapping and the per-grain filter builders
+> named below went on 2 January 2027. An old link's `value_state` is still
+> parsed (`schemas/procurement-hub.ts`), and the analytics page answers without
+> it.
+
 The procurement search sheet exposes a **Value quality** facet that filters
 records by the data-layer value-resolution state (rules v2). It sits beside the
 Status facet on the procedures / contracts / direct-acquisition grains

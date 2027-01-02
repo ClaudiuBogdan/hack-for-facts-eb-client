@@ -503,12 +503,6 @@ export type PrivateCompanyPublicMoney = z.infer<
   typeof privateCompanyPublicMoneySchema
 >
 export type PrivateCompanyDirectPurchasePeriod = z.infer<typeof privateCompanyDirectPurchasePeriodSchema>
-export type PrivateCompanyMoneyFlow = z.infer<
-  typeof privateCompanyMoneyFlowSchema
->
-export type PrivateCompanyMoneyYear = z.infer<
-  typeof privateCompanyMoneyYearSchema
->
 export type PrivateCompanyMoneyPayer = z.infer<
   typeof privateCompanyMoneyPayerSchema
 >

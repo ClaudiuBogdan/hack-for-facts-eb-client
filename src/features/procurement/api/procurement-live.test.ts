@@ -6,33 +6,12 @@ vi.mock('@/lib/graphql/graphql-client', () => ({
 }))
 
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
-import { withProcurementSearchDefaults } from '@/schemas/procurement-search'
 import {
-  fetchAuthorityProcurementSliceLive,
-  fetchProcurementSearchLive,
   fetchSupplierDirectAnalyticsLive,
-  fetchSupplierRecordsLive,
   resetProcurementLiveCachesForTests,
 } from './procurement-api.live'
 
 const graphqlQueryMock = vi.mocked(graphqlQuery)
-const party = { cui: '123', name: 'Company', displayName: 'Company' }
-const contract = {
-  id: 'c1', contractNo: '1', contractDate: '2025-01-01', procedureId: null,
-  noticeNo: null, title: null,
-  displayTitle: { text: 'Live contract', source: 'procedure', sourceUrl: 'https://example.test/procedure' },
-  authority: party, supplier: party,
-  cpvCode: null, cpvDivisionCode: null, valueRon: '10.00', estimatedValueRon: null,
-  currency: 'RON', status: 'awarded',
-  value: {
-    valueState: 'official_exact', valueStateRule: 'own_value', valueAccepted: true,
-    valueRonComparable: '10.00', valueComparableBasis: 'official',
-    valueRulesVersion: 2, valueResolvedAt: null,
-  },
-  sourceSystem: 'seap_contracts', sourceUrl: null, isCanonical: true,
-  dupGroupId: null, canonicalValueSource: 'seap_own', valueDisagreement: false,
-  modifications: [],
-}
 
 const grains = ['procedure', 'contract', 'direct_acquisition'] as const
 
@@ -71,7 +50,7 @@ function aggregateResponse(keyed: (typeof grains)[number] = 'contract') {
   }
 }
 
-/** Each read answered by its operation, as the API would: the aggregates, the divisions, the names, an empty contract list. */
+/** Each read answered by its operation, as the API would: the aggregates, the divisions, the names. */
 function answerByOperation(names: { readonly authorities?: readonly unknown[]; readonly suppliers?: readonly unknown[] } = {}, keyed: (typeof grains)[number] = 'contract') {
   graphqlQueryMock.mockImplementation(async (_query, _variables, options) => {
     switch ((options as { operationName?: string } | undefined)?.operationName) {
@@ -81,10 +60,6 @@ function answerByOperation(names: { readonly authorities?: readonly unknown[]; r
         return { procurementCpvDivisions: [{ divisionCode: '45', labelEn: 'Construction work', labelRo: 'Lucrări de construcții' }] }
       case 'ProcurementPartyNames':
         return { authorities: names.authorities ?? [], suppliers: names.suppliers ?? [] }
-      case 'ProcurementContracts':
-        return { procurementContracts: { total: 0, totalEstimated: false, items: [] } }
-      case 'ProcurementSupplierRecords':
-        return { procurementSupplierRecords: { total: 0, edges: [], pageInfo: { hasNextPage: false, endCursor: null } } }
       default:
         throw new Error('unexpected read')
     }
@@ -99,36 +74,13 @@ beforeEach(() => {
 })
 
 describe('live procurement adapter', () => {
-  it('parses and maps a live search response without a gate call', async () => {
-    graphqlQueryMock.mockResolvedValue({
-      procurementContracts: { total: 1, totalEstimated: false, items: [contract] },
-    })
-    const page = await fetchProcurementSearchLive(
-      withProcurementSearchDefaults({ grain: 'contracts' }),
-    )
-    expect(page.records[0]?.grain).toBe('contract')
-    expect(page.page.total).toBe(1)
-    expect(graphqlQueryMock).toHaveBeenCalledTimes(1)
-  })
-
   it('surfaces malformed transport data', async () => {
-    graphqlQueryMock.mockResolvedValue({ procurementContracts: { items: null } })
-    await expect(fetchProcurementSearchLive(
-      withProcurementSearchDefaults({ grain: 'contracts' }),
-    )).rejects.toThrow()
-  })
-
-  it('maps the supplier records cursor connection', async () => {
-    graphqlQueryMock.mockResolvedValue({
-      procurementSupplierRecords: {
-        total: null,
-        edges: [{ cursor: 'a', node: { __typename: 'ProcurementContract', ...contract } }],
-        pageInfo: { hasNextPage: false, endCursor: null },
-      },
-    })
-    const page = await fetchSupplierRecordsLive('123')
-    expect(page.total).toBeNull()
-    expect(page.records[0]?.grain).toBe('contract')
+    answerByOperation()
+    const answered = graphqlQueryMock.getMockImplementation()
+    graphqlQueryMock.mockImplementation(async (query, variables, options) =>
+      (options as { operationName?: string } | undefined)?.operationName === 'ProcurementAggregates' ? { procurementStats: { blocks: null } } : answered?.(query, variables, options),
+    )
+    await expect(fetchSupplierDirectAnalyticsLive('222')).rejects.toThrow()
   })
 
   it('names a firm’s direct-purchase buyers through the identity spine, asking that grain alone (PROC-001)', async () => {
@@ -143,9 +95,6 @@ describe('live procurement adapter', () => {
     expect(String(callsOf('ProcurementAggregates')[0]?.[0])).not.toContain('procurementSeries')
     // The scope carries the firm's code: no D6 key given, none set; the signal travels with it.
     expect(callsOf('ProcurementAggregates')[0]?.[2]).not.toHaveProperty('disclosureSeen')
-    // No legacy read: no contract list, no supplier records.
-    expect(callsOf('ProcurementSupplierRecords')).toHaveLength(0)
-    expect(callsOf('ProcurementContracts')).toHaveLength(0)
     const names = callsOf('ProcurementPartyNames').map((call) => String(call[0]))
     expect(names.some((query) => query.includes('authorities: organizationLabels'))).toBe(true)
     for (const query of names) {
@@ -154,32 +103,27 @@ describe('live procurement adapter', () => {
     }
   })
 
-  it('names a contract supplier by its bucket alone, never through the identity spine (owner, 28 November 2026)', async () => {
-    answerByOperation({ suppliers: [{ cui: '222', canonicalName: 'SPINE NAME', status: 'named' }] })
+  it('names a supplier by its bucket alone, never through the identity spine (owner, 28 November 2026)', async () => {
+    answerByOperation({ suppliers: [{ cui: '222', canonicalName: 'SPINE NAME', status: 'named' }] }, 'direct_acquisition')
     const answered = graphqlQueryMock.getMockImplementation()
     graphqlQueryMock.mockImplementation(async (query, variables, options) => {
       if ((options as { operationName?: string } | undefined)?.operationName !== 'ProcurementAggregates') return answered?.(query, variables, options)
-      const response = aggregateResponse()
+      const response = aggregateResponse('direct_acquisition')
       return {
         ...response,
         suppliers: response.suppliers.map((block) => ({ ...block, buckets: (block.buckets ?? []).map((bucket) => ({ ...bucket, displayKind: 'company', displayName: 'Furnizor Exemplu SRL' })) })),
       }
     })
 
-    const slice = await fetchAuthorityProcurementSliceLive('111')
+    const analytics = await fetchSupplierDirectAnalyticsLive('222')
 
-    expect(slice.analysisByGrain.contract.topSuppliers[0]?.supplier).toMatchObject({ cui: '222', name: 'Furnizor Exemplu SRL', linked: true })
+    expect(analytics.topSuppliers[0]?.supplier).toMatchObject({ cui: '222', name: 'Furnizor Exemplu SRL', linked: true })
     const supplierCuis = callsOf('ProcurementPartyNames').flatMap((call) => (call[1] as { supplierCuis?: readonly string[] }).supplierCuis ?? [])
     expect(supplierCuis).toEqual([])
-    // The institutions are still named through the identity spine: a role registry cannot name a party that is a state company.
-    for (const query of callsOf('ProcurementPartyNames').map((call) => String(call[0]))) {
-      expect(query).not.toContain('entity(cui:')
-      expect(query).not.toContain('company(cui:')
-    }
   })
 
-  it('stands on its v3 figures with legacy procurement refused: it sends no legacy search and lists no records (PROC-001)', async () => {
-    answerByOperation()
+  it('stands on its v3 figures with legacy procurement refused: it sends no legacy read (PROC-001)', async () => {
+    answerByOperation({}, 'direct_acquisition')
     const answered = graphqlQueryMock.getMockImplementation()
     // The API with legacy retired: every legacy read refused, as procurement-da-api serves it.
     graphqlQueryMock.mockImplementation(async (query, variables, options) => {
@@ -187,22 +131,20 @@ describe('live procurement adapter', () => {
       return answered?.(query, variables, options)
     })
 
-    const slice = await fetchAuthorityProcurementSliceLive('111')
+    const analytics = await fetchSupplierDirectAnalyticsLive('222')
 
-    expect(slice.recentRecords).toEqual([])
-    expect(slice.analysisByGrain.contract.topSuppliers.length).toBeGreaterThan(0)
-    expect(callsOf('ProcurementContracts')).toHaveLength(0)
+    expect(analytics.topAuthorities.length).toBeGreaterThan(0)
     expect(graphqlQueryMock.mock.calls.some((call) => (call[2] as { legacy?: boolean } | undefined)?.legacy)).toBe(false)
   })
 
-  it('asks an institution’s slice for money order, and passes the order on', async () => {
-    answerByOperation()
+  it('asks a firm’s direct purchases for money order, and passes the order on', async () => {
+    answerByOperation({}, 'direct_acquisition')
 
-    await fetchAuthorityProcurementSliceLive('111')
+    await fetchSupplierDirectAnalyticsLive('222')
 
     const [aggregates] = callsOf('ProcurementAggregates')
     expect(aggregates?.[0]).toContain('rankBy: $rankBy')
-    expect(aggregates?.[1]).toMatchObject({ rankBy: 'value', includeAuthorities: false })
+    expect(aggregates?.[1]).toMatchObject({ rankBy: 'value', includeSuppliers: false })
   })
 })
 
@@ -281,35 +223,42 @@ describe('live procurement reference caches', () => {
         return { authorities: [], suppliers: supplierCuis.map((cui) => ({ cui, canonicalName: `NUME ${cui}`, status: 'named' })) }
       }
       if (operation === 'ProcurementCpvDivisions') return { procurementCpvDivisions: [] }
-      if (operation === 'ProcurementContracts') return { procurementContracts: { total: 0, totalEstimated: false, items: [] } }
-      if (operation === 'ProcurementSupplierRecords') return { procurementSupplierRecords: { total: 0, edges: [], pageInfo: { hasNextPage: false, endCursor: null } } }
       throw new Error('unexpected read')
     })
     const asked = () => callsOf('ProcurementPartyNames').flatMap((call) => (call[1] as { supplierCuis?: readonly string[] }).supplierCuis ?? [])
     // DA-009: a direct-purchase supplier is never looked up at all — its bucket carries the API's gated name.
-    await fetchAuthorityProcurementSliceLive('111')
-    await fetchAuthorityProcurementSliceLive('111')
+    await fetchSupplierDirectAnalyticsLive('222')
+    await fetchSupplierDirectAnalyticsLive('222')
+    expect(callsOf('ProcurementPartyNames').length).toBeGreaterThan(0)
     expect(asked().filter((cui) => cui === '333')).toHaveLength(0)
     // Nor a contract supplier's (owner, 28 November 2026).
     expect(asked().filter((cui) => cui === '222')).toHaveLength(0)
   })
 
   it('holds at most 5 000 parties’ names: past it, the oldest go', async () => {
-    answerByOperation()
+    answerByOperation({}, 'direct_acquisition')
+    const answered = graphqlQueryMock.getMockImplementation()
+    // Each firm sold to one institution of its own, so each page keeps one new name.
+    graphqlQueryMock.mockImplementation(async (query, variables, options) => {
+      if ((options as { operationName?: string } | undefined)?.operationName !== 'ProcurementAggregates') return answered?.(query, variables, options)
+      const { supplierCui } = (variables as { readonly scope: { readonly supplierCui: string } }).scope
+      const response = aggregateResponse('direct_acquisition')
+      return { ...response, authorities: response.authorities.map((block) => ({ ...block, buckets: block.buckets.map((bucket) => ({ ...bucket, key: supplierCui })) })) }
+    })
     const namesAskedFor = (cui: string) =>
       callsOf('ProcurementPartyNames').filter((call) => {
         const variables = call[1] as { readonly authorityCuis?: readonly string[]; readonly supplierCuis?: readonly string[] }
         return [...(variables.authorityCuis ?? []), ...(variables.supplierCuis ?? [])].includes(cui)
       }).length
-    // Each institution's own name is one key; the first page also keeps the aggregates' ranked buyer and firm.
-    for (let cui = 1; cui <= 5_000; cui += 1) await fetchAuthorityProcurementSliceLive(String(100_000 + cui))
-    expect(namesAskedFor('105000')).toBe(1)
+    for (let cui = 1; cui <= 5_000; cui += 1) await fetchSupplierDirectAnalyticsLive(String(100_000 + cui))
+    // Full, and the first name is still kept.
+    await fetchSupplierDirectAnalyticsLive('100001')
     expect(namesAskedFor('100001')).toBe(1)
-    // Still kept: the newest firm's name.
-    await fetchAuthorityProcurementSliceLive('105000')
-    expect(namesAskedFor('105000')).toBe(1)
-    // Evicted: the first firm's, the oldest key.
-    await fetchAuthorityProcurementSliceLive('100001')
+    // One name more: the newest is kept, the oldest went and is read again.
+    await fetchSupplierDirectAnalyticsLive('105001')
+    await fetchSupplierDirectAnalyticsLive('105001')
+    expect(namesAskedFor('105001')).toBe(1)
+    await fetchSupplierDirectAnalyticsLive('100001')
     expect(namesAskedFor('100001')).toBe(2)
   })
 })

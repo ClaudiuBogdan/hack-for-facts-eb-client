@@ -54,110 +54,6 @@ const rawMoneyFields = {
   value: rawValueResolutionSchema,
 }
 
-export const rawProcedureSchema = z.object({
-  id: z.string(),
-  noticeNo: z.string().nullable(),
-  noticeKind: z.string().nullable(),
-  procedureType: z.string().nullable(),
-  contractKind: z.string().nullable(),
-  title: z.string().nullable(),
-  authority: rawPartySchema,
-  cpvCode: z.string().nullable(),
-  cpvDivisionCode: z.string().nullable(),
-  estimatedValueRon: z.string().nullable(),
-  awardedValueRon: z.string().nullable(),
-  currency: z.string().nullable(),
-  value: rawValueResolutionSchema,
-  status: z.string(),
-  countyName: z.string().nullable(),
-  publicationDate: z.string().nullable(),
-  stateDate: z.string().nullable(),
-  sourceSystem: z.string(),
-  sourceUrl: clientSourceUrlSchema,
-})
-export type RawProcurementProcedure = z.infer<typeof rawProcedureSchema>
-
-/**
- * Procedure `isCanonical` / `dupGroupId` are NOT selected: the server answers
- * them from its active analysis generation (P36), so they are null with a
- * field error when that is unknown or ClickHouse is down, and nothing here
- * reads them. Selecting them would tie the procedure list to ClickHouse.
- */
-const PROCEDURE_FIELDS = /* GraphQL */ `
-  id noticeNo noticeKind procedureType contractKind title
-  authority { ${PARTY_FIELDS} }
-  cpvCode cpvDivisionCode
-  estimatedValueRon awardedValueRon currency ${VALUE_RESOLUTION}
-  status countyName publicationDate stateDate
-  sourceSystem sourceUrl
-`
-
-export const rawModificationTrailEntrySchema = z.object({
-  id: z.string(),
-  contractId: z.string().nullable(),
-  linkMethod: z.string().nullable(),
-  linkConfidence: z.number().nullable(),
-  modificationDate: z.string().nullable(),
-  valueBeforeRon: z.string().nullable(),
-  valueAfterRon: z.string().nullable(),
-  valueDeltaRon: z.string().nullable(),
-  modificationType: z.string().nullable(),
-})
-export type RawProcurementModificationTrailEntry = z.infer<
-  typeof rawModificationTrailEntrySchema
->
-
-const MODIFICATION_TRAIL_FIELDS = /* GraphQL */ `
-  id contractId linkMethod linkConfidence modificationDate
-  valueBeforeRon valueAfterRon valueDeltaRon modificationType
-`
-
-export const rawContractSchema = z.object({
-  id: z.string(),
-  contractNo: z.string().nullable(),
-  contractDate: z.string().nullable(),
-  procedureId: z.string().nullable(),
-  noticeNo: z.string().nullable(),
-  title: z.string().nullable(),
-  displayTitle: z
-    .object({
-      text: z.string(),
-      source: z.enum(['native', 'matched_award', 'procedure']),
-      sourceUrl: clientSourceUrlSchema,
-    })
-    .nullable(),
-  authority: rawPartySchema,
-  supplier: rawPartySchema,
-  cpvCode: z.string().nullable(),
-  cpvDivisionCode: z.string().nullable(),
-  ...rawMoneyFields,
-  status: z.string(),
-  sourceSystem: z.string(),
-  sourceUrl: clientSourceUrlSchema,
-  isCanonical: z.boolean(),
-  dupGroupId: z.string().nullable(),
-  canonicalValueSource: z.string().nullable(),
-  valueDisagreement: z.boolean(),
-  modifications: z.array(rawModificationTrailEntrySchema).nullable(),
-})
-export type RawProcurementContract = z.infer<typeof rawContractSchema>
-
-const CONTRACT_CORE_FIELDS = /* GraphQL */ `
-  id contractNo contractDate procedureId noticeNo title
-  displayTitle { text source sourceUrl }
-  authority { ${PARTY_FIELDS} }
-  supplier { ${PARTY_FIELDS} }
-  cpvCode cpvDivisionCode
-  ${MONEY_FIELDS}
-  status sourceSystem sourceUrl isCanonical dupGroupId
-  canonicalValueSource valueDisagreement
-`
-
-const CONTRACT_FIELDS = /* GraphQL */ `
-  ${CONTRACT_CORE_FIELDS}
-  modifications { ${MODIFICATION_TRAIL_FIELDS} }
-`
-
 export const rawDirectAcquisitionSchema = z.object({
   id: z.string(),
   uniqueCode: z.string().nullable(),
@@ -190,34 +86,6 @@ const DIRECT_ACQUISITION_FIELDS = /* GraphQL */ `
   ${MONEY_FIELDS}
   status countyName publicationDate finalizationDate
   sourceSystem sourceUrl isCanonical dupGroupId
-`
-
-export const rawModificationSchema = rawModificationTrailEntrySchema.extend({
-  authority: rawPartySchema,
-  supplier: rawPartySchema,
-  contractNo: z.string().nullable(),
-  noticeNo: z.string().nullable(),
-  sourceUrl: clientSourceUrlSchema,
-  parentContract: z
-    .object({
-      contractNo: z.string().nullable(),
-      authority: rawPartySchema,
-      supplier: rawPartySchema,
-    })
-    .nullable(),
-})
-export type RawProcurementModification = z.infer<typeof rawModificationSchema>
-
-const MODIFICATION_FIELDS = /* GraphQL */ `
-  ${MODIFICATION_TRAIL_FIELDS}
-  authority { ${PARTY_FIELDS} }
-  supplier { ${PARTY_FIELDS} }
-  contractNo noticeNo sourceUrl
-  parentContract {
-    contractNo
-    authority { ${PARTY_FIELDS} }
-    supplier { ${PARTY_FIELDS} }
-  }
 `
 
 export const rawAnswerMetaSchema = z.object({
@@ -325,8 +193,8 @@ export const rawBreakdownBlockSchema = z.object({
   buckets: z.array(rawBreakdownBucketSchema).nullable(),
   /**
    * Supplier-money breakdowns only: consortium money withheld from EVERY
-   * bucket in this scope (buckets + this = the attributed total). The
-   * slices can say it; null on buyer breakdowns.
+   * bucket in this scope (buckets + this = the attributed total). Null on
+   * buyer breakdowns.
    * `.nullish()`: tolerated as absent so pre-wave servers/fixtures parse.
    */
   valueWithheldAssociationSum: z.string().nullish(),
@@ -342,119 +210,6 @@ const BREAKDOWN_BLOCK_FIELDS = /* GraphQL */ `
   valueWithheldAssociationSum
   meta { ${ANSWER_META_FIELDS} }
 `
-
-// ---------------------------------------------------------------------------
-// Search pages (offset)
-// ---------------------------------------------------------------------------
-
-/**
- * Which surface answered the page and how fresh it is. `opensearch` pages are
- * as of the index build (`asOf`); `postgres` pages are live but cannot carry
- * geography or CPV mid-level filters. Optional on the wire so an older server
- * (no provenance field) still parses.
- */
-const rawSearchProvenanceSchema = z
-  .object({ engine: z.string(), asOf: z.string().nullable() })
-  .nullable()
-  .optional()
-
-/** Result-set facet: the distribution of THIS result set, never an analytic total. */
-const rawSearchFacetSchema = z.object({
-  dimension: z.string(),
-  otherCount: z.number(),
-  buckets: z.array(z.object({ key: z.string(), count: z.number() })),
-})
-
-/**
- * A match fragment. `title` etc. are the ORIGINAL text with the matched terms
- * wrapped in U+27E6 … U+27E7 — sentinels, not markup, so the renderer splits
- * on them and emits its own element (see `highlightSegments`).
- */
-const rawSearchHighlightSchema = z.object({
-  id: z.string(),
-  title: z.string().nullable().optional(),
-  authorityName: z.string().nullable().optional(),
-  supplierName: z.string().nullable().optional(),
-})
-
-const rawPageFields = {
-  total: z.number().nullable(),
-  totalEstimated: z.boolean(),
-  provenance: rawSearchProvenanceSchema,
-  facets: z.array(rawSearchFacetSchema).nullable().optional(),
-  highlights: z.array(rawSearchHighlightSchema).nullable().optional(),
-}
-
-const PAGE_META_FIELDS = /* GraphQL */ `
-  total totalEstimated
-  provenance { engine asOf }
-  highlights { id title authorityName supplierName }
-`
-
-export const PROCUREMENT_PROCEDURES_QUERY = /* GraphQL */ `
-  query ProcurementProcedures($filter: ProcurementProceduresFilter, $sort: ProcurementSort, $page: Int, $pageSize: Int, $facets: [String!]) {
-    procurementProcedures(filter: $filter, sort: $sort, page: $page, pageSize: $pageSize, facets: $facets) {
-      ${PAGE_META_FIELDS}
-      facets { dimension otherCount buckets { key count } }
-      items { ${PROCEDURE_FIELDS} }
-    }
-  }
-`
-export const procurementProceduresResponseSchema = z.object({
-  procurementProcedures: z.object({
-    ...rawPageFields,
-    items: z.array(rawProcedureSchema),
-  }),
-})
-
-export const PROCUREMENT_CONTRACTS_QUERY = /* GraphQL */ `
-  query ProcurementContracts($filter: ProcurementContractsFilter, $sort: ProcurementSort, $page: Int, $pageSize: Int, $facets: [String!]) {
-    procurementContracts(filter: $filter, sort: $sort, page: $page, pageSize: $pageSize, facets: $facets) {
-      ${PAGE_META_FIELDS}
-      facets { dimension otherCount buckets { key count } }
-      items { ${CONTRACT_FIELDS} }
-    }
-  }
-`
-export const procurementContractsResponseSchema = z.object({
-  procurementContracts: z.object({
-    ...rawPageFields,
-    items: z.array(rawContractSchema),
-  }),
-})
-
-export const PROCUREMENT_DIRECT_ACQUISITIONS_QUERY = /* GraphQL */ `
-  query ProcurementDirectAcquisitions($filter: ProcurementDirectAcquisitionsFilter, $sort: ProcurementSort, $page: Int, $pageSize: Int, $facets: [String!]) {
-    procurementDirectAcquisitions(filter: $filter, sort: $sort, page: $page, pageSize: $pageSize, facets: $facets) {
-      ${PAGE_META_FIELDS}
-      meta { disclosureKey }
-      facets { dimension otherCount buckets { key count } }
-      items { ${DIRECT_ACQUISITION_FIELDS} }
-    }
-  }
-`
-export const procurementDirectAcquisitionsResponseSchema = z.object({
-  procurementDirectAcquisitions: z.object({
-    ...rawPageFields,
-    items: z.array(rawDirectAcquisitionSchema),
-  }),
-})
-
-export const PROCUREMENT_MODIFICATIONS_QUERY = /* GraphQL */ `
-  query ProcurementModifications($filter: ProcurementModificationsFilter, $sort: ProcurementSort, $page: Int, $pageSize: Int) {
-    procurementModifications(filter: $filter, sort: $sort, page: $page, pageSize: $pageSize) {
-      total totalEstimated
-      provenance { engine asOf }
-      items { ${MODIFICATION_FIELDS} }
-    }
-  }
-`
-export const procurementModificationsResponseSchema = z.object({
-  procurementModifications: z.object({
-    ...rawPageFields,
-    items: z.array(rawModificationSchema),
-  }),
-})
 
 // ---------------------------------------------------------------------------
 // Detail bundles
@@ -580,8 +335,7 @@ export const procurementDaRecordResponseSchema = z.object({
 })
 
 // ---------------------------------------------------------------------------
-// Aggregates (multi-root document reused for the CPV page / supplier
-// slice — only the $scope/$grain variables change)
+// Aggregates (multi-root document: a firm's direct purchases)
 // ---------------------------------------------------------------------------
 
 export const PROCUREMENT_AGGREGATES_QUERY = /* GraphQL */ `
@@ -666,54 +420,6 @@ export const procurementPartyNamesResponseSchema = z.object({
   authorities: z.array(rawPartyLabelSchema).optional(),
   suppliers: z.array(rawPartyLabelSchema).optional(),
 })
-
-// ---------------------------------------------------------------------------
-// Supplier records connection (cursor)
-// ---------------------------------------------------------------------------
-
-const rawFlowRecordSchema = z.discriminatedUnion('__typename', [
-  rawContractSchema.extend({ __typename: z.literal('ProcurementContract') }),
-  rawDirectAcquisitionSchema.extend({
-    __typename: z.literal('ProcurementDirectAcquisition'),
-  }),
-])
-export type RawProcurementFlowRecord = z.infer<typeof rawFlowRecordSchema>
-
-export const PROCUREMENT_SUPPLIER_RECORDS_QUERY = /* GraphQL */ `
-  query ProcurementSupplierRecords($supplierCui: ID!, $first: Int, $after: String) {
-    procurementSupplierRecords(supplierCui: $supplierCui, first: $first, after: $after) {
-      total
-      meta { disclosureKey }
-      edges {
-        cursor
-        node {
-          __typename
-          ... on ProcurementContract { ${CONTRACT_FIELDS} }
-          ... on ProcurementDirectAcquisition { ${DIRECT_ACQUISITION_FIELDS} }
-        }
-      }
-      pageInfo { hasNextPage endCursor }
-    }
-  }
-`
-export const procurementSupplierRecordsResponseSchema = z.object({
-  procurementSupplierRecords: z.object({
-    total: z.number().nullable(),
-    edges: z.array(
-      z.object({
-        cursor: z.string(),
-        node: rawFlowRecordSchema,
-      }),
-    ),
-    pageInfo: z.object({
-      hasNextPage: z.boolean(),
-      endCursor: z.string().nullable(),
-    }),
-  }),
-})
-export type RawProcurementSupplierRecordsConnection = z.infer<
-  typeof procurementSupplierRecordsResponseSchema
->['procurementSupplierRecords']
 
 export const PROCUREMENT_CPV_DIVISIONS_QUERY = /* GraphQL */ `
   query ProcurementCpvDivisions {
