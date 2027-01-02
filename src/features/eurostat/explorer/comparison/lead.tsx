@@ -6,18 +6,19 @@ import { Button } from '@/components/ui/button'
 import {
   EU,
   MEMBERS,
+  getPlaces,
   getPoint,
+  homeOf,
   latestCommonYear,
+  type Comparable,
   type MetricId,
   type Observation,
-  type Series,
 } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
-import { HOME, differenceOf, hasOtherDefinition, rankingOf } from '../chart/math'
-import { countryName, flagLabel, formatValue, metricGroups, metricList, type Metric } from '../labels'
-import { gapText } from './scale'
+import { differenceOf, hasOtherDefinition, rankingOf } from '../chart/math'
+import { flagLabel, metricGroups, metricList, type Measure, type Metric } from '../labels'
 import { Picker } from './view'
-import { Whole } from './whole'
+import { UnitSuffix, Whole } from './whole'
 
 export function MetricTitle({
   metric,
@@ -58,17 +59,17 @@ export function MetricTitle({
 }
 
 export type ComparisonProps = {
-  readonly series: Series
+  readonly series: Comparable
   readonly peer: string
   readonly year: number
-  readonly metric: Metric
+  readonly metric: Measure
 }
 
 type Balance = 'deficit' | 'surplus' | 'even'
 
 /** What the sign of a public balance means, using the same signed value as the ranking. */
-function balanceOf(value: number | null, id: MetricId): Balance | null {
-  if (id !== 'B9' || value === null) return null
+function balanceOf(value: number | null, { isBalance }: Measure): Balance | null {
+  if (!isBalance || value === null) return null
   if (value === 0) return 'even'
   return value < 0 ? 'deficit' : 'surplus'
 }
@@ -78,12 +79,12 @@ function balanceLabel(balance: Balance): string {
   return balance === 'surplus' ? t`excedent` : t`echilibru`
 }
 
-/** Romania against the peer in one sentence. Two deficits are compared by size: „sub" would read as a smaller one. */
+/** The home place against the peer in one sentence. Two deficits are compared by size: „sub" would read as a smaller one. */
 export function Comparison({ series, peer, year, metric }: ComparisonProps) {
   const difference = differenceOf(series, peer, year)
   if (difference === null) return <Trans>Date insuficiente pentru comparație.</Trans>
 
-  const peerName = countryName(peer)
+  const peerName = metric.placeName(peer)
   if (difference === 0) {
     return (
       <Trans>
@@ -92,10 +93,10 @@ export function Comparison({ series, peer, year, metric }: ComparisonProps) {
     )
   }
 
-  const gap = gapText(difference, metric.id)
+  const gap = metric.gapText(difference)
   const above = difference > 0
-  const own = balanceOf(getPoint(series, HOME, year).value, metric.id)
-  const peerBalance = balanceOf(getPoint(series, peer, year).value, metric.id)
+  const own = balanceOf(getPoint(series, homeOf(series), year).value, metric)
+  const peerBalance = balanceOf(getPoint(series, peer, year).value, metric)
   if (own === 'deficit' && peerBalance === 'deficit') {
     return above ? (
       <Trans>
@@ -140,11 +141,24 @@ export function Comparison({ series, peer, year, metric }: ComparisonProps) {
   )
 }
 
+/** Two figures stand side by side, also on a phone: „3.144.708.974" is set smaller than „6,8%". */
+function sizeOf({ length }: string): string {
+  if (length > 12) return 'text-base @3xl/comparison:text-2xl'
+  return length > 8 ? 'text-xl @3xl/comparison:text-4xl' : 'text-3xl @3xl/comparison:text-4xl'
+}
+
+type FigureProps = {
+  readonly point: Observation
+  /** The home place, which is not chosen here. */
+  readonly own?: boolean
+  readonly metric: Measure
+}
+
 /** One place and its value, with what qualifies the value: the sense of a balance and Eurostat's flags. */
-function Figure({ point, metric }: { readonly point: Observation; readonly metric: Metric }) {
+function Figure({ point, own = false, metric }: FigureProps) {
   const { geo, value, flag } = point
-  const own = geo === HOME
-  const balance = balanceOf(value, metric.id)
+  const figure = value === null ? '' : metric.format(value)
+  const balance = balanceOf(value, metric)
   const note = [balance ? balanceLabel(balance) : '', value === null ? '' : flagLabel(flag)].filter(Boolean).join(' · ')
   return (
     <div className={own ? 'text-primary' : undefined}>
@@ -155,7 +169,7 @@ function Figure({ point, metric }: { readonly point: Observation; readonly metri
             !own && 'underline decoration-foreground/30 underline-offset-4 group-hover:decoration-primary'
           )}
         >
-          {countryName(geo)}
+          {metric.placeName(geo)}
         </span>
         {own ? null : <ChevronDown className="size-4 shrink-0 text-primary" aria-hidden="true" />}
       </p>
@@ -165,8 +179,14 @@ function Figure({ point, metric }: { readonly point: Observation; readonly metri
             <Trans>Fără valoare</Trans>
           </span>
         ) : (
-          <span className="whitespace-nowrap text-3xl font-bold leading-9 tracking-tight @3xl/comparison:text-4xl @3xl/comparison:leading-10">
-            {formatValue(value, metric.id)}
+          <span
+            className={cn(
+              // The size comes first: after a line height it would replace it.
+              sizeOf(figure),
+              'whitespace-nowrap font-bold leading-9 tracking-tight @3xl/comparison:leading-10'
+            )}
+          >
+            {figure}
           </span>
         )}
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
@@ -184,8 +204,9 @@ type AnswerProps = ComparisonProps & {
 
 /** The year in two figures and one sentence. The peer's figure is also where the peer is chosen. */
 export function Answer({ ref, series, peer, year, metric, onPeer, onYear, onRank }: AnswerProps) {
+  const home = homeOf(series)
   const { ranked, total } = rankingOf(series, year)
-  const place = ranked.find(({ geo }) => geo === HOME)
+  const place = ranked.find(({ geo }) => geo === home)
   const rank = place?.rank
   // The states without data are left out of the count, and the line says so.
   const field =
@@ -196,13 +217,22 @@ export function Answer({ ref, series, peer, year, metric, onPeer, onYear, onRank
           few: '# state UE cu date',
           other: '# de state UE cu date',
         })
-  // Romania and the peer carry this flag beside their figures; the other states only count in the rank.
-  const mixesDefinitions = ranked.some(({ geo, point }) => geo !== HOME && geo !== peer && hasOtherDefinition(point))
+  // The home place and the peer carry this flag beside their figures; the other states only count in the rank.
+  const mixesDefinitions = ranked.some(({ geo, point }) => geo !== home && geo !== peer && hasOtherDefinition(point))
   const commonYear = latestCommonYear(series, peer)
+  const commonPeriod = metric.periodName(commonYear)
   const offersCommonYear = differenceOf(series, peer, year) === null && differenceOf(series, peer, commonYear) !== null
-  const states = MEMBERS.filter((geo) => geo !== HOME)
-    .map((geo) => ({ geo, name: countryName(geo) }))
+  const offersUnion = home !== EU && getPlaces(series).has(EU)
+  const places = [...getPlaces(series)]
+    .filter((geo) => geo !== home && geo !== EU)
+    .map((geo) => ({ geo, name: metric.placeName(geo) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ro'))
+  const others = places.filter(({ geo }) => !MEMBERS.includes(geo))
+  const optionOf = ({ geo, name }: (typeof places)[number]) => (
+    <option key={geo} value={geo}>
+      {name}
+    </option>
+  )
 
   return (
     <div
@@ -213,19 +243,16 @@ export function Answer({ ref, series, peer, year, metric, onPeer, onYear, onRank
       className="mt-2 focus:outline-none @3xl/comparison:mt-3 @3xl/comparison:flex @3xl/comparison:items-end @3xl/comparison:gap-x-8"
     >
       <div className="grid grid-cols-2 gap-x-4 @3xl/comparison:flex @3xl/comparison:shrink-0 @3xl/comparison:gap-x-8">
-        <Figure point={getPoint(series, HOME, year)} metric={metric} />
+        <Figure point={getPoint(series, home, year)} own metric={metric} />
         <Picker
-          label={t`Compară cu o țară sau cu UE-27`}
+          label={offersUnion ? t`Compară cu o țară sau cu UE-27` : t`Compară cu altă țară`}
           value={peer}
           onChange={onPeer}
           face={<Figure point={getPoint(series, peer, year)} metric={metric} />}
         >
-          <option value={EU}>{countryName(EU)}</option>
-          {states.map(({ geo, name }) => (
-            <option key={geo} value={geo}>
-              {name}
-            </option>
-          ))}
+          {offersUnion ? <option value={EU}>{metric.placeName(EU)}</option> : null}
+          {places.filter(({ geo }) => MEMBERS.includes(geo)).map(optionOf)}
+          {others.length > 0 ? <optgroup label={t`Din afara UE`}>{others.map(optionOf)}</optgroup> : null}
         </Picker>
       </div>
 
@@ -234,7 +261,8 @@ export function Answer({ ref, series, peer, year, metric, onPeer, onYear, onRank
           <Comparison series={series} peer={peer} year={year} metric={metric} />
         </p>
         <p className="mt-0.5 text-xs leading-5 tabular-nums text-muted-foreground @3xl/comparison:text-sm">
-          <span className="font-semibold text-foreground">{year}</span> · <Whole>{metric.unit}</Whole>
+          <span className="font-semibold text-foreground">{metric.periodName(year)}</span>
+          <UnitSuffix unit={metric.unit} />
           {place && total > 1 ? (
             <>
               {' · '}
@@ -274,7 +302,7 @@ export function Answer({ ref, series, peer, year, metric, onPeer, onYear, onRank
               onYear(commonYear)
             }}
           >
-            <Trans>Compară în {commonYear}</Trans>
+            <Trans>Compară în {commonPeriod}</Trans>
           </Button>
         ) : null}
       </div>

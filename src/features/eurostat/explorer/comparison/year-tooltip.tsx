@@ -1,14 +1,14 @@
 import type { CSSProperties } from 'react'
 import { Trans } from '@lingui/react/macro'
-import { getPoint, type Observation, type Series } from '@/features/eurostat/model'
+import { getPoint, homeOf, type Comparable, type Observation } from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
-import { HOME, differenceOf, differenceUnitShort, percent, signedNumber } from '../chart/math'
-import { countryName, flagLabel, formatValue, type Metric } from '../labels'
+import { differenceOf, percent } from '../chart/math'
+import { flagLabel, type Measure } from '../labels'
 
 type Props = {
-  readonly series: Series
+  readonly series: Comparable
   readonly peer: string
-  readonly metric: Metric
+  readonly metric: Measure
   /** The year under the pointer. */
   readonly year: number
   readonly x: (year: number) => number
@@ -21,7 +21,8 @@ type Props = {
  * fraction as its anchor keeps it between the edges. Screen readers have the slider's own text.
  */
 export function YearTooltip({ series, peer, metric, year, x, y }: Props) {
-  const points = [getPoint(series, HOME, year), getPoint(series, peer, year)]
+  const home = homeOf(series)
+  const points = [getPoint(series, home, year), getPoint(series, peer, year)]
   const levels = points.flatMap(({ value }) => (value === null ? [] : [y(value)]))
   const level = levels.length === 0 ? 0.5 : levels.reduce((sum, item) => sum + item, 0) / levels.length
   const across = x(year)
@@ -44,19 +45,19 @@ export function YearTooltip({ series, peer, metric, year, x, y }: Props) {
       aria-hidden="true"
     >
       <p className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold tabular-nums">{year}</span>
+        <span className="font-semibold tabular-nums">{metric.periodName(year)}</span>
         <span className="text-right text-[11px] text-muted-foreground">{metric.unit}</span>
       </p>
       <div className="mt-1.5 space-y-1">
         {points.map((point) => (
-          <Row key={point.geo} point={point} metric={metric} />
+          <Row key={point.geo} point={point} own={point.geo === home} metric={metric} />
         ))}
       </div>
       {difference === null ? null : (
         <p className="mt-1.5 flex items-baseline justify-between gap-3 border-t pt-1.5 text-muted-foreground">
           <Trans>Diferență</Trans>
           <span className="whitespace-nowrap tabular-nums">
-            {signedNumber(difference)} {differenceUnitShort(metric.id)}
+            {metric.signedGap(difference)} {metric.gapUnit}
           </span>
         </p>
       )}
@@ -64,8 +65,10 @@ export function YearTooltip({ series, peer, metric, year, x, y }: Props) {
   )
 }
 
-/** The marker is the line's own dot: filled for Romania, hollow for the peer. */
-function Row({ point, metric }: { readonly point: Observation; readonly metric: Metric }) {
+type RowProps = { readonly point: Observation; readonly own: boolean; readonly metric: Measure }
+
+/** The marker is the line's own dot: filled for the home place, hollow for the peer. */
+function Row({ point, own, metric }: RowProps) {
   const { geo, value, flag } = point
   return (
     <div>
@@ -73,18 +76,16 @@ function Row({ point, metric }: { readonly point: Observation; readonly metric: 
         <span
           className={cn(
             'size-2 shrink-0 rounded-full border-2',
-            geo === HOME ? 'border-primary bg-primary' : 'border-chart-2 bg-background'
+            own ? 'border-primary bg-primary' : 'border-chart-2 bg-background'
           )}
         />
-        <span>{countryName(geo)}</span>
+        <span>{metric.placeName(geo)}</span>
         {value === null ? (
           <span className="ml-auto whitespace-nowrap pl-1.5 text-muted-foreground">
             <Trans>fără valoare</Trans>
           </span>
         ) : (
-          <span className="ml-auto whitespace-nowrap pl-1.5 font-semibold tabular-nums">
-            {formatValue(value, metric.id)}
-          </span>
+          <span className="ml-auto whitespace-nowrap pl-1.5 font-semibold tabular-nums">{metric.format(value)}</span>
         )}
       </p>
       {value !== null && flag ? (

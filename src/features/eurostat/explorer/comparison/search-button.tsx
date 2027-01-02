@@ -12,14 +12,17 @@ const loadCatalog = () => import('../search/catalog')
 const Catalog = lazy(async () => ({ default: (await loadCatalog()).Catalog }))
 
 type Props = {
-  readonly current: MetricId
-  readonly destination: Destination
-  readonly onSelect: (id: MetricId, year?: number) => void
+  /** The comparisons of the release on screen. Without them the search lists datasets only, each a link to its page. */
+  readonly charts?: {
+    readonly current: MetricId
+    readonly destination: Destination
+    readonly onSelect: (id: MetricId, year?: number) => void
+  }
   /** The dialog has left the page after a choice: the focus belongs to what it opened. */
   readonly onOpened: () => void
 }
 
-export function SearchButton({ current, destination, onSelect, onOpened }: Props) {
+export function SearchButton({ charts, onOpened }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   const hasPicked = useRef(false)
   // `null` until the first opening, so the dialog's code is not asked for before.
@@ -35,6 +38,8 @@ export function SearchButton({ current, destination, onSelect, onOpened }: Props
       replace: true,
       resetScroll: false,
       search: (previous: Record<string, unknown>) => ({ ...previous, q: undefined }),
+      // The way back to the search results stays.
+      state: ({ eurostatQuery }) => ({ eurostatQuery }),
     })
   }
 
@@ -60,9 +65,9 @@ export function SearchButton({ current, destination, onSelect, onOpened }: Props
     // The dialog has no trigger of its own to give the focus back to.
     setTimeout(() => button.current?.focus({ preventScroll: true }), 0)
   }
-  const select = (id: MetricId, year?: number) => {
+  /** The choice itself changes the address, so only the dialog is left to close. */
+  const closeAfterPick = () => {
     hasPicked.current = true
-    onSelect(id, year)
     setOpen(false)
   }
   // By now the page behind is no longer hidden from assistive technology.
@@ -106,9 +111,16 @@ export function SearchButton({ current, destination, onSelect, onOpened }: Props
             open={open}
             onOpenChange={change}
             onClosed={handleClosed}
-            current={current}
-            destination={destination}
-            onSelect={select}
+            onLinkOpened={closeAfterPick}
+            charts={
+              charts && {
+                ...charts,
+                onSelect: (id, year) => {
+                  charts.onSelect(id, year)
+                  closeAfterPick()
+                },
+              }
+            }
           />
         </Suspense>
       )}

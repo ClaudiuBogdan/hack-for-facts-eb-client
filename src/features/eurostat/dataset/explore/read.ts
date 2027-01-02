@@ -1,5 +1,5 @@
 import { isRegional, TOURISM_COUNTRIES } from './regions'
-import { MEMBERS } from '@/features/eurostat/model'
+import { EU, MEMBERS } from '@/features/eurostat/model'
 import {
   SeriesUnavailable,
   members,
@@ -217,18 +217,53 @@ export async function readPlaces(
   return { places, next }
 }
 
+/**
+ * Every series that matches, whole, or null: when the API refuses the selection, or when `maxPages` do not hold it all.
+ * Part of the places would give wrong ranks. Long series make short pages, so only `next` says where the list ends.
+ */
+export async function readAllRows(
+  dataset: Loaded,
+  filters: Filters,
+  range: YearRange,
+  maxPages: number,
+  signal: AbortSignal
+): Promise<readonly Row[] | null> {
+  const rows: Row[] = []
+  let after = 0
+  try {
+    for (let page = 0; page < maxPages; page += 1) {
+      const answer = await readRows(dataset, { filters, limit: PAGE, after, range }, signal)
+      rows.push(...answer.rows)
+      if (answer.next === null) return rows
+      after = answer.next
+    }
+  } catch (error) {
+    if (!(error instanceof SeriesUnavailable)) throw error
+  }
+  return null
+}
+
 /** Code parts such as NAC and MNAC: amounts in each country's own currency. */
 const NATIONAL_CURRENCY = /(?:^|_)[BKMT]?NAC(?:_|$)/u
 /** Code parts such as I15 and I2015: an index of the country's own base year. */
 const BASE_YEAR_INDEX = /(?:^|_)I(?:\d{2}|\d{4})(?:_|$)/u
+/** An index without its base in the code, purchasing power parities and exchange rates: each country has its own scale. */
+const OWN_SCALE = /(?:^|_)INX(?:_|$)|^(?:PPP|EXR)(?:_|$)/u
 
-/** Whether the values of two places say anything side by side. The API's comparison uses the same rules. */
+/** Whether the values of two places say anything side by side. */
 export const isComparable = (selection: Filters): boolean =>
-  !Object.entries(selection).some(([axis, code]) => axis !== GEO && NATIONAL_CURRENCY.test(code)) &&
-  !BASE_YEAR_INDEX.test(selection.unit ?? '')
+  !Object.entries(selection).some(
+    ([axis, code]) => axis !== GEO && (NATIONAL_CURRENCY.test(code) || OWN_SCALE.test(code))
+  ) && !BASE_YEAR_INDEX.test(selection.unit ?? '')
 
 /** Groups of countries. They can contain the places listed beside them. */
 export const isAggregate = (geo: string): boolean => /^(?:EU|EA|EEA|EFTA)(?:\d|_|$)/u.test(geo)
+
+/** One country, in the Union or not. Regions, parts of countries and groups have other codes. */
+export const isCountry = (geo: string): boolean => /^[A-Z]{2}$/u.test(geo) && !isAggregate(geo)
+
+/** What a country can be compared with: another country, or the Union as it is now. */
+export const isPeer = (geo: string): boolean => geo === EU || isCountry(geo)
 
 /** More places than this are regions, which the map of states cannot show. */
 const NATIONAL_PLACES = 150

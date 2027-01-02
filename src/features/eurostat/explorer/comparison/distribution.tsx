@@ -1,7 +1,7 @@
 import { Trans } from '@lingui/react/macro'
-import { MEMBERS, getPoint, type Series } from '@/features/eurostat/model'
+import { MEMBERS, getPoint, type Comparable } from '@/features/eurostat/model'
 
-type Years = { readonly series: Series; readonly years: readonly number[] }
+type Years = { readonly series: Comparable; readonly years: readonly number[] }
 
 type StripsProps = Years & {
   /** The year being read: its strip is the darkest. */
@@ -13,7 +13,7 @@ type StripsProps = Years & {
 }
 
 /** The published member values of a year, in ascending order. The EU aggregate is not one of them. */
-const valuesOf = (series: Series, year: number): readonly number[] =>
+const valuesOf = (series: Comparable, year: number): readonly number[] =>
   MEMBERS.flatMap((geo) => getPoint(series, geo, year).value ?? []).sort((a, b) => a - b)
 
 /** With fewer than half of the members, the middle of those reporting says little about the Union. */

@@ -4,9 +4,10 @@ import {
   MEMBERS,
   getPoint,
   getYears,
+  homeOf,
+  type Comparable,
   type MetricId,
   type Observation,
-  type Series,
 } from '@/features/eurostat/model'
 
 export const HOME = 'RO'
@@ -38,11 +39,15 @@ export function segmentsOf(points: readonly Observation[]): readonly (readonly O
   return segments
 }
 
-/** Romania minus the peer, or null when either has no value: a missing value is never a zero. */
-export function differenceOf(series: Series, peer: string, year: number): number | null {
-  const home = getPoint(series, HOME, year).value
+/** One value of the series minus another, without the noise of binary fractions. */
+export const subtract = ({ digits = 6 }: Comparable, value: number, other: number): number =>
+  Number((value - other).toFixed(digits))
+
+/** The home place minus the peer, or null when either has no value: a missing value is never a zero. */
+export function differenceOf(series: Comparable, peer: string, year: number): number | null {
+  const home = getPoint(series, homeOf(series), year).value
   const other = getPoint(series, peer, year).value
-  return home === null || other === null ? null : Number((home - other).toFixed(6))
+  return home === null || other === null ? null : subtract(series, home, other)
 }
 
 /** The years in which one country's values carry a flag. */
@@ -58,15 +63,15 @@ export type Caveats = {
   readonly definitions: readonly FlaggedYears[]
 }
 
-/** What limits a comparison over the years in which Romania and the peer both have a value. */
-export function caveatsOf(series: Series, peer: string): Caveats {
+/** What limits a comparison over the years in which the home place and the peer both have a value. */
+export function caveatsOf(series: Comparable, peer: string): Caveats {
   const periods = getYears(series)
   const paired = periods.filter((year) => differenceOf(series, peer, year) !== null)
   if (paired.length === 0) return { breaks: [], definitions: [] }
   const first = paired[0]
   const last = paired[paired.length - 1]
   const flagged = (matches: (point: Observation) => boolean) =>
-    [HOME, peer].flatMap((geo): FlaggedYears[] => {
+    [homeOf(series), peer].flatMap((geo): FlaggedYears[] => {
       const years = periods.filter((year) => {
         const point = getPoint(series, geo, year)
         return point.value !== null && year >= first && year <= last && matches(point)
@@ -109,7 +114,7 @@ type Ranking = {
 }
 
 /** The member states in descending order of value; equal values share a rank and the next one skips (1, 2, 2, 4). */
-export function rankingOf(series: Series, year: number): Ranking {
+export function rankingOf(series: Comparable, year: number): Ranking {
   const points = MEMBERS.map((geo) => getPoint(series, geo, year))
   const values = points.flatMap((point) => (point.value === null ? [] : [point.value]))
   const ranked = points.flatMap((point): RankRow[] => {

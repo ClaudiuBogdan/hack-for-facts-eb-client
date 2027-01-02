@@ -7,80 +7,56 @@ import { releaseQueryOptions } from '../explorer/release'
 import type { Loaded } from './series'
 import { Trans } from '@lingui/react/macro'
 import { useLingui } from '@lingui/react'
-import { Link, useLocation, useSearch } from '@tanstack/react-router'
-import { ArrowLeft, ChevronDown, ExternalLink } from 'lucide-react'
+import { ChevronDown, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { officialUrl, topicsOf } from '@/features/eurostat/explorer/search/catalog-data'
 import { Attribution } from './attribution'
 import type { Dataset } from './data'
 import { DatasetFacts } from './facts'
+import { BackLink, DatasetFrame, DatasetHeading } from './frame'
 import { datasetTitle } from './titles'
 import { DatasetValues } from './values'
 
 const ExplorerPage = lazy(async () => ({ default: (await import('../explorer/comparison/page')).ExplorerPage }))
 const DatasetExplorer = lazy(async () => ({ default: (await import('./explore/explorer')).DatasetExplorer }))
 
-declare module '@tanstack/react-router' {
-  interface HistoryState {
-    /** Return to this search without including the reader's query in a shared dataset link. */
-    eurostatQuery?: string
-  }
-}
-
 export function DatasetPage({ dataset }: { readonly dataset: Dataset }) {
+  // A new dataset is a new page: an open search, a filter or a tab of the last one does not stay over it.
   if (dataset.available && hasComparison(dataset.code)) {
     return <ComparedDataset key={dataset.code} dataset={dataset} />
   }
-  return dataset.available ? <ExploredDataset dataset={dataset} /> : <CatalogueEntry dataset={dataset} />
+  return (
+    // One frame for both, so a search in progress survives the arrival of the values.
+    <DatasetFrame key={dataset.code} dataset={dataset}>
+      {dataset.available ? <ExploredDataset dataset={dataset} /> : <CatalogueEntry dataset={dataset} />}
+    </DatasetFrame>
+  )
 }
 
-/** Any other dataset with values: its name and the explorer. What describes the dataset waits in the explorer's tab. */
+/** Any other dataset with values. What describes the dataset waits in the explorer's tab. */
 function ExploredDataset({ dataset }: { readonly dataset: Loaded }) {
-  const { i18n } = useLingui()
-  const title = datasetTitle(dataset, i18n.locale)
-  const captured = new Date(dataset.provenance.capturedAt)
-  const retrieved = Number.isNaN(captured.getTime())
-    ? null
-    : i18n.date(captured, { dateStyle: 'medium', timeZone: 'UTC' })
-
   return (
-    // The room at the end keeps the last line clear of the fixed Feedback button.
-    <article className="mx-auto w-full max-w-6xl px-4 pb-28 sm:px-6">
-      <nav className="flex flex-wrap items-center justify-between gap-x-4 border-b py-1">
-        <BackLink />
-        {/* A stale copy says its date, and more, under the title. */}
-        {retrieved && dataset.cacheStatus !== 'stale' ? (
-          <span className="text-xs text-muted-foreground tabular-nums">
-            <Trans>Eurostat · preluat la {retrieved}</Trans>
-          </span>
-        ) : null}
-      </nav>
-      <h1
-        lang={title === dataset.title ? 'en' : undefined}
-        className="mt-3 text-xl leading-tight font-bold tracking-tight text-balance wrap-break-word sm:text-2xl"
-      >
-        {title}
-      </h1>
-      {dataset.cacheStatus === 'stale' ? (
-        <p role="status" className="mt-1 text-xs text-muted-foreground">
-          <Trans>
-            Vezi datele salvate la{' '}
-            {i18n.date(new Date(dataset.provenance.capturedAt), { dateStyle: 'medium', timeZone: 'UTC' })}. Verificarea
-            actualizărilor este în așteptare.
-          </Trans>
-        </p>
-      ) : null}
-      <div className="mt-2">
-        <Suspense fallback={<Skeleton className="h-96 w-full" aria-label={title} role="status" />}>
-          <DatasetExplorer
-            key={`${dataset.publication}${dataset.snapshot ?? ''}${dataset.code}`}
-            dataset={dataset}
-            source={<DatasetSource dataset={dataset} />}
-          />
-        </Suspense>
-      </div>
+    <>
+      <Suspense fallback={<DatasetPending dataset={dataset} />}>
+        <DatasetExplorer
+          key={`${dataset.publication}${dataset.snapshot ?? ''}${dataset.code}`}
+          dataset={dataset}
+          source={<DatasetSource dataset={dataset} />}
+        />
+      </Suspense>
       <Attribution dataset={dataset} />
-    </article>
+    </>
+  )
+}
+
+/** The name is known before the rest. */
+function DatasetPending({ dataset }: { readonly dataset: Dataset }) {
+  const { i18n } = useLingui()
+  return (
+    <>
+      <DatasetHeading dataset={dataset} controls={<Skeleton className="h-11 w-48 @3xl/comparison:h-10" />} />
+      <Skeleton className="mt-3 h-96 w-full" aria-label={datasetTitle(dataset, i18n.locale)} role="status" />
+    </>
   )
 }
 
@@ -106,22 +82,6 @@ function DatasetSource({ dataset }: { readonly dataset: Dataset }) {
   )
 }
 
-/** Back to the search the reader came from, or to the catalogue. */
-function BackLink() {
-  const { publication } = useSearch({ strict: false }) as { publication?: string }
-  const query = useLocation({ select: (location) => location.state.eurostatQuery })
-  return (
-    <Link
-      to="/eurostat"
-      search={{ q: query, publication }}
-      className="-ml-1 inline-flex min-h-11 items-center gap-2 rounded-md px-1 text-sm font-medium hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      {query ? <Trans>Înapoi la rezultate</Trans> : <Trans>Catalogul Eurostat</Trans>}
-    </Link>
-  )
-}
-
 function DatasetCode({ dataset }: { readonly dataset: Dataset }) {
   return (
     <p className="text-sm text-muted-foreground">
@@ -137,22 +97,36 @@ function ComparedDataset({ dataset }: { readonly dataset: Loaded }) {
   const release = useQuery(releaseQueryOptions(dataset.publication))
   const { i18n } = useLingui()
   const title = datasetTitle(dataset, i18n.locale)
-  const loading = <Skeleton className="mx-auto mt-8 h-96 max-w-6xl" aria-label={title} role="status" />
+  const loading = (
+    <DatasetFrame dataset={dataset}>
+      <DatasetPending dataset={dataset} />
+    </DatasetFrame>
+  )
   if (release.isPending) return loading
   if (release.isError)
     return (
-      <article className="mx-auto max-w-6xl px-4 sm:px-6">
-        <BackLink />
-        <h1 className="my-4 text-xl font-bold">{title}</h1>
-        <p role="status">
+      <DatasetFrame dataset={dataset}>
+        <DatasetHeading dataset={dataset} />
+        <p role="status" className="mt-3 text-sm">
           <Trans>Comparația nu a putut fi încărcată.</Trans>
         </p>
-        <Button variant="outline" className="mt-3" disabled={release.isFetching} onClick={() => void release.refetch()}>
+        <Button
+          variant="outline"
+          className="mt-3 h-11 sm:h-9"
+          disabled={release.isFetching}
+          onClick={() => void release.refetch()}
+        >
           <Trans>Încearcă din nou</Trans>
         </Button>
-      </article>
+        <Attribution dataset={dataset} />
+      </DatasetFrame>
     )
-  if (!release.data) return <ExploredDataset dataset={dataset} />
+  if (!release.data)
+    return (
+      <DatasetFrame dataset={dataset}>
+        <ExploredDataset dataset={dataset} />
+      </DatasetFrame>
+    )
 
   return (
     <Suspense fallback={loading}>
@@ -196,7 +170,7 @@ function AllSeries({ dataset }: { readonly dataset: Loaded }) {
   )
 }
 
-/** A dataset without values here, or one of the comparison whose release could not be read. */
+/** A dataset without values here. */
 function CatalogueEntry({ dataset }: { readonly dataset: Dataset }) {
   const { i18n } = useLingui()
   const client = useQueryClient()
@@ -206,48 +180,25 @@ function CatalogueEntry({ dataset }: { readonly dataset: Dataset }) {
   const topic = path && topicsOf(path).pop()
 
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 pt-3 pb-28 sm:px-6 sm:pt-6">
-      <nav className="flex flex-wrap items-center justify-between gap-x-4 border-b border-border pb-2">
-        <BackLink />
-        <DatasetCode dataset={dataset} />
-      </nav>
-
-      <header className="mt-6 space-y-3 sm:mt-9">
-        {topic && topic !== title ? (
-          <p lang={translation ? 'ro' : 'en'} className="text-sm font-medium text-primary wrap-break-word">
-            {topic}
-          </p>
-        ) : null}
-        <h1
-          lang={title === dataset.title ? 'en' : undefined}
-          className="text-2xl font-semibold tracking-tight text-balance wrap-break-word sm:text-3xl"
-        >
-          {title}
-        </h1>
-        {title !== dataset.title ? (
-          <p lang="en" className="text-sm text-pretty text-muted-foreground wrap-break-word">
-            {dataset.title}
-          </p>
-        ) : null}
-      </header>
-
-      {translation?.description ? (
-        <div className="mt-5">
-          <Description key={dataset.publication + dataset.code} text={translation.description} />
+    <>
+      <DatasetHeading dataset={dataset} />
+      <div className="max-w-3xl space-y-6">
+        <div className="mt-1 space-y-1 text-sm text-muted-foreground">
+          {title !== dataset.title ? (
+            <p lang="en" className="text-pretty wrap-break-word">
+              {dataset.title}
+            </p>
+          ) : null}
+          {topic && topic !== title ? (
+            <p lang={translation ? 'ro' : 'en'} className="wrap-break-word">
+              {topic}
+            </p>
+          ) : null}
+          <DatasetCode dataset={dataset} />
         </div>
-      ) : null}
 
-      <div className="my-7 sm:my-9">
-        <DatasetFacts dataset={dataset} />
-      </div>
-
-      {dataset.available ? (
-        <div className="space-y-8">
-          <DatasetValues key={dataset.publication + dataset.code} dataset={dataset} />
-          <OfficialTable dataset={dataset} />
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+        {/* What is missing comes before what describes it. */}
+        <div className="flex flex-col gap-3 border-l-2 border-primary bg-muted/50 px-3 py-3 sm:flex-row sm:items-center sm:gap-5">
           <p role="status" className="text-sm text-pretty text-muted-foreground">
             {dataset.cacheStatus === 'pending' ? (
               <>
@@ -270,10 +221,14 @@ function CatalogueEntry({ dataset }: { readonly dataset: Dataset }) {
           </p>
           <OfficialTable dataset={dataset} isPrimary={dataset.cacheStatus !== 'pending'} />
         </div>
-      )}
 
+        {translation?.description ? (
+          <Description key={dataset.publication + dataset.code} text={translation.description} />
+        ) : null}
+        <DatasetFacts dataset={dataset} />
+      </div>
       <Attribution dataset={dataset} />
-    </article>
+    </>
   )
 }
 

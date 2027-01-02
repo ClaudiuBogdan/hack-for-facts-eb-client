@@ -3,12 +3,20 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { EU, getPoint, type Observation, type Series } from '@/features/eurostat/model'
+import {
+  EU,
+  getPlaces,
+  getPoint,
+  homeOf,
+  type Comparable,
+  type Observation,
+  type Series,
+} from '@/features/eurostat/model'
 import { cn } from '@/lib/utils'
 import { HOME, percent } from '../chart/math'
-import { countryName, flagLabel, formatValue, type Metric } from '../labels'
+import { countryName, flagLabel, type Measure } from '../labels'
 import geography from './geography.json'
-import { bareValue, classOf, classesOf, flagGroups, rangeOf, thresholdsOf, type Classes } from './scale'
+import { classOf, classesOf, flagGroups, rangeOf, thresholdsOf, withoutPercent, type Classes } from './scale'
 
 /** `d` is the outline on a `width` × `height` sheet, from `top` to `bottom`; `x` and `y` are a point inside the country. */
 type Shape = {
@@ -103,33 +111,53 @@ function toneOf({ breaks }: Classes, step: number | null) {
 }
 
 type Props = {
-  readonly series: Series
-  readonly metric: Metric
+  readonly series: Comparable
+  readonly metric: Measure
   readonly peer: string
+  /** The peer when the reader has chosen none. */
+  readonly defaultPeer?: string
   readonly year: number
   readonly onPeer: (geo: string) => void
+  /** Decimals of the thresholds: see `classesOf`. */
+  readonly digits?: number
 }
 
-/** The comparison of one indicator: the chosen state beside Romania, and the EU when none is chosen. */
-export function EuropeMap({ series, metric, peer, year, onPeer }: Props) {
-  const peerName = countryName(peer)
+/** The comparison of one indicator: the chosen state beside the home place, and the EU when none is chosen. */
+export function EuropeMap({ series, metric, peer, defaultPeer = EU, year, onPeer, digits }: Props) {
+  const peerName = metric.placeName(peer)
+  const defaultName = metric.placeName(defaultPeer)
+  const period = metric.periodName(year)
+  const published = getPlaces(series)
   return (
     <StatesMap
       series={series}
       year={year}
       peer={peer}
-      // A second press on the chosen state goes back to the EU.
-      onChoose={(geo) => onPeer(peer === geo ? EU : geo)}
-      title={<Trans>Statele UE în {year}</Trans>}
+      home={homeOf(series)}
+      // A second press on the chosen state goes back to the default.
+      onChoose={(geo) => onPeer(peer === geo ? defaultPeer : geo)}
+      canChoose={(geo) => published.has(geo)}
+      title={<Trans>Statele UE în {period}</Trans>}
       unit={metric.unit}
-      format={(value) => formatValue(value, metric.id)}
-      print={(value) => bareValue(value, metric.id)}
-      note={<Trans>Culorile au aceleași praguri în toți anii.</Trans>}
+      format={metric.format}
+      print={(value) => withoutPercent(metric.format(value))}
+      printShort={(value) => withoutPercent(metric.formatShort(value))}
+      digits={digits}
+      gradesDeficit={metric.isBalance}
+      note={
+        metric.isAnnual ? (
+          <Trans>Culorile au aceleași praguri în toți anii.</Trans>
+        ) : (
+          <Trans>Culorile au aceleași praguri în toate perioadele.</Trans>
+        )
+      }
       hint={
-        peer === EU ? (
+        peer === defaultPeer || !STATES.includes(peer) ? (
           <Trans>Alege o țară pentru comparație.</Trans>
         ) : (
-          <Trans>Alege din nou {peerName} pentru a reveni la UE-27.</Trans>
+          <Trans>
+            Alege din nou {peerName} pentru a reveni la {defaultName}.
+          </Trans>
         )
       }
     />
@@ -140,11 +168,15 @@ type MapProps = {
   /** The states' values. The classes are made from all of them, so they can cover more than the year shown. */
   readonly series: Pick<Series, 'observations'>
   readonly year: number
-  /** Marked beside Romania. `EU`, which has no outline, marks Romania alone. */
+  /** Marked beside the home place. `EU`, which has no outline, marks the home place alone. */
   readonly peer: string
+  /** The state in the accent colour. */
+  readonly home?: string
   readonly onChoose: (geo: string) => void
-  /** Romania can be chosen like any other state. */
+  /** The home place can be chosen like any other state. */
   readonly canChooseHome?: boolean
+  /** Whether a press on a state leads anywhere. */
+  readonly canChoose?: (geo: string) => boolean
   readonly title: ReactNode
   readonly unit: string
   /** A whole figure, with its unit sign where it has one. */
@@ -170,8 +202,10 @@ export function StatesMap({
   series,
   year,
   peer,
+  home = HOME,
   onChoose,
   canChooseHome = false,
+  canChoose = () => true,
   title,
   unit,
   format,
@@ -192,8 +226,8 @@ export function StatesMap({
   const [dismissed, setDismissed] = useState(false)
   const classes = classesOf(series, { digits, gradesDeficit })
   const points = STATES.map((geo) => getPoint(series, geo, year))
-  // Romania is painted last, over a border it shares with the peer.
-  const pinned = canChooseHome ? (peer === EU ? [] : [peer]) : peer === EU || peer === HOME ? [HOME] : [peer, HOME]
+  // The home place is painted last, over a border it shares with the peer. Places without an outline are left out.
+  const pinned = (canChooseHome || peer === home ? [peer] : [peer, home]).filter((geo) => STATES.includes(geo))
   const read = hovered ?? (dismissed ? null : focused)
   // The reading carries the name of its state, so the name at rest and its leader give way to it.
   const named = pinned.filter((geo) => geo !== read)
@@ -236,7 +270,7 @@ export function StatesMap({
 
           {points.map((point) => {
             const { geo, value } = point
-            const own = geo === HOME && !canChooseHome
+            const isFixed = (geo === home && !canChooseHome) || !canChoose(geo)
             const { x, y } = SHAPES[geo]
             const target = TARGETS[geo]
             return (
@@ -248,7 +282,7 @@ export function StatesMap({
                   if (event.pointerType !== 'touch') setHovered(geo)
                 }}
                 onPointerLeave={() => setHovered(null)}
-                {...(own
+                {...(isFixed
                   ? { role: 'img' }
                   : {
                       role: 'button',
@@ -303,19 +337,19 @@ export function StatesMap({
                 <Accent
                   geo={geo}
                   width={geo === focused ? 3.5 : 2}
-                  className={geo === HOME ? 'stroke-primary' : 'stroke-foreground'}
+                  className={geo === home ? 'stroke-primary' : 'stroke-foreground'}
                 />
               </g>
             ))}
             {named.map((geo) => (
-              <Leader key={geo} geo={geo} />
+              <Leader key={geo} geo={geo} own={geo === home} />
             ))}
           </g>
         </svg>
 
         <div className="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
           {named.map((geo) => (
-            <Name key={geo} geo={geo} />
+            <Name key={geo} geo={geo} own={geo === home} />
           ))}
           {read === null ? null : <Reading point={getPoint(series, read, year)} format={format} />}
         </div>
@@ -387,8 +421,10 @@ function Accent({ geo, width, className }: AccentProps) {
   )
 }
 
+type LabelProps = { readonly geo: string; readonly own: boolean }
+
 /** The name of a place compared. A phone's map has no room for it, and the page prints it above in the same colour. */
-function Name({ geo }: { readonly geo: string }) {
+function Name({ geo, own }: LabelProps) {
   const { x, y } = SHAPES[geo]
   const [left, top, align] = NAME_SPOTS[geo] ?? [x, y, 'center']
   return (
@@ -398,7 +434,7 @@ function Name({ geo }: { readonly geo: string }) {
         'absolute hidden -translate-y-1/2 whitespace-nowrap rounded-sm bg-background/90 px-1 py-0.5 text-xs font-semibold leading-none @xl:block',
         align === 'center' && '-translate-x-1/2',
         align === 'end' && '-translate-x-full',
-        geo === HOME ? 'text-primary' : 'text-foreground'
+        own ? 'text-primary' : 'text-foreground'
       )}
     >
       {countryName(geo)}
@@ -407,7 +443,7 @@ function Name({ geo }: { readonly geo: string }) {
 }
 
 /** Ties a name that sits beside its state to a point inside it. Shown at the same widths as the name. */
-function Leader({ geo }: { readonly geo: string }) {
+function Leader({ geo, own }: LabelProps) {
   const spot = NAME_SPOTS[geo]
   if (spot === undefined) return null
   const { x, y } = SHAPES[geo]
@@ -425,14 +461,14 @@ function Leader({ geo }: { readonly geo: string }) {
     <g className="hidden @xl:block">
       {/* The pale edge keeps the line and the point legible on the darkest colours. */}
       <line {...line} strokeWidth={2.5} className="stroke-background" />
-      <line {...line} strokeWidth={1} className={geo === HOME ? 'stroke-primary' : 'stroke-foreground'} />
+      <line {...line} strokeWidth={1} className={own ? 'stroke-primary' : 'stroke-foreground'} />
       <circle
         cx={x}
         cy={y}
         r={3}
         strokeWidth={1}
         vectorEffect="non-scaling-stroke"
-        className={cn('stroke-background', geo === HOME ? 'fill-primary' : 'fill-foreground')}
+        className={cn('stroke-background', own ? 'fill-primary' : 'fill-foreground')}
       />
     </g>
   )

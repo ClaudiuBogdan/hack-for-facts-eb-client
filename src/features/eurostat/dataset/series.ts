@@ -83,29 +83,38 @@ export async function readMembers(dataset: Loaded, axis: string, after: number, 
   return result
 }
 
-/** One series only. A missing measurement keeps its flag and an empty value. */
-export function downloadSeries(dataset: Loaded, row: Row) {
+/** One series only. */
+export const downloadSeries = (dataset: Loaded, row: Row) => downloadRows(dataset, [row], dataset.code)
+
+/** Several series of the same version, one after another, in the order given. */
+export const downloadComparison = (dataset: Loaded, rows: readonly Row[]) =>
+  downloadRows(dataset, rows, `${dataset.code}-comparison`)
+
+/** Only published observations, as published. A missing measurement keeps its flag and an empty value. */
+function downloadRows(dataset: Loaded, rows: readonly Row[], name: string) {
   const dimensions = dataset.axes.map(({ axis }) => axis)
-  const rows = [
+  const lines = [
     ['dataset', ...dimensions, 'period', 'value', 'flag', 'publication', 'snapshot', 'accessed', 'source'],
-    ...row.observations.map(({ period, value, flag }) => [
-      dataset.code,
-      ...dimensions.map((axis) => row.dimensions[axis]),
-      period,
-      value ?? '',
-      flag,
-      dataset.publication,
-      dataset.snapshot ?? '',
-      dataset.provenance.capturedAt,
-      dataset.sourceUrl,
-    ]),
+    ...rows.flatMap((row) =>
+      row.observations.map(({ period, value, flag }) => [
+        dataset.code,
+        ...dimensions.map((axis) => row.dimensions[axis]),
+        period,
+        value ?? '',
+        flag,
+        dataset.publication,
+        dataset.snapshot ?? '',
+        dataset.provenance.capturedAt,
+        dataset.sourceUrl,
+      ])
+    ),
   ]
   const escape = (s: string) => `"${(/^[=+@\-\t\r]/.test(s) && !DECIMAL.test(s) ? "'" : '') + s.replace(/"/g, '""')}"`
-  const file = new Blob(['\uFEFF', rows.map((line) => line.map(escape).join(',')).join('\r\n')], {
+  const file = new Blob(['\uFEFF', lines.map((line) => line.map(escape).join(',')).join('\r\n')], {
     type: 'text/csv;charset=utf-8',
   })
   const link = document.createElement('a')
-  link.download = `${dataset.code}-${(dataset.snapshot ?? dataset.publication).slice(0, 12)}.csv`
+  link.download = `${name}-${(dataset.snapshot ?? dataset.publication).slice(0, 12)}.csv`
   link.href = URL.createObjectURL(file)
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 5000)

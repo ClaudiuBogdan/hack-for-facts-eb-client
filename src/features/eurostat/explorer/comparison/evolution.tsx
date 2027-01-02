@@ -1,17 +1,8 @@
 import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { getPoint, getYears, type Series } from '@/features/eurostat/model'
-import {
-  HOME,
-  caveatsOf,
-  differenceOf,
-  differenceUnitShort,
-  hasOtherDefinition,
-  isBreak,
-  rankingOf,
-  signedNumber,
-} from '../chart/math'
-import { countryName, flagLabel, flaggedYearsText } from '../labels'
+import { getPoint, getYears, homeOf, type Comparable } from '@/features/eurostat/model'
+import { caveatsOf, differenceOf, hasOtherDefinition, isBreak, rankingOf, subtract } from '../chart/math'
+import { countryName, flagLabel, flaggedYearsText, periodSpan } from '../labels'
 import { Comparison, type ComparisonProps } from './lead'
 import { Whole } from './whole'
 
@@ -46,19 +37,12 @@ export function Evolution({ series, peer, metric, year, onYear }: Props) {
         ]
   const tied =
     extremes.length > 0 && [closest, farthest].some(({ size }) => gaps.filter((gap) => gap.size === size).length > 1)
-  const peerName = countryName(peer)
+  const peerName = metric.placeName(peer)
   // Include missing pairs at either end of the source period as well as internal gaps.
-  const sparse =
-    gaps.length < periods[periods.length - 1] - periods[0] + 1
-      ? plural(gaps.length, {
-          one: '# an cu ambele valori',
-          few: '# ani cu ambele valori',
-          other: '# de ani cu ambele valori',
-        })
-      : null
+  const isSparse = gaps.length < periods[periods.length - 1] - periods[0] + 1
   const caveats = caveatsOf(series, peer)
-  const breaks = flaggedYearsText(caveats.breaks)
-  const definitions = flaggedYearsText(caveats.definitions)
+  const breaks = flaggedYearsText(caveats.breaks, metric)
+  const definitions = flaggedYearsText(caveats.definitions, metric)
 
   return (
     <div className="max-w-3xl">
@@ -68,8 +52,8 @@ export function Evolution({ series, peer, metric, year, onYear }: Props) {
         </Trans>
       </h2>
       <p className="text-xs tabular-nums text-muted-foreground">
-        {gaps[0].year}–{gaps[gaps.length - 1].year}
-        {sparse ? ` · ${sparse}` : null}
+        {periodSpan(metric, gaps[0].year, gaps[gaps.length - 1].year)}
+        {isSparse ? ` · ${pairsText(gaps.length, metric.isAnnual)}` : null}
       </p>
 
       <YearChange series={series} peer={peer} metric={metric} year={year} />
@@ -89,7 +73,9 @@ export function Evolution({ series, peer, metric, year, onYear }: Props) {
                     <Comparison series={series} peer={peer} year={extreme.year} metric={metric} />
                   </span>
                 </span>
-                <span className="font-semibold tabular-nums underline underline-offset-4">{extreme.year}</span>
+                <span className="font-semibold tabular-nums underline underline-offset-4">
+                  {metric.periodName(extreme.year)}
+                </span>
               </button>
             </li>
           ))}
@@ -99,16 +85,14 @@ export function Evolution({ series, peer, metric, year, onYear }: Props) {
       <div className="mt-3 space-y-1.5 text-pretty text-xs leading-relaxed tabular-nums text-muted-foreground">
         {tied ? (
           <p>
-            <Trans>La distanțe egale, apare anul cel mai recent.</Trans>
+            {metric.isAnnual ? (
+              <Trans>La distanțe egale, apare anul cel mai recent.</Trans>
+            ) : (
+              <Trans>La distanțe egale, apare perioada cea mai recentă.</Trans>
+            )}
           </p>
         ) : null}
-        {metric.id === 'PPS' ? (
-          <p>
-            <Trans>
-              Potrivit Eurostat, indicele este destinat în principal comparațiilor între țări, nu celor în timp.
-            </Trans>
-          </p>
-        ) : null}
+        {metric.timeNote ? <p>{metric.timeNote}</p> : null}
         {breaks ? (
           <p>
             <Trans>
@@ -129,36 +113,53 @@ export function Evolution({ series, peer, metric, year, onYear }: Props) {
   )
 }
 
-/** How much Romania and the peer moved since the year before. Nothing where neither can be compared. */
+/** In how many periods the two places can be compared. */
+const pairsText = (count: number, isAnnual: boolean): string =>
+  isAnnual
+    ? plural(count, {
+        one: '# an cu ambele valori',
+        few: '# ani cu ambele valori',
+        other: '# de ani cu ambele valori',
+      })
+    : plural(count, {
+        one: '# perioadă cu ambele valori',
+        few: '# perioade cu ambele valori',
+        other: '# de perioade cu ambele valori',
+      })
+
+/** How much the home place and the peer moved since the period before. Nothing where neither can be compared. */
 function YearChange({ series, peer, metric, year }: ComparisonProps) {
   const years = getYears(series)
-  const previous = years[years.indexOf(year) - 1]
-  if (previous === undefined) return null
+  const before = years[years.indexOf(year) - 1]
+  if (before === undefined) return null
 
-  const changes = [HOME, peer].map((geo) => {
+  const home = homeOf(series)
+  const changes = [home, peer].map((geo) => {
     const now = getPoint(series, geo, year)
-    const before = getPoint(series, geo, previous)
+    const then = getPoint(series, geo, before)
     // A missing value or a break in the series leaves nothing to subtract.
     const change =
-      now.value === null || before.value === null || isBreak(now)
+      now.value === null || then.value === null || isBreak(now)
         ? null
-        : `${signedNumber(Number((now.value - before.value).toFixed(6)))} ${differenceUnitShort(metric.id)}`
+        : `${metric.signedGap(subtract(series, now.value, then.value))} ${metric.gapUnit}`
     // The flag does not prove a break, so the figure stays and carries the caveat.
-    const redefined = change !== null && now.flag.includes('d') !== before.flag.includes('d')
+    const redefined = change !== null && now.flag.includes('d') !== then.flag.includes('d')
     return { geo, change, redefined }
   })
   if (changes.every(({ change }) => change === null)) return null
 
+  const current = metric.periodName(year)
+  const previous = metric.periodName(before)
   return (
     <p className="mt-3 flex flex-wrap gap-x-5 gap-y-0.5 text-sm tabular-nums">
       <span className="text-muted-foreground">
         <Trans>
-          {year} față de {previous}
+          {current} față de {previous}
         </Trans>
       </span>
       {changes.map(({ geo, change, redefined }) => (
-        <span key={geo} className={geo === HOME ? 'text-primary' : undefined}>
-          <Whole>{countryName(geo)}</Whole>{' '}
+        <span key={geo} className={geo === home ? 'text-primary' : undefined}>
+          <Whole>{metric.placeName(geo)}</Whole>{' '}
           <span className="whitespace-nowrap font-semibold">{change ?? t`necomparabil`}</span>
           {redefined ? <span className="text-xs text-muted-foreground"> ({flagLabel('d')})</span> : null}
         </span>
@@ -167,8 +168,10 @@ function YearChange({ series, peer, metric, year }: ComparisonProps) {
   )
 }
 
+type RankCaveatProps = { readonly series: Comparable; readonly year: number }
+
 /** The ranked states whose value follows another definition: their place is not strictly comparable. */
-export function RankCaveat({ series, year }: { readonly series: Series; readonly year: number }) {
+export function RankCaveat({ series, year }: RankCaveatProps) {
   const names = rankingOf(series, year)
     .ranked.filter(({ point }) => hasOtherDefinition(point))
     .map(({ geo }) => countryName(geo))
