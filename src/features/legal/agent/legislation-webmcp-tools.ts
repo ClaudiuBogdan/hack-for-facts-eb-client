@@ -526,7 +526,7 @@ export type LegalActToolsContext = {
   readonly outline: { readonly status: 'loading' | 'ready' | 'failed'; readonly entries: readonly LegalOutlineEntry[] }
   /** The page says the `?nod=` it was given is not in this text. */
   readonly nodMissed: boolean
-  /** The act is open to quoting (`legalActAccess`): the provision tool is offered on no other. */
+  /** The act is open to quoting, as the route's loader says: the provision tool is offered on no other. */
   readonly quotable: boolean
   /** The words of the block at a path in the text on screen; null when that block is not rendered. */
   readonly readRendered: (path: string) => RenderedProvision | null
