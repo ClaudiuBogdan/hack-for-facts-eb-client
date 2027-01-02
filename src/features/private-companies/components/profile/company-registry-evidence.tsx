@@ -1,8 +1,8 @@
 import { Trans } from '@lingui/react/macro'
+import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import type { CompanyRegistryEvidence } from '@/schemas/private-company-registry'
 import { statusCodeText } from '../../lib/company-registry-text'
-import { countyName } from '../../lib/hub-counties'
 
 /**
  * The registration identifiers the pinned edition holds for the CUI, each
@@ -36,7 +36,7 @@ export function CompanyRegistryEvidenceList({ evidence, className }: { readonly 
                   <Trans>(are o înscriere „în funcțiune” alături de alte stări)</Trans>
                 </span>
               ) : null}
-              {identifier.countyCodes.length > 0 ? ` · ${identifier.countyCodes.map(countyName).join(', ')}` : ''}
+              {identifier.countyCodes.length > 0 ? ` · ${identifier.countyCodes.map((code) => countyNameRo(code) ?? code).join(', ')}` : ''}
             </span>
           </li>
         ))}

@@ -3,9 +3,10 @@ import type { CompanyMainActivityHistoryKind, CompanyMainActivityHistoryResult }
 import type { CompanyResolveRequest, CompanyResolveResult } from '@/schemas/private-company-search'
 import { isPrivateCompanyMockEnabled } from '../lib/mock-mode'
 import { assertRegistryScope } from './company-registry-errors'
-import { fetchCompanyPublicMoneyMock, fetchPrivateCompanyProfileMock } from './private-company-api.mock'
 import { fetchCompanyMainActivityHistoryLive, fetchCompanyPublicMoneyLive, fetchCompanyStatementFilesLive, fetchPrivateCompanyProfileLive, resolveCompaniesLive } from './private-company-api.live'
-import { resolveCompaniesMock } from './private-company-search-api.mock'
+
+/** The example companies, for mock mode alone: loaded only there, never with a page that reads the API. */
+const mockApi = () => import('./private-company-api.mock')
 
 export type { CompanyResolveHit, CompanyResolveResult } from '@/schemas/private-company-search'
 
@@ -19,7 +20,7 @@ export async function fetchPrivateCompanyProfile(
   options: { readonly publicMoney?: boolean } = {},
 ): Promise<PrivateCompanyProfile | null> {
   if (isPrivateCompanyMockEnabled()) {
-    const profile = await fetchPrivateCompanyProfileMock(cui)
+    const profile = await (await mockApi()).fetchPrivateCompanyProfileMock(cui)
     return profile && options.publicMoney === false ? { ...profile, publicMoney: null, publicMoneyUnread: true } : profile
   }
   return fetchPrivateCompanyProfileLive(cui, signal, options)
@@ -27,7 +28,7 @@ export async function fetchPrivateCompanyProfile(
 
 /** The company's public money alone, as the profile carries it (`privateCompanyPublicMoneySchema`): null for a CUI with no company. */
 export async function fetchCompanyPublicMoney(cui: string, signal?: AbortSignal): Promise<PrivateCompanyPublicMoney | null> {
-  if (isPrivateCompanyMockEnabled()) return fetchCompanyPublicMoneyMock(cui)
+  if (isPrivateCompanyMockEnabled()) return (await mockApi()).fetchCompanyPublicMoneyMock(cui)
   return fetchCompanyPublicMoneyLive(cui, signal)
 }
 
@@ -61,7 +62,7 @@ export async function fetchCompanyMainActivityHistory(
  * to an empty answer.
  */
 export async function resolveCompanies(request: CompanyResolveRequest, signal?: AbortSignal): Promise<CompanyResolveResult> {
-  const result = isPrivateCompanyMockEnabled() ? await resolveCompaniesMock(request) : await resolveCompaniesLive(request, signal)
+  const result = isPrivateCompanyMockEnabled() ? await (await import('./private-company-search-api.mock')).resolveCompaniesMock(request) : await resolveCompaniesLive(request, signal)
   return acceptCompanyResolveResult(result, request)
 }
 

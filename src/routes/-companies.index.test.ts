@@ -123,7 +123,8 @@ describe('/companies route', () => {
     expect(dataset?.['@type']).toBe('Dataset')
     // The firms are counted in the register's month, the statements in the fiscal year: one year in the name would be wrong for one of them.
     expect(dataset?.name).toBe('Firmele din România')
-    expect(dataset?.temporalCoverage).toBe('2025/2026-09')
+    // From the first year of the page's yearly figures, not its key figures' one.
+    expect(dataset?.temporalCoverage).toBe('2008/2026-09')
     expect(dataset?.isBasedOn).toContain('https://insse.ro')
     expect(webPage?.['@type']).toBe('WebPage')
   })

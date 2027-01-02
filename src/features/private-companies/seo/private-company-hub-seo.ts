@@ -12,6 +12,8 @@ export type CompanyHubSeoFigures = {
   readonly activeFirms: number
   readonly newFirms: number
   readonly fiscalYear: number
+  /** The first year of the page's yearly figures. */
+  readonly firstYear: number
   /** The register's month (`2026-09`): the firms in business are counted then, not in the fiscal year. */
   readonly registryPeriod: string
   readonly capturedAt: string
@@ -22,6 +24,7 @@ export function companyHubSeoFigures(snapshot: CompanyHubSnapshot): CompanyHubSe
     activeFirms: snapshot.national.activeFirms,
     newFirms: snapshot.national.newFirms,
     fiscalYear: snapshot.fiscalYear,
+    firstYear: Math.min(snapshot.fiscalYear, ...snapshot.years.map(({ year }) => year)),
     registryPeriod: snapshot.registryPeriod,
     capturedAt: snapshot.capturedAt,
   }
@@ -63,7 +66,7 @@ export function buildCompanyHubHead(figures: CompanyHubSeoFigures | undefined, s
     name: t`Firmele din România`,
     description,
     url: canonical,
-    ...(figures ? { temporalCoverage: `${figures.fiscalYear}/${figures.registryPeriod}`, dateModified: figures.capturedAt } : {}),
+    ...(figures ? { temporalCoverage: `${figures.firstYear}/${figures.registryPeriod}`, dateModified: figures.capturedAt } : {}),
     spatialCoverage: { '@type': 'Place', name: 'Romania' },
     isBasedOn: ['https://www.onrc.ro', 'https://www.anaf.ro', 'https://insse.ro'],
     variableMeasured: [t`firme în funcțiune`, t`firme înregistrate`, t`cifra de afaceri`, t`număr mediu de salariați`],

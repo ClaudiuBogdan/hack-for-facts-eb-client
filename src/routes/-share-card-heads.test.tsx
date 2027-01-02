@@ -105,7 +105,7 @@ const PAGES = ([
   ['/justice/cases/J_BUC/1-2-2020', 'justice'],
   ['/legislation', 'legislation'],
   ['/legislation/search', 'legislation'],
-  ['/companies', 'companies', { seo: { activeFirms: 3, newFirms: 2, fiscalYear: 2025, registryPeriod: '2026-11', capturedAt: '2026-12-01' } }],
+  ['/companies', 'companies', { seo: { activeFirms: 3, newFirms: 2, fiscalYear: 2025, firstYear: 2008, registryPeriod: '2026-11', capturedAt: '2026-12-01' } }],
   ['/companies/analytics', 'companies'],
   ['/public-institutions', 'institutions'],
   ['/entities/4305857', 'institutions'],
