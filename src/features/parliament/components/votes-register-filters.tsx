@@ -228,17 +228,24 @@ function KindField({ search, change }: { readonly search: ParliamentVotesSearch;
   )
 }
 
+const MISSING_GROUPS: Readonly<Record<VotesRegisterChamber, MessageDescriptor>> = {
+  camera: msg`Grupurile din Camera Deputaților nu au putut fi încărcate.`,
+  senat: msg`Grupurile din Senat nu au putut fi încărcate.`,
+  comun: msg`Grupurile din ședințele comune nu au putut fi încărcate.`,
+}
+
 /**
  * The chambers whose groups are not in the list, under it and not in it: among the names it would scroll out of sight.
  * A chamber that is read again makes room for the loading words, so a second failure is announced anew; the button
  * stays the same one meanwhile, and the keyboard on it.
  */
-function MissingGroups({ missing, onRetry }: { readonly missing: readonly { readonly chamber: 'camera' | 'senat'; readonly reading: boolean }[]; readonly onRetry: (() => void) | undefined }) {
+function MissingGroups({ missing, onRetry }: { readonly missing: readonly { readonly chamber: VotesRegisterChamber; readonly reading: boolean }[]; readonly onRetry: (() => void) | undefined }) {
+  const { i18n } = useLingui()
   const reading = missing.some((each) => each.reading)
   return (
     <div className="flex flex-wrap items-center gap-x-3 pt-1.5 text-sm text-muted-foreground">
       <div role="alert" className="min-w-0">
-        {missing.map((each) => (each.reading ? null : <p key={each.chamber}>{each.chamber === 'senat' ? t`Grupurile din Senat nu au putut fi încărcate.` : t`Grupurile din Camera Deputaților nu au putut fi încărcate.`}</p>))}
+        {missing.map((each) => (each.reading ? null : <p key={each.chamber}>{i18n._(MISSING_GROUPS[each.chamber])}</p>))}
         {reading ? <p>{t`Se încarcă grupurile…`}</p> : null}
       </div>
       {onRetry ? (
@@ -276,9 +283,8 @@ function GroupField({ search, change }: { readonly search: ParliamentVotesSearch
   // „Pending" also holds for a read that waits for the network.
   const loading = first.isPending || second.isPending || third.isPending
   const failed = [first, second, third].filter((read) => read.isError && read.data === undefined)
-  // Beside the names that did load, a chamber whose read failed is named, or its groups would seem not to exist. The
-  // joint sittings have no sentence of their own.
-  const missing = chamber || names.length === 0 ? [] : ([['camera', first], ['senat', second]] as const).filter(([, read]) => read.data === undefined && read.errorUpdateCount > 0)
+  // Beside the names that did load, a chamber whose read failed is named, or its groups would seem not to exist.
+  const missing = chamber || names.length === 0 ? [] : ([['camera', first], ['senat', second], ['comun', third]] as const).filter(([, read]) => read.data === undefined && read.errorUpdateCount > 0)
   const readAgain = (reads: readonly (typeof first)[]) => {
     const toRead = reads.filter((read) => !isDeterministicGraphQLFailure(read.error))
     return toRead.length > 0 ? () => toRead.forEach((read) => void read.refetch()) : undefined

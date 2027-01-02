@@ -19,6 +19,7 @@ import {
   ParliamentGroupSchema,
   ParliamentGroupCohesionSchema,
   ParliamentMemberSchema,
+  MemberQuestionKindSchema,
   ParliamentMemberProfileSchema,
   ParliamentMemberInitiativesListSchema,
   ParliamentMemberVoteActivitySchema,
@@ -1700,6 +1701,11 @@ function questionStatus(controlType: string | null | undefined, evidence: string
   return {};
 }
 
+function questionKind(controlType: string | null | undefined): Pick<MemberWrittenQuestion, "kind"> {
+  const kind = MemberQuestionKindSchema.safeParse(controlType);
+  return kind.success ? { kind: kind.data } : {};
+}
+
 export function mapMemberProfile(raw: {
   mandateKey: string;
   fullName: string | null;
@@ -1732,6 +1738,7 @@ export function mapMemberProfile(raw: {
     ...(c.itemDate ? { submittedAt: toIsoDate(c.itemDate, c.itemDate) } : {}),
     title: c.title ?? UNTITLED,
     ...(c.title == null ? { titleMissing: true } : {}),
+    ...questionKind(c.controlType),
     ...questionStatus(c.controlType, c.responseEvidenceState),
     ...(httpUrl(c.sourceUrl) ? { sourceUrl: httpUrl(c.sourceUrl) } : {}),
     ...(c.aiMetadata

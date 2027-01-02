@@ -101,7 +101,7 @@ export function MemberIntereseTab({ member }: Props) {
           })
         ) : (
           <p className="text-base leading-7 text-parliament-muted">
-            {t`Nu există declarații publicate pentru acest parlamentar.`}
+            {t`Nu am găsit declarații ale acestui parlamentar în datele noastre.`}
           </p>
         )}
       </div>

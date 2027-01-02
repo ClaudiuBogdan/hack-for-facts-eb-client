@@ -1288,8 +1288,14 @@ export type MemberSpokenContribution = z.infer<
   typeof MemberSpokenContributionSchema
 >;
 
+/** What an entry of a member's questions list is. The Senate lists its senators' political statements there too. */
+export const MemberQuestionKindSchema = z.enum(["question", "interpellation", "question_or_interpellation", "interpellation_pm", "political_declaration"]);
+export type MemberQuestionKind = z.infer<typeof MemberQuestionKindSchema>;
+
 export const MemberWrittenQuestionSchema = z.object({
   questionId: z.string(),
+  /** Absent for a kind the page has no words for. */
+  kind: MemberQuestionKindSchema.optional(),
   submittedAt: z.string().optional(),
   title: z.string(),
   /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */

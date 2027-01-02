@@ -1,8 +1,8 @@
-import { i18n } from "@lingui/core";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { ExternalLink, Sparkles } from "lucide-react";
-import type { ParliamentMember } from "@/schemas/parliament";
+import type { MemberQuestionKind, ParliamentMember } from "@/schemas/parliament";
 import { formatMemberName, formatVoteDayLong, getRecordTitle } from "../lib/formatting";
 import { useParliamentMemberProfile } from "../hooks/use-parliament-data";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
@@ -25,7 +25,18 @@ function getQuestionStatusLabel(
     : i18n._(msg`Fără răspuns înregistrat`);
 }
 
-/** Written questions and interpellations tab */
+const QUESTION_KIND_LABELS: Readonly<Record<MemberQuestionKind, MessageDescriptor>> = {
+  question: msg`Întrebare`,
+  interpellation: msg`Interpelare`,
+  question_or_interpellation: msg`Întrebare sau interpelare`,
+  interpellation_pm: msg`Interpelare adresată prim-ministrului`,
+  political_declaration: msg`Declarație politică`,
+};
+
+/**
+ * Written questions and interpellations tab. The Senate lists its senators' political statements with their questions, so
+ * a senator's entries are counted as records, and every entry says what it is.
+ */
 export function MemberIntrebariTab({ member }: Props) {
   const { data, isPending, isError, refetch } = useParliamentMemberProfile(
     member.memberId,
@@ -33,7 +44,10 @@ export function MemberIntrebariTab({ member }: Props) {
   const memberName = formatMemberName(member.firstName, member.lastName);
   const locale = useParliamentLocale();
   const title = t`Întrebări și interpelări`;
-  const intro = t`Întrebările și interpelările adresate de ${memberName} instituțiilor responsabile.`;
+  const isSenator = member.chamber === "senat";
+  const intro = isSenator
+    ? t`Întrebările și interpelările adresate de ${memberName} instituțiilor responsabile și declarațiile sale politice.`
+    : t`Întrebările și interpelările adresate de ${memberName} instituțiilor responsabile.`;
 
   if (isPending) {
     return (
@@ -69,11 +83,18 @@ export function MemberIntrebariTab({ member }: Props) {
   const shown = questions.length;
   const count = total ?? questions.length;
   // The noun follows the count; the counts stay bold and are printed as before.
-  const questionsNoun = plural(count, {
-    one: "întrebare sau interpelare înregistrată",
-    few: "întrebări și interpelări înregistrate",
-    other: "de întrebări și interpelări înregistrate",
-  });
+  // „sau" for a senator: only the kinds of the entries on the page are known, not those of the older ones.
+  const questionsNoun = isSenator
+    ? plural(count, {
+        one: "înregistrare: întrebare, interpelare sau declarație politică",
+        few: "înregistrări: întrebări, interpelări sau declarații politice",
+        other: "de înregistrări: întrebări, interpelări sau declarații politice",
+      })
+    : plural(count, {
+        one: "întrebare sau interpelare înregistrată",
+        few: "întrebări și interpelări înregistrate",
+        other: "de întrebări și interpelări înregistrate",
+      });
 
   return (
     <MemberProfileSectionHeader
@@ -110,6 +131,7 @@ export function MemberIntrebariTab({ member }: Props) {
               <MemberProfileActivityRow
                 title={getRecordTitle(entry)}
                 meta={[
+                  entry.kind ? i18n._(QUESTION_KIND_LABELS[entry.kind]) : undefined,
                   submitted ? t`Depusă ${submitted}` : undefined,
                   entry.status ? getQuestionStatusLabel(entry.status) : undefined,
                   entry.answerSummary,

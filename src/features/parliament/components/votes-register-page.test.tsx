@@ -334,7 +334,7 @@ describe('VotesRegisterPage', () => {
     })
 
     describe('when the groups of a chamber fail to load', () => {
-      const SENATE = 'Grupurile din Senat nu au putut fi încărcate.', CHAMBER = 'Grupurile din Camera Deputaților nu au putut fi încărcate.', ALL = 'Grupurile nu au putut fi încărcate.'
+      const JOINT = 'Grupurile din ședințele comune nu au putut fi încărcate.', SENATE = 'Grupurile din Senat nu au putut fi încărcate.', CHAMBER = 'Grupurile din Camera Deputaților nu au putut fi încărcate.', ALL = 'Grupurile nu au putut fi încărcate.'
       const failed = (error: Error = new Error('boom')) => ({ data: undefined, isError: true, error, errorUpdateCount: 1 })
       const pending = { data: undefined, isPending: true, isFetching: true }
       const open = (search: ParliamentVotesListSearch = {}) => {
@@ -353,6 +353,7 @@ describe('VotesRegisterPage', () => {
       it.each([
         ['senat', 'PNL', SENATE],
         ['camera', 'PSD', CHAMBER],
+        ['comun', 'PSD', JOINT],
       ])('names the one that is missing (%s), outside the scrolling list, and reads only that one again', (chamber, other, words) => {
         groups.read = { [chamber]: failed() }
         open()

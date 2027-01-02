@@ -4056,6 +4056,10 @@ msgstr "{count, plural, one {Grup de # instituție publică} few {Grup de # inst
 msgid "{count, plural, one {Imported # value.} other {Imported # values.}}"
 msgstr "{count, plural, one {Am importat # valoare.} few {Am importat # valori.} other {Am importat # de valori.}}"
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:88
+msgid "{count, plural, one {înregistrare: întrebare, interpelare sau declarație politică} few {înregistrări: întrebări, interpelări sau declarații politice} other {de înregistrări: întrebări, interpelări sau declarații politice}}"
+msgstr "{count, plural, one {înregistrare: întrebare, interpelare sau declarație politică} few {înregistrări: întrebări, interpelări sau declarații politice} other {de înregistrări: întrebări, interpelări sau declarații politice}}"
+
 #: src/features/ngos/registry/components/registry-county-map.tsx:99
 msgid "{count, plural, one {înregistrare} few {înregistrări} other {de înregistrări}}"
 msgstr "{count, plural, one {înregistrare} few {înregistrări} other {de înregistrări}}"
@@ -26899,6 +26903,10 @@ msgstr "Declarată inactivă fiscal"
 #~ msgid "Declarate inactive fiscal de ANAF"
 #~ msgstr "Declarate inactive fiscal de ANAF"
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:33
+msgid "Declarație politică"
+msgstr "Declarație politică"
+
 #: src/features/parliament/components/member-interese-tab.tsx:24
 #: src/features/parliament/lib/member-detail-nav.ts:66
 #: src/features/parliament/lib/member-detail-nav.ts:88
@@ -36941,6 +36949,10 @@ msgstr "Grupuri parlamentare și parlamentari"
 msgid "Grupurile din Camera Deputaților nu au putut fi încărcate."
 msgstr "Grupurile din Camera Deputaților nu au putut fi încărcate."
 
+#: src/features/parliament/components/votes-register-filters.tsx:234
+msgid "Grupurile din ședințele comune nu au putut fi încărcate."
+msgstr "Grupurile din ședințele comune nu au putut fi încărcate."
+
 #: src/features/parliament/components/votes-register-filters.tsx:241
 msgid "Grupurile din Senat nu au putut fi încărcate."
 msgstr "Grupurile din Senat nu au putut fi încărcate."
@@ -40978,6 +40990,14 @@ msgstr "Intermedieri financiare, cu excepţia activităţilor de asigurări şi 
 #~ msgid "Interoghează ANAF pentru {year}"
 #~ msgstr "Interoghează ANAF pentru {year}"
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:30
+msgid "Interpelare"
+msgstr "Interpelare"
+
+#: src/features/parliament/components/member-intrebari-tab.tsx:32
+msgid "Interpelare adresată prim-ministrului"
+msgstr "Interpelare adresată prim-ministrului"
+
 #: src/components/entities/views/ins-stats-view.derived.ts:104
 msgid "Interpret together with birth rate and local age profile; short-term spikes can occur in crisis years."
 msgstr "Interpretați împreună cu rata natalității și profilul local de vârstă; pot apărea vârfuri pe termen scurt în anii de criză."
@@ -41219,6 +41239,14 @@ msgstr "între primii doi; {0} fără diferență în date"
 msgid "Între timp, o negociere fără anunț"
 msgstr "Între timp, o negociere fără anunț"
 
+#: src/features/parliament/components/member-intrebari-tab.tsx:29
+msgid "Întrebare"
+msgstr "Întrebare"
+
+#: src/features/parliament/components/member-intrebari-tab.tsx:31
+msgid "Întrebare sau interpelare"
+msgstr "Întrebare sau interpelare"
+
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:554
 msgid "Întrebarea"
 msgstr "Întrebarea"
@@ -41279,6 +41307,10 @@ msgstr "Întrebările nu au putut fi încărcate"
 #: src/routes/alegeri/analize.tsx:56
 msgid "Întrebările referendumurilor naționale din 1991–2019, răspunsurile, validitatea publicată și prezența, pe județe, din rezultatele oficiale."
 msgstr "Întrebările referendumurilor naționale din 1991–2019, răspunsurile, validitatea publicată și prezența, pe județe, din rezultatele oficiale."
+
+#: src/features/parliament/components/member-intrebari-tab.tsx:49
+msgid "Întrebările și interpelările adresate de {memberName} instituțiilor responsabile și declarațiile sale politice."
+msgstr "Întrebările și interpelările adresate de {memberName} instituțiilor responsabile și declarațiile sale politice."
 
 #: src/features/parliament/components/member-intrebari-tab.tsx:36
 msgid "Întrebările și interpelările adresate de {memberName} instituțiilor responsabile."
@@ -50328,6 +50360,10 @@ msgstr "Nu am găsit acest act"
 #~ msgid "Nu am găsit cauze publicabile pentru aceste filtre"
 #~ msgstr ""
 
+#: src/features/parliament/components/member-interese-tab.tsx:104
+msgid "Nu am găsit declarații ale acestui parlamentar în datele noastre."
+msgstr "Nu am găsit declarații ale acestui parlamentar în datele noastre."
+
 #: src/features/parliament/components/parliament-not-found-page.tsx:152
 #~ msgid "Nu am găsit divizarea „{voteId}\". Verifică linkul sau revino la lista de voturi."
 #~ msgstr "Nu am găsit divizarea „{voteId}\". Verifică linkul sau revino la lista de voturi."
@@ -51095,8 +51131,8 @@ msgstr "Nu există date pentru această combinație"
 #~ msgstr "Nu există date pentru servicii"
 
 #: src/features/parliament/components/member-interese-tab.tsx:104
-msgid "Nu există declarații publicate pentru acest parlamentar."
-msgstr "Nu există declarații publicate pentru acest parlamentar."
+#~ msgid "Nu există declarații publicate pentru acest parlamentar."
+#~ msgstr "Nu există declarații publicate pentru acest parlamentar."
 
 #: src/features/parliament/components/bill-documents-tab.tsx:20
 msgid "Nu există documente publicate pentru acest proiect."
