@@ -106,21 +106,15 @@ function Row({ geo, point, rank, metric, own, selected, onPeer }: RowProps) {
     <>
       <span className="text-right text-xs font-normal tabular-nums text-muted-foreground">{rank}</span>
       <span className="truncate">{metric.placeName(geo)}</span>
-      {point.value === null ? (
-        <span className="text-xs font-normal text-muted-foreground">
-          <Trans>fără valoare</Trans>
-        </span>
-      ) : (
-        <span className="tabular-nums">
-          {metric.format(point.value)}
-          {point.flag ? (
-            <span className="text-xs font-normal text-muted-foreground">
-              <span aria-hidden="true"> {point.flag}</span>
-              <span className="sr-only">, {flagLabel(point.flag)}</span>
-            </span>
-          ) : null}
-        </span>
-      )}
+      <span className={point.value === null ? 'text-xs font-normal text-muted-foreground' : 'tabular-nums'}>
+        {point.value === null ? <Trans>fără valoare</Trans> : metric.format(point.value)}
+        {point.flag ? (
+          <span className="text-xs font-normal text-muted-foreground">
+            <span aria-hidden="true"> {point.flag}</span>
+            <span className="sr-only">, {flagLabel(point.flag)}</span>
+          </span>
+        ) : null}
+      </span>
     </>
   )
   return (

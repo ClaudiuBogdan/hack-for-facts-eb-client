@@ -88,9 +88,7 @@ function Row({ point, own, metric }: RowProps) {
           <span className="ml-auto whitespace-nowrap pl-1.5 font-semibold tabular-nums">{metric.format(value)}</span>
         )}
       </p>
-      {value !== null && flag ? (
-        <p className="pl-3.5 text-[11px] leading-4 text-muted-foreground">{flagLabel(flag)}</p>
-      ) : null}
+      {flag ? <p className="pl-3.5 text-[11px] leading-4 text-muted-foreground">{flagLabel(flag)}</p> : null}
     </div>
   )
 }

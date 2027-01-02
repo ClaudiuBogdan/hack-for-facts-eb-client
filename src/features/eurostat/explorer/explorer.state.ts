@@ -105,6 +105,7 @@ export function useExplorer(datasetCode?: string) {
           params: { code },
           search: (previous: Record<string, unknown>) => ({
             ...previous,
+            snapshot: undefined,
             indicator,
             ...(movesYear ? { year: nextYear } : {}),
           }),

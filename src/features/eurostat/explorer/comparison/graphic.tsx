@@ -54,19 +54,20 @@ const lettersOf = (flag: string): readonly string[] => [...flag.replace(/[\s,]/g
 
 const keyOf = ({ geo, year }: Observation) => `${geo}-${year}`
 
-const highestOf = (series: Comparable, isWanted: (geo: string) => boolean): number =>
+const largestMagnitude = (series: Comparable, isWanted: (geo: string) => boolean): number =>
   series.observations.reduce(
-    (highest, { geo, value }) => (value !== null && isWanted(geo) ? Math.max(highest, value) : highest),
+    (highest, { geo, value }) => (value !== null && isWanted(geo) ? Math.max(highest, Math.abs(value)) : highest),
     -Infinity
   )
 
 /**
- * What can stand behind the pair: the other states, and the Union where its value is on their scale. An average never
- * passes the highest state; a total does, and would press every state's line against zero.
+ * What can stand behind the pair: the other states, and the Union where its value is on their scale. Keep an outlying
+ * aggregate off the background so it does not flatten the country lines, for negative totals too.
  */
 function behindOf(series: Comparable, peer: string): readonly string[] {
-  const isTotal = highestOf(series, (geo) => geo === EU) > highestOf(series, (geo) => MEMBERS.includes(geo))
-  return [...MEMBERS, ...(isTotal ? [] : [EU])].filter(
+  const isOutlying =
+    largestMagnitude(series, (geo) => geo === EU) > largestMagnitude(series, (geo) => MEMBERS.includes(geo))
+  return [...MEMBERS, ...(isOutlying ? [] : [EU])].filter(
     (geo) => geo !== homeOf(series) && geo !== peer && getPlaces(series).has(geo)
   )
 }
@@ -85,11 +86,9 @@ export function Graphic(props: Props) {
   const choices = choicesFor(series, behind)
   const mode = choices.find((option) => option === choice) ?? 'pair'
   const years = getYears(series)
-  const reported = [home, peer].flatMap((geo) =>
-    years.map((year) => getPoint(series, geo, year)).filter(({ value }) => value !== null)
-  )
+  const points = [home, peer].flatMap((geo) => years.map((year) => getPoint(series, geo, year)))
 
-  if (reported.length === 0) {
+  if (points.every(({ value }) => value === null)) {
     return (
       <p className="flex h-64 items-center justify-center border-y text-sm text-muted-foreground">
         <Trans>Eurostat nu are valori pentru această comparație.</Trans>
@@ -97,7 +96,7 @@ export function Graphic(props: Props) {
     )
   }
 
-  const flags = [...new Set(reported.flatMap(({ flag }) => lettersOf(flag)))].sort()
+  const flags = [...new Set(points.flatMap(({ flag }) => lettersOf(flag)))].sort()
   const isInterrupted = (geos: readonly string[]) =>
     geos.some((geo) =>
       segmentsOf(years.map((year) => getPoint(series, geo, year)))
@@ -332,20 +331,16 @@ function Plot({ series, peer, metric, year, onYear, mode, years, behind, flagged
   const describe = (geo: string) => {
     const { value, flag } = getPoint(series, geo, year)
     const text = value === null ? t`fără valoare` : metric.format(value)
-    return `${metric.placeName(geo)}: ${text}${value !== null && flag ? ` (${flagLabel(flag)})` : ''}`
+    return `${metric.placeName(geo)}: ${text}${flag ? ` (${flagLabel(flag)})` : ''}`
   }
   const flagsAt = (item: number) =>
     [
-      ...new Set(
-        [getPoint(series, own, item), getPoint(series, peer, item)].flatMap(({ value, flag }) =>
-          value === null ? [] : lettersOf(flag)
-        )
-      ),
+      ...new Set([getPoint(series, own, item), getPoint(series, peer, item)].flatMap(({ flag }) => lettersOf(flag))),
     ].join('')
 
   return (
     // The right margin belongs to the two labels: no line reaches it.
-    <div className="pl-12 pr-24">
+    <div className={cn('pr-24', scale.ticks.some((tick) => metric.formatShort(tick).length > 6) ? 'pl-16' : 'pl-12')}>
       <div className="@container/plot">
         <div
           role="slider"

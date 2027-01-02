@@ -159,7 +159,7 @@ function Figure({ point, own = false, metric }: FigureProps) {
   const { geo, value, flag } = point
   const figure = value === null ? '' : metric.format(value)
   const balance = balanceOf(value, metric)
-  const note = [balance ? balanceLabel(balance) : '', value === null ? '' : flagLabel(flag)].filter(Boolean).join(' · ')
+  const note = [balance ? balanceLabel(balance) : '', flagLabel(flag)].filter(Boolean).join(' · ')
   return (
     <div className={own ? 'text-primary' : undefined}>
       <p className="flex items-center gap-1 text-sm font-semibold leading-5">

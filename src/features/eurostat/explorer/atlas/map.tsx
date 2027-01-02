@@ -372,8 +372,9 @@ export function StatesMap({
 
 /** „Belgia, −5,2%, provizoriu": the whole reading of a state, for its accessible name. */
 function spokenOf({ geo, value, flag }: Observation, format: MapProps['format']): string {
-  if (value === null) return `${countryName(geo)}, ${t`fără valoare`}`
-  return [countryName(geo), format(value), flagLabel(flag)].filter(Boolean).join(', ')
+  return [countryName(geo), value === null ? t`fără valoare` : format(value), flagLabel(flag)]
+    .filter(Boolean)
+    .join(', ')
 }
 
 type OutlineProps = {
@@ -507,9 +508,7 @@ function Reading({ point, format }: { readonly point: Observation } & Pick<MapPr
     >
       {countryName(geo)}
       <span className="ml-2 tabular-nums">{value === null ? <Trans>fără valoare</Trans> : format(value)}</span>
-      {value !== null && flag !== '' ? (
-        <span className="mt-1.5 block font-normal text-muted-foreground">{flagLabel(flag)}</span>
-      ) : null}
+      {flag !== '' ? <span className="mt-1.5 block font-normal text-muted-foreground">{flagLabel(flag)}</span> : null}
     </div>
   )
 }

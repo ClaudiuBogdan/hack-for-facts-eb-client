@@ -4,7 +4,7 @@ import { getPoint, getYears, homeOf, type Comparable } from '@/features/eurostat
 import { caveatsOf, differenceOf, hasOtherDefinition, isBreak, rankingOf, subtract } from '../chart/math'
 import { countryName, flagLabel, flaggedYearsText, periodSpan } from '../labels'
 import { Comparison, type ComparisonProps } from './lead'
-import { Whole } from './whole'
+import { UnitSuffix, Whole } from './whole'
 
 type Props = ComparisonProps & { readonly onYear: (year: number) => void }
 
@@ -53,6 +53,7 @@ export function Evolution({ series, peer, metric, year, onYear }: Props) {
       </h2>
       <p className="text-xs tabular-nums text-muted-foreground">
         {periodSpan(metric, gaps[0].year, gaps[gaps.length - 1].year)}
+        {!metric.gapUnit ? <UnitSuffix unit={metric.unit} /> : null}
         {isSparse ? ` · ${pairsText(gaps.length, metric.isAnnual)}` : null}
       </p>
 
@@ -141,7 +142,7 @@ function YearChange({ series, peer, metric, year }: ComparisonProps) {
     const change =
       now.value === null || then.value === null || isBreak(now)
         ? null
-        : `${metric.signedGap(subtract(series, now.value, then.value))} ${metric.gapUnit}`
+        : [metric.signedGap(subtract(series, now.value, then.value)), metric.gapUnit].filter(Boolean).join(' ')
     // The flag does not prove a break, so the figure stays and carries the caveat.
     const redefined = change !== null && now.flag.includes('d') !== then.flag.includes('d')
     return { geo, change, redefined }

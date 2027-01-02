@@ -82,9 +82,7 @@ export function SeriesTable({ dataset, row, period, label, rows, peer }: SeriesT
                 <Trans>
                   Comparația CSV are toate teritoriile din tabel, {first} – {last}, numai cu date publicate.
                 </Trans>{' '}
-                {rows && series.length < rows.length ? (
-                  <Trans>Celelalte teritorii și agregate publicate nu sunt incluse.</Trans>
-                ) : null}
+                <Trans>Celelalte teritorii și agregate publicate nu sunt incluse.</Trans>
               </p>
             ) : null}
             {flags.length > 0 ? (

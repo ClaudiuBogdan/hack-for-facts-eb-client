@@ -165,7 +165,9 @@ function AllSeries({ dataset }: { readonly dataset: Loaded }) {
       <summary className="cursor-pointer py-4 text-sm font-medium">
         <Trans>Toate seriile din setul {dataset.code}</Trans>
       </summary>
-      {open ? <DatasetValues key={dataset.publication + dataset.code} dataset={dataset} /> : null}
+      {open ? (
+        <DatasetValues key={`${dataset.publication}${dataset.snapshot ?? ''}${dataset.code}`} dataset={dataset} />
+      ) : null}
     </details>
   )
 }

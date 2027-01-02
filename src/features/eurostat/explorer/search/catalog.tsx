@@ -34,6 +34,7 @@ import { IndicatorLinks } from '../../hub/indicator-links'
 import type { Destination } from '../chart/opening'
 import { metricList, type Metric } from '../labels'
 import { useIsSaved, usePublication } from '../publication'
+import { readPin } from '../release'
 import {
   findNamedMetric,
   loadCatalog,
@@ -235,7 +236,11 @@ export function CatalogSearch({
   )
   /** The subject the datasets on screen answer. */
   const subject = isPublished && listedQuery.trim().length < SHORTEST_QUERY ? '' : listed.text.trim()
-  const published = usePublishedSearch({ text: subject, enabled: isPublished, pin: page?.pin })
+  const published = usePublishedSearch({
+    text: subject,
+    enabled: isPublished,
+    pin: page?.pin ?? readPin(search.publication) ?? undefined,
+  })
   // On the page, the suggestions list them all until something is asked, and without a release there are none.
   const hasMetrics = charts !== undefined || (isPage && hasQuestion && chartsPublication !== undefined)
   const metrics = hasMetrics ? searchMetrics(metricList(), context.metricText, filters.theme, products) : NO_METRICS

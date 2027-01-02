@@ -99,11 +99,11 @@ export function rangeOf({ breaks, signed }: Classes, step: number | null, print:
       }
 }
 
-/** Every flag in use among points that have a value, with the places that carry it. */
+/** Every flag, including those explaining missing values, with the places that carry it. */
 export function flagGroups(
   points: readonly Observation[]
 ): readonly { readonly flag: string; readonly geos: readonly string[] }[] {
-  const flagged = points.filter(({ value, flag }) => value !== null && flag !== '')
+  const flagged = points.filter(({ flag }) => flag !== '')
   return [...new Set(flagged.map(({ flag }) => flag))].map((flag) => ({
     flag,
     geos: flagged.filter((point) => point.flag === flag).map(({ geo }) => geo),

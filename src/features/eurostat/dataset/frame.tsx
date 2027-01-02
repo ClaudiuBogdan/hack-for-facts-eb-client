@@ -32,12 +32,19 @@ export function BackLink() {
   )
 }
 
+/** A specific snapshot does not poll for a new version. */
+function usePendingRefresh(dataset: Dataset): boolean {
+  const { snapshot } = useSearch({ strict: false }) as { snapshot?: string }
+  return dataset.cacheStatus === 'stale' && snapshot === undefined
+}
+
 /** The frame of the comparison around any dataset, whatever there is to show of it. */
 export function DatasetFrame({ dataset, children }: { readonly dataset: Dataset; readonly children: ReactNode }) {
   const { i18n } = useLingui()
   const captured = dataset.available ? new Date(dataset.provenance.capturedAt) : null
   // A stale copy says its date, and more, under the title.
-  const isDated = captured !== null && !Number.isNaN(captured.getTime()) && dataset.cacheStatus !== 'stale'
+  const isPending = usePendingRefresh(dataset)
+  const isDated = captured !== null && !Number.isNaN(captured.getTime()) && !isPending
   const retrieved = isDated ? i18n.date(captured, { dateStyle: 'long', timeZone: 'UTC' }) : null
   const shortRetrieved = isDated
     ? i18n.date(captured, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
@@ -66,6 +73,7 @@ interface DatasetHeadingProps {
 
 export function DatasetHeading({ dataset, controls }: DatasetHeadingProps) {
   const { i18n } = useLingui()
+  const isPending = usePendingRefresh(dataset)
   const title = datasetTitle(dataset, i18n.locale)
   return (
     <>
@@ -83,7 +91,7 @@ export function DatasetHeading({ dataset, controls }: DatasetHeadingProps) {
           </div>
         }
       />
-      {dataset.available && dataset.cacheStatus === 'stale' ? (
+      {dataset.available && isPending ? (
         <p role="status" className="mt-1 text-xs text-muted-foreground">
           <Trans>
             Vezi datele salvate la{' '}
