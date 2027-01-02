@@ -103,6 +103,8 @@ describe('the explorer’s question, in the analytics page’s words', () => {
     expect(analyticsSearchFromExplorer({ view: 'list', year: 2024, authority_cui: '4305857', supplier_cui: 'BG131128432' }, NOW)).toEqual({ tip: 'contracte', cumparator: 4305857, furnizor: 'BG131128432', perioada: 2024, dupa: 'inregistrari' })
     expect(analyticsSearchFromExplorer({ grain: 'direct_acquisitions', year: 2024, q: 'ab' }, NOW)).toEqual({ perioada: 2024, titlu: 'ab' })
     expect(analyticsSearchFromExplorer({ grain: 'direct_acquisitions', dateFrom: '2005-01-01', dateTo: '2006-12-31' }, NOW)).toEqual({ perioada: '2005-01..2006-12' })
+    // Two categories, never the one their digits would make together.
+    for (const key of ['cpv', 'cpv_division']) for (const codes of ['45,33', '45;33', '45|33']) expect(analyticsSearchFromExplorer({ grain: 'direct_acquisitions', year: 2024, [key]: codes }, NOW)).toEqual({ perioada: 2024, cpv: codes })
   })
 
   it('carries what else the link held, less the keys it is told to drop', () => {

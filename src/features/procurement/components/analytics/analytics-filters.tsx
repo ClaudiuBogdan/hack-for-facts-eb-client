@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { cpvKey, cpvPath, FIRST_MONTH, POPULATIONS, takesFilter, withCategory, repaired, withFilter, withoutFilter, withTitle, type PopulationId, type Query } from '../../lib/analytics-model'
 import { CPV_SEARCH_MIN, useCpvSearch, useNames, type Answer } from '../../hooks/use-procurement-analytics'
 import { countText, cpvLabel, firmPlaceWithheldText, headlineParts, keyLabel, recordsTab, refusedForContractsText, buyerFilterLabel, supplierFilterLabel, type Namer } from '../../lib/analytics-text'
+import { typedLei } from '../../lib/typed-lei'
 import { SHOW_MORE_CLASS } from '../home/home-chrome'
 import { MonthField } from './analytics-month-field'
 import { PlaceField } from './analytics-place-field'
@@ -361,21 +362,19 @@ function TitleField({ query, onChange }: { readonly query: Query; readonly onCha
   )
 }
 
-/** Lei as a reader writes them: „1.000", „1 000", „1000,50". */
-function lei(text: string): number | null {
-  const number = Number(text.replace(/[.\s]/gu, '').replace(',', '.'))
-  return text.trim() !== '' && Number.isFinite(number) && number >= 0 ? number : null
-}
-
 function ValueField({ query, namer, onChange }: { readonly query: Query; readonly namer: Namer; readonly onChange: (query: Query) => void }) {
   const [min, setMin] = useState('')
   const [max, setMax] = useState('')
   // As the title's: applied at once as the focus leaves the pair, the chip waiting for the focus to land.
   const [held, setHeld] = useState(false)
+  // An end that is no amount stays in its field, marked: dropped, the other would answer a wider question.
+  const [refused, setRefused] = useState(false)
+  const unread = (text: string) => text.trim() !== '' && typedLei(text) === null
   const apply = () => {
-    const low = lei(min)
-    const high = lei(max)
-    if (low === null && high === null) return
+    const low = typedLei(min)
+    const high = typedLei(max)
+    setRefused(unread(min) || unread(max))
+    if (unread(min) || unread(max) || (low === null && high === null)) return
     setMin('')
     setMax('')
     onChange({ ...query, valoare: { min: low, max: high } })
@@ -401,8 +400,8 @@ function ValueField({ query, namer, onChange }: { readonly query: Query; readonl
             afterFocusMoves(() => setHeld(false))
           }}
         >
-          <input inputMode="numeric" value={min} onChange={(event) => setMin(event.target.value)} placeholder={t`de la`} aria-label={t`Valoarea de la, lei`} className={FIELD} />
-          <input inputMode="numeric" value={max} onChange={(event) => setMax(event.target.value)} placeholder={t`până la`} aria-label={t`Valoarea până la, lei`} className={FIELD} />
+          <input inputMode="numeric" value={min} onChange={(event) => setMin(event.target.value)} placeholder={t`de la`} aria-label={t`Valoarea de la, lei`} aria-invalid={refused && unread(min)} className={cn(FIELD, 'aria-invalid:border-destructive')} />
+          <input inputMode="numeric" value={max} onChange={(event) => setMax(event.target.value)} placeholder={t`până la`} aria-label={t`Valoarea până la, lei`} aria-invalid={refused && unread(max)} className={cn(FIELD, 'aria-invalid:border-destructive')} />
           <span className="text-xs text-muted-foreground">{t`lei`}</span>
           {/* What lets Enter apply the pair; out of the Tab order, where it would be a stop no one sees. */}
           <button type="submit" tabIndex={-1} className="sr-only">

@@ -33,12 +33,13 @@ function tipOf(state: ProcurementHubState): string {
 
 /** A CPV filter at the finest level the link gave, as the prefix the page reads: „45", „451", „45000000". */
 function cpvOf(state: ProcurementHubState): string | undefined {
-  const digits = (value: string | undefined) => value?.replace(/-\d$/u, '').replace(/\D/gu, '')
-  if (state.cpv) return digits(state.cpv)
-  if (state.cpv_category) return digits(state.cpv_category)?.slice(0, 5)
-  if (state.cpv_class) return digits(state.cpv_class)?.slice(0, 4)
-  if (state.cpv_group) return digits(state.cpv_group)?.slice(0, 3)
-  if (state.cpv_division) return digits(state.cpv_division)?.slice(0, 2)
+  // Several codes go on as they came: joined, their digits would be another one.
+  const code = (value: string, length?: number) => (/[,;|]/u.test(value) ? value : value.replace(/-\d$/u, '').replace(/\D/gu, '').slice(0, length))
+  if (state.cpv) return code(state.cpv)
+  if (state.cpv_category) return code(state.cpv_category, 5)
+  if (state.cpv_class) return code(state.cpv_class, 4)
+  if (state.cpv_group) return code(state.cpv_group, 3)
+  if (state.cpv_division) return code(state.cpv_division, 2)
   return undefined
 }
 

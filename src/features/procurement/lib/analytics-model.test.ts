@@ -9,6 +9,7 @@ import {
   bucketsBetween,
   clippedBucket,
   drilled,
+  linkSearchOf,
   queryOf,
   recordsViewOf,
   recordsViewSearch,
@@ -101,10 +102,41 @@ describe('analytics URL it cannot read', () => {
     expect(queryOf({ cpv: '45000000-7' }).filters.cpv).toEqual({ level: 'cod', values: ['45000000'] })
     expect(queryOf({ judet: 'cj' }).filters.loc).toEqual({ level: 'judet', values: ['CJ'] })
   })
-  it('says a value range with an end it cannot read, and keeps the end it can', () => {
-    expect(unreadParams({ valoare: '1000..oops' }).map((item) => item.param)).toEqual(['valoare'])
-    expect(queryOf({ valoare: '1000..oops' }).valoare).toEqual({ min: 1000, max: null })
-    expect(unreadParams({ valoare: '1000..' })).toEqual([])
+  it.each(['1000..oops', 'oops..100', '5', '1..5..9', '..', '2..1', 'Infinity..5', '3..1e999'])('drops the entire unread range %s', (valoare) => {
+    const query = queryOf({ valoare, judet: 'CJ' })
+    expect(query.valoare).toBeNull()
+    expect(searchOf(query)).toMatchObject({ judet: 'CJ' })
+    expect(searchOf(query).valoare).toBeUndefined()
+    expect(unreadParams({ valoare })).toEqual([{ param: 'valoare', value: valoare }])
+  })
+  it.each(['0..', '..100', '12.5..12.5', '0..1000'])('keeps the readable range %s', (valoare) => {
+    expect(searchOf(queryOf({ valoare })).valoare).toBe(valoare)
+    expect(unreadParams({ valoare })).toEqual([])
+  })
+  it.each(['2024-01..2024-04..2024-05', '2024-01..2024-04..'])('refuses extra months in %s', (perioada) => {
+    expect(queryOf({ perioada }).period).toEqual({ kind: 'recent' })
+    expect(unreadParams({ perioada })).toEqual([{ param: 'perioada', value: perioada }])
+    expect(queryOf({ perioada: '2024-01..2024-04' }).period).toEqual({ kind: 'months', from: '2024-01', to: '2024-04' })
+  })
+  it.each([
+    ['cpv', '45,33'],
+    ['cpv', '45000000-7,33000000-0'],
+    ['judet', 'CJ,BV'],
+    ['localitate', '54975,x'],
+  ])('reads none of two values where a filter takes one: %s=%s', (param, value) => {
+    const search = { perioada: '2024', [param]: value }
+    expect(queryOf(search).filters).toEqual({})
+    expect(unreadParams(search)).toEqual([{ param, value }])
+    // The address keeps what it came with, so the page can say it.
+    expect(linkSearchOf(search)).toEqual({ perioada: 2024, [param]: value })
+  })
+  it('reads a party’s first code, as before', () => {
+    expect(queryOf({ cumparator: '4305857,RO', furnizor: '14837428,4270740' }).filters).toEqual({ cumparator: { level: 'cui', values: ['4305857'] }, furnizor: { level: 'cui', values: ['14837428'] } })
+    expect(unreadParams({ cumparator: '4305857,RO', furnizor: '14837428,4270740' })).toEqual([])
+  })
+  it('still reads one value with an empty one beside it', () => {
+    expect(queryOf({ cpv: '45,' }).filters.cpv).toEqual({ level: 'diviziune', values: ['45'] })
+    expect(unreadParams({ cpv: '45,' })).toEqual([])
   })
   it('says what it dropped', () => {
     expect(unreadParams({ cumparator: 'abc', titlu: 'ab', procedura: 'Licitatie deschisa', perioada: '9999', valoare: 'x..y' }).map((item) => item.param)).toEqual(['perioada', 'cumparator', 'procedura', 'titlu', 'valoare'])

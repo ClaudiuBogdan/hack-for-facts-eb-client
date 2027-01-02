@@ -196,6 +196,30 @@ describe('FilterPanel', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('keeps a value end it cannot read in its field, and applies none of the pair until it can', () => {
+    const onChange = panel()
+    const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement
+    fireEvent.change(field('Valoarea de la, lei'), { target: { value: '100' } })
+    fireEvent.change(field('Valoarea până la, lei'), { target: { value: '1.000,' } })
+    fireEvent.submit(field('Valoarea de la, lei').form!)
+    expect(onChange).not.toHaveBeenCalled()
+    expect(field('Valoarea până la, lei')).toHaveValue('1.000,')
+    expect(field('Valoarea până la, lei')).toBeInvalid()
+    expect(field('Valoarea de la, lei')).toBeValid()
+    fireEvent.change(field('Valoarea până la, lei'), { target: { value: '1,250.50' } })
+    fireEvent.submit(field('Valoarea de la, lei').form!)
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ valoare: { min: 100, max: 1250.5 } }))
+  })
+
+  it('offers an amount in the quick filter as typed, never a rounded one', () => {
+    const onChange = vi.fn()
+    render(<AddFilter query={queryOf({})} namer={NAMER} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /Filtru/u }))
+    fireEvent.change(screen.getByPlaceholderText(/^Instituție, firmă/u), { target: { value: '1250,50' } })
+    fireEvent.click(screen.getByRole('option', { name: /cel puțin 1\.250,50/u }))
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ valoare: { min: 1250.5, max: null } }))
+  })
+
   it('picks none of the last term’s institutions in the quick filter either', () => {
     search.status = { kind: 'results', stale: true }
     search.results = [{ id: '1', title: 'Spitalul Județean Sibiu', href: '/entities/4240600', isExternal: false }]

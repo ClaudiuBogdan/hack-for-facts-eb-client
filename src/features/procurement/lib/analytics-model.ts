@@ -382,7 +382,8 @@ export const FIRST_MONTH = '2007-01'
 function periodOf(value: string | undefined): Period {
   if (!value) return { kind: 'recent' }
   if (/^\d{4}$/u.test(value) && value >= FIRST_MONTH.slice(0, 4) && value <= '2099') return { kind: 'year', year: Number(value) }
-  const [from, to] = value.split('..')
+  const [from, to, extra] = value.split('..', 3)
+  if (extra !== undefined) return { kind: 'recent' }
   if (from && to && MONTH.test(from) && MONTH.test(to) && from >= FIRST_MONTH && from <= to) return { kind: 'months', from, to }
   return { kind: 'recent' }
 }
@@ -393,7 +394,20 @@ export function periodParam(period: Period): string | undefined {
   return `${period.from}..${period.to}`
 }
 
-/** The query a URL holds; anything it cannot read falls back to the default, never to a wider answer than asked. */
+// A range is a single filter. An invalid bound must not turn it into an open range.
+function valueRangeOf(value: string | undefined): Query['valoare'] {
+  if (!value) return null
+  const [lower, upper, extra] = value.split('..', 3)
+  if (lower === undefined || upper === undefined || extra !== undefined) return null
+  const min = lower.trim() === '' ? null : Number(lower)
+  const max = upper.trim() === '' ? null : Number(upper)
+  if (min === null && max === null) return null
+  if ((min !== null && !Number.isFinite(min)) || (max !== null && !Number.isFinite(max))) return null
+  if (min !== null && max !== null && min > max) return null
+  return { min, max }
+}
+
+/** The page reports unread filters. An invalid range is dropped as a whole, which can widen the result. */
 export function queryOf(search: AnalyticsSearch): Query {
   const tip = search.tip && ownKey(POPULATIONS, search.tip) ? (search.tip as PopulationId) : DEFAULT_QUERY.tip
   const filters: Partial<Record<AxisId, Filter>> = {}
@@ -404,13 +418,16 @@ export function queryOf(search: AnalyticsSearch): Query {
     for (const level of [...axis.levels].reverse()) {
       const raw = search[level.param]
       if (!raw) continue
+      // More values than the filter takes: none is read, and the page says so. The first alone would answer another question in silence.
+      // A party's first code still stands.
+      if (axis.names !== 'org' && raw.split(',').filter((value) => value.trim() !== '').length > axis.maxValues) continue
       const values = raw
         .split(',')
         .map((value) => normalizedValue(axisId, level, value))
         .filter(Boolean)
       if (axisId === 'cpv') {
         const cpvLevel = values[0] ? cpvLevelOf(values[0]) : null
-        if (cpvLevel && values.slice(0, axis.maxValues).every((value) => cpvLevel.valid.test(value))) filters.cpv = { level: cpvLevel.id, values: values.slice(0, axis.maxValues) }
+        if (cpvLevel && values.every((value) => cpvLevel.valid.test(value))) filters.cpv = { level: cpvLevel.id, values }
         break
       }
       const kept = values.filter((value) => level.valid.test(value)).slice(0, axis.maxValues)
@@ -422,15 +439,11 @@ export function queryOf(search: AnalyticsSearch): Query {
   }
   // No title search for direct purchases: their titles are withheld until reviewed (D6) and the API refuses one; the address's is said unread.
   const titlu = takesFilter(tip, 'titlu') && search.titlu && search.titlu.trim().length >= 3 ? search.titlu.trim().slice(0, 100) : null
-  const [min, max] = (search.valoare ?? '').split('..').map((part) => (part.trim() === '' ? null : Number(part)))
-  // A value range the population's API refuses (PROC-003) is dropped, and said unread.
-  // So is a range whose ends are reversed: the API refuses `valueMin > valueMax`.
-  const reversed = min != null && max != null && Number.isFinite(min) && Number.isFinite(max) && min > max
-  const valoare = takesFilter(tip, 'valoare') && !reversed && (min != null || max != null) ? { min: Number.isFinite(min) ? (min ?? null) : null, max: Number.isFinite(max) ? (max ?? null) : null } : null
+  const valoare = takesFilter(tip, 'valoare') ? valueRangeOf(search.valoare) : null
   const measure = (['numar', 'lei', 'locuitor'] as const).find((item) => item === search.masura) ?? POPULATIONS[tip].defaultMeasure
   // No `dupa` means the filters' own next question — the one `searchOf` leaves out.
   const dupa = (search.dupa && ownKey(GROUP_PARAMS, search.dupa) ? GROUP_PARAMS[search.dupa] : undefined) ?? defaultGroupOf({ tip, filters, titlu })
-  return repaired({ tip, period: periodOf(search.perioada), filters, titlu, valoare: valoare && (valoare.min !== null || valoare.max !== null) ? valoare : null, dupa, masura: measure })
+  return repaired({ tip, period: periodOf(search.perioada), filters, titlu, valoare, dupa, masura: measure })
 }
 
 /** A value in the forms readers paste: a CUI with its „RO", a CPV code with its check digit („45000000-7"), a county in lower case. */
@@ -470,11 +483,7 @@ export function unreadParams(search: AnalyticsSearch): readonly UnreadParam[] {
     for (const level of AXES[axisId].levels) if (search[level.param] !== undefined && query.filters[axisId]?.level !== level.id) add(level.param)
   }
   if (search.titlu !== undefined && query.titlu === null) add('titlu')
-  if (search.valoare !== undefined) {
-    const ends = search.valoare.split('..')
-    const unreadEnd = ends.length !== 2 || ends.some((end) => end.trim() !== '' && !Number.isFinite(Number(end)))
-    if (unreadEnd || query.valoare === null) add('valoare')
-  }
+  if (search.valoare !== undefined && query.valoare === null) add('valoare')
   // A grouping by an axis the population's API refuses (the firm's place, PROC-002) is said too; one that gives way to the
   // filters' own next question is not.
   const asked = search.dupa !== undefined && ownKey(GROUP_PARAMS, search.dupa) ? GROUP_PARAMS[search.dupa]! : null

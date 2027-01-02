@@ -8,6 +8,7 @@ import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useSearchResults } from '@/features/landing/hooks/use-landing-search'
+import { formatHubNumber } from '@/features/private-companies/lib/hub-format'
 import { humanizeProcurementCaveat, isSourceDisclosure } from '../../lib/caveat-text'
 import { procurementHrefOf } from '../../lib/home-links'
 import { cutoffRuleText } from '../../lib/profile-period-text'
@@ -32,12 +33,12 @@ import {
   keyLabel,
   levelLabel,
   measureLabel,
-  moneyText,
   populationGloss,
   recordsTab,
   undatedText,
   type Namer,
 } from '../../lib/analytics-text'
+import { typedLei } from '../../lib/typed-lei'
 import { cpvFilterOf, PROCEDURES, shownScope } from './analytics-view'
 
 /** The analytics page's controls and shared parts: the period, the quick filter, the questions, the link, the caveats, the group-by, the rows, the method. */
@@ -49,6 +50,9 @@ const CHIP = 'inline-flex min-h-9 items-center gap-1.5 border px-2.5 text-sm tra
 
 const BUYER_DOC_TYPES: readonly string[] = ['organization', 'public_enterprise']
 const PARTY_DOC_TYPES_ALL: readonly string[] = ['organization', 'public_enterprise', 'company']
+
+/** An amount to the last ban: what the filter takes, not the rounded figure the page's sums show. */
+const wholeAmountText = (lei: number) => `${formatHubNumber(lei, { digits: Number.isInteger(lei) ? 0 : 2 })}\u00a0lei`
 
 /**
  * „+ Filtru": one box over institutions and firms (the site's search),
@@ -77,7 +81,7 @@ export function AddFilter({
   const counties = [...namer.counties.entries()].filter(([code, name]) => term.length >= 2 && (name.toLocaleLowerCase('ro-RO').includes(term) || code.toLocaleLowerCase('ro-RO') === term)).slice(0, 4)
   // Only what the population takes and the API serves (PROC-002, PROC-003).
   const procedures = takesFilter(query.tip, 'procedura') ? PROCEDURES.filter((key) => term.length >= 2 && keyLabel('procedura', 'tip', key, namer).toLocaleLowerCase('ro-RO').includes(term)) : []
-  const number = Number(search.term.replace(/[.\s]/gu, '').replace(',', '.'))
+  const amount = typedLei(search.term)
   const pick = (next: Query) => {
     setOpen(false)
     search.reset()
@@ -174,13 +178,13 @@ export function AddFilter({
                     {t`Titlul conține „${search.term.trim()}"`}
                   </CommandItem>
                 ) : null}
-                {takesFilter(query.tip, 'valoare') && Number.isFinite(number) && number > 0 ? (
+                {takesFilter(query.tip, 'valoare') && amount !== null && amount > 0 ? (
                   <>
-                    <CommandItem value="min" onSelect={() => pick({ ...query, valoare: { min: number, max: query.valoare?.max ?? null } })}>
-                      {t`Valoare de cel puțin ${moneyText(number)}`}
+                    <CommandItem value="min" onSelect={() => pick({ ...query, valoare: { min: amount, max: query.valoare?.max ?? null } })}>
+                      {t`Valoare de cel puțin ${wholeAmountText(amount)}`}
                     </CommandItem>
-                    <CommandItem value="max" onSelect={() => pick({ ...query, valoare: { min: query.valoare?.min ?? null, max: number } })}>
-                      {t`Valoare de cel mult ${moneyText(number)}`}
+                    <CommandItem value="max" onSelect={() => pick({ ...query, valoare: { min: query.valoare?.min ?? null, max: amount } })}>
+                      {t`Valoare de cel mult ${wholeAmountText(amount)}`}
                     </CommandItem>
                   </>
                 ) : null}
