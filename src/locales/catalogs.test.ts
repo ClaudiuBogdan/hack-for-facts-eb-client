@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vitest'
  * would show English. Every such entry carries its Romanian text (the msgid).
  */
 
+const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
+
 /** Each entry's msgid and msgstr, multi-line strings joined. */
 function entries(path: string): ReadonlyMap<string, string> {
-  const text = readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
+  const text = read(path)
   const join = (block: string) => [...block.matchAll(/"((?:[^"\\]|\\.)*)"/gu)].map((match) => match[1]).join('')
   const found = new Map<string, string>()
   for (const match of text.matchAll(/^msgid ("(?:[^"\\]|\\.)*"(?:\n"(?:[^"\\]|\\.)*")*)\nmsgstr ("(?:[^"\\]|\\.)*"(?:\n"(?:[^"\\]|\\.)*")*)/gmu)) {
@@ -27,4 +29,11 @@ describe.each(['messages', 'admin', 'pnrr', 'proposal'])('the %s catalogs', (cat
     const english = [...ro].filter(([id, text]) => id !== '' && text === '' && ![undefined, '', id].includes(en.get(id))).map(([id]) => id)
     expect(english).toEqual([])
   })
+})
+
+it('say the budget map in English, never in its Romanian source', () => {
+  const ids = new Set(read('./en/messages.po').split('\n\n').filter((block) => /^#: src\/features\/budget-map\//mu.test(block)).map((block) => /^msgid "(.*)"$/mu.exec(block)?.[1]))
+  const romanian = [...entries('./en/messages.po')].filter(([id, english]) => ids.has(id) && /[ăâîșț]/iu.test(id) && ['', id].includes(english)).map(([id]) => id)
+  expect(ids.size).toBeGreaterThan(0)
+  expect(romanian).toEqual([])
 })

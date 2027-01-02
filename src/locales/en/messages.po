@@ -37384,7 +37384,7 @@ msgstr "Local budgets map - Transparenta.eu"
 
 #: src/features/budget-map/components/map-page-table.tsx:196
 msgid "Harta include transferurile și finanțările raportate. Profilul instituției poate exclude transferuri pentru a evita dubla numărare."
-msgstr "Harta include transferurile și finanțările raportate. Profilul instituției poate exclude transferuri pentru a evita dubla numărare."
+msgstr "The map includes the reported transfers and financing. An institution's page may leave transfers out, so that they are not counted twice."
 
 #: src/features/parliament/components/parliament-stenogram-intervention-rail.tsx:435
 #~ msgid "Harta intervențiilor din ședință"
